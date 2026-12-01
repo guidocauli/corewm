@@ -621,8 +621,7 @@ impl smithay::wayland::dmabuf::DmabufHandler for CoreWm {
         dmabuf: smithay::backend::allocator::dmabuf::Dmabuf,
         notifica: smithay::wayland::dmabuf::ImportNotifier,
     ) {
-        use smithay::backend::renderer::ImportDma;
-        let ok = self.tty.as_mut().map(|t| t.renderer.import_dmabuf(&dmabuf, None).is_ok()).unwrap_or(false);
+        let ok = self.tty.as_mut().map(|t| t.renderer.importa_dmabuf(&dmabuf)).unwrap_or(false);
         if ok {
             let _ = notifica.successful::<CoreWm>();
         } else {

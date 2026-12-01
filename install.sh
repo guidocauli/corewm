@@ -165,6 +165,7 @@ pc:libinput|libinput|libinput-dev|libinput-devel|1
 pc:gbm|mesa|libgbm-dev|mesa-libgbm-devel|1
 pc:egl|mesa|libegl-dev|mesa-libEGL-devel|1
 pc:libdrm|libdrm|libdrm-dev|libdrm-devel|1
+pc:pixman-1|pixman|libpixman-1-dev|pixman-devel|1
 pc:xkbcommon|libxkbcommon|libxkbcommon-dev|libxkbcommon-devel|1
 pc:libudev|systemd-libs|libudev-dev|systemd-devel|1
 pc:wayland-server|wayland|libwayland-dev|wayland-devel|1

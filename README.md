@@ -188,7 +188,7 @@ Protocolli: xdg-shell (popup, dialoghi), xdg-decoration (sempre lato server), xd
 
 **Nodi e input di gruppo.** Alle giunzioni tra le tessere ION disegna i nodi esagonali di Next (acceso quello vicino alla finestra attiva). `Mod+G` mette o toglie la finestra attiva dal gruppo di input (barra con `· GRUPPO`): quello che si scrive in una finestra del gruppo arriva a tutte, come con cssh. `Mod+Shift+G` svuota il gruppo.
 
-**Schermo rovinato da TTY.** Per prudenza ION compone tutto su un solo piano (niente piani hardware per cursore e overlay). Se restano scie o residui, `COREWM_RIDISEGNO=pieno` in `~/.config/corewm/ambiente` ridisegna tutto lo schermo a ogni fotogramma; `COREWM_PIANI=1` riaccende i piani hardware. Il registro `~/.local/state/corewm/sessione.log` indica GPU e driver.
+**Con e senza GPU.** Con una GPU vera ION disegna con OpenGL ES. Su macchine senza accelerazione 3D (VM con display standard di Proxmox/QEMU o VirtualBox, `qxl`, `simpledrm`, schede server con `ast` o `mgag200`) oppure con OpenGL solo in software (llvmpipe) disegna con pixman, interamente sulla CPU. La scelta è automatica e finisce nel registro `~/.local/state/corewm/sessione.log`; si forza con `COREWM_RENDERER=gles` o `COREWM_RENDERER=pixman` in `~/.config/corewm/ambiente`. Per prudenza tutto è composto su un solo piano: `COREWM_PIANI=1` riaccende i piani hardware per cursore e overlay; `COREWM_RIDISEGNO=pieno` ridisegna tutto lo schermo a ogni fotogramma, se restassero residui.
 
 **Screenshot e condivisione dello schermo.** ION implementa `wlr-screencopy`: funzionano `grim` (anche `grim -g "$(slurp)"` per una zona), `wf-recorder` e, tramite `xdg-desktop-portal-wlr`, la condivisione dello schermo in browser e videochiamate (Firefox, Chromium, Teams, Zoom, OBS).
 
@@ -217,9 +217,9 @@ oppure `./install.sh --sessione`, che controlla e installa anche Rust e le libre
 Pacchetti per compilare il compositore:
 
 ```
-Arch:    sudo pacman -S --needed rust seatd libinput mesa libxkbcommon systemd-libs pkgconf
-Debian:  sudo apt install cargo libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libxkbcommon-dev libudev-dev libwayland-dev pkg-config
-Fedora:  sudo dnf install cargo libseat-devel libinput-devel mesa-libgbm-devel mesa-libEGL-devel libdrm-devel libxkbcommon-devel systemd-devel wayland-devel
+Arch:    sudo pacman -S --needed rust seatd libinput mesa pixman libxkbcommon systemd-libs pkgconf
+Debian:  sudo apt install cargo libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libpixman-1-dev libxkbcommon-dev libudev-dev libwayland-dev pkg-config
+Fedora:  sudo dnf install cargo libseat-devel libinput-devel mesa-libgbm-devel mesa-libEGL-devel libdrm-devel pixman-devel libxkbcommon-devel systemd-devel wayland-devel
 ```
 
 ## Prova senza schermo

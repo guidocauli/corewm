@@ -12,7 +12,7 @@ use smithay::{
     backend::{
         allocator::Fourcc,
         renderer::{
-            damage::OutputDamageTracker, gles::GlesRenderer, gles::GlesTexture, Bind, ExportMem, Offscreen,
+            damage::OutputDamageTracker, Bind, ExportMem, ImportAll, ImportMem, Offscreen, Renderer,
             TextureMapping,
         },
     },
@@ -172,9 +172,25 @@ impl Dispatch<ZwlrScreencopyFrameV1, Richiesta> for CoreWm {
     }
 }
 
+/// Verso delle righe nella texture fuori schermo, oltre a quello dichiarato
+/// dalla mappatura: verificato con grim per entrambi i motori.
+pub trait Orientamento {
+    const CAPOVOLGI: bool;
+}
+impl Orientamento for smithay::backend::renderer::gles::GlesRenderer {
+    const CAPOVOLGI: bool = false;
+}
+impl Orientamento for smithay::backend::renderer::pixman::PixmanRenderer {
+    const CAPOVOLGI: bool = true;
+}
+
 /// Esegue le copie in attesa per un'uscita. `danno`: nell'ultimo disegno è
 /// cambiato qualcosa (le copie con danno aspettano finché non succede).
-pub fn esegui(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, danno: bool) {
+pub fn esegui<R, T>(r: &mut R, st: &mut CoreWm, o: &Output, danno: bool)
+where
+    R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + Orientamento,
+    R::TextureId: Clone + Send + 'static,
+{
     if st.copie.iter().all(|c| &c.uscita != o) {
         return;
     }
@@ -182,7 +198,7 @@ pub fn esegui(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, danno: bool) {
         std::mem::take(&mut st.copie).into_iter().partition(|c| &c.uscita == o && (danno || !c.con_danno));
     st.copie = resto;
     for c in da_fare {
-        match copia(r, st, &c) {
+        match copia::<R, T>(r, st, &c) {
             Ok(()) => {
                 if c.con_danno {
                     c.fotogramma.damage(0, 0, c.zona.size.w as u32, c.zona.size.h as u32);
@@ -199,10 +215,14 @@ pub fn esegui(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, danno: bool) {
     }
 }
 
-fn copia(r: &mut GlesRenderer, st: &mut CoreWm, c: &Copia) -> Result<(), String> {
+fn copia<R, T>(r: &mut R, st: &mut CoreWm, c: &Copia) -> Result<(), String>
+where
+    R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + Orientamento,
+    R::TextureId: Clone + Send + 'static,
+{
     let dim = dimensione(&c.uscita);
     let elementi = crate::render::elementi(r, st, &c.uscita, c.cursore);
-    let mut tex: GlesTexture = Offscreen::<GlesTexture>::create_buffer(r, Fourcc::Abgr8888, (dim.w, dim.h).into())
+    let mut tex: T = Offscreen::<T>::create_buffer(r, Fourcc::Abgr8888, (dim.w, dim.h).into())
         .map_err(|e| format!("texture: {e}"))?;
     let scala = c.uscita.current_scale().fractional_scale();
     let mut danni = OutputDamageTracker::new(dim, scala, Transform::Normal);
@@ -214,7 +234,7 @@ fn copia(r: &mut GlesRenderer, st: &mut CoreWm, c: &Copia) -> Result<(), String>
     // Argb8888 = byte B G R A in memoria, come XRGB8888 di wl_shm
     let mappa = r.copy_framebuffer(&fb, zona, Fourcc::Argb8888).map_err(|e| format!("lettura: {e}"))?;
     drop(fb);
-    let capovolta = mappa.flipped();
+    let capovolta = mappa.flipped() != R::CAPOVOLGI;
     let pixel = r.map_texture(&mappa).map_err(|e| format!("mappa: {e}"))?;
     let (l, a) = (c.zona.size.w as usize, c.zona.size.h as usize);
     with_buffer_contents_mut(&c.buffer, |ptr, lunghezza, b| {

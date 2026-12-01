@@ -15,7 +15,7 @@ use smithay::{
                 surface::{render_elements_from_surface_tree, WaylandSurfaceRenderElement},
                 AsRenderElements, Kind,
             },
-            gles::GlesRenderer,
+            ImportAll, ImportMem, Renderer,
         },
     },
     desktop::{layer_map_for_output, Window},
@@ -34,24 +34,30 @@ use crate::{
 };
 
 smithay::backend::renderer::element::render_elements! {
-    pub Elemento<=GlesRenderer>;
-    Superficie=WaylandSurfaceRenderElement<GlesRenderer>,
-    Memoria=MemoryRenderBufferRenderElement<GlesRenderer>,
+    pub Elemento<R> where R: ImportAll + ImportMem;
+    Superficie=WaylandSurfaceRenderElement<R>,
+    Memoria=MemoryRenderBufferRenderElement<R>,
     Tinta=SolidColorRenderElement,
 }
 
-fn livelli(r: &mut GlesRenderer, o: &Output, strato: Layer, scala: Scale<f64>, v: &mut Vec<Elemento>) {
+fn livelli<R: Renderer + ImportAll + ImportMem>(r: &mut R, o: &Output, strato: Layer, scala: Scale<f64>, v: &mut Vec<Elemento<R>>)
+where
+    R::TextureId: Clone + Send + 'static,
+{
     let mappa = layer_map_for_output(o);
     for l in mappa.layers_on(strato).rev() {
         let Some(g) = mappa.layer_geometry(l) else { continue };
-        let el: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
+        let el: Vec<WaylandSurfaceRenderElement<R>> =
             l.render_elements(r, g.loc.to_physical_precise_round(scala), scala, 1.0);
         v.extend(el.into_iter().map(Elemento::Superficie));
     }
 }
 
 /// Elementi da disegnare, dal più in alto al più in basso.
-pub fn elementi(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, con_cursore: bool) -> Vec<Elemento> {
+pub fn elementi<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, o: &Output, con_cursore: bool) -> Vec<Elemento<R>>
+where
+    R::TextureId: Clone + Send + 'static,
+{
     let mut v = Vec::new();
     let scala = Scale::from(o.current_scale().fractional_scale());
     let geo_o = st.space.output_geometry(o).unwrap_or_default();
@@ -64,7 +70,7 @@ pub fn elementi(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, con_cursore: 
     if let Some(b) = &st.blocco {
         for (n, l) in b {
             if *n == o.name() && l.alive() {
-                let el: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
+                let el: Vec<WaylandSurfaceRenderElement<R>> =
                     render_elements_from_surface_tree(r, l.wl_surface(), (0, 0), scala, 1.0, Kind::Unspecified);
                 v.extend(el.into_iter().map(Elemento::Superficie));
             }
@@ -117,7 +123,10 @@ pub fn elementi(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, con_cursore: 
 
 /// Nodi esagonali alle giunzioni tra le tessere del monitor. Niente nodi se
 /// una finestra massimizzata o a schermo intero copre lo spazio.
-fn nodi(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, c: &Contesto, v: &mut Vec<Elemento>) {
+fn nodi<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, o: &Output, c: &Contesto, v: &mut Vec<Elemento<R>>)
+where
+    R::TextureId: Clone + Send + 'static,
+{
     let Some(n) = st.spazi_attivi.get(&o.name()).copied() else { return };
     let sullo_spazio: Vec<usize> = (0..st.finestre.len())
         .filter(|&i| st.finestre[i].spazio == n && st.finestre[i].verificata)
@@ -176,7 +185,10 @@ struct Contesto {
 }
 
 /// Una finestra: bordi, barra del titolo (tranne a schermo intero) e superfici.
-fn disegna_finestra(r: &mut GlesRenderer, st: &mut CoreWm, w: &Window, c: &Contesto, v: &mut Vec<Elemento>) {
+fn disegna_finestra<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, w: &Window, c: &Contesto, v: &mut Vec<Elemento<R>>)
+where
+    R::TextureId: Clone + Send + 'static,
+{
     let Some(i) = st.indice(w) else { return };
     let (titolo, _) = CoreWm::titolo(w);
     let ambiente = crate::ambienti::host_da_titolo(&titolo).and_then(|h| st.ambienti.di(&h).cloned());
@@ -249,7 +261,7 @@ fn disegna_finestra(r: &mut GlesRenderer, st: &mut CoreWm, w: &Window, c: &Conte
 
     let Some(loc) = st.space.element_location(w) else { return };
     let origine = loc - w.geometry().loc;
-    let el: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
+    let el: Vec<WaylandSurfaceRenderElement<R>> =
         w.render_elements(r, rel(origine.x, origine.y).to_physical_precise_round(scala), scala, alfa);
     v.extend(el.into_iter().map(Elemento::Superficie));
 }
@@ -287,7 +299,10 @@ pub fn disegna_cursore(t: &Tema) -> MemoryRenderBuffer {
     )
 }
 
-fn cursore(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, scala: Scale<f64>, v: &mut Vec<Elemento>) {
+fn cursore<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, o: &Output, scala: Scale<f64>, v: &mut Vec<Elemento<R>>)
+where
+    R::TextureId: Clone + Send + 'static,
+{
     let Some(p) = st.seat.get_pointer() else { return };
     let geo_o = st.space.output_geometry(o).unwrap_or_default();
     let pos = p.current_location();
@@ -311,7 +326,7 @@ fn cursore(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, scala: Scale<f64>,
                     .map(|a| a.lock().unwrap().hotspot)
                     .unwrap_or_default()
             });
-            let el: Vec<WaylandSurfaceRenderElement<GlesRenderer>> = render_elements_from_surface_tree(
+            let el: Vec<WaylandSurfaceRenderElement<R>> = render_elements_from_surface_tree(
                 r,
                 &s,
                 (rel - punta.to_f64()).to_physical(scala).to_i32_round(),

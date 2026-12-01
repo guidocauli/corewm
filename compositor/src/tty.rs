@@ -21,7 +21,12 @@ use smithay::{
         egl::{EGLContext, EGLDisplay},
         input::InputEvent,
         libinput::{LibinputInputBackend, LibinputSessionInterface},
-        renderer::{gles::GlesRenderer, ImportDma, ImportMemWl},
+        allocator::dmabuf::Dmabuf,
+        renderer::{
+            gles::{GlesRenderer, GlesTexture},
+            pixman::PixmanRenderer,
+            Bind, ExportMem, ImportAll, ImportDma, ImportMem, ImportMemWl, Offscreen, Renderer, Texture,
+        },
         session::{libseat::LibSeatSession, Event as EventoSessione, Session},
         udev::{all_gpus, primary_gpu, UdevBackend, UdevEvent},
     },
@@ -61,9 +66,48 @@ struct Schermo {
     programmato: bool,
 }
 
+/// Motore di disegno: OpenGL ES sulla GPU, oppure pixman in software per le
+/// macchine senza GPU (VM con display standard, schede senza 3D, simpledrm).
+pub enum Motore {
+    Gles(GlesRenderer),
+    Pixman(PixmanRenderer),
+}
+
+impl Motore {
+    pub fn importa_dmabuf(&mut self, d: &Dmabuf) -> bool {
+        match self {
+            Motore::Gles(r) => r.import_dmabuf(d, None).is_ok(),
+            Motore::Pixman(r) => r.import_dmabuf(d, None).is_ok(),
+        }
+    }
+}
+
+/// Driver DRM senza accelerazione 3D: con questi si disegna in software.
+const DRIVER_SENZA_3D: &[&str] = &[
+    "bochs-drm", "bochs", "cirrus", "cirrus-qemu", "qxl", "vboxvideo", "vmwgfx-nogl", "simpledrm", "efidrm", "vesadrm",
+    "ofdrm", "hyperv_drm", "ast", "mgag200", "udl", "gud", "vkms", "xen", "tidss",
+];
+
+/// Il nome del renderer OpenGL dice se la "GPU" è in realtà la CPU.
+fn gl_software(r: &mut GlesRenderer) -> Option<String> {
+    use smithay::backend::renderer::gles::ffi;
+    let nome = r
+        .with_context(|gl| unsafe {
+            let p = gl.GetString(ffi::RENDERER);
+            if p.is_null() {
+                String::new()
+            } else {
+                std::ffi::CStr::from_ptr(p as *const _).to_string_lossy().into_owned()
+            }
+        })
+        .ok()?;
+    let n = nome.to_lowercase();
+    (n.contains("llvmpipe") || n.contains("softpipe") || n.contains("swrast") || n.contains("lavapipe")).then_some(nome)
+}
+
 pub struct Tty {
     pub session: LibSeatSession,
-    pub renderer: GlesRenderer,
+    pub renderer: Motore,
     gestore: DrmOutputManager<Allocatore, Esportatore, (), DrmDeviceFd>,
     schermi: HashMap<crtc::Handle, Schermo>,
     libinput: Libinput,
@@ -112,23 +156,58 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         .open(&percorso, OFlags::RDWR | OFlags::CLOEXEC | OFlags::NOCTTY | OFlags::NONBLOCK)
         .map_err(|e| format!("apertura di {}: {e}", percorso.display()))?;
     let fd = DrmDeviceFd::new(DeviceFd::from(fd));
-    if let Ok(d) = smithay::reexports::drm::Device::get_driver(&fd) {
-        tracing::info!(
-            "GPU {}: driver {} ({}), piani hardware {}, ridisegno {}",
-            percorso.display(),
-            d.name().to_string_lossy(),
-            d.description().to_string_lossy(),
-            if std::env::var("COREWM_PIANI").as_deref() == Ok("1") { "accesi" } else { "spenti" },
-            if std::env::var("COREWM_RIDISEGNO").as_deref() == Ok("pieno") { "pieno" } else { "con danni" },
-        );
-    }
+    let driver = smithay::reexports::drm::Device::get_driver(&fd)
+        .map(|d| d.name().to_string_lossy().into_owned())
+        .unwrap_or_default();
     let (drm, avvisi_drm) = DrmDevice::new(fd.clone(), true)?;
     let gbm = GbmDevice::new(fd)?;
 
-    let display = unsafe { EGLDisplay::new(gbm.clone())? };
-    let contesto = EGLContext::new(&display)?;
-    let renderer = unsafe { GlesRenderer::new(contesto)? };
-    let formati_render = renderer.egl_context().dmabuf_render_formats().clone();
+    // motore di disegno: COREWM_RENDERER=gles|pixman, altrimenti si sceglie da sé
+    let scelta = std::env::var("COREWM_RENDERER").unwrap_or_default();
+    let prova_gles = || -> Result<GlesRenderer, Box<dyn Error>> {
+        let display = unsafe { EGLDisplay::new(gbm.clone())? };
+        let contesto = EGLContext::new(&display)?;
+        Ok(unsafe { GlesRenderer::new(contesto)? })
+    };
+    let mut motivo = String::new();
+    let renderer = if scelta == "pixman" {
+        motivo = "COREWM_RENDERER=pixman".into();
+        None
+    } else if scelta != "gles" && DRIVER_SENZA_3D.contains(&driver.as_str()) {
+        motivo = format!("driver {driver} senza 3D");
+        None
+    } else {
+        match prova_gles() {
+            Ok(mut r) => match gl_software(&mut r) {
+                Some(nome) if scelta != "gles" => {
+                    motivo = format!("OpenGL solo in software ({nome})");
+                    None
+                }
+                _ => Some(r),
+            },
+            Err(e) => {
+                motivo = format!("OpenGL non disponibile ({e})");
+                None
+            }
+        }
+    };
+    let renderer = match renderer {
+        Some(r) => Motore::Gles(r),
+        None => Motore::Pixman(PixmanRenderer::new().map_err(|e| format!("pixman: {e}"))?),
+    };
+    let (formati_render, formati_shm, formati_dma) = match &renderer {
+        Motore::Gles(r) => (r.egl_context().dmabuf_render_formats().clone(), r.shm_formats().collect::<Vec<_>>(), r.dmabuf_formats()),
+        Motore::Pixman(r) => (r.dmabuf_formats(), r.shm_formats().collect::<Vec<_>>(), r.dmabuf_formats()),
+    };
+    let pieno_env = std::env::var("COREWM_RIDISEGNO").as_deref() == Ok("pieno");
+    tracing::info!(
+        "GPU {}: driver {driver}, disegno {}{}, piani hardware {}, ridisegno {}",
+        percorso.display(),
+        if matches!(renderer, Motore::Gles(_)) { "OpenGL ES" } else { "software (pixman)" },
+        if motivo.is_empty() { String::new() } else { format!(": {motivo}") },
+        if std::env::var("COREWM_PIANI").as_deref() == Ok("1") { "accesi" } else { "spenti" },
+        if pieno_env { "pieno" } else { "con danni" },
+    );
     let nodo_render = nodo.node_with_type(NodeType::Render).and_then(|n| n.ok()).unwrap_or(nodo);
     let gestore = DrmOutputManager::new(
         drm,
@@ -140,8 +219,8 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
     );
 
     // formati per i client: memoria condivisa e buffer della GPU
-    dati.shm_state.update_formats(renderer.shm_formats());
-    let feedback = DmabufFeedbackBuilder::new(nodo_render.dev_id(), renderer.dmabuf_formats()).build()?;
+    dati.shm_state.update_formats(formati_shm);
+    let feedback = DmabufFeedbackBuilder::new(nodo_render.dev_id(), formati_dma).build()?;
     let mut dmabuf_state = DmabufState::new();
     let globale = dmabuf_state.create_global_with_default_feedback::<CoreWm>(&dati.display_handle, &feedback);
     dati.dmabuf = Some((dmabuf_state, globale));
@@ -161,7 +240,7 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         attivo: true,
         ciclo: ciclo.clone(),
         piani: if std::env::var("COREWM_PIANI").as_deref() == Ok("1") { FrameFlags::DEFAULT } else { FrameFlags::empty() },
-        pieno: std::env::var("COREWM_RIDISEGNO").as_deref() == Ok("pieno"),
+        pieno: pieno_env,
     }));
 
     ciclo.insert_source(LibinputInputBackend::new(libinput), |mut ev, _, dati| {
@@ -299,11 +378,11 @@ fn scansiona(dati: &mut Dati) {
         let globale = output.create_global::<CoreWm>(&dh);
         st.space.map_output(&output, (x, 0));
 
-        let elementi_vuoti: DrmOutputRenderElements<GlesRenderer, Elemento> = DrmOutputRenderElements::default();
-        match t
-            .gestore
-            .initialize_output::<_, Elemento>(crtc, modo, &[info.handle()], &output, None, &mut t.renderer, &elementi_vuoti)
-        {
+        let iniziato = match &mut t.renderer {
+            Motore::Gles(r) => inizializza(&mut t.gestore, crtc, modo, info.handle(), &output, r),
+            Motore::Pixman(r) => inizializza(&mut t.gestore, crtc, modo, info.handle(), &output, r),
+        };
+        match iniziato {
             Ok(drm) => {
                 tracing::info!("monitor: {nome} {}x{}@{}", modo_wl.size.w, modo_wl.size.h, modo_wl.refresh / 1000);
                 t.schermi.insert(
@@ -328,6 +407,61 @@ fn scansiona(dati: &mut Dati) {
     for c in crtc {
         disegna(dati, c);
     }
+}
+
+fn inizializza<R>(
+    gestore: &mut DrmOutputManager<Allocatore, Esportatore, (), DrmDeviceFd>,
+    crtc: crtc::Handle,
+    modo: smithay::reexports::drm::control::Mode,
+    connettore: connector::Handle,
+    output: &Output,
+    r: &mut R,
+) -> Result<DrmOutput<Allocatore, Esportatore, (), DrmDeviceFd>, String>
+where
+    R: Renderer + Bind<Dmabuf> + ImportAll + ImportMem,
+    R::TextureId: Texture + Clone + Send + 'static,
+    R::Error: Send + Sync + 'static,
+{
+    let vuoti: DrmOutputRenderElements<R, Elemento<R>> = DrmOutputRenderElements::default();
+    gestore
+        .initialize_output::<_, Elemento<R>>(crtc, modo, &[connettore], output, None, r, &vuoti)
+        .map_err(|e| e.to_string())
+}
+
+/// Disegna e accoda un fotogramma; vero se va ritentato più tardi.
+fn fotogramma<R, T>(r: &mut R, s: &mut Schermo, st: &mut CoreWm, output: &Output, piani: FrameFlags, pieno: bool) -> bool
+where
+    R: Renderer + Bind<Dmabuf> + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + crate::screencopy::Orientamento,
+    R::TextureId: Texture + Clone + Send + 'static,
+    R::Error: Send + Sync + 'static,
+{
+    let el = elementi(r, st, output, true);
+    let fondo = st.tema.fondo.f32();
+    if pieno {
+        s.drm.reset_buffers();
+    }
+    let esito = s.drm.render_frame(r, &el, fondo, piani);
+    let danno = matches!(&esito, Ok(e) if !e.is_empty);
+    let riprova = match esito {
+        Ok(e) if !e.is_empty => match s.drm.queue_frame(()) {
+            Ok(()) => {
+                s.in_volo = true;
+                false
+            }
+            Err(e) => {
+                tracing::warn!("fotogramma non accodato: {e}");
+                true
+            }
+        },
+        Ok(_) => true,
+        Err(e) => {
+            tracing::warn!("disegno: {e}");
+            true
+        }
+    };
+    drop(el);
+    crate::screencopy::esegui::<R, T>(r, st, output, danno);
+    riprova
 }
 
 fn scegli_crtc(
@@ -357,28 +491,10 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
             s.programmato = false;
             if !s.in_volo {
                 let output = s.output.clone();
-                let el = elementi(&mut t.renderer, st, &output, true);
-                let fondo = st.tema.fondo.f32();
-                if t.pieno {
-                    s.drm.reset_buffers();
-                }
-                let esito = s.drm.render_frame(&mut t.renderer, &el, fondo, t.piani);
-                let danno = matches!(&esito, Ok(r) if !r.is_empty);
-                match esito {
-                    Ok(r) if !r.is_empty => match s.drm.queue_frame(()) {
-                        Ok(()) => s.in_volo = true,
-                        Err(e) => {
-                            tracing::warn!("fotogramma non accodato: {e}");
-                            riprova = true;
-                        }
-                    },
-                    Ok(_) => riprova = true,
-                    Err(e) => {
-                        tracing::warn!("disegno: {e}");
-                        riprova = true;
-                    }
-                }
-                crate::screencopy::esegui(&mut t.renderer, st, &output, danno);
+                riprova = match &mut t.renderer {
+                    Motore::Gles(r) => fotogramma::<_, GlesTexture>(r, s, st, &output, t.piani, t.pieno),
+                    Motore::Pixman(r) => fotogramma::<_, smithay::reexports::pixman::Image<'static, 'static>>(r, s, st, &output, t.piani, t.pieno),
+                };
                 // i client ridisegnano al ritmo del monitor
                 let tempo = st.avvio.elapsed();
                 for w in st.space.elements_for_output(&output) {

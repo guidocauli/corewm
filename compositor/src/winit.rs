@@ -37,6 +37,9 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
 
     let mut danni = OutputDamageTracker::from_output(&output);
 
+    let mut pixman = (std::env::var("COREWM_PROVA_PIXMAN").as_deref() == Ok("1"))
+        .then(|| smithay::backend::renderer::pixman::PixmanRenderer::new().ok())
+        .flatten();
     event_loop.handle().insert_source(winit, move |evento, _, dati| {
         let st = &mut *dati;
         match evento {
@@ -65,7 +68,13 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
                     }
                 }
                 let _ = backend.submit(Some(&[Rectangle::from_size(size)]));
-                crate::screencopy::esegui(backend.renderer(), st, &output, danno);
+                // COREWM_PROVA_PIXMAN=1: le catture usano il motore software, per
+                // verificare da annidato quello che si vede su una VM senza GPU
+                if let Some(p) = pixman.as_mut() {
+                    crate::screencopy::esegui::<_, smithay::reexports::pixman::Image<'static, 'static>>(p, st, &output, danno);
+                } else {
+                    crate::screencopy::esegui::<_, smithay::backend::renderer::gles::GlesTexture>(backend.renderer(), st, &output, danno);
+                }
 
                 let t = st.avvio.elapsed();
                 for w in st.space.elements() {
