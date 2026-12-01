@@ -634,3 +634,32 @@ impl smithay::wayland::tablet_manager::TabletSeatHandler for CoreWm {}
 delegate_cursor_shape!(CoreWm);
 delegate_single_pixel_buffer!(CoreWm);
 delegate_presentation!(CoreWm);
+
+// ----------------------------------------------- decorazioni alla KDE (GTK3)
+// Le barre le disegna sempre ION: qualunque modalità chieda il client, la
+// risposta è "lato server".
+impl smithay::wayland::shell::kde::decoration::KdeDecorationHandler for CoreWm {
+    fn kde_decoration_state(&self) -> &smithay::wayland::shell::kde::decoration::KdeDecorationState {
+        &self.kde_decoration_state
+    }
+
+    fn new_decoration(
+        &mut self,
+        _s: &WlSurface,
+        d: &smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::OrgKdeKwinServerDecoration,
+    ) {
+        d.mode(smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode::Server);
+    }
+
+    fn request_mode(
+        &mut self,
+        _s: &WlSurface,
+        d: &smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::OrgKdeKwinServerDecoration,
+        _modo: smithay::reexports::wayland_server::WEnum<
+            smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode,
+        >,
+    ) {
+        d.mode(smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode::Server);
+    }
+}
+smithay::delegate_kde_decoration!(CoreWm);

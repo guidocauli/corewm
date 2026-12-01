@@ -64,6 +64,38 @@ struct Schermo {
     in_volo: bool,
     /// Un ridisegno è già programmato con un timer.
     programmato: bool,
+    /// Solo con pixman: copia dello schermo in memoria normale.
+    ombra: Option<Ombra>,
+}
+
+/// Disegno software in due tempi. La memoria video delle schede emulate
+/// (bochs, qxl, cirrus) è lentissima da rileggere, e pixman la rilegge per
+/// ogni fusione: si disegna quindi in memoria normale, tenendo conto delle
+/// sole zone cambiate, e sullo schermo si copiano solo quelle.
+pub struct Ombra {
+    img: smithay::reexports::pixman::Image<'static, 'static>,
+    danni: smithay::backend::renderer::damage::OutputDamageTracker,
+    pub buf: smithay::backend::renderer::element::memory::MemoryRenderBuffer,
+    pub dim: (i32, i32),
+}
+
+impl Ombra {
+    pub fn nuova(r: &mut PixmanRenderer, dim: (i32, i32), scala: f64) -> Option<Ombra> {
+        use smithay::utils::{Physical, Rectangle as R, Size};
+        let img = Offscreen::<smithay::reexports::pixman::Image<'static, 'static>>::create_buffer(r, Fourcc::Xrgb8888, (dim.0, dim.1).into()).ok()?;
+        Some(Ombra {
+            img,
+            danni: smithay::backend::renderer::damage::OutputDamageTracker::new(Size::<i32, Physical>::from(dim), scala, Transform::Normal),
+            buf: smithay::backend::renderer::element::memory::MemoryRenderBuffer::new(
+                Fourcc::Xrgb8888,
+                (dim.0, dim.1),
+                1,
+                Transform::Normal,
+                Some(vec![R::from_size((dim.0, dim.1).into())]),
+            ),
+            dim,
+        })
+    }
 }
 
 /// Motore di disegno: OpenGL ES sulla GPU, oppure pixman in software per le
@@ -387,7 +419,7 @@ fn scansiona(dati: &mut Dati) {
                 tracing::info!("monitor: {nome} {}x{}@{}", modo_wl.size.w, modo_wl.size.h, modo_wl.refresh / 1000);
                 t.schermi.insert(
                     crtc,
-                    Schermo { output, drm, globale, connettore: info.handle(), in_volo: false, programmato: false },
+                    Schermo { output, drm, globale, connettore: info.handle(), in_volo: false, programmato: false, ombra: None },
                 );
             }
             Err(e) => {
@@ -464,6 +496,115 @@ where
     riprova
 }
 
+/// Ridisegna nell'ombra le zone cambiate e le copia nel buffer per lo
+/// schermo; restituisce le zone (nessuna: niente da fare).
+pub fn aggiorna_ombra(
+    r: &mut PixmanRenderer,
+    o: &mut Ombra,
+    st: &mut CoreWm,
+    output: &Output,
+    pieno: bool,
+) -> Option<Vec<smithay::utils::Rectangle<i32, smithay::utils::Physical>>> {
+    use smithay::utils::{Physical, Rectangle as R};
+    let fondo = st.tema.fondo.f32();
+    let dim = o.dim;
+
+    // 1. l'ombra: sempre lo stesso buffer, quindi età 1
+    let el = elementi(r, st, output, true);
+    let danno: Option<Vec<R<i32, Physical>>> = match r.bind(&mut o.img) {
+        Ok(mut fb) => match o.danni.render_output(r, &mut fb, if pieno { 0 } else { 1 }, &el, fondo) {
+            Ok(e) => e.damage.cloned(),
+            Err(e) => {
+                tracing::warn!("ombra: {e:?}");
+                None
+            }
+        },
+        Err(e) => {
+            tracing::warn!("ombra: {e}");
+            None
+        }
+    };
+    drop(el);
+
+    // 2. le zone cambiate passano nel buffer che va sullo schermo
+    if let Some(d) = &danno {
+        let (w, h) = dim;
+        let passo_img = o.img.stride();
+        let sorgente = unsafe { std::slice::from_raw_parts(o.img.data() as *const u8, passo_img * h as usize) };
+        let passo = (w * 4) as usize;
+        let mut ctx = o.buf.render();
+        let _ = ctx.draw(|mem| {
+            let mut zone = Vec::new();
+            for z in d {
+                let z = z.intersection(R::from_size((w, h).into())).unwrap_or_default();
+                if z.size.w <= 0 || z.size.h <= 0 {
+                    continue;
+                }
+                let (x0, larg) = (z.loc.x as usize * 4, z.size.w as usize * 4);
+                for y in z.loc.y as usize..(z.loc.y + z.size.h) as usize {
+                    mem[y * passo + x0..y * passo + x0 + larg]
+                        .copy_from_slice(&sorgente[y * passo_img + x0..y * passo_img + x0 + larg]);
+                }
+                zone.push(R::new((z.loc.x, z.loc.y).into(), (z.size.w, z.size.h).into()));
+            }
+            Ok::<_, ()>(zone)
+        });
+    }
+
+    danno
+}
+
+/// Fotogramma con pixman: prima nell'ombra in memoria, poi sullo schermo le
+/// sole zone cambiate. Vero se va ritentato più tardi.
+fn fotogramma_ombra(r: &mut PixmanRenderer, s: &mut Schermo, st: &mut CoreWm, output: &Output, piani: FrameFlags, pieno: bool) -> bool {
+    use smithay::backend::renderer::element::{memory::MemoryRenderBufferRenderElement, Kind};
+    type Img = smithay::reexports::pixman::Image<'static, 'static>;
+
+    let dim = output.current_mode().map(|m| (m.size.w, m.size.h)).unwrap_or((1, 1));
+    if s.ombra.as_ref().map(|o| o.dim != dim).unwrap_or(true) {
+        let scala = output.current_scale().fractional_scale();
+        match Ombra::nuova(r, dim, scala) {
+            Some(o) => s.ombra = Some(o),
+            None => {
+                tracing::warn!("ombra: memoria non disponibile, disegno diretto");
+                return fotogramma::<_, Img>(r, s, st, output, piani, pieno);
+            }
+        }
+    }
+    let o = s.ombra.as_mut().unwrap();
+    let fondo = st.tema.fondo.f32();
+    let danno = aggiorna_ombra(r, o, st, output, pieno);
+
+    // 3. sullo schermo un solo elemento opaco: si scrive solo dove è cambiato
+    let schermo: Vec<MemoryRenderBufferRenderElement<PixmanRenderer>> =
+        MemoryRenderBufferRenderElement::from_buffer(r, (0.0, 0.0), &o.buf, None, None, None, Kind::Unspecified)
+            .into_iter()
+            .collect();
+    if pieno {
+        s.drm.reset_buffers();
+    }
+    let esito = s.drm.render_frame(r, &schermo, fondo, piani);
+    let riprova = match esito {
+        Ok(e) if !e.is_empty => match s.drm.queue_frame(()) {
+            Ok(()) => {
+                s.in_volo = true;
+                false
+            }
+            Err(e) => {
+                tracing::warn!("fotogramma non accodato: {e}");
+                true
+            }
+        },
+        Ok(_) => true,
+        Err(e) => {
+            tracing::warn!("disegno: {e}");
+            true
+        }
+    };
+    crate::screencopy::esegui::<PixmanRenderer, Img>(r, st, output, danno.is_some());
+    riprova
+}
+
 fn scegli_crtc(
     drm: &DrmDevice,
     info: &connector::Info,
@@ -493,7 +634,7 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
                 let output = s.output.clone();
                 riprova = match &mut t.renderer {
                     Motore::Gles(r) => fotogramma::<_, GlesTexture>(r, s, st, &output, t.piani, t.pieno),
-                    Motore::Pixman(r) => fotogramma::<_, smithay::reexports::pixman::Image<'static, 'static>>(r, s, st, &output, t.piani, t.pieno),
+                    Motore::Pixman(r) => fotogramma_ombra(r, s, st, &output, t.piani, t.pieno),
                 };
                 // i client ridisegnano al ritmo del monitor
                 let tempo = st.avvio.elapsed();

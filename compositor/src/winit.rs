@@ -40,6 +40,8 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
     let mut pixman = (std::env::var("COREWM_PROVA_PIXMAN").as_deref() == Ok("1"))
         .then(|| smithay::backend::renderer::pixman::PixmanRenderer::new().ok())
         .flatten();
+    let mut ombra: Option<crate::tty::Ombra> = None;
+    let mut misura: (u32, u64, Vec<String>, std::time::Instant) = (0, 0, Vec::new(), std::time::Instant::now());
     event_loop.handle().insert_source(winit, move |evento, _, dati| {
         let st = &mut *dati;
         match evento {
@@ -71,6 +73,33 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
                 // COREWM_PROVA_PIXMAN=1: le catture usano il motore software, per
                 // verificare da annidato quello che si vede su una VM senza GPU
                 if let Some(p) = pixman.as_mut() {
+                    // misura delle zone ridisegnate, come farebbe il TTY con pixman
+                    // stessa ombra del TTY senza GPU: zone ridisegnate e immagine finale
+                    let dim = (size.w, size.h);
+                    if ombra.as_ref().map(|o| o.dim != dim).unwrap_or(true) {
+                        ombra = crate::tty::Ombra::nuova(p, dim, 1.0);
+                    }
+                    if let Some(o) = ombra.as_mut() {
+                        if let Some(d) = crate::tty::aggiorna_ombra(p, o, st, &output, false) {
+                            misura.0 += 1;
+                            misura.1 += d.iter().map(|r| (r.size.w * r.size.h) as u64).sum::<u64>();
+                            for r in d.iter().take(4) {
+                                misura.2.push(format!("{}x{}+{}+{}", r.size.w, r.size.h, r.loc.x, r.loc.y));
+                            }
+                        }
+                    }
+                    if misura.3.elapsed() >= Duration::from_secs(1) {
+                        let tot = (size.w * size.h) as u64;
+                        misura.2.sort();
+                        misura.2.dedup();
+                        tracing::info!(
+                            "danni/s: {} fotogrammi, {:.1} schermi ridisegnati; zone: {}",
+                            misura.0,
+                            misura.1 as f64 / tot.max(1) as f64,
+                            misura.2.iter().take(8).cloned().collect::<Vec<_>>().join(" ")
+                        );
+                        misura = (0, 0, Vec::new(), std::time::Instant::now());
+                    }
                     crate::screencopy::esegui::<_, smithay::reexports::pixman::Image<'static, 'static>>(p, st, &output, danno);
                 } else {
                     crate::screencopy::esegui::<_, smithay::backend::renderer::gles::GlesTexture>(backend.renderer(), st, &output, danno);
