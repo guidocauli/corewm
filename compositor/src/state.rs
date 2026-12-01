@@ -210,6 +210,7 @@ pub struct CoreWm {
     pub display_handle: DisplayHandle,
     pub space: Space<Window>,
     pub loop_signal: LoopSignal,
+    pub ciclo: smithay::reexports::calloop::LoopHandle<'static, CoreWm>,
 
     pub compositor_state: CompositorState,
     pub xdg_shell_state: XdgShellState,
@@ -245,6 +246,22 @@ pub struct CoreWm {
     pub bersaglio: Option<Window>,
     /// Trascinando una tessera: dove si aggancerebbe rilasciandola.
     pub aggancio: Option<(Window, crate::colonne::Aggancio)>,
+    /// Nido degli spazi aperto, e tasto centrale premuto in attesa di sapere
+    /// se è un clic (va all'app) o l'apertura del nido.
+    pub nido: Option<crate::nido::Nido>,
+    pub attesa_nido: Option<(Point<f64, Logical>, Instant, u32)>,
+    /// [spazi]: nomi, disposizione e monitor per spazio; tasto centrale.
+    pub nomi_spazi: HashMap<u32, String>,
+    pub disposizioni_config: HashMap<u32, Disposizione>,
+    pub monitor_spazi: HashMap<u32, String>,
+    pub tasto_centrale: String,
+    /// [input] e dispositivi libinput da configurare.
+    pub input: crate::impostazioni_input::Input,
+    pub dispositivi: Vec<smithay::reexports::input::Device>,
+    /// [scorciatoie] personali.
+    pub scorciatoie: Vec<(crate::tasti::Mods, smithay::input::keyboard::Keysym, crate::impostazioni_input::Personale)>,
+    /// Gesture del touchpad in corso.
+    pub gesto: Option<crate::input::Gesto>,
     pub velo_aggancio: SolidColorBuffer,
     pub ultimo_clic: Option<(Window, Instant)>,
     /// Superficie di livello con la tastiera (anello, cassetti della shell).
@@ -413,6 +430,7 @@ impl CoreWm {
             display_handle: dh,
             space: Space::default(),
             loop_signal: event_loop.get_signal(),
+            ciclo: event_loop.handle(),
             compositor_state,
             xdg_shell_state,
             xdg_decoration_state,
@@ -444,6 +462,16 @@ impl CoreWm {
             trascina: None,
             bersaglio: None,
             aggancio: None,
+            nido: None,
+            attesa_nido: None,
+            nomi_spazi: HashMap::new(),
+            disposizioni_config: HashMap::new(),
+            monitor_spazi: HashMap::new(),
+            tasto_centrale: "sempre".into(),
+            input: Default::default(),
+            dispositivi: Vec::new(),
+            scorciatoie: Vec::new(),
+            gesto: None,
             velo_aggancio: SolidColorBuffer::default(),
             ultimo_clic: None,
             fuoco_livello: None,
@@ -594,7 +622,10 @@ impl CoreWm {
         self.spazi_attivi.retain(|n, _| nomi.contains(n));
         for n in nomi {
             if !self.spazi_attivi.contains_key(&n) {
-                let libero = (1..=SPAZI).find(|k| !self.spazi_attivi.values().any(|v| v == k)).unwrap_or(1);
+                // prima lo spazio legato a questo monitor, poi il primo libero
+                let legato = (1..=SPAZI)
+                    .find(|k| self.monitor_spazi.get(k) == Some(&n) && !self.spazi_attivi.values().any(|v| v == k));
+                let libero = legato.or_else(|| (1..=SPAZI).find(|k| !self.spazi_attivi.values().any(|v| v == k))).unwrap_or(1);
                 self.spazi_attivi.insert(n, libero);
             }
         }
@@ -633,6 +664,14 @@ impl CoreWm {
             return;
         }
         if let Some(o) = self.uscita_di_spazio(n) {
+            self.uscita_attiva = Some(o.name());
+        } else if let Some(o) = self
+            .monitor_spazi
+            .get(&n)
+            .and_then(|m| self.space.outputs().find(|o| &o.name() == m).cloned())
+        {
+            // lo spazio ha un suo monitor (Impostazioni → Spazi di lavoro)
+            self.spazi_attivi.insert(o.name(), n);
             self.uscita_attiva = Some(o.name());
         } else if let Some(o) = self.uscita() {
             self.spazi_attivi.insert(o.name(), n);
@@ -993,7 +1032,11 @@ impl CoreWm {
     // -------------------------------------------------------- disposizioni
 
     pub fn disposizione_di(&self, n: u32) -> Disposizione {
-        self.disposizioni.get(&n).copied().unwrap_or(self.disposizione_predefinita)
+        self.disposizioni
+            .get(&n)
+            .or_else(|| self.disposizioni_config.get(&n))
+            .copied()
+            .unwrap_or(self.disposizione_predefinita)
     }
 
     /// Mod+T: colonne ↔ principale e pila per lo spazio attivo.
@@ -1701,6 +1744,54 @@ impl CoreWm {
             .map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect())
             .unwrap_or_default();
         self.larghezza_colonne = larghezza_da_config(&config["larghezza_colonne"]);
+        // [spazi]: nomi, disposizione e monitor per spazio, tasto centrale
+        let mut nomi = HashMap::new();
+        let mut disposizioni = HashMap::new();
+        let mut monitor = HashMap::new();
+        let mut tasto = "sempre".to_string();
+        if let Some(m) = config["spazi"].as_object() {
+            for (k, x) in m {
+                let Some(x) = x.as_str() else { continue };
+                if k == "tasto_centrale" {
+                    tasto = x.to_string();
+                    continue;
+                }
+                let Some((n, campo)) = k.split_once('.') else { continue };
+                let Ok(n) = n.parse::<u32>() else { continue };
+                if !(1..=SPAZI_MAX).contains(&n) {
+                    continue;
+                }
+                match campo {
+                    "nome" => {
+                        nomi.insert(n, x.to_string());
+                    }
+                    "disposizione" => {
+                        disposizioni.insert(n, if x == "pila" { Disposizione::Pila } else { Disposizione::Colonne });
+                    }
+                    "monitor" => {
+                        monitor.insert(n, x.to_string());
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if disposizioni != self.disposizioni_config {
+            // la scelta nelle Impostazioni vince su quella fatta con Super+T
+            for n in disposizioni.keys().chain(self.disposizioni_config.keys()) {
+                self.disposizioni.remove(n);
+            }
+            self.disposizioni_config = disposizioni;
+            self.disponi();
+        }
+        self.nomi_spazi = nomi;
+        self.monitor_spazi = monitor;
+        self.tasto_centrale = tasto;
+        // [input] e [scorciatoie]
+        let input = crate::impostazioni_input::Input::da_config(&config["input"]);
+        if input != self.input {
+            self.applica_input(input);
+        }
+        self.scorciatoie = crate::impostazioni_input::scorciatoie(&config["scorciatoie"]);
         // distanze delle tessere: "tema" o pixel
         let px = |v: &serde_json::Value| -> Option<i32> {
             v.as_i64().or_else(|| v.as_str().and_then(|s| s.trim().trim_end_matches("px").parse::<i64>().ok())).map(|n| n.clamp(0, 200) as i32)

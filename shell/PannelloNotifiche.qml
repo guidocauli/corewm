@@ -54,7 +54,7 @@ Item {
 
             Column {
                 id: corpo
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10; rightMargin: 34 }
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10; rightMargin: 44 }
                 spacing: 4
                 Row {
                     width: parent.width

@@ -6,6 +6,16 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## Novità della 0.7 (in sviluppo)
+
+- **Nido degli spazi**: tenendo premuto il tasto centrale del mouse (o trascinandolo) i sette spazi compaiono come esagoni grandi con le miniature delle loro finestre; si va verso uno spazio (o sopra il suo esagono) e si rilascia, con Shift ci si porta la finestra attiva. Un clic breve arriva comunque alle app (incolla). Anche da tastiera con `Super+Shift+Tab` (`corewmctl nest`). Il nido d'ape piccolo non è più nella barra di serie.
+- **Gesture del touchpad** come in Niri: tre dita in orizzontale scorrono le colonne, in verticale cambiano spazio; quattro dita vanno allo spazio accanto nel nido.
+- **Impostazioni** nuove: Spazi di lavoro (nome, disposizione e monitor di ognuno, tasto centrale), Tastiera e mouse (layout, varianti e opzioni xkb, ripetizione, velocità e accelerazione, mancini, scorrimento naturale, tocco, clic, gesture: applicati subito), Scorciatoie (personali: comandi, azioni di ION o «-» per liberarne una di serie; elenco di quelle di serie), App predefinite (per categoria o tipo MIME, in `mimeapps.list`), Notifiche (fonti), SSH.
+- **SSH**: impostazioni di serie (utente, porta, chiave, ProxyJump, keepalive, inoltro dell'agente, connessioni condivise, opzioni), chiavi in `~/.ssh` (nuova ED25519, carica nell'agente, copia la pubblica), agente unico per utente avviato dalla sessione, importazione degli host da `~/.ssh/config`; per ogni host chiave e host di passaggio. La linguetta Host fa SSH, SFTP (nel file manager), copia della chiave (`ssh-copy-id`) e ping.
+- **Note**: un file Markdown o di testo per nota in Documenti/Note (`note_dir`), con elenco per titolo e data, ricerca, modifica con salvataggio automatico, anteprima e cestino.
+- **Notifiche da altre fonti**: righe del journal, uscita di comandi periodici, righe nuove dei file di log, argomenti ntfy (`[notifiche]`).
+- Dipendenze: `openssh` (ssh, ssh-agent, ssh-copy-id).
+
 ## Novità della 0.6.0
 
 - Core:WM non dipende più da Sway: ION è l'unico compositore; installatore e corewmctl non lo usano più (le installazioni precedenti vengono ripulite).
@@ -60,7 +70,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Barra | Pulsante dell'anello, nido d'ape dei 7 spazi di lavoro, tray, task manager, allarme (sei sfere) per le notifiche critiche, risorse, ora |
 | Task manager | Un tassello smussato per finestra con icona, esagono dell'ambiente e nome dell'host o dell'app; ciano la finestra attiva. Clic: porta in primo piano; sulla finestra attiva la riduce nella barra, e un altro clic la ripristina com'era. Clic centrale: chiude. Clic destro: menu con riduci/ripristina, opzioni dell'host, chiudi |
 | Anello (`Super` da solo, modificabile) | Sei spicchi: App, File, Host, Sistema, Scenari, Impostazioni. Ricerca unica su app, documenti, host e scenari |
-| Spazi a nido d'ape | `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` le finestre in piccolo, `Super+Shift+Tab` panoramica degli spazi |
+| Spazi a nido d'ape | Tasto centrale tenuto: il nido dei 7 spazi con le miniature; `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` le finestre in piccolo, `Super+Shift+Tab` il nido |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
 | Host | Inventario in `hosts.toml` con regole per nome; opzioni contestuali (`Super+O` sulla finestra attiva, clic destro nel pannello) salvate in `hosts.local.toml` |
 | Finestre | Due disposizioni per spazio: colonne su una striscia che scorre, come Niri (predefinita), oppure principale + pila; fessure costanti e nodi esagonali alle giunzioni. Barra del titolo Next disegnata da ION: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: tessera ↔ fluttuante. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. I dialoghi e le finestre a misura fissa nascono fluttuanti |
@@ -137,7 +147,8 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super+Q W E / A S D` | Spazio di lavoro vicino nel nido d'ape; con `Shift` porta la finestra |
 | `Super+1…7` | Spazio di lavoro per numero; con `Shift` porta la finestra |
 | `Super+Tab` | Finestre dello spazio in piccolo (Tab/frecce scelgono, Invio o clic aprono, S ordina per app, Esc chiude) |
-| `Super+Shift+Tab` | Panoramica degli spazi di lavoro |
+| `Super+Shift+Tab` | Nido degli spazi di lavoro (clic, 1–7 o frecce e Invio; Shift porta la finestra) |
+| Tasto centrale tenuto | Nido degli spazi: verso uno spazio e rilascia |
 | `Super+,` | Impostazioni |
 | `Super+O` | Opzioni dell'host della finestra attiva |
 | `Super+F1…F5` | Linguette: terminale, notifiche, appunti, host, note |
@@ -168,12 +179,19 @@ Avviato annidato (dentro un'altra sessione, per lo sviluppo) il modificatore è 
 
 ## Impostazioni
 
-La finestra Impostazioni (`Super+,` o lo spicchio Impostazioni dell'anello) ha quattro sezioni:
+La finestra Impostazioni (`Super+,` o lo spicchio Impostazioni dell'anello) ha queste sezioni:
 
 - **Generale:** disposizione delle finestre (colonne o principale + pila), barre delle app (automatico o sempre Next), colori nelle app GTK, terminale, monitor di sistema, file manager, blocco schermo, tasto dell'anello; ogni voce si salva o si ripristina.
 - **Aspetto:** tema, con anteprima dei colori, e lingua; il cambio è immediato.
 - **App preferite:** le app dello spicchio App, in ordine; si aggiungono dalle app installate.
+- **Barra:** componenti nelle tre zone e lanciatori.
+- **Spazi di lavoro:** tasto centrale e gesture, e per ogni spazio nome, disposizione e monitor (`[spazi]`).
+- **Tastiera e mouse:** layout, varianti e opzioni xkb, ripetizione, mouse e touchpad (`[input]`).
+- **Scorciatoie:** quelle personali (`[scorciatoie]`) e l'elenco di quelle di serie.
+- **App predefinite:** chi apre ogni tipo di file (`~/.config/mimeapps.list`).
+- **Notifiche:** fonti oltre a D-Bus (`[notifiche]`).
 - **Host:** nuovo host, modifica (apre le opzioni) ed eliminazione degli host aggiunti da Core:WM.
+- **SSH:** agente, chiavi, impostazioni delle connessioni, importazione da `~/.ssh/config` (`[ssh]`).
 
 Le modifiche finiscono in `corewm.local.toml` e `hosts.local.toml`: i file scritti a mano restano intatti.
 
@@ -237,13 +255,46 @@ decorazioni = "next"   # predefinito "auto"
 
 ```toml
 [barra]
-sinistra = ["anello", "spazi", "lanciatori"]
+sinistra = ["anello", "lanciatori"]          # "spazi": il nido d'ape piccolo
 centro = ["task"]
 destra = ["tray", "allarme", "risorse", "rete", "ora"]
 lanciatori = ["foot", "firefox", "thunar"]   # id dei .desktop
 ```
 
-La zona con le attività (`task`) si allarga; un componente sta in una zona sola. Clic destro su un punto vuoto della barra: personalizza o torna alla barra di serie.
+La zona con le attività (`task`) si allarga; un componente sta in una zona sola. Clic destro su un punto vuoto della barra: personalizza.
+
+**Tabelle.** Le sezioni a chiavi libere si scrivono a mano o con `corewmctl config-set SEZIONE.CHIAVE VALORE` (senza valore la voce torna com'era):
+
+```toml
+[spazi]
+"1.nome" = "Lavoro"
+"2.disposizione" = "pila"
+"3.monitor" = "HDMI-A-1"
+tasto_centrale = "sempre"     # sempre | sfondo | super | spento
+
+[input]
+tastiera_layout = "it,us"
+tastiera_opzioni = "grp:alt_shift_toggle,caps:escape"
+touchpad_naturale = "true"
+mouse_velocita = "0.3"
+
+[scorciatoie]
+"Super+B" = "firefox"
+"Ctrl+Alt+T" = "azione:terminale"
+"Super+Q" = "-"               # libera la scorciatoia di serie
+
+[ssh]
+utente = "root"
+salto = "bastion.example.org"
+keepalive = "30"
+multiplex = "true"
+
+[notifiche]
+errori = "journal|err"
+disco = "comando|300|df -h / | awk 'NR>1 && $5+0 > 90 {print \"!\" $6 \" al \" $5}'"
+nginx = "file|/var/log/nginx/error.log|crit|emerg"
+avvisi = "ntfy|https://ntfy.sh/il-mio-argomento"
+```
 
 **Icone.** Core:WM include il tema di icone **CoreHack Neon** (`icone/CoreHack-Neon`, installato in `~/.local/share/icons`): lo usano la shell (anello, linguette, barra, attività) e, con `icone = "CoreHack-Neon"` in `corewm.toml` (predefinito), anche le app GTK tramite gsettings e `gtk-3.0/settings.ini`; `icone = "sistema"` lascia il tema del sistema. Ogni posto della shell ha un nome (`spicchio-app`, `sistema-cpu`, `linguetta-note`, `host-hypervisor`…) che si può sostituire con un file SVG o PNG dello stesso nome in `~/.config/corewm/icone/`: l'elenco è in `shell/icone/LEGGIMI.md`.
 
@@ -261,6 +312,13 @@ Strumento a riga di comando che fornisce i dati alla shell ed è usabile dagli s
 corewmctl hosts                       # elenco host
 corewmctl host-set pve-01 manutenzione on
 corewmctl ssh ldap01
+corewmctl sftp ldap01                 # nel file manager
+corewmctl ssh-copy-id ldap01          # copia la chiave pubblica sull'host
+corewmctl ssh-keys                    # chiavi in ~/.ssh e agente
+corewmctl ssh-import                  # host da ~/.ssh/config
+corewmctl notes                       # note (note-new, note-del)
+corewmctl defaults                    # app predefinite (default-set CATEGORIA APP)
+corewmctl nest                        # nido degli spazi
 corewmctl scenario "Controllo cluster"
 corewmctl theme-set ambra
 corewmctl scheme light                # passa al tema chiaro gemello

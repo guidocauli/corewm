@@ -30,6 +30,7 @@ use crate::{
 
 const BTN_SINISTRO: u32 = 0x110;
 const BTN_DESTRO: u32 = 0x111;
+const BTN_CENTRALE: u32 = 0x112;
 const DOPPIO_CLIC_MS: u128 = 400;
 const SOGLIA_TRASCINAMENTO: f64 = 8.0;
 
@@ -78,6 +79,77 @@ pub enum Azione {
     Disposizione,
     /// Riduce nella barra la finestra attiva.
     Minimizza,
+    /// Nido degli spazi da tastiera (Super+Shift+Tab) e i suoi tasti:
+    /// 1…7 vai, 10 Invio, 11 Esc, 20…23 frecce (su, destra, giù, sinistra);
+    /// il secondo valore è Shift.
+    Nido,
+    NidoTasto(i8, bool),
+    /// Scorciatoia personale di [scorciatoie] (indice).
+    Personale(u16),
+    /// Il tasto è di ION ma non fa nulla.
+    Niente,
+}
+
+/// Una gesture a tre o quattro dita sul touchpad.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Gesto {
+    pub dita: u32,
+    pub dx: f64,
+    pub dy: f64,
+    /// Asse deciso dopo i primi millimetri: true = orizzontale.
+    pub orizzontale: Option<bool>,
+    /// Spazio (e uscita) della striscia che scorre.
+    pub spazio: u32,
+}
+
+/// Le azioni che si possono legare a una scorciatoia personale ("azione:NOME").
+pub fn azione_da_nome(n: &str) -> Option<Azione> {
+    if let Some(k) = n.strip_prefix("spazio-").and_then(|k| k.parse::<u32>().ok()) {
+        return (1..=7).contains(&k).then_some(Azione::Spazio(k));
+    }
+    if let Some(k) = n.strip_prefix("manda-").and_then(|k| k.parse::<u32>().ok()) {
+        return (1..=7).contains(&k).then_some(Azione::SpostaIn(k));
+    }
+    Some(match n {
+        "terminale" => Azione::Terminale,
+        "chiudi" => Azione::Chiudi,
+        "fluttua" => Azione::Fluttua,
+        "schermo-intero" => Azione::SchermoIntero,
+        "massimizza" => Azione::Massimizza,
+        "esci" => Azione::Esci,
+        "anello" => Azione::Anello,
+        "esposizione" => Azione::Esposizione(0),
+        "nido" => Azione::Nido,
+        "scratch" => Azione::Scratch,
+        "riavvia-shell" => Azione::RiavviaShell,
+        "rilascia" => Azione::RilasciaCattura,
+        "gruppo" => Azione::Gruppo,
+        "svuota-gruppo" => Azione::SvuotaGruppo,
+        "larghezza" => Azione::LarghezzaSuccessiva,
+        "colonna-piena" => Azione::ColonnaPiena,
+        "centra" => Azione::Centra,
+        "impila" => Azione::Impila(true),
+        "estrai" => Azione::Impila(false),
+        "disposizione" => Azione::Disposizione,
+        "minimizza" => Azione::Minimizza,
+        "fuoco-sinistra" => Azione::Fuoco(-1, 0),
+        "fuoco-destra" => Azione::Fuoco(1, 0),
+        "fuoco-su" => Azione::Fuoco(0, -1),
+        "fuoco-giu" => Azione::Fuoco(0, 1),
+        "sposta-sinistra" => Azione::Sposta(-1, 0),
+        "sposta-destra" => Azione::Sposta(1, 0),
+        "sposta-su" => Azione::Sposta(0, -1),
+        "sposta-giu" => Azione::Sposta(0, 1),
+        "allarga" => Azione::Rapporto(1),
+        "stringi" => Azione::Rapporto(-1),
+        "piu-alta" => Azione::Altezza(true),
+        "piu-bassa" => Azione::Altezza(false),
+        "notifiche" => Azione::Shell("tab toggle notifications"),
+        "appunti" => Azione::Shell("tab toggle clipboard"),
+        "host" => Azione::Shell("tab toggle hosts"),
+        "note" => Azione::Shell("tab toggle notes"),
+        _ => return None,
+    })
 }
 
 /// Scorciatoie di base, con il modificatore premuto. `tasto` è il simbolo del
@@ -121,8 +193,8 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Keysym::Escape if shift => Azione::Esci,
         Keysym::Escape => Azione::RilasciaCattura,
         Keysym::Tab if !shift => Azione::Esposizione(0),
-        // la panoramica degli spazi di lavoro
-        Keysym::Tab | Keysym::ISO_Left_Tab => Azione::Shell("overview toggle"),
+        // il nido degli spazi di lavoro
+        Keysym::Tab | Keysym::ISO_Left_Tab => Azione::Nido,
         Keysym::F1 => Azione::Scratch,
         Keysym::F2 => Azione::Shell("tab toggle notifications"),
         Keysym::F3 => Azione::Shell("tab toggle clipboard"),
@@ -232,6 +304,38 @@ impl CoreWm {
                         };
                         return FilterResult::Intercept(Azione::Esposizione(a));
                     }
+                    // nido degli spazi aperto: la tastiera è sua
+                    if st.nido.is_some() {
+                        if !premuto {
+                            return FilterResult::Forward;
+                        }
+                        let base = h.raw_syms().first().copied().unwrap_or(sym);
+                        let c = match base.key_char() {
+                            Some(c @ '1'..='7') => c as i8 - '0' as i8,
+                            _ => match sym {
+                                Keysym::Return | Keysym::KP_Enter | Keysym::space => 10,
+                                Keysym::Escape => 11,
+                                Keysym::Up => 20,
+                                Keysym::Right => 21,
+                                Keysym::Down => 22,
+                                Keysym::Left => 23,
+                                _ => 0,
+                            },
+                        };
+                        return FilterResult::Intercept(Azione::NidoTasto(c, mods.shift));
+                    }
+                    // scorciatoie personali ([scorciatoie]): prima di quelle di serie
+                    if premuto {
+                        let base = crate::impostazioni_input::minuscolo(h.raw_syms().first().copied().unwrap_or(sym));
+                        let m = Mods::da(mods);
+                        if let Some(k) = st.scorciatoie.iter().position(|(c, s, _)| *c == m && *s == base) {
+                            return match &st.scorciatoie[k].2 {
+                                crate::impostazioni_input::Personale::Niente => FilterResult::Forward,
+                                crate::impostazioni_input::Personale::Azione(a) => FilterResult::Intercept(*a),
+                                crate::impostazioni_input::Personale::Comando(_) => FilterResult::Intercept(Azione::Personale(k as u16)),
+                            };
+                        }
+                    }
                     if let Some(c) = st.tasto_anello.clone() {
                         if st.rilevatore.tasto(&c, sym, premuto, Mods::da(mods)) {
                             match c {
@@ -321,6 +425,22 @@ impl CoreWm {
                 let geo = self.space.output_geometry(&o).unwrap_or_default();
                 let pos = event.position_transformed(geo.size) + geo.loc.to_f64();
                 self.movimento(pos, event.time_msec());
+            }
+            InputEvent::GestureSwipeBegin { event, .. } => {
+                use smithay::backend::input::GestureBeginEvent;
+                let dita = event.fingers();
+                if self.input.gesti() && self.blocco.is_none() && (dita == 3 || dita == 4) {
+                    self.gesto = Some(Gesto { dita, dx: 0.0, dy: 0.0, orizzontale: None, spazio: self.spazio_attivo() });
+                }
+            }
+            InputEvent::GestureSwipeUpdate { event, .. } => {
+                use smithay::backend::input::GestureSwipeUpdateEvent;
+                let d = event.delta();
+                self.passo_gesto(d.x, d.y);
+            }
+            InputEvent::GestureSwipeEnd { event, .. } => {
+                use smithay::backend::input::GestureEndEvent;
+                self.fine_gesto(event.cancelled());
             }
             InputEvent::PointerButton { event, .. } => {
                 self.pulsante(event.button_code(), event.state(), event.time_msec());
@@ -421,6 +541,22 @@ impl CoreWm {
                     self.imposta_minimizzata(&w, true);
                 }
             }
+            Azione::Nido => {
+                if self.nido.is_some() {
+                    self.chiudi_nido(false, false);
+                } else {
+                    let p = self.seat.get_pointer().map(|p| p.current_location()).unwrap_or_default();
+                    self.apri_nido(false, p);
+                }
+            }
+            Azione::NidoTasto(c, shift) => self.tasto_nido(c, shift),
+            Azione::Personale(k) => {
+                if let Some((_, _, crate::impostazioni_input::Personale::Comando(c))) = self.scorciatoie.get(k as usize) {
+                    let c = c.clone();
+                    self.esegui(&c);
+                }
+            }
+            Azione::Niente => {}
             Azione::Rapporto(d) => self.larghezza(Some(0.1 * d as f64)),
             Azione::Massimizza => {
                 if let Some(w) = self.attiva() {
@@ -495,6 +631,20 @@ impl CoreWm {
                 self.uscita_attiva = Some(o.name());
             }
         }
+        // tasto centrale premuto e trascinato: si apre subito il nido
+        if let Some((da, _, _)) = self.attesa_nido {
+            let d = pos - da;
+            if (d.x * d.x + d.y * d.y).sqrt() >= crate::nido::SOGLIA_TRASCINA {
+                self.attesa_nido = None;
+                self.apri_nido(true, da);
+            }
+        }
+        if self.nido.is_some() {
+            self.aggiorna_scelta_nido(pos);
+            p.motion(self, None, &MotionEvent { location: pos, serial, time: tempo });
+            p.frame(self);
+            return;
+        }
         if let Some(t) = &mut self.trascina {
             let d = pos - t.da;
             if t.mosso || d.x.abs() + d.y.abs() >= SOGLIA_TRASCINAMENTO {
@@ -565,9 +715,166 @@ impl CoreWm {
         }
     }
 
+    /// Gesture in corso: tre dita in orizzontale fanno scorrere le colonne
+    /// (come Niri), il resto si decide alla fine.
+    fn passo_gesto(&mut self, dx: f64, dy: f64) {
+        let Some(g) = self.gesto.as_mut() else { return };
+        g.dx += dx;
+        g.dy += dy;
+        if g.orizzontale.is_none() && g.dx.abs() + g.dy.abs() > 16.0 {
+            g.orizzontale = Some(g.dx.abs() > g.dy.abs());
+        }
+        let g = *g;
+        if g.dita == 3 && g.orizzontale == Some(true) && self.disposizione_di(g.spazio) == crate::state::Disposizione::Colonne {
+            if let Some(s) = self.strisce.get_mut(&g.spazio) {
+                s.ferma = true;
+                s.vista = (s.vista as f64 - dx * 1.5).round().max(0.0) as i32;
+            }
+            self.disponi();
+        }
+    }
+
+    fn fine_gesto(&mut self, annullata: bool) {
+        let Some(g) = self.gesto.take() else { return };
+        const SOGLIA: f64 = 70.0;
+        match (g.dita, g.orizzontale) {
+            (3, Some(true)) => {
+                // la colonna più al centro diventa quella attiva
+                let area = self.area();
+                let fessura = self.fessura();
+                let mut fuoco = None;
+                if let Some(s) = self.strisce.get_mut(&g.spazio) {
+                    s.ferma = false;
+                    if !annullata {
+                        if let Some(k) = s.colonna_al_centro(area, fessura) {
+                            s.attiva = k;
+                            fuoco = s.finestra_attiva();
+                        }
+                    }
+                }
+                let w = fuoco.and_then(|id| self.finestre.iter().find(|f| f.id == id).map(|f| f.window.clone()));
+                self.disponi();
+                if let Some(w) = w {
+                    self.dai_fuoco(Some(w));
+                }
+            }
+            (3, Some(false)) if !annullata && g.dy.abs() > SOGLIA => {
+                // su = spazio successivo, giù = precedente
+                let n = g.spazio;
+                let k = if g.dy < 0.0 { n % 7 + 1 } else { (n + 5) % 7 + 1 };
+                self.vai(k);
+            }
+            (4, Some(_)) if !annullata && (g.dx * g.dx + g.dy * g.dy).sqrt() > SOGLIA => {
+                // quattro dita: lo spazio accanto nel nido, nella direzione del gesto
+                if let Some(k) = crate::nido::accanto(g.spazio, g.dx, g.dy) {
+                    self.vai(k);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Sotto il punto c'è lo sfondo (niente o il livello di fondo)?
+    fn sullo_sfondo(&self, pos: Point<f64, Logical>) -> bool {
+        match self.sotto(pos) {
+            Sotto::Niente => true,
+            Sotto::Superficie(_, _, Some(l)) => self
+                .uscite()
+                .iter()
+                .any(|o| smithay::desktop::layer_map_for_output(o).layer_for_surface(&l, smithay::desktop::WindowSurfaceType::TOPLEVEL).map(|x| x.layer() == smithay::wayland::shell::wlr_layer::Layer::Background).unwrap_or(false)),
+            _ => false,
+        }
+    }
+
+    /// Il tasto centrale è tenuto premuto abbastanza: si apre il nido.
+    pub fn controlla_attesa_nido(&mut self) {
+        if let Some((pos, t, _)) = self.attesa_nido {
+            if t.elapsed() >= std::time::Duration::from_millis(crate::nido::ATTESA_TASTO_MS) {
+                self.attesa_nido = None;
+                self.apri_nido(true, pos);
+            }
+        }
+    }
+
     fn pulsante(&mut self, codice: u32, stato: ButtonState, tempo: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         let p = self.seat.get_pointer().unwrap();
+        let shift = self.seat.get_keyboard().map(|k| k.modifier_state().shift).unwrap_or(false);
+        // nido degli spazi aperto: il mouse è suo
+        if self.nido.is_some() {
+            let pos = p.current_location();
+            let tenuto = self.nido.as_ref().map(|n| n.tenuto).unwrap_or(false);
+            if tenuto {
+                if codice == BTN_CENTRALE && stato == ButtonState::Released {
+                    self.aggiorna_scelta_nido(pos);
+                    self.chiudi_nido(true, shift);
+                } else if stato == ButtonState::Pressed && codice == BTN_DESTRO {
+                    self.chiudi_nido(false, false);
+                }
+            } else if stato == ButtonState::Pressed {
+                let sotto = self.geometria_nido().and_then(|(g, _)| g.sotto(pos.x, pos.y));
+                match sotto {
+                    Some(k) => {
+                        if let Some(n) = self.nido.as_mut() {
+                            n.scelta = Some(k);
+                        }
+                        self.chiudi_nido(true, shift);
+                    }
+                    None => self.chiudi_nido(false, false),
+                }
+            }
+            return;
+        }
+        // tasto centrale: tenuto (o trascinato) apre il nido, un clic breve
+        // arriva all'app com'era (incolla)
+        if codice == BTN_CENTRALE && self.blocco.is_none() && self.esposizione.is_none() {
+            if stato == ButtonState::Pressed && !p.is_grabbed() && self.trascina.is_none() && self.attesa_nido.is_none() {
+                let pos = p.current_location();
+                let modificatore = self
+                    .seat
+                    .get_keyboard()
+                    .map(|k| {
+                        let m = k.modifier_state();
+                        match self.modificatore {
+                            Modificatore::Alt => m.alt,
+                            Modificatore::Super => m.logo,
+                        }
+                    })
+                    .unwrap_or(false);
+                let modo = self.tasto_centrale.clone();
+                let sfondo = self.sullo_sfondo(pos);
+                let subito = match modo.as_str() {
+                    "spento" => None,
+                    "super" => modificatore.then_some(true),
+                    "sfondo" => (modificatore || sfondo).then_some(true),
+                    _ => Some(modificatore || sfondo),
+                };
+                match subito {
+                    Some(true) => {
+                        self.apri_nido(true, pos);
+                        return;
+                    }
+                    Some(false) => {
+                        self.attesa_nido = Some((pos, Instant::now(), tempo));
+                        let _ = self.ciclo.insert_source(
+                            smithay::reexports::calloop::timer::Timer::from_duration(std::time::Duration::from_millis(crate::nido::ATTESA_TASTO_MS)),
+                            |_, _, st| {
+                                st.controlla_attesa_nido();
+                                smithay::reexports::calloop::timer::TimeoutAction::Drop
+                            },
+                        );
+                        return;
+                    }
+                    None => {}
+                }
+            } else if stato == ButtonState::Released {
+                if let Some((_, _, t0)) = self.attesa_nido.take() {
+                    // clic breve: la pressione trattenuta arriva adesso, poi il rilascio
+                    p.button(self, &ButtonEvent { button: codice, state: ButtonState::Pressed, serial: SERIAL_COUNTER.next_serial(), time: t0 });
+                    p.frame(self);
+                }
+            }
+        }
         // vista delle finestre: clic su una miniatura la attiva, altrove chiude
         if self.esposizione.is_some() && self.blocco.is_some() {
             self.esposizione = None;
@@ -777,7 +1084,11 @@ mod test {
         assert_eq!(azione_per(Keysym::q, false), Some(Azione::Shell("workspaces go q")));
         assert_eq!(azione_per(Keysym::d, true), Some(Azione::Shell("workspaces move d")));
         assert_eq!(azione_per(Keysym::Tab, false), Some(Azione::Esposizione(0)));
-        assert_eq!(azione_per(Keysym::Tab, true), Some(Azione::Shell("overview toggle")));
+        assert_eq!(azione_per(Keysym::Tab, true), Some(Azione::Nido));
+        assert_eq!(azione_da_nome("spazio-3"), Some(Azione::Spazio(3)));
+        assert_eq!(azione_da_nome("manda-8"), None);
+        assert_eq!(azione_da_nome("fuoco-giu"), Some(Azione::Fuoco(0, 1)));
+        assert_eq!(azione_da_nome("boh"), None);
         assert_eq!(azione_per(Keysym::F1, false), Some(Azione::Scratch));
         assert_eq!(azione_per(Keysym::f, false), Some(Azione::SchermoIntero));
         assert_eq!(azione_per(Keysym::m, false), Some(Azione::Massimizza));

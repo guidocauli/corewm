@@ -52,7 +52,7 @@ Item {
         procNuova.command = [Core.ctl, "--json", "note-new"].concat(txt ? ["--txt"] : []).concat(filtro.trim() ? [filtro.trim()] : [])
         procNuova.running = true
     }
-    function data(iso) {
+    function quandoDi(iso) {
         const d = new Date(iso)
         const oggi = new Date()
         if (d.toDateString() === oggi.toDateString()) return Qt.formatTime(d, "hh:mm")
@@ -181,7 +181,7 @@ Item {
                         }
                         Text {
                             id: quando
-                            text: (voce.modelData.markdown ? "MD · " : "TXT · ") + pannello.data(voce.modelData.modificata)
+                            text: (voce.modelData.markdown ? "MD · " : "TXT · ") + pannello.quandoDi(voce.modelData.modificata)
                             color: Core.c.testoTenue
                             font.family: Core.fontMono; font.pixelSize: 11
                         }

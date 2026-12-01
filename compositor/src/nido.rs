@@ -1,0 +1,265 @@
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
+//
+// Nido degli spazi di lavoro: i sette spazi come esagoni grandi a schermo
+// intero, con dentro le miniature delle loro finestre. Si apre tenendo
+// premuto il tasto centrale del mouse (o trascinandolo) e si sceglie al
+// rilascio, con l'esagono sotto il puntatore o con la direzione presa dal
+// puntatore; con Shift al rilascio ci si porta dietro la finestra attiva.
+// Super+Shift+Tab (o corewmctl nest) lo apre da tastiera: clic, 1…7,
+// frecce e Invio scelgono, Esc chiude.
+
+use std::time::Instant;
+
+use smithay::backend::renderer::element::{memory::MemoryRenderBuffer, solid::SolidColorBuffer};
+use smithay::utils::{Logical, Point};
+
+use crate::{layout::Rett, state::CoreWm};
+
+/// Coordinate assiali degli spazi (esagoni con il lato piatto in alto), come
+/// nella shell: 1 al centro, 2 sopra, poi in senso orario.
+pub const POSIZIONI: [(i32, i32); 7] = [(0, 0), (0, -1), (1, -1), (1, 0), (0, 1), (-1, 1), (-1, 0)];
+
+/// Distanza minima dal punto di partenza perché conti la direzione.
+pub const SOGLIA_DIREZIONE: f64 = 36.0;
+/// Quanto si tiene premuto il tasto centrale prima che si apra il nido.
+pub const ATTESA_TASTO_MS: u64 = 260;
+/// Quanto lo si sposta (premuto) perché si apra subito.
+pub const SOGLIA_TRASCINA: f64 = 18.0;
+
+pub struct Nido {
+    pub uscita: String,
+    /// Aperto tenendo premuto il tasto centrale: si sceglie al rilascio.
+    pub tenuto: bool,
+    /// Dove stava il puntatore all'apertura.
+    pub origine: Point<f64, Logical>,
+    pub scelta: Option<u32>,
+    pub inizio: Instant,
+    /// Esagoni disegnati (fondo e contorno per stato), etichette, velo.
+    pub esagoni: std::collections::HashMap<(u8, i32, u32), MemoryRenderBuffer>,
+    pub etichette: std::collections::HashMap<u32, ((String, bool, u32), MemoryRenderBuffer, (i32, i32))>,
+    pub aiuto: Option<((String, u32), MemoryRenderBuffer, (i32, i32))>,
+    pub velo: SolidColorBuffer,
+}
+
+/// Geometria del nido in un'area: centro e raggio degli esagoni.
+#[derive(Clone, Copy, Debug)]
+pub struct Geometria {
+    pub cx: f64,
+    pub cy: f64,
+    pub raggio: f64,
+}
+
+const PASSO: f64 = 1.05;
+const RADICE3: f64 = 1.732_050_8;
+
+impl Geometria {
+    pub fn in_area(a: Rett) -> Geometria {
+        // larghezza del nido: 5 raggi (più lo spazio), altezza: 3·√3 raggi
+        let r = (a.w as f64 / (5.0 * PASSO + 0.4)).min((a.h as f64 - 70.0) / (3.0 * RADICE3 * PASSO + 0.2));
+        Geometria { cx: a.x as f64 + a.w as f64 / 2.0, cy: a.y as f64 + a.h as f64 / 2.0 + 18.0, raggio: r.max(40.0) }
+    }
+
+    /// Centro dell'esagono dello spazio n (1…7).
+    pub fn centro(&self, n: u32) -> (f64, f64) {
+        let (q, r) = POSIZIONI[(n.clamp(1, 7) - 1) as usize];
+        let (q, r) = (q as f64, r as f64);
+        (self.cx + PASSO * self.raggio * 1.5 * q, self.cy + PASSO * self.raggio * RADICE3 * (r + q / 2.0))
+    }
+
+    /// Lo spazio il cui esagono contiene il punto.
+    pub fn sotto(&self, x: f64, y: f64) -> Option<u32> {
+        (1..=7).find(|&n| {
+            let (cx, cy) = self.centro(n);
+            let (dx, dy) = ((x - cx).abs(), (y - cy).abs());
+            dy <= RADICE3 / 2.0 * self.raggio && RADICE3 * dx + dy <= RADICE3 * self.raggio
+        })
+    }
+
+    /// Il riquadro (in proporzione `rapporto` = larghezza/altezza) dentro
+    /// l'esagono, dove stanno le miniature.
+    pub fn interno(&self, n: u32, rapporto: f64) -> Rett {
+        let (cx, cy) = self.centro(n);
+        let mut w = self.raggio * 1.42;
+        let mut h = w / rapporto.max(0.2);
+        let max_h = self.raggio * RADICE3 * 0.62;
+        if h > max_h {
+            h = max_h;
+            w = h * rapporto;
+        }
+        Rett::new((cx - w / 2.0).round() as i32, (cy - h / 2.0 + self.raggio * 0.08).round() as i32, w.round() as i32, h.round() as i32)
+    }
+}
+
+/// Lo spazio esterno nella direzione (dx, dy) dal centro del nido.
+pub fn direzione(dx: f64, dy: f64) -> u32 {
+    let a = dy.atan2(dx).to_degrees();
+    // angoli dei sei vicini attorno a 1
+    let vicini = [(2, -90.0), (3, -30.0), (4, 30.0), (5, 90.0), (6, 150.0), (7, -150.0)];
+    let mut migliore = (2, f64::MAX);
+    for (n, ang) in vicini {
+        let mut d = (a - ang).abs();
+        if d > 180.0 {
+            d = 360.0 - d;
+        }
+        if d < migliore.1 {
+            migliore = (n, d);
+        }
+    }
+    migliore.0
+}
+
+/// Il vicino di n nella direzione di una freccia (dx, dy) sul nido, se c'è.
+pub fn vicino(n: u32, dx: i32, dy: i32) -> Option<u32> {
+    let (q, r) = POSIZIONI[(n.clamp(1, 7) - 1) as usize];
+    // frecce: su/giù = r∓1; destra/sinistra = la cella più vicina in orizzontale
+    let candidati: &[(i32, i32)] = match (dx, dy) {
+        (0, -1) => &[(0, -1)],
+        (0, 1) => &[(0, 1)],
+        (1, _) => &[(1, 0), (1, -1)],
+        (-1, _) => &[(-1, 0), (-1, 1)],
+        _ => &[],
+    };
+    for (dq, dr) in candidati {
+        let p = (q + dq, r + dr);
+        if let Some(k) = POSIZIONI.iter().position(|x| *x == p) {
+            return Some(k as u32 + 1);
+        }
+    }
+    None
+}
+
+/// Lo spazio accanto a n nella direzione (dx, dy), come nel nido; None se
+/// da quella parte non ce n'è.
+pub fn accanto(n: u32, dx: f64, dy: f64) -> Option<u32> {
+    let (q, r) = POSIZIONI[(n.clamp(1, 7) - 1) as usize];
+    let (dq, dr) = POSIZIONI[(direzione(dx, dy) - 1) as usize];
+    let p = (q + dq, r + dr);
+    POSIZIONI.iter().position(|x| *x == p).map(|k| k as u32 + 1)
+}
+
+impl CoreWm {
+    /// Apre il nido sull'uscita del puntatore.
+    pub fn apri_nido(&mut self, tenuto: bool, origine: Point<f64, Logical>) {
+        if self.blocco.is_some() {
+            return;
+        }
+        self.esposizione = None;
+        let Some(o) = self.uscita_in(origine).or_else(|| self.uscita()) else { return };
+        self.nido = Some(Nido {
+            uscita: o.name(),
+            tenuto,
+            origine,
+            scelta: if tenuto { None } else { Some(self.spazio_attivo()) },
+            inizio: Instant::now(),
+            esagoni: Default::default(),
+            etichette: Default::default(),
+            aiuto: None,
+            velo: SolidColorBuffer::default(),
+        });
+        self.aggiorna_scelta_nido(origine);
+    }
+
+    pub fn geometria_nido(&self) -> Option<(Geometria, Rett)> {
+        let n = self.nido.as_ref()?;
+        let o = self.space.outputs().find(|o| o.name() == n.uscita)?.clone();
+        let a = self.area_di(&o);
+        Some((Geometria::in_area(a), a))
+    }
+
+    /// Il puntatore si è mosso: esagono sotto, o direzione dal punto di partenza.
+    pub fn aggiorna_scelta_nido(&mut self, p: Point<f64, Logical>) {
+        let Some((g, _)) = self.geometria_nido() else { return };
+        let Some(n) = self.nido.as_mut() else { return };
+        let sotto = g.sotto(p.x, p.y);
+        let d = p - n.origine;
+        let lontano = (d.x * d.x + d.y * d.y).sqrt() >= SOGLIA_DIREZIONE;
+        n.scelta = match (sotto, n.tenuto) {
+            (Some(k), _) => Some(k),
+            (None, true) if lontano => Some(direzione(d.x, d.y)),
+            (None, true) => None,
+            (None, false) => n.scelta,
+        };
+    }
+
+    /// Chiude il nido; con `vai` va allo spazio scelto (e con `porta` ci porta
+    /// la finestra attiva).
+    pub fn chiudi_nido(&mut self, vai: bool, porta: bool) {
+        let Some(n) = self.nido.take() else { return };
+        if !vai {
+            return;
+        }
+        let Some(k) = n.scelta else { return };
+        if porta {
+            self.sposta_in(k);
+        } else if k != self.spazio_attivo() {
+            self.vai(k);
+        }
+    }
+
+    /// Tasti nel nido: 1…7 vanno, frecce scelgono, Invio va, Esc chiude.
+    pub fn tasto_nido(&mut self, codice: i8, shift: bool) {
+        match codice {
+            1..=7 => {
+                if let Some(n) = self.nido.as_mut() {
+                    n.scelta = Some(codice as u32);
+                }
+                self.chiudi_nido(true, shift);
+            }
+            10 => self.chiudi_nido(true, shift),
+            11 => self.chiudi_nido(false, false),
+            20..=23 => {
+                let (dx, dy) = [(0, -1), (1, 0), (0, 1), (-1, 0)][(codice - 20) as usize];
+                let attivo = self.spazio_attivo();
+                if let Some(n) = self.nido.as_mut() {
+                    let da = n.scelta.unwrap_or(attivo);
+                    if let Some(v) = vicino(da, dx, dy) {
+                        n.scelta = Some(v);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn geometria() {
+        let g = Geometria::in_area(Rett::new(0, 0, 1920, 1040));
+        // ogni centro è dentro il suo esagono, e gli esagoni non si toccano
+        for n in 1..=7 {
+            let (x, y) = g.centro(n);
+            assert_eq!(g.sotto(x, y), Some(n));
+            assert!(x > 0.0 && x < 1920.0 && y > 0.0 && y < 1040.0, "{n} fuori: {x},{y}");
+        }
+        let (x2, y2) = g.centro(2);
+        assert!(y2 < g.cy && (x2 - g.cx).abs() < 1.0);
+        assert_eq!(g.sotto(0.0, 0.0), None);
+        // il riquadro interno sta nell'esagono
+        let r = g.interno(4, 16.0 / 9.0);
+        for (x, y) in [(r.x, r.y), (r.x + r.w, r.y), (r.x, r.y + r.h), (r.x + r.w, r.y + r.h)] {
+            assert_eq!(g.sotto(x as f64, y as f64), Some(4));
+        }
+    }
+
+    #[test]
+    fn direzioni() {
+        assert_eq!(direzione(0.0, -10.0), 2);
+        assert_eq!(direzione(10.0, -6.0), 3);
+        assert_eq!(direzione(10.0, 6.0), 4);
+        assert_eq!(direzione(0.0, 10.0), 5);
+        assert_eq!(direzione(-10.0, 6.0), 6);
+        assert_eq!(direzione(-10.0, -6.0), 7);
+        assert_eq!(vicino(1, 0, -1), Some(2));
+        assert_eq!(vicino(1, 1, 0), Some(4));
+        assert_eq!(vicino(2, 0, -1), None);
+        assert_eq!(vicino(7, 1, 0), Some(1));
+        assert_eq!(accanto(1, 0.0, -5.0), Some(2));
+        assert_eq!(accanto(2, 0.0, -5.0), None);
+        assert_eq!(accanto(2, 0.0, 5.0), Some(1));
+        assert_eq!(accanto(4, -10.0, 6.0), Some(5));
+    }
+}

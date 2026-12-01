@@ -166,6 +166,23 @@ impl Striscia {
         v
     }
 
+    /// La colonna più vicina al centro della vista (fine di una gesture).
+    pub fn colonna_al_centro(&self, area: Rett, fessura: i32) -> Option<usize> {
+        let utile_w = (area.w - 2 * fessura).max(1);
+        let centro = self.vista + utile_w / 2;
+        let mut x = 0;
+        let mut migliore: Option<(usize, i32)> = None;
+        for (k, c) in self.colonne.iter().enumerate() {
+            let w = self.larghezza_px(c, utile_w, fessura);
+            let d = (x + w / 2 - centro).abs();
+            if migliore.map(|(_, m)| d < m).unwrap_or(true) {
+                migliore = Some((k, d));
+            }
+            x += w + fessura;
+        }
+        migliore.map(|(k, _)| k)
+    }
+
     /// Porta la vista a centrare la colonna attiva (Mod+C).
     pub fn centra(&mut self, area: Rett, fessura: i32) {
         let utile_w = (area.w - 2 * fessura).max(1);

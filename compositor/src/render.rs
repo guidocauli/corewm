@@ -156,6 +156,14 @@ where
         carattere: st.carattere.clone(),
         catturate: st.catturate(),
     };
+    // nido degli spazi (tasto centrale, Super+Shift+Tab): sopra tutto
+    if st.nido.as_ref().map(|n| n.uscita == o.name()).unwrap_or(false) {
+        nido(r, st, o, &c, &mut v);
+        livelli(r, o, Layer::Top, scala, &mut v);
+        livelli(r, o, Layer::Bottom, scala, &mut v);
+        livelli(r, o, Layer::Background, scala, &mut v);
+        return v;
+    }
     // vista delle finestre (Super+Tab): al posto delle finestre, le miniature
     if st.esposizione.as_ref().map(|e| e.uscita == o.name()).unwrap_or(false) {
         esposizione(r, st, o, &c, &mut v);
@@ -702,6 +710,185 @@ where
 
 /// Le miniature della vista delle finestre, con barra e cornice, su un velo
 /// che copre lo spazio di lavoro.
+/// Il nido degli spazi: sette esagoni grandi con le miniature delle finestre
+/// di ogni spazio, il numero e il nome; la scelta è accesa.
+fn nido<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, _o: &Output, c: &Contesto, v: &mut Vec<Elemento<R>>)
+where
+    R::TextureId: Clone + Send + 'static,
+{
+    use smithay::backend::renderer::element::utils::{CropRenderElement, Relocate, RelocateRenderElement, RescaleRenderElement};
+    use smithay::utils::{Logical, Physical, Rectangle};
+    let Some((g, area)) = st.geometria_nido() else { return };
+    let Some(mut n) = st.nido.take() else { return };
+    let scala = c.scala;
+    let sc = scala.x as f32;
+    let geo_o = c.geo_o;
+    let rel = |x: f64, y: f64| Point::<f64, Logical>::from((x - geo_o.loc.x as f64, y - geo_o.loc.y as f64));
+    let attivo = st.spazio_attivo();
+    let rapporto = area.w.max(1) as f64 / area.h.max(1) as f64;
+    let raggio_px = (g.raggio * scala.x) as f32;
+    let chiave_r = raggio_px.round() as i32;
+    let sc_c = (scala.x * 100.0).round() as u32;
+    let it = st.lingua.starts_with("it");
+
+    // suggerimento in alto
+    let testo = match (n.tenuto, it) {
+        (true, true) => "SPAZI DI LAVORO · VERSO UNO SPAZIO E RILASCIA · SHIFT PORTA LA FINESTRA · ESC ANNULLA".to_string(),
+        (true, false) => "WORKSPACES · MOVE TOWARDS ONE AND RELEASE · SHIFT TAKES THE WINDOW · ESC CANCELS".to_string(),
+        (false, true) => "SPAZI DI LAVORO · CLIC, 1–7 O FRECCE E INVIO · SHIFT PORTA LA FINESTRA · ESC".to_string(),
+        (false, false) => "WORKSPACES · CLICK, 1–7 OR ARROWS AND ENTER · SHIFT TAKES THE WINDOW · ESC".to_string(),
+    };
+    let chiave = (testo.clone(), sc_c);
+    if n.aiuto.as_ref().map(|(k, _, _)| k != &chiave).unwrap_or(true) {
+        let (pixel, misura) = crate::decor::riga_di_testo(&testo, c.tema.testo, c.carattere.as_ref(), 12.0, 20, sc);
+        let buf = MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, misura, 1, Transform::Normal, None);
+        n.aiuto = Some((chiave, buf, misura));
+    }
+    if let Some((_, buf, (pw, ph))) = &n.aiuto {
+        let lw = (*pw as f64 / scala.x).round();
+        if let Ok(el) = MemoryRenderBufferRenderElement::from_buffer(
+            r,
+            rel(area.x as f64 + (area.w as f64 - lw) / 2.0, area.y as f64 + 14.0).to_physical(scala),
+            buf,
+            None,
+            Some(Rectangle::from_size((*pw as f64, *ph as f64).into())),
+            Some((lw.max(1.0) as i32, 20).into()),
+            Kind::Unspecified,
+        ) {
+            v.push(Elemento::Memoria(el));
+        }
+    }
+
+    // etichette e contorni sopra; miniature in mezzo; fondi degli esagoni sotto
+    let mut fondi: Vec<Elemento<R>> = Vec::new();
+    let mut mini: Vec<Elemento<R>> = Vec::new();
+    for k in 1..=7u32 {
+        let (cx, cy) = g.centro(k);
+        let scelto = n.scelta == Some(k);
+        let corrente = k == attivo;
+        let nome = st.nomi_spazi.get(&k).cloned().unwrap_or_default();
+        let finestre: Vec<usize> = (0..st.finestre.len())
+            .filter(|&i| st.finestre[i].spazio == k && st.finestre[i].verificata && !st.finestre[i].minimizzata)
+            .collect();
+
+        // contorno (stato: 0 normale, 1 corrente, 2 scelto)
+        let stato: u8 = if scelto { 2 } else if corrente { 1 } else { 0 };
+        let (col, alfa, spessore) = match stato {
+            2 => (c.tema.accento, 1.0, 3.0 * sc),
+            1 => (c.tema.accento, 0.55, 1.6 * sc),
+            _ => (c.tema.linea_inattiva, 1.0, 1.4 * sc),
+        };
+        let buf_c = n.esagoni.entry((stato, chiave_r, sc_c)).or_insert_with(|| {
+            let (pixel, misura) = crate::decor::esagono_piatto(raggio_px, None, Some((col, alfa, spessore)));
+            MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, misura, 1, Transform::Normal, None)
+        });
+        let (pw, ph) = {
+            let lw = 2.0 * raggio_px + spessore + 2.0;
+            let lh = 3f32.sqrt() * raggio_px + spessore + 2.0;
+            (lw.ceil() as f64, lh.ceil() as f64)
+        };
+        let (lw, lh) = (pw / scala.x, ph / scala.y);
+        if let Ok(el) = MemoryRenderBufferRenderElement::from_buffer(
+            r,
+            rel(cx - lw / 2.0, cy - lh / 2.0).to_physical(scala),
+            buf_c,
+            None,
+            Some(Rectangle::from_size((pw, ph).into())),
+            Some(((lw.round() as i32).max(1), (lh.round() as i32).max(1)).into()),
+            Kind::Unspecified,
+        ) {
+            v.push(Elemento::Memoria(el));
+        }
+        // fondo
+        let stato_f: u8 = if scelto { 12 } else { 10 };
+        let fondo = if scelto { (c.tema.accento, 0.14) } else { (c.tema.pannello, 0.92) };
+        let buf_f = n.esagoni.entry((stato_f, chiave_r, sc_c)).or_insert_with(|| {
+            let (pixel, misura) = crate::decor::esagono_piatto(raggio_px, Some(fondo), None);
+            MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, misura, 1, Transform::Normal, None)
+        });
+        let (pfw, pfh) = ((2.0 * raggio_px + 2.0).ceil() as f64, (3f32.sqrt() * raggio_px + 2.0).ceil() as f64);
+        let (lfw, lfh) = (pfw / scala.x, pfh / scala.y);
+        if let Ok(el) = MemoryRenderBufferRenderElement::from_buffer(
+            r,
+            rel(cx - lfw / 2.0, cy - lfh / 2.0).to_physical(scala),
+            buf_f,
+            None,
+            Some(Rectangle::from_size((pfw, pfh).into())),
+            Some(((lfw.round() as i32).max(1), (lfh.round() as i32).max(1)).into()),
+            Kind::Unspecified,
+        ) {
+            fondi.push(Elemento::Memoria(el));
+        }
+
+        // etichetta: numero e nome sopra il riquadro
+        let testo = if nome.is_empty() { format!("{k}") } else { format!("{k} · {}", nome.to_uppercase()) };
+        let colore_t = if scelto || corrente { c.tema.accento } else { c.tema.testo };
+        let chiave_t = (testo.clone(), scelto || corrente, sc_c);
+        let rifare = n.etichette.get(&k).map(|(ch, _, _)| ch != &chiave_t).unwrap_or(true);
+        if rifare {
+            let (pixel, misura) = crate::decor::riga_di_testo(&testo, colore_t, c.carattere.as_ref(), 15.0, 24, sc);
+            let buf = MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, misura, 1, Transform::Normal, None);
+            n.etichette.insert(k, (chiave_t, buf, misura));
+        }
+        let interno = g.interno(k, rapporto);
+        if let Some((_, buf, (tw, th))) = n.etichette.get(&k) {
+            let lw = *tw as f64 / scala.x;
+            if let Ok(el) = MemoryRenderBufferRenderElement::from_buffer(
+                r,
+                rel(cx - lw / 2.0, interno.y as f64 - 28.0).to_physical(scala),
+                buf,
+                None,
+                Some(Rectangle::from_size((*tw as f64, *th as f64).into())),
+                Some(((lw.round() as i32).max(1), 24).into()),
+                Kind::Unspecified,
+            ) {
+                v.push(Elemento::Memoria(el));
+            }
+        }
+
+        // miniature: le tessere dello spazio ridotte nel riquadro
+        let fattore = interno.w as f64 / area.w.max(1) as f64;
+        let ritaglio: Rectangle<i32, Physical> =
+            Rectangle::<i32, Logical>::new((interno.x - geo_o.loc.x, interno.y - geo_o.loc.y).into(), (interno.w.max(1), interno.h.max(1)).into())
+                .to_physical_precise_round(scala);
+        // dall'alto in basso: fluttuanti sopra le tessere
+        let mut ordine = finestre.clone();
+        ordine.sort_by_key(|&i| (!st.finestre[i].fluttuante, !st.finestre[i].massimizzata));
+        for i in ordine {
+            let f = &st.finestre[i];
+            let w = f.window.clone();
+            let corpo = f.corpo();
+            let Some(superficie) = w.toplevel().map(|t| t.wl_surface().clone()) else { continue };
+            let gw = w.geometry();
+            let base = Point::<i32, Logical>::from((-gw.loc.x, -gw.loc.y)).to_physical_precise_round(scala);
+            let el: Vec<WaylandSurfaceRenderElement<R>> =
+                render_elements_from_surface_tree(r, &superficie, base, scala, 1.0, Kind::Unspecified);
+            let dx = interno.x as f64 + (corpo.x - area.x) as f64 * fattore;
+            let dy = interno.y as f64 + (corpo.y - area.y) as f64 * fattore;
+            let dest: Point<i32, Physical> = rel(dx, dy).to_physical(scala).to_i32_round();
+            for x in el {
+                let ridotta = RescaleRenderElement::from_element(x, Point::from((0, 0)), fattore);
+                let spostata = RelocateRenderElement::from_element(ridotta, dest, Relocate::Relative);
+                if let Some(cr) = CropRenderElement::from_element(spostata, scala, ritaglio) {
+                    mini.push(Elemento::Miniatura(cr));
+                }
+            }
+        }
+    }
+    v.extend(mini);
+    v.extend(fondi);
+
+    // velo su tutto lo schermo
+    let gsz = geo_o.size;
+    n.velo.update((gsz.w, gsz.h), {
+        let mut col = c.tema.fondo.f32();
+        col[3] = 0.9;
+        col
+    });
+    v.push(Elemento::Tinta(SolidColorRenderElement::from_buffer(&n.velo, (0, 0), scala, 1.0, Kind::Unspecified)));
+    st.nido = Some(n);
+}
+
 fn esposizione<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, o: &Output, c: &Contesto, v: &mut Vec<Elemento<R>>)
 where
     R::TextureId: Clone + Send + 'static,

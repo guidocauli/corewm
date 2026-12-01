@@ -106,7 +106,7 @@ var ComponentiBarra = []string{"anello", "spazi", "lanciatori", "tray", "task", 
 // BarraPredefinita: la disposizione di serie.
 func BarraPredefinita() Barra {
 	return Barra{
-		Sinistra:   []string{"anello", "spazi", "lanciatori"},
+		Sinistra:   []string{"anello", "lanciatori"},
 		Centro:     []string{"task"},
 		Destra:     []string{"tray", "allarme", "risorse", "rete", "ora"},
 		Lanciatori: []string{"foot", "firefox", "thunar"},

@@ -413,6 +413,36 @@ pub fn nodo(lato: i32, colore: Colore, fondo: Colore, acceso: bool) -> Vec<u8> {
     pix.take()
 }
 
+/// Esagono con il lato piatto in alto (nido degli spazi): fondo e contorno,
+/// raggio in pixel fisici. Restituisce i pixel e la misura.
+pub fn esagono_piatto(raggio: f32, fondo: Option<(Colore, f32)>, contorno: Option<(Colore, f32, f32)>) -> (Vec<u8>, (i32, i32)) {
+    let sp = contorno.map(|c| c.2).unwrap_or(0.0);
+    let w = (2.0 * raggio + sp + 2.0).ceil() as i32;
+    let h = (3f32.sqrt() * raggio + sp + 2.0).ceil() as i32;
+    let mut pix = Pixmap::new(w.max(1) as u32, h.max(1) as u32).unwrap();
+    let (cx, cy) = (w as f32 / 2.0, h as f32 / 2.0);
+    let mut pb = PathBuilder::new();
+    for k in 0..6 {
+        let ang = std::f32::consts::PI / 3.0 * k as f32;
+        let (x, y) = (cx + raggio * ang.cos(), cy + raggio * ang.sin());
+        if k == 0 {
+            pb.move_to(x, y)
+        } else {
+            pb.line_to(x, y)
+        }
+    }
+    pb.close();
+    if let Some(p) = pb.finish() {
+        if let Some((c, a)) = fondo {
+            pix.fill_path(&p, &colora(c, a), FillRule::Winding, Transform::identity(), None);
+        }
+        if let Some((c, a, l)) = contorno {
+            pix.stroke_path(&p, &colora(c, a), &Stroke { width: l, ..Default::default() }, Transform::identity(), None);
+        }
+    }
+    (pix.take(), (w, h))
+}
+
 #[cfg(test)]
 mod test {
     use super::*;

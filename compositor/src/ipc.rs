@@ -19,6 +19,7 @@
 //   {"cmd":"exit"}                      termina la sessione
 //   {"cmd":"task-rect","app":"foot","output":"DP-1","x":0,"y":0,"w":160,"h":30}
 //                                      dov'è nella barra il tasto di una finestra che compare
+//   {"cmd":"nest"}                      nido degli spazi (apre o chiude)
 //   {"cmd":"expose"}                    vista delle finestre dello spazio (Super+Tab)
 //   {"cmd":"lock"}                      sessione bloccata? superfici di sblocco vive
 //   {"cmd":"version"}
@@ -126,7 +127,7 @@ fn spazi(st: &CoreWm) -> Value {
                 let uscita = st.spazi_attivi.iter().find(|(_, v)| **v == n).map(|(k, _)| k.clone());
                 json!({
                     "numero": n,
-                    "nome": n.to_string(),
+                    "nome": st.nomi_spazi.get(&n).cloned().unwrap_or_else(|| n.to_string()),
                     "attivo": n == attivo,
                     "visibile": uscita.is_some(),
                     "uscita": uscita,
@@ -203,6 +204,7 @@ fn nome_comando(c: &str) -> &str {
         "esegui" => "exec",
         "esci" => "exit",
         "segui" => "subscribe",
+        "nido" => "nest",
         altro => altro,
     }
 }
@@ -284,6 +286,10 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             None => errore("comando mancante"),
         },
         "scratch" => json!({ "ok": true, "esiste": st.alterna_scratch() }),
+        "nest" => {
+            st.esegui_azione(crate::input::Azione::Nido);
+            json!({ "ok": true, "aperto": st.nido.is_some() })
+        }
         "task-rect" => {
             let n = |k: &str| r[k].as_f64().unwrap_or(0.0).round() as i32;
             let app = r["app"].as_str().unwrap_or("");

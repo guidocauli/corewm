@@ -225,7 +225,7 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 z: -1
-                onClicked: Core.panoramicaAperta = true
+                onClicked: Core.esegui(["nest"])
             }
         }
     }

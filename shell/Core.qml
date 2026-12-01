@@ -468,7 +468,9 @@ Singleton {
                 let n
                 try { n = JSON.parse(riga) } catch (e) { return }
                 n.id = root.prossimaEsterna++
-                const l = root.esterne.concat([n])
+                // la stessa riga della stessa fonte (fonte ripartita) non si ripete
+                const prima = root.esterne.filter(x => !(x.fonte === n.fonte && x.testo === n.testo))
+                const l = prima.concat([n])
                 root.esterne = l.length > 200 ? l.slice(l.length - 200) : l
             }
         }

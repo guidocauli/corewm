@@ -38,7 +38,7 @@ use smithay::{
             EventLoop, LoopHandle,
         },
         drm::control::{connector, crtc, Device as _, ModeTypeFlags},
-        input::{Device as DispositivoInput, DeviceCapability, Libinput},
+        input::Libinput,
         rustix::fs::OFlags,
         wayland_server::backend::GlobalId,
     },
@@ -175,14 +175,6 @@ impl Tty {
     }
 }
 
-fn configura_dispositivo(d: &mut DispositivoInput) {
-    // touchpad: tocco = clic, come ci si aspetta su un portatile
-    if d.has_capability(DeviceCapability::Pointer) && d.config_tap_finger_count() > 0 {
-        let _ = d.config_tap_set_enabled(true);
-        let _ = d.config_dwt_set_enabled(true);
-    }
-}
-
 pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Result<(), Box<dyn Error>> {
     let (session, avvisi_sessione) =
         LibSeatSession::new().map_err(|e| format!("sessione libseat non disponibile ({e}): serve logind o seatd"))?;
@@ -303,8 +295,16 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
     }));
 
     ciclo.insert_source(LibinputInputBackend::new(libinput), |mut ev, _, dati| {
-        if let InputEvent::DeviceAdded { device } = &mut ev {
-            configura_dispositivo(device);
+        match &mut ev {
+            InputEvent::DeviceAdded { device } => {
+                // impostazioni di [input] (velocità, tocco, mancini…), anche dopo
+                crate::impostazioni_input::configura(device, &dati.input);
+                dati.dispositivi.push(device.clone());
+            }
+            InputEvent::DeviceRemoved { device } => {
+                dati.dispositivi.retain(|d| d != device);
+            }
+            _ => {}
         }
         dati.gestisci_input(ev);
     })?;

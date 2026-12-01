@@ -105,7 +105,7 @@ var aliasItaliani = map[string]string{
 	"apri":    "open", "esci": "exit", "finestre": "windows", "spazi": "workspaces",
 	"vai": "go", "sposta": "move", "ambiente": "environment", "lingua-set": "lang-set",
 	"scenari": "scenarios", "lingue": "langs", "testi": "texts", "temi": "themes",
-	"temi-tutti": "themes-all", "note": "notes", "fonti-notifiche": "notify-sources", "predefinite": "defaults", "predefinita": "default-get", "predefinita-set": "default-set", "nota-nuova": "note-new", "nota-elimina": "note-del", "ponte-dbus": "dbus-bridge", "tema": "theme", "tema-set": "theme-set", "schema": "scheme",
+	"temi-tutti": "themes-all", "note": "notes", "fonti-notifiche": "notify-sources", "nido": "nest", "predefinite": "defaults", "predefinita": "default-get", "predefinita-set": "default-set", "nota-nuova": "note-new", "nota-elimina": "note-del", "ponte-dbus": "dbus-bridge", "tema": "theme", "tema-set": "theme-set", "schema": "scheme",
 }
 
 // schemaDa accetta light/dark oltre a chiaro/scuro.
@@ -372,6 +372,13 @@ func esegui(cmd string, args []string) error {
 
 	case "dbus-bridge":
 		return ponteDBus(args)
+
+	case "nest":
+		// nido degli spazi di lavoro (come Super+Shift+Tab)
+		if err := richiediION(); err != nil {
+			return err
+		}
+		return comp.Comando("nest", nil)
 
 	case "expose":
 		// vista delle finestre dello spazio (come Super+Tab)

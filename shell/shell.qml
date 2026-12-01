@@ -51,7 +51,8 @@ ShellRoot {
     }
     IpcHandler {
         target: "overview"
-        function toggle(): void { Core.panoramicaAperta = !Core.panoramicaAperta }
+        // il nido degli spazi è di ION
+        function toggle(): void { Core.esegui(["nest"]) }
     }
     IpcHandler {
         target: "tab"

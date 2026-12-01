@@ -641,6 +641,8 @@ impl smithay::wayland::session_lock::SessionLockHandler for CoreWm {
         self.bersaglio = None;
         self.aggancio = None;
         self.libera_viste();
+        self.nido = None;
+        self.attesa_nido = None;
         self.fuoco_al_blocco();
         conferma.lock();
     }

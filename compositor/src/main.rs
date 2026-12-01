@@ -5,6 +5,8 @@
 mod scala;
 mod animazioni;
 mod esposizione;
+mod impostazioni_input;
+mod nido;
 mod ambienti;
 mod colonne;
 mod decor;
