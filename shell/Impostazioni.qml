@@ -51,7 +51,7 @@ PanelWindow {
 
     Shortcut {
         sequence: "Escape"
-        enabled: finestra.aperto && !Core.opzioniAperte
+        enabled: finestra.aperto && !Core.opzioniAperte && !sceltaFile.visible
         onActivated: finestra.chiudi()
     }
 
@@ -144,6 +144,13 @@ PanelWindow {
             color: Core.c.critico
             font.family: Core.fontMono; font.pixelSize: 12
         }
+    }
+
+    // selettore di file (chiavi SSH…), sopra tutta la finestra
+    SceltaFile {
+        id: sceltaFile
+        // solo le chiavi private (i .pub e i file di configurazione restano grigi)
+        filtro: n => !/\.pub$/.test(n) && ["config", "known_hosts", "known_hosts.old", "authorized_keys", "environment"].indexOf(n) < 0
     }
 
     // ============================================================ GENERALE

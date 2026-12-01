@@ -114,9 +114,20 @@ Item {
     }
 
     // voci del menu di una finestra
-    function vociFinestra(t, h) {
+    // sposta: le voci "nello spazio N" sono aperte; rifai(aperto) ridisegna il menu
+    function vociFinestra(t, h, sposta, rifai) {
+        const spazi = []
+        if (sposta) {
+            for (let k = 1; k <= 7; k++) {
+                const nome = Core.config.spazi ? Core.config.spazi[k + ".nome"] : ""
+                spazi.push({ testo: "   " + Core.tr("ui.spazio", k) + (nome ? " · " + nome : ""),
+                             azione: () => Core.esegui(["move", String(k), "--stay", "--app", t.appId || "", "--title", t.title || ""]) })
+            }
+        }
         return [
             { testo: t.minimized ? Core.tr("ui.task_ripristina") : Core.tr("ui.task_riduci"), azione: () => { t.minimized = !t.minimized } },
+            { testo: Core.tr("ui.task_sposta") + (sposta ? " ▾" : " ▸"), resta: true, azione: () => { if (rifai) rifai(!sposta) } },
+            ...spazi,
             ...(h ? [{ testo: Core.tr("ui.task_host"), azione: () => Core.apriOpzioniHost(h.nome) }] : []),
             { testo: Core.tr("ui.task_chiudi"), pericolo: true, azione: () => t.close() }
         ]
@@ -283,8 +294,9 @@ Item {
                             if (mouse.button === Qt.MiddleButton) {
                                 if (!tassello.multiplo) g[0].close()
                             } else if (mouse.button === Qt.RightButton) {
+                                const rifai = aperto => { menu.voci = attivita.vociFinestra(g[0], tassello.h, aperto, rifai) }
                                 menu.voci = tassello.multiplo ? attivita.vociGruppo(tassello.modelData)
-                                                              : attivita.vociFinestra(g[0], tassello.h)
+                                                              : attivita.vociFinestra(g[0], tassello.h, false, rifai)
                                 menu.alterna()
                             } else if (tassello.multiplo) {
                                 menu.voci = attivita.vociGruppo(tassello.modelData)

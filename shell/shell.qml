@@ -22,6 +22,7 @@ ShellRoot {
     Impostazioni {}   // prima di Opzioni: le opzioni si aprono sopra
     Opzioni {}
     Sessione {}
+    ErroreSsh {}
 
     // agente polkit della shell; senza il modulo di Quickshell se ne avvia uno esterno
     Loader {
@@ -31,6 +32,11 @@ ShellRoot {
     }
 
     // Comandi per ION, scorciatoie e script:  qs -c corewm ipc call <bersaglio> <funzione> [argomento]
+    IpcHandler {
+        target: "ssh"
+        // dal terminale di corewmctl ssh: la connessione non è riuscita
+        function failed(host: string, message: string): void { Core.erroreSsh = { host: host, messaggio: message } }
+    }
     IpcHandler {
         target: "ring"
         function toggle(): void { Core.alternaAnello() }

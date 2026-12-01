@@ -100,7 +100,7 @@ PanelWindow {
     }
 
     MouseArea { anchors.fill: parent; onClicked: opzioni.chiudi() }
-    Shortcut { sequence: "Escape"; enabled: opzioni.aperto; onActivated: opzioni.chiudi() }
+    Shortcut { sequence: "Escape"; enabled: opzioni.aperto && !sceltaChiave.visible; onActivated: opzioni.chiudi() }
 
     // --- pezzi riusati ---------------------------------------------------------
     component Titolo: Text {
@@ -353,7 +353,17 @@ PanelWindow {
                         Campo { id: campoUtente; width: parent.width * 0.62; suggerimento: Core.tr("ui.campo_utente"); onInvio: opzioni.salva() }
                         Campo { id: campoPorta; width: parent.width * 0.38 - 6; suggerimento: Core.tr("ui.campo_porta"); errore: opzioni.errorePorta; onInvio: opzioni.salva() }
                     }
-                    Campo { id: campoChiave; width: parent.width; suggerimento: Core.tr("ui.campo_chiave"); onInvio: opzioni.salva() }
+                    Row {
+                        width: parent.width; spacing: 6
+                        Campo { id: campoChiave; width: parent.width - sfoglia.width - 6; suggerimento: Core.tr("ui.campo_chiave"); onInvio: opzioni.salva() }
+                        Pulsante {
+                            id: sfoglia
+                            implicitWidth: 44; implicitHeight: 34
+                            testo: "…"
+                            onPremuto: sceltaChiave.apri(campoChiave.testo.trim() ? campoChiave.testo.trim().replace(/\/[^\/]*$/, "") : "~/.ssh",
+                                                        Core.tr("ui.ssh_scegli_chiave"), p => campoChiave.testo = p)
+                        }
+                    }
                     Campo { id: campoSalto; width: parent.width; suggerimento: Core.tr("ui.campo_salto"); onInvio: opzioni.salva() }
                     Aiuto { text: Core.tr("ui.opz_connessione_aiuto") }
                 }
@@ -407,5 +417,11 @@ PanelWindow {
             color: Core.alfa(Core.c.testoTenue, 0.8)
             font.family: Core.fontMono; font.pixelSize: 10
         }
+    }
+
+    // selettore della chiave SSH, sopra le opzioni
+    SceltaFile {
+        id: sceltaChiave
+        filtro: n => !/\.pub$/.test(n) && ["config", "known_hosts", "known_hosts.old", "authorized_keys", "environment"].indexOf(n) < 0
     }
 }

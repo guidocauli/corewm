@@ -2,8 +2,10 @@
 //
 // Le app GTK4/libadwaita, Firefox, Chromium e le app Qt recenti seguono la
 // preferenza "color-scheme" esposta dal portale xdg-desktop-portal, che la
-// legge da gsettings (org.gnome.desktop.interface). Le app GTK3 seguono il
-// tema GTK: se è Adwaita lo si allinea, un tema scelto dall'utente non si tocca.
+// legge da gsettings (org.gnome.desktop.interface). Le app GTK3 (Thunar,
+// Nemo, Pluma…) seguono solo il tema GTK: si passa alla variante scura o
+// chiara del tema in uso (Adwaita ↔ Adwaita-dark, Arc ↔ Arc-Dark,
+// Mint-Y ↔ Mint-Y-Dark…) se è installata; altrimenti il tema resta com'è.
 //
 // Core:WM — Guido Cauli <guido.cauli@gmail.com>
 // Licenza GPL-3.0
@@ -78,19 +80,88 @@ func Applica(schema string) ([]string, error) {
 
 	if gtk, err := esegui("gsettings", "get", schemaGnome, "gtk-theme"); err == nil {
 		attuale := pulisci(gtk)
-		if attuale == "Adwaita" || attuale == "Adwaita-dark" || attuale == "" {
-			nuovo := "Adwaita"
-			if schema == "scuro" {
-				nuovo = "Adwaita-dark"
-			}
-			if nuovo != attuale {
-				if _, err := esegui("gsettings", "set", schemaGnome, "gtk-theme", nuovo); err == nil {
-					fatti = append(fatti, "gtk-theme="+nuovo)
+		if nuovo := Variante(attuale, schema == "scuro"); nuovo != attuale {
+			if _, err := esegui("gsettings", "set", schemaGnome, "gtk-theme", nuovo); err == nil {
+				fatti = append(fatti, "gtk-theme="+nuovo)
+				// GTK3 sotto XWayland e senza gsettings legge settings.ini
+				if ok, _ := impostaGtk3("gtk-theme-name", nuovo); ok {
+					fatti = append(fatti, "gtk-3.0/settings.ini tema")
 				}
 			}
 		}
 	}
 	return fatti, nil
+}
+
+// CartelleTemi: dove stanno i temi GTK (sostituibile nei test).
+var CartelleTemi = func() []string {
+	h, _ := os.UserHomeDir()
+	l := []string{filepath.Join(h, ".themes"), filepath.Join(h, ".local", "share", "themes")}
+	dati := os.Getenv("XDG_DATA_DIRS")
+	if dati == "" {
+		dati = "/usr/local/share:/usr/share"
+	}
+	for _, d := range strings.Split(dati, ":") {
+		if d != "" {
+			l = append(l, filepath.Join(d, "themes"))
+		}
+	}
+	return l
+}
+
+func temaInstallato(nome string) bool {
+	if nome == "Adwaita" || nome == "Adwaita-dark" {
+		return true // dentro GTK
+	}
+	for _, d := range CartelleTemi() {
+		if st, err := os.Stat(filepath.Join(d, nome, "gtk-3.0")); err == nil && st.IsDir() {
+			return true
+		}
+	}
+	return false
+}
+
+// Variante restituisce la variante scura o chiara di un tema GTK, se
+// installata; altrimenti il tema stesso.
+func Variante(tema string, scuro bool) string {
+	if tema == "" {
+		tema = "Adwaita"
+	}
+	l := strings.ToLower(tema)
+	èScuro := strings.Contains(l, "dark") || strings.Contains(l, "scuro")
+	var candidati []string
+	if scuro {
+		if èScuro {
+			return tema
+		}
+		for _, c := range [][2]string{{"-Light", "-Dark"}, {"-light", "-dark"}, {"Light", "Dark"}} {
+			if strings.Contains(tema, c[0]) {
+				candidati = append(candidati, strings.Replace(tema, c[0], c[1], 1))
+			}
+		}
+		candidati = append(candidati, tema+"-dark", tema+"-Dark", tema+"-Darker", tema+"Dark")
+	} else {
+		if !èScuro {
+			return tema
+		}
+		for _, s := range []string{"-Darker", "-darker", "-Dark", "-dark", "Dark"} {
+			if strings.HasSuffix(tema, s) {
+				base := strings.TrimSuffix(tema, s)
+				candidati = append(candidati, base, base+"-Light", base+"-light")
+			}
+		}
+		for _, c := range [][2]string{{"-Dark", "-Light"}, {"-dark", "-light"}} {
+			if strings.Contains(tema, c[0]) {
+				candidati = append(candidati, strings.Replace(tema, c[0], c[1], 1))
+			}
+		}
+	}
+	for _, c := range candidati {
+		if c != tema && temaInstallato(c) {
+			return c
+		}
+	}
+	return tema
 }
 
 // preferenzaGtk3 scrive gtk-application-prefer-dark-theme in

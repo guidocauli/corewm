@@ -1,10 +1,11 @@
 // corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // Nido degli spazi di lavoro: i sette spazi come esagoni grandi a schermo
-// intero, con dentro le miniature delle loro finestre. Si apre tenendo
-// premuto il tasto centrale del mouse (o trascinandolo) e si sceglie al
-// rilascio, con l'esagono sotto il puntatore o con la direzione presa dal
-// puntatore; con Shift al rilascio ci si porta dietro la finestra attiva.
+// intero, sopra tutto, con dentro le miniature delle loro finestre.
+// - Tasto centrale tenuto fermo (o premuto sullo sfondo): si va verso uno
+//   spazio, o sopra il suo esagono, e al rilascio si passa lì.
+// - Tasto centrale premuto su una finestra e trascinato: la finestra segue il
+//   puntatore come un'anteprima; rilasciata su un esagono va in quello spazio.
 // Super+Shift+Tab (o corewmctl nest) lo apre da tastiera: clic, 1…7,
 // frecce e Invio scelgono, Esc chiude.
 
@@ -34,11 +35,18 @@ pub struct Nido {
     pub origine: Point<f64, Logical>,
     pub scelta: Option<u32>,
     pub inizio: Instant,
+    /// La finestra che si sta portando in un altro spazio (trascinata col
+    /// tasto centrale), con lo spazio da cui viene.
+    pub portata: Option<(smithay::desktop::Window, u32)>,
+    /// Dove sta il puntatore (per l'anteprima della finestra portata).
+    pub puntatore: Point<f64, Logical>,
     /// Esagoni disegnati (fondo e contorno per stato), etichette, velo.
     pub esagoni: std::collections::HashMap<(u8, i32, u32), MemoryRenderBuffer>,
     pub etichette: std::collections::HashMap<u32, ((String, bool, u32), MemoryRenderBuffer, (i32, i32))>,
     pub aiuto: Option<((String, u32), MemoryRenderBuffer, (i32, i32))>,
     pub velo: SolidColorBuffer,
+    /// Cornice dell'anteprima della finestra portata.
+    pub cornice: Option<[SolidColorBuffer; 4]>,
 }
 
 /// Geometria del nido in un'area: centro e raggio degli esagoni.
@@ -139,18 +147,22 @@ pub fn accanto(n: u32, dx: f64, dy: f64) -> Option<u32> {
 
 impl CoreWm {
     /// Apre il nido sull'uscita del puntatore.
-    pub fn apri_nido(&mut self, tenuto: bool, origine: Point<f64, Logical>) {
+    pub fn apri_nido(&mut self, tenuto: bool, origine: Point<f64, Logical>, portata: Option<smithay::desktop::Window>) {
         if self.blocco.is_some() {
             return;
         }
         self.esposizione = None;
         let Some(o) = self.uscita_in(origine).or_else(|| self.uscita()) else { return };
+        let portata = portata.and_then(|w| self.finestra(&w).map(|f| (w.clone(), f.spazio)));
         self.nido = Some(Nido {
             uscita: o.name(),
             tenuto,
             origine,
             scelta: if tenuto { None } else { Some(self.spazio_attivo()) },
             inizio: Instant::now(),
+            portata,
+            puntatore: origine,
+            cornice: None,
             esagoni: Default::default(),
             etichette: Default::default(),
             aiuto: None,
@@ -173,40 +185,62 @@ impl CoreWm {
         let sotto = g.sotto(p.x, p.y);
         let d = p - n.origine;
         let lontano = (d.x * d.x + d.y * d.y).sqrt() >= SOGLIA_DIREZIONE;
+        n.puntatore = p;
         n.scelta = match (sotto, n.tenuto) {
             (Some(k), _) => Some(k),
+            // la finestra portata va solo dove la si lascia, sopra un esagono
+            (None, _) if n.portata.is_some() => None,
             (None, true) if lontano => Some(direzione(d.x, d.y)),
             (None, true) => None,
             (None, false) => n.scelta,
         };
     }
 
-    /// Chiude il nido; con `vai` va allo spazio scelto (e con `porta` ci porta
-    /// la finestra attiva).
-    pub fn chiudi_nido(&mut self, vai: bool, porta: bool) {
+    /// Manda una finestra in un altro spazio restando dove si è.
+    pub fn manda_in(&mut self, w: &smithay::desktop::Window, k: u32) {
+        let attivo = self.spazio_attivo();
+        let Some(f) = self.finestra_mut(w) else { return };
+        if f.spazio == k {
+            return;
+        }
+        f.spazio = k;
+        f.massimizzata = false;
+        let id = f.id;
+        self.ultima.insert(k, id);
+        self.disponi();
+        if self.uscita_di_spazio(k).is_none() {
+            // sparita dalla vista: il fuoco va a un'altra finestra di qui
+            let p = self.preferita(attivo);
+            self.imposta_fuoco(p);
+        }
+    }
+
+    /// Chiude il nido; con `vai` va allo spazio scelto, o ci manda la
+    /// finestra portata.
+    pub fn chiudi_nido(&mut self, vai: bool) {
         let Some(n) = self.nido.take() else { return };
         if !vai {
             return;
         }
         let Some(k) = n.scelta else { return };
-        if porta {
-            self.sposta_in(k);
+        if let Some((w, _)) = n.portata {
+            self.manda_in(&w, k);
         } else if k != self.spazio_attivo() {
             self.vai(k);
         }
     }
 
     /// Tasti nel nido: 1…7 vanno, frecce scelgono, Invio va, Esc chiude.
-    pub fn tasto_nido(&mut self, codice: i8, shift: bool) {
+    pub fn tasto_nido(&mut self, codice: i8) {
         match codice {
             1..=7 => {
                 if let Some(n) = self.nido.as_mut() {
                     n.scelta = Some(codice as u32);
                 }
-                self.chiudi_nido(true, shift);
+                self.chiudi_nido(true);
             }
-            10 => self.chiudi_nido(true, shift),
-            11 => self.chiudi_nido(false, false),
+            10 => self.chiudi_nido(true),
+            11 => self.chiudi_nido(false),
             20..=23 => {
                 let (dx, dy) = [(0, -1), (1, 0), (0, 1), (-1, 0)][(codice - 20) as usize];
                 let attivo = self.spazio_attivo();

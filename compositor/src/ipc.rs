@@ -8,6 +8,8 @@
 //   {"cmd":"windows"}                   finestre con spazio, titolo, app, stato, misure
 //   {"cmd":"go","number":3}             va allo spazio 3
 //   {"cmd":"move","number":3}           porta la finestra attiva nello spazio 3
+//   {"cmd":"move","number":3,"stay":true,"app":"foot","title":"…"}
+//                                      manda quella finestra nello spazio 3 e resta qui
 //   {"cmd":"focus","id":12}             fuoco a una finestra (anche in altri spazi)
 //   {"cmd":"close","id":12}             chiude (senza id: quella attiva)
 //   {"cmd":"float","id":12}             tessera <-> fluttuante
@@ -179,10 +181,22 @@ pub fn stato(st: &CoreWm) -> Value {
 }
 
 fn finestra_da(st: &CoreWm, r: &Value) -> Option<smithay::desktop::Window> {
-    match r["id"].as_u64() {
-        Some(id) => st.finestre.iter().find(|f| f.id == id).map(|f| f.window.clone()),
-        None => st.attiva(),
+    if let Some(id) = r["id"].as_u64() {
+        return st.finestre.iter().find(|f| f.id == id).map(|f| f.window.clone());
     }
+    // dalla shell (elenco wlr): app e titolo
+    if let Some(titolo) = r["title"].as_str() {
+        let app = r["app"].as_str().unwrap_or("");
+        return st
+            .finestre
+            .iter()
+            .find(|f| {
+                let (t, a) = CoreWm::titolo(&f.window);
+                t == titolo && (app.is_empty() || a == app)
+            })
+            .map(|f| f.window.clone());
+    }
+    st.attiva()
 }
 
 /// I nomi italiani dei comandi (fino alla 0.6) restano accettati.
@@ -232,6 +246,15 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             _ => errore("numero di spazio non valido"),
         },
         "move" => match numero {
+            // con "stay" la finestra (id, o app e titolo, o l'attiva) va nello
+            // spazio e si resta dove si è
+            Some(n) if (1..=crate::state::SPAZI_MAX).contains(&n) && r["stay"].as_bool() == Some(true) => match finestra_da(st, r) {
+                Some(w) => {
+                    st.manda_in(&w, n);
+                    ok
+                }
+                None => errore("finestra non trovata"),
+            },
             Some(n) if (1..=crate::state::SPAZI_MAX).contains(&n) => {
                 st.sposta_in(n);
                 ok

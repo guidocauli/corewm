@@ -142,6 +142,9 @@ where
         return v;
     }
 
+    // i livelli Overlay (anello, impostazioni, linguette) stanno sopra tutto,
+    // tranne il nido degli spazi, che va sopra anche a loro
+    let inizio_overlay = v.len();
     livelli(r, o, Layer::Overlay, scala, &mut v);
 
     let c = Contesto {
@@ -158,7 +161,9 @@ where
     };
     // nido degli spazi (tasto centrale, Super+Shift+Tab): sopra tutto
     if st.nido.as_ref().map(|n| n.uscita == o.name()).unwrap_or(false) {
+        let overlay = v.split_off(inizio_overlay);
         nido(r, st, o, &c, &mut v);
+        v.extend(overlay);
         livelli(r, o, Layer::Top, scala, &mut v);
         livelli(r, o, Layer::Bottom, scala, &mut v);
         livelli(r, o, Layer::Background, scala, &mut v);
@@ -732,11 +737,13 @@ where
     let it = st.lingua.starts_with("it");
 
     // suggerimento in alto
-    let testo = match (n.tenuto, it) {
-        (true, true) => "SPAZI DI LAVORO · VERSO UNO SPAZIO E RILASCIA · SHIFT PORTA LA FINESTRA · ESC ANNULLA".to_string(),
-        (true, false) => "WORKSPACES · MOVE TOWARDS ONE AND RELEASE · SHIFT TAKES THE WINDOW · ESC CANCELS".to_string(),
-        (false, true) => "SPAZI DI LAVORO · CLIC, 1–7 O FRECCE E INVIO · SHIFT PORTA LA FINESTRA · ESC".to_string(),
-        (false, false) => "WORKSPACES · CLICK, 1–7 OR ARROWS AND ENTER · SHIFT TAKES THE WINDOW · ESC".to_string(),
+    let testo = match (n.portata.is_some(), n.tenuto, it) {
+        (true, _, true) => "SPOSTA LA FINESTRA · LASCIALA SULLO SPAZIO DOVE VA · ESC ANNULLA".to_string(),
+        (true, _, false) => "MOVE THE WINDOW · DROP IT ON THE WORKSPACE IT GOES TO · ESC CANCELS".to_string(),
+        (false, true, true) => "SPAZI DI LAVORO · VERSO UNO SPAZIO E RILASCIA · ESC ANNULLA".to_string(),
+        (false, true, false) => "WORKSPACES · MOVE TOWARDS ONE AND RELEASE · ESC CANCELS".to_string(),
+        (false, false, true) => "SPAZI DI LAVORO · CLIC, 1–7 O FRECCE E INVIO · ESC".to_string(),
+        (false, false, false) => "WORKSPACES · CLICK, 1–7 OR ARROWS AND ENTER · ESC".to_string(),
     };
     let chiave = (testo.clone(), sc_c);
     if n.aiuto.as_ref().map(|(k, _, _)| k != &chiave).unwrap_or(true) {
@@ -756,6 +763,45 @@ where
             Kind::Unspecified,
         ) {
             v.push(Elemento::Memoria(el));
+        }
+    }
+
+    // la finestra portata: un'anteprima sotto il puntatore, sopra tutto
+    if let Some((w, _)) = n.portata.clone() {
+        if let Some(f) = st.finestra(&w) {
+            let corpo = f.corpo();
+            let fattore = (g.raggio * 1.1 / corpo.w.max(1) as f64).min(g.raggio * 0.8 / corpo.h.max(1) as f64).min(1.0);
+            let (pw, ph) = (corpo.w as f64 * fattore, corpo.h as f64 * fattore);
+            let (x0, y0) = (n.puntatore.x - pw / 2.0, n.puntatore.y - ph / 2.0);
+            // cornice accesa (4 lati da 2 px)
+            let lati = [
+                (x0 - 2.0, y0 - 2.0, pw + 4.0, 2.0),
+                (x0 - 2.0, y0 + ph, pw + 4.0, 2.0),
+                (x0 - 2.0, y0, 2.0, ph),
+                (x0 + pw, y0, 2.0, ph),
+            ];
+            for (k, (x, y, lw, lh)) in lati.into_iter().enumerate() {
+                let buf = n.cornice.get_or_insert_with(Default::default);
+                buf[k].update(((lw.round() as i32).max(1), (lh.round() as i32).max(1)), c.tema.accento.f32());
+                let pos = rel(x, y).to_physical(scala).to_i32_round();
+                v.push(Elemento::Tinta(SolidColorRenderElement::from_buffer(&buf[k], pos, scala, 1.0, Kind::Unspecified)));
+            }
+            if let Some(superficie) = w.toplevel().map(|t| t.wl_surface().clone()) {
+                let gw = w.geometry();
+                let base = Point::<i32, Logical>::from((-gw.loc.x, -gw.loc.y)).to_physical_precise_round(scala);
+                let el: Vec<WaylandSurfaceRenderElement<R>> =
+                    render_elements_from_surface_tree(r, &superficie, base, scala, 0.85, Kind::Unspecified);
+                let dest: Point<i32, Physical> = rel(x0, y0).to_physical(scala).to_i32_round();
+                let ritaglio: Rectangle<i32, Physical> =
+                    Rectangle::<f64, Logical>::new(rel(x0, y0), (pw.max(1.0), ph.max(1.0)).into()).to_physical(scala).to_i32_round();
+                for x in el {
+                    let ridotta = RescaleRenderElement::from_element(x, Point::from((0, 0)), fattore);
+                    let spostata = RelocateRenderElement::from_element(ridotta, dest, Relocate::Relative);
+                    if let Some(cr) = CropRenderElement::from_element(spostata, scala, ritaglio) {
+                        v.push(Elemento::Miniatura(cr));
+                    }
+                }
+            }
         }
     }
 
@@ -857,6 +903,9 @@ where
         for i in ordine {
             let f = &st.finestre[i];
             let w = f.window.clone();
+            if n.portata.as_ref().map(|(p, _)| p == &w).unwrap_or(false) {
+                continue; // è sotto il puntatore
+            }
             let corpo = f.corpo();
             let Some(superficie) = w.toplevel().map(|t| t.wl_surface().clone()) else { continue };
             let gw = w.geometry();

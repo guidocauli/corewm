@@ -8,7 +8,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## Novità della 0.7.0
 
-- **Nido degli spazi**: tenendo premuto il tasto centrale del mouse (o trascinandolo) i sette spazi compaiono come esagoni grandi con le miniature delle loro finestre; si va verso uno spazio (o sopra il suo esagono) e si rilascia, con Shift ci si porta la finestra attiva. Un clic breve arriva comunque alle app (incolla). Anche da tastiera con `Super+Shift+Tab` (`corewmctl nest`). Il nido d'ape piccolo non è più nella barra di serie.
+- **Nido degli spazi**: tenendo premuto il tasto centrale del mouse (o trascinandolo) i sette spazi compaiono come esagoni grandi con le miniature delle loro finestre; si va verso uno spazio (o sopra il suo esagono) e si rilascia. Premuto su una finestra e trascinato, la finestra segue il puntatore come anteprima e va nello spazio su cui la si lascia; anche dal menu della barra («Sposta nello spazio»). Un clic breve arriva comunque alle app (incolla). Anche da tastiera con `Super+Shift+Tab` (`corewmctl nest`). Il nido d'ape piccolo non è più nella barra di serie.
 - **Gesture del touchpad** come in Niri: tre dita in orizzontale scorrono le colonne, in verticale cambiano spazio; quattro dita vanno allo spazio accanto nel nido.
 - **Impostazioni** nuove: Spazi di lavoro (nome, disposizione e monitor di ognuno, tasto centrale), Tastiera e mouse (layout, varianti e opzioni xkb, ripetizione, velocità e accelerazione, mancini, scorrimento naturale, tocco, clic, gesture: applicati subito), Scorciatoie (personali: comandi, azioni di ION o «-» per liberarne una di serie; elenco di quelle di serie), App predefinite (per categoria o tipo MIME, in `mimeapps.list`), Notifiche (fonti), SSH.
 - **SSH**: impostazioni di serie (utente, porta, chiave, ProxyJump, keepalive, inoltro dell'agente, connessioni condivise, opzioni), chiavi in `~/.ssh` (nuova ED25519, carica nell'agente, copia la pubblica), agente unico per utente avviato dalla sessione, importazione degli host da `~/.ssh/config`; per ogni host chiave e host di passaggio. La linguetta Host fa SSH, SFTP (nel file manager), copia della chiave (`ssh-copy-id`) e ping.
@@ -147,8 +147,9 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super+Q W E / A S D` | Spazio di lavoro vicino nel nido d'ape; con `Shift` porta la finestra |
 | `Super+1…7` | Spazio di lavoro per numero; con `Shift` porta la finestra |
 | `Super+Tab` | Finestre dello spazio in piccolo (Tab/frecce scelgono, Invio o clic aprono, S ordina per app, Esc chiude) |
-| `Super+Shift+Tab` | Nido degli spazi di lavoro (clic, 1–7 o frecce e Invio; Shift porta la finestra) |
+| `Super+Shift+Tab` | Nido degli spazi di lavoro (clic, 1–7 o frecce e Invio) |
 | Tasto centrale tenuto | Nido degli spazi: verso uno spazio e rilascia |
+| Tasto centrale su una finestra e trascina | Porta la finestra nello spazio dove la si lascia |
 | `Super+,` | Impostazioni |
 | `Super+O` | Opzioni dell'host della finestra attiva |
 | `Super+F1…F5` | Linguette: terminale, notifiche, appunti, host, note |

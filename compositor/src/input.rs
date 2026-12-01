@@ -80,10 +80,9 @@ pub enum Azione {
     /// Riduce nella barra la finestra attiva.
     Minimizza,
     /// Nido degli spazi da tastiera (Super+Shift+Tab) e i suoi tasti:
-    /// 1…7 vai, 10 Invio, 11 Esc, 20…23 frecce (su, destra, giù, sinistra);
-    /// il secondo valore è Shift.
+    /// 1…7 vai, 10 Invio, 11 Esc, 20…23 frecce (su, destra, giù, sinistra).
     Nido,
-    NidoTasto(i8, bool),
+    NidoTasto(i8),
     /// Scorciatoia personale di [scorciatoie] (indice).
     Personale(u16),
     /// Il tasto è di ION ma non fa nulla.
@@ -322,7 +321,7 @@ impl CoreWm {
                                 _ => 0,
                             },
                         };
-                        return FilterResult::Intercept(Azione::NidoTasto(c, mods.shift));
+                        return FilterResult::Intercept(Azione::NidoTasto(c));
                     }
                     // scorciatoie personali ([scorciatoie]): prima di quelle di serie
                     if premuto {
@@ -543,13 +542,13 @@ impl CoreWm {
             }
             Azione::Nido => {
                 if self.nido.is_some() {
-                    self.chiudi_nido(false, false);
+                    self.chiudi_nido(false);
                 } else {
                     let p = self.seat.get_pointer().map(|p| p.current_location()).unwrap_or_default();
-                    self.apri_nido(false, p);
+                    self.apri_nido(false, p, None);
                 }
             }
-            Azione::NidoTasto(c, shift) => self.tasto_nido(c, shift),
+            Azione::NidoTasto(c) => self.tasto_nido(c),
             Azione::Personale(k) => {
                 if let Some((_, _, crate::impostazioni_input::Personale::Comando(c))) = self.scorciatoie.get(k as usize) {
                     let c = c.clone();
@@ -632,11 +631,13 @@ impl CoreWm {
             }
         }
         // tasto centrale premuto e trascinato: si apre subito il nido
-        if let Some((da, _, _)) = self.attesa_nido {
+        if let Some((da, _, _, w)) = self.attesa_nido.clone() {
             let d = pos - da;
             if (d.x * d.x + d.y * d.y).sqrt() >= crate::nido::SOGLIA_TRASCINA {
+                // trascinata una finestra: la si porta; altrimenti si cambia spazio
                 self.attesa_nido = None;
-                self.apri_nido(true, da);
+                self.apri_nido(true, da, w);
+                self.aggiorna_scelta_nido(pos);
             }
         }
         if self.nido.is_some() {
@@ -788,10 +789,11 @@ impl CoreWm {
 
     /// Il tasto centrale è tenuto premuto abbastanza: si apre il nido.
     pub fn controlla_attesa_nido(&mut self) {
-        if let Some((pos, t, _)) = self.attesa_nido {
+        if let Some((pos, t, _, _)) = self.attesa_nido {
             if t.elapsed() >= std::time::Duration::from_millis(crate::nido::ATTESA_TASTO_MS) {
+                // tenuto fermo: si sceglie lo spazio dove andare
                 self.attesa_nido = None;
-                self.apri_nido(true, pos);
+                self.apri_nido(true, pos, None);
             }
         }
     }
@@ -799,7 +801,6 @@ impl CoreWm {
     fn pulsante(&mut self, codice: u32, stato: ButtonState, tempo: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         let p = self.seat.get_pointer().unwrap();
-        let shift = self.seat.get_keyboard().map(|k| k.modifier_state().shift).unwrap_or(false);
         // nido degli spazi aperto: il mouse è suo
         if self.nido.is_some() {
             let pos = p.current_location();
@@ -807,9 +808,9 @@ impl CoreWm {
             if tenuto {
                 if codice == BTN_CENTRALE && stato == ButtonState::Released {
                     self.aggiorna_scelta_nido(pos);
-                    self.chiudi_nido(true, shift);
+                    self.chiudi_nido(true);
                 } else if stato == ButtonState::Pressed && codice == BTN_DESTRO {
-                    self.chiudi_nido(false, false);
+                    self.chiudi_nido(false);
                 }
             } else if stato == ButtonState::Pressed {
                 let sotto = self.geometria_nido().and_then(|(g, _)| g.sotto(pos.x, pos.y));
@@ -818,9 +819,9 @@ impl CoreWm {
                         if let Some(n) = self.nido.as_mut() {
                             n.scelta = Some(k);
                         }
-                        self.chiudi_nido(true, shift);
+                        self.chiudi_nido(true);
                     }
-                    None => self.chiudi_nido(false, false),
+                    None => self.chiudi_nido(false),
                 }
             }
             return;
@@ -843,6 +844,13 @@ impl CoreWm {
                     .unwrap_or(false);
                 let modo = self.tasto_centrale.clone();
                 let sfondo = self.sullo_sfondo(pos);
+                // la finestra sotto il puntatore (barra Next o contenuto): trascinata, si porta
+                let finestra = match self.sotto(pos) {
+                    Sotto::Barra(w, _) => Some(w),
+                    Sotto::Superficie(s, _, None) => self.window_di(&radice(&s)),
+                    _ => None,
+                }
+                .filter(|w| self.finestra(w).map(|f| !f.schermo_intero).unwrap_or(false));
                 let subito = match modo.as_str() {
                     "spento" => None,
                     "super" => modificatore.then_some(true),
@@ -850,12 +858,13 @@ impl CoreWm {
                     _ => Some(modificatore || sfondo),
                 };
                 match subito {
-                    Some(true) => {
-                        self.apri_nido(true, pos);
+                    Some(true) if finestra.is_none() => {
+                        self.apri_nido(true, pos, None);
                         return;
                     }
-                    Some(false) => {
-                        self.attesa_nido = Some((pos, Instant::now(), tempo));
+                    Some(_) => {
+                        // fermo = scegli lo spazio, trascinato = porta la finestra, breve = clic all'app
+                        self.attesa_nido = Some((pos, Instant::now(), tempo, finestra));
                         let _ = self.ciclo.insert_source(
                             smithay::reexports::calloop::timer::Timer::from_duration(std::time::Duration::from_millis(crate::nido::ATTESA_TASTO_MS)),
                             |_, _, st| {
@@ -868,7 +877,7 @@ impl CoreWm {
                     None => {}
                 }
             } else if stato == ButtonState::Released {
-                if let Some((_, _, t0)) = self.attesa_nido.take() {
+                if let Some((_, _, t0, _)) = self.attesa_nido.take() {
                     // clic breve: la pressione trattenuta arriva adesso, poi il rilascio
                     p.button(self, &ButtonEvent { button: codice, state: ButtonState::Pressed, serial: SERIAL_COUNTER.next_serial(), time: t0 });
                     p.frame(self);

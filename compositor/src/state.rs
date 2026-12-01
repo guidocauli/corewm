@@ -249,7 +249,7 @@ pub struct CoreWm {
     /// Nido degli spazi aperto, e tasto centrale premuto in attesa di sapere
     /// se è un clic (va all'app) o l'apertura del nido.
     pub nido: Option<crate::nido::Nido>,
-    pub attesa_nido: Option<(Point<f64, Logical>, Instant, u32)>,
+    pub attesa_nido: Option<(Point<f64, Logical>, Instant, u32, Option<Window>)>,
     /// [spazi]: nomi, disposizione e monitor per spazio; tasto centrale.
     pub nomi_spazi: HashMap<u32, String>,
     pub disposizioni_config: HashMap<u32, Disposizione>,
@@ -648,7 +648,7 @@ impl CoreWm {
     }
 
     /// L'ultima finestra usata in uno spazio (o l'ultima aperta).
-    fn preferita(&self, n: u32) -> Option<Window> {
+    pub fn preferita(&self, n: u32) -> Option<Window> {
         let id = self.ultima.get(&n).copied();
         self.finestre
             .iter()
@@ -1370,7 +1370,7 @@ impl CoreWm {
         }
     }
 
-    fn imposta_fuoco(&mut self, w: Option<Window>) {
+    pub fn imposta_fuoco(&mut self, w: Option<Window>) {
         if self.blocco.is_some() {
             self.fuoco_al_blocco();
             return;

@@ -173,6 +173,10 @@ Flickable {
         CampoConfig { width: col.width; chiave: "ssh.utente"; etichetta: Core.tr("ui.ssh_opt_utente"); aiuto: Core.tr("ui.ssh_opt_utente_aiuto") }
         CampoConfig { width: col.width; chiave: "ssh.porta"; etichetta: Core.tr("ui.ssh_opt_porta") }
         CampoConfig { width: col.width; chiave: "ssh.chiave"; etichetta: Core.tr("ui.ssh_opt_chiave"); aiuto: Core.tr("ui.ssh_opt_chiave_aiuto") }
+        Pulsante {
+            testo: Core.tr("ui.file_sfoglia")
+            onPremuto: sceltaFile.apri("~/.ssh", Core.tr("ui.ssh_scegli_chiave"), p => Core.salvaConfig("ssh.chiave", p))
+        }
         CampoConfig { width: col.width; chiave: "ssh.salto"; etichetta: Core.tr("ui.ssh_opt_salto"); aiuto: Core.tr("ui.ssh_opt_salto_aiuto") }
         CampoConfig { width: col.width; chiave: "ssh.keepalive"; etichetta: Core.tr("ui.ssh_opt_keepalive"); aiuto: Core.tr("ui.ssh_opt_keepalive_aiuto") }
         CampoConfig { width: col.width; chiave: "ssh.opzioni"; etichetta: Core.tr("ui.ssh_opt_opzioni"); aiuto: Core.tr("ui.ssh_opt_opzioni_aiuto") }

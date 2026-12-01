@@ -273,7 +273,22 @@ Singleton {
         return DesktopEntries.byId(id) || DesktopEntries.heuristicLookup(id)
     }
 
-    function apriSSH(h) { esegui(["ssh", h.nome]) }
+    // connessione SSH: se non riesce compare ErroreSsh (corewmctl ssh-failed
+    // dal terminale, o l'errore di corewmctl stesso)
+    property var erroreSsh: null
+    function apriSSH(h) {
+        procSsh.running = false
+        procSsh.nome = h.nome
+        procSsh.command = [ctl, "ssh", h.nome]
+        procSsh.running = true
+    }
+    Process {
+        id: procSsh
+        property string nome: ""
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim()) root.erroreSsh = { host: procSsh.nome, messaggio: text.trim().replace(/^corewmctl:\s*/, "") }
+        }
+    }
     function apriDocumento(p) { esegui(["open", p]) }
     function apriScenario(s) { esegui(["scenario", s.nome]) }
     function apriMonitor() { esegui(["term", config.monitor]) }

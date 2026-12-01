@@ -239,7 +239,7 @@ func esegui(cmd string, args []string) error {
 		}
 		return stampaJSON(armonizza(t))
 
-	case "ssh", "sftp", "ssh-copy-id", "ping", "ssh-keys", "ssh-key-new", "ssh-key-add", "ssh-agent", "ssh-agent-env", "ssh-import":
+	case "ssh", "ssh-failed", "sftp", "ssh-copy-id", "ping", "ssh-keys", "ssh-key-new", "ssh-key-add", "ssh-agent", "ssh-agent-env", "ssh-import":
 		return comandoSSH(dir, cmd, args)
 
 	case "recent":
@@ -446,7 +446,20 @@ func esegui(cmd string, args []string) error {
 		if err := richiediION(); err != nil {
 			return err
 		}
-		return comp.Comando(cmd, map[string]any{"number": n})
+		campi := map[string]any{"number": n}
+		// move N --stay [--app APP] [--title TITOLO]: manda una finestra e resta
+		for i := 1; i < len(args); i++ {
+			switch args[i] {
+			case "--stay", "--resta":
+				campi["stay"] = true
+			case "--app", "--title":
+				if i+1 < len(args) {
+					campi[strings.TrimPrefix(args[i], "--")] = args[i+1]
+					i++
+				}
+			}
+		}
+		return comp.Comando(cmd, campi)
 
 	case "environment":
 		// ambiente di uno o più host, per le barre del titolo di corewm-ion

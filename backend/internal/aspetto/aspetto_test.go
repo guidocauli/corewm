@@ -54,7 +54,7 @@ func TestApplicaAdwaita(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v["color-scheme"] != "prefer-dark" || v["gtk-theme"] != "Adwaita-dark" || len(fatti) != 3 {
+	if v["color-scheme"] != "prefer-dark" || v["gtk-theme"] != "Adwaita-dark" || len(fatti) != 4 {
 		t.Fatalf("stato inatteso: %v %v", v, fatti)
 	}
 	Applica("chiaro")
@@ -66,6 +66,10 @@ func TestApplicaAdwaita(t *testing.T) {
 func TestTemaGtkPersonaleNonSiTocca(t *testing.T) {
 	v := map[string]string{"color-scheme": "default", "gtk-theme": "Arc-Dark"}
 	finto(t, v)
+	// senza la variante chiara installata il tema resta com'è
+	vecchio := CartelleTemi
+	t.Cleanup(func() { CartelleTemi = vecchio })
+	CartelleTemi = func() []string { return []string{t.TempDir()} }
 	Applica("chiaro")
 	if v["gtk-theme"] != "Arc-Dark" {
 		t.Fatalf("il tema GTK dell'utente è stato cambiato: %v", v)
@@ -124,5 +128,30 @@ func TestTemaIcone(t *testing.T) {
 	}
 	if f, _ := TemaIcone(""); f != nil {
 		t.Fatal("nome vuoto: non si tocca nulla")
+	}
+}
+
+func TestVariante(t *testing.T) {
+	dir := t.TempDir()
+	for _, n := range []string{"Arc", "Arc-Dark", "Mint-Y", "Mint-Y-Dark", "Qogir-Light", "Qogir-Dark", "Solo"} {
+		os.MkdirAll(filepath.Join(dir, n, "gtk-3.0"), 0o755)
+	}
+	vecchio := CartelleTemi
+	t.Cleanup(func() { CartelleTemi = vecchio })
+	CartelleTemi = func() []string { return []string{dir} }
+	casi := []struct {
+		tema   string
+		scuro  bool
+		atteso string
+	}{
+		{"Adwaita", true, "Adwaita-dark"}, {"Adwaita-dark", false, "Adwaita"}, {"", true, "Adwaita-dark"},
+		{"Arc", true, "Arc-Dark"}, {"Arc-Dark", false, "Arc"}, {"Mint-Y", true, "Mint-Y-Dark"},
+		{"Qogir-Light", true, "Qogir-Dark"}, {"Qogir-Dark", false, "Qogir-Light"},
+		{"Solo", true, "Solo"}, {"Arc-Dark", true, "Arc-Dark"},
+	}
+	for _, c := range casi {
+		if v := Variante(c.tema, c.scuro); v != c.atteso {
+			t.Errorf("Variante(%q, %v) = %q, atteso %q", c.tema, c.scuro, v, c.atteso)
+		}
 	}
 }

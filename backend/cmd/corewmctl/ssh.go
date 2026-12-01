@@ -65,8 +65,34 @@ func comandoSSH(dir, cmd string, args []string) error {
 		} else if u := g.SSH["utente"]; u != "" {
 			titolo = u + "@" + h.Nome
 		}
+		// se la connessione non riesce (ssh esce con 255) la shell mostra
+		// l'errore in una finestra: il terminale si chiude subito
+		if sh, err := exec.LookPath("bash"); err == nil {
+			ctl, _ := os.Executable()
+			if ctl == "" {
+				ctl = "corewmctl"
+			}
+			script := `nome=$1; ctl=$2; shift 2; err=$(mktemp); "$@" 2> >(tee "$err" >&2); rc=$?; ` +
+				`if [ "$rc" = 255 ]; then sleep 0.3; "$ctl" ssh-failed "$nome" "$(tail -n 6 "$err")"; fi; rm -f "$err"; exit $rc`
+			argv = append([]string{sh, "-c", script, "corewm-ssh", h.Nome, ctl}, argv...)
+		}
 		c := config.TerminaleCon(g.Terminale, titolo, argv...)
 		return staccato(c[0], c[1:]...)
+	case "ssh-failed":
+		// dal terminale di "ssh": la connessione non è riuscita
+		if len(args) < 1 {
+			return errors.New("ssh-failed NOME [MESSAGGIO]")
+		}
+		msg := strings.TrimSpace(strings.Join(args[1:], " "))
+		if q, err := exec.LookPath("qs"); err == nil {
+			if exec.Command(q, "-c", "corewm", "ipc", "call", "ssh", "failed", args[0], msg).Run() == nil {
+				return nil
+			}
+		}
+		if n, err := exec.LookPath("notify-send"); err == nil {
+			return exec.Command(n, "-u", "critical", "SSH "+args[0], msg).Run()
+		}
+		return errors.New(msg)
 	case "sftp":
 		h, err := risolvi()
 		if err != nil {
