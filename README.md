@@ -18,6 +18,9 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Configurazione dei monitor (wlr-randr, wdisplays, kanshi) ricordata in `monitor.toml`; agente polkit nella shell.
 - Task manager: un clic riduce e ripristina la finestra, menu contestuale con chiudi; `Super+N` riduce.
 - Supporto XDG: le app partono secondo la specifica Desktop Entry (codici di `Exec`, `Path`, `TryExec`, `Terminal=true` nel terminale configurato, azioni come "Nuova finestra anonima" nella ricerca dell'anello); avvio automatico da `~/.config/autostart` e `/etc/xdg/autostart` con `OnlyShowIn`/`NotShowIn`/`Hidden`; `corewmctl launch` e `corewmctl autostart`; voce `.desktop` per le Impostazioni; `terminale = "xdg-terminal-exec"` per il terminale predefinito XDG.
+- Suggerimenti (tooltip) su tutti gli elementi della barra; tray di serie a destra.
+- App che "esistono già" (Firefox, app GNOME, portali): con un altro compositore dello stesso utente attivo su un'altra console, Core:WM usa un bus D-Bus tutto suo, così le loro finestre si aprono qui e non sull'altra console (`COREWM_BUS=proprio|utente` per scegliere).
+- Icone nitide: si chiedono al tema nella misura esatta in pixel dello schermo; CoreHack Neon ha una variante "piccole" (fino a 32 px) senza l'alone largo, rigenerabile con `icone/piccole.py`.
 - `Super+Tab`: le finestre dello spazio in piccolo, come Aero, con le miniature vive; si sceglie con Tab, frecce o mouse, `S` le ordina per applicazione (`corewmctl expose`).
 - Animazioni delle finestre (comparsa, chiusura, spostamento delle tessere) con velocità regolabile: `animazioni = "spente" | "veloci" | "normali" | "lente"` o millisecondi, anche in Impostazioni.
 - Linguetta Terminale: fermandosi sopra compare l'elenco dei terminali aperti, per attivarne uno o aprirne un altro.
@@ -231,9 +234,9 @@ decorazioni = "next"   # predefinito "auto"
 
 ```toml
 [barra]
-sinistra = ["anello", "spazi", "lanciatori", "tray"]
+sinistra = ["anello", "spazi", "lanciatori"]
 centro = ["task"]
-destra = ["allarme", "risorse", "rete", "ora"]
+destra = ["tray", "allarme", "risorse", "rete", "ora"]
 lanciatori = ["foot", "firefox", "thunar"]   # id dei .desktop
 ```
 

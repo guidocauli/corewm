@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- network-idle - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#39ff82"/><stop offset="1" stop-color="#00c8ff"/></linearGradient></defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+
+<g><rect x="24" y="8" width="16" height="12" rx="2" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/><rect x="8" y="44" width="16" height="12" rx="2" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/><rect x="40" y="44" width="16" height="12" rx="2" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/><path d="M32 20 V32 M16 44 V32 H48 V44" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/></g>
+<g><rect x="24" y="8" width="16" height="12" rx="2" fill="none" stroke="url(#g0)" stroke-width="4.95"/><rect x="8" y="44" width="16" height="12" rx="2" fill="none" stroke="url(#g0)" stroke-width="4.95"/><rect x="40" y="44" width="16" height="12" rx="2" fill="none" stroke="url(#g0)" stroke-width="4.95"/><path d="M32 20 V32 M16 44 V32 H48 V44" fill="none" stroke="url(#g0)" stroke-width="4.95"/></g>
+<g><rect x="24" y="8" width="16" height="12" rx="2" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/><rect x="8" y="44" width="16" height="12" rx="2" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/><rect x="40" y="44" width="16" height="12" rx="2" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/><path d="M32 20 V32 M16 44 V32 H48 V44" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/></g>
+</g>
+</svg>

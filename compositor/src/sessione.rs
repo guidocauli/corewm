@@ -81,6 +81,12 @@ fn leggi_avvio() -> Vec<String> {
 pub fn importa_ambiente(st: &CoreWm) {
     // DISPLAY solo se XWayland è attivo
     let nomi = AMBIENTE.iter().filter(|n| std::env::var_os(n).is_some()).copied().collect::<Vec<_>>().join(" ");
+    // con un bus D-Bus proprio (un altro compositore dello stesso utente è attivo)
+    // non si tocca l'ambiente di systemd, che è di tutte le sessioni
+    if std::env::var("COREWM_BUS_PROPRIO").as_deref() == Ok("1") {
+        st.esegui(&format!("dbus-update-activation-environment {nomi} 2>/dev/null; true"));
+        return;
+    }
     st.esegui(&format!(
         "dbus-update-activation-environment --systemd {nomi} 2>/dev/null || dbus-update-activation-environment {nomi}; \
          systemctl --user import-environment {nomi} 2>/dev/null; true"

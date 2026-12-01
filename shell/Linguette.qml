@@ -81,12 +81,10 @@ PanelWindow {
                         radius: 3
                         color: Core.c.fondo
                     }
-                    Image {
+                    Icona {
                         anchors.centerIn: parent
+                        lato: 20
                         source: voce.icona
-                        width: 20; height: 20
-                        sourceSize: Qt.size(40, 40)
-                        smooth: true
                     }
                 }
                 Text {

@@ -173,7 +173,7 @@ func TestBarra(t *testing.T) {
 	}
 	Imposta("barra", "")
 	g, _ = Carica()
-	if strings.Join(g.Barra.Destra, ",") != "allarme,risorse,rete,ora" {
+	if strings.Join(g.Barra.Destra, ",") != "tray,allarme,risorse,rete,ora" {
 		t.Fatalf("ripristino: %+v", g.Barra)
 	}
 }

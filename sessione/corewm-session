@@ -11,7 +11,8 @@ case "$1" in
     -h|--aiuto|--help)
         echo "corewm-session — Guido Cauli <guido.cauli@gmail.com>"
         echo "Uso: corewm-session [opzioni di corewm-ion]"
-        echo "Variabili utili: COREWM_DRM (GPU da usare), RUST_LOG (dettaglio del registro)."
+        echo "Variabili utili: COREWM_DRM (GPU da usare), RUST_LOG (dettaglio del registro),"
+        echo "  COREWM_BUS=proprio|utente (bus D-Bus della sessione; di solito si sceglie da sé)."
         echo "Ambiente proprio: ~/.config/corewm/ambiente (righe NOME=valore)."
         echo "Programmi all'avvio: ~/.config/corewm/avvio (un comando per riga)."
         exit 0 ;;
@@ -99,8 +100,38 @@ stato_dir="${XDG_STATE_HOME:-$HOME/.local/state}/corewm"
 mkdir -p "$stato_dir"
 [ -f "$stato_dir/sessione.log" ] && mv -f "$stato_dir/sessione.log" "$stato_dir/sessione.log.1"
 
-# --- bus di sessione: i greeter di solito lo danno già, la console no -------------
-if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
+# --- bus di sessione ---------------------------------------------------------------
+# Il bus D-Bus dell'utente (systemd) è uno solo per tutte le sue sessioni: con un
+# altro compositore già attivo su un'altra console, le app che "esistono già" (Firefox,
+# le app GNOME, i portali) aprirebbero le finestre là. In quel caso Core:WM usa un bus
+# tutto suo. COREWM_BUS=proprio lo impone sempre, COREWM_BUS=utente mai (serve per
+# servizi che stanno solo sul bus dell'utente, come il portachiavi).
+altro_compositore() {
+    # compositori e server grafici noti dello stesso utente
+    if command -v pgrep >/dev/null 2>&1 && pgrep -u "$(id -u)" -x \
+        'sway|Hyprland|niri|kwin_wayland|gnome-shell|labwc|river|wayfire|weston|cage|hikari|dwl|corewm-ion|Xorg|X|startplasma-wayland|cosmic-comp|mutter' \
+        >/dev/null 2>&1; then
+        return 0
+    fi
+    for blocco in "${XDG_RUNTIME_DIR}"/wayland-*.lock; do
+        [ -e "$blocco" ] || continue
+        # il file di blocco è tenuto aperto e bloccato dal compositore vivo
+        if command -v flock >/dev/null 2>&1 && ! flock -n "$blocco" true 2>/dev/null; then
+            return 0
+        fi
+    done
+    return 1
+}
+proprio=0
+case "${COREWM_BUS:-auto}" in
+    proprio) proprio=1 ;;
+    utente)  proprio=0 ;;
+    *)       [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && proprio=1
+             altro_compositore && proprio=1 ;;
+esac
+if [ "$proprio" = 1 ] && command -v dbus-run-session >/dev/null 2>&1; then
+    export COREWM_BUS_PROPRIO=1
+    echo "corewm-session: bus D-Bus proprio di questa sessione" >>"$stato_dir/sessione.log"
     exec dbus-run-session -- corewm-ion --backend tty --sessione "$@" >>"$stato_dir/sessione.log" 2>&1
 fi
 exec corewm-ion --backend tty --sessione "$@" >>"$stato_dir/sessione.log" 2>&1

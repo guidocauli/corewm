@@ -677,9 +677,9 @@ PanelWindow {
                                     readonly property var e: Core.app(modelData)
                                     width: parent.width; height: 34
                                     color: Core.c.superficie
-                                    IconImage {
+                                    Icona {
                                         x: 8; anchors.verticalCenter: parent.verticalCenter
-                                        implicitSize: 20
+                                        lato: 20
                                         source: Core.iconaApp(lanc.e)
                                     }
                                     Text {
@@ -725,9 +725,9 @@ PanelWindow {
                                     required property var modelData
                                     width: parent.width; height: 32
                                     color: areaT.containsMouse ? Core.alfa(Core.c.accento, 0.12) : "transparent"
-                                    IconImage {
+                                    Icona {
                                         x: 8; anchors.verticalCenter: parent.verticalCenter
-                                        implicitSize: 18
+                                        lato: 18
                                         source: Core.iconaApp(trovata.modelData)
                                     }
                                     Text {

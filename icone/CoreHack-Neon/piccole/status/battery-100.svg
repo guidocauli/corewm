@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- battery-full - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#39ff82"/><stop offset="1" stop-color="#00c8ff"/></linearGradient></defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+
+<g><rect x="6" y="20" width="46" height="24" rx="4" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/><path d="M56 28 V36" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/><path d="M13 26 V38" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/><path d="M23 26 V38" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/><path d="M33 26 V38" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/><path d="M43 26 V38" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/></g>
+<g><rect x="6" y="20" width="46" height="24" rx="4" fill="none" stroke="url(#g0)" stroke-width="4.95"/><path d="M56 28 V36" fill="none" stroke="url(#g0)" stroke-width="4.95"/><path d="M13 26 V38" fill="none" stroke="url(#g0)" stroke-width="4.95"/><path d="M23 26 V38" fill="none" stroke="url(#g0)" stroke-width="4.95"/><path d="M33 26 V38" fill="none" stroke="url(#g0)" stroke-width="4.95"/><path d="M43 26 V38" fill="none" stroke="url(#g0)" stroke-width="4.95"/></g>
+<g><rect x="6" y="20" width="46" height="24" rx="4" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/><path d="M56 28 V36" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/><path d="M13 26 V38" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/><path d="M23 26 V38" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/><path d="M33 26 V38" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/><path d="M43 26 V38" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/></g>
+</g>
+</svg>

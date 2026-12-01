@@ -293,13 +293,10 @@ PanelWindow {
                             visible: parent.parent.attivo
                             riempimento: Core.c.fondo
                         }
-                        Image {
+                        Icona {
                             anchors.centerIn: parent
+                            lato: 32
                             source: parent.parent.icona
-                            width: 32; height: 32
-                            sourceSize: Qt.size(64, 64)
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
                         }
                     }
                     Text {
@@ -401,13 +398,10 @@ PanelWindow {
                         riempimento: Core.c.fondo
                         linea: "transparent"
                     }
-                    Image {
+                    Icona {
                         anchors.centerIn: parent
+                        lato: 28
                         source: riga.modelData.icona || ""
-                        width: 28; height: 28
-                        sourceSize: Qt.size(56, 56)
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
                     }
                 }
                 Column {

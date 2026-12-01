@@ -26,9 +26,9 @@ PanelWindow {
     readonly property var disp: {
         const b = Core.config.barra || {}
         return {
-            sinistra: b.sinistra || ["anello", "spazi", "lanciatori", "tray"],
+            sinistra: b.sinistra || ["anello", "spazi", "lanciatori"],
             centro: b.centro || ["task"],
-            destra: b.destra || ["allarme", "risorse", "rete", "ora"],
+            destra: b.destra || ["tray", "allarme", "risorse", "rete", "ora"],
             lanciatori: b.lanciatori || []
         }
     }
@@ -80,6 +80,57 @@ PanelWindow {
         ]
     }
 
+    // --- suggerimenti (tooltip): uno solo per la barra, sopra l'elemento ----
+    property var candidato: null
+    function suggerisci(elemento, testo) {
+        if (!testo) return
+        candidato = { elemento: elemento, testo: testo }
+        if (suggerimento.visible) mostraSuggerimento()
+        else attesaSuggerimento.restart()
+    }
+    function nascondi(elemento) {
+        if (candidato && elemento && candidato.elemento !== elemento) return
+        candidato = null
+        attesaSuggerimento.stop()
+        suggerimento.visible = false
+    }
+    function mostraSuggerimento() {
+        if (!candidato) return
+        suggerimento.visible = false
+        suggerimento.sopra = candidato.elemento
+        suggerimento.testo = candidato.testo
+        suggerimento.visible = true
+    }
+    Timer { id: attesaSuggerimento; interval: 550; onTriggered: barra.mostraSuggerimento() }
+    PopupWindow {
+        id: suggerimento
+        property Item sopra: null
+        property string testo: ""
+        visible: false
+        anchor.item: sopra
+        anchor.edges: Edges.Top
+        anchor.gravity: Edges.Top
+        anchor.margins.top: -6
+        implicitWidth: Math.min(420, testoSugg.implicitWidth + 22)
+        implicitHeight: testoSugg.implicitHeight + 14
+        color: "transparent"
+        Smussato {
+            anchors.fill: parent
+            smusso: 6
+            riempimento: Core.c.fondo
+            linea: Core.c.accento
+            Text {
+                id: testoSugg
+                x: 11; y: 7
+                width: Math.min(implicitWidth, 398)
+                wrapMode: Text.Wrap
+                text: suggerimento.testo
+                color: Core.c.testo
+                font.family: Core.fontMono; font.pixelSize: 12
+            }
+        }
+    }
+
     RowLayout {
         anchors { fill: parent; leftMargin: 20; rightMargin: 20 }
         spacing: 22
@@ -122,12 +173,13 @@ PanelWindow {
         Hex {
             implicitWidth: 44; implicitHeight: 38
             riempimento: areaAnello.containsMouse ? Core.c.accento : Core.c.critico
-            Image {
-                visible: source != ""
+            Icona {
                 anchors.centerIn: parent
-                width: 22; height: 22
+                lato: 22
                 source: Core.icona("barra-anello")
-                sourceSize: Qt.size(44, 44)
+            }
+            HoverHandler {
+                onHoveredChanged: hovered ? barra.suggerisci(parent, Core.tr("ui.sugg_anello")) : barra.nascondi(parent)
             }
             MouseArea {
                 id: areaAnello
@@ -162,7 +214,12 @@ PanelWindow {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
+                        hoverEnabled: true
                         onClicked: Core.vaiA(parent.numero)
+                        onContainsMouseChanged: containsMouse
+                            ? barra.suggerisci(parent, Core.tr("ui.spazio", parent.numero) + " · " + "QWEASD".charAt(parent.numero - 1)
+                                + (parent.info && parent.info.focused ? " · " + Core.tr("ui.sugg_attivo") : ""))
+                            : barra.nascondi(parent)
                     }
                 }
             }
@@ -194,9 +251,9 @@ PanelWindow {
                         riempimento: areaL.containsMouse ? Core.alfa(Core.c.accento, 0.18) : "transparent"
                         linea: areaL.containsMouse ? Core.c.accento : "transparent"
                     }
-                    IconImage {
+                    Icona {
                         anchors.centerIn: parent
-                        implicitSize: 22
+                        lato: 22
                         source: Core.iconaApp(lanciatore.app)
                         visible: source != ""
                     }
@@ -214,9 +271,15 @@ PanelWindow {
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
                         onClicked: mouse => {
+                            barra.nascondi(lanciatore)
                             if (mouse.button === Qt.RightButton) menuL.alterna()
                             else if (lanciatore.app) Core.lanciaApp(lanciatore.app)
                         }
+                        onContainsMouseChanged: containsMouse
+                            ? barra.suggerisci(lanciatore, lanciatore.app
+                                ? lanciatore.app.name + (lanciatore.app.genericName ? "\n" + lanciatore.app.genericName : "")
+                                : lanciatore.modelData)
+                            : barra.nascondi(lanciatore)
                     }
                     MenuNext {
                         id: menuL
@@ -253,8 +316,9 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     // sottomenu aperti (dal più esterno): si torna indietro con "◂"
                     property var pila: []
-                    IconImage {
+                    Icona {
                         anchors.fill: parent
+                        lato: 20
                         source: voceTray.modelData.icon
                     }
                     MouseArea {
@@ -268,6 +332,13 @@ PanelWindow {
                             else if (it.hasMenu) voceTray.apriMenu()
                         }
                         onWheel: ev => voceTray.modelData.scroll(ev.angleDelta.y / 120, false)
+                        hoverEnabled: true
+                        onContainsMouseChanged: {
+                            const it = voceTray.modelData
+                            const t = [it.tooltipTitle || it.title || it.id, (it.tooltipDescription || "").replace(/<[^>]*>/g, "")]
+                                .filter(x => !!x).join("\n")
+                            containsMouse ? barra.suggerisci(voceTray, t) : barra.nascondi(voceTray)
+                        }
                     }
                     function apriMenu() {
                         pila = []
@@ -321,7 +392,7 @@ PanelWindow {
 
     Component {
         id: cTask
-        Attivita { schermo: barra.screen }
+        Attivita { schermo: barra.screen; suggeritore: barra }
     }
 
     // allarme: sei sfere che ruotano quando c'è una notifica critica
@@ -351,7 +422,10 @@ PanelWindow {
             }
             MouseArea {
                 anchors.fill: parent
+                hoverEnabled: true
                 onClicked: Core.alternaLinguetta("notifiche")
+                onContainsMouseChanged: containsMouse
+                    ? barra.suggerisci(allarme, Core.tr("ui.sugg_allarme", Core.critiche)) : barra.nascondi(allarme)
             }
         }
     }
@@ -366,9 +440,17 @@ PanelWindow {
                 + Core.tr("ui.sistema_memoria") + " " + barra.giga(Core.risorse.mem_usata) + "/" + barra.giga(Core.risorse.mem_totale) + " GB"
                 + (Core.risorse.batteria >= 0 ? "   " + Core.tr("ui.sistema_batteria") + " " + Core.risorse.batteria + "%" : "")
             MouseArea {
+                id: areaRisorse
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
+                hoverEnabled: true
                 onClicked: Core.apriMonitor()
+                onContainsMouseChanged: containsMouse
+                    ? barra.suggerisci(parent, Core.tr("ui.sugg_risorse",
+                        Math.round(Core.risorse.cpu), Core.risorse.carico.toFixed(2),
+                        barra.giga(Core.risorse.mem_usata), barra.giga(Core.risorse.mem_totale),
+                        barra.giga(Core.risorse.disco_usato), barra.giga(Core.risorse.disco_totale), Core.config.monitor))
+                    : barra.nascondi(parent)
             }
         }
     }
@@ -380,6 +462,11 @@ PanelWindow {
             font.family: Core.fontMono
             font.pixelSize: 13
             text: "▼ " + barra.velocita(Core.risorse.rx_bps)
+            HoverHandler {
+                onHoveredChanged: hovered
+                    ? barra.suggerisci(parent, Core.tr("ui.sugg_rete", barra.velocita(Core.risorse.rx_bps), barra.velocita(Core.risorse.tx_bps)))
+                    : barra.nascondi(parent)
+            }
         }
     }
 
@@ -391,6 +478,11 @@ PanelWindow {
             font.pixelSize: 14
             font.weight: Font.DemiBold
             text: Qt.formatDateTime(orologio.date, "hh:mm")
+            HoverHandler {
+                onHoveredChanged: hovered
+                    ? barra.suggerisci(parent, orologio.date.toLocaleDateString(Qt.locale(Core.lingua), Locale.LongFormat))
+                    : barra.nascondi(parent)
+            }
         }
     }
 

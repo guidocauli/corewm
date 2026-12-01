@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- org.gnome.Snapshot - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#ff2e97"/><stop offset="1" stop-color="#b04dff"/></linearGradient></defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+
+<g><path d="M8 22 a4 4 0 0 1 4 -4 H20 L25 11 H39 L44 18 H52 a4 4 0 0 1 4 4 V48 a4 4 0 0 1 -4 4 H12 a4 4 0 0 1 -4 -4 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/><circle cx="32" cy="34" r="10" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/></g>
+<g><path d="M8 22 a4 4 0 0 1 4 -4 H20 L25 11 H39 L44 18 H52 a4 4 0 0 1 4 4 V48 a4 4 0 0 1 -4 4 H12 a4 4 0 0 1 -4 -4 Z" fill="none" stroke="url(#g0)" stroke-width="4.95"/><circle cx="32" cy="34" r="10" fill="none" stroke="url(#g0)" stroke-width="4.95"/></g>
+<g><path d="M8 22 a4 4 0 0 1 4 -4 H20 L25 11 H39 L44 18 H52 a4 4 0 0 1 4 4 V48 a4 4 0 0 1 -4 4 H12 a4 4 0 0 1 -4 -4 Z" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/><circle cx="32" cy="34" r="10" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/></g>
+</g>
+</svg>

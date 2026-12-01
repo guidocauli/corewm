@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- system-shutdown - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#ff4d5e"/><stop offset="1" stop-color="#ff2e97"/></linearGradient></defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+
+<g><path d="M20 16 a20 20 0 1 0 24 0" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/><path d="M32 8 V30" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/></g>
+<g><path d="M20 16 a20 20 0 1 0 24 0" fill="none" stroke="url(#g0)" stroke-width="4.95"/><path d="M32 8 V30" fill="none" stroke="url(#g0)" stroke-width="4.95"/></g>
+<g><path d="M20 16 a20 20 0 1 0 24 0" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/><path d="M32 8 V30" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/></g>
+</g>
+</svg>

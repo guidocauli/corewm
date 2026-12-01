@@ -16,6 +16,8 @@ import Quickshell.Widgets
 Item {
     id: attivita
     required property var schermo
+    // la barra che mostra i suggerimenti (tooltip)
+    property var suggeritore: null
     clip: true
 
     readonly property int spazio: 6
@@ -171,10 +173,10 @@ Item {
                         }
                     }
 
-                    IconImage {
+                    Icona {
                         id: icona
                         x: 7; anchors.verticalCenter: parent.verticalCenter
-                        implicitSize: 16
+                        lato: 16
                         source: Core.iconaApp(tassello.app)
                         visible: source != ""
                         opacity: tassello.tutteRidotte ? 0.6 : 1
@@ -236,7 +238,17 @@ Item {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
+                        onContainsMouseChanged: {
+                            if (!attivita.suggeritore) return
+                            if (!containsMouse) { attivita.suggeritore.nascondi(tassello); return }
+                            const g = tassello.gruppo
+                            const t = tassello.multiplo
+                                ? attivita.nomeApp(tassello.primo) + " · " + Core.tr("ui.sugg_finestre", g.length)
+                                : (g[0].title || attivita.nomeApp(g[0])) + (g[0].minimized ? "\n" + Core.tr("ui.sugg_ridotta") : "")
+                            attivita.suggeritore.suggerisci(tassello, t)
+                        }
                         onClicked: mouse => {
+                            if (attivita.suggeritore) attivita.suggeritore.nascondi(tassello)
                             const g = tassello.gruppo
                             if (mouse.button === Qt.MiddleButton) {
                                 if (!tassello.multiplo) g[0].close()

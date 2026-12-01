@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- video-display - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#00e5ff"/><stop offset="1" stop-color="#2a7bff"/></linearGradient></defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+
+<g><rect x="8" y="12" width="48" height="32" rx="4" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/><path d="M24 54 H40" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/><path d="M32 44 V54" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.32" stroke-opacity="0.28"/></g>
+<g><rect x="8" y="12" width="48" height="32" rx="4" fill="none" stroke="url(#g0)" stroke-width="4.95"/><path d="M24 54 H40" fill="none" stroke="url(#g0)" stroke-width="4.95"/><path d="M32 44 V54" fill="none" stroke="url(#g0)" stroke-width="4.95"/></g>
+<g><rect x="8" y="12" width="48" height="32" rx="4" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/><path d="M24 54 H40" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/><path d="M32 44 V54" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.42"/></g>
+</g>
+</svg>
