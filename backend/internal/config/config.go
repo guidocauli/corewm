@@ -76,17 +76,18 @@ func Predefiniti() Generale {
 // locale è corewm.local.toml: le scelte fatte dalla finestra Impostazioni.
 // I puntatori distinguono "non impostato" da "vuoto".
 type locale struct {
-	Terminale   *string   `toml:"terminale,omitempty"`
-	Monitor     *string   `toml:"monitor,omitempty"`
-	FileManager *string   `toml:"file_manager,omitempty"`
-	Blocco      *string   `toml:"blocco,omitempty"`
-	Preferiti   *[]string `toml:"preferiti,omitempty"`
-	TastoAnello *string   `toml:"tasto_anello,omitempty"`
-	BloccoDopo  *int      `toml:"blocco_dopo,omitempty"`
+	Terminale    *string   `toml:"terminale,omitempty"`
+	Monitor      *string   `toml:"monitor,omitempty"`
+	FileManager  *string   `toml:"file_manager,omitempty"`
+	Blocco       *string   `toml:"blocco,omitempty"`
+	Preferiti    *[]string `toml:"preferiti,omitempty"`
+	TastoAnello  *string   `toml:"tasto_anello,omitempty"`
+	BloccoDopo   *int      `toml:"blocco_dopo,omitempty"`
+	Disposizione *string   `toml:"disposizione,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -121,6 +122,9 @@ func Carica() (Generale, error) {
 	if letto.BloccoDopo != 0 {
 		g.BloccoDopo = letto.BloccoDopo
 	}
+	if letto.Disposizione != "" {
+		g.Disposizione = letto.Disposizione
+	}
 	loc, err := leggiLocale()
 	if err != nil {
 		return g, err
@@ -145,6 +149,12 @@ func Carica() (Generale, error) {
 	}
 	if loc.BloccoDopo != nil {
 		g.BloccoDopo = *loc.BloccoDopo
+	}
+	if loc.Disposizione != nil {
+		g.Disposizione = *loc.Disposizione
+	}
+	if g.Disposizione != "colonne" && g.Disposizione != "pila" {
+		g.Disposizione = "colonne"
 	}
 	if g.BloccoDopo < 0 {
 		g.BloccoDopo = 0
@@ -206,6 +216,11 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 			return fmt.Errorf("blocco_dopo: minuti da 0 (mai) a 1440, non %q", *s)
 		}
 		l.BloccoDopo = &n
+	case "disposizione":
+		if s != nil && *s != "colonne" && *s != "pila" {
+			return fmt.Errorf("disposizione: colonne o pila, non %q", *s)
+		}
+		l.Disposizione = s
 	case "tasto_anello":
 		if s != nil {
 			c, err := tasti.Analizza(*s)

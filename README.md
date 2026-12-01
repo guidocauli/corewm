@@ -128,6 +128,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super+C` | Centra la colonna attiva |
 | `Super+I` / `Super+U` (o `Super+[` / `Super+]`) | Porta la finestra nella colonna a sinistra / in una colonna propria |
 | `Super+T` | Disposizione dello spazio: colonne ↔ principale e pila |
+| `Super` + rotella / `Super+Shift` + rotella | Colonna precedente o successiva / sposta la colonna (anche con il touchpad) |
 | `Super+N` | Riduce nella barra la finestra attiva (si ripristina dal task manager) |
 | `Super` + trascinamento | Sposta la finestra (fluttuante o tessera) |
 | `Super` + tasto destro e trascinamento | Ridimensiona la fluttuante; a colonne allarga o stringe la colonna; nella pila sposta la divisione |
@@ -145,7 +146,7 @@ Avviato annidato (dentro un'altra sessione, per lo sviluppo) il modificatore è 
 
 La finestra Impostazioni (`Super+,` o lo spicchio Impostazioni dell'anello) ha quattro sezioni:
 
-- **Generale:** terminale, monitor di sistema, file manager, blocco schermo; ogni voce si salva o si ripristina.
+- **Generale:** disposizione delle finestre (colonne o principale + pila), terminale, monitor di sistema, file manager, blocco schermo, tasto dell'anello; ogni voce si salva o si ripristina.
 - **Aspetto:** tema, con anteprima dei colori, e lingua; il cambio è immediato.
 - **App preferite:** le app dello spicchio App, in ordine; si aggiungono dalle app installate.
 - **Host:** nuovo host, modifica (apre le opzioni) ed eliminazione degli host aggiunti da Core:WM.
@@ -228,7 +229,7 @@ Core:WM segue le specifiche freedesktop:
 
 ## ION, il compositore
 
-**Colonne.** Nella disposizione a colonne (come Niri) ogni nuova finestra apre una colonna a destra di quella attiva, larga metà schermo; le colonne stanno su una striscia che scorre e la vista segue sempre la colonna attiva, mentre quelle a metà sul bordo vengono ritagliate. Più finestre possono stare nella stessa colonna, una sopra l'altra (Super+I, Super+U), con altezze regolabili. Con `disposizione = "pila"` in `corewm.toml`, o Super+T per lo spazio attivo, si torna a principale + pila.
+**Colonne.** Nella disposizione a colonne (come Niri) ogni nuova finestra apre una colonna a destra di quella attiva, larga metà schermo; le colonne stanno su una striscia che scorre e la vista segue sempre la colonna attiva, mentre quelle a metà sul bordo vengono ritagliate. Più finestre possono stare nella stessa colonna, una sopra l'altra (Super+I, Super+U), con altezze regolabili. La disposizione predefinita si sceglie in Impostazioni → Generale (o con `disposizione = "pila"` in `corewm.toml`); Super+T la cambia solo per lo spazio attivo. Super + rotella scorre tra le colonne, con Shift le sposta.
 
 **Spazi e IPC.** Ogni monitor mostra uno dei 7 spazi del nido d'ape, con il suo tiling. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"workspaces"}`, `windows`, `go`, `move`, `focus`, `close`, `float`, `minimize`, `restore`, `group`, `exec`, `scratch`, `lock`, `exit`, `subscribe`…); la shell e `corewmctl` lo usano. La shell riceve comandi con `qs -c corewm ipc call` (`ring toggle`, `workspaces go q`, `tab toggle hosts`, `settings open appearance`, `session open`, `data reload`…). I nomi italiani delle versioni precedenti restano validi ovunque.
 

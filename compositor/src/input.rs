@@ -305,6 +305,42 @@ impl CoreWm {
             }
             InputEvent::PointerAxis { event, .. } => {
                 let sorgente = event.source();
+                // Super + rotella: colonne avanti e indietro (con Shift le sposta),
+                // come Niri; la rotella non arriva alle app
+                let (modificatore, shift) = self
+                    .seat
+                    .get_keyboard()
+                    .map(|k| {
+                        let m = k.modifier_state();
+                        (match self.modificatore { Modificatore::Alt => m.alt, Modificatore::Super => m.logo }, m.shift)
+                    })
+                    .unwrap_or((false, false));
+                if modificatore && self.blocco.is_none() && !self.tastiera_catturata() {
+                    // Super+rotella non è "Super da solo": l'anello non si apre al rilascio
+                    self.rilevatore.annulla();
+                    // scatti della rotella (120 per scatto) o pixel del touchpad
+                    let mut q = 0.0;
+                    for asse in [Axis::Horizontal, Axis::Vertical] {
+                        q += match event.amount_v120(asse) {
+                            Some(v) => v / 120.0,
+                            None => event.amount(asse).unwrap_or(0.0) / 40.0,
+                        };
+                    }
+                    self.scorri_colonne += q;
+                    while self.scorri_colonne.abs() >= 1.0 {
+                        let passo: isize = if self.scorri_colonne > 0.0 { 1 } else { -1 };
+                        self.scorri_colonne -= passo as f64;
+                        if shift {
+                            self.sposta_dir(passo, 0);
+                        } else {
+                            self.fuoco_dir(passo, 0);
+                        }
+                    }
+                    if sorgente == AxisSource::Finger && event.amount(Axis::Vertical) == Some(0.0) {
+                        self.scorri_colonne = 0.0;
+                    }
+                    return;
+                }
                 let mut frame = AxisFrame::new(event.time_msec()).source(sorgente);
                 for asse in [Axis::Horizontal, Axis::Vertical] {
                     let v120 = event.amount_v120(asse);

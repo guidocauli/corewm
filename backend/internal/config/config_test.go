@@ -99,3 +99,25 @@ func TestBloccoDopo(t *testing.T) {
 		}
 	}
 }
+
+func TestDisposizione(t *testing.T) {
+	t.Setenv("COREWM_CONFIG", t.TempDir())
+	if g, _ := Carica(); g.Disposizione != "colonne" {
+		t.Fatalf("predefinita: %q", g.Disposizione)
+	}
+	if err := Imposta("disposizione", "pila"); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ := Carica(); g.Disposizione != "pila" {
+		t.Fatalf("ho %q", g.Disposizione)
+	}
+	if err := Imposta("disposizione", "griglia"); err == nil {
+		t.Fatal("valore non valido accettato")
+	}
+	if err := Imposta("disposizione", ""); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ := Carica(); g.Disposizione != "colonne" {
+		t.Fatalf("ripristino: %q", g.Disposizione)
+	}
+}

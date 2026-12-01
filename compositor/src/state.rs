@@ -221,6 +221,8 @@ pub struct CoreWm {
     pub strisce: HashMap<u32, crate::colonne::Striscia>,
     /// Il puntatore è sul bordo di una fluttuante: lati (per il cursore).
     pub sul_bordo: Option<(i8, i8)>,
+    /// Scorrimento accumulato con Super+rotella (touchpad e rotelle fini).
+    pub scorri_colonne: f64,
     pub cursore_bordo: Option<((i8, i8), MemoryRenderBuffer)>,
     pub rilevatore: crate::tasti::Rilevatore,
     pub annidato: bool,
@@ -375,6 +377,7 @@ impl CoreWm {
             disposizione_predefinita: Disposizione::Colonne,
             strisce: HashMap::new(),
             sul_bordo: None,
+            scorri_colonne: 0.0,
             cursore_bordo: None,
             rilevatore: Default::default(),
             annidato,
@@ -1371,10 +1374,17 @@ impl CoreWm {
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
         let config = testo.and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).unwrap_or_default();
         let scelto = config["tasto_anello"].as_str().map(String::from).unwrap_or_else(|| "Super".into());
+        let prima = self.disposizione_predefinita;
         self.disposizione_predefinita = match config["disposizione"].as_str() {
             Some("pila") | Some("stack") => Disposizione::Pila,
             _ => Disposizione::Colonne,
         };
+        if prima != self.disposizione_predefinita {
+            // scelta nelle Impostazioni: vale per tutti gli spazi, anche quelli
+            // cambiati con Super+T
+            self.disposizioni.clear();
+            self.disponi();
+        }
         self.fluttuanti = config["fluttuanti"]
             .as_array()
             .map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect())

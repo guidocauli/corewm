@@ -130,6 +130,38 @@ PanelWindow {
                 id: colGen
                 width: parent.width
                 spacing: 16
+                // disposizione delle tessere: colonne (come Niri) o principale + pila
+                Column {
+                    width: colGen.width
+                    spacing: 5
+                    Text {
+                        text: Core.tr("ui.opt_disposizione")
+                        color: Core.c.testoTenue
+                        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                    }
+                    Row {
+                        spacing: 8
+                        Repeater {
+                            model: [
+                                { id: "colonne", chiave: "ui.disposizione_colonne" },
+                                { id: "pila", chiave: "ui.disposizione_pila" }
+                            ]
+                            Pulsante {
+                                required property var modelData
+                                testo: Core.tr(modelData.chiave)
+                                accento: (Core.config.disposizione || "colonne") === modelData.id
+                                onPremuto: Core.salvaConfig("disposizione", modelData.id)
+                            }
+                        }
+                    }
+                    Text {
+                        width: colGen.width
+                        wrapMode: Text.Wrap
+                        text: Core.tr("ui.opt_disposizione_aiuto")
+                        color: Core.c.testoTenue
+                        font.family: Core.fontTitoli; font.pixelSize: 11
+                    }
+                }
                 Repeater {
                     model: [
                         { chiave: "terminale",    etichetta: "ui.opt_terminale",    aiuto: "ui.opt_terminale_aiuto" },

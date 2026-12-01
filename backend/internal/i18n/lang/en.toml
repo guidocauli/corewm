@@ -84,6 +84,10 @@ schema_non_valido = "invalid scheme: %q (use chiaro or scuro)"
 nessuno_per_schema = "no %s theme available"
 
 [ui]
+opt_disposizione = "WINDOW LAYOUT"
+opt_disposizione_aiuto = "Columns on a scrolling strip, like Niri, or a main window on the left and a stack on the right. Super+T changes it for the current workspace only."
+disposizione_colonne = "Columns"
+disposizione_pila = "Main + stack"
 task_riduci = "Minimize to the bar"
 task_ripristina = "Restore"
 task_host = "Host options"

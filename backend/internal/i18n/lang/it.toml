@@ -85,6 +85,10 @@ nessuno_per_schema = "nessun tema %s disponibile"
 
 # Testi della shell
 [ui]
+opt_disposizione = "DISPOSIZIONE DELLE FINESTRE"
+opt_disposizione_aiuto = "Colonne su una striscia che scorre, come Niri, oppure principale a sinistra e pila a destra. Super+T la cambia solo per lo spazio attivo."
+disposizione_colonne = "Colonne"
+disposizione_pila = "Principale + pila"
 task_riduci = "Riduci nella barra"
 task_ripristina = "Ripristina"
 task_host = "Opzioni dell'host"
