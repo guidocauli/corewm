@@ -2,6 +2,7 @@
 //
 // ION, il compositore Wayland tiling di Core:WM, in stile Next. Licenza GPL-3.0.
 
+mod ambienti;
 mod decor;
 mod elenco_wlr;
 mod handlers;
@@ -162,7 +163,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // tema e tasti cambiano dalla shell o da corewmctl: si controllano i file
     let file_tema = tema::file_tema();
     let cartella = file_tema.parent().map(|p| p.to_path_buf()).unwrap_or_default();
-    let file_config = [cartella.join("corewm.toml"), cartella.join("corewm.local.toml")];
+    let file_config = [
+        cartella.join("corewm.toml"),
+        cartella.join("corewm.local.toml"),
+        cartella.join("hosts.toml"),
+        cartella.join("hosts.local.toml"),
+    ];
     let data = |p: &std::path::Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
     let mut ultima_tema = data(&file_tema);
     let mut ultima_config: Vec<_> = file_config.iter().map(|p| data(p)).collect();
@@ -173,11 +179,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if ora != ultima_tema {
                 ultima_tema = ora;
                 dati.ricarica_tema();
+                dati.ambienti.svuota();
             }
             let ora: Vec<_> = file_config.iter().map(|p| data(p)).collect();
             if ora != ultima_config {
                 ultima_config = ora;
                 dati.ricarica_config();
+                dati.ambienti.svuota();
             }
             smithay::reexports::calloop::timer::TimeoutAction::ToDuration(std::time::Duration::from_secs(1))
         },

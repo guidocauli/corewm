@@ -53,6 +53,8 @@ pub struct Aspetto {
     pub bersaglio: bool,
     /// La finestra ha catturato la tastiera (console remota, VM).
     pub catturata: bool,
+    /// Ambiente dell'host collegato: etichetta dopo il titolo.
+    pub ambiente: Option<crate::ambienti::Ambiente>,
 }
 
 fn colora(c: Colore, alfa: f32) -> Paint<'static> {
@@ -180,6 +182,29 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
         scrivi(&mut pix, f, &testo, px, 16.0, linea_base.round(), colore_titolo, spaziatura);
     }
 
+    // ambiente dell'host: esagono ed etichetta nel colore dell'ambiente,
+    // mai sotto i pulsanti
+    if let (Some(amb), Some(f)) = (&a.ambiente, carattere) {
+        let x0 = larghezza_etichetta + 8.0;
+        let spazio = fluttua.x as f32 - 12.0 - x0;
+        if spazio > 40.0 {
+            let (cx, cy, r) = (x0 + 7.0, (h - 1) as f32 / 2.0, 6.0);
+            let mut pb = PathBuilder::new();
+            for k in 0..6 {
+                let ang = std::f32::consts::PI / 3.0 * k as f32;
+                let (px_, py) = (cx + r * ang.cos(), cy + r * ang.sin());
+                if k == 0 { pb.move_to(px_, py) } else { pb.line_to(px_, py) }
+            }
+            pb.close();
+            pix.fill_path(&pb.finish().unwrap(), &colora(amb.colore, 1.0), FillRule::Winding, Transform::identity(), None);
+            let pxa = 12.0;
+            let t = adatta(f, &amb.etichetta, pxa, 1.0, spazio - 22.0);
+            let sf = f.as_scaled(PxScale::from(pxa));
+            let linea_base = ((h - 1) as f32 + sf.ascent() + sf.descent()) / 2.0;
+            scrivi(&mut pix, f, &t, pxa, x0 + 20.0, linea_base.round(), amb.colore, 1.0);
+        }
+    }
+
     // pulsanti
     let tratto = Stroke { width: 1.0, ..Default::default() };
     for (r, colore, pieno) in [(fluttua, tema.accento, a.fluttuante), (chiudi, tema.critico, a.attiva)] {
@@ -237,7 +262,7 @@ mod test {
 
     #[test]
     fn disegno_senza_carattere() {
-        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, bersaglio: false, catturata: false };
+        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, bersaglio: false, catturata: false, ambiente: None };
         let px = disegna(&a, &Tema::default(), None);
         assert_eq!(px.len(), 400 * BARRA as usize * 4);
         // il primo pixel è nell'etichetta attiva: colore accento
@@ -247,7 +272,7 @@ mod test {
 
     #[test]
     fn disegno_strettissimo() {
-        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, bersaglio: true, catturata: true };
+        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, bersaglio: true, catturata: true, ambiente: None };
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 20 * BARRA as usize * 4);
     }
 }

@@ -172,6 +172,8 @@ pub struct CoreWm {
     pub elenco_wlr: crate::elenco_wlr::ElencoWlr,
     /// Copie di schermo (wlr-screencopy) in attesa del prossimo disegno.
     pub copie: Vec<crate::screencopy::Copia>,
+    /// Ambienti degli host nei titoli (contorno ed etichetta della barra).
+    pub ambienti: crate::ambienti::Ambienti,
     /// Cursore chiesto dai client; da TTY lo disegna Core:WM.
     pub cursore: smithay::input::pointer::CursorImageStatus,
     pub cursore_buf: Option<MemoryRenderBuffer>,
@@ -312,6 +314,7 @@ impl CoreWm {
             prossimo_id: 1,
             elenco_wlr,
             copie: Vec::new(),
+            ambienti: Default::default(),
             cursore: smithay::input::pointer::CursorImageStatus::default_named(),
             cursore_buf: None,
             tasto_anello: None,
@@ -1104,6 +1107,8 @@ impl CoreWm {
 
     /// Tiene allineati gli elenchi delle finestre per barre e task manager.
     pub fn aggiorna_elenchi(&mut self) {
+        let titoli: Vec<String> = self.space.elements().filter_map(|w| crate::ambienti::host_da_titolo(&Self::titolo(w).0)).collect();
+        self.ambienti.risolvi(titoli.iter().map(|s| s.as_str()));
         let attiva = self.attiva();
         let info: Vec<crate::elenco_wlr::Info> = self
             .finestre

@@ -412,6 +412,18 @@ func esegui(cmd string, args []string) error {
 		}
 		return sway.Comando(strings.Join(args, " "))
 
+	case "ambiente":
+		// ambiente di uno o più host, per le barre del titolo di corewm-ion
+		inv, err := hosts.Carica(dir)
+		if err != nil {
+			return err
+		}
+		l := []Ambiente{}
+		for _, n := range args {
+			l = append(l, ambienteDi(dir, inv, n))
+		}
+		return stampaJSON(l)
+
 	case "segui":
 		// in corewm-ion l'ambiente è nella barra del titolo disegnata dal compositore
 		if comp.Attivo() {
@@ -601,6 +613,49 @@ func staccato(nome string, args ...string) error {
 	return c.Process.Release()
 }
 
+// Ambiente è l'aspetto dell'ambiente di un host: colore del contorno ed
+// etichetta per la barra del titolo. Colore vuoto: nessun ambiente.
+type Ambiente struct {
+	Host      string `json:"host"`
+	Stato     string `json:"stato"`
+	Tipo      string `json:"tipo"`
+	Colore    string `json:"colore"`
+	Fondo     string `json:"fondo"`
+	Etichetta string `json:"etichetta"`
+}
+
+func ambienteDi(dir string, inv *hosts.Inventario, nome string) Ambiente {
+	h := inv.Risolvi(nome)
+	g, _ := config.Carica()
+	t, _ := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema))
+	a := Ambiente{Host: nome, Stato: h.Stato, Tipo: h.Tipo, Colore: h.Colore, Fondo: t.Colori.Fondo}
+	if a.Colore == "" {
+		switch h.Stato {
+		case "produzione":
+			a.Colore = t.Colori.Produzione
+		case "test":
+			a.Colore = t.Colori.Test
+		case "manutenzione":
+			a.Colore = t.Colori.Manutenzione
+		}
+	}
+	if a.Colore == "" {
+		return a
+	}
+	testo := h.Stato
+	if k := "ui.legenda_" + h.Stato; i18n.T(k) != k {
+		testo = i18n.T(k)
+	}
+	if testo == "" {
+		testo = h.Nome
+	}
+	if h.Tipo != "" {
+		testo += " · " + h.Tipo
+	}
+	a.Etichetta = strings.ToUpper(testo)
+	return a
+}
+
 // segui etichetta le barre del titolo delle finestre con l'ambiente dell'host.
 // Rilegge host e tema a ogni evento, così le modifiche valgono subito.
 func segui(dir string) error {
@@ -610,32 +665,9 @@ func segui(dir string) error {
 		formato := ""
 		if nome != "" {
 			if inv, err := hosts.Carica(dir); err == nil {
-				h := inv.Risolvi(nome)
-				g, _ := config.Carica()
-				t, _ := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema))
-				colore := h.Colore
-				if colore == "" {
-					switch h.Stato {
-					case "produzione":
-						colore = t.Colori.Produzione
-					case "test":
-						colore = t.Colori.Test
-					case "manutenzione":
-						colore = t.Colori.Manutenzione
-					}
-				}
-				if colore != "" {
-					testo := h.Stato
-					if k := "ui.legenda_" + h.Stato; i18n.T(k) != k {
-						testo = i18n.T(k)
-					}
-					if testo == "" {
-						testo = h.Nome
-					}
-					if h.Tipo != "" {
-						testo += " · " + h.Tipo
-					}
-					formato = sway.Etichetta(colore, t.Colori.Fondo, testo)
+				a := ambienteDi(dir, inv, nome)
+				if a.Colore != "" {
+					formato = sway.Etichetta(a.Colore, a.Fondo, a.Etichetta)
 				}
 			}
 		}

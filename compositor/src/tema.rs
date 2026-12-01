@@ -3,7 +3,7 @@
 // Colori e caratteri. Per ora il tema Next è incorporato; il caricamento dai
 // file di tema di Core:WM arriva con l'IPC verso corewmctl.
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Colore(pub u8, pub u8, pub u8);
 
 impl Colore {

@@ -123,6 +123,7 @@ struct Contesto {
 fn disegna_finestra(r: &mut GlesRenderer, st: &mut CoreWm, w: &Window, c: &Contesto, v: &mut Vec<Elemento>) {
     let Some(i) = st.indice(w) else { return };
     let (titolo, _) = CoreWm::titolo(w);
+    let ambiente = crate::ambienti::host_da_titolo(&titolo).and_then(|h| st.ambienti.di(&h).cloned());
     let geo_o = c.geo_o;
     let scala = c.scala;
     let rel = |x: i32, y: i32| Point::from((x - geo_o.loc.x, y - geo_o.loc.y));
@@ -137,6 +138,7 @@ fn disegna_finestra(r: &mut GlesRenderer, st: &mut CoreWm, w: &Window, c: &Conte
             fluttuante: f.fluttuante,
             bersaglio: c.bersaglio.as_ref() == Some(w),
             catturata: c.catturate.contains(&f.id),
+            ambiente,
         };
         if f.deco.as_ref().map(|(k, _)| k != &a).unwrap_or(true) {
             let pixel = decor::disegna(&a, &c.tema, c.carattere.as_ref());
@@ -148,15 +150,20 @@ fn disegna_finestra(r: &mut GlesRenderer, st: &mut CoreWm, w: &Window, c: &Conte
         let corpo = f.corpo();
         let colore = if a.bersaglio || a.catturata {
             c.tema.critico
+        } else if let Some(amb) = &a.ambiente {
+            // il contorno dice sempre in che ambiente si sta lavorando
+            amb.colore
         } else if a.attiva {
             c.tema.accento
         } else {
             c.tema.linea_inattiva
         };
+        // con un ambiente il contorno è più spesso, per vederlo a colpo d'occhio
+        let sp = if a.ambiente.is_some() { 2 } else { 1 };
         let lati = [
-            Rett::new(corpo.x, corpo.y, 1, corpo.h),
-            Rett::new(corpo.x + corpo.w - 1, corpo.y, 1, corpo.h),
-            Rett::new(corpo.x, corpo.y + corpo.h - 1, corpo.w, 1),
+            Rett::new(corpo.x, corpo.y, sp, corpo.h),
+            Rett::new(corpo.x + corpo.w - sp, corpo.y, sp, corpo.h),
+            Rett::new(corpo.x, corpo.y + corpo.h - sp, corpo.w, sp),
         ];
         for (k, l) in lati.iter().enumerate() {
             f.bordi[k].update((l.w.max(1), l.h.max(1)), colore.f32());
