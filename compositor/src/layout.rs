@@ -64,9 +64,57 @@ pub fn disponi(area: Rett, n: usize, fessura: i32, rapporto: f64) -> Vec<Rett> {
     v
 }
 
+/// Giunzioni tra le tessere: i punti nelle fessure dove si incontrano gli
+/// angoli di almeno due tessere, esclusi quelli sul perimetro. ION ci disegna
+/// i nodi esagonali di Next.
+pub fn giunzioni(tessere: &[Rett], fessura: i32) -> Vec<(i32, i32)> {
+    if tessere.len() < 2 {
+        return Vec::new();
+    }
+    // coordinate raddoppiate: il centro della fessura può cadere a metà pixel
+    let g = fessura;
+    let mut conta: std::collections::HashMap<(i32, i32), u32> = Default::default();
+    for r in tessere {
+        for p in [
+            (2 * r.x - g, 2 * r.y - g),
+            (2 * (r.x + r.w) + g, 2 * r.y - g),
+            (2 * r.x - g, 2 * (r.y + r.h) + g),
+            (2 * (r.x + r.w) + g, 2 * (r.y + r.h) + g),
+        ] {
+            *conta.entry(p).or_default() += 1;
+        }
+    }
+    let (x0, y0) = (tessere.iter().map(|r| r.x).min().unwrap() * 2, tessere.iter().map(|r| r.y).min().unwrap() * 2);
+    let x1 = tessere.iter().map(|r| r.x + r.w).max().unwrap() * 2;
+    let y1 = tessere.iter().map(|r| r.y + r.h).max().unwrap() * 2;
+    let mut v: Vec<(i32, i32)> = conta
+        .into_iter()
+        .filter(|&((x, y), n)| n >= 2 && x > x0 && x < x1 && y > y0 && y < y1)
+        .map(|((x, y), _)| (x.div_euclid(2), y.div_euclid(2)))
+        .collect();
+    v.sort();
+    v
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn giunzioni_principale_e_pila() {
+        let area = Rett::new(0, 0, 1000, 800);
+        assert!(giunzioni(&disponi(area, 1, 8, 0.5), 8).is_empty());
+        // due tessere affiancate: nessun incrocio interno
+        assert!(giunzioni(&disponi(area, 2, 8, 0.5), 8).is_empty());
+        let t = disponi(area, 4, 8, 0.5);
+        let g = giunzioni(&t, 8);
+        assert_eq!(g.len(), 2);
+        for (x, y) in g {
+            // nel mezzo della fessura verticale, tra due tessere della pila
+            assert_eq!(x, t[1].x - 4);
+            assert!(t[1..].iter().any(|r| r.y + r.h + 4 == y));
+        }
+    }
 
     const AREA: Rett = Rett::new(0, 0, 1440, 860);
 

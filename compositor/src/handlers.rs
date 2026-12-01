@@ -175,6 +175,7 @@ impl XdgShellHandler for CoreWm {
             titolo_inviato: Default::default(),
             schermo_intero: false,
             massimizzata: false,
+            gruppo: false,
         });
         self.space.map_element(window, (0, 0), false);
         // il fuoco arriva al primo buffer: prima della configurazione alcuni

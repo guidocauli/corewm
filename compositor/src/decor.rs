@@ -55,6 +55,8 @@ pub struct Aspetto {
     pub catturata: bool,
     /// Ambiente dell'host collegato: etichetta dopo il titolo.
     pub ambiente: Option<crate::ambienti::Ambiente>,
+    /// Nel gruppo di input.
+    pub gruppo: bool,
 }
 
 fn colora(c: Colore, alfa: f32) -> Paint<'static> {
@@ -157,6 +159,8 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
         format!("» {}", a.titolo)
     } else if a.catturata {
         format!("{} · TASTIERA", a.titolo)
+    } else if a.gruppo {
+        format!("{} · GRUPPO", a.titolo)
     } else {
         a.titolo.clone()
     };
@@ -246,6 +250,31 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     pix.take()
 }
 
+/// Nodo esagonale (lato × lato, RGBA premoltiplicato): fondo scuro, bordo
+/// nel colore dato; acceso ha anche un punto al centro.
+pub fn nodo(lato: i32, colore: Colore, fondo: Colore, acceso: bool) -> Vec<u8> {
+    let mut pix = Pixmap::new(lato as u32, lato as u32).unwrap();
+    let c = lato as f32 / 2.0;
+    let esagono = |r: f32| {
+        let mut pb = PathBuilder::new();
+        for k in 0..6 {
+            // punta in alto, come gli esagoni della shell
+            let ang = std::f32::consts::PI / 3.0 * k as f32 - std::f32::consts::FRAC_PI_2;
+            let (x, y) = (c + r * ang.cos(), c + r * ang.sin());
+            if k == 0 { pb.move_to(x, y) } else { pb.line_to(x, y) }
+        }
+        pb.close();
+        pb.finish().unwrap()
+    };
+    let p = esagono(c - 1.0);
+    pix.fill_path(&p, &colora(fondo, 1.0), FillRule::Winding, Transform::identity(), None);
+    pix.stroke_path(&p, &colora(colore, if acceso { 1.0 } else { 0.5 }), &Stroke { width: 1.4, ..Default::default() }, Transform::identity(), None);
+    if acceso {
+        pix.fill_path(&esagono((c - 1.0) * 0.4), &colora(colore, 1.0), FillRule::Winding, Transform::identity(), None);
+    }
+    pix.take()
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -262,7 +291,7 @@ mod test {
 
     #[test]
     fn disegno_senza_carattere() {
-        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, bersaglio: false, catturata: false, ambiente: None };
+        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false };
         let px = disegna(&a, &Tema::default(), None);
         assert_eq!(px.len(), 400 * BARRA as usize * 4);
         // il primo pixel è nell'etichetta attiva: colore accento
@@ -272,7 +301,7 @@ mod test {
 
     #[test]
     fn disegno_strettissimo() {
-        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, bersaglio: true, catturata: true, ambiente: None };
+        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, bersaglio: true, catturata: true, ambiente: None, gruppo: false };
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 20 * BARRA as usize * 4);
     }
 }

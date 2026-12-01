@@ -11,6 +11,8 @@
 //   {"cmd":"fuoco","id":12}          fuoco a una finestra (anche in altri spazi)
 //   {"cmd":"chiudi","id":12}         chiude (senza id: quella attiva)
 //   {"cmd":"fluttua","id":12}        tessera <-> fluttuante
+//   {"cmd":"gruppo","id":12}         dentro/fuori dal gruppo di input (senza id: l'attiva)
+//   {"cmd":"gruppo-svuota"}          nessuna finestra nel gruppo
 //   {"cmd":"scratch"}                mostra o nasconde il terminale rapido
 //   {"cmd":"esci"}                   termina la sessione
 //   {"cmd":"blocco"}                 sessione bloccata? superfici di sblocco vive
@@ -147,6 +149,7 @@ fn finestre(st: &CoreWm) -> Value {
                     "massimizzata": f.massimizzata,
                     "schermo_intero": f.schermo_intero,
                     "catturata": catturate.contains(&f.id),
+                    "gruppo": f.gruppo,
                     "attiva": attiva.as_ref() == Some(&f.window),
                     "urgente": f.urgente,
                     "tessera": { "x": f.tessera.x, "y": f.tessera.y, "width": f.tessera.w, "height": f.tessera.h },
@@ -216,6 +219,17 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             }
             None => errore("finestra non trovata"),
         },
+        "gruppo" => match finestra_da(st, r) {
+            Some(w) => {
+                st.alterna_gruppo(&w);
+                ok
+            }
+            None => errore("finestra non trovata"),
+        },
+        "gruppo-svuota" => {
+            st.svuota_gruppo();
+            ok
+        }
         "scratch" => json!({ "ok": true, "esiste": st.alterna_scratch() }),
         "esci" => {
             st.loop_signal.stop();

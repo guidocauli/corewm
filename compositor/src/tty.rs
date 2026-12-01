@@ -69,6 +69,12 @@ pub struct Tty {
     libinput: Libinput,
     attivo: bool,
     ciclo: LoopHandle<'static, Dati>,
+    /// Piani hardware (cursore, overlay, scanout diretto): COREWM_PIANI=1.
+    /// Spenti per prudenza: con alcuni driver lasciano scie e residui.
+    piani: FrameFlags,
+    /// COREWM_RIDISEGNO=pieno: ogni fotogramma ridisegna tutto lo schermo,
+    /// senza fidarsi dell'età dei buffer (diagnosi di schermi rovinati).
+    pieno: bool,
 }
 
 impl Tty {
@@ -106,6 +112,16 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         .open(&percorso, OFlags::RDWR | OFlags::CLOEXEC | OFlags::NOCTTY | OFlags::NONBLOCK)
         .map_err(|e| format!("apertura di {}: {e}", percorso.display()))?;
     let fd = DrmDeviceFd::new(DeviceFd::from(fd));
+    if let Ok(d) = smithay::reexports::drm::Device::get_driver(&fd) {
+        tracing::info!(
+            "GPU {}: driver {} ({}), piani hardware {}, ridisegno {}",
+            percorso.display(),
+            d.name().to_string_lossy(),
+            d.description().to_string_lossy(),
+            if std::env::var("COREWM_PIANI").as_deref() == Ok("1") { "accesi" } else { "spenti" },
+            if std::env::var("COREWM_RIDISEGNO").as_deref() == Ok("pieno") { "pieno" } else { "con danni" },
+        );
+    }
     let (drm, avvisi_drm) = DrmDevice::new(fd.clone(), true)?;
     let gbm = GbmDevice::new(fd)?;
 
@@ -144,6 +160,8 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         libinput: libinput.clone(),
         attivo: true,
         ciclo: ciclo.clone(),
+        piani: if std::env::var("COREWM_PIANI").as_deref() == Ok("1") { FrameFlags::DEFAULT } else { FrameFlags::empty() },
+        pieno: std::env::var("COREWM_RIDISEGNO").as_deref() == Ok("pieno"),
     }));
 
     ciclo.insert_source(LibinputInputBackend::new(libinput), |mut ev, _, dati| {
@@ -341,7 +359,10 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
                 let output = s.output.clone();
                 let el = elementi(&mut t.renderer, st, &output, true);
                 let fondo = st.tema.fondo.f32();
-                let esito = s.drm.render_frame(&mut t.renderer, &el, fondo, FrameFlags::DEFAULT);
+                if t.pieno {
+                    s.drm.reset_buffers();
+                }
+                let esito = s.drm.render_frame(&mut t.renderer, &el, fondo, t.piani);
                 let danno = matches!(&esito, Ok(r) if !r.is_empty);
                 match esito {
                     Ok(r) if !r.is_empty => match s.drm.queue_frame(()) {

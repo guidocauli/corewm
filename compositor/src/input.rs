@@ -54,6 +54,9 @@ pub enum Azione {
     RilasciaCattura,
     /// Cambio di console virtuale (Ctrl+Alt+F1…F12, solo da TTY).
     Console(i32),
+    /// Finestra attiva dentro o fuori dal gruppo di input; svuota il gruppo.
+    Gruppo,
+    SvuotaGruppo,
 }
 
 /// Scorciatoie di base, con il modificatore premuto. `tasto` è il simbolo del
@@ -78,6 +81,7 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Some('r') if shift => return Some(Azione::RiavviaShell),
         Some('f') if !shift => return Some(Azione::SchermoIntero),
         Some('m') if !shift => return Some(Azione::Massimizza),
+        Some('g') => return Some(if shift { Azione::SvuotaGruppo } else { Azione::Gruppo }),
         _ => {}
     }
     Some(match tasto {
@@ -172,6 +176,9 @@ impl CoreWm {
                         if let Some(a) = azione_per(base, mods.shift) {
                             return FilterResult::Intercept(a);
                         }
+                    }
+                    if premuto {
+                        st.replica_tasto(h.raw_code().raw(), *mods, tempo);
                     }
                     FilterResult::Forward
                 });
@@ -289,6 +296,12 @@ impl CoreWm {
                     self.imposta_schermo_intero(&w, si);
                 }
             }
+            Azione::Gruppo => {
+                if let Some(w) = self.attiva() {
+                    self.alterna_gruppo(&w);
+                }
+            }
+            Azione::SvuotaGruppo => self.svuota_gruppo(),
             Azione::Massimizza => {
                 if let Some(w) = self.attiva() {
                     let si = !self.finestra(&w).map(|f| f.massimizzata).unwrap_or(false);

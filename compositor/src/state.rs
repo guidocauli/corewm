@@ -89,6 +89,8 @@ pub struct Finestra {
     pub schermo_intero: bool,
     /// Occupa tutta l'area libera dello spazio, sopra le altre tessere.
     pub massimizzata: bool,
+    /// Nel gruppo di input: i tasti scritti in una finestra del gruppo arrivano a tutte.
+    pub gruppo: bool,
     pub titolo_inviato: (String, String),
 }
 
@@ -174,6 +176,8 @@ pub struct CoreWm {
     pub copie: Vec<crate::screencopy::Copia>,
     /// Ambienti degli host nei titoli (contorno ed etichetta della barra).
     pub ambienti: crate::ambienti::Ambienti,
+    /// Immagini dei nodi alle giunzioni, per lato, stato e colori.
+    pub nodi: std::collections::HashMap<(usize, i32, bool, crate::tema::Colore, crate::tema::Colore), MemoryRenderBuffer>,
     /// Cursore chiesto dai client; da TTY lo disegna Core:WM.
     pub cursore: smithay::input::pointer::CursorImageStatus,
     pub cursore_buf: Option<MemoryRenderBuffer>,
@@ -315,6 +319,7 @@ impl CoreWm {
             elenco_wlr,
             copie: Vec::new(),
             ambienti: Default::default(),
+            nodi: Default::default(),
             cursore: smithay::input::pointer::CursorImageStatus::default_named(),
             cursore_buf: None,
             tasto_anello: None,
@@ -1103,6 +1108,70 @@ impl CoreWm {
     /// Apre o chiude l'anello della shell.
     pub fn alterna_anello(&self) {
         self.esegui("qs -c corewm ipc call anello alterna");
+    }
+
+    // -------------------------------------------------------- input di gruppo
+
+    /// Mette o toglie una finestra dal gruppo di input.
+    pub fn alterna_gruppo(&mut self, w: &Window) {
+        if let Some(f) = self.finestra_mut(w) {
+            f.gruppo = !f.gruppo;
+        }
+    }
+
+    pub fn svuota_gruppo(&mut self) {
+        for f in &mut self.finestre {
+            f.gruppo = false;
+        }
+    }
+
+    /// Ripete un tasto premuto nelle altre finestre del gruppo, se il fuoco è
+    /// su una finestra del gruppo. Ogni copia è un breve ingresso: enter,
+    /// modificatori, tasto, leave; la finestra attiva non perde il fuoco.
+    pub fn replica_tasto(&mut self, codice: u32, mods: smithay::input::keyboard::ModifiersState, tempo: u32) {
+        if self.blocco.is_some() {
+            return;
+        }
+        let Some(kb) = self.seat.get_keyboard() else { return };
+        let Some(fuoco) = kb.current_focus() else { return };
+        use smithay::utils::IsAlive;
+        use smithay::wayland::seat::WaylandFocus;
+        let membri: Vec<WlSurface> = self
+            .finestre
+            .iter()
+            .filter(|f| f.gruppo && f.window.alive())
+            .filter_map(|f| f.window.wl_surface().map(|s| s.into_owned()))
+            .collect();
+        if !membri.contains(&fuoco) || membri.len() < 2 {
+            return;
+        }
+        let m = mods.serialized;
+        let cliente_fuoco = fuoco.client();
+        let mut ritocca = false;
+        for s in membri.iter().filter(|s| **s != fuoco) {
+            let Some(cliente) = s.client() else { continue };
+            for kbd in kb.client_keyboards(&cliente) {
+                let serial = u32::from(smithay::utils::SERIAL_COUNTER.next_serial());
+                kbd.enter(serial, s, Vec::new());
+                kbd.modifiers(serial, m.depressed, m.latched, m.locked, m.layout_effective);
+                kbd.key(serial, tempo, codice.saturating_sub(8), smithay::reexports::wayland_server::protocol::wl_keyboard::KeyState::Pressed);
+                kbd.leave(serial, s);
+            }
+            // un solo client per più finestre (foot --server): la finestra
+            // attiva deve riavere il fuoco prima del tasto vero
+            if cliente_fuoco.as_ref().map(|c| c.id()) == Some(cliente.id()) {
+                ritocca = true;
+            }
+        }
+        if ritocca {
+            if let Some(c) = cliente_fuoco {
+                for kbd in kb.client_keyboards(&c) {
+                    let serial = u32::from(smithay::utils::SERIAL_COUNTER.next_serial());
+                    kbd.enter(serial, &fuoco, Vec::new());
+                    kbd.modifiers(serial, m.depressed, m.latched, m.locked, m.layout_effective);
+                }
+            }
+        }
     }
 
     /// Tiene allineati gli elenchi delle finestre per barre e task manager.

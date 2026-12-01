@@ -180,6 +180,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ultima_tema = ora;
                 dati.ricarica_tema();
                 dati.ambienti.svuota();
+                dati.nodi.clear();
             }
             let ora: Vec<_> = file_config.iter().map(|p| data(p)).collect();
             if ora != ultima_config {

@@ -99,13 +99,69 @@ pub fn elementi(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, con_cursore: 
         disegna_finestra(r, st, w, &c, &mut v);
     }
     livelli(r, o, Layer::Top, scala, &mut v);
+    // i nodi stanno sopra le tessere e sotto le fluttuanti
+    let mut nodi_messi = false;
     for w in &altre {
+        let tessera = st.indice(w).map(|i| !st.finestre[i].fluttuante).unwrap_or(false);
+        if tessera && !nodi_messi {
+            nodi(r, st, o, &c, &mut v);
+            nodi_messi = true;
+        }
         disegna_finestra(r, st, w, &c, &mut v);
     }
 
     livelli(r, o, Layer::Bottom, scala, &mut v);
     livelli(r, o, Layer::Background, scala, &mut v);
     v
+}
+
+/// Nodi esagonali alle giunzioni tra le tessere del monitor. Niente nodi se
+/// una finestra massimizzata o a schermo intero copre lo spazio.
+fn nodi(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, c: &Contesto, v: &mut Vec<Elemento>) {
+    let Some(n) = st.spazi_attivi.get(&o.name()).copied() else { return };
+    let sullo_spazio: Vec<usize> = (0..st.finestre.len())
+        .filter(|&i| st.finestre[i].spazio == n && st.finestre[i].verificata)
+        .collect();
+    if sullo_spazio.iter().any(|&i| st.finestre[i].massimizzata || st.finestre[i].schermo_intero) {
+        return;
+    }
+    let tessere: Vec<(Rett, bool)> = sullo_spazio
+        .iter()
+        .filter(|&&i| !st.finestre[i].fluttuante)
+        .map(|&i| (st.finestre[i].tessera, c.attiva.as_ref() == Some(&st.finestre[i].window)))
+        .collect();
+    let rett: Vec<Rett> = tessere.iter().map(|t| t.0).collect();
+    let punti = crate::layout::giunzioni(&rett, c.tema.fessura);
+    if punti.is_empty() {
+        return;
+    }
+    let lato = (c.tema.fessura + 8).clamp(10, 28);
+    for (k, (x, y)) in punti.into_iter().enumerate() {
+        // acceso se tocca la tessera attiva
+        let vicino = c.tema.fessura.max(1);
+        let accesa = tessere.iter().any(|(t, a)| {
+            *a && x >= t.x - vicino && x <= t.x + t.w + vicino && y >= t.y - vicino && y <= t.y + t.h + vicino
+        });
+        // un buffer per nodo: lo stesso buffer in due punti avrebbe lo stesso Id
+        // e confonderebbe il calcolo delle zone da ridisegnare
+        let chiave = (k, lato, accesa, c.tema.accento, c.tema.fondo);
+        let buf = st.nodi.entry(chiave).or_insert_with(|| {
+            let pixel = crate::decor::nodo(lato, c.tema.accento, c.tema.fondo, accesa);
+            MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, (lato, lato), 1, Transform::Normal, None)
+        });
+        let pos = Point::from((x - lato / 2 - c.geo_o.loc.x, y - lato / 2 - c.geo_o.loc.y));
+        if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
+            r,
+            pos.to_f64().to_physical(c.scala),
+            buf,
+            None,
+            None,
+            None,
+            Kind::Unspecified,
+        ) {
+            v.push(Elemento::Memoria(e));
+        }
+    }
 }
 
 struct Contesto {
@@ -139,6 +195,7 @@ fn disegna_finestra(r: &mut GlesRenderer, st: &mut CoreWm, w: &Window, c: &Conte
             bersaglio: c.bersaglio.as_ref() == Some(w),
             catturata: c.catturate.contains(&f.id),
             ambiente,
+            gruppo: f.gruppo,
         };
         if f.deco.as_ref().map(|(k, _)| k != &a).unwrap_or(true) {
             let pixel = decor::disegna(&a, &c.tema, c.carattere.as_ref());
