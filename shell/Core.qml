@@ -89,41 +89,11 @@ Singleton {
     property string errore: ""            // ultimo errore di corewmctl
     property var temiTutti: []
 
-    // --- finestre di sway e loro decorazioni ---------------------------------
-    property var finestre: []          // elenco completo da corewmctl
-    property var mappaFinestre: ({})   // id -> finestra
-    property var idFinestre: []        // solo gli id: cambia quando cambia l'insieme
-    // trascinamento di una tessera: sorgente e tessera sotto il cursore
-    property int trascinaDa: -1
-    property int trascinaSu: -1
-
-    function aggiornaFinestre(l) {
-        const m = {}
-        for (const f of l) m[f.id] = f
-        finestre = l
-        mappaFinestre = m
-        const ids = l.map(f => f.id)
-        if (ids.join(",") !== idFinestre.join(",")) idFinestre = ids
-    }
-
     function schermo(nome) {
         const s = Quickshell.screens
         for (let i = 0; i < s.length; i++) if (s[i].name === nome) return s[i]
         return s.length > 0 ? s[0] : null
     }
-
-    // tessera (non fluttuante) sotto un punto in coordinate globali
-    function tesseraSotto(x, y, esclusa) {
-        for (const f of finestre) {
-            if (f.fluttuante || f.id === esclusa) continue
-            const c = f.corpo
-            if (x >= c.x && x < c.x + c.width && y >= c.y && y < c.y + c.height) return f.id
-        }
-        return -1
-    }
-
-    // solo con Sway: le decorazioni della shell esistono solo lì
-    function comandoFinestra(id, cmd) { esegui(["comando", "[con_id=" + id + "] " + cmd]) }
 
     // opzioni dell'host di una finestra (clic destro sulla barra del titolo)
     function apriOpzioniHost(nome) {
@@ -166,7 +136,7 @@ Singleton {
     }
 
     // --- comandi verso corewmctl -------------------------------------------
-    // Senza attesa: azioni che aprono finestre o cambiano lo stato di sway.
+    // Senza attesa: azioni che aprono finestre o cambiano lo stato di ION.
     function esegui(argv) { Quickshell.execDetached([ctl].concat(argv)) }
 
     // Trova la voce .desktop di un'app: id esatto, poi ricerca tollerante
@@ -184,6 +154,7 @@ Singleton {
     function apriMonitor() { esegui(["term", config.monitor]) }
     // i comandi configurati possono avere argomenti: passano dalla shell
     function apriFileManager() { Quickshell.execDetached(["sh", "-c", config.file_manager]) }
+    property bool sessioneAperta: false
     function blocca() { Quickshell.execDetached(["sh", "-c", config.blocco]) }
 
     // Salva campi di un host: { scopo: "…", manutenzione: "on" }
@@ -243,7 +214,7 @@ Singleton {
         w: [0, -1], e: [1, -1], d: [1, 0], s: [0, 1], a: [-1, 1], q: [-1, 0]
     })
 
-    // Contatore che cambia a ogni evento di Sway: i binding che leggono gli
+    // Contatore che cambia a ogni evento di ION: i binding che leggono gli
     // spazi lo leggono anche, così si aggiornano quando l'elenco arriva dopo
     // l'avvio della shell (Quickshell non lo notifica sempre).
     property int giroSpazi: 0
@@ -265,7 +236,7 @@ Singleton {
         property int volte: 0
         onTriggered: { root.giroForme++; if (++volte >= 4) stop() }
     }
-    // --- spazi di lavoro: da corewmctl, uguali con Sway e con corewm-ion ----
+    // --- spazi di lavoro: da corewmctl, che li chiede a ION -----------------
     property var spazi: []
     Process {
         id: procSpazi
@@ -431,22 +402,6 @@ Singleton {
         id: procHostNome
         alRisultato: function (d) { if (d && d.nome) root.apriOpzioni(d) }
     }
-
-    // flusso continuo delle finestre: una riga JSON a ogni cambiamento
-    Process {
-        id: procFinestre
-        command: [root.ctl, "finestre", "--segui"]
-        running: true
-        stdout: SplitParser {
-            onRead: riga => {
-                try { root.aggiornaFinestre(JSON.parse(riga)) }
-                catch (e) { console.warn("corewm: elenco finestre non valido", e) }
-            }
-        }
-        // se sway o corewmctl si interrompono, si riparte
-        onExited: riavvioFinestre.start()
-    }
-    Timer { id: riavvioFinestre; interval: 2000; onTriggered: procFinestre.running = true }
 
     Chiamata {
         id: procFocus

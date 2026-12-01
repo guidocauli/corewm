@@ -17,6 +17,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -367,4 +368,17 @@ func (inv *Inventario) SalvaLocale() error {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+var reHost = regexp.MustCompile(`[A-Za-z0-9._-]+@([A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9])`)
+
+// DaTitolo estrae il nome dell'host da un titolo di finestra come
+// "root@pve-01: ~" o "ssh guido@ldap01.elixirservices.lan". Vuoto se assente.
+// corewm-ion usa la stessa regola (ambienti.rs).
+func DaTitolo(titolo string) string {
+	m := reHost.FindStringSubmatch(titolo)
+	if m == nil {
+		return ""
+	}
+	return m[1]
 }

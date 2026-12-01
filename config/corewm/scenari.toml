@@ -1,8 +1,8 @@
 # Core:WM — scenari: spazi di lavoro già disposti
 # Guido Cauli <guido.cauli@gmail.com>
 #
-# Ogni passo può passare a uno spazio (workspace), cambiare disposizione
-# (layout: splith, splitv, tabbed, stacking) e lanciare un comando (exec).
+# Ogni passo può passare a uno spazio di lavoro (workspace, da 1 a 99) e
+# lanciare un comando (exec). ION dispone le tessere da sé.
 
 [[scenario]]
 nome = "Controllo cluster"
@@ -10,7 +10,6 @@ descrizione = "Due nodi affiancati e il monitor locale"
 
 [[scenario.passo]]
 workspace = "2"
-layout = "splith"
 exec = "corewmctl ssh pve-01"
 
 [[scenario.passo]]

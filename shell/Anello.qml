@@ -164,7 +164,7 @@ PanelWindow {
                 { titolo: Core.tr("ui.impostazioni_blocca"), dettaglio: Core.config.blocco, valore: -1, colore: "",
                   azione: function () { Core.blocca() } },
                 { titolo: Core.tr("ui.impostazioni_esci"), dettaglio: "", valore: -1, colore: Core.c.critico, pericolo: true,
-                  azione: function () { Core.esegui(["esci"]) } }
+                  azione: function () { Core.sessioneAperta = true } }
             ]
         }
         return []

@@ -91,6 +91,8 @@ pub struct Finestra {
     pub massimizzata: bool,
     /// Nel gruppo di input: i tasti scritti in una finestra del gruppo arrivano a tutte.
     pub gruppo: bool,
+    /// L'utente ha scelto tessera o fluttuante: le regole automatiche non la toccano più.
+    pub scelta: bool,
     pub titolo_inviato: (String, String),
 }
 
@@ -127,6 +129,17 @@ pub struct Trascinamento {
     pub da: Point<f64, Logical>,
     pub tessera_iniziale: Rett,
     pub mosso: bool,
+    /// Che cosa si trascina: la finestra, la sua misura o la divisione tra
+    /// principale e pila.
+    pub modo: ModoTrascina,
+    pub rapporto_iniziale: f64,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ModoTrascina {
+    Sposta,
+    Ridimensiona,
+    Divisione,
 }
 
 pub struct CoreWm {
@@ -649,9 +662,80 @@ impl CoreWm {
         self.disponi();
     }
 
+    /// Una finestra che non può riempire la tessera (misura fissa, come gli
+    /// splash di LibreOffice, o massima più piccola della tessera) va
+    /// fluttuante al centro, con la sua misura: forzata nella tessera, l'app
+    /// ripeterebbe il contenuto o lascerebbe spazi vuoti. Le misure possono
+    /// arrivare dopo la prima mappatura (app X11), quindi si controlla a
+    /// ogni commit.
+    pub fn controlla_misura(&mut self, w: &Window) {
+        let Some(t) = w.toplevel() else { return };
+        let Some(f) = self.finestra(w) else { return };
+        if !f.verificata || f.fluttuante || f.scelta || f.schermo_intero || f.massimizzata {
+            return;
+        }
+        let corpo = f.corpo();
+        let (min, max) = with_states(t.wl_surface(), |s| {
+            let mut c = s.cached_state.get::<smithay::wayland::shell::xdg::SurfaceCachedState>();
+            let c = c.current();
+            (c.min_size, c.max_size)
+        });
+        let fissa = min.w > 0 && min == max;
+        let troppo_piccola = (max.w > 0 && max.w + 2 < corpo.w) || (max.h > 0 && max.h + 2 < corpo.h);
+        if !fissa && !troppo_piccola {
+            return;
+        }
+        let area = self.area();
+        let geo = w.geometry();
+        let wd = if max.w > 0 { max.w } else { geo.size.w }.clamp(120, area.w.max(120));
+        let hd = (if max.h > 0 { max.h } else { geo.size.h } + BARRA).clamp(80, area.h.max(80));
+        if let Some(f) = self.finestra_mut(w) {
+            f.fluttuante = true;
+            f.geo_fluttuante = Some(Rett::new(0, 0, wd, hd).centrato_in(&area));
+        }
+        self.disponi();
+    }
+
+    /// Cambia la proporzione tra tessera principale e pila.
+    pub fn imposta_rapporto(&mut self, r: f64) {
+        let r = r.clamp(0.15, 0.85);
+        if (r - self.rapporto).abs() > f64::EPSILON {
+            self.rapporto = r;
+            self.disponi();
+        }
+    }
+
+    /// Il punto è sulla fessura verticale tra la tessera principale e la pila
+    /// dello spazio visibile?
+    pub fn sulla_divisione(&self, p: Point<f64, Logical>) -> bool {
+        let Some(o) = self.uscita_sotto(p) else { return false };
+        let Some(n) = self.spazi_attivi.get(&o.name()).copied() else { return false };
+        let tessere: Vec<Rett> = self
+            .finestre
+            .iter()
+            .filter(|f| f.spazio == n && f.verificata && !f.fluttuante && !f.schermo_intero && !f.massimizzata)
+            .map(|f| f.tessera)
+            .collect();
+        if tessere.len() < 2 || self.finestre.iter().any(|f| f.spazio == n && (f.schermo_intero || f.massimizzata)) {
+            return false;
+        }
+        let principale = tessere[0];
+        let x0 = (principale.x + principale.w) as f64;
+        let x1 = tessere[1].x as f64;
+        p.x >= x0 - 2.0 && p.x <= x1.max(x0 + 4.0) + 2.0 && p.y >= principale.y as f64 && p.y <= (principale.y + principale.h) as f64
+    }
+
+    pub fn uscita_sotto(&self, p: Point<f64, Logical>) -> Option<Output> {
+        self.space
+            .outputs()
+            .find(|o| self.space.output_geometry(o).map(|g| g.to_f64().contains(p)).unwrap_or(false))
+            .cloned()
+    }
+
     pub fn commuta_fluttuante(&mut self, w: &Window) {
         let area = self.area();
         let Some(f) = self.finestra_mut(w) else { return };
+        f.scelta = true;
         f.fluttuante = !f.fluttuante;
         if f.fluttuante && f.geo_fluttuante.is_none() {
             // prima volta: due terzi dell'area, al centro

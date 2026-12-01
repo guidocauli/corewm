@@ -1,5 +1,5 @@
 // Package tasti: combinazioni di tasti di Core:WM ("Super", "Super+Space",
-// "Ctrl+Alt+H", "Menu", "F12"…), controllo e traduzione per Sway.
+// "Ctrl+Alt+H", "Menu", "F12"…), controllo e forma canonica (le legge corewm-ion).
 //
 // Una combinazione fatta del solo modificatore ("Super") scatta quando il
 // tasto viene premuto e rilasciato da solo, senza altri tasti in mezzo.
@@ -10,8 +10,6 @@ package tasti
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 )
 
@@ -126,48 +124,4 @@ func (c Combinazione) String() string {
 		parti = append(parti, t)
 	}
 	return strings.Join(parti, "+")
-}
-
-var modSway = map[string]string{"Super": "Mod4", "Ctrl": "Control", "Alt": "Mod1", "Shift": "Shift"}
-var tastiSoli = map[string][]string{"Super": {"Super_L", "Super_R"}, "Ctrl": {"Control_L", "Control_R"},
-	"Alt": {"Alt_L", "Alt_R"}, "Shift": {"Shift_L", "Shift_R"}}
-
-// Sway restituisce le righe bindsym di Sway che eseguono comando.
-func (c Combinazione) Sway(comando string) []string {
-	if c.Tasto == "" {
-		righe := []string{}
-		for _, k := range tastiSoli[c.Modificatori[0]] {
-			// --release: scatta al rilascio, solo se nel frattempo non è stato premuto altro
-			righe = append(righe, fmt.Sprintf("bindsym --no-warn --release %s exec %s", k, comando))
-		}
-		return righe
-	}
-	parti := []string{}
-	for _, m := range c.Modificatori {
-		parti = append(parti, modSway[m])
-	}
-	parti = append(parti, c.Tasto)
-	return []string{fmt.Sprintf("bindsym --no-warn %s exec %s", strings.Join(parti, "+"), comando)}
-}
-
-// ScriviSway scrive il file incluso dalla configurazione di Sway di Core:WM.
-func ScriviSway(percorso, tastoAnello, comandoAnello string) error {
-	c, err := Analizza(tastoAnello)
-	if err != nil {
-		return err
-	}
-	righe := []string{
-		"# Core:WM — tasti scelti nelle Impostazioni (file generato da corewmctl: non modificare)",
-		"# Guido Cauli <guido.cauli@gmail.com>",
-		"# anello: " + c.String(),
-	}
-	righe = append(righe, c.Sway(comandoAnello)...)
-	if err := os.MkdirAll(filepath.Dir(percorso), 0o755); err != nil {
-		return err
-	}
-	tmp := percorso + ".nuovo"
-	if err := os.WriteFile(tmp, []byte(strings.Join(righe, "\n")+"\n"), 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, percorso)
 }

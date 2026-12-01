@@ -1,9 +1,9 @@
-// Core:WM — shell (fase prototipo, sopra Sway)
+// Core:WM — shell (sopra ION, il compositore di Core:WM)
 // Guido Cauli <guido.cauli@gmail.com>
 // Licenza GPL-3.0
 //
 // Avvio: qs -c corewm   (la cartella va in ~/.config/quickshell/corewm)
-// Comandi da Sway:  qs -c corewm ipc call <bersaglio> <funzione> [argomento]
+// Comandi da ION:   qs -c corewm ipc call <bersaglio> <funzione> [argomento]
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -15,18 +15,13 @@ ShellRoot {
         Barra {}
     }
 
-    // una barra del titolo in stile Next per ogni finestra visibile
-    Variants {
-        model: Core.idFinestre
-        Decorazione {}
-    }
-
     Linguette {}
     Cassetto {}
     Anello {}
     Panoramica {}
     Impostazioni {}   // prima di Opzioni: le opzioni si aprono sopra
     Opzioni {}
+    Sessione {}
 
     IpcHandler {
         target: "anello"
@@ -40,6 +35,13 @@ ShellRoot {
         // dir: q w e a s d
         function vai(dir: string): void { Core.vai(dir) }
         function sposta(dir: string): void { Core.sposta(dir) }
+    }
+
+    IpcHandler {
+        target: "sessione"
+        // menu di fine sessione (Super+Shift+Esc)
+        function apri(): void { Core.sessioneAperta = true }
+        function chiudi(): void { Core.sessioneAperta = false }
     }
 
     IpcHandler {

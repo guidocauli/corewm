@@ -4,13 +4,13 @@
 # Licenza GPL-3.0
 #
 # Riconosce la distribuzione (Arch, Debian/Ubuntu, Fedora/RHEL), installa le
-# dipendenze, compila corewmctl, installa shell e configurazione e aggiunge
-# Core:WM alla configurazione di Sway. Tutti i messaggi sono a chiavi, nei
-# file installer/lang/<lingua>.txt.
+# dipendenze, compila corewmctl e ION (corewm-ion), installa shell e
+# configurazione e la sessione Core:WM per TTY e greeter. Tutti i messaggi
+# sono a chiavi, nei file installer/lang/<lingua>.txt.
 
 set -uo pipefail
 
-VERSIONE="0.5.0"
+VERSIONE="0.6.0"
 QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PREFIX="${PREFIX:-$HOME/.local}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -85,7 +85,7 @@ while [ $# -gt 0 ]; do
         --prova|--dry-run) PROVA=1 ;;
         --senza-pacchetti|--no-packages) SENZA_PACCHETTI=1 ;;
         --disinstalla|--uninstall) DISINSTALLA=1 ;;
-        --sessione|--session) SESSIONE=1 ;;
+        --sessione|--session) ;;   # la sessione si installa sempre (opzione rimasta per compatibilità)
         --lingua|--lang) shift ;;
         --aiuto|--help|-h) t titolo "$VERSIONE"; echo; t crediti; printf '\n\n'; t uso; echo; exit 0 ;;
         *) errore opzione_sconosciuta "$1"; echo; t uso; echo; exit 2 ;;
@@ -100,21 +100,35 @@ printf '%s' "$C_TEN"; t crediti; printf '%s\n' "$C_0"
 if [ "$(id -u)" = 0 ] && [ "${COREWM_ROOT_OK:-0}" != 1 ]; then
     errore no_root; exit 1
 fi
-for f in Makefile backend/go.mod shell/shell.qml config/sway/corewm.conf; do
+for f in Makefile backend/go.mod shell/shell.qml compositor/Cargo.toml sessione/corewm-session; do
     [ -e "$QUI/$f" ] || { errore no_sorgenti "$f"; exit 1; }
 done
 
+# Installazioni precedenti alla 0.6 aggiungevano Core:WM alla configurazione
+# di Sway: si toglie la riga (con copia di sicurezza) e il file incluso.
 RIGA_INCLUDE="include ~/.config/sway/config.d/corewm.conf"
 SWAYCONF="$CONFIG/sway/config"
+togli_da_sway() {
+    if [ -f "$SWAYCONF" ] && grep -qxF "$RIGA_INCLUDE" "$SWAYCONF"; then
+        local copia
+        copia="$SWAYCONF.corewm-$(date +%Y%m%d-%H%M%S)"
+        esegui cp "$SWAYCONF" "$copia"; info sway_backup "$copia"
+        esegui sed -i -e "\\|^$RIGA_INCLUDE\$|d" -e '/^# Core:WM$/d' "$SWAYCONF"
+        ok sway_tolto "$SWAYCONF"
+    fi
+    for f in "$CONFIG/sway/config.d/corewm.conf" "$CONFIG/corewm/sway-tasti.conf"; do
+        [ -e "$f" ] && esegui rm -f "$f"
+    done
+    return 0
+}
 
 # --- disinstallazione ------------------------------------------------------
 if [ "$DISINSTALLA" = 1 ]; then
     chiedi dis_conferma || { info annullato; exit 0; }
     esegui make -C "$QUI" uninstall PREFIX="$PREFIX" CONFIG="$CONFIG" >/dev/null
-    if [ -f "$SWAYCONF" ] && grep -qxF "$RIGA_INCLUDE" "$SWAYCONF"; then
-        copia="$SWAYCONF.corewm-$(date +%Y%m%d-%H%M%S)"
-        esegui cp "$SWAYCONF" "$copia"; info sway_backup "$copia"
-        esegui sed -i -e "\\|^$RIGA_INCLUDE\$|d" -e '/^# Core:WM$/d' "$SWAYCONF"
+    togli_da_sway
+    if [ -e /usr/share/wayland-sessions/corewm.desktop ] && chiedi dis_sessione; then
+        esegui sudo make -C "$QUI" uninstall-sessione >/dev/null
     fi
     if [ -d "$CONFIG/corewm" ] && chiedi dis_config "$CONFIG/corewm"; then
         esegui rm -rf "$CONFIG/corewm"
@@ -143,7 +157,6 @@ if [ -n "$FAMIGLIA" ]; then info distro "$NOME_DISTRO" "$FAMIGLIA"; else avviso 
 # --- dipendenze ----------------------------------------------------------------
 # comando | arch | debian | fedora | obbligatorio
 DIPENDENZE="
-sway|sway|sway|sway|1
 go|go|golang-go|golang|1
 make|make|make|make|1
 foot|foot|foot|foot|0
@@ -154,10 +167,8 @@ xdg-open|xdg-utils|xdg-utils|xdg-utils|0
 btop|btop|btop|btop|0
 fc-cache|fontconfig|fontconfig|fontconfig|1
 "
-# con --sessione servono anche gli strumenti e le librerie per compilare corewm-ion
-# ("pc:" = libreria controllata con pkg-config)
-if [ "${SESSIONE:-0}" = 1 ]; then
-    DIPENDENZE+="
+# ION si compila da sorgente ("pc:" = libreria controllata con pkg-config)
+DIPENDENZE+="
 cargo|rust|cargo|cargo|1
 pkg-config|pkgconf|pkg-config|pkgconf-pkg-config|1
 pc:libseat|seatd|libseat-dev|libseat-devel|1
@@ -174,8 +185,8 @@ xwayland-satellite|xwayland-satellite|xwayland-satellite|xwayland-satellite|0
 swayidle|swayidle|swayidle|swayidle|0
 grim|grim|grim|grim|0
 libexec:xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|0
+libexec:xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|0
 "
-fi
 passo passo_dipendenze
 DA_INSTALLARE=()
 MANCA_OBBLIGATORIO=0
@@ -285,60 +296,32 @@ else
     exit 1
 fi
 
-# --- Sway -----------------------------------------------------------------------
-passo passo_sway
-APPENA_CREATO=0
-if [ ! -f "$SWAYCONF" ]; then
-    APPENA_CREATO=1
-    esegui mkdir -p "$(dirname "$SWAYCONF")"
-    if [ -f /etc/sway/config ]; then
-        info sway_crea
-        esegui cp /etc/sway/config "$SWAYCONF"
-    else
-        info sway_vuoto
-        [ "$PROVA" = 1 ] || printf '# Sway\n' > "$SWAYCONF"
-    fi
-fi
+# --- configurazione di Sway delle versioni precedenti ---------------------------
 if [ -f "$SWAYCONF" ] && grep -qxF "$RIGA_INCLUDE" "$SWAYCONF"; then
-    ok sway_gia
-else
-    if [ -f "$SWAYCONF" ] && [ "$APPENA_CREATO" = 0 ]; then
-        copia="$SWAYCONF.corewm-$(date +%Y%m%d-%H%M%S)"
-        esegui cp "$SWAYCONF" "$copia"; info sway_backup "$copia"
-    fi
-    if [ "$PROVA" = 1 ]; then
-        printf '  %s+ echo "%s" >> %s%s\n' "$C_TEN" "$RIGA_INCLUDE" "$SWAYCONF" "$C_0"
-    else
-        printf '\n# Core:WM\n%s\n' "$RIGA_INCLUDE" >> "$SWAYCONF"
-    fi
-    ok sway_include "$SWAYCONF"
-fi
-if [ -f "$SWAYCONF" ]; then
-    for d in mako dunst swaync; do
-        grep -qE "^[^#]*exec[^#]*\\b$d\\b" "$SWAYCONF" && avviso sway_notifiche "$d"
-    done
+    passo passo_migrazione
+    togli_da_sway
 fi
 
-# --- sessione per TTY e greeter (facoltativa) --------------------------------------
-if [ "${SESSIONE:-0}" = 1 ]; then
-    passo passo_sessione
-    if [ "$PROVA" = 0 ] && ! command -v cargo >/dev/null; then
-        errore sessione_cargo
-    else
-        LOG="${TMPDIR:-/tmp}/corewm-ion-$$.log"
-        info sessione_compilo
-        if [ "$PROVA" = 1 ]; then
-            esegui make -C "$QUI" comp
-        elif ! make -C "$QUI" comp > "$LOG" 2>&1; then
-            errore sessione_build
-            tail -n 20 "$LOG" | sed 's/^/    /' >&2
-            exit 1
-        fi
-        rm -f "$LOG"
-        if chiedi sessione_chiedi; then
-            esegui sudo make -C "$QUI" install-sessione && ok sessione_ok
-        fi
-    fi
+# --- ION e sessione per TTY e greeter --------------------------------------------
+passo passo_sessione
+if [ "$PROVA" = 0 ] && ! command -v cargo >/dev/null; then
+    errore sessione_cargo; exit 1
+fi
+LOG="${TMPDIR:-/tmp}/corewm-ion-$$.log"
+info sessione_compilo
+if [ "$PROVA" = 1 ]; then
+    esegui make -C "$QUI" install-comp PREFIX="$PREFIX"
+elif ! make -C "$QUI" install-comp PREFIX="$PREFIX" > "$LOG" 2>&1; then
+    errore sessione_build
+    tail -n 20 "$LOG" | sed 's/^/    /' >&2
+    exit 1
+fi
+rm -f "$LOG"
+ok sessione_compilato "$PREFIX/bin/corewm-ion"
+if chiedi sessione_chiedi; then
+    esegui sudo make -C "$QUI" install-sessione && ok sessione_ok
+else
+    avviso sessione_saltata
 fi
 
 # --- verifica -------------------------------------------------------------------
@@ -346,6 +329,7 @@ passo passo_verifica
 case ":$PATH:" in *":$PREFIX/bin:"*) ;; *) avviso path_avviso "$PREFIX/bin" ;; esac
 if [ "$PROVA" = 0 ]; then
     "$PREFIX/bin/corewmctl" version | head -1 | sed 's/^/  /'
+    "$PREFIX/bin/corewm-ion" --version 2>/dev/null | head -1 | sed 's/^/  /'
 fi
 ok fatto
 info tasti

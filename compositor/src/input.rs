@@ -25,10 +25,11 @@ use crate::{
     decor::Parte,
     tasti::{Combinazione, Mods},
     layout::Rett,
-    state::{CoreWm, Modificatore, Sotto, Trascinamento},
+    state::{CoreWm, Modificatore, ModoTrascina, Sotto, Trascinamento},
 };
 
 const BTN_SINISTRO: u32 = 0x110;
+const BTN_DESTRO: u32 = 0x111;
 const DOPPIO_CLIC_MS: u128 = 400;
 const SOGLIA_TRASCINAMENTO: f64 = 8.0;
 
@@ -57,6 +58,8 @@ pub enum Azione {
     /// Finestra attiva dentro o fuori dal gruppo di input; svuota il gruppo.
     Gruppo,
     SvuotaGruppo,
+    /// Allarga (+) o stringe (−) la tessera principale.
+    Rapporto(i8),
 }
 
 /// Scorciatoie di base, con il modificatore premuto. `tasto` è il simbolo del
@@ -81,6 +84,8 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Some('r') if shift => return Some(Azione::RiavviaShell),
         Some('f') if !shift => return Some(Azione::SchermoIntero),
         Some('m') if !shift => return Some(Azione::Massimizza),
+        Some('-') if !shift => return Some(Azione::Rapporto(-1)),
+        Some('+') | Some('=') => return Some(Azione::Rapporto(1)),
         Some('g') => return Some(if shift { Azione::SvuotaGruppo } else { Azione::Gruppo }),
         _ => {}
     }
@@ -289,7 +294,9 @@ impl CoreWm {
                     self.commuta_fluttuante(&w);
                 }
             }
-            Azione::Esci => self.loop_signal.stop(),
+            // menu di fine sessione della shell; se la shell non risponde si esce
+            // subito, altrimenti non ci sarebbe modo di chiudere la sessione
+            Azione::Esci => self.esegui("qs -c corewm ipc call sessione apri || \"${COREWM_CTL:-corewmctl}\" esci"),
             Azione::SchermoIntero => {
                 if let Some(w) = self.attiva() {
                     let si = !self.finestra(&w).map(|f| f.schermo_intero).unwrap_or(false);
@@ -302,6 +309,7 @@ impl CoreWm {
                 }
             }
             Azione::SvuotaGruppo => self.svuota_gruppo(),
+            Azione::Rapporto(d) => self.imposta_rapporto(self.rapporto + 0.05 * d as f64),
             Azione::Massimizza => {
                 if let Some(w) = self.attiva() {
                     let si = !self.finestra(&w).map(|f| f.massimizzata).unwrap_or(false);
@@ -344,9 +352,20 @@ impl CoreWm {
             let d = pos - t.da;
             if t.mosso || d.x.abs() + d.y.abs() >= SOGLIA_TRASCINAMENTO {
                 t.mosso = true;
-                let (w, ini) = (t.window.clone(), t.tessera_iniziale);
+                let (w, ini, modo, r0) = (t.window.clone(), t.tessera_iniziale, t.modo, t.rapporto_iniziale);
                 let fluttuante = self.finestra(&w).map(|f| f.fluttuante).unwrap_or(false);
-                if fluttuante {
+                let larghezza = self.area().w.max(1) as f64;
+                if modo == ModoTrascina::Divisione || (modo == ModoTrascina::Ridimensiona && !fluttuante) {
+                    // tessere: si sposta il confine tra la principale e la pila
+                    self.imposta_rapporto(r0 + d.x / larghezza);
+                } else if modo == ModoTrascina::Ridimensiona {
+                    if let Some(f) = self.finestra_mut(&w) {
+                        let nw = (ini.w + d.x.round() as i32).max(120);
+                        let nh = (ini.h + d.y.round() as i32).max(80);
+                        f.geo_fluttuante = Some(Rett::new(ini.x, ini.y, nw, nh));
+                    }
+                    self.disponi();
+                } else if fluttuante {
                     if let Some(f) = self.finestra_mut(&w) {
                         f.geo_fluttuante = Some(Rett::new(ini.x + d.x.round() as i32, ini.y + d.y.round() as i32, ini.w, ini.h));
                     }
@@ -460,20 +479,35 @@ impl CoreWm {
                             inoltra = false;
                             self.dai_fuoco(Some(w.clone()));
                             self.inizia_trascinamento(w, pos);
+                        } else if modificatore && codice == BTN_DESTRO && !ferma {
+                            // modificatore + tasto destro: ridimensiona (le tessere spostano la divisione)
+                            inoltra = false;
+                            self.dai_fuoco(Some(w.clone()));
+                            self.inizia(w, pos, ModoTrascina::Ridimensiona);
                         } else if self.attiva().as_ref() != Some(&w) {
                             self.dai_fuoco(Some(w));
                         }
                     }
                 }
-                Sotto::Niente => {}
+                Sotto::Niente => {
+                    // fessura tra la tessera principale e la pila: si trascina la divisione
+                    if codice == BTN_SINISTRO && self.sulla_divisione(pos) {
+                        let o = self.uscita_sotto(pos).map(|o| o.name());
+                        let n = o.and_then(|o| self.spazi_attivi.get(&o).copied());
+                        if let Some(w) = self.finestre.iter().find(|f| Some(f.spazio) == n && !f.fluttuante).map(|f| f.window.clone()) {
+                            inoltra = false;
+                            self.inizia(w, pos, ModoTrascina::Divisione);
+                        }
+                    }
+                }
             }
         }
 
-        if stato == ButtonState::Released && codice == BTN_SINISTRO {
+        if stato == ButtonState::Released && (codice == BTN_SINISTRO || codice == BTN_DESTRO) && self.trascina.is_some() {
             if let Some(t) = self.trascina.take() {
                 inoltra = false;
                 let affiancata = self.finestra(&t.window).map(|f| !f.fluttuante).unwrap_or(false);
-                if t.mosso && affiancata {
+                if t.mosso && affiancata && t.modo == ModoTrascina::Sposta {
                     if let Some(b) = self.bersaglio.take() {
                         self.scambia(&t.window, &b);
                     }
@@ -513,9 +547,14 @@ impl CoreWm {
         migliore
     }
 
-    fn inizia_trascinamento(&mut self, w: smithay::desktop::Window, pos: Point<f64, Logical>) {
+    pub fn inizia_trascinamento(&mut self, w: smithay::desktop::Window, pos: Point<f64, Logical>) {
+        self.inizia(w, pos, ModoTrascina::Sposta);
+    }
+
+    pub fn inizia(&mut self, w: smithay::desktop::Window, pos: Point<f64, Logical>, modo: ModoTrascina) {
         let Some(tessera) = self.finestra(&w).map(|f| f.tessera) else { return };
-        self.trascina = Some(Trascinamento { window: w, da: pos, tessera_iniziale: tessera, mosso: false });
+        let rapporto_iniziale = self.rapporto;
+        self.trascina = Some(Trascinamento { window: w, da: pos, tessera_iniziale: tessera, mosso: false, modo, rapporto_iniziale });
     }
 }
 

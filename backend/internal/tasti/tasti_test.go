@@ -2,9 +2,6 @@
 package tasti
 
 import (
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -33,31 +30,5 @@ func TestAnalizza(t *testing.T) {
 		if _, err := Analizza(sbagliato); err == nil {
 			t.Errorf("%q accettato", sbagliato)
 		}
-	}
-}
-
-func TestSway(t *testing.T) {
-	c, _ := Analizza("Super")
-	r := c.Sway("qs ipc")
-	if len(r) != 2 || !strings.Contains(r[0], "--release Super_L exec qs ipc") {
-		t.Fatalf("%v", r)
-	}
-	c, _ = Analizza("Ctrl+Alt+space")
-	if r := c.Sway("x"); r[0] != "bindsym --no-warn Mod4+x exec x" && r[0] != "bindsym --no-warn Control+Mod1+space exec x" {
-		t.Fatalf("%v", r)
-	}
-}
-
-func TestScriviSway(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "sotto", "sway-tasti.conf")
-	if err := ScriviSway(p, "Super+Space", "qs -c corewm ipc call anello alterna"); err != nil {
-		t.Fatal(err)
-	}
-	b, _ := os.ReadFile(p)
-	if !strings.Contains(string(b), "bindsym --no-warn Mod4+space exec qs -c corewm ipc call anello alterna") {
-		t.Fatalf("%s", b)
-	}
-	if err := ScriviSway(p, "Super+Super", "x"); err == nil {
-		t.Fatal("combinazione sbagliata accettata")
 	}
 }

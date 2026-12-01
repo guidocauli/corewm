@@ -17,9 +17,8 @@ package scenari
 import (
 	"corewm/internal/i18n"
 	"errors"
-	"fmt"
 	"io/fs"
-	"os/exec"
+	"strconv"
 	"strings"
 	"time"
 
@@ -30,7 +29,7 @@ import (
 type Passo struct {
 	Workspace string `toml:"workspace" json:"workspace"`
 	Exec      string `toml:"exec" json:"exec"`
-	// Layout opzionale per sway prima del lancio: splith, splitv, tabbed, stacking.
+	// Layout: campo dei vecchi scenari per Sway, accettato e ignorato.
 	Layout string `toml:"layout" json:"layout"`
 }
 
@@ -70,50 +69,54 @@ func Trova(lista []Scenario, nome string) (Scenario, bool) {
 	return Scenario{}, false
 }
 
-var layoutValidi = map[string]bool{"splith": true, "splitv": true, "tabbed": true, "stacking": true}
+// Azione è un passo pronto per corewm-ion: spazio di lavoro (0 = quello
+// corrente) e comando da lanciare (vuoto = nessuno).
+type Azione struct {
+	Spazio  int
+	Comando string
+}
 
-// Comandi traduce uno scenario in comandi swaymsg, uno per passo.
-func Comandi(s Scenario) ([]string, error) {
-	var out []string
+// Azioni controlla lo scenario e lo traduce in azioni, una per passo.
+// Il campo layout dei vecchi scenari per Sway è accettato e ignorato: ION
+// dispone le tessere sempre allo stesso modo.
+func Azioni(s Scenario) ([]Azione, error) {
+	var out []Azione
 	for i, p := range s.Passi {
-		var parti []string
-		if p.Workspace != "" {
-			if strings.ContainsAny(p.Workspace, ";,\"") {
+		a := Azione{Comando: strings.TrimSpace(p.Exec)}
+		if w := strings.TrimSpace(p.Workspace); w != "" {
+			n, err := strconv.Atoi(w)
+			if err != nil || n < 1 || n > 99 {
 				return nil, i18n.E("scenari.workspace_non_valido", i+1)
 			}
-			parti = append(parti, "workspace "+p.Workspace)
+			a.Spazio = n
 		}
-		if p.Layout != "" {
-			if !layoutValidi[p.Layout] {
-				return nil, i18n.E("scenari.layout_non_valido", i+1, p.Layout)
-			}
-			parti = append(parti, "layout "+p.Layout)
-		}
-		if p.Exec != "" {
-			if strings.Contains(p.Exec, ";") {
-				return nil, i18n.E("scenari.exec_punto_virgola", i+1)
-			}
-			parti = append(parti, "exec "+p.Exec)
-		}
-		if len(parti) > 0 {
-			out = append(out, strings.Join(parti, "; "))
+		if a.Spazio != 0 || a.Comando != "" {
+			out = append(out, a)
 		}
 	}
 	return out, nil
 }
 
-// Esegui manda i comandi a sway uno dopo l'altro, con una breve pausa
-// perché ogni finestra si apra nello spazio giusto.
-func Esegui(s Scenario, pausa time.Duration) error {
-	cmds, err := Comandi(s)
+// Esegui manda le azioni al compositore una dopo l'altra, con una breve
+// pausa perché ogni finestra si apra nello spazio giusto. comando è
+// comp.Comando (sostituibile nei test).
+func Esegui(s Scenario, pausa time.Duration, comando func(string, map[string]any) error) error {
+	azioni, err := Azioni(s)
 	if err != nil {
 		return err
 	}
-	for _, c := range cmds {
-		if out, err := exec.Command("swaymsg", c).CombinedOutput(); err != nil {
-			return fmt.Errorf("swaymsg %q: %v: %s", c, err, strings.TrimSpace(string(out)))
+	for _, a := range azioni {
+		if a.Spazio != 0 {
+			if err := comando("vai", map[string]any{"numero": a.Spazio}); err != nil {
+				return err
+			}
 		}
-		time.Sleep(pausa)
+		if a.Comando != "" {
+			if err := comando("esegui", map[string]any{"comando": a.Comando}); err != nil {
+				return err
+			}
+			time.Sleep(pausa)
+		}
 	}
 	return nil
 }

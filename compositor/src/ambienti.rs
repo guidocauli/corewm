@@ -25,7 +25,7 @@ fn utente(c: char) -> bool {
 }
 
 /// Host di un titolo come "root@pve-01: ~" o "ssh guido@ldap01.elixirservices.lan";
-/// stessa regola di corewmctl (sway.HostDaTitolo).
+/// stessa regola di corewmctl (hosts.DaTitolo).
 pub fn host_da_titolo(titolo: &str) -> Option<String> {
     let c: Vec<char> = titolo.chars().collect();
     for (i, &ch) in c.iter().enumerate() {

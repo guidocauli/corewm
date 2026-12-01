@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-// Spazio di lavoro come lo vede la shell (stessi campi per Sway e corewm-ion).
+// Spazio di lavoro come lo vede la shell.
 type Spazio struct {
 	Numero   int    `json:"numero"`
 	Nome     string `json:"nome"`

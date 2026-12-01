@@ -4,7 +4,15 @@
 
 Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Next di Core:Hack. Licenza GPL-3.0.
 
-La shell in Quickshell gira sopra Sway oppure sopra **ION**, il compositore proprio di Core:WM in Rust/Smithay (sperimentale), che si avvia da TTY e dai greeter. Shell e backend sono gli stessi nei due casi.
+Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
+
+## Novità della 0.6.0
+
+- Core:WM non dipende più da Sway: ION è l'unico compositore; installatore e corewmctl non lo usano più (le installazioni precedenti vengono ripulite).
+- Menu di fine sessione (`Super+Shift+Esc`): blocca, esci, sospendi, riavvia, spegni.
+- Ridimensionamento: `Super`+tasto destro, trascinando la fessura tra principale e pila, `Super+-` e `Super++`; le app con barra propria (GTK4) si spostano e ridimensionano da sé.
+- Scenari eseguiti da ION; le finestre a misura fissa (splash) restano fluttuanti; app GTK3 con la barra Next.
+- Disegno software più rapido sulle VM senza GPU.
 
 ## Novità della 0.5.0
 
@@ -26,39 +34,29 @@ La shell in Quickshell gira sopra Sway oppure sopra **ION**, il compositore prop
 | Spazi a nido d'ape | `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` panoramica |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
 | Host | Inventario in `hosts.toml` con regole per nome; opzioni contestuali (`Super+O` sulla finestra attiva, clic destro nel pannello) salvate in `hosts.local.toml` |
-| Finestre | Barra del titolo in stile Next disegnata dalla shell: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: passa da tessera a fluttuante (sopra le altre) e ritorno. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. Clic destro: opzioni dell'host. I dialoghi (apri/salva, finestre di servizio) nascono già fluttuanti |
-| Etichette d'ambiente | `corewmctl segui` mette un'etichetta colorata (produzione, test, manutenzione) nella barra del titolo dei terminali collegati a un host |
+| Finestre | Tiling principale + pila con fessure costanti e nodi esagonali alle giunzioni. Barra del titolo Next disegnata da ION: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: tessera ↔ fluttuante. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. I dialoghi e le finestre a misura fissa nascono fluttuanti |
+| Ambienti | Il contorno della finestra prende il colore dell'ambiente dell'host (produzione, test, manutenzione) e la barra ne mostra il nome |
+| Sessione | Menu per bloccare, uscire, sospendere, riavviare e spegnere (`Super+Shift+Esc`) |
 | Temi | Next, Next chiaro, Ambra, Alto contrasto; temi propri in `~/.config/corewm/temi/`. Ogni tema è chiaro o scuro (dichiarato con `schema`, altrimenti riconosciuto dalla luminosità del fondo); cambiando tema la preferenza passa alle app GTK, Qt e al portale |
 | Lingue | Tutti i testi sono a chiavi: italiano e inglese inclusi, altre lingue in `~/.config/corewm/lang/<codice>.toml` |
 
 ## Dipendenze
 
-**Arch Linux**
+L'installatore controlla e installa tutto. A mano:
 
 ```
-sudo pacman -S --needed sway go foot wl-clipboard cliphist swaylock btop xdg-utils fontconfig
-paru -S quickshell        # dall'AUR (o quickshell-git)
+Arch:    sudo pacman -S --needed go rust make pkgconf seatd libinput mesa pixman libxkbcommon systemd-libs wayland fontconfig
+         sudo pacman -S --needed foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk
+         paru -S quickshell        # dall'AUR (o quickshell-git)
+Debian:  sudo apt install golang cargo make pkg-config libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libpixman-1-dev libxkbcommon-dev libudev-dev libwayland-dev fontconfig
+         sudo apt install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk
+Fedora:  sudo dnf install golang cargo make pkgconf-pkg-config libseat-devel libinput-devel mesa-libgbm-devel mesa-libEGL-devel libdrm-devel pixman-devel libxkbcommon-devel systemd-devel wayland-devel fontconfig
+         sudo dnf install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk
 ```
 
-**Debian / Ubuntu**
+Quickshell è nell'AUR su Arch, nei repository di Debian testing, in COPR su Fedora; altrove va compilato dal sorgente. `swaylock` e `swayidle` sono programmi a sé (blocco e inattività), non richiedono Sway. Per le app X11 serve `xwayland-satellite`. Serve Rust 1.80 o più recente: se quello della distribuzione è vecchio, usa rustup.
 
-```
-sudo apt install sway golang foot wl-clipboard cliphist swaylock btop xdg-utils fontconfig
-```
-
-Quickshell è nei repository di Debian testing; altrove va compilato dal sorgente.
-
-**Fedora / RHEL**
-
-```
-sudo dnf install sway golang foot wl-clipboard cliphist swaylock btop xdg-utils fontconfig
-```
-
-Quickshell si installa da COPR o dal sorgente.
-
-Il carattere predefinito è **CoreHack Mono**, incluso nel pacchetto: `make install` lo copia in `~/.local/share/fonts/corewm/`. Facoltativo: un file manager (predefinito `thunar`).
-
-Core:WM fa da servizio notifiche: disattiva mako o dunst se li avvii in Sway.
+Il carattere predefinito è **CoreHack Mono**, incluso nel pacchetto: `make install` lo copia in `~/.local/share/fonts/corewm/`. Core:WM fa da servizio notifiche: non servono mako o dunst.
 
 ## Installazione
 
@@ -71,25 +69,44 @@ L'installatore riconosce la distribuzione (Arch, Debian/Ubuntu, Fedora/RHEL) e p
 1. controlla le dipendenze e installa quelle mancanti, chiedendo prima di usare `sudo`;
 2. cerca Quickshell e, se manca, propone la via adatta (AUR, Debian testing, COPR) o spiega come compilarlo;
 3. compila `corewmctl` e installa shell e configurazione in `~/.local` e `~/.config`, senza toccare i file che hai già;
-4. aggiunge `include ~/.config/sway/config.d/corewm.conf` in fondo alla configurazione di Sway, dopo averne fatto una copia di sicurezza.
+4. compila ION (alcuni minuti la prima volta) e, con `sudo`, installa la sessione **Core:WM** per i greeter;
+5. se trova la riga di Core:WM lasciata da una versione precedente nella configurazione di Sway, la toglie (con copia di sicurezza).
 
 | Opzione | Effetto |
 | --- | --- |
 | `--prova` | Mostra cosa farebbe, senza cambiare nulla |
 | `--si` | Risponde sì a tutte le domande |
 | `--senza-pacchetti` | Non installa pacchetti di sistema |
-| `--disinstalla` | Toglie Core:WM; la configurazione resta, se vuoi |
+| `--disinstalla` | Toglie Core:WM e, se vuoi, la sessione e la configurazione |
 | `--lingua it` / `en` | Lingua dei messaggi (predefinita: quella del sistema) |
 
-Senza installatore: `make install` e poi la riga `include` a mano.
+Senza installatore:
+
+```
+make install                   # corewmctl, shell, font e configurazione (come utente)
+make install-comp              # compila ION in ~/.local/bin (come utente)
+sudo make install-sessione     # corewm-ion e corewm-session in /usr/local/bin,
+                               # voce "Core:WM" in /usr/share/wayland-sessions
+```
+
+## Avvio
+
+- **GDM, SDDM, LightDM**: nella schermata di accesso si sceglie la sessione **Core:WM** (KDM non esiste più: al suo posto c'è SDDM, che legge la stessa cartella).
+- **greetd** (tuigreet, gtkgreet): `command = "corewm-session"`.
+- **Console**: si accede su una TTY e si scrive `corewm-session`; per partire in automatico sulla tty1 si aggiunge al profilo della shell `[ "$(tty)" = /dev/tty1 ] && exec corewm-session`.
+
+`corewm-session` imposta l'ambiente Wayland (`XDG_CURRENT_DESKTOP=CoreWM`, Firefox, Qt, SDL, Electron, Java), prende la tastiera da `localectl`, legge le variabili da `~/.config/corewm/ambiente`, apre un bus D-Bus se manca e avvia `corewm-ion --sessione`. In modalità sessione il compositore avvia la shell e la riavvia se cade, esegue i comandi di `~/.config/corewm/avvio` (uno per riga) e passa l'ambiente a D-Bus e a systemd, così i portali (`CoreWM-portals.conf`, backend GTK) trovano il display. Il registro è in `~/.local/state/corewm/sessione.log`.
+
+Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in `COREWM_DRM`), una sessione libseat (logind o seatd), libinput (tap sul touchpad attivo) e dmabuf per i client accelerati. I monitor collegati si affiancano da sinistra a destra, anche a caldo; `Ctrl+Alt+F1…F12` cambia console. Il cursore è una freccia Next disegnata dal compositore, oppure quello scelto dall'app.
 
 ## Tasti
 
 | Tasto | Azione |
 | --- | --- |
 | `Super` (premuto e rilasciato da solo) | Anello. Si cambia in Impostazioni → Generale (`tasto_anello`: `Super+Space`, `Menu`, `F12`, `Ctrl+Alt+H`…) |
+| `Super+Invio` | Terminale |
 | `Super+Q W E / A S D` | Spazio di lavoro vicino nel nido d'ape; con `Shift` porta la finestra |
-| `Super+1…7` | Spazio di lavoro per numero |
+| `Super+1…7` | Spazio di lavoro per numero; con `Shift` porta la finestra |
 | `Super+Tab` | Panoramica |
 | `Super+,` | Impostazioni |
 | `Super+O` | Opzioni dell'host della finestra attiva |
@@ -97,14 +114,18 @@ Senza installatore: `make install` e poi la riga `include` a mano.
 | `Super+Shift+X` | Chiude la finestra |
 | `Super+frecce` / `Super+Shift+frecce` | Sposta il fuoco / sposta la finestra nel tiling |
 | `Super+Shift+Spazio` | Tessera ↔ fluttuante |
-| `Super` + trascinamento | Sposta la finestra (fluttuante o tessera); con il tasto destro la ridimensiona |
-| `Super+Shift+Esc` | Esce dalla sessione (con Sway chiede conferma) |
-| `Super+Shift+R` | Ricarica la shell |
-| `Super+F` / `Super+M` | Schermo intero / massimizza (solo ION) |
-| `Super+G` / `Super+Shift+G` | Finestra dentro o fuori dal gruppo di input / svuota il gruppo (solo ION) |
-| `Super+Esc` | Rilascia (e riprende) tastiera e mouse catturati da console remote e VM (solo ION) |
+| `Super+F` / `Super+M` | Schermo intero / massimizza |
+| `Super+-` / `Super++` | Stringe / allarga la tessera principale |
+| `Super` + trascinamento | Sposta la finestra (fluttuante o tessera) |
+| `Super` + tasto destro e trascinamento | Ridimensiona la fluttuante; sulle tessere sposta la divisione tra principale e pila |
+| Trascinamento sulla fessura tra principale e pila | Sposta la divisione |
+| `Super+G` / `Super+Shift+G` | Finestra dentro o fuori dal gruppo di input / svuota il gruppo |
+| `Super+Esc` | Rilascia (e riprende) tastiera e mouse catturati da console remote e VM |
+| `Super+Shift+Esc` | Menu di fine sessione: blocca, esci, sospendi, riavvia, spegni (se la shell non risponde, esce subito) |
+| `Super+Shift+R` | Riavvia la shell |
+| `Ctrl+Alt+F1…F12` | Cambia console |
 
-Core:WM sostituisce alcune scorciatoie predefinite di Sway, senza avvisi: `Super+Shift+Q` non chiude più la finestra (usa `Super+Shift+X`) e `Super+Shift+E` non esce più da Sway (usa `Super+Shift+Esc`). La barra di Sway (swaybar) viene nascosta.
+Avviato annidato (dentro un'altra sessione, per lo sviluppo) il modificatore è Alt al posto di Super.
 
 ## Impostazioni
 
@@ -140,6 +161,47 @@ Dopo aver modificato a mano tema, lingua o `corewm.toml`:
 qs -c corewm ipc call dati ricarica
 ```
 
+## Configurazione
+
+Tutto sta in `~/.config/corewm/`:
+
+| File | Contenuto |
+| --- | --- |
+| `corewm.toml` | Terminale, monitor, file manager, blocco schermo, tasto dell'anello, tema, lingua, app preferite |
+| `corewm.local.toml` | Scritto dalla finestra Impostazioni; vince su `corewm.toml` |
+| `hosts.toml` | Regole e host, scritto a mano |
+| `hosts.local.toml` | Scritto da Core:WM con le opzioni delle tessere; vince su `hosts.toml` |
+| `scenari.toml` | Scenari: spazi di lavoro già disposti |
+| `temi/<nome>.toml` | Temi propri (stessi campi di quelli di serie) |
+| `lang/<codice>.toml` | Lingue aggiuntive o correzioni (stesse chiavi di `it` ed `en`) |
+| `ambiente` | Variabili per la sessione (`NOME=valore`, una per riga) |
+| `avvio` | Comandi da lanciare all'avvio della sessione, uno per riga |
+| `note.md` | Note della linguetta Note |
+
+Per i terminali l'host si riconosce dal titolo `utente@host`. `corewmctl ssh NOME` apre già il terminale con il titolo giusto.
+
+Gli scenari lanciano comandi su spazi di lavoro scelti:
+
+```toml
+[[scenario]]
+nome = "Controllo cluster"
+
+[[scenario.passo]]
+workspace = "2"                 # da 1 a 99
+exec = "corewmctl ssh pve-01"
+
+[[scenario.passo]]
+exec = "corewmctl ssh ldap01"   # stesso spazio
+```
+
+Il campo `layout` dei vecchi scenari per Sway è accettato e ignorato.
+
+ION ricarica da sé tema, configurazione e host entro un secondo. La shell dopo modifiche a mano:
+
+```
+qs -c corewm ipc call dati ricarica
+```
+
 ## corewmctl
 
 Strumento a riga di comando che fornisce i dati alla shell ed è usabile dagli script:
@@ -155,39 +217,11 @@ corewmctl lingua-set en
 corewmctl --help
 ```
 
-## Limiti della fase 1
+## ION, il compositore
 
-- L'anello, la panoramica e le opzioni si aprono sul primo schermo.
-- Sway non permette un colore del bordo per singola finestra: l'ambiente si vede nell'etichetta della barra del titolo. Con ION il contorno della finestra prende il colore dell'ambiente; con ION ci sono anche i nodi alle giunzioni e l'input di gruppo.
-- Le barre del titolo Next sono disegnate dalla shell sopra quelle di Sway: durante lo spostamento di una fluttuante si vede per un attimo quella di Sway, e le disposizioni a schede o a pila mantengono le barre di Sway. Angoli smussati e bordi delle finestre restano quelli di Sway.
-- Il tema cambia la shell e le etichette; Sway e le app GTK/Qt mantengono per ora i colori Next del file `corewm.conf`.
+**Spazi e IPC.** Ogni monitor mostra uno dei 7 spazi del nido d'ape, con il suo tiling. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"spazi"}`, `finestre`, `vai`, `sposta`, `fuoco`, `chiudi`, `fluttua`, `gruppo`, `esegui`, `scratch`, `blocco`, `esci`, `segui`…); la shell e `corewmctl` lo usano.
 
-## Temi chiari e scuri
-
-Ogni tema dichiara il suo schema e, se vuole, il tema gemello per lo schema opposto:
-
-```toml
-nome = "next"
-schema = "scuro"      # "chiaro" o "scuro"; se manca si guarda il colore di fondo
-gemello = "chiaro"    # tema usato da "corewmctl schema chiaro"
-```
-
-`corewmctl schema` mostra tema, schema e preferenza del sistema; `corewmctl schema chiaro|scuro` sceglie il tema giusto (l'attuale, il gemello o uno di serie). Nelle Impostazioni, sezione Aspetto, ci sono i pulsanti Scuro e Chiaro. A ogni cambio Core:WM imposta `color-scheme` con gsettings: lo seguono il portale xdg-desktop-portal, le app GTK4/libadwaita, Firefox, Chromium e le app Qt recenti. Il tema GTK3 viene allineato solo se è Adwaita.
-
-## ION, il compositore di Core:WM (sperimentale)
-
-In `compositor/` c'è **ION** (`corewm-ion`), il compositore Wayland di Core:WM scritto da zero in Rust su Smithay, che sostituirà Sway. Parte da TTY o da un greeter (vedi sotto) oppure **annidato**, in una finestra dentro la sessione corrente, per lo sviluppo:
-
-```
-make comp
-bin/corewm-ion --sessione -c foot     # annidato, con la shell
-```
-
-Cosa fa già: tiling principale + pila con fessure costanti; barre del titolo Next disegnate dal compositore (26 px, CoreHack Mono, pulsanti smussati ◇ e ×); doppio clic per passare da tessera a fluttuante; trascinamento per scambiare le tessere o spostare le fluttuanti; dialoghi fluttuanti; tema letto da corewmctl e ricaricato al volo. Da TTY il modificatore è Super, annidato è Alt (Super resta al compositore ospite): `Mod+Invio`, `Mod+Shift+X`, `Mod+Shift+Spazio`, `Mod+frecce`, `Mod+Shift+Esc` (esce). Il tasto dell'anello viene dalla configurazione; annidato, "Super da solo" diventa "Alt da solo".
-
-Protocolli: xdg-shell (popup, dialoghi), xdg-decoration (sempre lato server), xdg-output, xdg-activation, xdg-foreign, layer-shell con popup (la shell Quickshell, barre e applet), selezione primaria e data-control (cliphist, wl-clipboard), elenco e controllo delle finestre per taskbar e task manager (wlr-foreign-toplevel-management, ext-foreign-toplevel-list), dmabuf, viewporter, scaling frazionario, cursor-shape, single-pixel-buffer, presentation-time. La tray delle applet passa da D-Bus (StatusNotifierItem) ed è gestita dalla shell.
-
-**Spazi e IPC.** Ogni monitor mostra uno dei 7 spazi del nido d'ape, con il suo tiling; le scorciatoie sono quelle di Sway (`Mod+1…7`, `Mod+Q W E A S D`, con `Shift` si porta la finestra, `Mod+Tab` panoramica, `Mod+F1` terminale rapido). L'IPC è JSON su un socket unix indicato da `COREWM_SOCK`; la shell e `corewmctl` (`spazi`, `vai`, `sposta`…) funzionano allo stesso modo con Sway e con ION.
+Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempre lato server), xdg-output, xdg-activation, xdg-foreign, layer-shell con popup (la shell Quickshell, barre e applet), selezione primaria e data-control (cliphist, wl-clipboard), elenco e controllo delle finestre per taskbar e task manager (wlr-foreign-toplevel-management, ext-foreign-toplevel-list), dmabuf, viewporter, scaling frazionario, cursor-shape, single-pixel-buffer, presentation-time, session-lock, idle-notify, idle-inhibit, keyboard-shortcuts-inhibit, pointer-constraints, relative-pointer, wlr-screencopy. La tray delle applet passa da D-Bus (StatusNotifierItem) ed è gestita dalla shell.
 
 **App X11.** Se c'è `xwayland-satellite`, ION lo avvia su un display libero, imposta `DISPLAY` per tutte le app e lo riavvia se cade: le finestre X11 (console Java dei vendor, vecchi strumenti) diventano tessere normali con la barra Next. Si disattiva con `COREWM_XWAYLAND=0`.
 
@@ -207,45 +241,29 @@ Protocolli: xdg-shell (popup, dialoghi), xdg-decoration (sempre lato server), xd
 
 **Screenshot e condivisione dello schermo.** ION implementa `wlr-screencopy`: funzionano `grim` (anche `grim -g "$(slurp)"` per una zona), `wf-recorder` e, tramite `xdg-desktop-portal-wlr`, la condivisione dello schermo in browser e videochiamate (Firefox, Chromium, Teams, Zoom, OBS).
 
-Mancano ancora: gli scenari (usano ancora comandi di Sway).
+Mancano ancora: la configurazione dei monitor (risoluzione, posizione, scala), un agente polkit.
 
-### Avvio da TTY e dai greeter
+## Temi chiari e scuri
 
-Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in `COREWM_DRM`), una sessione libseat (logind o seatd), libinput (tap sul touchpad attivo) e dmabuf per i client accelerati. I monitor collegati si affiancano da sinistra a destra, anche a caldo; `Ctrl+Alt+F1…F12` cambia console. Il cursore è una freccia Next disegnata dal compositore, oppure quello scelto dall'app.
+Ogni tema dichiara il suo schema e, se vuole, il tema gemello per lo schema opposto:
 
-Installazione della sessione (il compilatore Rust serve solo per costruirla):
-
-```
-make comp                      # come utente
-sudo make install-sessione     # corewm-ion e corewm-session in /usr/local/bin,
-                               # voce "Core:WM" in /usr/share/wayland-sessions
+```toml
+nome = "next"
+schema = "scuro"      # "chiaro" o "scuro"; se manca si guarda il colore di fondo
+gemello = "chiaro"    # tema usato da "corewmctl schema chiaro"
 ```
 
-oppure `./install.sh --sessione`, che controlla e installa anche Rust e le librerie per compilare il compositore (pacchetti elencati qui sotto). Poi:
-
-- **GDM, SDDM, LightDM**: nella schermata di accesso si sceglie la sessione **Core:WM** (KDM non esiste più: al suo posto c'è SDDM, che legge la stessa cartella).
-- **greetd** (tuigreet, gtkgreet): `command = "corewm-session"`.
-- **Console**: si accede su una TTY e si scrive `corewm-session`; per partire in automatico sulla tty1 si aggiunge al profilo della shell `[ "$(tty)" = /dev/tty1 ] && exec corewm-session`.
-
-`corewm-session` imposta l'ambiente Wayland (`XDG_CURRENT_DESKTOP=CoreWM`, Firefox, Qt, SDL, Electron, Java), prende la tastiera da `localectl`, legge le variabili da `~/.config/corewm/ambiente`, apre un bus D-Bus se manca e avvia `corewm-ion --sessione`. In modalità sessione il compositore avvia la shell e la riavvia se cade, esegue i comandi di `~/.config/corewm/avvio` (uno per riga) e passa l'ambiente a D-Bus e a systemd, così i portali (`CoreWM-portals.conf`, backend GTK) trovano il display. Il registro è in `~/.local/state/corewm/sessione.log`.
-
-Pacchetti per compilare il compositore:
-
-```
-Arch:    sudo pacman -S --needed rust seatd libinput mesa pixman libxkbcommon systemd-libs pkgconf
-Debian:  sudo apt install cargo libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libpixman-1-dev libxkbcommon-dev libudev-dev libwayland-dev pkg-config
-Fedora:  sudo dnf install cargo libseat-devel libinput-devel mesa-libgbm-devel mesa-libEGL-devel libdrm-devel pixman-devel libxkbcommon-devel systemd-devel wayland-devel
-```
-
-## Prova senza schermo
-
-La shell è stata provata su Sway in modalità headless (`WLR_BACKENDS=headless`), con screenshot fatti con `grim`, tasti simulati con `wtype` e clic con un puntatore virtuale (protocollo wlr-virtual-pointer). L'installatore è stato provato su Ubuntu 24.04 con un utente normale.
+`corewmctl schema` mostra tema, schema e preferenza del sistema; `corewmctl schema chiaro|scuro` sceglie il tema giusto (l'attuale, il gemello o uno di serie). Nelle Impostazioni, sezione Aspetto, ci sono i pulsanti Scuro e Chiaro. A ogni cambio Core:WM imposta `color-scheme` con gsettings: lo seguono il portale xdg-desktop-portal, le app GTK4/libadwaita, Firefox, Chromium e le app Qt recenti. Il tema GTK3 viene allineato solo se è Adwaita.
 
 ## Sviluppo
 
 ```
 make test                            # test del backend Go e del compositore Rust
+make comp                            # compila ION in bin/corewm-ion
+bin/corewm-ion --sessione -c foot    # ION annidato in una finestra, con la shell
 qs -p shell/shell.qml                # avvia la shell dalla cartella dei sorgenti
 ```
 
-La shell legge i dati da `corewmctl`; con `COREWM_CTL` si può indicare un altro eseguibile, con `COREWM_CONFIG` un'altra cartella di configurazione.
+La shell legge i dati da `corewmctl`; con `COREWM_CTL` si può indicare un altro eseguibile, con `COREWM_CONFIG` un'altra cartella di configurazione. `COREWM_PROVA_PIXMAN=1` fa provare il disegno software anche da annidato.
+
+Le prove automatiche girano senza schermo: ION annidato in un compositore headless, screenshot con `grim`, tasti e clic con dispositivi virtuali.

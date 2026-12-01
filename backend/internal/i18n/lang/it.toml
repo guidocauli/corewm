@@ -27,12 +27,10 @@ Sistema
   apri PERCORSO                 apre un file con l'app predefinita
   term COMANDO...               esegue un comando nel terminale configurato
   scratch                       mostra o apre il terminale rapido
-  esci                          chiede conferma ed esce da Sway
-  spazi [--segui]               spazi di lavoro (Sway o corewm-ion, JSON)
+  esci                          chiude la sessione di ION (senza conferma)
+  spazi [--segui]               spazi di lavoro di ION (JSON)
   vai N / sposta N              va allo spazio N / ci porta la finestra attiva
-  comando TESTO                 comando grezzo per Sway
-  finestre [--segui]            finestre visibili per le decorazioni (JSON)
-  segui                         etichetta le barre del titolo con l'ambiente (resta attivo)
+  ambiente NOME...              colore ed etichetta dell'ambiente degli host
 
 Scenari, temi e lingue
   scenari                       elenca gli scenari
@@ -50,7 +48,6 @@ Scenari, temi e lingue
 Altro
   config                        mostra la configurazione generale
   config-set CHIAVE [VALORE]    cambia un'impostazione (senza VALORE la ripristina)
-  tasti                         rigenera i tasti per Sway (anello: tasto_anello)
                                 chiavi: %s
   version                       versione e crediti
 
@@ -58,6 +55,7 @@ Configurazione: %s"""
 licenza = "Licenza GPL-3.0"
 forma = "uso: corewmctl %s"
 sconosciuto = "comando sconosciuto: %s"
+ion_assente = "ION non è in esecuzione (COREWM_SOCK non indica un compositore attivo)"
 numero_non_valido = "numero non valido: %q"
 non_trovato_path = "%s non trovato nel PATH"
 scenario_non_trovato = "scenario %q non trovato"
@@ -74,9 +72,7 @@ file_locale_1 = "Scritto da Core:WM con le opzioni contestuali delle tessere."
 file_locale_2 = "Vince su hosts.toml. Si può modificare a mano."
 
 [scenari]
-workspace_non_valido = "passo %d: nome di workspace non valido"
-layout_non_valido = "passo %d: layout %q non valido"
-exec_punto_virgola = "passo %d: exec non può contenere ';'"
+workspace_non_valido = "passo %d: lo spazio di lavoro dev'essere un numero da 1 a 99"
 
 [temi]
 nome_non_valido = "nome di tema non valido: %q"
@@ -86,6 +82,13 @@ nessuno_per_schema = "nessun tema %s disponibile"
 
 # Testi della shell
 [ui]
+sessione_titolo = "Sessione"
+sessione_domanda = "Uscendo, riavviando o spegnendo, le finestre aperte verranno chiuse."
+sessione_blocca = "Blocca"
+sessione_esci = "Esci"
+sessione_sospendi = "Sospendi"
+sessione_riavvia = "Riavvia"
+sessione_spegni = "Spegni"
 impostazioni_apri = "Opzioni di Core:WM"
 impostazioni_titolo = "IMPOSTAZIONI"
 sez_generale = "GENERALE"
@@ -175,7 +178,7 @@ impostazioni_tema = "Tema: %s"
 impostazioni_lingua = "Lingua: %s"
 impostazioni_ricarica = "Ricarica la shell"
 impostazioni_blocca = "Blocca lo schermo"
-esci_conferma = "Uscire da Sway? Le finestre aperte verranno chiuse."
+esci_conferma = "Uscire dalla sessione? Le finestre aperte verranno chiuse."
 esci = "Esci"
 impostazioni_esci = "Esci dalla sessione"
 file_manager = "Apri il file manager"

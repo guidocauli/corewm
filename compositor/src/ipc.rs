@@ -13,6 +13,7 @@
 //   {"cmd":"fluttua","id":12}        tessera <-> fluttuante
 //   {"cmd":"gruppo","id":12}         dentro/fuori dal gruppo di input (senza id: l'attiva)
 //   {"cmd":"gruppo-svuota"}          nessuna finestra nel gruppo
+//   {"cmd":"esegui","comando":"foot"} lancia un comando (scenari)
 //   {"cmd":"scratch"}                mostra o nasconde il terminale rapido
 //   {"cmd":"esci"}                   termina la sessione
 //   {"cmd":"blocco"}                 sessione bloccata? superfici di sblocco vive
@@ -230,6 +231,14 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             st.svuota_gruppo();
             ok
         }
+        // lancia un comando nell'ambiente della sessione (scenari)
+        "esegui" => match r["comando"].as_str().map(str::trim).filter(|c| !c.is_empty()) {
+            Some(c) => {
+                st.esegui(c);
+                ok
+            }
+            None => errore("comando mancante"),
+        },
         "scratch" => json!({ "ok": true, "esiste": st.alterna_scratch() }),
         "esci" => {
             st.loop_signal.stop();

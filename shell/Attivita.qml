@@ -2,7 +2,7 @@
 // Task manager discreto per la barra: un tassello smussato per finestra.
 // Clic: porta in primo piano. Clic centrale: chiude. Clic destro: opzioni
 // dell'host, se la finestra è collegata a un host. Usa il protocollo
-// wlr-foreign-toplevel-management (Sway e corewm-ion).
+// wlr-foreign-toplevel-management di ION.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland

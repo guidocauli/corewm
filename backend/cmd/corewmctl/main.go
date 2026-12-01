@@ -28,12 +28,10 @@ import (
 	"corewm/internal/recent"
 	"corewm/internal/scenari"
 	"corewm/internal/stats"
-	"corewm/internal/sway"
-	"corewm/internal/tasti"
 	"corewm/internal/temi"
 )
 
-const versione = "0.5.0"
+const versione = "0.6.0"
 
 const crediti = "Guido Cauli <guido.cauli@gmail.com>"
 
@@ -112,15 +110,6 @@ func esegui(cmd string, args []string) error {
 			return err
 		}
 		return stampaJSON(g)
-
-	case "tasti":
-		// rigenera i tasti per Sway (lo fa anche make install)
-		g, err := config.Carica()
-		if err != nil {
-			return err
-		}
-		scriviTasti(g)
-		return stampaJSON(map[string]string{"tasto_anello": g.TastoAnello})
 
 	case "hosts":
 		inv, err := hosts.Carica(dir)
@@ -206,9 +195,6 @@ func esegui(cmd string, args []string) error {
 		if err != nil {
 			return err
 		}
-		if args[0] == "tasto_anello" {
-			scriviTasti(g)
-		}
 		return stampaJSON(g)
 
 	case "ssh":
@@ -266,14 +252,13 @@ func esegui(cmd string, args []string) error {
 
 	case "scratch":
 		// mostra il terminale rapido se esiste, altrimenti lo apre
-		if comp.Attivo() {
-			var r struct {
-				Esiste bool `json:"esiste"`
-			}
-			if err := comp.Chiedi(map[string]any{"cmd": "scratch"}, &r); err == nil && r.Esiste {
-				return nil
-			}
-		} else if sway.Comando(`[app_id="corewm-scratch"] scratchpad show`) == nil {
+		if err := richiediION(); err != nil {
+			return err
+		}
+		var r struct {
+			Esiste bool `json:"esiste"`
+		}
+		if err := comp.Chiedi(map[string]any{"cmd": "scratch"}, &r); err == nil && r.Esiste {
 			return nil
 		}
 		g, err := config.Carica()
@@ -284,24 +269,17 @@ func esegui(cmd string, args []string) error {
 		return staccato(c[0], c[1:]...)
 
 	case "focus":
+		if err := richiediION(); err != nil {
+			return err
+		}
 		nome := ""
-		if comp.Attivo() {
-			l, err := comp.Finestre()
-			if err != nil {
-				return err
-			}
-			for _, f := range l {
-				if f.Attiva {
-					nome = sway.HostDaTitolo(f.Titolo)
-				}
-			}
-		} else {
-			albero, err := sway.Albero()
-			if err != nil {
-				return err
-			}
-			if f, ok := sway.Attiva(albero); ok {
-				nome = sway.HostDaTitolo(f.Nome)
+		l, err := comp.Finestre()
+		if err != nil {
+			return err
+		}
+		for _, f := range l {
+			if f.Attiva {
+				nome = hosts.DaTitolo(f.Titolo)
 			}
 		}
 		if nome == "" {
@@ -314,48 +292,13 @@ func esegui(cmd string, args []string) error {
 		return stampaJSON(inv.Risolvi(nome))
 
 	case "esci":
-		if comp.Attivo() {
-			return comp.Comando("esci", nil)
-		}
-		// conferma con swaynag, nella lingua di Core:WM
-		return staccato("swaynag", "-t", "warning", "-m", i18n.T("ui.esci_conferma"),
-			"-B", i18n.T("ui.esci"), "swaymsg exit")
-
-	case "finestre":
-		// corewm-ion disegna da sé le barre del titolo: alla shell non serve nulla
-		if comp.Attivo() {
-			fmt.Println("[]")
-			if len(args) > 0 && args[0] == "--segui" {
-				select {}
-			}
-			return nil
-		}
-		// elenco delle finestre visibili; con --segui una riga JSON a ogni cambiamento
-		scrivi := func(l []sway.Finestra) {
-			if inv, err := hosts.Carica(dir); err == nil {
-				for i := range l {
-					if l[i].Host == "" {
-						continue
-					}
-					h := inv.Risolvi(l[i].Host)
-					l[i].Stato, l[i].Colore, l[i].Tipo = h.Stato, h.Colore, h.Tipo
-				}
-			}
-			b, _ := json.Marshal(l)
-			os.Stdout.Write(append(b, '\n'))
-		}
-		if len(args) > 0 && args[0] == "--segui" {
-			return sway.SeguiFinestre(scrivi)
-		}
-		l, err := sway.Finestre()
-		if err != nil {
+		if err := richiediION(); err != nil {
 			return err
 		}
-		scrivi(l)
-		return nil
+		return comp.Comando("esci", nil)
 
 	case "spazi":
-		// spazi di lavoro, uguali per Sway e corewm-ion; con --segui una riga a ogni cambio
+		// spazi di lavoro di ION; con --segui una riga a ogni cambio
 		segui := len(args) > 0 && args[0] == "--segui"
 		ultimo := ""
 		stampa := func(l any) {
@@ -365,21 +308,13 @@ func esegui(cmd string, args []string) error {
 				os.Stdout.Write(append(b, '\n'))
 			}
 		}
-		if comp.Attivo() {
-			if segui {
-				return comp.Segui(func(st comp.Stato) { stampa(st.Spazi) })
-			}
-			l, err := comp.Spazi()
-			if err != nil {
-				return err
-			}
-			stampa(l)
-			return nil
+		if err := richiediION(); err != nil {
+			return err
 		}
 		if segui {
-			return sway.SeguiSpazi(func(l []sway.Spazio) { stampa(l) })
+			return comp.Segui(func(st comp.Stato) { stampa(st.Spazi) })
 		}
-		l, err := sway.Spazi()
+		l, err := comp.Spazi()
 		if err != nil {
 			return err
 		}
@@ -394,23 +329,10 @@ func esegui(cmd string, args []string) error {
 		if err != nil || n < 1 || n > 99 {
 			return i18n.E("cli.numero_non_valido", args[0])
 		}
-		if comp.Attivo() {
-			return comp.Comando(cmd, map[string]any{"numero": n})
-		}
-		if cmd == "vai" {
-			return sway.Comando(fmt.Sprintf("workspace number %d", n))
-		}
-		return sway.Comando(fmt.Sprintf("move container to workspace number %d; workspace number %d", n, n))
-
-	case "comando":
-		// comando grezzo per sway (le decorazioni della shell lo usano)
-		if err := almeno(args, 1, "comando TESTO"); err != nil {
+		if err := richiediION(); err != nil {
 			return err
 		}
-		if comp.Attivo() {
-			return errors.New("comando: disponibile solo con Sway")
-		}
-		return sway.Comando(strings.Join(args, " "))
+		return comp.Comando(cmd, map[string]any{"numero": n})
 
 	case "ambiente":
 		// ambiente di uno o più host, per le barre del titolo di corewm-ion
@@ -423,13 +345,6 @@ func esegui(cmd string, args []string) error {
 			l = append(l, ambienteDi(dir, inv, n))
 		}
 		return stampaJSON(l)
-
-	case "segui":
-		// in corewm-ion l'ambiente è nella barra del titolo disegnata dal compositore
-		if comp.Attivo() {
-			return nil
-		}
-		return segui(dir)
 
 	case "lingua-set":
 		if err := almeno(args, 1, "lingua-set CODICE"); err != nil {
@@ -466,7 +381,10 @@ func esegui(cmd string, args []string) error {
 		if !ok {
 			return i18n.E("cli.scenario_non_trovato", strings.Join(args, " "))
 		}
-		return scenari.Esegui(s, 350*time.Millisecond)
+		if err := richiediION(); err != nil {
+			return err
+		}
+		return scenari.Esegui(s, 350*time.Millisecond, comp.Comando)
 
 	case "lingue":
 		nomi := map[string]string{}
@@ -551,22 +469,6 @@ func esegui(cmd string, args []string) error {
 	}
 	uso()
 	return i18n.E("cli.sconosciuto", cmd)
-}
-
-// ComandoAnello è ciò che il tasto dell'anello esegue (in Sway).
-const comandoAnello = "qs -c corewm ipc call anello alterna"
-
-// scriviTasti aggiorna il file dei tasti incluso da Sway e, se Sway è in
-// esecuzione, ricarica la configurazione. corewm-ion legge invece il tasto
-// direttamente dalla configurazione.
-func scriviTasti(g config.Generale) {
-	if err := tasti.ScriviSway(config.Path("sway-tasti.conf"), g.TastoAnello, comandoAnello); err != nil {
-		fmt.Fprintln(os.Stderr, "corewmctl:", err)
-		return
-	}
-	if os.Getenv("SWAYSOCK") != "" {
-		_ = exec.Command("swaymsg", "reload").Run()
-	}
 }
 
 // apriSSH lancia il terminale configurato con ssh verso l'host; il titolo
@@ -656,36 +558,10 @@ func ambienteDi(dir string, inv *hosts.Inventario, nome string) Ambiente {
 	return a
 }
 
-// segui etichetta le barre del titolo delle finestre con l'ambiente dell'host.
-// Rilegge host e tema a ogni evento, così le modifiche valgono subito.
-func segui(dir string) error {
-	etichettate := map[int64]bool{}
-	applica := func(n sway.Nodo) {
-		nome := sway.HostDaTitolo(n.Nome)
-		formato := ""
-		if nome != "" {
-			if inv, err := hosts.Carica(dir); err == nil {
-				a := ambienteDi(dir, inv, nome)
-				if a.Colore != "" {
-					formato = sway.Etichetta(a.Colore, a.Fondo, a.Etichetta)
-				}
-			}
-		}
-		if formato == "" {
-			if !etichettate[n.ID] {
-				return
-			}
-			formato = "%title"
-			delete(etichettate, n.ID)
-		} else {
-			etichettate[n.ID] = true
-		}
-		sway.Comando(fmt.Sprintf("[con_id=%d] title_format \"%s\"", n.ID, formato))
+// richiediION: i comandi sulle finestre parlano con corewm-ion (COREWM_SOCK).
+func richiediION() error {
+	if comp.Attivo() {
+		return nil
 	}
-	if albero, err := sway.Albero(); err == nil {
-		for _, f := range sway.Foglie(albero) {
-			applica(f)
-		}
-	}
-	return sway.Segui(applica)
+	return i18n.E("cli.ion_assente")
 }

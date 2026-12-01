@@ -27,12 +27,10 @@ System
   apri PATH                     open a file with the default app
   term COMMAND...               run a command in the configured terminal
   scratch                       show or open the quick terminal
-  esci                          ask for confirmation and exit Sway
-  spazi [--segui]               workspaces (Sway or corewm-ion, JSON)
+  esci                          close the ION session (no confirmation)
+  spazi [--segui]               ION workspaces (JSON)
   vai N / sposta N              go to workspace N / move the focused window there
-  comando TEXT                  raw Sway command
-  finestre [--segui]            visible windows for the decorations (JSON)
-  segui                         label title bars with the host environment (keeps running)
+  ambiente NAME...              environment colour and label of hosts
 
 Scenarios, themes and languages
   scenari                       list scenarios
@@ -50,7 +48,6 @@ Scenarios, themes and languages
 Other
   config                        show the general configuration
   config-set KEY [VALUE]        change a setting (without VALUE it is reset)
-  tasti                         regenerate the Sway key bindings (ring: tasto_anello)
                                 keys: %s
   version                       version and credits
 
@@ -58,6 +55,7 @@ Configuration: %s"""
 licenza = "License GPL-3.0"
 forma = "usage: corewmctl %s"
 sconosciuto = "unknown command: %s"
+ion_assente = "ION is not running (COREWM_SOCK does not point to an active compositor)"
 numero_non_valido = "invalid number: %q"
 non_trovato_path = "%s not found in PATH"
 scenario_non_trovato = "scenario %q not found"
@@ -74,9 +72,7 @@ file_locale_1 = "Written by Core:WM from the tiles' context options."
 file_locale_2 = "Overrides hosts.toml. Can be edited by hand."
 
 [scenari]
-workspace_non_valido = "step %d: invalid workspace name"
-layout_non_valido = "step %d: invalid layout %q"
-exec_punto_virgola = "step %d: exec cannot contain ';'"
+workspace_non_valido = "step %d: the workspace must be a number from 1 to 99"
 
 [temi]
 nome_non_valido = "invalid theme name: %q"
@@ -85,6 +81,13 @@ schema_non_valido = "invalid scheme: %q (use chiaro or scuro)"
 nessuno_per_schema = "no %s theme available"
 
 [ui]
+sessione_titolo = "Session"
+sessione_domanda = "Logging out, restarting or shutting down will close the open windows."
+sessione_blocca = "Lock"
+sessione_esci = "Log out"
+sessione_sospendi = "Suspend"
+sessione_riavvia = "Restart"
+sessione_spegni = "Shut down"
 impostazioni_apri = "Core:WM settings"
 impostazioni_titolo = "SETTINGS"
 sez_generale = "GENERAL"
@@ -174,7 +177,7 @@ impostazioni_tema = "Theme: %s"
 impostazioni_lingua = "Language: %s"
 impostazioni_ricarica = "Reload the shell"
 impostazioni_blocca = "Lock the screen"
-esci_conferma = "Exit Sway? Open windows will be closed."
+esci_conferma = "Leave the session? Open windows will be closed."
 esci = "Exit"
 impostazioni_esci = "Log out"
 file_manager = "Open the file manager"

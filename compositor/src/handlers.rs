@@ -76,6 +76,7 @@ impl CompositorHandler for CoreWm {
             }
             if let Some(w) = self.window_di(&radice) {
                 w.on_commit();
+                self.controlla_misura(&w);
                 let da_verificare = self.finestra(&w).map(|f| !f.verificata).unwrap_or(false);
                 if da_verificare && w.geometry().size.w > 0 {
                     self.verifica(&w);
@@ -91,6 +92,21 @@ impl CompositorHandler for CoreWm {
 }
 
 impl CoreWm {
+    fn richiesta_trascina(&mut self, s: &ToplevelSurface, modo: crate::state::ModoTrascina) {
+        let Some(p) = self.seat.get_pointer() else { return };
+        // solo con un tasto premuto: il trascinamento finisce al rilascio
+        if p.is_grabbed() || self.trascina.is_some() {
+            return;
+        }
+        let Some(w) = self.window_di(s.wl_surface()) else { return };
+        let ferma = self.finestra(&w).map(|f| f.massimizzata || f.schermo_intero).unwrap_or(true);
+        if ferma {
+            return;
+        }
+        let pos = p.current_location();
+        self.inizia(w, pos, modo);
+    }
+
     fn commit_xdg(&mut self, superficie: &WlSurface) {
         if let Some(w) = self.window_di(superficie) {
             let inviato = with_states(superficie, |s| {
@@ -176,6 +192,7 @@ impl XdgShellHandler for CoreWm {
             schermo_intero: false,
             massimizzata: false,
             gruppo: false,
+            scelta: false,
         });
         self.space.map_element(window, (0, 0), false);
         // il fuoco arriva al primo buffer: prima della configurazione alcuni
@@ -224,17 +241,20 @@ impl XdgShellHandler for CoreWm {
         superficie.send_repositioned(token);
     }
 
-    fn move_request(&mut self, _s: ToplevelSurface, _seat: wl_seat::WlSeat, _serial: Serial) {
-        // gli spostamenti passano dalla barra di Core:WM
+    // App con la barra propria (GTK4, libadwaita): trascinarla sposta la
+    // finestra come la barra Next; i bordi la ridimensionano.
+    fn move_request(&mut self, s: ToplevelSurface, _seat: wl_seat::WlSeat, _serial: Serial) {
+        self.richiesta_trascina(&s, crate::state::ModoTrascina::Sposta);
     }
 
     fn resize_request(
         &mut self,
-        _s: ToplevelSurface,
+        s: ToplevelSurface,
         _seat: wl_seat::WlSeat,
         _serial: Serial,
         _edges: smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge,
     ) {
+        self.richiesta_trascina(&s, crate::state::ModoTrascina::Ridimensiona);
     }
 
     fn grab(&mut self, superficie: PopupSurface, seat: wl_seat::WlSeat, serial: Serial) {
