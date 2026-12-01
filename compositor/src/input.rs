@@ -50,6 +50,8 @@ pub enum Azione {
     Shell(&'static str),
     Scratch,
     RiavviaShell,
+    /// Rilascia (o riprende) tastiera catturata e puntatore bloccato.
+    RilasciaCattura,
     /// Cambio di console virtuale (Ctrl+Alt+F1…F12, solo da TTY).
     Console(i32),
 }
@@ -83,6 +85,7 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Keysym::x | Keysym::X if shift => Azione::Chiudi,
         Keysym::space if shift => Azione::Fluttua,
         Keysym::Escape if shift => Azione::Esci,
+        Keysym::Escape => Azione::RilasciaCattura,
         Keysym::Tab if !shift => Azione::Shell("panoramica alterna"),
         Keysym::F1 => Azione::Scratch,
         Keysym::F2 => Azione::Shell("linguetta alterna notifiche"),
@@ -138,6 +141,17 @@ impl CoreWm {
                     if st.blocco.is_some() {
                         return FilterResult::Forward;
                     }
+                    let attivo_mod = match modificatore {
+                        Modificatore::Alt => mods.alt,
+                        Modificatore::Super => mods.logo,
+                    };
+                    // tastiera catturata: solo Mod+Esc resta a ION
+                    if st.tastiera_catturata() {
+                        if premuto && attivo_mod && !mods.shift && sym == Keysym::Escape {
+                            return FilterResult::Intercept(Azione::RilasciaCattura);
+                        }
+                        return FilterResult::Forward;
+                    }
                     if let Some(c) = st.tasto_anello.clone() {
                         if st.rilevatore.tasto(&c, sym, premuto, Mods::da(mods)) {
                             match c {
@@ -170,8 +184,54 @@ impl CoreWm {
             }
             InputEvent::PointerMotion { event, .. } => {
                 let Some(p) = self.seat.get_pointer() else { return };
-                let pos = self.dentro_le_uscite(p.current_location() + event.delta());
-                self.movimento(pos, event.time_msec());
+                let prima = p.current_location();
+                let mut pos = self.dentro_le_uscite(prima + event.delta());
+                // puntatore bloccato o confinato da una VM o un gioco
+                let sotto_ora = match self.sotto(prima) {
+                    Sotto::Superficie(s, o, _) => Some((s, o)),
+                    _ => None,
+                };
+                let mut fermo = false;
+                if let Some((s, origine)) = &sotto_ora {
+                    smithay::wayland::pointer_constraints::with_pointer_constraint(s, &p, |c| {
+                        if let Some(c) = c.filter(|c| c.is_active()) {
+                            match &*c {
+                                smithay::wayland::pointer_constraints::PointerConstraint::Locked(_) => fermo = true,
+                                smithay::wayland::pointer_constraints::PointerConstraint::Confined(_) => {
+                                    let locale = (pos - *origine).to_i32_round();
+                                    // senza regione: tutta la superficie
+                                    let dentro = c.region().map(|r| r.contains(locale)).unwrap_or_else(|| {
+                                        smithay::backend::renderer::utils::with_renderer_surface_state(s, |st| {
+                                            st.view().map(|v| {
+                                                locale.x >= 0 && locale.y >= 0 && locale.x < v.dst.w && locale.y < v.dst.h
+                                            })
+                                        })
+                                        .flatten()
+                                        .unwrap_or(true)
+                                    });
+                                    if !dentro {
+                                        fermo = true;
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+                if fermo {
+                    pos = prima;
+                }
+                p.relative_motion(
+                    self,
+                    sotto_ora,
+                    &smithay::input::pointer::RelativeMotionEvent {
+                        delta: event.delta(),
+                        delta_unaccel: event.delta_unaccel(),
+                        utime: event.time(),
+                    },
+                );
+                if !fermo {
+                    self.movimento(pos, event.time_msec());
+                }
             }
             InputEvent::PointerMotionAbsolute { event, .. } => {
                 let Some(o) = self.uscita() else { return };
@@ -247,6 +307,7 @@ impl CoreWm {
                     self.esegui(&format!("{ctl} scratch"));
                 }
             }
+            Azione::RilasciaCattura => self.rilascia_cattura(),
             Azione::RiavviaShell => {
                 // in sessione la riavvia il sorvegliante; altrimenti lo si fa qui
                 if self.sessione {
@@ -290,8 +351,27 @@ impl CoreWm {
             Sotto::Superficie(s, origine, _) => Some((s, origine)),
             _ => None,
         };
-        p.motion(self, sotto, &MotionEvent { location: pos, serial, time: tempo });
+        let vecchio = p.current_focus();
+        p.motion(self, sotto.clone(), &MotionEvent { location: pos, serial, time: tempo });
         p.frame(self);
+        // vincoli del puntatore: si attivano entrando nella superficie, cadono uscendo
+        let nuovo = sotto.map(|(s, _)| s);
+        if vecchio != nuovo {
+            if let Some(v) = &vecchio {
+                smithay::wayland::pointer_constraints::with_pointer_constraint(v, &p, |c| {
+                    if let Some(c) = c.filter(|c| c.is_active()) {
+                        c.deactivate();
+                    }
+                });
+            }
+            if let Some(n) = &nuovo {
+                smithay::wayland::pointer_constraints::with_pointer_constraint(n, &p, |c| {
+                    if let Some(c) = c.filter(|c| !c.is_active()) {
+                        c.activate();
+                    }
+                });
+            }
+        }
     }
 
     fn pulsante(&mut self, codice: u32, stato: ButtonState, tempo: u32) {
@@ -447,5 +527,6 @@ mod test {
         assert_eq!(azione_per(Keysym::Left, true), Some(Azione::Sposta(-1)));
         assert_eq!(azione_per(Keysym::Down, false), Some(Azione::Fuoco(1)));
         assert_eq!(azione_per(Keysym::Escape, true), Some(Azione::Esci));
+        assert_eq!(azione_per(Keysym::Escape, false), Some(Azione::RilasciaCattura));
     }
 }

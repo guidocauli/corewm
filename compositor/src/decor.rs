@@ -51,6 +51,8 @@ pub struct Aspetto {
     pub attiva: bool,
     pub fluttuante: bool,
     pub bersaglio: bool,
+    /// La finestra ha catturato la tastiera (console remota, VM).
+    pub catturata: bool,
 }
 
 fn colora(c: Colore, alfa: f32) -> Paint<'static> {
@@ -133,14 +135,14 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     let (fluttua, chiudi) = pulsanti(w);
 
     // etichetta a trapezio con il titolo
-    let colore_linea = if a.bersaglio {
+    let colore_linea = if a.bersaglio || a.catturata {
         tema.critico
     } else if a.attiva {
         tema.accento
     } else {
         tema.linea_inattiva
     };
-    let (fondo_etichetta, colore_titolo) = if a.bersaglio {
+    let (fondo_etichetta, colore_titolo) = if a.bersaglio || a.catturata {
         (tema.critico, tema.fondo)
     } else if a.attiva {
         (tema.accento, tema.fondo)
@@ -149,7 +151,13 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     };
     let px = 13.0;
     let spaziatura = 1.0;
-    let titolo = if a.bersaglio { format!("» {}", a.titolo) } else { a.titolo.clone() };
+    let titolo = if a.bersaglio {
+        format!("» {}", a.titolo)
+    } else if a.catturata {
+        format!("{} · TASTIERA", a.titolo)
+    } else {
+        a.titolo.clone()
+    };
     let massimo_etichetta = ((w as f32) * 0.6).min(fluttua.x as f32 - 16.0).max(40.0);
     let (testo, larghezza_etichetta) = match carattere {
         Some(f) => {
@@ -229,7 +237,7 @@ mod test {
 
     #[test]
     fn disegno_senza_carattere() {
-        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, bersaglio: false };
+        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, bersaglio: false, catturata: false };
         let px = disegna(&a, &Tema::default(), None);
         assert_eq!(px.len(), 400 * BARRA as usize * 4);
         // il primo pixel è nell'etichetta attiva: colore accento
@@ -239,7 +247,7 @@ mod test {
 
     #[test]
     fn disegno_strettissimo() {
-        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, bersaglio: true };
+        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, bersaglio: true, catturata: true };
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 20 * BARRA as usize * 4);
     }
 }

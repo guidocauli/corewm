@@ -82,6 +82,7 @@ pub fn elementi(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, con_cursore: 
         sorgente: st.trascina.as_ref().filter(|t| t.mosso).map(|t| t.window.clone()),
         tema: st.tema.clone(),
         carattere: st.carattere.clone(),
+        catturate: st.catturate(),
     };
     let ordine: Vec<Window> = st.space.elements().rev().cloned().collect();
     use crate::state::PianoAlto;
@@ -115,6 +116,7 @@ struct Contesto {
     sorgente: Option<Window>,
     tema: Tema,
     carattere: Option<ab_glyph::FontArc>,
+    catturate: Vec<u64>,
 }
 
 /// Una finestra: bordi, barra del titolo (tranne a schermo intero) e superfici.
@@ -134,6 +136,7 @@ fn disegna_finestra(r: &mut GlesRenderer, st: &mut CoreWm, w: &Window, c: &Conte
             attiva: c.attiva.as_ref() == Some(w),
             fluttuante: f.fluttuante,
             bersaglio: c.bersaglio.as_ref() == Some(w),
+            catturata: c.catturate.contains(&f.id),
         };
         if f.deco.as_ref().map(|(k, _)| k != &a).unwrap_or(true) {
             let pixel = decor::disegna(&a, &c.tema, c.carattere.as_ref());
@@ -143,7 +146,7 @@ fn disegna_finestra(r: &mut GlesRenderer, st: &mut CoreWm, w: &Window, c: &Conte
 
         // bordi da 1 px intorno al corpo (sopra il client, che può disegnare fino al margine)
         let corpo = f.corpo();
-        let colore = if a.bersaglio {
+        let colore = if a.bersaglio || a.catturata {
             c.tema.critico
         } else if a.attiva {
             c.tema.accento

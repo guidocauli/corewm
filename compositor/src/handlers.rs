@@ -506,6 +506,47 @@ delegate_fractional_scale!(CoreWm);
 
 delegate_viewporter!(CoreWm);
 
+// ------------------------------------------- console remote e VM: tastiera e mouse
+
+impl smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitHandler for CoreWm {
+    fn keyboard_shortcuts_inhibit_state(
+        &mut self,
+    ) -> &mut smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitState {
+        &mut self.shortcuts_inhibit_state
+    }
+
+    fn new_inhibitor(&mut self, inibitore: smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitor) {
+        // RDP, VNC, virt-viewer: i tasti vanno alla macchina remota. Si esce
+        // sempre con Mod+Esc (e Ctrl+Alt+F1…F12 restano al sistema).
+        tracing::info!("una finestra cattura la tastiera (Mod+Esc per rilasciarla)");
+        inibitore.activate();
+    }
+}
+smithay::delegate_keyboard_shortcuts_inhibit!(CoreWm);
+
+impl smithay::wayland::pointer_constraints::PointerConstraintsHandler for CoreWm {
+    fn new_constraint(&mut self, superficie: &WlSurface, puntatore: &smithay::input::pointer::PointerHandle<Self>) {
+        // si attiva subito se il puntatore è già sopra la superficie
+        if puntatore.current_focus().as_ref() == Some(superficie) {
+            smithay::wayland::pointer_constraints::with_pointer_constraint(superficie, puntatore, |c| {
+                if let Some(c) = c {
+                    c.activate();
+                }
+            });
+        }
+    }
+
+    fn cursor_position_hint(
+        &mut self,
+        _superficie: &WlSurface,
+        _puntatore: &smithay::input::pointer::PointerHandle<Self>,
+        _posizione: smithay::utils::Point<f64, smithay::utils::Logical>,
+    ) {
+    }
+}
+smithay::delegate_pointer_constraints!(CoreWm);
+smithay::delegate_relative_pointer!(CoreWm);
+
 // --------------------------------------------------- blocco schermo e inattività
 
 impl smithay::wayland::session_lock::SessionLockHandler for CoreWm {

@@ -131,6 +131,7 @@ fn spazi(st: &CoreWm) -> Value {
 
 fn finestre(st: &CoreWm) -> Value {
     let attiva = st.attiva();
+    let catturate = st.catturate();
     Value::Array(
         st.finestre
             .iter()
@@ -145,6 +146,7 @@ fn finestre(st: &CoreWm) -> Value {
                     "fluttuante": f.fluttuante,
                     "massimizzata": f.massimizzata,
                     "schermo_intero": f.schermo_intero,
+                    "catturata": catturate.contains(&f.id),
                     "attiva": attiva.as_ref() == Some(&f.window),
                     "urgente": f.urgente,
                     "tessera": { "x": f.tessera.x, "y": f.tessera.y, "width": f.tessera.w, "height": f.tessera.h },

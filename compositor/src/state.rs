@@ -196,6 +196,9 @@ pub struct CoreWm {
     pub inibitori: Vec<WlSurface>,
     /// swayidle avviato da ION in sessione, con il comando e i minuti usati.
     pub swayidle: Option<(std::process::Child, String, i64)>,
+    pub shortcuts_inhibit_state: smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitState,
+    pub pointer_constraints_state: smithay::wayland::pointer_constraints::PointerConstraintsState,
+    pub relative_pointer_state: smithay::wayland::relative_pointer::RelativePointerManagerState,
     pub dmabuf: Option<(
         smithay::wayland::dmabuf::DmabufState,
         smithay::wayland::dmabuf::DmabufGlobal,
@@ -237,6 +240,9 @@ impl CoreWm {
         let session_lock_state = smithay::wayland::session_lock::SessionLockManagerState::new::<Self, _>(&dh, |_| true);
         let idle = smithay::wayland::idle_notify::IdleNotifierState::<CoreWm>::new(&dh, event_loop.handle());
         let idle_inhibit_state = smithay::wayland::idle_inhibit::IdleInhibitManagerState::new::<Self>(&dh);
+        let shortcuts_inhibit_state = smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitState::new::<Self>(&dh);
+        let pointer_constraints_state = smithay::wayland::pointer_constraints::PointerConstraintsState::new::<Self>(&dh);
+        let relative_pointer_state = smithay::wayland::relative_pointer::RelativePointerManagerState::new::<Self>(&dh);
         let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "seat0");
         // tastiera: le variabili XKB_DEFAULT_* (le imposta corewm-session da localectl)
         let var = |n: &str, d: &str| std::env::var(n).unwrap_or_else(|_| d.to_string());
@@ -319,6 +325,9 @@ impl CoreWm {
             idle_inhibit_state,
             inibitori: Vec::new(),
             swayidle: None,
+            shortcuts_inhibit_state,
+            pointer_constraints_state,
+            relative_pointer_state,
             dmabuf: None,
         }
     }
@@ -970,6 +979,55 @@ impl CoreWm {
         }
         if let smithay::input::pointer::CursorImageStatus::Surface(c) = &self.cursore {
             send_frames_surface_tree(c, o, tempo, Some(std::time::Duration::ZERO), |_, _| Some(o.clone()));
+        }
+    }
+
+    /// La finestra con il fuoco ha catturato la tastiera?
+    pub fn tastiera_catturata(&self) -> bool {
+        use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitorSeat;
+        let Some(s) = self.seat.get_keyboard().and_then(|k| k.current_focus()) else { return false };
+        self.seat.keyboard_shortcuts_inhibitor_for_surface(&s).map(|i| i.is_active()).unwrap_or(false)
+    }
+
+    /// Id delle finestre che tengono la tastiera catturata (per la barra magenta).
+    pub fn catturate(&self) -> Vec<u64> {
+        use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitorSeat;
+        self.finestre
+            .iter()
+            .filter(|f| {
+                f.window
+                    .toplevel()
+                    .and_then(|t| self.seat.keyboard_shortcuts_inhibitor_for_surface(t.wl_surface()))
+                    .map(|i| i.is_active())
+                    .unwrap_or(false)
+            })
+            .map(|f| f.id)
+            .collect()
+    }
+
+    /// Mod+Esc: rilascia (o riprende) tastiera catturata e puntatore bloccato.
+    pub fn rilascia_cattura(&mut self) {
+        use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitorSeat;
+        let Some(s) = self.seat.get_keyboard().and_then(|k| k.current_focus()) else { return };
+        if let Some(i) = self.seat.keyboard_shortcuts_inhibitor_for_surface(&s) {
+            if i.is_active() {
+                tracing::info!("tastiera rilasciata dalla finestra");
+                i.inactivate();
+            } else {
+                tracing::info!("tastiera di nuovo catturata dalla finestra");
+                i.activate();
+            }
+        }
+        if let Some(p) = self.seat.get_pointer() {
+            if let Some(fuoco) = p.current_focus() {
+                smithay::wayland::pointer_constraints::with_pointer_constraint(&fuoco, &p, |c| {
+                    if let Some(c) = c {
+                        if c.is_active() {
+                            c.deactivate();
+                        }
+                    }
+                });
+            }
         }
     }
 

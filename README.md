@@ -182,7 +182,9 @@ Protocolli: xdg-shell (popup, dialoghi), xdg-decoration (sempre lato server), xd
 
 **Blocco e inattività.** ION supporta `ext-session-lock` (swaylock): da bloccato si vede e riceve input solo lo sblocco, e se il programma di blocco cade la sessione resta bloccata. In sessione avvia `swayidle`, che blocca dopo i minuti di `blocco_dopo` (Impostazioni → Generale, 0 = solo prima della sospensione) con il comando di `blocco`. Video e presentazioni possono impedire l'inattività (idle-inhibit).
 
-Mancano ancora: tastiera catturata e mouse per console remote e VM, screencopy e condivisione dello schermo, gli scenari (usano ancora comandi di Sway).
+**Console remote e VM.** RDP, VNC e virt-viewer possono catturare la tastiera: tutti i tasti vanno alla macchina remota e la barra della finestra diventa magenta con la scritta TASTIERA. Restano sempre a ION `Ctrl+Alt+F1…F12` e **`Mod+Esc`**, che rilascia la tastiera e il mouse bloccato (premuto di nuovo riprende la cattura). Le VM e i giochi possono bloccare o confinare il puntatore e ricevere il movimento relativo.
+
+Mancano ancora: screencopy e condivisione dello schermo, gli scenari (usano ancora comandi di Sway).
 
 ### Avvio da TTY e dai greeter
 
