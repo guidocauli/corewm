@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"corewm/internal/tasti"
+
 	"github.com/BurntSushi/toml"
 )
 
@@ -42,6 +44,8 @@ type Generale struct {
 	Lingua string `toml:"lingua" json:"lingua"`
 	// Preferiti: id delle app (nome del file .desktop senza estensione).
 	Preferiti []string `toml:"preferiti" json:"preferiti"`
+	// TastoAnello apre e chiude l'anello: "Super" (da solo), "Super+Space", "Menu"…
+	TastoAnello string `toml:"tasto_anello" json:"tasto_anello"`
 }
 
 // Predefiniti restituisce i valori usati quando corewm.toml manca o è incompleto.
@@ -53,6 +57,7 @@ func Predefiniti() Generale {
 		Blocco:      "swaylock",
 		Tema:        "next",
 		Preferiti:   []string{"foot", "firefox", "thunar", "org.gnome.TextEditor"},
+		TastoAnello: tasti.Predefinito,
 	}
 }
 
@@ -64,10 +69,11 @@ type locale struct {
 	FileManager *string   `toml:"file_manager,omitempty"`
 	Blocco      *string   `toml:"blocco,omitempty"`
 	Preferiti   *[]string `toml:"preferiti,omitempty"`
+	TastoAnello *string   `toml:"tasto_anello,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -96,6 +102,9 @@ func Carica() (Generale, error) {
 	if letto.Preferiti != nil {
 		g.Preferiti = letto.Preferiti
 	}
+	if letto.TastoAnello != "" {
+		g.TastoAnello = letto.TastoAnello
+	}
 	loc, err := leggiLocale()
 	if err != nil {
 		return g, err
@@ -114,6 +123,15 @@ func Carica() (Generale, error) {
 	}
 	if loc.Preferiti != nil {
 		g.Preferiti = *loc.Preferiti
+	}
+	if loc.TastoAnello != nil {
+		g.TastoAnello = *loc.TastoAnello
+	}
+	// una combinazione sbagliata scritta a mano non deve lasciare senza anello
+	if c, err := tasti.Analizza(g.TastoAnello); err == nil {
+		g.TastoAnello = c.String()
+	} else {
+		g.TastoAnello = tasti.Predefinito
 	}
 	if b, err := os.ReadFile(Path("lingua")); err == nil {
 		if c := strings.TrimSpace(string(b)); c != "" {
@@ -156,6 +174,16 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 		l.FileManager = s
 	case "blocco":
 		l.Blocco = s
+	case "tasto_anello":
+		if s != nil {
+			c, err := tasti.Analizza(*s)
+			if err != nil {
+				return err
+			}
+			v := c.String()
+			s = &v
+		}
+		l.TastoAnello = s
 	case "preferiti":
 		if valore == "" {
 			l.Preferiti = nil

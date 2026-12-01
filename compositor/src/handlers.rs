@@ -157,7 +157,10 @@ impl XdgShellHandler for CoreWm {
         superficie.with_pending_state(|s| s.decoration_mode = Some(ModoDecorazione::ServerSide));
         let window = Window::new_wayland_window(superficie);
         let elenco = Some(self.foreign_toplevel_state.new_toplevel::<Self>("", ""));
+        let id = self.prossimo_id;
+        self.prossimo_id += 1;
         self.finestre.push(Finestra {
+            id,
             window: window.clone(),
             fluttuante: false,
             geo_fluttuante: None,
@@ -403,7 +406,9 @@ impl SeatHandler for CoreWm {
         &mut self.seat_state
     }
 
-    fn cursor_image(&mut self, _seat: &Seat<Self>, _image: CursorImageStatus) {}
+    fn cursor_image(&mut self, _seat: &Seat<Self>, immagine: CursorImageStatus) {
+        self.cursore = immagine;
+    }
 
     fn focus_changed(&mut self, seat: &Seat<Self>, fuoco: Option<&WlSurface>) {
         let dh = &self.display_handle;
@@ -461,6 +466,29 @@ impl FractionalScaleHandler for CoreWm {
 delegate_fractional_scale!(CoreWm);
 
 delegate_viewporter!(CoreWm);
+
+// dmabuf: i client accelerati (GTK4, Firefox, giochi) passano buffer della GPU
+impl smithay::wayland::dmabuf::DmabufHandler for CoreWm {
+    fn dmabuf_state(&mut self) -> &mut smithay::wayland::dmabuf::DmabufState {
+        &mut self.dmabuf.as_mut().expect("dmabuf attivo solo da TTY").0
+    }
+
+    fn dmabuf_imported(
+        &mut self,
+        _globale: &smithay::wayland::dmabuf::DmabufGlobal,
+        dmabuf: smithay::backend::allocator::dmabuf::Dmabuf,
+        notifica: smithay::wayland::dmabuf::ImportNotifier,
+    ) {
+        use smithay::backend::renderer::ImportDma;
+        let ok = self.tty.as_mut().map(|t| t.renderer.import_dmabuf(&dmabuf, None).is_ok()).unwrap_or(false);
+        if ok {
+            let _ = notifica.successful::<CoreWm>();
+        } else {
+            notifica.failed();
+        }
+    }
+}
+smithay::delegate_dmabuf!(CoreWm);
 impl smithay::wayland::tablet_manager::TabletSeatHandler for CoreWm {}
 delegate_cursor_shape!(CoreWm);
 delegate_single_pixel_buffer!(CoreWm);

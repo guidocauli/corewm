@@ -1,6 +1,6 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 // Barra in basso: pulsante dell'anello, nido d'ape degli spazi, tray,
-// allarme, risorse e ora.
+// task manager, allarme, risorse e ora.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -32,6 +32,7 @@ PanelWindow {
 
     // --- sinistra --------------------------------------------------------
     Row {
+        id: sinistra
         anchors { left: parent.left; leftMargin: 20; verticalCenter: parent.verticalCenter }
         spacing: 16
 
@@ -106,40 +107,52 @@ PanelWindow {
         }
     }
 
-    // --- allarme: sei sfere che ruotano quando c'è una notifica critica ---
-    Item {
-        id: allarme
-        visible: Core.critiche > 0
-        width: 30; height: 30
-        anchors.centerIn: parent
-        Repeater {
-            model: 6
-            Rectangle {
-                required property int index
-                width: 6; height: 6; radius: 3
-                color: Core.c.critico
-                x: 12 + 11 * Math.cos(index * Math.PI / 3 + rotazione.angolo)
-                y: 12 + 11 * Math.sin(index * Math.PI / 3 + rotazione.angolo)
-                opacity: 0.4 + 0.6 * ((index + 1) / 6)
-            }
-        }
-        QtObject { id: rotazione; property real angolo: 0 }
-        NumberAnimation {
-            target: rotazione; property: "angolo"
-            from: 0; to: 2 * Math.PI; duration: 1600
-            loops: Animation.Infinite
-            running: allarme.visible && Core.anim > 0
-        }
-        MouseArea {
-            anchors.fill: parent
-            onClicked: Core.alternaLinguetta("notifiche")
+    // --- task manager, fra il lato sinistro e quello destro -----------------
+    Attivita {
+        schermo: barra.screen
+        anchors {
+            left: sinistra.right; leftMargin: 22
+            right: destra.left; rightMargin: 22
+            top: parent.top; bottom: parent.bottom
         }
     }
 
     // --- destra ---------------------------------------------------------------
     Row {
+        id: destra
         anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
         spacing: 18
+
+        // --- allarme: sei sfere che ruotano quando c'è una notifica critica ---
+        Item {
+            id: allarme
+            visible: Core.critiche > 0
+            width: 30; height: 30
+            anchors.verticalCenter: parent.verticalCenter
+            Repeater {
+                model: 6
+                Rectangle {
+                    required property int index
+                    width: 6; height: 6; radius: 3
+                    color: Core.c.critico
+                    x: 12 + 11 * Math.cos(index * Math.PI / 3 + rotazione.angolo)
+                    y: 12 + 11 * Math.sin(index * Math.PI / 3 + rotazione.angolo)
+                    opacity: 0.4 + 0.6 * ((index + 1) / 6)
+                }
+            }
+            QtObject { id: rotazione; property real angolo: 0 }
+            NumberAnimation {
+                target: rotazione; property: "angolo"
+                from: 0; to: 2 * Math.PI; duration: 1600
+                loops: Animation.Infinite
+                running: allarme.visible && Core.anim > 0
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: Core.alternaLinguetta("notifiche")
+            }
+        }
+
 
         Text {
             anchors.verticalCenter: parent.verticalCenter

@@ -13,9 +13,9 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
-	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -35,7 +35,7 @@ type Tema struct {
 	Schema string `toml:"schema" json:"schema"`
 	// Gemello: il tema da usare passando allo schema opposto.
 	Gemello string `toml:"gemello" json:"gemello"`
-	Colori struct {
+	Colori  struct {
 		Fondo         string `toml:"fondo" json:"fondo"`
 		Superficie    string `toml:"superficie" json:"superficie"`
 		Pannello      string `toml:"pannello" json:"pannello"`

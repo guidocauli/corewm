@@ -1,0 +1,107 @@
+// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+//
+// Modalità sessione (--sessione): ambiente per D-Bus e systemd, avvio
+// automatico dell'utente, shell Quickshell sorvegliata e riavviata se cade.
+
+use std::{
+    process::{Child, Command},
+    time::{Duration, Instant},
+};
+
+use smithay::reexports::calloop::{
+    timer::{TimeoutAction, Timer},
+    LoopHandle,
+};
+
+use crate::{state::CoreWm, Dati};
+
+/// Variabili che portali e servizi D-Bus devono conoscere.
+const AMBIENTE: &[&str] = &["WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", "XDG_SESSION_DESKTOP"];
+
+pub struct Shell {
+    comando: String,
+    figlio: Option<Child>,
+    avvii: Vec<Instant>,
+}
+
+impl Shell {
+    fn avvia(&mut self, st: &CoreWm) {
+        // al massimo 5 riavvii al minuto: oltre, la shell ha un problema serio
+        let ora = Instant::now();
+        self.avvii.retain(|t| ora.duration_since(*t) < Duration::from_secs(60));
+        if self.avvii.len() >= 5 {
+            if self.figlio.is_none() {
+                tracing::error!("la shell continua a cadere: non la riavvio più (vedi il registro)");
+            }
+            return;
+        }
+        self.avvii.push(ora);
+        tracing::info!("avvio della shell: {}", self.comando);
+        self.figlio = Command::new("sh")
+            .arg("-c")
+            .arg(&self.comando)
+            .env("WAYLAND_DISPLAY", &st.socket_name)
+            .env_remove("SWAYSOCK")
+            .spawn()
+            .map_err(|e| tracing::error!("shell non avviata: {e}"))
+            .ok();
+    }
+}
+
+fn leggi_avvio() -> Vec<String> {
+    let base = std::env::var_os("COREWM_CONFIG").map(std::path::PathBuf::from).unwrap_or_else(|| {
+        std::env::var_os("XDG_CONFIG_HOME")
+            .map(std::path::PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
+            .unwrap_or_default()
+            .join("corewm")
+    });
+    std::fs::read_to_string(base.join("avvio"))
+        .map(|t| {
+            t.lines()
+                .map(|l| l.trim().to_string())
+                .filter(|l| !l.is_empty() && !l.starts_with('#'))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) {
+    std::env::set_var("WAYLAND_DISPLAY", &st.socket_name);
+    std::env::set_var("XDG_SESSION_TYPE", "wayland");
+    if std::env::var_os("XDG_CURRENT_DESKTOP").is_none() {
+        std::env::set_var("XDG_CURRENT_DESKTOP", "CoreWM");
+    }
+    if std::env::var_os("XDG_SESSION_DESKTOP").is_none() {
+        std::env::set_var("XDG_SESSION_DESKTOP", "corewm");
+    }
+    let nomi = AMBIENTE.join(" ");
+    st.esegui(&format!(
+        "dbus-update-activation-environment --systemd {nomi} 2>/dev/null || dbus-update-activation-environment {nomi}; \
+         systemctl --user import-environment {nomi} 2>/dev/null; true"
+    ));
+    for c in leggi_avvio() {
+        st.esegui(&c);
+    }
+
+    let mut s = Shell { comando: shell, figlio: None, avvii: Vec::new() };
+    s.avvia(st);
+    let mut shell = Some(s);
+    let _ = ciclo.insert_source(Timer::from_duration(Duration::from_secs(2)), move |_, _, dati| {
+        if let Some(s) = shell.as_mut() {
+            let caduta = match s.figlio.as_mut().map(|f| f.try_wait()) {
+                Some(Ok(Some(stato))) => {
+                    tracing::warn!("la shell è terminata ({stato}): la riavvio");
+                    true
+                }
+                None => true,
+                _ => false,
+            };
+            if caduta {
+                s.figlio = None;
+                s.avvia(&dati.state);
+            }
+        }
+        TimeoutAction::ToDuration(Duration::from_secs(2))
+    });
+}

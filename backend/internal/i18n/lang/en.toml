@@ -47,6 +47,7 @@ Scenarios, themes and languages
 Other
   config                        show the general configuration
   config-set KEY [VALUE]        change a setting (without VALUE it is reset)
+  tasti                         regenerate the Sway key bindings (ring: tasto_anello)
                                 keys: %s
   version                       version and credits
 
@@ -95,6 +96,8 @@ opt_file_manager = "File manager"
 opt_file_manager_aiuto = "Opened from the Files slice"
 opt_blocco = "Screen lock"
 opt_blocco_aiuto = "Command that locks the session"
+opt_tasto_anello = "Ring key"
+opt_tasto_anello_aiuto = "Super on its own, or a combination: Super+Space, Menu, F12, Ctrl+Alt+H"
 ripristina = "RESET"
 salvato = "Saved"
 errore = "Error: %s"

@@ -85,6 +85,7 @@ while [ $# -gt 0 ]; do
         --prova|--dry-run) PROVA=1 ;;
         --senza-pacchetti|--no-packages) SENZA_PACCHETTI=1 ;;
         --disinstalla|--uninstall) DISINSTALLA=1 ;;
+        --sessione|--session) SESSIONE=1 ;;
         --lingua|--lang) shift ;;
         --aiuto|--help|-h) t titolo "$VERSIONE"; echo; t crediti; printf '\n\n'; t uso; echo; exit 0 ;;
         *) errore opzione_sconosciuta "$1"; echo; t uso; echo; exit 2 ;;
@@ -285,6 +286,28 @@ if [ -f "$SWAYCONF" ]; then
     for d in mako dunst swaync; do
         grep -qE "^[^#]*exec[^#]*\\b$d\\b" "$SWAYCONF" && avviso sway_notifiche "$d"
     done
+fi
+
+# --- sessione per TTY e greeter (facoltativa) --------------------------------------
+if [ "${SESSIONE:-0}" = 1 ]; then
+    passo passo_sessione
+    if [ "$PROVA" = 0 ] && ! command -v cargo >/dev/null; then
+        errore sessione_cargo
+    else
+        LOG="${TMPDIR:-/tmp}/corewm-comp-$$.log"
+        info sessione_compilo
+        if [ "$PROVA" = 1 ]; then
+            esegui make -C "$QUI" comp
+        elif ! make -C "$QUI" comp > "$LOG" 2>&1; then
+            errore sessione_build
+            tail -n 20 "$LOG" | sed 's/^/    /' >&2
+            exit 1
+        fi
+        rm -f "$LOG"
+        if chiedi sessione_chiedi; then
+            esegui sudo make -C "$QUI" install-sessione && ok sessione_ok
+        fi
+    fi
 fi
 
 # --- verifica -------------------------------------------------------------------

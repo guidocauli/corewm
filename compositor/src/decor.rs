@@ -1,8 +1,8 @@
 // corewm-comp — Guido Cauli <guido.cauli@gmail.com>
 //
 // Barra del titolo in stile Next, disegnata in software (tiny-skia) e
-// caricata come texture: etichetta a trapezio, linea tratteggiata, pulsanti
-// smussati in basso a sinistra e in alto a destra, linea inferiore da 1 px.
+// caricata come texture: etichetta a trapezio, pulsanti smussati in basso a
+// sinistra e in alto a destra, linea inferiore da 1 px.
 
 use ab_glyph::{Font, FontArc, PxScale, ScaleFont};
 use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Stroke, Transform};
@@ -10,11 +10,11 @@ use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Stroke, Transform};
 use crate::layout::Rett;
 use crate::tema::{Colore, Tema};
 
-pub const BARRA: i32 = 32;
-const LARGH_PULSANTE: i32 = 34;
+pub const BARRA: i32 = 26;
+const LARGH_PULSANTE: i32 = 30;
 const MARGINE: i32 = 8;
 const SPAZIO: i32 = 4;
-const INCLINAZIONE: f32 = 14.0;
+const INCLINAZIONE: f32 = 11.0;
 
 /// Le parti della barra su cui si può fare clic.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -147,7 +147,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     } else {
         (tema.pannello, tema.testo)
     };
-    let px = 15.0;
+    let px = 13.0;
     let spaziatura = 1.0;
     let titolo = if a.bersaglio { format!("» {}", a.titolo) } else { a.titolo.clone() };
     let massimo_etichetta = ((w as f32) * 0.6).min(fluttua.x as f32 - 16.0).max(40.0);
@@ -172,17 +172,6 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
         scrivi(&mut pix, f, &testo, px, 16.0, linea_base.round(), colore_titolo, spaziatura);
     }
 
-    // linea tratteggiata fra il titolo e i pulsanti
-    let (da, a_x) = (larghezza_etichetta + 12.0, fluttua.x as f32 - 12.0);
-    let mut x = da;
-    let tratteggio = colora(colore_linea, 0.6);
-    while x + 10.0 <= a_x {
-        if let Some(r) = tiny_skia::Rect::from_xywh(x, (h / 2 - 1) as f32, 10.0, 2.0) {
-            pix.fill_rect(r, &tratteggio, Transform::identity(), None);
-        }
-        x += 16.0;
-    }
-
     // pulsanti
     let tratto = Stroke { width: 1.0, ..Default::default() };
     for (r, colore, pieno) in [(fluttua, tema.accento, a.fluttuante), (chiudi, tema.critico, a.attiva)] {
@@ -195,10 +184,10 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
         if r == fluttua {
             // rombo: vuoto in tessera, pieno quando la finestra è fluttuante
             let mut pb = PathBuilder::new();
-            pb.move_to(cx, cy - 5.5);
-            pb.line_to(cx + 5.5, cy);
-            pb.line_to(cx, cy + 5.5);
-            pb.line_to(cx - 5.5, cy);
+            pb.move_to(cx, cy - 4.5);
+            pb.line_to(cx + 4.5, cy);
+            pb.line_to(cx, cy + 4.5);
+            pb.line_to(cx - 4.5, cy);
             pb.close();
             let rombo = pb.finish().unwrap();
             if a.fluttuante {
@@ -208,10 +197,10 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
             }
         } else {
             let mut pb = PathBuilder::new();
-            pb.move_to(cx - 4.5, cy - 4.5);
-            pb.line_to(cx + 4.5, cy + 4.5);
-            pb.move_to(cx + 4.5, cy - 4.5);
-            pb.line_to(cx - 4.5, cy + 4.5);
+            pb.move_to(cx - 3.5, cy - 3.5);
+            pb.line_to(cx + 3.5, cy + 3.5);
+            pb.move_to(cx + 3.5, cy - 3.5);
+            pb.line_to(cx - 3.5, cy + 3.5);
             let croce = pb.finish().unwrap();
             pix.stroke_path(&croce, &colora(icona, 1.0), &Stroke { width: 1.8, ..Default::default() }, Transform::identity(), None);
         }
@@ -231,7 +220,7 @@ mod test {
     #[test]
     fn zone_dei_pulsanti() {
         let (f, c) = pulsanti(600);
-        assert_eq!(c, Rett::new(600 - 8 - 34, 4, 34, 24));
+        assert_eq!(c, Rett::new(600 - MARGINE - LARGH_PULSANTE, 4, LARGH_PULSANTE, BARRA - 8));
         assert_eq!(f.x + f.w + SPAZIO, c.x);
         assert_eq!(parte(600, (c.x + 5) as f64, 10.0), Parte::Chiudi);
         assert_eq!(parte(600, (f.x + 5) as f64, 10.0), Parte::Fluttua);

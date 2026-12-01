@@ -28,6 +28,7 @@ import (
 	"corewm/internal/scenari"
 	"corewm/internal/stats"
 	"corewm/internal/sway"
+	"corewm/internal/tasti"
 	"corewm/internal/temi"
 )
 
@@ -110,6 +111,15 @@ func esegui(cmd string, args []string) error {
 			return err
 		}
 		return stampaJSON(g)
+
+	case "tasti":
+		// rigenera i tasti per Sway (lo fa anche make install)
+		g, err := config.Carica()
+		if err != nil {
+			return err
+		}
+		scriviTasti(g)
+		return stampaJSON(map[string]string{"tasto_anello": g.TastoAnello})
 
 	case "hosts":
 		inv, err := hosts.Carica(dir)
@@ -194,6 +204,9 @@ func esegui(cmd string, args []string) error {
 		g, err := config.Carica()
 		if err != nil {
 			return err
+		}
+		if args[0] == "tasto_anello" {
+			scriviTasti(g)
 		}
 		return stampaJSON(g)
 
@@ -434,6 +447,22 @@ func esegui(cmd string, args []string) error {
 	}
 	uso()
 	return i18n.E("cli.sconosciuto", cmd)
+}
+
+// ComandoAnello è ciò che il tasto dell'anello esegue (in Sway).
+const comandoAnello = "qs -c corewm ipc call anello alterna"
+
+// scriviTasti aggiorna il file dei tasti incluso da Sway e, se Sway è in
+// esecuzione, ricarica la configurazione. corewm-comp legge invece il tasto
+// direttamente dalla configurazione.
+func scriviTasti(g config.Generale) {
+	if err := tasti.ScriviSway(config.Path("sway-tasti.conf"), g.TastoAnello, comandoAnello); err != nil {
+		fmt.Fprintln(os.Stderr, "corewmctl:", err)
+		return
+	}
+	if os.Getenv("SWAYSOCK") != "" {
+		_ = exec.Command("swaymsg", "reload").Run()
+	}
 }
 
 // apriSSH lancia il terminale configurato con ssh verso l'host; il titolo

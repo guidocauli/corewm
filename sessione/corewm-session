@@ -1,0 +1,68 @@
+#!/bin/sh
+# corewm-session — Guido Cauli <guido.cauli@gmail.com>
+# Avvia la sessione Core:WM (compositore corewm-comp + shell) da TTY o da un
+# greeter (GDM, SDDM, LightDM, greetd…). Licenza GPL-3.0.
+#
+# Da console: accedi su una TTY e scrivi  corewm-session
+# Il registro della sessione è in ~/.local/state/corewm/sessione.log
+
+case "$1" in
+    -V|--versione|--version) echo "corewm-session — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+    -h|--aiuto|--help)
+        echo "corewm-session — Guido Cauli <guido.cauli@gmail.com>"
+        echo "Uso: corewm-session [opzioni di corewm-comp]"
+        echo "Variabili utili: COREWM_DRM (GPU da usare), RUST_LOG (dettaglio del registro)."
+        echo "Ambiente proprio: ~/.config/corewm/ambiente (righe NOME=valore)."
+        echo "Programmi all'avvio: ~/.config/corewm/avvio (un comando per riga)."
+        exit 0 ;;
+esac
+
+if [ -z "$XDG_RUNTIME_DIR" ]; then
+    echo "corewm-session: XDG_RUNTIME_DIR non impostata: accedi da console o da un greeter, non con su/sudo." >&2
+    exit 1
+fi
+
+# --- ambiente della sessione Wayland --------------------------------------------
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=CoreWM
+export XDG_SESSION_DESKTOP=corewm
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+export SDL_VIDEODRIVER="wayland,x11"
+export CLUTTER_BACKEND=wayland
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+export _JAVA_AWT_WM_NONREPARENTING=1
+
+# tastiera: la stessa della console e di X11 (localectl), se non già scelta
+if [ -z "$XKB_DEFAULT_LAYOUT" ] && command -v localectl >/dev/null 2>&1; then
+    stato=$(localectl status 2>/dev/null)
+    valore() { printf '%s\n' "$stato" | sed -n "s/^ *X11 $1: *//p" | head -n1; }
+    v=$(valore Layout);  [ -n "$v" ] && XKB_DEFAULT_LAYOUT=$v && export XKB_DEFAULT_LAYOUT
+    v=$(valore Variant); [ -n "$v" ] && XKB_DEFAULT_VARIANT=$v && export XKB_DEFAULT_VARIANT
+    v=$(valore Options); [ -n "$v" ] && XKB_DEFAULT_OPTIONS=$v && export XKB_DEFAULT_OPTIONS
+    v=$(valore Model);   [ -n "$v" ] && XKB_DEFAULT_MODEL=$v && export XKB_DEFAULT_MODEL
+fi
+
+# variabili scelte dall'utente
+config="${XDG_CONFIG_HOME:-$HOME/.config}/corewm"
+if [ -r "$config/ambiente" ]; then
+    set -a
+    # shellcheck source=/dev/null
+    . "$config/ambiente"
+    set +a
+fi
+
+# i binari installati con "make install" stanno spesso in ~/.local/bin
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH"; export PATH ;; esac
+
+# --- registro ----------------------------------------------------------------------
+stato_dir="${XDG_STATE_HOME:-$HOME/.local/state}/corewm"
+mkdir -p "$stato_dir"
+[ -f "$stato_dir/sessione.log" ] && mv -f "$stato_dir/sessione.log" "$stato_dir/sessione.log.1"
+
+# --- bus di sessione: i greeter di solito lo danno già, la console no -------------
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session -- corewm-comp --backend tty --sessione "$@" >>"$stato_dir/sessione.log" 2>&1
+fi
+exec corewm-comp --backend tty --sessione "$@" >>"$stato_dir/sessione.log" 2>&1

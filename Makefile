@@ -5,7 +5,7 @@ CONFIG    ?= $(HOME)/.config
 SHELLDIR  := $(CONFIG)/quickshell/corewm
 FONTDIR   ?= $(PREFIX)/share/fonts/corewm
 
-.PHONY: all build test install uninstall dist clean comp install-comp
+.PHONY: all build test install uninstall dist clean comp install-comp install-sessione uninstall-sessione
 
 all: build
 
@@ -25,6 +25,27 @@ comp:
 install-comp: comp
 	install -Dm755 bin/corewm-comp $(PREFIX)/bin/corewm-comp
 
+# Sessione per TTY e greeter (GDM, SDDM, LightDM, greetd): va eseguita come root
+# dopo "make comp" fatto come utente:   make comp && sudo make install-sessione
+SISTEMA   ?= /usr/local
+SESSIONI  ?= /usr/share/wayland-sessions
+PORTALI   ?= /usr/share/xdg-desktop-portal
+
+install-sessione:
+	@test -x bin/corewm-comp || { echo "Manca bin/corewm-comp: esegui prima 'make comp' come utente."; exit 1; }
+	install -Dm755 bin/corewm-comp $(DESTDIR)$(SISTEMA)/bin/corewm-comp
+	install -Dm755 sessione/corewm-session $(DESTDIR)$(SISTEMA)/bin/corewm-session
+	install -d $(DESTDIR)$(SESSIONI)
+	sed 's|^Exec=corewm-session|Exec=$(SISTEMA)/bin/corewm-session|; s|^TryExec=corewm-session|TryExec=$(SISTEMA)/bin/corewm-session|' \
+	    sessione/corewm.desktop > $(DESTDIR)$(SESSIONI)/corewm.desktop
+	chmod 644 $(DESTDIR)$(SESSIONI)/corewm.desktop
+	install -Dm644 sessione/CoreWM-portals.conf $(DESTDIR)$(PORTALI)/CoreWM-portals.conf
+	@echo "Sessione Core:WM installata: sceglila nel greeter o scrivi corewm-session da una console."
+
+uninstall-sessione:
+	rm -f $(DESTDIR)$(SISTEMA)/bin/corewm-comp $(DESTDIR)$(SISTEMA)/bin/corewm-session
+	rm -f $(DESTDIR)$(SESSIONI)/corewm.desktop $(DESTDIR)$(PORTALI)/CoreWM-portals.conf
+
 install: build
 	install -Dm755 bin/corewmctl $(PREFIX)/bin/corewmctl
 	install -Dm644 fonts/CoreHackMono.ttf $(FONTDIR)/CoreHackMono.ttf
@@ -42,11 +63,13 @@ install: build
 	@# corewmctl va con il percorso completo.
 	@if [ -e $(CONFIG)/corewm/scenari.toml ]; then echo "  scenari.toml: già presente, non lo tocco"; \
 	else sed 's|corewmctl |$(PREFIX)/bin/corewmctl |g' config/corewm/scenari.toml > $(CONFIG)/corewm/scenari.toml; fi
+	COREWM_CONFIG=$(CONFIG)/corewm $(PREFIX)/bin/corewmctl tasti >/dev/null
 	install -d $(CONFIG)/sway/config.d
 	sed -e 's|^exec corewmctl |exec $(PREFIX)/bin/corewmctl |' \
 	    -e 's|exec corewmctl |exec $(PREFIX)/bin/corewmctl |g' \
 	    -e 's|^exec qs -c corewm$$|exec env COREWM_CTL=$(PREFIX)/bin/corewmctl qs -c corewm|' \
 	    -e 's|sleep 0.8; qs -c corewm|sleep 0.8; COREWM_CTL=$(PREFIX)/bin/corewmctl qs -c corewm|' \
+	    -e 's|^include ~/.config/corewm/|include $(CONFIG)/corewm/|' \
 	    config/sway/corewm.conf > $(CONFIG)/sway/config.d/corewm.conf
 	@echo
 	@echo "Core:WM installato. Se non usi ./install.sh, aggiungi in fondo a ~/.config/sway/config:"

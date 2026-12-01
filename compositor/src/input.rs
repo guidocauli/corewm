@@ -7,7 +7,7 @@ use std::time::Instant;
 use smithay::{
     backend::input::{
         AbsolutePositionEvent, Axis, AxisSource, ButtonState, Event, InputBackend, InputEvent, KeyState,
-        KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent,
+        KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent, PointerMotionEvent,
     },
     input::{
         keyboard::{FilterResult, Keysym},
@@ -23,6 +23,7 @@ use smithay::{
 
 use crate::{
     decor::Parte,
+    tasti::{Combinazione, Mods},
     layout::Rett,
     state::{CoreWm, Modificatore, Sotto, Trascinamento},
 };
@@ -39,6 +40,9 @@ pub enum Azione {
     Esci,
     Fuoco(isize),
     Sposta(isize),
+    Anello,
+    /// Cambio di console virtuale (Ctrl+Alt+F1…F12, solo da TTY).
+    Console(i32),
 }
 
 /// Scorciatoie di base, con il modificatore premuto.
@@ -83,13 +87,30 @@ impl CoreWm {
                 let premuto = event.state() == KeyState::Pressed;
                 let modificatore = self.modificatore;
                 let Some(kb) = self.seat.get_keyboard() else { return };
-                let azione = kb.input::<Azione, _>(self, event.key_code(), event.state(), serial, tempo, |_, mods, h| {
+                let mut anello_da_solo = false;
+                let azione = kb.input::<Azione, _>(self, event.key_code(), event.state(), serial, tempo, |st, mods, h| {
+                    let sym = h.modified_sym();
+                    // Ctrl+Alt+F1…F12: le mappe xkb li traducono in XF86Switch_VT_n
+                    let grezzo = sym.raw();
+                    if premuto && (0x1008fe01..=0x1008fe0c).contains(&grezzo) {
+                        return FilterResult::Intercept(Azione::Console((grezzo - 0x1008fe00) as i32));
+                    }
+                    if let Some(c) = st.tasto_anello.clone() {
+                        if st.rilevatore.tasto(&c, sym, premuto, Mods::da(mods)) {
+                            match c {
+                                // il rilascio del modificatore arriva comunque alle app,
+                                // altrimenti lo crederebbero ancora premuto
+                                Combinazione::Solo(_) => anello_da_solo = true,
+                                Combinazione::Tasto(..) => return FilterResult::Intercept(Azione::Anello),
+                            }
+                        }
+                    }
                     let attivo = match modificatore {
                         Modificatore::Alt => mods.alt,
                         Modificatore::Super => mods.logo,
                     };
                     if premuto && attivo {
-                        if let Some(a) = azione_per(h.modified_sym(), mods.shift) {
+                        if let Some(a) = azione_per(sym, mods.shift) {
                             return FilterResult::Intercept(a);
                         }
                     }
@@ -98,6 +119,14 @@ impl CoreWm {
                 if let Some(a) = azione {
                     self.esegui_azione(a);
                 }
+                if anello_da_solo {
+                    self.alterna_anello();
+                }
+            }
+            InputEvent::PointerMotion { event, .. } => {
+                let Some(p) = self.seat.get_pointer() else { return };
+                let pos = self.dentro_le_uscite(p.current_location() + event.delta());
+                self.movimento(pos, event.time_msec());
             }
             InputEvent::PointerMotionAbsolute { event, .. } => {
                 let Some(o) = self.uscita() else { return };
@@ -151,6 +180,12 @@ impl CoreWm {
             Azione::Esci => self.loop_signal.stop(),
             Azione::Fuoco(p) => self.fuoco_vicino(p),
             Azione::Sposta(p) => self.sposta_vicino(p),
+            Azione::Anello => self.alterna_anello(),
+            Azione::Console(n) => {
+                if let Some(t) = self.tty.as_mut() {
+                    t.cambia_console(n);
+                }
+            }
         }
     }
 
@@ -190,6 +225,10 @@ impl CoreWm {
         let p = self.seat.get_pointer().unwrap();
         let mut inoltra = true;
 
+        if stato == ButtonState::Pressed {
+            // Super+clic non è "Super da solo"
+            self.rilevatore.annulla();
+        }
         if stato == ButtonState::Pressed && !p.is_grabbed() {
             let pos = p.current_location();
             let modificatore = self
@@ -273,6 +312,28 @@ impl CoreWm {
             p.motion(self, None, &MotionEvent { location: p.current_location(), serial, time: tempo });
         }
         p.frame(self);
+    }
+
+    /// Tiene il puntatore dentro gli schermi (movimenti relativi del mouse).
+    fn dentro_le_uscite(&self, p: Point<f64, Logical>) -> Point<f64, Logical> {
+        let geo: Vec<_> = self.space.outputs().filter_map(|o| self.space.output_geometry(o)).collect();
+        if geo.iter().any(|g| g.to_f64().contains(p)) {
+            return p;
+        }
+        // fuori da tutti: si ferma sul bordo dello schermo più vicino
+        let mut migliore = p;
+        let mut distanza = f64::MAX;
+        for g in geo {
+            let g = g.to_f64();
+            let x = p.x.clamp(g.loc.x, g.loc.x + g.size.w - 1.0);
+            let y = p.y.clamp(g.loc.y, g.loc.y + g.size.h - 1.0);
+            let d = (x - p.x).powi(2) + (y - p.y).powi(2);
+            if d < distanza {
+                distanza = d;
+                migliore = Point::from((x, y));
+            }
+        }
+        migliore
     }
 
     fn inizia_trascinamento(&mut self, w: smithay::desktop::Window, pos: Point<f64, Logical>) {

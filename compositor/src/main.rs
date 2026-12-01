@@ -3,11 +3,16 @@
 // Core:WM, compositore Wayland tiling in stile Next. Licenza GPL-3.0.
 
 mod decor;
+mod elenco_wlr;
 mod handlers;
 mod input;
 mod layout;
+mod render;
+mod sessione;
 mod state;
+mod tasti;
 mod tema;
+mod tty;
 mod winit;
 
 use smithay::reexports::{
@@ -28,9 +33,14 @@ pub struct Dati {
 fn uso() {
     println!(
         "corewm-comp {VERSIONE} — {CREDITI}
-Compositore Wayland di Core:WM (fase 3, versione annidata).
+Compositore Wayland di Core:WM: da TTY, da greeter o annidato.
 
 Uso: corewm-comp [opzioni]
+  -b, --backend MODO    auto, tty o annidato (predefinito: auto: annidato se
+                        c'è già un display, altrimenti DRM/KMS da TTY)
+  -s, --sessione        sessione completa: shell sorvegliata, avvio automatico
+                        (~/.config/corewm/avvio), ambiente per portali e D-Bus
+      --shell CMD       comando della shell (predefinito: qs -c corewm)
   -c, --comando CMD     avvia CMD all'interno (ripetibile)
   -t, --terminale CMD   terminale per Mod+Invio (predefinito: foot)
   -m, --mod alt|super   modificatore delle scorciatoie
@@ -45,6 +55,8 @@ Scorciatoie (Mod = modificatore):
   Mod+frecce            fuoco alla finestra vicina
   Mod+Shift+frecce      sposta la finestra nel tiling
   Mod+Shift+Esc         esce
+  Ctrl+Alt+F1…F12       cambia console (da TTY)
+  Tasto dell'anello     dalla configurazione (tasto_anello, predefinito Super)
 Barra del titolo: doppio clic = tessera ↔ fluttuante; trascinamento = sposta
 o scambia; ◇ = fluttuante; × = chiude."
     );
@@ -53,11 +65,14 @@ o scambia; ◇ = fluttuante; × = chiude."
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut comandi = Vec::new();
     let mut terminale = "foot".to_string();
-    let annidato = std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_some();
+    let mut sessione = false;
+    let mut shell = "qs -c corewm".to_string();
+    let c_e_display = std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_some();
+    let mut annidato = c_e_display;
     let mut modificatore = match std::env::var("COREWM_MOD").ok().as_deref() {
         Some("super") => Modificatore::Super,
         Some("alt") => Modificatore::Alt,
-        _ if annidato => Modificatore::Alt,
+        _ if c_e_display => Modificatore::Alt,
         _ => Modificatore::Super,
     };
 
@@ -73,6 +88,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return Ok(());
             }
             "-c" | "--comando" => comandi.extend(args.next()),
+            "-s" | "--sessione" => sessione = true,
+            "--shell" => shell = args.next().unwrap_or(shell),
+            "-b" | "--backend" => {
+                annidato = match args.next().as_deref() {
+                    Some("tty") | Some("drm") => false,
+                    Some("annidato") | Some("winit") => true,
+                    Some("auto") => c_e_display,
+                    altro => {
+                        eprintln!("corewm-comp: backend non valido: {altro:?} (auto, tty, annidato)");
+                        std::process::exit(2);
+                    }
+                }
+            }
             "-t" | "--terminale" => terminale = args.next().unwrap_or(terminale),
             "-m" | "--mod" => {
                 modificatore = match args.next().as_deref() {
@@ -96,34 +124,65 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt().with_env_filter(filtro).init();
     tracing::info!("corewm-comp {VERSIONE} — {CREDITI}");
 
-    let mut event_loop: EventLoop<Dati> = EventLoop::try_new()?;
+    if std::env::var_os("XDG_RUNTIME_DIR").is_none() {
+        eprintln!(
+            "corewm-comp: XDG_RUNTIME_DIR non è impostata. Avvia Core:WM da un accesso vero \
+             (login sulla console o greeter), non da su/sudo."
+        );
+        std::process::exit(1);
+    }
+
+    let mut event_loop: EventLoop<'static, Dati> = EventLoop::try_new()?;
     let display: Display<CoreWm> = Display::new()?;
     let display_handle = display.handle();
-    let state = CoreWm::new(&mut event_loop, display, modificatore, terminale);
+    let state = CoreWm::new(&mut event_loop, display, modificatore, terminale, annidato);
     let mut dati = Dati { state, display_handle };
 
-    winit::avvia(&mut event_loop, &mut dati)?;
+    if annidato {
+        winit::avvia(&mut event_loop, &mut dati)?;
+    } else if let Err(e) = tty::avvia(&mut event_loop, &mut dati) {
+        eprintln!("corewm-comp: avvio da TTY non riuscito: {e}");
+        tracing::error!("avvio da TTY non riuscito: {e}");
+        std::process::exit(1);
+    }
+    dati.state.ricarica_config();
     tracing::info!("socket Wayland: {:?} (modificatore: {:?})", dati.state.socket_name, modificatore);
     println!("WAYLAND_DISPLAY={}", dati.state.socket_name.to_string_lossy());
 
-    // il tema cambia dalla shell o da corewmctl: si controlla il file "tema"
+    // tema e tasti cambiano dalla shell o da corewmctl: si controllano i file
     let file_tema = tema::file_tema();
-    let mut ultima = std::fs::metadata(&file_tema).and_then(|m| m.modified()).ok();
+    let cartella = file_tema.parent().map(|p| p.to_path_buf()).unwrap_or_default();
+    let file_config = [cartella.join("corewm.toml"), cartella.join("corewm.local.toml")];
+    let data = |p: &std::path::Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+    let mut ultima_tema = data(&file_tema);
+    let mut ultima_config: Vec<_> = file_config.iter().map(|p| data(p)).collect();
     event_loop.handle().insert_source(
         smithay::reexports::calloop::timer::Timer::from_duration(std::time::Duration::from_secs(1)),
         move |_, _, dati| {
-            let ora = std::fs::metadata(&file_tema).and_then(|m| m.modified()).ok();
-            if ora != ultima {
-                ultima = ora;
+            let ora = data(&file_tema);
+            if ora != ultima_tema {
+                ultima_tema = ora;
                 dati.state.ricarica_tema();
+            }
+            let ora: Vec<_> = file_config.iter().map(|p| data(p)).collect();
+            if ora != ultima_config {
+                ultima_config = ora;
+                dati.state.ricarica_config();
             }
             smithay::reexports::calloop::timer::TimeoutAction::ToDuration(std::time::Duration::from_secs(1))
         },
     )?;
 
+    if sessione {
+        sessione::avvia(&event_loop.handle(), &mut dati.state, shell);
+    }
+
     for c in &comandi {
         dati.state.esegui(c);
     }
-    event_loop.run(None, &mut dati, |_| {})?;
+    event_loop.run(None, &mut dati, |dati| {
+        dati.state.aggiorna_elenchi();
+        let _ = dati.display_handle.flush_clients();
+    })?;
     Ok(())
 }

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Core:WM
+Comment=Desktop tiling Wayland per sistemisti, in stile Next
+Comment[en]=Tiling Wayland desktop for system administrators, Next style
+Exec=corewm-session
+TryExec=corewm-session
+Type=Application
+DesktopNames=CoreWM
+Keywords=tiling;wayland;compositor;

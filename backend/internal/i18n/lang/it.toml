@@ -47,6 +47,7 @@ Scenari, temi e lingue
 Altro
   config                        mostra la configurazione generale
   config-set CHIAVE [VALORE]    cambia un'impostazione (senza VALORE la ripristina)
+  tasti                         rigenera i tasti per Sway (anello: tasto_anello)
                                 chiavi: %s
   version                       versione e crediti
 
@@ -96,6 +97,8 @@ opt_file_manager = "File manager"
 opt_file_manager_aiuto = "Aperto dallo spicchio File"
 opt_blocco = "Blocco schermo"
 opt_blocco_aiuto = "Comando che blocca la sessione"
+opt_tasto_anello = "Tasto dell'anello"
+opt_tasto_anello_aiuto = "Super da solo, oppure una combinazione: Super+Space, Menu, F12, Ctrl+Alt+H"
 ripristina = "RIPRISTINA"
 salvato = "Salvato"
 errore = "Errore: %s"

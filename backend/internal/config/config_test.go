@@ -58,3 +58,26 @@ func TestTerminaleCon(t *testing.T) {
 		t.Fatal(c)
 	}
 }
+
+func TestTastoAnello(t *testing.T) {
+	t.Setenv("COREWM_CONFIG", t.TempDir())
+	g, _ := Carica()
+	if g.TastoAnello != "Super" {
+		t.Fatalf("predefinito: %q", g.TastoAnello)
+	}
+	if err := Imposta("tasto_anello", "super+space"); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ = Carica(); g.TastoAnello != "Super+Space" {
+		t.Fatalf("dopo Imposta: %q", g.TastoAnello)
+	}
+	if err := Imposta("tasto_anello", "Super+Super"); err == nil {
+		t.Fatal("combinazione sbagliata accettata")
+	}
+	if err := Imposta("tasto_anello", ""); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ = Carica(); g.TastoAnello != "Super" {
+		t.Fatalf("ripristino: %q", g.TastoAnello)
+	}
+}

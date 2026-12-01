@@ -135,7 +135,8 @@ PanelWindow {
                         { chiave: "terminale",    etichetta: "ui.opt_terminale",    aiuto: "ui.opt_terminale_aiuto" },
                         { chiave: "monitor",      etichetta: "ui.opt_monitor",      aiuto: "ui.opt_monitor_aiuto" },
                         { chiave: "file_manager", etichetta: "ui.opt_file_manager", aiuto: "ui.opt_file_manager_aiuto" },
-                        { chiave: "blocco",       etichetta: "ui.opt_blocco",       aiuto: "ui.opt_blocco_aiuto" }
+                        { chiave: "blocco",       etichetta: "ui.opt_blocco",       aiuto: "ui.opt_blocco_aiuto" },
+                        { chiave: "tasto_anello", etichetta: "ui.opt_tasto_anello", aiuto: "ui.opt_tasto_anello_aiuto" }
                     ]
                     Row {
                         id: riga

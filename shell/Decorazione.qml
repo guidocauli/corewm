@@ -61,7 +61,7 @@ PanelWindow {
             width: Math.min(implicitWidth, deco.width * 0.6, Math.max(40, pulsanti.x - 16))
             fondo: deco.bersaglio ? Core.c.critico : (deco.attiva ? Core.c.accento : Core.c.pannello)
             colore: deco.bersaglio || deco.attiva ? Core.c.fondo : Core.c.testo
-            dimensione: 13
+            dimensione: 12
             testo: (deco.bersaglio ? "⇄  " : "") + (deco.f ? deco.f.titolo : "")
         }
         // ambiente dell'host collegato
@@ -84,22 +84,6 @@ PanelWindow {
                 text: deco.f ? (Core.tr("ui.legenda_" + deco.f.stato) + (deco.f.tipo ? " · " + deco.f.tipo : "")).toUpperCase() : ""
                 color: deco.coloreHost
                 font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 1
-            }
-        }
-        // linea tratteggiata tra il titolo e i pulsanti, come in Next
-        Item {
-            anchors { left: ambiente.visible ? ambiente.right : titolo.right; leftMargin: 14; right: parent.right; rightMargin: parent.width - pulsanti.x + 10; verticalCenter: parent.verticalCenter }
-            visible: width > 20
-            height: 2
-            opacity: 0.6
-            Row {
-                anchors.fill: parent
-                spacing: 6
-                clip: true
-                Repeater {
-                    model: Math.max(0, Math.floor(parent.width / 16))
-                    Rectangle { width: 10; height: 2; color: deco.attiva ? Core.c.accento : Core.c.lineaInattiva }
-                }
             }
         }
     }
@@ -178,15 +162,15 @@ PanelWindow {
         spacing: 4
         opacity: aspetto.opacity
         Pulsante {
-            implicitWidth: 34; implicitHeight: Math.max(14, deco.height - 8)
-            dimensione: 15
+            implicitWidth: 30; implicitHeight: Math.max(12, deco.height - 8)
+            dimensione: 13
             accento: deco.f ? deco.f.fluttuante : false
             testo: deco.f && deco.f.fluttuante ? "◆" : "◇"
             onPremuto: Core.comandoFinestra(deco.modelData, "floating toggle")
         }
         Pulsante {
-            implicitWidth: 34; implicitHeight: Math.max(14, deco.height - 8)
-            dimensione: 17
+            implicitWidth: 30; implicitHeight: Math.max(12, deco.height - 8)
+            dimensione: 15
             colore: Core.c.critico
             accento: deco.attiva
             testo: "×"

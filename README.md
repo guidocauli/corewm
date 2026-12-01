@@ -10,8 +10,9 @@ Questa è la **fase 1 (prototipo)**: la shell in Quickshell gira sopra Sway. Il 
 
 | Parte | Cosa fa |
 | --- | --- |
-| Barra | Pulsante dell'anello, nido d'ape dei 7 spazi di lavoro, tray, allarme (sei sfere) per le notifiche critiche, risorse, ora |
-| Anello (`Super+Spazio`) | Sei spicchi: App, File, Host, Sistema, Scenari, Impostazioni. Ricerca unica su app, documenti, host e scenari |
+| Barra | Pulsante dell'anello, nido d'ape dei 7 spazi di lavoro, tray, task manager, allarme (sei sfere) per le notifiche critiche, risorse, ora |
+| Task manager | Un tassello smussato per finestra con icona, esagono dell'ambiente e nome dell'host o dell'app; ciano la finestra attiva. Clic: in primo piano. Clic centrale: chiude. Clic destro: opzioni dell'host |
+| Anello (`Super` da solo, modificabile) | Sei spicchi: App, File, Host, Sistema, Scenari, Impostazioni. Ricerca unica su app, documenti, host e scenari |
 | Spazi a nido d'ape | `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` panoramica |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
 | Host | Inventario in `hosts.toml` con regole per nome; opzioni contestuali (`Super+O` sulla finestra attiva, clic destro nel pannello) salvate in `hosts.local.toml` |
@@ -76,7 +77,7 @@ Senza installatore: `make install` e poi la riga `include` a mano.
 
 | Tasto | Azione |
 | --- | --- |
-| `Super+Spazio` | Anello |
+| `Super` (premuto e rilasciato da solo) | Anello. Si cambia in Impostazioni → Generale (`tasto_anello`: `Super+Space`, `Menu`, `F12`, `Ctrl+Alt+H`…) |
 | `Super+Q W E / A S D` | Spazio di lavoro vicino nel nido d'ape; con `Shift` porta la finestra |
 | `Super+1…7` | Spazio di lavoro per numero |
 | `Super+Tab` | Panoramica |
@@ -162,18 +163,46 @@ gemello = "chiaro"    # tema usato da "corewmctl schema chiaro"
 
 ## Compositore proprio (sperimentale)
 
-In `compositor/` c'è `corewm-comp`, il compositore Wayland di Core:WM scritto da zero in Rust su Smithay, che sostituirà Sway. Per ora gira **annidato**, in una finestra dentro la sessione corrente:
+In `compositor/` c'è `corewm-comp`, il compositore Wayland di Core:WM scritto da zero in Rust su Smithay, che sostituirà Sway. Parte da TTY o da un greeter (vedi sotto) oppure **annidato**, in una finestra dentro la sessione corrente, per lo sviluppo:
 
 ```
 make comp
-bin/corewm-comp -c foot -c "qs -c corewm"
+bin/corewm-comp --sessione -c foot     # annidato, con la shell
 ```
 
-Cosa fa già: tiling principale + pila con fessure costanti; barre del titolo Next disegnate dal compositore (CoreHack Mono, pulsanti smussati ◇ e ×); doppio clic per passare da tessera a fluttuante; trascinamento per scambiare le tessere o spostare le fluttuanti; dialoghi fluttuanti; tema letto da corewmctl e ricaricato al volo. Annidato il modificatore è Alt (Super resta al compositore ospite): `Alt+Invio`, `Alt+Shift+X`, `Alt+Shift+Spazio`, `Alt+frecce`, `Alt+Shift+Esc`.
+Cosa fa già: tiling principale + pila con fessure costanti; barre del titolo Next disegnate dal compositore (26 px, CoreHack Mono, pulsanti smussati ◇ e ×); doppio clic per passare da tessera a fluttuante; trascinamento per scambiare le tessere o spostare le fluttuanti; dialoghi fluttuanti; tema letto da corewmctl e ricaricato al volo. Da TTY il modificatore è Super, annidato è Alt (Super resta al compositore ospite): `Mod+Invio`, `Mod+Shift+X`, `Mod+Shift+Spazio`, `Mod+frecce`, `Mod+Shift+Esc` (esce). Il tasto dell'anello viene dalla configurazione; annidato, "Super da solo" diventa "Alt da solo".
 
-Protocolli: xdg-shell (popup, dialoghi), xdg-decoration (sempre lato server), xdg-output, xdg-activation, xdg-foreign, layer-shell con popup (la shell Quickshell, barre e applet), selezione primaria e data-control (cliphist, wl-clipboard), elenco delle finestre per le taskbar (ext-foreign-toplevel-list), viewporter, scaling frazionario, cursor-shape, single-pixel-buffer, presentation-time. La tray delle applet passa da D-Bus (StatusNotifierItem) ed è gestita dalla shell.
+Protocolli: xdg-shell (popup, dialoghi), xdg-decoration (sempre lato server), xdg-output, xdg-activation, xdg-foreign, layer-shell con popup (la shell Quickshell, barre e applet), selezione primaria e data-control (cliphist, wl-clipboard), elenco e controllo delle finestre per taskbar e task manager (wlr-foreign-toplevel-management, ext-foreign-toplevel-list), dmabuf, viewporter, scaling frazionario, cursor-shape, single-pixel-buffer, presentation-time. La tray delle applet passa da D-Bus (StatusNotifierItem) ed è gestita dalla shell.
 
-Mancano ancora: avvio da TTY (DRM/KMS, libinput, libseat), multi-monitor, XWayland, spazi di lavoro e IPC per la shell, blocco schermo, screencopy e condivisione dello schermo.
+Mancano ancora: XWayland, spazi di lavoro e IPC per la shell (il nido d'ape e la panoramica oggi funzionano solo su Sway), tiling su più monitor (le tessere stanno sul primo), blocco schermo, screencopy e condivisione dello schermo.
+
+### Avvio da TTY e dai greeter
+
+Da TTY o da un greeter `corewm-comp` usa DRM/KMS sulla GPU primaria (o quella in `COREWM_DRM`), una sessione libseat (logind o seatd), libinput (tap sul touchpad attivo) e dmabuf per i client accelerati. I monitor collegati si affiancano da sinistra a destra, anche a caldo; `Ctrl+Alt+F1…F12` cambia console. Il cursore è una freccia Next disegnata dal compositore, oppure quello scelto dall'app.
+
+Installazione della sessione (il compilatore Rust serve solo per costruirla):
+
+```
+make comp                      # come utente
+sudo make install-sessione     # corewm-comp e corewm-session in /usr/local/bin,
+                               # voce "Core:WM" in /usr/share/wayland-sessions
+```
+
+oppure `./install.sh --sessione`. Poi:
+
+- **GDM, SDDM, LightDM**: nella schermata di accesso si sceglie la sessione **Core:WM** (KDM non esiste più: al suo posto c'è SDDM, che legge la stessa cartella).
+- **greetd** (tuigreet, gtkgreet): `command = "corewm-session"`.
+- **Console**: si accede su una TTY e si scrive `corewm-session`; per partire in automatico sulla tty1 si aggiunge al profilo della shell `[ "$(tty)" = /dev/tty1 ] && exec corewm-session`.
+
+`corewm-session` imposta l'ambiente Wayland (`XDG_CURRENT_DESKTOP=CoreWM`, Firefox, Qt, SDL, Electron, Java), prende la tastiera da `localectl`, legge le variabili da `~/.config/corewm/ambiente`, apre un bus D-Bus se manca e avvia `corewm-comp --sessione`. In modalità sessione il compositore avvia la shell e la riavvia se cade, esegue i comandi di `~/.config/corewm/avvio` (uno per riga) e passa l'ambiente a D-Bus e a systemd, così i portali (`CoreWM-portals.conf`, backend GTK) trovano il display. Il registro è in `~/.local/state/corewm/sessione.log`.
+
+Pacchetti per compilare il compositore:
+
+```
+Arch:    sudo pacman -S --needed rust seatd libinput mesa libxkbcommon systemd-libs pkgconf
+Debian:  sudo apt install cargo libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libxkbcommon-dev libudev-dev libwayland-dev pkg-config
+Fedora:  sudo dnf install cargo libseat-devel libinput-devel mesa-libgbm-devel mesa-libEGL-devel libdrm-devel libxkbcommon-devel systemd-devel wayland-devel
+```
 
 ## Prova senza schermo
 

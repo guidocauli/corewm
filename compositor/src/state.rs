@@ -62,6 +62,8 @@ const Z_TESSERE: u8 = smithay::desktop::space::RenderZindex::Shell as u8;
 const Z_FLUTTUANTI: u8 = Z_TESSERE + 1;
 
 pub struct Finestra {
+    /// Identificativo stabile (per i protocolli degli elenchi di finestre).
+    pub id: u64,
     pub window: Window,
     pub fluttuante: bool,
     /// Tessera (barra del titolo compresa) quando la finestra è fluttuante.
@@ -124,10 +126,32 @@ pub struct CoreWm {
     pub ultimo_clic: Option<(Window, Instant)>,
     /// Superficie di livello con la tastiera (anello, cassetti della shell).
     pub fuoco_livello: Option<WlSurface>,
+
+    pub prossimo_id: u64,
+    pub elenco_wlr: crate::elenco_wlr::ElencoWlr,
+    /// Cursore chiesto dai client; da TTY lo disegna Core:WM.
+    pub cursore: smithay::input::pointer::CursorImageStatus,
+    pub cursore_buf: Option<MemoryRenderBuffer>,
+    /// Tasto dell'anello (dalla configurazione di Core:WM).
+    pub tasto_anello: Option<crate::tasti::Combinazione>,
+    pub rilevatore: crate::tasti::Rilevatore,
+    pub annidato: bool,
+    /// Backend DRM/KMS quando si parte da TTY o da un greeter.
+    pub tty: Option<Box<crate::tty::Tty>>,
+    pub dmabuf: Option<(
+        smithay::wayland::dmabuf::DmabufState,
+        smithay::wayland::dmabuf::DmabufGlobal,
+    )>,
 }
 
 impl CoreWm {
-    pub fn new(event_loop: &mut EventLoop<Dati>, display: Display<Self>, modificatore: Modificatore, terminale: String) -> Self {
+    pub fn new(
+        event_loop: &mut EventLoop<Dati>,
+        display: Display<Self>,
+        modificatore: Modificatore,
+        terminale: String,
+        annidato: bool,
+    ) -> Self {
         let dh = display.handle();
         let compositor_state = CompositorState::new::<Self>(&dh);
         let xdg_shell_state = XdgShellState::new::<Self>(&dh);
@@ -150,9 +174,21 @@ impl CoreWm {
         let single_pixel_state = SinglePixelBufferState::new::<Self>(&dh);
         let presentation_state = PresentationState::new::<Self>(&dh, 1 /* CLOCK_MONOTONIC */);
 
+        let elenco_wlr = crate::elenco_wlr::ElencoWlr::new(&dh);
         let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "seat0");
+        // tastiera: le variabili XKB_DEFAULT_* (le imposta corewm-session da localectl)
+        let var = |n: &str, d: &str| std::env::var(n).unwrap_or_else(|_| d.to_string());
+        let (layout, variante, opzioni, modello) = (
+            var("XKB_DEFAULT_LAYOUT", "it"),
+            var("XKB_DEFAULT_VARIANT", ""),
+            var("XKB_DEFAULT_OPTIONS", ""),
+            var("XKB_DEFAULT_MODEL", ""),
+        );
         let xkb = XkbConfig {
-            layout: &std::env::var("XKB_DEFAULT_LAYOUT").unwrap_or_else(|_| "it".into()),
+            layout: &layout,
+            variant: &variante,
+            options: if opzioni.is_empty() { None } else { Some(opzioni.clone()) },
+            model: &modello,
             ..Default::default()
         };
         seat.add_keyboard(xkb, 300, 30).unwrap();
@@ -202,6 +238,15 @@ impl CoreWm {
             bersaglio: None,
             ultimo_clic: None,
             fuoco_livello: None,
+            prossimo_id: 1,
+            elenco_wlr,
+            cursore: smithay::input::pointer::CursorImageStatus::default_named(),
+            cursore_buf: None,
+            tasto_anello: None,
+            rilevatore: Default::default(),
+            annidato,
+            tty: None,
+            dmabuf: None,
         }
     }
 
@@ -537,12 +582,65 @@ impl CoreWm {
         tracing::info!("tema: {} ({})", t.nome, t.schema);
         let fessura_cambiata = t.fessura != self.tema.fessura;
         self.tema = t;
+        self.cursore_buf = None;
         for f in &mut self.finestre {
             f.deco = None;
         }
         if fessura_cambiata {
             self.disponi();
         }
+    }
+
+    /// Legge dalla configurazione il tasto dell'anello.
+    pub fn ricarica_config(&mut self) {
+        let ctl = std::env::var("COREWM_CTL").unwrap_or_else(|_| "corewmctl".into());
+        let testo = std::process::Command::new(ctl)
+            .args(["--json", "config"])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
+        let scelto = testo
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            .and_then(|v| v["tasto_anello"].as_str().map(String::from))
+            .unwrap_or_else(|| "Super".into());
+        let mut c = crate::tasti::analizza(&scelto).or_else(|| crate::tasti::analizza("Super"));
+        if self.annidato {
+            let al_posto = match self.modificatore {
+                Modificatore::Alt => crate::tasti::Modificatore::Alt,
+                Modificatore::Super => crate::tasti::Modificatore::Super,
+            };
+            c = c.map(|c| crate::tasti::adatta_annidato(c, al_posto));
+        }
+        tracing::info!("tasto dell'anello: {scelto} ({c:?})");
+        self.tasto_anello = c;
+    }
+
+    /// Apre o chiude l'anello della shell.
+    pub fn alterna_anello(&self) {
+        self.esegui("qs -c corewm ipc call anello alterna");
+    }
+
+    /// Tiene allineati gli elenchi delle finestre per barre e task manager.
+    pub fn aggiorna_elenchi(&mut self) {
+        let attiva = self.attiva();
+        let info: Vec<crate::elenco_wlr::Info> = self
+            .finestre
+            .iter()
+            .filter(|f| f.verificata)
+            .map(|f| {
+                let (titolo, app) = CoreWm::titolo(&f.window);
+                let uscita = self
+                    .space
+                    .outputs_for_element(&f.window)
+                    .into_iter()
+                    .next()
+                    .or_else(|| self.uscita());
+                crate::elenco_wlr::Info { id: f.id, titolo, app, attiva: attiva.as_ref() == Some(&f.window), uscita }
+            })
+            .collect();
+        let dh = self.display_handle.clone();
+        self.elenco_wlr.aggiorna(&dh, &info);
     }
 
     pub fn esegui(&self, comando: &str) {
