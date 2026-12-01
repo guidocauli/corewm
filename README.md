@@ -188,7 +188,7 @@ sudo make install-sessione     # corewm-comp e corewm-session in /usr/local/bin,
                                # voce "Core:WM" in /usr/share/wayland-sessions
 ```
 
-oppure `./install.sh --sessione`. Poi:
+oppure `./install.sh --sessione`, che controlla e installa anche Rust e le librerie per compilare il compositore (pacchetti elencati qui sotto). Poi:
 
 - **GDM, SDDM, LightDM**: nella schermata di accesso si sceglie la sessione **Core:WM** (KDM non esiste più: al suo posto c'è SDDM, che legge la stessa cartella).
 - **greetd** (tuigreet, gtkgreet): `command = "corewm-session"`.

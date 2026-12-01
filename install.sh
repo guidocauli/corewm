@@ -154,12 +154,32 @@ xdg-open|xdg-utils|xdg-utils|xdg-utils|0
 btop|btop|btop|btop|0
 fc-cache|fontconfig|fontconfig|fontconfig|1
 "
+# con --sessione servono anche gli strumenti e le librerie per compilare corewm-comp
+# ("pc:" = libreria controllata con pkg-config)
+if [ "${SESSIONE:-0}" = 1 ]; then
+    DIPENDENZE+="
+cargo|rust|cargo|cargo|1
+pkg-config|pkgconf|pkg-config|pkgconf-pkg-config|1
+pc:libseat|seatd|libseat-dev|libseat-devel|1
+pc:libinput|libinput|libinput-dev|libinput-devel|1
+pc:gbm|mesa|libgbm-dev|mesa-libgbm-devel|1
+pc:egl|mesa|libegl-dev|mesa-libEGL-devel|1
+pc:libdrm|libdrm|libdrm-dev|libdrm-devel|1
+pc:xkbcommon|libxkbcommon|libxkbcommon-dev|libxkbcommon-devel|1
+pc:libudev|systemd-libs|libudev-dev|systemd-devel|1
+pc:wayland-server|wayland|libwayland-dev|wayland-devel|1
+dbus-run-session|dbus|dbus|dbus|0
+"
+fi
 passo passo_dipendenze
 DA_INSTALLARE=()
 MANCA_OBBLIGATORIO=0
 while IFS='|' read -r cmd p_arch p_deb p_fed obbl; do
     [ -z "$cmd" ] && continue
-    if [[ "$cmd" == font:* ]]; then
+    if [[ "$cmd" == pc:* ]]; then
+        nome="${cmd#pc:}"
+        presente=0; command -v pkg-config >/dev/null && pkg-config --exists "$nome" && presente=1
+    elif [[ "$cmd" == font:* ]]; then
         nome="${cmd#font:}"
         presente=0; command -v fc-list >/dev/null && fc-list | grep -qi "$nome" && presente=1
     else
@@ -197,6 +217,8 @@ if [ ${#DA_INSTALLARE[@]} -gt 0 ]; then
     if [ "$SENZA_PACCHETTI" = 1 ] || [ -z "$FAMIGLIA" ]; then
         avviso salto_pacchetti
     else
+        # mesa compare per gbm ed egl: un pacchetto solo una volta
+        mapfile -t DA_INSTALLARE < <(printf '%s\n' "${DA_INSTALLARE[@]}" | awk '!visto[$0]++')
         info da_installare "${DA_INSTALLARE[*]}"
         gestore=$(case "$FAMIGLIA" in arch) echo pacman ;; debian) echo apt ;; fedora) echo dnf ;; esac)
         if chiedi chiedi_installa "$gestore"; then

@@ -51,6 +51,6 @@ risposta_si=s
 passo_sessione=Sessione Core:WM (corewm-comp)
 sessione_cargo=Per compilare corewm-comp serve Rust (cargo): installa rust, poi rilancia con --sessione.
 sessione_compilo=Compilo corewm-comp (alcuni minuti la prima volta)…
-sessione_build=Compilazione di corewm-comp non riuscita: servono anche libseat, libinput, mesa (gbm, egl), libxkbcommon e udev con i file di sviluppo.
+sessione_build=Compilazione di corewm-comp non riuscita (registro qui sotto). Serve Rust 1.80 o più recente: se quello della distribuzione è vecchio, installalo con rustup.
 sessione_chiedi=Installo la sessione in /usr/local e /usr/share/wayland-sessions (con sudo)?
 sessione_ok=Sessione installata: sceglila nel greeter, oppure scrivi corewm-session da una console.

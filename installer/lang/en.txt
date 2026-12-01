@@ -51,6 +51,6 @@ risposta_si=y
 passo_sessione=Core:WM session (corewm-comp)
 sessione_cargo=Building corewm-comp needs Rust (cargo): install rust, then run again with --sessione.
 sessione_compilo=Building corewm-comp (a few minutes the first time)…
-sessione_build=corewm-comp build failed: libseat, libinput, mesa (gbm, egl), libxkbcommon and udev development files are also needed.
+sessione_build=corewm-comp build failed (log below). Rust 1.80 or newer is needed: if your distribution's is older, install it with rustup.
 sessione_chiedi=Install the session in /usr/local and /usr/share/wayland-sessions (with sudo)?
 sessione_ok=Session installed: pick it in your greeter, or type corewm-session on a console.
