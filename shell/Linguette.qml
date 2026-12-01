@@ -50,7 +50,7 @@ PanelWindow {
                 id: voce
                 required property var modelData
                 readonly property bool aperta: Core.linguetta === modelData.id
-                readonly property int contatore: modelData.id === "notifiche" ? Core.notifiche.values.length : 0
+                readonly property int contatore: modelData.id === "notifiche" ? Core.quanteNotifiche : 0
                 width: 34; height: striscia.alta
 
                 Shape {

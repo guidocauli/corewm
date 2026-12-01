@@ -1,45 +1,90 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
-// Notifiche ricevute dal servizio freedesktop di Core:WM.
+// Notifiche: quelle del servizio freedesktop (D-Bus) e quelle delle altre
+// fonti di [notifiche] (journal, comandi, file di log, ntfy), dalla più nuova.
 import QtQuick
 import Quickshell.Services.Notifications
 
 Item {
+    id: pannello
+    // un elenco solo: { tipo: "dbus"|"fonte", rif, app, titolo, testo, critica, ora, id }
+    readonly property var voci: {
+        const l = []
+        const v = Core.notifiche.values
+        for (let i = 0; i < v.length; i++)
+            l.push({ tipo: "dbus", rif: v[i], app: v[i].appName || "", titolo: v[i].summary || "", testo: v[i].body || "",
+                     critica: v[i].urgency === NotificationUrgency.Critical, ora: "", ordine: i })
+        const e = Core.esterne
+        for (let i = 0; i < e.length; i++)
+            l.push({ tipo: "fonte", rif: e[i], app: e[i].fonte + " · " + e[i].tipo, titolo: e[i].titolo || e[i].fonte,
+                     testo: e[i].testo || "", critica: e[i].urgenza === "critica", ora: e[i].ora, ordine: 100000 + e[i].id })
+        return l.reverse()
+    }
+
+    Row {
+        id: testa
+        anchors { right: parent.right }
+        spacing: 6
+        visible: pannello.voci.length > 0
+        Pulsante {
+            implicitHeight: 24; dimensione: 11
+            testo: Core.tr("ui.notifiche_fonti")
+            onPremuto: Core.apriImpostazioni("notifiche")
+        }
+        Pulsante {
+            implicitHeight: 24; dimensione: 11
+            testo: Core.tr("ui.notifiche_svuota")
+            onPremuto: Core.svuotaNotifiche()
+        }
+    }
+
     ListView {
         id: elenco
-        anchors.fill: parent
+        anchors { top: testa.visible ? testa.bottom : parent.top; topMargin: testa.visible ? 8 : 0; bottom: parent.bottom; left: parent.left; right: parent.right }
         spacing: 8
         clip: true
-        model: Core.notifiche
+        model: pannello.voci
         delegate: Smussato {
             id: voce
             required property var modelData
-            readonly property bool critica: modelData.urgency === NotificationUrgency.Critical
             width: elenco.width
             height: corpo.implicitHeight + 20
             smusso: 7
             riempimento: Core.c.superficie
-            linea: critica ? Core.c.critico : Core.c.lineaInattiva
+            linea: modelData.critica ? Core.c.critico : Core.c.lineaInattiva
 
             Column {
                 id: corpo
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10; rightMargin: 34 }
                 spacing: 4
-                Text {
-                    text: (voce.modelData.appName || "").toUpperCase()
-                    color: voce.critica ? Core.c.critico : Core.c.accento
-                    font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 2
+                Row {
+                    width: parent.width
+                    Text {
+                        width: parent.width - quando.width
+                        elide: Text.ElideRight
+                        text: (voce.modelData.app || "").toUpperCase()
+                        color: voce.modelData.critica ? Core.c.critico : Core.c.accento
+                        font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 2
+                    }
+                    Text {
+                        id: quando
+                        text: voce.modelData.ora ? Qt.formatTime(new Date(voce.modelData.ora), "hh:mm") : ""
+                        color: Core.c.testoTenue
+                        font.family: Core.fontMono; font.pixelSize: 11
+                    }
                 }
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap
-                    text: voce.modelData.summary
+                    text: voce.modelData.titolo
                     color: Core.c.testo
                     font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold
                 }
                 Text {
-                    width: parent.width; wrapMode: Text.WordWrap
+                    width: parent.width; wrapMode: Text.WrapAnywhere
                     visible: text !== ""
-                    text: voce.modelData.body
+                    text: voce.modelData.testo
                     textFormat: Text.PlainText
+                    maximumLineCount: 8
+                    elide: Text.ElideRight
                     color: Core.c.testoTenue
                     font.family: Core.fontMono; font.pixelSize: 12
                 }
@@ -48,13 +93,15 @@ Item {
                 anchors { right: parent.right; top: parent.top; margins: 8 }
                 implicitWidth: 28; implicitHeight: 18
                 testo: "×"
-                onPremuto: voce.modelData.dismiss()
+                onPremuto: voce.modelData.tipo === "dbus" ? voce.modelData.rif.dismiss() : Core.togliEsterna(voce.modelData.rif.id)
             }
         }
     }
     Text {
         visible: elenco.count === 0
         anchors.centerIn: parent
+        width: parent.width; wrapMode: Text.Wrap
+        horizontalAlignment: Text.AlignHCenter
         text: Core.tr("ui.notifiche_vuoto")
         color: Core.c.testoTenue
         font.family: Core.fontMono; font.pixelSize: 12

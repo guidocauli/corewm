@@ -37,6 +37,10 @@ type Campi struct {
 	Gruppo       *string `toml:"gruppo,omitempty"`
 	Note         *string `toml:"note,omitempty"`
 	Manutenzione *bool   `toml:"manutenzione,omitempty"`
+	// Chiave: file della chiave privata SSH (~/.ssh/id_ed25519); Salto: host
+	// di passaggio (ProxyJump), "-" per nessuno anche se c'è quello di serie.
+	Chiave *string `toml:"chiave,omitempty"`
+	Salto  *string `toml:"salto,omitempty"`
 }
 
 // Regola applica dei campi a tutti gli host il cui nome corrisponde a Match
@@ -65,6 +69,8 @@ type Host struct {
 	Gruppo       string `json:"gruppo"`
 	Note         string `json:"note"`
 	Manutenzione bool   `json:"manutenzione"`
+	Chiave       string `json:"chiave"`
+	Salto        string `json:"salto"`
 	// Stato è l'ambiente effettivo per il colore: "manutenzione" se il flag
 	// è acceso, altrimenti Ambiente.
 	Stato string `json:"stato"`
@@ -139,6 +145,12 @@ func applica(dst *Host, src *Campi) {
 	}
 	if src.Manutenzione != nil {
 		dst.Manutenzione = *src.Manutenzione
+	}
+	if src.Chiave != nil {
+		dst.Chiave = *src.Chiave
+	}
+	if src.Salto != nil {
+		dst.Salto = *src.Salto
 	}
 }
 
@@ -265,7 +277,7 @@ func (inv *Inventario) Elimina(nome string, soloLocale bool) error {
 }
 
 // CampiValidi sono le chiavi accettate da Imposta.
-var CampiValidi = []string{"indirizzo", "utente", "porta", "ambiente", "tipo", "scopo", "colore", "gruppo", "note", "manutenzione"}
+var CampiValidi = []string{"indirizzo", "utente", "porta", "ambiente", "tipo", "scopo", "colore", "gruppo", "note", "manutenzione", "chiave", "salto"}
 
 // Imposta modifica un campo dell'host nel file locale e lo salva.
 // valore vuoto = rimuove l'impostazione locale per quel campo.
@@ -300,6 +312,15 @@ func (inv *Inventario) Imposta(nome, campo, valore string) error {
 		c.Gruppo = s
 	case "note":
 		c.Note = s
+	case "chiave", "salto":
+		if strings.ContainsAny(valore, " \n\"") {
+			return fmt.Errorf("%s: un solo valore senza spazi", campo)
+		}
+		if campo == "chiave" {
+			c.Chiave = s
+		} else {
+			c.Salto = s
+		}
 	case "porta":
 		if valore == "" {
 			c.Porta = nil

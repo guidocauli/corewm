@@ -216,7 +216,9 @@ Singleton {
 
     readonly property var nomiLinguette: ({ terminal: "terminale", notifications: "notifiche",
         clipboard: "appunti", hosts: "host", notes: "note" })
-    readonly property var nomiSezioni: ({ general: "generale", appearance: "aspetto", apps: "app", hosts: "host" })
+    readonly property var nomiSezioni: ({ general: "generale", appearance: "aspetto", apps: "app", hosts: "host",
+        bar: "barra", workspaces: "spazi", keyboard: "input", mouse: "input", shortcuts: "scorciatoie",
+        defaults: "predefinite", notifications: "notifiche" })
     function alternaLinguetta(nome) {
         nome = nomiLinguette[nome] || nome
         if (nome === "terminale") { esegui(["scratch"]); return }
@@ -230,6 +232,16 @@ Singleton {
         errore = ""
         procTemiTutti.avvia()
         Qt.callLater(function () { root.impostazioniAperte = true })
+    }
+
+    // valore di una chiave della configurazione, anche di una tabella ("input.mouse_mancino")
+    function valoreConfig(chiave) {
+        const i = chiave.indexOf(".")
+        if (i > 0) {
+            const t = config[chiave.slice(0, i)]
+            if (t && typeof t === "object" && !Array.isArray(t)) return t[chiave.slice(i + 1)]
+        }
+        return config[chiave]
     }
 
     function salvaConfig(chiave, valore) {
@@ -429,7 +441,46 @@ Singleton {
         const v = server.trackedNotifications.values
         for (let i = 0; i < v.length; i++)
             if (v[i].urgency === NotificationUrgency.Critical) n++
+        for (let i = 0; i < esterne.length; i++)
+            if (esterne[i].urgenza === "critica") n++
         return n
+    }
+    // tutte le notifiche: quelle D-Bus e quelle delle altre fonti
+    readonly property int quanteNotifiche: server.trackedNotifications.values.length + esterne.length
+
+    // --- notifiche da altre fonti ([notifiche] in corewm.toml) ------------
+    // journal, comandi, file di log, ntfy: corewmctl notify-sources le manda
+    // come righe JSON
+    property var esterne: []
+    property int prossimaEsterna: 1
+    function togliEsterna(id) { esterne = esterne.filter(n => n.id !== id) }
+    function svuotaNotifiche() {
+        esterne = []
+        const v = server.trackedNotifications.values.slice()
+        for (let i = 0; i < v.length; i++) v[i].dismiss()
+    }
+    Process {
+        id: procFonti
+        command: [root.ctl, "notify-sources"]
+        running: true
+        stdout: SplitParser {
+            onRead: riga => {
+                let n
+                try { n = JSON.parse(riga) } catch (e) { return }
+                n.id = root.prossimaEsterna++
+                const l = root.esterne.concat([n])
+                root.esterne = l.length > 200 ? l.slice(l.length - 200) : l
+            }
+        }
+        onExited: riavvioFonti.start()
+    }
+    Timer { id: riavvioFonti; interval: 5000; onTriggered: procFonti.running = true }
+    // le fonti cambiano nelle Impostazioni: si riparte con quelle nuove
+    property string firmaFonti: ""
+    onConfigChanged: {
+        const f = JSON.stringify(config.notifiche || {})
+        if (firmaFonti !== "" && f !== firmaFonti) { procFonti.running = false; riavvioFonti.restart() }
+        firmaFonti = f
     }
 
     NotificationServer {

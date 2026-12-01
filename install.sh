@@ -166,6 +166,9 @@ swaylock|swaylock|swaylock|swaylock|0
 xdg-open|xdg-utils|xdg-utils|xdg-utils|0
 btop|btop|btop|btop|0
 fc-cache|fontconfig|fontconfig|fontconfig|1
+ssh|openssh|openssh-client|openssh-clients|1
+ssh-agent|openssh|openssh-client|openssh-clients|1
+ssh-copy-id|openssh|openssh-client|openssh-clients|0
 "
 # ION si compila da sorgente ("pc:" = libreria controllata con pkg-config)
 DIPENDENZE+="
@@ -217,10 +220,15 @@ while IFS='|' read -r cmd p_arch p_deb p_fed obbl; do
     printf '  %s·%s %-28s %s\n' "$C_AVV" "$C_0" "$etichetta" "$(t mancante)"
     [ "$obbl" = 1 ] && MANCA_OBBLIGATORIO=1
     case "$FAMIGLIA" in
-        arch) DA_INSTALLARE+=("$p_arch") ;;
-        debian) DA_INSTALLARE+=("$p_deb") ;;
-        fedora) DA_INSTALLARE+=("$p_fed") ;;
+        arch) pacchetto="$p_arch" ;;
+        debian) pacchetto="$p_deb" ;;
+        fedora) pacchetto="$p_fed" ;;
+        *) pacchetto="" ;;
     esac
+    # un pacchetto solo una volta (openssh dà ssh, ssh-agent e ssh-copy-id)
+    if [ -n "$pacchetto" ] && [[ " ${DA_INSTALLARE[*]} " != *" $pacchetto "* ]]; then
+        DA_INSTALLARE+=("$pacchetto")
+    fi
 done <<< "$DIPENDENZE"
 
 SUDO=""; [ "$(id -u)" != 0 ] && SUDO="sudo"

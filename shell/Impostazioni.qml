@@ -33,8 +33,17 @@ PanelWindow {
         { id: "aspetto",  chiave: "ui.sez_aspetto" },
         { id: "app",      chiave: "ui.sez_app" },
         { id: "barra",    chiave: "ui.sez_barra" },
-        { id: "host",     chiave: "ui.sez_host" }
+        { id: "spazi",    chiave: "ui.sez_spazi" },
+        { id: "input",    chiave: "ui.sez_input" },
+        { id: "scorciatoie", chiave: "ui.sez_scorciatoie" },
+        { id: "predefinite", chiave: "ui.sez_predefinite" },
+        { id: "notifiche", chiave: "ui.sez_notifiche" },
+        { id: "host",     chiave: "ui.sez_host" },
+        { id: "ssh",      chiave: "ui.sez_ssh" }
     ]
+    // sezioni in file a parte
+    readonly property var fileSezioni: ({ ssh: "ImpSsh.qml", spazi: "ImpSpazi.qml", input: "ImpInput.qml",
+        scorciatoie: "ImpScorciatoie.qml", predefinite: "ImpPredefinite.qml", notifiche: "ImpNotifiche.qml" })
 
     function chiudi() { Core.impostazioniAperte = false }
 
@@ -48,8 +57,8 @@ PanelWindow {
 
     Smussato {
         id: riquadro
-        width: Math.min(880, finestra.width - 80)
-        height: Math.min(640, finestra.height - 80)
+        width: Math.min(960, finestra.width - 80)
+        height: Math.min(720, finestra.height - 80)
         anchors.centerIn: parent
         riempimento: Core.c.fondo
         linea: Core.c.accento
@@ -73,14 +82,14 @@ PanelWindow {
             id: menu
             x: 16; y: 46
             width: 190
-            spacing: 6
+            spacing: 4
             Repeater {
                 model: finestra.sezioni
                 Item {
                     id: voce
                     required property var modelData
                     readonly property bool attiva: Core.sezione === modelData.id
-                    width: menu.width; height: 40
+                    width: menu.width; height: 32
                     Etichetta {
                         anchors.fill: parent
                         fondo: voce.attiva ? Core.c.accento : (area.containsMouse ? Core.alfa(Core.c.accento, 0.2) : Core.c.pannello)
@@ -113,6 +122,12 @@ PanelWindow {
             anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: parent.top; topMargin: 46; bottom: stato.top; bottomMargin: 8 }
             Loader {
                 anchors.fill: parent
+                active: !!finestra.fileSezioni[Core.sezione]
+                source: finestra.fileSezioni[Core.sezione] || ""
+            }
+            Loader {
+                anchors.fill: parent
+                active: !finestra.fileSezioni[Core.sezione]
                 sourceComponent: Core.sezione === "aspetto" ? sezAspetto
                                : Core.sezione === "app" ? sezApp
                                : Core.sezione === "host" ? sezHost

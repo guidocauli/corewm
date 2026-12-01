@@ -116,7 +116,18 @@ Item {
                 }
                 Text {
                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    text: voce.modelData.host ? voce.modelData.host.indirizzo : ""
+                    width: Math.max(0, parent.width - 190)
+                    horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideLeft
+                    // utente@indirizzo:porta, come lo userà ssh (anche con [ssh] di serie)
+                    text: {
+                        const h = voce.modelData.host
+                        if (!h) return ""
+                        const ssh = Core.config.ssh || {}
+                        const u = h.utente || ssh.utente || ""
+                        const p = h.porta || Number(ssh.porta || 0)
+                        return (u ? u + "@" : "") + h.indirizzo + (p && p !== 22 ? ":" + p : "") + (h.salto && h.salto !== "-" ? "  ↪ " + h.salto : "")
+                    }
                     color: Core.c.testoTenue
                     font.family: Core.fontMono; font.pixelSize: 12
                 }
@@ -146,14 +157,30 @@ Item {
     Grid {
         id: piede
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        columns: 2
+        columns: 3
         spacing: 6
-        readonly property real largo: (width - 6) / 2
+        readonly property real largo: (width - 12) / 3
+        readonly property bool scelto: !!pannello.scelto
         Pulsante {
             implicitWidth: piede.largo
-            accento: true
+            accento: piede.scelto
             testo: Core.tr("ui.host_ssh")
             onPremuto: if (pannello.scelto) Core.apriSSH(pannello.scelto)
+        }
+        Pulsante {
+            implicitWidth: piede.largo
+            testo: Core.tr("ui.host_sftp")
+            onPremuto: if (pannello.scelto) Core.esegui(["sftp", pannello.scelto.nome])
+        }
+        Pulsante {
+            implicitWidth: piede.largo
+            testo: Core.tr("ui.host_copia_chiave")
+            onPremuto: if (pannello.scelto) Core.esegui(["ssh-copy-id", pannello.scelto.nome])
+        }
+        Pulsante {
+            implicitWidth: piede.largo
+            testo: Core.tr("ui.host_ping")
+            onPremuto: if (pannello.scelto) Core.esegui(["ping", pannello.scelto.nome])
         }
         Pulsante {
             implicitWidth: piede.largo
@@ -166,6 +193,16 @@ Item {
             accento: !!(pannello.scelto && pannello.scelto.manutenzione)
             testo: Core.tr("ui.host_manutenzione")
             onPremuto: if (pannello.scelto) Core.alternaManutenzione(pannello.scelto)
+        }
+        Pulsante {
+            implicitWidth: piede.largo
+            testo: Core.tr("ui.host_nuovo_breve")
+            onPremuto: Core.apriImpostazioni("host")
+        }
+        Pulsante {
+            implicitWidth: piede.largo
+            testo: Core.tr("ui.host_impostazioni_ssh")
+            onPremuto: Core.apriImpostazioni("ssh")
         }
     }
 

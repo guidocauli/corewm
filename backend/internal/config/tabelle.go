@@ -1,0 +1,356 @@
+// tabelle.go — Guido Cauli <guido.cauli@gmail.com>
+//
+// Tabelle di corewm.toml con chiavi libere: [input], [spazi], [scorciatoie],
+// [ssh] e [notifiche]. Si cambiano con config-set SEZIONE.CHIAVE VALORE;
+// senza valore la chiave torna a quella di corewm.toml (o sparisce).
+
+package config
+
+import (
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"corewm/internal/tasti"
+)
+
+// Tabelle sono i nomi delle sezioni a chiavi libere.
+var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche"}
+
+// ChiaviInput sono le voci di [input] con il loro tipo.
+var ChiaviInput = map[string]string{
+	"tastiera_layout":      "testo",    // it, us, "it,us"
+	"tastiera_variante":    "testo",    // nodeadkeys…
+	"tastiera_opzioni":     "testo",    // caps:escape,grp:alt_shift_toggle
+	"tastiera_modello":     "testo",    // pc105
+	"tastiera_ritardo":     "100-1000", // ms prima della ripetizione
+	"tastiera_velocita":    "5-100",    // ripetizioni al secondo
+	"bloc_num":             "bool",     // tastierino numerico acceso all'avvio
+	"mouse_velocita":       "velocita", // -1…1
+	"mouse_profilo":        "profilo",  // adattivo | piatto
+	"mouse_mancino":        "bool",
+	"mouse_naturale":       "bool",
+	"touchpad_velocita":    "velocita",
+	"touchpad_profilo":     "profilo",
+	"touchpad_tocco":       "bool",
+	"touchpad_naturale":    "bool",
+	"touchpad_dwt":         "bool", // disattivo mentre si scrive
+	"touchpad_clic":        "clic", // aree | dita
+	"touchpad_trascina":    "bool", // tocca e trascina
+	"touchpad_gesti":       "bool", // gesture a tre e quattro dita
+	"touchpad_mancino":     "bool",
+	"touchpad_scorrimento": "scorrimento", // dita | bordo
+}
+
+// AzioniScorciatoie: le azioni di ION a cui si può legare una combinazione
+// (valore "azione:NOME"); "-" toglie una scorciatoia di serie.
+var AzioniScorciatoie = []string{
+	"terminale", "chiudi", "fluttua", "schermo-intero", "massimizza", "esci", "anello",
+	"esposizione", "nido", "scratch", "riavvia-shell", "rilascia", "gruppo", "svuota-gruppo",
+	"larghezza", "colonna-piena", "centra", "impila", "estrai", "disposizione", "minimizza",
+	"fuoco-sinistra", "fuoco-destra", "fuoco-su", "fuoco-giu",
+	"sposta-sinistra", "sposta-destra", "sposta-su", "sposta-giu",
+	"allarga", "stringi", "piu-alta", "piu-bassa",
+	"spazio-1", "spazio-2", "spazio-3", "spazio-4", "spazio-5", "spazio-6", "spazio-7",
+	"manda-1", "manda-2", "manda-3", "manda-4", "manda-5", "manda-6", "manda-7",
+	"notifiche", "appunti", "host", "note",
+}
+
+var nomeLibero = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,40}$`)
+
+func vero(v string) (string, error) {
+	switch strings.ToLower(v) {
+	case "1", "true", "si", "sì", "on", "yes", "vero":
+		return "true", nil
+	case "0", "false", "no", "off", "falso":
+		return "false", nil
+	}
+	return "", fmt.Errorf("serve sì o no (true/false), non %q", v)
+}
+
+func intervallo(v string, min, max int) (string, error) {
+	n, err := strconv.Atoi(strings.TrimSpace(v))
+	if err != nil || n < min || n > max {
+		return "", fmt.Errorf("serve un numero da %d a %d, non %q", min, max, v)
+	}
+	return strconv.Itoa(n), nil
+}
+
+// ValidaTabella controlla (e normalizza) una voce di una tabella.
+func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
+	switch tabella {
+	case "input":
+		tipo, ok := ChiaviInput[chiave]
+		if !ok {
+			return "", "", fmt.Errorf("input: chiave sconosciuta %q", chiave)
+		}
+		switch tipo {
+		case "bool":
+			v, err := vero(valore)
+			return chiave, v, err
+		case "velocita":
+			f, err := strconv.ParseFloat(valore, 64)
+			if err != nil || f < -1 || f > 1 {
+				return "", "", fmt.Errorf("%s: un numero da -1 a 1, non %q", chiave, valore)
+			}
+			return chiave, strconv.FormatFloat(f, 'f', -1, 64), nil
+		case "profilo":
+			if valore != "adattivo" && valore != "piatto" {
+				return "", "", fmt.Errorf("%s: adattivo o piatto", chiave)
+			}
+		case "clic":
+			if valore != "aree" && valore != "dita" {
+				return "", "", fmt.Errorf("%s: aree o dita", chiave)
+			}
+		case "scorrimento":
+			if valore != "dita" && valore != "bordo" {
+				return "", "", fmt.Errorf("%s: dita o bordo", chiave)
+			}
+		case "testo":
+			if strings.ContainsAny(valore, "\n\"'`$;") {
+				return "", "", fmt.Errorf("%s: valore non valido", chiave)
+			}
+		default:
+			var a, b int
+			fmt.Sscanf(tipo, "%d-%d", &a, &b)
+			v, err := intervallo(valore, a, b)
+			return chiave, v, err
+		}
+		return chiave, valore, nil
+	case "spazi":
+		if chiave == "tasto_centrale" {
+			switch valore {
+			case "sempre", "sfondo", "super", "spento":
+				return chiave, valore, nil
+			}
+			return "", "", fmt.Errorf("spazi.tasto_centrale: sempre, sfondo, super o spento")
+		}
+		n, campo, ok := strings.Cut(chiave, ".")
+		if !ok || len(n) != 1 || n < "1" || n > "7" {
+			return "", "", fmt.Errorf("spazi: chiavi N.nome, N.disposizione, N.monitor (N da 1 a 7) o tasto_centrale")
+		}
+		switch campo {
+		case "nome":
+			if len([]rune(valore)) > 24 || strings.ContainsAny(valore, "\n\"") {
+				return "", "", fmt.Errorf("spazi.%s: un nome breve (24 caratteri)", chiave)
+			}
+		case "disposizione":
+			if valore != "colonne" && valore != "pila" {
+				return "", "", fmt.Errorf("spazi.%s: colonne o pila", chiave)
+			}
+		case "monitor":
+			if strings.ContainsAny(valore, " \n\"") {
+				return "", "", fmt.Errorf("spazi.%s: il nome di un monitor (DP-1, HDMI-A-1…)", chiave)
+			}
+		default:
+			return "", "", fmt.Errorf("spazi: campo sconosciuto %q", campo)
+		}
+		return chiave, valore, nil
+	case "scorciatoie":
+		c, err := tasti.Analizza(chiave)
+		if err != nil {
+			return "", "", err
+		}
+		if c.Tasto == "" {
+			return "", "", fmt.Errorf("scorciatoie: serve un tasto oltre ai modificatori (%s)", chiave)
+		}
+		if strings.HasPrefix(valore, "azione:") {
+			a := strings.TrimPrefix(valore, "azione:")
+			ok := false
+			for _, x := range AzioniScorciatoie {
+				ok = ok || x == a
+			}
+			if !ok {
+				return "", "", fmt.Errorf("scorciatoie: azione sconosciuta %q", a)
+			}
+		}
+		return c.String(), valore, nil
+	case "ssh":
+		switch chiave {
+		case "utente", "chiave", "salto", "opzioni":
+			if strings.ContainsAny(valore, "\n\"") {
+				return "", "", fmt.Errorf("ssh.%s: valore non valido", chiave)
+			}
+		case "porta":
+			v, err := intervallo(valore, 1, 65535)
+			return chiave, v, err
+		case "keepalive":
+			v, err := intervallo(valore, 0, 3600)
+			return chiave, v, err
+		case "inoltro_agente", "agente", "multiplex":
+			v, err := vero(valore)
+			return chiave, v, err
+		default:
+			return "", "", fmt.Errorf("ssh: chiavi utente, porta, chiave, salto, keepalive, inoltro_agente, agente, multiplex, opzioni")
+		}
+		return chiave, valore, nil
+	case "notifiche":
+		if !nomeLibero.MatchString(chiave) {
+			return "", "", fmt.Errorf("notifiche: il nome della fonte (lettere, cifre, - _ .)")
+		}
+		if err := ValidaFonte(valore); err != nil {
+			return "", "", err
+		}
+		return chiave, valore, nil
+	}
+	return "", "", ErrChiave
+}
+
+// Fonte è una fonte di notifiche oltre al servizio D-Bus. Il valore in
+// [notifiche] è "tipo|parametro|parametro…":
+//
+//	journal|err[|unità]             righe del journal fino a quella priorità
+//	comando|SECONDI|comando         ogni riga nuova dell'uscita è una notifica
+//	file|PERCORSO[|espressione]     righe nuove del file (che corrispondono)
+//	ntfy|URL                        argomento ntfy (https://ntfy.sh/argomento)
+type Fonte struct {
+	Nome      string
+	Tipo      string
+	Parametri []string
+}
+
+// ValidaFonte controlla la descrizione di una fonte.
+func ValidaFonte(v string) error {
+	p := strings.Split(v, "|")
+	switch p[0] {
+	case "journal":
+		if len(p) < 2 || len(p) > 3 {
+			return fmt.Errorf("journal|PRIORITÀ[|UNITÀ] (priorità: emerg, alert, crit, err, warning, notice, info)")
+		}
+		switch p[1] {
+		case "emerg", "alert", "crit", "err", "warning", "notice", "info", "0", "1", "2", "3", "4", "5", "6":
+		default:
+			return fmt.Errorf("journal: priorità sconosciuta %q", p[1])
+		}
+	case "comando":
+		if len(p) < 3 {
+			return fmt.Errorf("comando|SECONDI|COMANDO")
+		}
+		if _, err := intervallo(p[1], 5, 86400); err != nil {
+			return fmt.Errorf("comando: secondi da 5 a 86400")
+		}
+		if strings.TrimSpace(strings.Join(p[2:], "|")) == "" {
+			return fmt.Errorf("comando: manca il comando")
+		}
+	case "file":
+		if len(p) < 2 || !strings.HasPrefix(p[1], "/") && !strings.HasPrefix(p[1], "~/") {
+			return fmt.Errorf("file|PERCORSO[|ESPRESSIONE]: un percorso assoluto")
+		}
+		if len(p) > 2 && p[2] != "" {
+			if _, err := regexp.Compile(strings.Join(p[2:], "|")); err != nil {
+				return fmt.Errorf("file: espressione non valida: %v", err)
+			}
+		}
+	case "ntfy":
+		if len(p) != 2 || !(strings.HasPrefix(p[1], "https://") || strings.HasPrefix(p[1], "http://")) {
+			return fmt.Errorf("ntfy|URL (https://ntfy.sh/argomento)")
+		}
+	default:
+		return fmt.Errorf("notifiche: tipi journal, comando, file, ntfy")
+	}
+	return nil
+}
+
+// Fonti restituisce le fonti di notifiche valide della configurazione.
+func (g Generale) Fonti() []Fonte {
+	var l []Fonte
+	for nome, v := range g.Notifiche {
+		if ValidaFonte(v) != nil {
+			continue
+		}
+		p := strings.Split(v, "|")
+		f := Fonte{Nome: nome, Tipo: p[0], Parametri: p[1:]}
+		// comando e espressione possono contenere "|"
+		if (f.Tipo == "comando" || f.Tipo == "file") && len(p) > 3 {
+			f.Parametri = []string{p[1], strings.Join(p[2:], "|")}
+		}
+		l = append(l, f)
+	}
+	return l
+}
+
+// tabella dà la mappa di una sezione della configurazione.
+func (g *Generale) tabella(nome string) *map[string]string {
+	switch nome {
+	case "input":
+		return &g.Input
+	case "spazi":
+		return &g.Spazi
+	case "scorciatoie":
+		return &g.Scorciatoie
+	case "ssh":
+		return &g.SSH
+	case "notifiche":
+		return &g.Notifiche
+	}
+	return nil
+}
+
+func (l *locale) tabella(nome string) *map[string]string {
+	switch nome {
+	case "input":
+		return &l.Input
+	case "spazi":
+		return &l.Spazi
+	case "scorciatoie":
+		return &l.Scorciatoie
+	case "ssh":
+		return &l.SSH
+	case "notifiche":
+		return &l.Notifiche
+	}
+	return nil
+}
+
+// unisciTabelle porta in g le tabelle di corewm.toml e poi di corewm.local.toml.
+func unisciTabelle(g *Generale, letto Generale, loc locale) {
+	for _, t := range Tabelle {
+		dst := g.tabella(t)
+		if *dst == nil {
+			*dst = map[string]string{}
+		}
+		for k, v := range *letto.tabella(t) {
+			(*dst)[k] = v
+		}
+		for k, v := range *loc.tabella(t) {
+			if v == "" {
+				delete(*dst, k)
+				continue
+			}
+			(*dst)[k] = v
+		}
+	}
+}
+
+// impostaTabella gestisce config-set SEZIONE.CHIAVE [VALORE].
+func impostaTabella(l *locale, chiave, valore string) (bool, error) {
+	sez, k, ok := strings.Cut(chiave, ".")
+	if !ok {
+		return false, nil
+	}
+	m := l.tabella(sez)
+	if m == nil {
+		return false, nil
+	}
+	if *m == nil {
+		*m = map[string]string{}
+	}
+	if valore == "" {
+		// via dal locale; per le fonti e le scorciatoie scritte a mano in
+		// corewm.toml si può spegnere con "-"
+		if sez == "scorciatoie" {
+			if c, err := tasti.Analizza(k); err == nil {
+				k = c.String()
+			}
+		}
+		delete(*m, k)
+		return true, nil
+	}
+	k2, v2, err := ValidaTabella(sez, k, valore)
+	if err != nil {
+		return true, err
+	}
+	(*m)[k2] = v2
+	return true, nil
+}

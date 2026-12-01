@@ -96,6 +96,13 @@ fi
 # i binari installati con "make install" stanno spesso in ~/.local/bin
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH"; export PATH ;; esac
 
+# --- agente SSH ----------------------------------------------------------------------
+# uno per utente: quello già attivo (systemd, gnome-keyring, gpg) o uno di Core:WM;
+# [ssh] agente = false in corewm.toml lo lascia stare
+if command -v corewmctl >/dev/null 2>&1; then
+    eval "$(corewmctl ssh-agent-env 2>/dev/null)"
+fi
+
 # --- registro ----------------------------------------------------------------------
 stato_dir="${XDG_STATE_HOME:-$HOME/.local/state}/corewm"
 mkdir -p "$stato_dir"

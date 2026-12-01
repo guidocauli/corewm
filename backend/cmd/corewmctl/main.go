@@ -8,11 +8,13 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -24,6 +26,7 @@ import (
 	"corewm/internal/comp"
 	"corewm/internal/config"
 	"corewm/internal/desktop"
+	"corewm/internal/fonti"
 	"corewm/internal/hosts"
 	"corewm/internal/i18n"
 	"corewm/internal/ponte"
@@ -102,7 +105,7 @@ var aliasItaliani = map[string]string{
 	"apri":    "open", "esci": "exit", "finestre": "windows", "spazi": "workspaces",
 	"vai": "go", "sposta": "move", "ambiente": "environment", "lingua-set": "lang-set",
 	"scenari": "scenarios", "lingue": "langs", "testi": "texts", "temi": "themes",
-	"temi-tutti": "themes-all", "ponte-dbus": "dbus-bridge", "tema": "theme", "tema-set": "theme-set", "schema": "scheme",
+	"temi-tutti": "themes-all", "note": "notes", "fonti-notifiche": "notify-sources", "predefinite": "defaults", "predefinita": "default-get", "predefinita-set": "default-set", "nota-nuova": "note-new", "nota-elimina": "note-del", "ponte-dbus": "dbus-bridge", "tema": "theme", "tema-set": "theme-set", "schema": "scheme",
 }
 
 // schemaDa accetta light/dark oltre a chiaro/scuro.
@@ -236,11 +239,8 @@ func esegui(cmd string, args []string) error {
 		}
 		return stampaJSON(armonizza(t))
 
-	case "ssh":
-		if err := almeno(args, 1, "ssh NOME"); err != nil {
-			return err
-		}
-		return apriSSH(dir, args[0])
+	case "ssh", "sftp", "ssh-copy-id", "ping", "ssh-keys", "ssh-key-new", "ssh-key-add", "ssh-agent", "ssh-agent-env", "ssh-import":
+		return comandoSSH(dir, cmd, args)
 
 	case "recent":
 		n := 20
@@ -329,6 +329,30 @@ func esegui(cmd string, args []string) error {
 			return err
 		}
 		return stampaJSON(inv.Risolvi(nome))
+
+	case "notify-sources":
+		// fonti di notifiche di [notifiche]: una riga JSON per notifica, finché
+		// la shell non lo ferma (se la shell cade, la prima scrittura sulla
+		// pipe chiusa lo termina)
+		g, err := config.Carica()
+		if err != nil {
+			return err
+		}
+		ctx, ferma := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+		defer ferma()
+		l := g.Fonti()
+		if len(l) == 0 {
+			<-ctx.Done()
+			return nil
+		}
+		fonti.Avvia(ctx, l, fonti.NuovaUscita(os.Stdout))
+		return nil
+
+	case "defaults", "default-get", "default-set":
+		return comandoPredefinite(cmd, args)
+
+	case "notes", "note-new", "note-del":
+		return comandoNote(cmd, args)
 
 	case "task-rect":
 		// dalla barra: dov'è il tasto di una finestra che compare (app uscita x y l a)
@@ -613,35 +637,6 @@ func lanciaVoce(v *desktop.Voce, azione string, file []string) error {
 		}
 	}
 	return nil
-}
-
-// apriSSH lancia il terminale configurato con ssh verso l'host; il titolo
-// utente@host permette a Core:WM di riconoscere l'host della tessera.
-func apriSSH(dir, nome string) error {
-	inv, err := hosts.Carica(dir)
-	if err != nil {
-		return err
-	}
-	h := inv.Risolvi(nome)
-	g, err := config.Carica()
-	if err != nil {
-		return err
-	}
-	dest := h.Indirizzo
-	if h.Utente != "" {
-		dest = h.Utente + "@" + dest
-	}
-	argv := []string{"ssh"}
-	if h.Porta > 0 && h.Porta != 22 {
-		argv = append(argv, "-p", strconv.Itoa(h.Porta))
-	}
-	argv = append(argv, dest)
-	titolo := h.Nome
-	if h.Utente != "" {
-		titolo = h.Utente + "@" + h.Nome
-	}
-	cmd := config.TerminaleCon(g.Terminale, titolo, argv...)
-	return staccato(cmd[0], cmd[1:]...)
 }
 
 // staccato avvia un programma in una sessione propria, senza aspettarlo.

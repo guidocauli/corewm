@@ -71,7 +71,14 @@ PanelWindow {
         campoColore.testo = colore
         campoGruppo.testo = gruppo
         campoNote.text = h.note || ""
+        campoIndirizzo.testo = h.indirizzo && h.indirizzo !== h.nome ? h.indirizzo : ""
+        campoUtente.testo = h.utente || ""
+        campoPorta.testo = h.porta ? String(h.porta) : ""
+        campoChiave.testo = h.chiave || ""
+        campoSalto.testo = h.salto || ""
+        errorePorta = false
     }
+    property bool errorePorta: false
     onHChanged: carica()
     onApertoChanged: if (aperto) { Qt.callLater(() => campoScopo.input.forceActiveFocus()); Core.risincronizza() }
 
@@ -80,10 +87,14 @@ PanelWindow {
     function salva() {
         const c = campoColore.testo.trim()
         if (c && !/^#[0-9a-fA-F]{6}$/.test(c)) { erroreColore = true; campoColore.input.forceActiveFocus(); return }
+        const porta = campoPorta.testo.trim()
+        if (porta && !(/^[0-9]+$/.test(porta) && +porta >= 1 && +porta <= 65535)) { errorePorta = true; campoPorta.input.forceActiveFocus(); return }
         Core.salvaHost(h.nome, {
             ambiente: ambiente, manutenzione: manutenzione ? "on" : "off",
             tipo: campoTipo.testo.trim(), scopo: campoScopo.testo.trim(), colore: c,
-            gruppo: campoGruppo.testo.trim(), note: campoNote.text.trim()
+            gruppo: campoGruppo.testo.trim(), note: campoNote.text.trim(),
+            indirizzo: campoIndirizzo.testo.trim(), utente: campoUtente.testo.trim(), porta: porta,
+            chiave: campoChiave.testo.trim().replace(/\s+/g, ""), salto: campoSalto.testo.trim().replace(/\s+/g, "")
         })
         chiudi()
     }
@@ -330,6 +341,21 @@ PanelWindow {
                         }
                     }
                     Aiuto { text: Core.tr("ui.opz_colore_aiuto") }
+                }
+
+                // --- connessione SSH ---
+                Column {
+                    width: contenuto.col; spacing: 6
+                    Titolo { text: Core.tr("ui.opz_connessione") }
+                    Campo { id: campoIndirizzo; width: parent.width; suggerimento: Core.tr("ui.campo_indirizzo") + " (" + (opzioni.h ? opzioni.h.nome : "") + ")"; onInvio: opzioni.salva() }
+                    Row {
+                        width: parent.width; spacing: 6
+                        Campo { id: campoUtente; width: parent.width * 0.62; suggerimento: Core.tr("ui.campo_utente"); onInvio: opzioni.salva() }
+                        Campo { id: campoPorta; width: parent.width * 0.38 - 6; suggerimento: Core.tr("ui.campo_porta"); errore: opzioni.errorePorta; onInvio: opzioni.salva() }
+                    }
+                    Campo { id: campoChiave; width: parent.width; suggerimento: Core.tr("ui.campo_chiave"); onInvio: opzioni.salva() }
+                    Campo { id: campoSalto; width: parent.width; suggerimento: Core.tr("ui.campo_salto"); onInvio: opzioni.salva() }
+                    Aiuto { text: Core.tr("ui.opz_connessione_aiuto") }
                 }
 
                 // --- scopo ---

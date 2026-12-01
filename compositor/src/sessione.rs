@@ -16,7 +16,7 @@ use smithay::reexports::calloop::{
 use crate::{state::CoreWm, Dati};
 
 /// Variabili che portali e servizi D-Bus devono conoscere.
-const AMBIENTE: &[&str] = &["WAYLAND_DISPLAY", "DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", "XDG_SESSION_DESKTOP"];
+const AMBIENTE: &[&str] = &["WAYLAND_DISPLAY", "DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", "XDG_SESSION_DESKTOP", "SSH_AUTH_SOCK"];
 
 pub struct Shell {
     comando: String,

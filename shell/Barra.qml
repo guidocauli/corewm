@@ -75,8 +75,7 @@ PanelWindow {
         sopra: puntoMenu
         titolo: Core.tr("ui.barra_titolo")
         voci: [
-            { testo: Core.tr("ui.barra_personalizza"), azione: () => Core.apriImpostazioni("barra") },
-            { testo: Core.tr("ui.barra_ripristina"), azione: () => Core.salvaConfig("barra", "") }
+            { testo: Core.tr("ui.barra_personalizza"), azione: () => Core.apriImpostazioni("barra") }
         ]
     }
 

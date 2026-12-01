@@ -543,3 +543,29 @@ func Autostart() []*Voce {
 	}
 	return v
 }
+
+// Tutte elenca le applicazioni installate e visibili (per ID, la prima
+// cartella vince).
+func Tutte() []*Voce {
+	viste := map[string]bool{}
+	var out []*Voce
+	for _, base := range cartelleApp() {
+		_ = filepath.WalkDir(base, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !strings.HasSuffix(p, ".desktop") {
+				return nil
+			}
+			id := IDDa(base, p)
+			if viste[id] {
+				return nil
+			}
+			viste[id] = true
+			v, err := Leggi(p, id)
+			if err != nil || v.Tipo != "Application" || v.Nascosta {
+				return nil
+			}
+			out = append(out, v)
+			return nil
+		})
+	}
+	return out
+}

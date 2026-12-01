@@ -81,6 +81,14 @@ type Generale struct {
 	Fessura string `toml:"-" json:"fessura"`
 	// Margine: distanza delle tessere dai bordi dello schermo, pixel (0…200).
 	Margine int `toml:"-" json:"margine"`
+	// NoteDir: cartella delle note (vuota = Documenti/Note).
+	NoteDir string `toml:"note_dir" json:"note_dir"`
+	// Tabelle a chiavi libere (vedi tabelle.go).
+	Input       map[string]string `toml:"input" json:"input"`
+	Spazi       map[string]string `toml:"spazi" json:"spazi"`
+	Scorciatoie map[string]string `toml:"scorciatoie" json:"scorciatoie"`
+	SSH         map[string]string `toml:"ssh" json:"ssh"`
+	Notifiche   map[string]string `toml:"notifiche" json:"notifiche"`
 }
 
 // Barra descrive la barra in basso: quali componenti, in che zona e in che
@@ -161,28 +169,34 @@ func Predefiniti() Generale {
 // locale è corewm.local.toml: le scelte fatte dalla finestra Impostazioni.
 // I puntatori distinguono "non impostato" da "vuoto".
 type locale struct {
-	Terminale        *string   `toml:"terminale,omitempty"`
-	Monitor          *string   `toml:"monitor,omitempty"`
-	FileManager      *string   `toml:"file_manager,omitempty"`
-	Blocco           *string   `toml:"blocco,omitempty"`
-	Preferiti        *[]string `toml:"preferiti,omitempty"`
-	TastoAnello      *string   `toml:"tasto_anello,omitempty"`
-	BloccoDopo       *int      `toml:"blocco_dopo,omitempty"`
-	Disposizione     *string   `toml:"disposizione,omitempty"`
-	Decorazioni      *string   `toml:"decorazioni,omitempty"`
-	Adwaita          *bool     `toml:"adwaita,omitempty"`
-	Scala            *string   `toml:"scala,omitempty"`
-	LarghezzaColonne *string   `toml:"larghezza_colonne,omitempty"`
-	RaggruppaTask    *string   `toml:"raggruppa_task,omitempty"`
-	Barra            *Barra    `toml:"barra,omitempty"`
-	Icone            *string   `toml:"icone,omitempty"`
-	Animazioni       *string   `toml:"animazioni,omitempty"`
-	Fessura          *string   `toml:"fessura,omitempty"`
-	Margine          *string   `toml:"margine,omitempty"`
+	Terminale        *string           `toml:"terminale,omitempty"`
+	Monitor          *string           `toml:"monitor,omitempty"`
+	FileManager      *string           `toml:"file_manager,omitempty"`
+	Blocco           *string           `toml:"blocco,omitempty"`
+	Preferiti        *[]string         `toml:"preferiti,omitempty"`
+	TastoAnello      *string           `toml:"tasto_anello,omitempty"`
+	BloccoDopo       *int              `toml:"blocco_dopo,omitempty"`
+	Disposizione     *string           `toml:"disposizione,omitempty"`
+	Decorazioni      *string           `toml:"decorazioni,omitempty"`
+	Adwaita          *bool             `toml:"adwaita,omitempty"`
+	Scala            *string           `toml:"scala,omitempty"`
+	LarghezzaColonne *string           `toml:"larghezza_colonne,omitempty"`
+	RaggruppaTask    *string           `toml:"raggruppa_task,omitempty"`
+	Barra            *Barra            `toml:"barra,omitempty"`
+	Icone            *string           `toml:"icone,omitempty"`
+	Animazioni       *string           `toml:"animazioni,omitempty"`
+	Fessura          *string           `toml:"fessura,omitempty"`
+	Margine          *string           `toml:"margine,omitempty"`
+	NoteDir          *string           `toml:"note_dir,omitempty"`
+	Input            map[string]string `toml:"input,omitempty"`
+	Spazi            map[string]string `toml:"spazi,omitempty"`
+	Scorciatoie      map[string]string `toml:"scorciatoie,omitempty"`
+	SSH              map[string]string `toml:"ssh,omitempty"`
+	Notifiche        map[string]string `toml:"notifiche,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -276,6 +290,13 @@ func Carica() (Generale, error) {
 	loc, err := leggiLocale()
 	if err != nil {
 		return g, err
+	}
+	unisciTabelle(&g, letto, loc)
+	if letto.NoteDir != "" {
+		g.NoteDir = letto.NoteDir
+	}
+	if loc.NoteDir != nil {
+		g.NoteDir = *loc.NoteDir
 	}
 	if loc.Terminale != nil {
 		g.Terminale = *loc.Terminale
@@ -409,7 +430,18 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 	if valore != "" {
 		s = &valore
 	}
+	if gestita, err := impostaTabella(&l, chiave, valore); gestita {
+		if err != nil {
+			return err
+		}
+		return scriviLocale(l, intestazione...)
+	}
 	switch chiave {
+	case "note_dir":
+		if s != nil && !strings.HasPrefix(*s, "/") && !strings.HasPrefix(*s, "~/") {
+			return fmt.Errorf("note_dir: un percorso assoluto o che inizia con ~/")
+		}
+		l.NoteDir = s
 	case "terminale":
 		l.Terminale = s
 	case "monitor":
@@ -583,6 +615,11 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 	default:
 		return ErrChiave
 	}
+	return scriviLocale(l, intestazione...)
+}
+
+// scriviLocale riscrive corewm.local.toml in modo atomico.
+func scriviLocale(l locale, intestazione ...string) error {
 	if err := os.MkdirAll(Dir(), 0o755); err != nil {
 		return err
 	}
