@@ -2,7 +2,7 @@
 
 **Core:WM** — Guido Cauli <guido.cauli@gmail.com>
 
-Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Next di Core:Hack. Licenza GPL-3.0.
+Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Next di Core:Hack. Licenza GPL-3.0; il tema di icone CoreHack Neon (`icone/CoreHack-Neon`) è sotto CC BY-SA 4.0.
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 

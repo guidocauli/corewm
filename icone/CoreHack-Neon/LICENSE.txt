@@ -1,0 +1,17 @@
+CoreHack Neon icon theme
+Copyright (c) 2026 Guido Cauli <guido.cauli@gmail.com>
+
+Licensed under the Creative Commons Attribution-ShareAlike 4.0 International
+License (CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/
+
+You are free to share and adapt these icons, also commercially, as long as you
+give appropriate credit (CoreHack Neon - Guido Cauli) and distribute your
+contributions under the same license.
+
+The icons are generic symbols: they contain no third-party logos or trademarks.
+
+---
+
+Tema di icone CoreHack Neon - Guido Cauli <guido.cauli@gmail.com>
+Licenza Creative Commons Attribuzione - Condividi allo stesso modo 4.0
+Internazionale (CC BY-SA 4.0). Il resto di Core:WM resta sotto GPL-3.0.
