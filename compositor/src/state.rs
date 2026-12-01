@@ -58,12 +58,20 @@ pub enum Modificatore {
     Super,
 }
 
+/// Spazi del nido d'ape; i numeri oltre il 7 si raggiungono solo da IPC.
+pub const SPAZI: u32 = 7;
+pub const SPAZI_MAX: u32 = 99;
+
 const Z_TESSERE: u8 = smithay::desktop::space::RenderZindex::Shell as u8;
 const Z_FLUTTUANTI: u8 = Z_TESSERE + 1;
 
 pub struct Finestra {
     /// Identificativo stabile (per i protocolli degli elenchi di finestre).
     pub id: u64,
+    /// Spazio di lavoro (1…7 nel nido d'ape).
+    pub spazio: u32,
+    /// La finestra chiede attenzione (attivazione rifiutata, spazio nascosto).
+    pub urgente: bool,
     pub window: Window,
     pub fluttuante: bool,
     /// Tessera (barra del titolo compresa) quando la finestra è fluttuante.
@@ -138,6 +146,14 @@ pub struct CoreWm {
     pub annidato: bool,
     /// Backend DRM/KMS quando si parte da TTY o da un greeter.
     pub tty: Option<Box<crate::tty::Tty>>,
+    /// Spazio mostrato da ogni uscita (per nome) e uscita con il fuoco.
+    pub spazi_attivi: std::collections::HashMap<String, u32>,
+    pub uscita_attiva: Option<String>,
+    /// Ultima finestra usata in ogni spazio (id).
+    pub ultima: std::collections::HashMap<u32, u64>,
+    pub ipc: crate::ipc::Ipc,
+    /// Modalità sessione: la shell la riavvia il sorvegliante.
+    pub sessione: bool,
     pub dmabuf: Option<(
         smithay::wayland::dmabuf::DmabufState,
         smithay::wayland::dmabuf::DmabufGlobal,
@@ -246,6 +262,11 @@ impl CoreWm {
             rilevatore: Default::default(),
             annidato,
             tty: None,
+            spazi_attivi: Default::default(),
+            uscita_attiva: None,
+            ultima: Default::default(),
+            ipc: Default::default(),
+            sessione: false,
             dmabuf: None,
         }
     }
@@ -273,8 +294,22 @@ impl CoreWm {
 
     // ------------------------------------------------------------ ricerche
 
+    pub fn uscite(&self) -> Vec<Output> {
+        self.space.outputs().cloned().collect()
+    }
+
+    /// L'uscita con il fuoco (quella dell'ultima finestra o dell'ultimo clic).
     pub fn uscita(&self) -> Option<Output> {
-        self.space.outputs().next().cloned()
+        let nome = self.uscita_attiva.as_deref();
+        self.space
+            .outputs()
+            .find(|o| Some(o.name().as_str()) == nome)
+            .or_else(|| self.space.outputs().next())
+            .cloned()
+    }
+
+    pub fn uscita_in(&self, p: Point<f64, Logical>) -> Option<Output> {
+        self.space.output_under(p).next().cloned()
     }
 
     pub fn indice(&self, w: &Window) -> Option<usize> {
@@ -304,27 +339,117 @@ impl CoreWm {
         })
     }
 
-    /// Area libera per le tessere: l'uscita meno le zone esclusive di barre e pannelli.
-    pub fn area(&self) -> Rett {
-        let Some(o) = self.uscita() else { return Rett::default() };
-        let geo = self.space.output_geometry(&o).unwrap_or_default();
-        let z = layer_map_for_output(&o).non_exclusive_zone();
+    /// Area libera di un'uscita: meno le zone esclusive di barre e pannelli.
+    pub fn area_di(&self, o: &Output) -> Rett {
+        let geo = self.space.output_geometry(o).unwrap_or_default();
+        let z = layer_map_for_output(o).non_exclusive_zone();
         Rett::new(geo.loc.x + z.loc.x, geo.loc.y + z.loc.y, z.size.w, z.size.h)
+    }
+
+    /// Area dell'uscita con il fuoco.
+    pub fn area(&self) -> Rett {
+        self.uscita().map(|o| self.area_di(&o)).unwrap_or_default()
+    }
+
+    // ------------------------------------------------------ spazi di lavoro
+
+    /// Ogni uscita mostra uno spazio: alle nuove si dà il primo libero.
+    fn assegna_spazi(&mut self) {
+        let nomi: Vec<String> = self.space.outputs().map(|o| o.name()).collect();
+        self.spazi_attivi.retain(|n, _| nomi.contains(n));
+        for n in nomi {
+            if !self.spazi_attivi.contains_key(&n) {
+                let libero = (1..=SPAZI).find(|k| !self.spazi_attivi.values().any(|v| v == k)).unwrap_or(1);
+                self.spazi_attivi.insert(n, libero);
+            }
+        }
+        if self.uscita_attiva.as_ref().map(|n| !self.spazi_attivi.contains_key(n)).unwrap_or(true) {
+            self.uscita_attiva = self.space.outputs().next().map(|o| o.name());
+        }
+    }
+
+    pub fn spazio_attivo(&self) -> u32 {
+        self.uscita().and_then(|o| self.spazi_attivi.get(&o.name()).copied()).unwrap_or(1)
+    }
+
+    pub fn uscita_di_spazio(&self, n: u32) -> Option<Output> {
+        let nome = self.spazi_attivi.iter().find(|(_, v)| **v == n).map(|(k, _)| k.clone())?;
+        self.space.outputs().find(|o| o.name() == nome).cloned()
+    }
+
+    pub fn visibile(&self, n: u32) -> bool {
+        self.spazi_attivi.values().any(|v| *v == n)
+    }
+
+    /// L'ultima finestra usata in uno spazio (o l'ultima aperta).
+    fn preferita(&self, n: u32) -> Option<Window> {
+        let id = self.ultima.get(&n).copied();
+        self.finestre
+            .iter()
+            .find(|f| Some(f.id) == id && f.spazio == n)
+            .or_else(|| self.finestre.iter().rev().find(|f| f.spazio == n))
+            .map(|f| f.window.clone())
+    }
+
+    /// Va allo spazio n: se è già su un'altra uscita ci si sposta là,
+    /// altrimenti lo si mostra sull'uscita con il fuoco.
+    pub fn vai(&mut self, n: u32) {
+        if n == 0 || n > SPAZI_MAX {
+            return;
+        }
+        if let Some(o) = self.uscita_di_spazio(n) {
+            self.uscita_attiva = Some(o.name());
+        } else if let Some(o) = self.uscita() {
+            self.spazi_attivi.insert(o.name(), n);
+        }
+        self.disponi();
+        let w = self.preferita(n);
+        if self.fuoco_livello.is_none() {
+            self.imposta_fuoco(w);
+        }
+    }
+
+    /// Porta la finestra attiva nello spazio n e la segue.
+    pub fn sposta_in(&mut self, n: u32) {
+        if n == 0 || n > SPAZI_MAX {
+            return;
+        }
+        let Some(w) = self.attiva() else {
+            self.vai(n);
+            return;
+        };
+        if let Some(f) = self.finestra_mut(&w) {
+            f.spazio = n;
+            let id = f.id;
+            self.ultima.insert(n, id);
+        }
+        self.vai(n);
     }
 
     // -------------------------------------------------------- disposizione
 
-    /// Ricalcola le tessere e manda le nuove dimensioni ai client.
+    /// Ricalcola le tessere di ogni uscita e manda le dimensioni ai client.
+    /// Le finestre degli spazi non visibili escono dalla scena.
     pub fn disponi(&mut self) {
-        let area = self.area();
+        self.assegna_spazi();
         // map_element porta in cima: si ricorda l'ordine per ripristinarlo
         let ordine: Vec<Window> = self.space.elements().cloned().collect();
-        let affiancate: Vec<usize> = (0..self.finestre.len()).filter(|&i| !self.finestre[i].fluttuante).collect();
-        let rett = layout::disponi(area, affiancate.len(), self.tema.fessura, self.rapporto);
-        for (i, r) in affiancate.iter().zip(rett) {
-            self.finestre[*i].tessera = r;
+        for o in self.uscite() {
+            let Some(n) = self.spazi_attivi.get(&o.name()).copied() else { continue };
+            let area = self.area_di(&o);
+            let affiancate: Vec<usize> =
+                (0..self.finestre.len()).filter(|&i| !self.finestre[i].fluttuante && self.finestre[i].spazio == n).collect();
+            let rett = layout::disponi(area, affiancate.len(), self.tema.fessura, self.rapporto);
+            for (i, r) in affiancate.iter().zip(rett) {
+                self.finestre[*i].tessera = r;
+            }
         }
         for i in 0..self.finestre.len() {
+            if !self.visibile(self.finestre[i].spazio) {
+                let w = self.finestre[i].window.clone();
+                self.space.unmap_elem(&w);
+                continue;
+            }
             if self.finestre[i].fluttuante {
                 if let Some(g) = self.finestre[i].geo_fluttuante {
                     self.finestre[i].tessera = g;
@@ -360,37 +485,44 @@ impl CoreWm {
                 .map_element(f.window.clone(), (corpo.x - origine.x, corpo.y - origine.y), false);
         }
         for w in &ordine {
-            if self.indice(w).is_some() {
+            if self.space.elements().any(|e| e == w) {
                 self.space.raise_element(w, false);
             }
         }
     }
 
     /// Una nuova finestra che non è ancora stata vista con un buffer: per i
-    /// dialoghi (genitore o dimensione fissa) si passa subito a fluttuante.
+    /// dialoghi (genitore o dimensione fissa) si passa subito a fluttuante,
+    /// nello spazio del genitore.
     pub fn verifica(&mut self, w: &Window) {
         let Some(t) = w.toplevel() else { return };
-        let dialogo = t.parent().is_some() || {
-            with_states(t.wl_surface(), |s| {
+        let genitore = t.parent().and_then(|p| self.window_di(&p)).and_then(|g| self.finestra(&g).map(|f| f.spazio));
+        let (_, app) = CoreWm::titolo(w);
+        let dialogo = t.parent().is_some()
+            || app == "corewm-scratch"
+            || with_states(t.wl_surface(), |s| {
                 let mut c = s.cached_state.get::<smithay::wayland::shell::xdg::SurfaceCachedState>();
                 let c = c.current();
                 c.min_size.w > 0 && c.min_size == c.max_size
-            })
-        };
+            });
         let area = self.area();
         let geo = w.geometry();
         if let Some(f) = self.finestra_mut(w) {
             f.verificata = true;
+            if let Some(n) = genitore {
+                f.spazio = n;
+            }
             if dialogo {
                 f.fluttuante = true;
-                let wd = geo.size.w.clamp(120, area.w.max(120));
-                let hd = (geo.size.h + BARRA).clamp(80, area.h.max(80));
+                let (wd, hd) = if app == "corewm-scratch" {
+                    (area.w * 3 / 5, area.h / 2)
+                } else {
+                    (geo.size.w.clamp(120, area.w.max(120)), (geo.size.h + BARRA).clamp(80, area.h.max(80)))
+                };
                 f.geo_fluttuante = Some(Rett::new(0, 0, wd, hd).centrato_in(&area));
             }
         }
-        if dialogo {
-            self.disponi();
-        }
+        self.disponi();
     }
 
     pub fn commuta_fluttuante(&mut self, w: &Window) {
@@ -418,11 +550,32 @@ impl CoreWm {
         self.window_di(&s)
     }
 
+    /// Fuoco a una finestra: se sta in uno spazio nascosto, prima ci si va.
     pub fn dai_fuoco(&mut self, w: Option<Window>) {
+        if let Some(w) = &w {
+            if let Some(f) = self.finestra(w) {
+                let (n, id) = (f.spazio, f.id);
+                self.ultima.insert(n, id);
+                if !self.visibile(n) {
+                    self.vai(n);
+                    return;
+                }
+                if let Some(o) = self.uscita_di_spazio(n) {
+                    self.uscita_attiva = Some(o.name());
+                }
+            }
+        }
+        self.imposta_fuoco(w);
+    }
+
+    fn imposta_fuoco(&mut self, w: Option<Window>) {
         let serial = SERIAL_COUNTER.next_serial();
         if let Some(w) = &w {
             if self.finestra(w).map(|f| f.fluttuante).unwrap_or(false) {
                 self.space.raise_element(w, true);
+            }
+            if let Some(f) = self.finestra_mut(w) {
+                f.urgente = false;
             }
         }
         self.fuoco_livello = None;
@@ -441,15 +594,22 @@ impl CoreWm {
         }
     }
 
+    /// Indici delle finestre dello spazio attivo, nell'ordine del tiling.
+    fn del_mio_spazio(&self) -> Vec<usize> {
+        let n = self.spazio_attivo();
+        (0..self.finestre.len()).filter(|&i| self.finestre[i].spazio == n).collect()
+    }
+
     /// Fuoco alla finestra vicina nell'ordine del tiling.
     pub fn fuoco_vicino(&mut self, passo: isize) {
-        if self.finestre.is_empty() {
+        let mie = self.del_mio_spazio();
+        if mie.is_empty() {
             return;
         }
-        let n = self.finestre.len() as isize;
-        let i = self.attiva().and_then(|w| self.indice(&w)).map(|i| i as isize).unwrap_or(0);
+        let n = mie.len() as isize;
+        let i = self.attiva().and_then(|w| self.indice(&w)).and_then(|i| mie.iter().position(|&k| k == i)).unwrap_or(0) as isize;
         let j = ((i + passo) % n + n) % n;
-        let w = self.finestre[j as usize].window.clone();
+        let w = self.finestre[mie[j as usize]].window.clone();
         self.dai_fuoco(Some(w));
     }
 
@@ -457,8 +617,10 @@ impl CoreWm {
     pub fn sposta_vicino(&mut self, passo: isize) {
         let Some(w) = self.attiva() else { return };
         let Some(i) = self.indice(&w) else { return };
-        let n = self.finestre.len() as isize;
-        let j = (((i as isize + passo) % n + n) % n) as usize;
+        let mie = self.del_mio_spazio();
+        let Some(pos) = mie.iter().position(|&k| k == i) else { return };
+        let n = mie.len() as isize;
+        let j = mie[(((pos as isize + passo) % n + n) % n) as usize];
         self.finestre.swap(i, j);
         self.disponi();
     }
@@ -466,16 +628,20 @@ impl CoreWm {
     /// Scambia due finestre nel tiling (trascinamento di una barra su un'altra).
     pub fn scambia(&mut self, a: &Window, b: &Window) {
         if let (Some(i), Some(j)) = (self.indice(a), self.indice(b)) {
+            // se le tessere stanno su monitor diversi, si scambiano anche gli spazi
+            let (si, sj) = (self.finestre[i].spazio, self.finestre[j].spazio);
+            self.finestre[i].spazio = sj;
+            self.finestre[j].spazio = si;
             self.finestre.swap(i, j);
             self.disponi();
         }
     }
 
-    /// La tessera affiancata sotto il punto, esclusa `esclusa`.
+    /// La tessera affiancata visibile sotto il punto, esclusa `esclusa`.
     pub fn tessera_sotto(&self, p: Point<f64, Logical>, esclusa: &Window) -> Option<Window> {
         self.finestre
             .iter()
-            .filter(|f| !f.fluttuante && &f.window != esclusa)
+            .filter(|f| !f.fluttuante && &f.window != esclusa && self.visibile(f.spazio))
             .find(|f| f.tessera.contiene(p.x, p.y))
             .map(|f| f.window.clone())
     }
@@ -485,7 +651,7 @@ impl CoreWm {
     /// Cosa c'è sotto il puntatore, dall'alto in basso: livelli superiori,
     /// finestre (con le loro barre), livelli inferiori.
     pub fn sotto(&self, p: Point<f64, Logical>) -> Sotto {
-        let Some(o) = self.uscita() else { return Sotto::Niente };
+        let Some(o) = self.uscita_in(p).or_else(|| self.uscita()) else { return Sotto::Niente };
         let geo_o = self.space.output_geometry(&o).unwrap_or_default();
         let mappa = layer_map_for_output(&o);
         let livello = |strato: Layer| -> Option<Sotto> {
@@ -530,44 +696,33 @@ impl CoreWm {
     /// Dopo un commit di livello: chi chiede la tastiera in esclusiva la ottiene,
     /// chi la rilascia la restituisce alla finestra attiva.
     pub fn controlla_tastiera_livelli(&mut self) {
-        let Some(o) = self.uscita() else { return };
-        let esclusiva = {
+        let interattivita = |l: &smithay::desktop::LayerSurface| {
+            with_states(l.wl_surface(), |s| s.cached_state.get::<LayerSurfaceCachedState>().current().keyboard_interactivity)
+        };
+        let mut esclusiva = None;
+        let mut ancora = false;
+        for o in self.uscite() {
             let mappa = layer_map_for_output(&o);
-            let mut trovata = None;
             for strato in [Layer::Overlay, Layer::Top] {
                 for l in mappa.layers_on(strato).rev() {
-                    let ki = with_states(l.wl_surface(), |s| {
-                        s.cached_state.get::<LayerSurfaceCachedState>().current().keyboard_interactivity
-                    });
-                    if ki == KeyboardInteractivity::Exclusive {
-                        trovata = Some(l.wl_surface().clone());
-                        break;
+                    if esclusiva.is_none() && interattivita(l) == KeyboardInteractivity::Exclusive {
+                        esclusiva = Some(l.wl_surface().clone());
                     }
                 }
-                if trovata.is_some() {
-                    break;
+            }
+            if let Some(f) = &self.fuoco_livello {
+                if let Some(l) = mappa.layer_for_surface(f, WindowSurfaceType::TOPLEVEL) {
+                    ancora |= f.is_alive() && interattivita(l) != KeyboardInteractivity::None;
                 }
             }
-            trovata
-        };
+        }
         match esclusiva {
             Some(s) if self.fuoco_livello.as_ref() != Some(&s) => self.fuoco_a_livello(s),
-            None if self.fuoco_livello.is_some() => {
-                // il livello non vuole più la tastiera (o è sparito)
-                let ancora = self.fuoco_livello.as_ref().map(|s| s.is_alive()).unwrap_or(false)
-                    && layer_map_for_output(&o)
-                        .layer_for_surface(self.fuoco_livello.as_ref().unwrap(), WindowSurfaceType::TOPLEVEL)
-                        .map(|l| {
-                            with_states(l.wl_surface(), |s| {
-                                s.cached_state.get::<LayerSurfaceCachedState>().current().keyboard_interactivity
-                            }) == KeyboardInteractivity::OnDemand
-                        })
-                        .unwrap_or(false);
-                if !ancora {
-                    let w = self.finestre.last().map(|f| f.window.clone());
-                    let attiva = self.space.elements().rev().find(|e| self.finestra(e).is_some()).cloned().or(w);
-                    self.dai_fuoco(attiva);
-                }
+            None if self.fuoco_livello.is_some() && !ancora => {
+                // il livello non vuole più la tastiera (o è sparito): torna alla finestra
+                let n = self.spazio_attivo();
+                let w = self.preferita(n);
+                self.imposta_fuoco(w);
             }
             _ => {}
         }
@@ -614,6 +769,28 @@ impl CoreWm {
         }
         tracing::info!("tasto dell'anello: {scelto} ({c:?})");
         self.tasto_anello = c;
+    }
+
+    /// Terminale rapido: mostra o nasconde la finestra con app_id corewm-scratch
+    /// (lo spazio 0 non si vede mai). Restituisce false se non esiste ancora.
+    pub fn alterna_scratch(&mut self) -> bool {
+        let Some(i) = self.finestre.iter().position(|f| CoreWm::titolo(&f.window).1 == "corewm-scratch") else {
+            return false;
+        };
+        let w = self.finestre[i].window.clone();
+        let attivo = self.spazio_attivo();
+        if self.finestre[i].spazio == attivo && self.attiva().as_ref() == Some(&w) {
+            self.finestre[i].spazio = 0;
+            self.disponi();
+            let p = self.preferita(attivo);
+            self.imposta_fuoco(p);
+        } else {
+            self.finestre[i].spazio = attivo;
+            self.finestre[i].fluttuante = true;
+            self.disponi();
+            self.dai_fuoco(Some(w));
+        }
+        true
     }
 
     /// Apre o chiude l'anello della shell.

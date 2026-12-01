@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"corewm/internal/aspetto"
+	"corewm/internal/comp"
 	"corewm/internal/config"
 	"corewm/internal/hosts"
 	"corewm/internal/i18n"
@@ -265,7 +266,14 @@ func esegui(cmd string, args []string) error {
 
 	case "scratch":
 		// mostra il terminale rapido se esiste, altrimenti lo apre
-		if sway.Comando(`[app_id="corewm-scratch"] scratchpad show`) == nil {
+		if comp.Attivo() {
+			var r struct {
+				Esiste bool `json:"esiste"`
+			}
+			if err := comp.Chiedi(map[string]any{"cmd": "scratch"}, &r); err == nil && r.Esiste {
+				return nil
+			}
+		} else if sway.Comando(`[app_id="corewm-scratch"] scratchpad show`) == nil {
 			return nil
 		}
 		g, err := config.Carica()
@@ -276,14 +284,25 @@ func esegui(cmd string, args []string) error {
 		return staccato(c[0], c[1:]...)
 
 	case "focus":
-		albero, err := sway.Albero()
-		if err != nil {
-			return err
-		}
-		f, ok := sway.Attiva(albero)
 		nome := ""
-		if ok {
-			nome = sway.HostDaTitolo(f.Nome)
+		if comp.Attivo() {
+			l, err := comp.Finestre()
+			if err != nil {
+				return err
+			}
+			for _, f := range l {
+				if f.Attiva {
+					nome = sway.HostDaTitolo(f.Titolo)
+				}
+			}
+		} else {
+			albero, err := sway.Albero()
+			if err != nil {
+				return err
+			}
+			if f, ok := sway.Attiva(albero); ok {
+				nome = sway.HostDaTitolo(f.Nome)
+			}
 		}
 		if nome == "" {
 			return stampaJSON(map[string]any{})
@@ -295,11 +314,22 @@ func esegui(cmd string, args []string) error {
 		return stampaJSON(inv.Risolvi(nome))
 
 	case "esci":
+		if comp.Attivo() {
+			return comp.Comando("esci", nil)
+		}
 		// conferma con swaynag, nella lingua di Core:WM
 		return staccato("swaynag", "-t", "warning", "-m", i18n.T("ui.esci_conferma"),
 			"-B", i18n.T("ui.esci"), "swaymsg exit")
 
 	case "finestre":
+		// corewm-comp disegna da sé le barre del titolo: alla shell non serve nulla
+		if comp.Attivo() {
+			fmt.Println("[]")
+			if len(args) > 0 && args[0] == "--segui" {
+				select {}
+			}
+			return nil
+		}
 		// elenco delle finestre visibili; con --segui una riga JSON a ogni cambiamento
 		scrivi := func(l []sway.Finestra) {
 			if inv, err := hosts.Carica(dir); err == nil {
@@ -324,7 +354,69 @@ func esegui(cmd string, args []string) error {
 		scrivi(l)
 		return nil
 
+	case "spazi":
+		// spazi di lavoro, uguali per Sway e corewm-comp; con --segui una riga a ogni cambio
+		segui := len(args) > 0 && args[0] == "--segui"
+		ultimo := ""
+		stampa := func(l any) {
+			b, _ := json.Marshal(l)
+			if string(b) != ultimo {
+				ultimo = string(b)
+				os.Stdout.Write(append(b, '\n'))
+			}
+		}
+		if comp.Attivo() {
+			if segui {
+				return comp.Segui(func(st comp.Stato) { stampa(st.Spazi) })
+			}
+			l, err := comp.Spazi()
+			if err != nil {
+				return err
+			}
+			stampa(l)
+			return nil
+		}
+		if segui {
+			return sway.SeguiSpazi(func(l []sway.Spazio) { stampa(l) })
+		}
+		l, err := sway.Spazi()
+		if err != nil {
+			return err
+		}
+		stampa(l)
+		return nil
+
+	case "vai", "sposta":
+		if err := almeno(args, 1, cmd+" NUMERO"); err != nil {
+			return err
+		}
+		n, err := strconv.Atoi(args[0])
+		if err != nil || n < 1 || n > 99 {
+			return i18n.E("cli.numero_non_valido", args[0])
+		}
+		if comp.Attivo() {
+			return comp.Comando(cmd, map[string]any{"numero": n})
+		}
+		if cmd == "vai" {
+			return sway.Comando(fmt.Sprintf("workspace number %d", n))
+		}
+		return sway.Comando(fmt.Sprintf("move container to workspace number %d; workspace number %d", n, n))
+
+	case "comando":
+		// comando grezzo per sway (le decorazioni della shell lo usano)
+		if err := almeno(args, 1, "comando TESTO"); err != nil {
+			return err
+		}
+		if comp.Attivo() {
+			return errors.New("comando: disponibile solo con Sway")
+		}
+		return sway.Comando(strings.Join(args, " "))
+
 	case "segui":
+		// in corewm-comp l'ambiente è nella barra del titolo disegnata dal compositore
+		if comp.Attivo() {
+			return nil
+		}
 		return segui(dir)
 
 	case "lingua-set":

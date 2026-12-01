@@ -128,3 +128,62 @@ func Foglie(n Nodo) []Nodo {
 	}
 	return out
 }
+
+// spazioSway è un workspace come lo descrive swaymsg -t get_workspaces.
+type spazioSway struct {
+	Num     int    `json:"num"`
+	Name    string `json:"name"`
+	Focused bool   `json:"focused"`
+	Visible bool   `json:"visible"`
+	Urgent  bool   `json:"urgent"`
+}
+
+// Spazio ha gli stessi campi di comp.Spazio: la shell non vede differenze.
+type Spazio struct {
+	Numero   int    `json:"numero"`
+	Nome     string `json:"nome"`
+	Attivo   bool   `json:"attivo"`
+	Visibile bool   `json:"visibile"`
+	Urgente  bool   `json:"urgente"`
+}
+
+// Spazi restituisce i workspace di sway.
+func Spazi() ([]Spazio, error) {
+	out, err := exec.Command("swaymsg", "-r", "-t", "get_workspaces").Output()
+	if err != nil {
+		return nil, fmt.Errorf("swaymsg get_workspaces: %w", err)
+	}
+	var ws []spazioSway
+	if err := json.Unmarshal(out, &ws); err != nil {
+		return nil, err
+	}
+	l := make([]Spazio, 0, len(ws))
+	for _, w := range ws {
+		l = append(l, Spazio{Numero: w.Num, Nome: w.Name, Attivo: w.Focused, Visibile: w.Visible, Urgente: w.Urgent})
+	}
+	return l, nil
+}
+
+// SeguiSpazi chiama fn con l'elenco aggiornato a ogni evento di workspace o
+// finestra (le finestre urgenti cambiano lo stato degli spazi).
+func SeguiSpazi(fn func([]Spazio)) error {
+	if l, err := Spazi(); err == nil {
+		fn(l)
+	}
+	cmd := exec.Command("swaymsg", "-r", "-m", "-t", "subscribe", `["workspace","window"]`)
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	s := bufio.NewScanner(out)
+	s.Buffer(make([]byte, 0, 1<<20), 1<<24)
+	for s.Scan() {
+		if l, err := Spazi(); err == nil {
+			fn(l)
+		}
+	}
+	return cmd.Wait()
+}

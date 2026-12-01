@@ -1,0 +1,230 @@
+// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+//
+// IPC di Core:WM: socket unix in $XDG_RUNTIME_DIR, una richiesta JSON per riga
+// e una risposta JSON per riga. Il percorso arriva ai programmi avviati nella
+// sessione con la variabile COREWM_SOCK; lo usa corewmctl.
+//
+//   {"cmd":"spazi"}                  spazi visibili o con finestre
+//   {"cmd":"finestre"}               finestre con spazio, titolo, app, stato
+//   {"cmd":"vai","numero":3}         va allo spazio 3
+//   {"cmd":"sposta","numero":3}      porta la finestra attiva nello spazio 3
+//   {"cmd":"fuoco","id":12}          fuoco a una finestra (anche in altri spazi)
+//   {"cmd":"chiudi","id":12}         chiude (senza id: quella attiva)
+//   {"cmd":"fluttua","id":12}        tessera <-> fluttuante
+//   {"cmd":"scratch"}                mostra o nasconde il terminale rapido
+//   {"cmd":"esci"}                   termina la sessione
+//   {"cmd":"versione"}
+//   {"cmd":"segui"}                  da qui in poi una riga a ogni cambio:
+//                                    {"evento":"stato","spazi":[…],"finestre":[…]}
+
+use std::{
+    io::{Read, Write},
+    os::unix::net::{UnixListener, UnixStream},
+    path::PathBuf,
+};
+
+use serde_json::{json, Value};
+use smithay::reexports::calloop::{generic::Generic, Interest, LoopHandle, Mode, PostAction};
+
+use crate::{state::CoreWm, Dati};
+
+#[derive(Default)]
+pub struct Ipc {
+    pub percorso: Option<PathBuf>,
+    iscritti: Vec<UnixStream>,
+    ultimo: String,
+}
+
+impl Drop for Ipc {
+    fn drop(&mut self) {
+        if let Some(p) = &self.percorso {
+            let _ = std::fs::remove_file(p);
+        }
+    }
+}
+
+pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm) -> std::io::Result<()> {
+    let base = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let percorso = base.join(format!("corewm-{}.sock", st.socket_name.to_string_lossy()));
+    let _ = std::fs::remove_file(&percorso);
+    let ascolto = UnixListener::bind(&percorso)?;
+    ascolto.set_nonblocking(true)?;
+    std::env::set_var("COREWM_SOCK", &percorso);
+    tracing::info!("IPC: {}", percorso.display());
+    st.ipc.percorso = Some(percorso);
+
+    let lh = ciclo.clone();
+    ciclo
+        .insert_source(Generic::new(ascolto, Interest::READ, Mode::Level), move |_, ascolto, _| {
+            while let Ok((flusso, _)) = ascolto.accept() {
+                if flusso.set_nonblocking(true).is_err() {
+                    continue;
+                }
+                let mut buffer: Vec<u8> = Vec::new();
+                let _ = lh.insert_source(Generic::new(flusso, Interest::READ, Mode::Level), move |_, flusso, dati| {
+                    let mut pezzo = [0u8; 4096];
+                    loop {
+                        match (&**flusso).read(&mut pezzo) {
+                            Ok(0) => return Ok(PostAction::Remove),
+                            Ok(n) => buffer.extend_from_slice(&pezzo[..n]),
+                            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => break,
+                            Err(_) => return Ok(PostAction::Remove),
+                        }
+                        if buffer.len() > 1 << 20 {
+                            return Ok(PostAction::Remove);
+                        }
+                    }
+                    while let Some(fine) = buffer.iter().position(|b| *b == b'\n') {
+                        let riga: Vec<u8> = buffer.drain(..=fine).collect();
+                        let testo = String::from_utf8_lossy(&riga).trim().to_string();
+                        if testo.is_empty() {
+                            continue;
+                        }
+                        let richiesta: Value = serde_json::from_str(&testo).unwrap_or_else(|_| json!({ "cmd": testo }));
+                        if richiesta["cmd"] == "segui" {
+                            if let Ok(copia) = (&**flusso).try_clone() {
+                                let _ = copia.set_nonblocking(false);
+                                // chi non legge non deve bloccare il compositore
+                                let _ = copia.set_write_timeout(Some(std::time::Duration::from_millis(200)));
+                                let _ = (&copia).write_all(format!("{}\n", stato(&dati.state)).as_bytes());
+                                dati.state.ipc.iscritti.push(copia);
+                            }
+                            continue;
+                        }
+                        let risposta = esegui(&mut dati.state, &richiesta);
+                        let _ = (&**flusso).write_all(format!("{risposta}\n").as_bytes());
+                    }
+                    Ok(PostAction::Continue)
+                });
+            }
+            Ok(PostAction::Continue)
+        })
+        .map_err(|e| std::io::Error::other(e.to_string()))?;
+    Ok(())
+}
+
+fn spazi(st: &CoreWm) -> Value {
+    let attivo = st.spazio_attivo();
+    let mut numeri: Vec<u32> = st.spazi_attivi.values().copied().collect();
+    numeri.extend(st.finestre.iter().map(|f| f.spazio).filter(|n| *n > 0));
+    numeri.sort_unstable();
+    numeri.dedup();
+    Value::Array(
+        numeri
+            .into_iter()
+            .map(|n| {
+                let uscita = st.spazi_attivi.iter().find(|(_, v)| **v == n).map(|(k, _)| k.clone());
+                json!({
+                    "numero": n,
+                    "nome": n.to_string(),
+                    "attivo": n == attivo,
+                    "visibile": uscita.is_some(),
+                    "uscita": uscita,
+                    "urgente": st.finestre.iter().any(|f| f.spazio == n && f.urgente),
+                    "finestre": st.finestre.iter().filter(|f| f.spazio == n).count(),
+                })
+            })
+            .collect(),
+    )
+}
+
+fn finestre(st: &CoreWm) -> Value {
+    let attiva = st.attiva();
+    Value::Array(
+        st.finestre
+            .iter()
+            .filter(|f| f.verificata)
+            .map(|f| {
+                let (titolo, app) = CoreWm::titolo(&f.window);
+                json!({
+                    "id": f.id,
+                    "titolo": titolo,
+                    "app": app,
+                    "spazio": f.spazio,
+                    "fluttuante": f.fluttuante,
+                    "attiva": attiva.as_ref() == Some(&f.window),
+                    "urgente": f.urgente,
+                    "tessera": { "x": f.tessera.x, "y": f.tessera.y, "width": f.tessera.w, "height": f.tessera.h },
+                })
+            })
+            .collect(),
+    )
+}
+
+pub fn stato(st: &CoreWm) -> Value {
+    json!({ "evento": "stato", "spazi": spazi(st), "finestre": finestre(st) })
+}
+
+fn finestra_da(st: &CoreWm, r: &Value) -> Option<smithay::desktop::Window> {
+    match r["id"].as_u64() {
+        Some(id) => st.finestre.iter().find(|f| f.id == id).map(|f| f.window.clone()),
+        None => st.attiva(),
+    }
+}
+
+fn esegui(st: &mut CoreWm, r: &Value) -> Value {
+    let ok = json!({ "ok": true });
+    let errore = |e: &str| json!({ "ok": false, "errore": e });
+    let numero = r["numero"].as_u64().map(|n| n as u32);
+    match r["cmd"].as_str().unwrap_or("") {
+        "versione" => json!({ "ok": true, "programma": "corewm-comp", "versione": env!("CARGO_PKG_VERSION") }),
+        "spazi" => json!({ "ok": true, "spazi": spazi(st) }),
+        "finestre" => json!({ "ok": true, "finestre": finestre(st) }),
+        "vai" => match numero {
+            Some(n) if (1..=crate::state::SPAZI_MAX).contains(&n) => {
+                st.vai(n);
+                ok
+            }
+            _ => errore("numero di spazio non valido"),
+        },
+        "sposta" => match numero {
+            Some(n) if (1..=crate::state::SPAZI_MAX).contains(&n) => {
+                st.sposta_in(n);
+                ok
+            }
+            _ => errore("numero di spazio non valido"),
+        },
+        "fuoco" => match finestra_da(st, r) {
+            Some(w) => {
+                st.dai_fuoco(Some(w));
+                ok
+            }
+            None => errore("finestra non trovata"),
+        },
+        "chiudi" => match finestra_da(st, r) {
+            Some(w) => {
+                st.chiudi(&w);
+                ok
+            }
+            None => errore("finestra non trovata"),
+        },
+        "fluttua" => match finestra_da(st, r) {
+            Some(w) => {
+                st.commuta_fluttuante(&w);
+                ok
+            }
+            None => errore("finestra non trovata"),
+        },
+        "scratch" => json!({ "ok": true, "esiste": st.alterna_scratch() }),
+        "esci" => {
+            st.loop_signal.stop();
+            ok
+        }
+        "" => errore("manca cmd"),
+        altro => errore(&format!("comando sconosciuto: {altro}")),
+    }
+}
+
+/// Manda lo stato agli iscritti quando cambia (chiamata a ogni giro del ciclo).
+pub fn notifica(st: &mut CoreWm) {
+    if st.ipc.iscritti.is_empty() {
+        return;
+    }
+    let testo = stato(st).to_string();
+    if testo == st.ipc.ultimo {
+        return;
+    }
+    let riga = format!("{testo}\n");
+    st.ipc.iscritti.retain(|c| (&*c).write_all(riga.as_bytes()).is_ok());
+    st.ipc.ultimo = testo;
+}

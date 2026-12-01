@@ -159,8 +159,11 @@ impl XdgShellHandler for CoreWm {
         let elenco = Some(self.foreign_toplevel_state.new_toplevel::<Self>("", ""));
         let id = self.prossimo_id;
         self.prossimo_id += 1;
+        let spazio = self.spazio_attivo();
         self.finestre.push(Finestra {
             id,
+            spazio,
+            urgente: false,
             window: window.clone(),
             fluttuante: false,
             geo_fluttuante: None,
@@ -197,8 +200,9 @@ impl XdgShellHandler for CoreWm {
             self.bersaglio = None;
         }
         self.disponi();
-        if self.fuoco_livello.is_none() {
-            let prossima = self.space.elements().last().cloned();
+        if self.fuoco_livello.is_none() && self.attiva().is_none() {
+            let n = self.spazio_attivo();
+            let prossima = self.finestre.iter().rev().find(|f| f.spazio == n).map(|f| f.window.clone());
             self.dai_fuoco(prossima);
         }
     }
@@ -343,11 +347,14 @@ impl XdgActivationHandler for CoreWm {
     }
 
     fn request_activation(&mut self, _token: XdgActivationToken, dati: XdgActivationTokenData, superficie: WlSurface) {
-        // si accettano solo gettoni recenti, nati da un'azione dell'utente
-        if dati.timestamp.elapsed().as_secs() < 10 {
-            if let Some(w) = self.window_di(&superficie) {
-                self.dai_fuoco(Some(w));
-            }
+        // gettoni recenti, nati da un'azione dell'utente: fuoco se la finestra
+        // è visibile; altrimenti (o gettone vecchio) la si segna come urgente
+        let Some(w) = self.window_di(&superficie) else { return };
+        let visibile = self.finestra(&w).map(|f| self.visibile(f.spazio)).unwrap_or(false);
+        if dati.timestamp.elapsed().as_secs() < 10 && visibile {
+            self.dai_fuoco(Some(w));
+        } else if let Some(f) = self.finestra_mut(&w) {
+            f.urgente = true;
         }
     }
 }

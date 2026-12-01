@@ -6,6 +6,7 @@ mod decor;
 mod elenco_wlr;
 mod handlers;
 mod input;
+mod ipc;
 mod layout;
 mod render;
 mod sessione;
@@ -54,6 +55,11 @@ Scorciatoie (Mod = modificatore):
   Mod+Shift+Spazio      tessera ↔ fluttuante
   Mod+frecce            fuoco alla finestra vicina
   Mod+Shift+frecce      sposta la finestra nel tiling
+  Mod+1…7               spazio di lavoro; con Shift ci porta la finestra
+  Mod+Q W E / A S D     spazio vicino nel nido d'ape; con Shift porta la finestra
+  Mod+Tab               panoramica      Mod+O  opzioni dell'host
+  Mod+,                 impostazioni    Mod+F1…F5  linguette
+  Mod+Shift+R           riavvia la shell
   Mod+Shift+Esc         esce
   Ctrl+Alt+F1…F12       cambia console (da TTY)
   Tasto dell'anello     dalla configurazione (tasto_anello, predefinito Super)
@@ -146,6 +152,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::process::exit(1);
     }
     dati.state.ricarica_config();
+    dati.state.sessione = sessione;
+    if let Err(e) = ipc::avvia(&event_loop.handle(), &mut dati.state) {
+        tracing::warn!("IPC non disponibile: {e}");
+    }
     tracing::info!("socket Wayland: {:?} (modificatore: {:?})", dati.state.socket_name, modificatore);
     println!("WAYLAND_DISPLAY={}", dati.state.socket_name.to_string_lossy());
 
@@ -182,6 +192,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     event_loop.run(None, &mut dati, |dati| {
         dati.state.aggiorna_elenchi();
+        ipc::notifica(&mut dati.state);
         let _ = dati.display_handle.flush_clients();
     })?;
     Ok(())

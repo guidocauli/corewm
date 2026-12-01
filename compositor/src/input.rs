@@ -41,17 +41,50 @@ pub enum Azione {
     Fuoco(isize),
     Sposta(isize),
     Anello,
+    /// Spazio per numero, e "porta la finestra nello spazio".
+    Spazio(u32),
+    SpostaIn(u32),
+    /// Comando IPC della shell (qs -c corewm ipc call …).
+    Shell(&'static str),
+    Scratch,
+    RiavviaShell,
     /// Cambio di console virtuale (Ctrl+Alt+F1…F12, solo da TTY).
     Console(i32),
 }
 
-/// Scorciatoie di base, con il modificatore premuto.
+/// Scorciatoie di base, con il modificatore premuto. `tasto` è il simbolo del
+/// tasto senza Shift (sulla tastiera italiana Shift+1 è "!").
 pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
+    let lettera = tasto.key_char().map(|c| c.to_ascii_lowercase());
+    if let Some(c @ '1'..='7') = lettera {
+        let n = c as u32 - '0' as u32;
+        return Some(if shift { Azione::SpostaIn(n) } else { Azione::Spazio(n) });
+    }
+    // nido d'ape: la shell sa quale cella è vicina a quale
+    let nido = |vai: &'static str, sposta: &'static str| Some(Azione::Shell(if shift { sposta } else { vai }));
+    match lettera {
+        Some('q') => return nido("spazi vai q", "spazi sposta q"),
+        Some('w') => return nido("spazi vai w", "spazi sposta w"),
+        Some('e') => return nido("spazi vai e", "spazi sposta e"),
+        Some('a') => return nido("spazi vai a", "spazi sposta a"),
+        Some('s') => return nido("spazi vai s", "spazi sposta s"),
+        Some('d') => return nido("spazi vai d", "spazi sposta d"),
+        Some('o') if !shift => return Some(Azione::Shell("opzioni finestra")),
+        Some(',') if !shift => return Some(Azione::Shell("impostazioni apri ''")),
+        Some('r') if shift => return Some(Azione::RiavviaShell),
+        _ => {}
+    }
     Some(match tasto {
         Keysym::Return if !shift => Azione::Terminale,
         Keysym::x | Keysym::X if shift => Azione::Chiudi,
         Keysym::space if shift => Azione::Fluttua,
         Keysym::Escape if shift => Azione::Esci,
+        Keysym::Tab if !shift => Azione::Shell("panoramica alterna"),
+        Keysym::F1 => Azione::Scratch,
+        Keysym::F2 => Azione::Shell("linguetta alterna notifiche"),
+        Keysym::F3 => Azione::Shell("linguetta alterna appunti"),
+        Keysym::F4 => Azione::Shell("linguetta alterna host"),
+        Keysym::F5 => Azione::Shell("linguetta alterna note"),
         Keysym::Left | Keysym::Up => {
             if shift {
                 Azione::Sposta(-1)
@@ -110,7 +143,9 @@ impl CoreWm {
                         Modificatore::Super => mods.logo,
                     };
                     if premuto && attivo {
-                        if let Some(a) = azione_per(sym, mods.shift) {
+                        // il simbolo del tasto al livello base (senza Shift)
+                        let base = h.raw_syms().first().copied().unwrap_or(sym);
+                        if let Some(a) = azione_per(base, mods.shift) {
                             return FilterResult::Intercept(a);
                         }
                     }
@@ -181,6 +216,23 @@ impl CoreWm {
             Azione::Fuoco(p) => self.fuoco_vicino(p),
             Azione::Sposta(p) => self.sposta_vicino(p),
             Azione::Anello => self.alterna_anello(),
+            Azione::Spazio(n) => self.vai(n),
+            Azione::SpostaIn(n) => self.sposta_in(n),
+            Azione::Shell(c) => self.esegui(&format!("qs -c corewm ipc call {c}")),
+            Azione::Scratch => {
+                if !self.alterna_scratch() {
+                    let ctl = std::env::var("COREWM_CTL").unwrap_or_else(|_| "corewmctl".into());
+                    self.esegui(&format!("{ctl} scratch"));
+                }
+            }
+            Azione::RiavviaShell => {
+                // in sessione la riavvia il sorvegliante; altrimenti lo si fa qui
+                if self.sessione {
+                    self.esegui("pkill -x qs; pkill -x quickshell");
+                } else {
+                    self.esegui("pkill -x qs; pkill -x quickshell; sleep 0.8; qs -c corewm");
+                }
+            }
             Azione::Console(n) => {
                 if let Some(t) = self.tty.as_mut() {
                     t.cambia_console(n);
@@ -349,8 +401,15 @@ mod test {
     #[test]
     fn scorciatoie() {
         assert_eq!(azione_per(Keysym::Return, false), Some(Azione::Terminale));
-        assert_eq!(azione_per(Keysym::X, true), Some(Azione::Chiudi));
+        assert_eq!(azione_per(Keysym::x, true), Some(Azione::Chiudi));
         assert_eq!(azione_per(Keysym::x, false), None);
+        assert_eq!(azione_per(Keysym::_3, false), Some(Azione::Spazio(3)));
+        assert_eq!(azione_per(Keysym::_3, true), Some(Azione::SpostaIn(3)));
+        assert_eq!(azione_per(Keysym::_8, false), None);
+        assert_eq!(azione_per(Keysym::q, false), Some(Azione::Shell("spazi vai q")));
+        assert_eq!(azione_per(Keysym::d, true), Some(Azione::Shell("spazi sposta d")));
+        assert_eq!(azione_per(Keysym::Tab, false), Some(Azione::Shell("panoramica alterna")));
+        assert_eq!(azione_per(Keysym::F1, false), Some(Azione::Scratch));
         assert_eq!(azione_per(Keysym::Left, true), Some(Azione::Sposta(-1)));
         assert_eq!(azione_per(Keysym::Down, false), Some(Azione::Fuoco(1)));
         assert_eq!(azione_per(Keysym::Escape, true), Some(Azione::Esci));

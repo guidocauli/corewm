@@ -1,0 +1,89 @@
+// Core:WM — Guido Cauli <guido.cauli@gmail.com>
+package comp
+
+import (
+	"bufio"
+	"encoding/json"
+	"net"
+	"path/filepath"
+	"testing"
+)
+
+// finto compositore: risponde come corewm-comp
+func finto(t *testing.T) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "corewm.sock")
+	l, err := net.Listen("unix", p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { l.Close() })
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go func(c net.Conn) {
+				defer c.Close()
+				r := bufio.NewReader(c)
+				for {
+					riga, err := r.ReadBytes('\n')
+					if err != nil {
+						return
+					}
+					var req map[string]any
+					json.Unmarshal(riga, &req)
+					switch req["cmd"] {
+					case "spazi":
+						c.Write([]byte(`{"ok":true,"spazi":[{"numero":1,"nome":"1","attivo":true,"visibile":true,"urgente":false,"finestre":2},{"numero":4,"nome":"4","attivo":false,"visibile":false,"urgente":true,"finestre":1}]}` + "\n"))
+					case "vai":
+						if req["numero"].(float64) > 99 {
+							c.Write([]byte(`{"ok":false,"errore":"numero di spazio non valido"}` + "\n"))
+						} else {
+							c.Write([]byte(`{"ok":true}` + "\n"))
+						}
+					case "segui":
+						c.Write([]byte(`{"evento":"stato","spazi":[{"numero":2,"attivo":true}],"finestre":[]}` + "\n"))
+						return
+					}
+				}
+			}(c)
+		}
+	}()
+	return p
+}
+
+func TestIPC(t *testing.T) {
+	t.Setenv("COREWM_SOCK", finto(t))
+	if !Attivo() {
+		t.Fatal("il socket c'è")
+	}
+	s, err := Spazi()
+	if err != nil || len(s) != 2 || !s[0].Attivo || !s[1].Urgente {
+		t.Fatalf("%v %+v", err, s)
+	}
+	if err := Comando("vai", map[string]any{"numero": 3}); err != nil {
+		t.Fatal(err)
+	}
+	if err := Comando("vai", map[string]any{"numero": 300}); err == nil || err.Error() != "numero di spazio non valido" {
+		t.Fatalf("errore atteso, ho %v", err)
+	}
+	var visto Stato
+	if err := Segui(func(s Stato) { visto = s }); err != nil {
+		t.Fatal(err)
+	}
+	if len(visto.Spazi) != 1 || visto.Spazi[0].Numero != 2 {
+		t.Fatalf("%+v", visto)
+	}
+}
+
+func TestSenzaCompositore(t *testing.T) {
+	t.Setenv("COREWM_SOCK", "")
+	if Attivo() {
+		t.Fatal("senza socket non è attivo")
+	}
+	if _, err := Spazi(); err == nil {
+		t.Fatal("errore atteso")
+	}
+}

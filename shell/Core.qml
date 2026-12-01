@@ -9,7 +9,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.I3
 import Quickshell.Services.Notifications
 
 Singleton {
@@ -123,7 +122,8 @@ Singleton {
         return -1
     }
 
-    function comandoFinestra(id, cmd) { I3.dispatch("[con_id=" + id + "] " + cmd) }
+    // solo con Sway: le decorazioni della shell esistono solo lì
+    function comandoFinestra(id, cmd) { esegui(["comando", "[con_id=" + id + "] " + cmd]) }
 
     // opzioni dell'host di una finestra (clic destro sulla barra del titolo)
     function apriOpzioniHost(nome) {
@@ -265,41 +265,36 @@ Singleton {
         property int volte: 0
         onTriggered: { root.giroForme++; if (++volte >= 4) stop() }
     }
-    Connections {
-        target: I3
-        function onRawEvent(evento) { root.giroSpazi++ }
-        function onFocusedWorkspaceChanged() { root.giroSpazi++ }
-        function onConnected() { I3.refreshWorkspaces(); root.giroSpazi++ }
-    }
-    Connections {
-        target: I3.workspaces
-        function onValuesChanged() { root.giroSpazi++ }
-    }
-    // l'elenco iniziale arriva senza eventi: si ricontrolla finché c'è
-    // uno spazio attivo (al massimo una decina di secondi)
-    Timer {
-        interval: 600; repeat: true; running: true
-        property int volte: 0
-        onTriggered: {
-            root.giroSpazi++
-            const ws = I3.workspaces.values
-            if (++volte >= 16 || ws.some(w => w.focused)) stop()
+    // --- spazi di lavoro: da corewmctl, uguali con Sway e con corewm-comp ----
+    property var spazi: []
+    Process {
+        id: procSpazi
+        command: [root.ctl, "spazi", "--segui"]
+        running: true
+        stdout: SplitParser {
+            onRead: riga => {
+                try { root.spazi = JSON.parse(riga) || []; root.giroSpazi++ }
+                catch (e) { console.warn("corewm: elenco spazi non valido", e) }
+            }
         }
+        // se il compositore o corewmctl si interrompono, si riparte
+        onExited: riavvioSpazi.start()
     }
+    Timer { id: riavvioSpazi; interval: 2000; onTriggered: procSpazi.running = true }
 
     function spazioAttivo() {
         void giroSpazi
-        const ws = I3.workspaces.values
-        for (let i = 0; i < ws.length; i++)
-            if (ws[i].focused) return ws[i].number
+        for (let i = 0; i < spazi.length; i++)
+            if (spazi[i].attivo) return spazi[i].numero
         return 1
     }
 
+    // stessi nomi di campo usati da barra e panoramica
     function infoSpazio(n) {
         void giroSpazi
-        const ws = I3.workspaces.values
-        for (let i = 0; i < ws.length; i++)
-            if (ws[i].number === n) return ws[i]
+        for (let i = 0; i < spazi.length; i++)
+            if (spazi[i].numero === n)
+                return { number: n, name: spazi[i].nome, focused: spazi[i].attivo, urgent: spazi[i].urgente }
         return null
     }
 
@@ -313,12 +308,9 @@ Singleton {
         return n
     }
 
-    function vaiA(n) { I3.dispatch("workspace number " + n) }
+    function vaiA(n) { esegui(["vai", String(n)]) }
     function vai(dir) { vaiA(vicino(spazioAttivo(), dir)) }
-    function sposta(dir) {
-        const n = vicino(spazioAttivo(), dir)
-        I3.dispatch("move container to workspace number " + n + "; workspace number " + n)
-    }
+    function sposta(dir) { esegui(["sposta", String(vicino(spazioAttivo(), dir))]) }
 
     // --- notifiche (servizio freedesktop) ----------------------------------
     property alias notifiche: server.trackedNotifications
