@@ -28,6 +28,7 @@ System
   term COMMAND...               run a command in the configured terminal
   scratch                       show or open the quick terminal
   esci                          ask for confirmation and exit Sway
+  finestre [--segui]            visible windows for the decorations (JSON)
   segui                         label title bars with the host environment (keeps running)
 
 Scenarios, themes and languages

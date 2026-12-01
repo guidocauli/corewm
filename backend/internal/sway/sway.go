@@ -114,17 +114,17 @@ func Segui(fn func(Nodo)) error {
 	return cmd.Wait()
 }
 
-// Finestre restituisce tutte le finestre dell'albero.
-func Finestre(n Nodo) []Nodo {
+// Foglie restituisce tutte le finestre dell'albero.
+func Foglie(n Nodo) []Nodo {
 	var out []Nodo
 	if (n.Tipo == "con" || n.Tipo == "floating_con") && len(n.Nodes) == 0 {
 		out = append(out, n)
 	}
 	for _, f := range n.Nodes {
-		out = append(out, Finestre(f)...)
+		out = append(out, Foglie(f)...)
 	}
 	for _, f := range n.Floating {
-		out = append(out, Finestre(f)...)
+		out = append(out, Foglie(f)...)
 	}
 	return out
 }

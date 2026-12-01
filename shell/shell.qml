@@ -15,6 +15,12 @@ ShellRoot {
         Barra {}
     }
 
+    // una barra del titolo in stile Next per ogni finestra visibile
+    Variants {
+        model: Core.idFinestre
+        Decorazione {}
+    }
+
     Linguette {}
     Cassetto {}
     Anello {}

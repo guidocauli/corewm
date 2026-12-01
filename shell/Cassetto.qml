@@ -14,7 +14,8 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: Core.linguettaFissa ? implicitWidth : 0
     color: "transparent"
-    WlrLayershell.layer: WlrLayer.Top
+    // sopra le barre del titolo delle finestre (livello Top)
+    WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: Core.linguettaFissa ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "corewm-cassetto"
     onVisibleChanged: if (visible) Core.risincronizza()

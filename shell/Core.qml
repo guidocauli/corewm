@@ -89,6 +89,47 @@ Singleton {
     property string sezione: "generale"   // generale, aspetto, app, host
     property string errore: ""            // ultimo errore di corewmctl
     property var temiTutti: []
+
+    // --- finestre di sway e loro decorazioni ---------------------------------
+    property var finestre: []          // elenco completo da corewmctl
+    property var mappaFinestre: ({})   // id -> finestra
+    property var idFinestre: []        // solo gli id: cambia quando cambia l'insieme
+    // trascinamento di una tessera: sorgente e tessera sotto il cursore
+    property int trascinaDa: -1
+    property int trascinaSu: -1
+
+    function aggiornaFinestre(l) {
+        const m = {}
+        for (const f of l) m[f.id] = f
+        finestre = l
+        mappaFinestre = m
+        const ids = l.map(f => f.id)
+        if (ids.join(",") !== idFinestre.join(",")) idFinestre = ids
+    }
+
+    function schermo(nome) {
+        const s = Quickshell.screens
+        for (let i = 0; i < s.length; i++) if (s[i].name === nome) return s[i]
+        return s.length > 0 ? s[0] : null
+    }
+
+    // tessera (non fluttuante) sotto un punto in coordinate globali
+    function tesseraSotto(x, y, esclusa) {
+        for (const f of finestre) {
+            if (f.fluttuante || f.id === esclusa) continue
+            const c = f.corpo
+            if (x >= c.x && x < c.x + c.width && y >= c.y && y < c.y + c.height) return f.id
+        }
+        return -1
+    }
+
+    function comandoFinestra(id, cmd) { I3.dispatch("[con_id=" + id + "] " + cmd) }
+
+    // opzioni dell'host di una finestra (clic destro sulla barra del titolo)
+    function apriOpzioniHost(nome) {
+        procHostNome.command = [ctl, "--json", "host", nome]
+        procHostNome.running = true
+    }
     property var nomiLingue: ({})
 
     function apriAnello() { aggiorna(); anelloAperto = true }
@@ -383,6 +424,27 @@ Singleton {
         id: procLinguaSet
         alRisultato: function (d) { procTesti.avvia() }
     }
+    Chiamata {
+        id: procHostNome
+        alRisultato: function (d) { if (d && d.nome) root.apriOpzioni(d) }
+    }
+
+    // flusso continuo delle finestre: una riga JSON a ogni cambiamento
+    Process {
+        id: procFinestre
+        command: [root.ctl, "finestre", "--segui"]
+        running: true
+        stdout: SplitParser {
+            onRead: riga => {
+                try { root.aggiornaFinestre(JSON.parse(riga)) }
+                catch (e) { console.warn("corewm: elenco finestre non valido", e) }
+            }
+        }
+        // se sway o corewmctl si interrompono, si riparte
+        onExited: riavvioFinestre.start()
+    }
+    Timer { id: riavvioFinestre; interval: 2000; onTriggered: procFinestre.running = true }
+
     Chiamata {
         id: procFocus
         command: [root.ctl, "--json", "focus"]

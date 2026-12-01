@@ -15,6 +15,7 @@ Questa è la **fase 1 (prototipo)**: la shell in Quickshell gira sopra Sway. Il 
 | Spazi a nido d'ape | `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` panoramica |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
 | Host | Inventario in `hosts.toml` con regole per nome; opzioni contestuali (`Super+O` sulla finestra attiva, clic destro nel pannello) salvate in `hosts.local.toml` |
+| Finestre | Barra del titolo in stile Next disegnata dalla shell: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: passa da tessera a fluttuante (sopra le altre) e ritorno. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. Clic destro: opzioni dell'host. I dialoghi (apri/salva, finestre di servizio) nascono già fluttuanti |
 | Etichette d'ambiente | `corewmctl segui` mette un'etichetta colorata (produzione, test, manutenzione) nella barra del titolo dei terminali collegati a un host |
 | Temi | Next, Ambra, Alto contrasto; temi propri in `~/.config/corewm/temi/` |
 | Lingue | Tutti i testi sono a chiavi: italiano e inglese inclusi, altre lingue in `~/.config/corewm/lang/<codice>.toml` |
@@ -83,6 +84,9 @@ Senza installatore: `make install` e poi la riga `include` a mano.
 | `Super+O` | Opzioni dell'host della finestra attiva |
 | `Super+F1…F5` | Linguette: terminale, notifiche, appunti, host, note |
 | `Super+Shift+X` | Chiude la finestra |
+| `Super+frecce` / `Super+Shift+frecce` | Sposta il fuoco / sposta la finestra nel tiling |
+| `Super+Shift+Spazio` | Tessera ↔ fluttuante |
+| `Super` + trascinamento | Sposta la finestra (fluttuante o tessera); con il tasto destro la ridimensiona |
 | `Super+Shift+Esc` | Esce da Sway, con conferma |
 | `Super+Shift+R` | Ricarica la shell |
 
@@ -140,6 +144,7 @@ corewmctl --help
 
 - L'anello, la panoramica e le opzioni si aprono sul primo schermo.
 - Sway non permette un colore del bordo per singola finestra: l'ambiente si vede nell'etichetta della barra del titolo. Bordi colorati, nodi alle giunzioni e input a gruppi arrivano con il compositore proprio.
+- Le barre del titolo Next sono disegnate dalla shell sopra quelle di Sway: durante lo spostamento di una fluttuante si vede per un attimo quella di Sway, e le disposizioni a schede o a pila mantengono le barre di Sway. Angoli smussati e bordi delle finestre restano quelli di Sway.
 - Il tema cambia la shell e le etichette; Sway e le app GTK/Qt mantengono per ora i colori Next del file `corewm.conf`.
 
 ## Prova senza schermo

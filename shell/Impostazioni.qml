@@ -7,13 +7,15 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: finestra
-    visible: Core.impostazioniAperte
+    // mentre le opzioni di un host sono aperte la finestra si nasconde e
+    // ricompare quando si chiudono
+    visible: Core.impostazioniAperte && !Core.opzioniAperte
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: Core.alfa(Core.c.fondo, 0.7)
-    // livello Top: le Opzioni (Overlay) si aprono sopra, anche da qui
-    WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: Core.opzioniAperte ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+    // sopra le barre del titolo delle finestre (livello Top)
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "corewm-impostazioni"
     onVisibleChanged: if (visible) Core.risincronizza()
 

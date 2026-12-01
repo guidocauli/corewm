@@ -1,5 +1,6 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
-// Pulsante a parallelogramma con testo; "accento" lo rende pieno.
+// Pulsante rettangolare con gli angoli in basso a sinistra e in alto a
+// destra smussati; "accento" lo rende pieno.
 import QtQuick
 import QtQuick.Shapes
 
@@ -8,6 +9,10 @@ Item {
     property alias testo: t.text
     property bool accento: false
     property color colore: Core.c.accento
+    // dimensione del taglio sugli angoli smussati
+    readonly property real taglio: Math.max(3, Math.min(9, height / 3))
+    // dimensione del testo; i pulsanti piccoli (icone) la riducono
+    property int dimensione: 15
     signal premuto()
     implicitHeight: 34
     implicitWidth: misura.advanceWidth + 2 * misura.text.length + 44
@@ -24,9 +29,11 @@ Item {
                      : (area.containsMouse || pulsante.activeFocus ? Core.alfa(pulsante.colore, 0.25) : Core.c.pannello))
             strokeColor: "transparent"
             PathPolyline {
-                path: [Qt.point(10, 0), Qt.point(pulsante.width, 0),
-                       Qt.point(pulsante.width - 10, pulsante.height), Qt.point(0, pulsante.height),
-                       Qt.point(10, 0)]
+                // angoli smussati: in alto a destra e in basso a sinistra
+                path: [Qt.point(0, 0), Qt.point(pulsante.width - pulsante.taglio, 0),
+                       Qt.point(pulsante.width, pulsante.taglio), Qt.point(pulsante.width, pulsante.height),
+                       Qt.point(pulsante.taglio, pulsante.height), Qt.point(0, pulsante.height - pulsante.taglio),
+                       Qt.point(0, 0)]
             }
         }
     }
@@ -39,16 +46,16 @@ Item {
         minimumPixelSize: 10
         color: pulsante.accento ? Core.c.fondo : pulsante.colore
         font.family: Core.fontTitoli
-        font.pixelSize: 15
+        font.pixelSize: pulsante.dimensione
         font.weight: Font.Bold
-        font.letterSpacing: 2
+        font.letterSpacing: pulsante.dimensione >= 14 ? 2 : 0
     }
     MouseArea {
         id: area
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: pulsante.premuto()
+        onClicked: mouse => { mouse.accepted = true; pulsante.premuto() }
     }
     Keys.onReturnPressed: pulsante.premuto()
     Keys.onSpacePressed: pulsante.premuto()

@@ -32,6 +32,8 @@ Item {
         id: t
         anchors.verticalCenter: parent.verticalCenter
         x: 16
+        width: Math.max(0, etichetta.width - 34)
+        elide: Text.ElideRight
         color: etichetta.colore
         font.family: Core.fontTitoli
         font.pixelSize: etichetta.dimensione

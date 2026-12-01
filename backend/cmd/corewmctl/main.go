@@ -30,7 +30,7 @@ import (
 	"corewm/internal/temi"
 )
 
-const versione = "0.2.0"
+const versione = "0.3.0"
 
 const crediti = "Guido Cauli <guido.cauli@gmail.com>"
 
@@ -285,6 +285,31 @@ func esegui(cmd string, args []string) error {
 		return staccato("swaynag", "-t", "warning", "-m", i18n.T("ui.esci_conferma"),
 			"-B", i18n.T("ui.esci"), "swaymsg exit")
 
+	case "finestre":
+		// elenco delle finestre visibili; con --segui una riga JSON a ogni cambiamento
+		scrivi := func(l []sway.Finestra) {
+			if inv, err := hosts.Carica(dir); err == nil {
+				for i := range l {
+					if l[i].Host == "" {
+						continue
+					}
+					h := inv.Risolvi(l[i].Host)
+					l[i].Stato, l[i].Colore, l[i].Tipo = h.Stato, h.Colore, h.Tipo
+				}
+			}
+			b, _ := json.Marshal(l)
+			os.Stdout.Write(append(b, '\n'))
+		}
+		if len(args) > 0 && args[0] == "--segui" {
+			return sway.SeguiFinestre(scrivi)
+		}
+		l, err := sway.Finestre()
+		if err != nil {
+			return err
+		}
+		scrivi(l)
+		return nil
+
 	case "segui":
 		return segui(dir)
 
@@ -477,7 +502,7 @@ func segui(dir string) error {
 		sway.Comando(fmt.Sprintf("[con_id=%d] title_format \"%s\"", n.ID, formato))
 	}
 	if albero, err := sway.Albero(); err == nil {
-		for _, f := range sway.Finestre(albero) {
+		for _, f := range sway.Foglie(albero) {
 			applica(f)
 		}
 	}
