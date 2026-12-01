@@ -180,7 +180,7 @@ pc:pixman-1|pixman|libpixman-1-dev|pixman-devel|1
 pc:xkbcommon|libxkbcommon|libxkbcommon-dev|libxkbcommon-devel|1
 pc:libudev|systemd-libs|libudev-dev|systemd-devel|1
 pc:wayland-server|wayland|libwayland-dev|wayland-devel|1
-dbus-run-session|dbus|dbus|dbus|0
+dbus-daemon|dbus|dbus-daemon|dbus-daemon|0
 xwayland-satellite|xwayland-satellite|xwayland-satellite|xwayland-satellite|0
 swayidle|swayidle|swayidle|swayidle|0
 grim|grim|grim|grim|0
