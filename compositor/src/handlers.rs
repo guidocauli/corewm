@@ -77,6 +77,7 @@ impl CompositorHandler for CoreWm {
             if let Some(w) = self.window_di(&radice) {
                 w.on_commit();
                 self.controlla_misura(&w);
+                self.richiama_misura(&w);
                 let da_verificare = self.finestra(&w).map(|f| !f.verificata).unwrap_or(false);
                 if da_verificare && w.geometry().size.w > 0 {
                     self.verifica(&w);
@@ -192,6 +193,8 @@ impl XdgShellHandler for CoreWm {
             schermo_intero: false,
             massimizzata: false,
             gruppo: false,
+            minimizzata: false,
+            corretta: None,
             scelta: false,
         });
         self.space.map_element(window, (0, 0), false);
@@ -292,6 +295,13 @@ impl XdgShellHandler for CoreWm {
     fn unfullscreen_request(&mut self, superficie: ToplevelSurface) {
         if let Some(w) = self.window_di(superficie.wl_surface()) {
             self.imposta_schermo_intero(&w, false);
+        }
+    }
+
+    // il pulsante "riduci" delle app con barra propria
+    fn minimize_request(&mut self, superficie: ToplevelSurface) {
+        if let Some(w) = self.window_di(superficie.wl_surface()) {
+            self.imposta_minimizzata(&w, true);
         }
     }
 

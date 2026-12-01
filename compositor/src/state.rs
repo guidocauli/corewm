@@ -91,6 +91,10 @@ pub struct Finestra {
     pub massimizzata: bool,
     /// Nel gruppo di input: i tasti scritti in una finestra del gruppo arrivano a tutte.
     pub gruppo: bool,
+    /// Ridotta nella barra: fuori dalla scena e dal tiling finché non torna.
+    pub minimizzata: bool,
+    /// Ultima misura sbagliata a cui si è risposto con un nuovo configure.
+    pub corretta: Option<(i32, i32)>,
     /// L'utente ha scelto tessera o fluttuante: le regole automatiche non la toccano più.
     pub scelta: bool,
     pub titolo_inviato: (String, String),
@@ -202,6 +206,8 @@ pub struct CoreWm {
     pub cursore_buf: Option<MemoryRenderBuffer>,
     /// Tasto dell'anello (dalla configurazione di Core:WM).
     pub tasto_anello: Option<crate::tasti::Combinazione>,
+    /// Regole "fluttuanti" di corewm.toml (app_id o titolo, con * e ?).
+    pub fluttuanti: Vec<String>,
     pub rilevatore: crate::tasti::Rilevatore,
     pub annidato: bool,
     /// Backend DRM/KMS quando si parte da TTY o da un greeter.
@@ -350,6 +356,7 @@ impl CoreWm {
             cursore: smithay::input::pointer::CursorImageStatus::default_named(),
             cursore_buf: None,
             tasto_anello: None,
+            fluttuanti: Vec::new(),
             rilevatore: Default::default(),
             annidato,
             tty: None,
@@ -486,8 +493,8 @@ impl CoreWm {
         let id = self.ultima.get(&n).copied();
         self.finestre
             .iter()
-            .find(|f| Some(f.id) == id && f.spazio == n)
-            .or_else(|| self.finestre.iter().rev().find(|f| f.spazio == n))
+            .find(|f| Some(f.id) == id && f.spazio == n && !f.minimizzata)
+            .or_else(|| self.finestre.iter().rev().find(|f| f.spazio == n && !f.minimizzata))
             .map(|f| f.window.clone())
     }
 
@@ -538,14 +545,16 @@ impl CoreWm {
             let Some(n) = self.spazi_attivi.get(&o.name()).copied() else { continue };
             let area = self.area_di(&o);
             let affiancate: Vec<usize> =
-                (0..self.finestre.len()).filter(|&i| !self.finestre[i].fluttuante && self.finestre[i].spazio == n).collect();
+                (0..self.finestre.len())
+                    .filter(|&i| !self.finestre[i].fluttuante && !self.finestre[i].minimizzata && self.finestre[i].spazio == n)
+                    .collect();
             let rett = layout::disponi(area, affiancate.len(), self.tema.fessura, self.rapporto);
             for (i, r) in affiancate.iter().zip(rett) {
                 self.finestre[*i].tessera = r;
             }
         }
         for i in 0..self.finestre.len() {
-            if !self.visibile(self.finestre[i].spazio) {
+            if !self.visibile(self.finestre[i].spazio) || self.finestre[i].minimizzata {
                 let w = self.finestre[i].window.clone();
                 self.space.unmap_elem(&w);
                 continue;
@@ -634,13 +643,12 @@ impl CoreWm {
         let Some(t) = w.toplevel() else { return };
         let genitore = t.parent().and_then(|p| self.window_di(&p)).and_then(|g| self.finestra(&g).map(|f| f.spazio));
         let (_, app) = CoreWm::titolo(w);
+        let (titolo, _) = CoreWm::titolo(w);
+        let (min, max) = misure(w);
         let dialogo = t.parent().is_some()
             || app == "corewm-scratch"
-            || with_states(t.wl_surface(), |s| {
-                let mut c = s.cached_state.get::<smithay::wayland::shell::xdg::SurfaceCachedState>();
-                let c = c.current();
-                c.min_size.w > 0 && c.min_size == c.max_size
-            });
+            || misura_fissa(min, max)
+            || self.fluttuanti.iter().any(|r| corrisponde(r, &app) || corrisponde(r, &titolo));
         let area = self.area();
         let geo = w.geometry();
         // una finestra normale nuova toglie lo schermo intero alle altre dello
@@ -687,7 +695,9 @@ impl CoreWm {
             let c = c.current();
             (c.min_size, c.max_size)
         });
-        let fissa = min.w > 0 && min == max;
+        let (titolo, app) = CoreWm::titolo(w);
+        let regola = self.fluttuanti.iter().any(|r| corrisponde(r, &app) || corrisponde(r, &titolo));
+        let fissa = misura_fissa(min, max) || regola;
         let troppo_piccola = (max.w > 0 && max.w + 2 < corpo.w) || (max.h > 0 && max.h + 2 < corpo.h);
         if !fissa && !troppo_piccola {
             return;
@@ -737,6 +747,51 @@ impl CoreWm {
             .outputs()
             .find(|o| self.space.output_geometry(o).map(|g| g.to_f64().contains(p)).unwrap_or(false))
             .cloned()
+    }
+
+    /// Un'app in tessera che cambia misura da sé (foot con Ctrl +/−) riceve
+    /// di nuovo la misura giusta; nel frattempo il disegno la ritaglia.
+    /// Una sola volta per misura sbagliata, per non entrare in un ciclo.
+    pub fn richiama_misura(&mut self, w: &Window) {
+        let Some(f) = self.finestra(w) else { return };
+        if !f.verificata || f.minimizzata || f.schermo_intero || f.massimizzata || !self.visibile(f.spazio) {
+            return;
+        }
+        let corpo = f.corpo();
+        let g = w.geometry().size;
+        if g.w <= 0 || (g.w == corpo.w && g.h == corpo.h) {
+            if let Some(f) = self.finestra_mut(w) {
+                f.corretta = None;
+            }
+            return;
+        }
+        // solo se l'app ha già confermato l'ultima misura chiesta: durante un
+        // ridimensionamento la misura vecchia è normale
+        let Some(t) = w.toplevel() else { return };
+        if t.current_state().size != Some((corpo.w, corpo.h).into()) || t.has_pending_changes() {
+            return;
+        }
+        if f.fluttuante {
+            // fluttuante: la cornice segue l'app (es. foot che cambia carattere)
+            if let Some(f) = self.finestra_mut(w) {
+                if let Some(geo) = f.geo_fluttuante.as_mut() {
+                    geo.w = g.w;
+                    geo.h = g.h + crate::decor::BARRA;
+                }
+            }
+            self.disponi();
+            return;
+        }
+        if f.corretta == Some((g.w, g.h)) {
+            return;
+        }
+        if let Some(f) = self.finestra_mut(w) {
+            f.corretta = Some((g.w, g.h));
+        }
+        if let Some(t) = w.toplevel() {
+            t.with_pending_state(|s| s.size = Some((corpo.w, corpo.h).into()));
+            t.send_configure();
+        }
     }
 
     pub fn commuta_fluttuante(&mut self, w: &Window) {
@@ -791,6 +846,15 @@ impl CoreWm {
 
     /// Fuoco a una finestra: se sta in uno spazio nascosto, prima ci si va.
     pub fn dai_fuoco(&mut self, w: Option<Window>) {
+        // una finestra ridotta torna al suo posto quando riceve il fuoco
+        if let Some(w) = &w {
+            if self.finestra(w).map(|f| f.minimizzata).unwrap_or(false) {
+                if let Some(f) = self.finestra_mut(w) {
+                    f.minimizzata = false;
+                }
+                self.disponi();
+            }
+        }
         if let Some(w) = &w {
             if let Some(f) = self.finestra(w) {
                 let (n, id) = (f.spazio, f.id);
@@ -864,7 +928,7 @@ impl CoreWm {
     /// Indici delle finestre dello spazio attivo, nell'ordine del tiling.
     fn del_mio_spazio(&self) -> Vec<usize> {
         let n = self.spazio_attivo();
-        (0..self.finestre.len()).filter(|&i| self.finestre[i].spazio == n).collect()
+        (0..self.finestre.len()).filter(|&i| self.finestre[i].spazio == n && !self.finestre[i].minimizzata).collect()
     }
 
     /// Fuoco alla finestra vicina nell'ordine del tiling.
@@ -1059,6 +1123,10 @@ impl CoreWm {
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
         let config = testo.and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).unwrap_or_default();
         let scelto = config["tasto_anello"].as_str().map(String::from).unwrap_or_else(|| "Super".into());
+        self.fluttuanti = config["fluttuanti"]
+            .as_array()
+            .map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+            .unwrap_or_default();
         if self.sessione {
             let blocco = config["blocco"].as_str().unwrap_or("swaylock").to_string();
             let minuti = config["blocco_dopo"].as_i64().unwrap_or(10);
@@ -1209,6 +1277,27 @@ impl CoreWm {
     }
 
     // -------------------------------------------------------- input di gruppo
+
+    /// Riduce una finestra nella barra (o la ripristina). Ridotta esce dal
+    /// tiling; tornando riprende posto, misura e stato di prima.
+    pub fn imposta_minimizzata(&mut self, w: &Window, si: bool) {
+        let attiva = self.attiva().as_ref() == Some(w);
+        let Some(f) = self.finestra_mut(w) else { return };
+        if f.minimizzata == si {
+            return;
+        }
+        f.minimizzata = si;
+        let n = f.spazio;
+        if si {
+            self.disponi();
+            if attiva {
+                let altra = self.preferita(n);
+                self.imposta_fuoco(altra);
+            }
+        } else {
+            self.dai_fuoco(Some(w.clone()));
+        }
+    }
 
     /// Mette o toglie una finestra dal gruppo di input.
     pub fn alterna_gruppo(&mut self, w: &Window) {
@@ -1398,6 +1487,7 @@ impl CoreWm {
                     .outputs_for_element(&f.window)
                     .into_iter()
                     .next()
+                    .or_else(|| self.uscita_di_spazio(f.spazio))
                     .or_else(|| self.uscita());
                 crate::elenco_wlr::Info {
                     id: f.id,
@@ -1406,6 +1496,7 @@ impl CoreWm {
                     attiva: attiva.as_ref() == Some(&f.window),
                     massimizzata: f.massimizzata,
                     schermo_intero: f.schermo_intero,
+                    minimizzata: f.minimizzata,
                     uscita,
                 }
             })
@@ -1429,6 +1520,49 @@ impl CoreWm {
     }
 }
 
+/// Misure minime e massime dichiarate dalla finestra (0 = nessun limite).
+pub fn misure(w: &Window) -> (smithay::utils::Size<i32, Logical>, smithay::utils::Size<i32, Logical>) {
+    let Some(t) = w.toplevel() else { return (Default::default(), Default::default()) };
+    with_states(t.wl_surface(), |s| {
+        let mut c = s.cached_state.get::<smithay::wayland::shell::xdg::SurfaceCachedState>();
+        let c = c.current();
+        (c.min_size, c.max_size)
+    })
+}
+
+/// Misura fissa in almeno una dimensione (stessa regola di Sway): splash,
+/// finestre di avanzamento, piccoli strumenti che non si allargano.
+pub fn misura_fissa(min: smithay::utils::Size<i32, Logical>, max: smithay::utils::Size<i32, Logical>) -> bool {
+    min.w > 0 && min.h > 0 && (min.w == max.w || min.h == max.h)
+}
+
+/// Confronto con * (qualsiasi sequenza) e ? (un carattere), senza maiuscole.
+pub fn corrisponde(regola: &str, testo: &str) -> bool {
+    let r: Vec<char> = regola.to_lowercase().chars().collect();
+    let t: Vec<char> = testo.to_lowercase().chars().collect();
+    let (mut i, mut j, mut stella, mut ritorno) = (0usize, 0usize, None::<usize>, 0usize);
+    while j < t.len() {
+        if i < r.len() && (r[i] == '?' || r[i] == t[j]) {
+            i += 1;
+            j += 1;
+        } else if i < r.len() && r[i] == '*' {
+            stella = Some(i);
+            ritorno = j;
+            i += 1;
+        } else if let Some(s) = stella {
+            i = s + 1;
+            ritorno += 1;
+            j = ritorno;
+        } else {
+            return false;
+        }
+    }
+    while i < r.len() && r[i] == '*' {
+        i += 1;
+    }
+    !r.is_empty() && i == r.len()
+}
+
 pub enum Sotto {
     /// Superficie di un client, posizione della sua origine, e la superficie di
     /// livello a cui appartiene (se è un livello).
@@ -1445,4 +1579,31 @@ pub struct StatoCliente {
 impl ClientData for StatoCliente {
     fn initialized(&self, _client_id: ClientId) {}
     fn disconnected(&self, _client_id: ClientId, _reason: DisconnectReason) {}
+}
+
+#[cfg(test)]
+mod test_regole {
+    use super::*;
+
+    #[test]
+    fn regole_con_asterischi() {
+        assert!(corrisponde("soffice*", "soffice"));
+        assert!(corrisponde("soffice*", "SOFFICE.bin"));
+        assert!(corrisponde("*splash*", "LibreOffice Splash"));
+        assert!(corrisponde("pavucontrol", "pavucontrol"));
+        assert!(!corrisponde("pavucontrol", "pavucontrol-qt"));
+        assert!(corrisponde("foo?bar", "foo-bar"));
+        assert!(!corrisponde("", "qualcosa"));
+        assert!(corrisponde("*", "qualsiasi"));
+        assert!(!corrisponde("a*b", "ac"));
+    }
+
+    #[test]
+    fn misure_fisse() {
+        let s = |w, h| smithay::utils::Size::<i32, Logical>::from((w, h));
+        assert!(misura_fissa(s(400, 300), s(400, 300)));
+        assert!(misura_fissa(s(400, 300), s(400, 0)));
+        assert!(!misura_fissa(s(400, 300), s(0, 0)));
+        assert!(!misura_fissa(s(0, 0), s(0, 0)));
+    }
 }

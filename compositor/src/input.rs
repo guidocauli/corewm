@@ -60,6 +60,8 @@ pub enum Azione {
     SvuotaGruppo,
     /// Allarga (+) o stringe (−) la tessera principale.
     Rapporto(i8),
+    /// Riduce nella barra la finestra attiva.
+    Minimizza,
 }
 
 /// Scorciatoie di base, con il modificatore premuto. `tasto` è il simbolo del
@@ -86,6 +88,7 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Some('m') if !shift => return Some(Azione::Massimizza),
         Some('-') if !shift => return Some(Azione::Rapporto(-1)),
         Some('+') | Some('=') => return Some(Azione::Rapporto(1)),
+        Some('n') if !shift => return Some(Azione::Minimizza),
         Some('g') => return Some(if shift { Azione::SvuotaGruppo } else { Azione::Gruppo }),
         _ => {}
     }
@@ -309,6 +312,11 @@ impl CoreWm {
                 }
             }
             Azione::SvuotaGruppo => self.svuota_gruppo(),
+            Azione::Minimizza => {
+                if let Some(w) = self.attiva() {
+                    self.imposta_minimizzata(&w, true);
+                }
+            }
             Azione::Rapporto(d) => self.imposta_rapporto(self.rapporto + 0.05 * d as f64),
             Azione::Massimizza => {
                 if let Some(w) = self.attiva() {

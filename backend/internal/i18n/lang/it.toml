@@ -31,6 +31,7 @@ Sistema
   spazi [--segui]               spazi di lavoro di ION (JSON)
   vai N / sposta N              va allo spazio N / ci porta la finestra attiva
   ambiente NOME...              colore ed etichetta dell'ambiente degli host
+  finestre                      finestre di ION con app_id, titolo e misure (JSON)
 
 Scenari, temi e lingue
   scenari                       elenca gli scenari
@@ -82,6 +83,10 @@ nessuno_per_schema = "nessun tema %s disponibile"
 
 # Testi della shell
 [ui]
+task_riduci = "Riduci nella barra"
+task_ripristina = "Ripristina"
+task_host = "Opzioni dell'host"
+task_chiudi = "Chiudi"
 polkit_titolo = "Autorizzazione"
 polkit_password = "PASSWORD"
 polkit_errata = "Autenticazione non riuscita: riprova."

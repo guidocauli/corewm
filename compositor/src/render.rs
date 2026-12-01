@@ -37,6 +37,7 @@ smithay::backend::renderer::element::render_elements! {
     pub Elemento<R> where R: ImportAll + ImportMem;
     Superficie=WaylandSurfaceRenderElement<R>,
     Memoria=MemoryRenderBufferRenderElement<R>,
+    Ritaglio=smithay::backend::renderer::element::utils::CropRenderElement<WaylandSurfaceRenderElement<R>>,
     Tinta=SolidColorRenderElement,
 }
 
@@ -261,9 +262,30 @@ where
 
     let Some(loc) = st.space.element_location(w) else { return };
     let origine = loc - w.geometry().loc;
+    let posizione = rel(origine.x, origine.y).to_physical_precise_round(scala);
+    let Some(superficie) = w.toplevel().map(|t| t.wl_surface().clone()) else { return };
+
+    // menu e popup dell'app: liberi, possono uscire dalla finestra
+    for (popup, scarto) in smithay::desktop::PopupManager::popups_for_surface(&superficie) {
+        let p = posizione + (w.geometry().loc + scarto - popup.geometry().loc).to_physical_precise_round(scala);
+        let el: Vec<WaylandSurfaceRenderElement<R>> =
+            render_elements_from_surface_tree(r, popup.wl_surface(), p, scala, alfa, Kind::Unspecified);
+        v.extend(el.into_iter().map(Elemento::Superficie));
+    }
+
+    // la finestra resta dentro il suo spazio: un'app che si allarga da sé
+    // (foot quando cambia il carattere con Ctrl +/−) viene ritagliata
+    let corpo = st.finestre.get(i).map(|f| f.corpo()).unwrap_or_default();
+    let ritaglio = smithay::utils::Rectangle::<i32, smithay::utils::Logical>::new(
+        rel(corpo.x, corpo.y),
+        (corpo.w.max(1), corpo.h.max(1)).into(),
+    )
+    .to_physical_precise_round(scala);
     let el: Vec<WaylandSurfaceRenderElement<R>> =
-        w.render_elements(r, rel(origine.x, origine.y).to_physical_precise_round(scala), scala, alfa);
-    v.extend(el.into_iter().map(Elemento::Superficie));
+        render_elements_from_surface_tree(r, &superficie, posizione, scala, alfa, Kind::Unspecified);
+    v.extend(el.into_iter().filter_map(|e| {
+        smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, ritaglio).map(Elemento::Ritaglio)
+    }));
 }
 
 const LATO_CURSORE: u32 = 24;

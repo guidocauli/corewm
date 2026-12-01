@@ -86,7 +86,7 @@ PanelWindow {
         }
         return out.map(e => ({
             titolo: e.name, dettaglio: e.genericName || "", valore: -1, colore: "",
-            azione: function () { e.execute() }
+            azione: function () { Core.lanciaApp(e) }
         }))
     }
 

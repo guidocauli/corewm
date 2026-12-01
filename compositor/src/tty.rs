@@ -261,10 +261,17 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
 
     // formati per i client: memoria condivisa e buffer della GPU
     dati.shm_state.update_formats(formati_shm);
-    let feedback = DmabufFeedbackBuilder::new(nodo_render.dev_id(), formati_dma).build()?;
-    let mut dmabuf_state = DmabufState::new();
-    let globale = dmabuf_state.create_global_with_default_feedback::<CoreWm>(&dati.display_handle, &feedback);
-    dati.dmabuf = Some((dmabuf_state, globale));
+    // Senza GPU niente dmabuf: Mesa (llvmpipe) li alloca nella memoria video
+    // emulata e pixman li rileggerebbe da lì, lento e a volte a metà
+    // (elementi che spariscono). I client passano alla memoria condivisa.
+    if matches!(renderer, Motore::Gles(_)) {
+        let feedback = DmabufFeedbackBuilder::new(nodo_render.dev_id(), formati_dma).build()?;
+        let mut dmabuf_state = DmabufState::new();
+        let globale = dmabuf_state.create_global_with_default_feedback::<CoreWm>(&dati.display_handle, &feedback);
+        dati.dmabuf = Some((dmabuf_state, globale));
+    } else {
+        let _ = formati_dma;
+    }
 
     let mut libinput = Libinput::new_with_udev::<LibinputSessionInterface<LibSeatSession>>(session.clone().into());
     libinput

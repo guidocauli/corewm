@@ -12,6 +12,7 @@
 //   {"cmd":"chiudi","id":12}         chiude (senza id: quella attiva)
 //   {"cmd":"fluttua","id":12}        tessera <-> fluttuante
 //   {"cmd":"gruppo","id":12}         dentro/fuori dal gruppo di input (senza id: l'attiva)
+//   {"cmd":"minimizza","id":12}      riduce nella barra (ripristina: la riporta)
 //   {"cmd":"gruppo-svuota"}          nessuna finestra nel gruppo
 //   {"cmd":"esegui","comando":"foot"} lancia un comando (scenari)
 //   {"cmd":"scratch"}                mostra o nasconde il terminale rapido
@@ -141,13 +142,19 @@ fn finestre(st: &CoreWm) -> Value {
             .filter(|f| f.verificata)
             .map(|f| {
                 let (titolo, app) = CoreWm::titolo(&f.window);
+                let (min, max) = crate::state::misure(&f.window);
+                let g = f.window.geometry();
                 json!({
+                    "misura": [g.size.w, g.size.h],
+                    "minima": [min.w, min.h],
+                    "massima": [max.w, max.h],
                     "id": f.id,
                     "titolo": titolo,
                     "app": app,
                     "spazio": f.spazio,
                     "fluttuante": f.fluttuante,
                     "massimizzata": f.massimizzata,
+                    "minimizzata": f.minimizzata,
                     "schermo_intero": f.schermo_intero,
                     "catturata": catturate.contains(&f.id),
                     "gruppo": f.gruppo,
@@ -223,6 +230,13 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
         "gruppo" => match finestra_da(st, r) {
             Some(w) => {
                 st.alterna_gruppo(&w);
+                ok
+            }
+            None => errore("finestra non trovata"),
+        },
+        "minimizza" | "ripristina" => match finestra_da(st, r) {
+            Some(w) => {
+                st.imposta_minimizzata(&w, r["cmd"] == "minimizza");
                 ok
             }
             None => errore("finestra non trovata"),

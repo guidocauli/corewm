@@ -31,6 +31,7 @@ System
   spazi [--segui]               ION workspaces (JSON)
   vai N / sposta N              go to workspace N / move the focused window there
   ambiente NAME...              environment colour and label of hosts
+  finestre                      ION windows with app_id, title and sizes (JSON)
 
 Scenarios, themes and languages
   scenari                       list scenarios
@@ -81,6 +82,10 @@ schema_non_valido = "invalid scheme: %q (use chiaro or scuro)"
 nessuno_per_schema = "no %s theme available"
 
 [ui]
+task_riduci = "Minimize to the bar"
+task_ripristina = "Restore"
+task_host = "Host options"
+task_chiudi = "Close"
 polkit_titolo = "Authorization"
 polkit_password = "PASSWORD"
 polkit_errata = "Authentication failed: try again."

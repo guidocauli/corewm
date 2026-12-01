@@ -156,6 +156,14 @@ Singleton {
     function apriFileManager() { Quickshell.execDetached(["sh", "-c", config.file_manager]) }
     property bool sessioneAperta: false
 
+    // Avvia un'app dal suo .desktop. Quelle con Terminal=true (helix, htop,
+    // ranger…) partono dentro il terminale configurato: Quickshell da solo le
+    // lancerebbe senza console e si chiuderebbero subito.
+    function lanciaApp(e) {
+        if (e.runInTerminal && e.command && e.command.length > 0) esegui(["term"].concat(e.command))
+        else e.execute()
+    }
+
     // Agente polkit esterno, se la shell non può fare da agente (Quickshell
     // senza il modulo Polkit): il primo installato tra quelli noti, se nessun
     // agente è già in esecuzione.

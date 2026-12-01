@@ -297,6 +297,24 @@ func esegui(cmd string, args []string) error {
 		}
 		return comp.Comando("esci", nil)
 
+	case "finestre":
+		// finestre di ION con app_id, titolo e misure minime e massime: serve
+		// a scrivere le regole "fluttuanti" di corewm.toml
+		if err := richiediION(); err != nil {
+			return err
+		}
+		var r struct {
+			Finestre json.RawMessage `json:"finestre"`
+		}
+		if err := comp.Chiedi(map[string]any{"cmd": "finestre"}, &r); err != nil {
+			return err
+		}
+		var v any
+		if err := json.Unmarshal(r.Finestre, &v); err != nil {
+			return err
+		}
+		return stampaJSON(v)
+
 	case "spazi":
 		// spazi di lavoro di ION; con --segui una riga a ogni cambio
 		segui := len(args) > 0 && args[0] == "--segui"

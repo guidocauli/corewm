@@ -49,6 +49,9 @@ type Generale struct {
 	TastoAnello string `toml:"tasto_anello" json:"tasto_anello"`
 	// BloccoDopo: minuti di inattività prima del blocco (0 = mai). Lo usa ION.
 	BloccoDopo int `toml:"blocco_dopo" json:"blocco_dopo"`
+	// Fluttuanti: finestre che ION apre sempre fluttuanti, per app_id o
+	// titolo, con * e ? (es. "soffice*", "*splash*"). Vedi corewmctl finestre.
+	Fluttuanti []string `toml:"fluttuanti" json:"fluttuanti"`
 }
 
 // Predefiniti restituisce i valori usati quando corewm.toml manca o è incompleto.
@@ -62,6 +65,7 @@ func Predefiniti() Generale {
 		Preferiti:   []string{"foot", "firefox", "thunar", "org.gnome.TextEditor"},
 		TastoAnello: tasti.Predefinito,
 		BloccoDopo:  10,
+		Fluttuanti:  []string{},
 	}
 }
 

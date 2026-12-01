@@ -30,6 +30,7 @@ pub struct Info {
     pub attiva: bool,
     pub massimizzata: bool,
     pub schermo_intero: bool,
+    pub minimizzata: bool,
     pub uscita: Option<Output>,
 }
 
@@ -52,6 +53,7 @@ fn stato(i: &Info) -> Vec<u8> {
         (i.attiva, maniglia::State::Activated),
         (i.massimizzata, maniglia::State::Maximized),
         (i.schermo_intero, maniglia::State::Fullscreen),
+        (i.minimizzata, maniglia::State::Minimized),
     ] {
         if si {
             v.extend_from_slice(&(s as u32).to_ne_bytes());
@@ -253,7 +255,16 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, u64> for CoreWm {
                     state.imposta_schermo_intero(&w, false);
                 }
             }
-            // ridurre a icona: non c'è in un tiling di Core:WM
+            maniglia::Request::SetMinimized => {
+                if let Some(w) = w {
+                    state.imposta_minimizzata(&w, true);
+                }
+            }
+            maniglia::Request::UnsetMinimized => {
+                if let Some(w) = w {
+                    state.imposta_minimizzata(&w, false);
+                }
+            }
             _ => {}
         }
     }

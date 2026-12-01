@@ -14,6 +14,9 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Scenari eseguiti da ION; le finestre a misura fissa (splash) restano fluttuanti; app GTK3 con la barra Next.
 - Disegno software più rapido sulle VM senza GPU.
 - Configurazione dei monitor (wlr-randr, wdisplays, kanshi) ricordata in `monitor.toml`; agente polkit nella shell.
+- Task manager: un clic riduce e ripristina la finestra, menu contestuale con chiudi; `Super+N` riduce.
+- Le app da terminale (`Terminal=true`, come helix o htop) partono nel terminale configurato.
+- Le finestre restano dentro la loro cornice anche quando l'app cambia misura da sé (foot con Ctrl +/−); regole `fluttuanti` in `corewm.toml` e `corewmctl finestre` per scriverle.
 
 ## Novità della 0.5.0
 
@@ -30,7 +33,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Parte | Cosa fa |
 | --- | --- |
 | Barra | Pulsante dell'anello, nido d'ape dei 7 spazi di lavoro, tray, task manager, allarme (sei sfere) per le notifiche critiche, risorse, ora |
-| Task manager | Un tassello smussato per finestra con icona, esagono dell'ambiente e nome dell'host o dell'app; ciano la finestra attiva. Clic: in primo piano. Clic centrale: chiude. Clic destro: opzioni dell'host |
+| Task manager | Un tassello smussato per finestra con icona, esagono dell'ambiente e nome dell'host o dell'app; ciano la finestra attiva. Clic: porta in primo piano; sulla finestra attiva la riduce nella barra, e un altro clic la ripristina com'era. Clic centrale: chiude. Clic destro: menu con riduci/ripristina, opzioni dell'host, chiudi |
 | Anello (`Super` da solo, modificabile) | Sei spicchi: App, File, Host, Sistema, Scenari, Impostazioni. Ricerca unica su app, documenti, host e scenari |
 | Spazi a nido d'ape | `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` panoramica |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
@@ -117,6 +120,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super+Shift+Spazio` | Tessera ↔ fluttuante |
 | `Super+F` / `Super+M` | Schermo intero / massimizza |
 | `Super+-` / `Super++` | Stringe / allarga la tessera principale |
+| `Super+N` | Riduce nella barra la finestra attiva (si ripristina dal task manager) |
 | `Super` + trascinamento | Sposta la finestra (fluttuante o tessera) |
 | `Super` + tasto destro e trascinamento | Ridimensiona la fluttuante; sulle tessere sposta la divisione tra principale e pila |
 | Trascinamento sulla fessura tra principale e pila | Sposta la divisione |
@@ -198,6 +202,12 @@ exec = "corewmctl ssh ldap01"   # stesso spazio
 
 Il campo `layout` dei vecchi scenari per Sway è accettato e ignorato.
 
+Dialoghi, finestre con un genitore e finestre a misura fissa (anche in una sola dimensione, come gli splash) nascono fluttuanti. Per altre finestre c'è `fluttuanti` in `corewm.toml`, con app_id o titolo e i caratteri jolly `*` e `?`; `corewmctl finestre` mostra app_id, titolo e misure dichiarate di ogni finestra:
+
+```toml
+fluttuanti = ["pavucontrol", "*Picture-in-Picture*"]
+```
+
 ION ricarica da sé tema, configurazione e host entro un secondo. La shell dopo modifiche a mano:
 
 ```
@@ -221,7 +231,7 @@ corewmctl --help
 
 ## ION, il compositore
 
-**Spazi e IPC.** Ogni monitor mostra uno dei 7 spazi del nido d'ape, con il suo tiling. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"spazi"}`, `finestre`, `vai`, `sposta`, `fuoco`, `chiudi`, `fluttua`, `gruppo`, `esegui`, `scratch`, `blocco`, `esci`, `segui`…); la shell e `corewmctl` lo usano.
+**Spazi e IPC.** Ogni monitor mostra uno dei 7 spazi del nido d'ape, con il suo tiling. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"spazi"}`, `finestre`, `vai`, `sposta`, `fuoco`, `chiudi`, `fluttua`, `gruppo`, `minimizza`, `ripristina`, `esegui`, `scratch`, `blocco`, `esci`, `segui`…); la shell e `corewmctl` lo usano.
 
 Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempre lato server), xdg-output, xdg-activation, xdg-foreign, layer-shell con popup (la shell Quickshell, barre e applet), selezione primaria e data-control (cliphist, wl-clipboard), elenco e controllo delle finestre per taskbar e task manager (wlr-foreign-toplevel-management, ext-foreign-toplevel-list), dmabuf, viewporter, scaling frazionario, cursor-shape, single-pixel-buffer, presentation-time, session-lock, idle-notify, idle-inhibit, keyboard-shortcuts-inhibit, pointer-constraints, relative-pointer, wlr-screencopy. La tray delle applet passa da D-Bus (StatusNotifierItem) ed è gestita dalla shell.
 
