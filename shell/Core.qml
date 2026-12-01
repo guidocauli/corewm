@@ -267,6 +267,7 @@ Singleton {
     function apriMonitor() { esegui(["term", config.monitor]) }
     // i comandi configurati possono avere argomenti: passano dalla shell
     function apriFileManager() { Quickshell.execDetached(["sh", "-c", config.file_manager]) }
+    function apriTerminale() { Quickshell.execDetached(["sh", "-c", config.terminale || "foot"]) }
     property bool sessioneAperta: false
 
     // Avvia un'app dal suo .desktop con corewmctl launch, che segue la

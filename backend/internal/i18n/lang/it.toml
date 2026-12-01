@@ -46,6 +46,7 @@ Scenari, temi e lingue
                                 con un argomento passa al tema dello schema
   appearance                    porta schema e colori del tema alle app
                                 (portale, GTK3/GTK4, libadwaita)
+  expose                        vista delle finestre dello spazio (Super+Tab)
   langs                         elenca le lingue disponibili
   lang-set CODICE               sceglie la lingua
   texts [LINGUA]                testi dell'interfaccia (per la shell)
@@ -89,6 +90,15 @@ nessuno_per_schema = "nessun tema %s disponibile"
 [ui]
 opt_disposizione = "DISPOSIZIONE DELLE FINESTRE"
 opt_disposizione_aiuto = "Colonne su una striscia che scorre, come Niri, oppure principale a sinistra e pila a destra. Super+T la cambia solo per lo spazio attivo."
+opt_animazioni = "ANIMAZIONI DELLE FINESTRE"
+opt_animazioni_aiuto = "Comparsa, chiusura e spostamento delle finestre. In corewm.toml anche una durata in millisecondi (animazioni = 250)."
+anim_spente = "Spente"
+anim_veloci = "Veloci"
+anim_normali = "Normali"
+anim_lente = "Lente"
+terminali_aperti = "TERMINALI APERTI"
+terminale_nuovo = "Nuovo terminale"
+terminale_scratch = "Terminale a scomparsa"
 sez_barra = "BARRA"
 barra_titolo = "BARRA"
 barra_personalizza = "Personalizza la barra…"

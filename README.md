@@ -18,6 +18,10 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Configurazione dei monitor (wlr-randr, wdisplays, kanshi) ricordata in `monitor.toml`; agente polkit nella shell.
 - Task manager: un clic riduce e ripristina la finestra, menu contestuale con chiudi; `Super+N` riduce.
 - Supporto XDG: le app partono secondo la specifica Desktop Entry (codici di `Exec`, `Path`, `TryExec`, `Terminal=true` nel terminale configurato, azioni come "Nuova finestra anonima" nella ricerca dell'anello); avvio automatico da `~/.config/autostart` e `/etc/xdg/autostart` con `OnlyShowIn`/`NotShowIn`/`Hidden`; `corewmctl launch` e `corewmctl autostart`; voce `.desktop` per le Impostazioni; `terminale = "xdg-terminal-exec"` per il terminale predefinito XDG.
+- `Super+Tab`: le finestre dello spazio in piccolo, come Aero, con le miniature vive; si sceglie con Tab, frecce o mouse, `S` le ordina per applicazione (`corewmctl expose`).
+- Animazioni delle finestre (comparsa, chiusura, spostamento delle tessere) con velocità regolabile: `animazioni = "spente" | "veloci" | "normali" | "lente"` o millisecondi, anche in Impostazioni.
+- Linguetta Terminale: fermandosi sopra compare l'elenco dei terminali aperti, per attivarne uno o aprirne un altro.
+- I pannelli della shell (anello, linguette, impostazioni, opzioni, sessione, panoramica) restano sempre sulla scena e si aprono ingrandendosi, invece di creare e distruggere una superficie a ogni apertura.
 - Console: Core:WM usa rigorosamente la console da cui parte. `corewm-session` fissa la sessione logind di quella console (con più window manager su più console libseat poteva prendere quella di un altro) e rifiuta di partire dal terminale di un'altra sessione grafica; tornando sulla sua console ION ridisegna tutto e riporta a sé le app attivate da D-Bus e systemd.
 - Tema di icone CoreHack Neon incluso, per la shell e per le app.
 - Finestre con l'angolo tagliato in alto a sinistra (la barra e il titolo seguono il taglio) e in basso a destra, arrotondato di 4 px negli altri due; anche le app con la barra propria.
@@ -50,7 +54,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Barra | Pulsante dell'anello, nido d'ape dei 7 spazi di lavoro, tray, task manager, allarme (sei sfere) per le notifiche critiche, risorse, ora |
 | Task manager | Un tassello smussato per finestra con icona, esagono dell'ambiente e nome dell'host o dell'app; ciano la finestra attiva. Clic: porta in primo piano; sulla finestra attiva la riduce nella barra, e un altro clic la ripristina com'era. Clic centrale: chiude. Clic destro: menu con riduci/ripristina, opzioni dell'host, chiudi |
 | Anello (`Super` da solo, modificabile) | Sei spicchi: App, File, Host, Sistema, Scenari, Impostazioni. Ricerca unica su app, documenti, host e scenari |
-| Spazi a nido d'ape | `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` panoramica |
+| Spazi a nido d'ape | `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` le finestre in piccolo, `Super+Shift+Tab` panoramica degli spazi |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
 | Host | Inventario in `hosts.toml` con regole per nome; opzioni contestuali (`Super+O` sulla finestra attiva, clic destro nel pannello) salvate in `hosts.local.toml` |
 | Finestre | Due disposizioni per spazio: colonne su una striscia che scorre, come Niri (predefinita), oppure principale + pila; fessure costanti e nodi esagonali alle giunzioni. Barra del titolo Next disegnata da ION: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: tessera ↔ fluttuante. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. I dialoghi e le finestre a misura fissa nascono fluttuanti |
@@ -126,7 +130,8 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super+Invio` | Terminale |
 | `Super+Q W E / A S D` | Spazio di lavoro vicino nel nido d'ape; con `Shift` porta la finestra |
 | `Super+1…7` | Spazio di lavoro per numero; con `Shift` porta la finestra |
-| `Super+Tab` | Panoramica |
+| `Super+Tab` | Finestre dello spazio in piccolo (Tab/frecce scelgono, Invio o clic aprono, S ordina per app, Esc chiude) |
+| `Super+Shift+Tab` | Panoramica degli spazi di lavoro |
 | `Super+,` | Impostazioni |
 | `Super+O` | Opzioni dell'host della finestra attiva |
 | `Super+F1…F5` | Linguette: terminale, notifiche, appunti, host, note |

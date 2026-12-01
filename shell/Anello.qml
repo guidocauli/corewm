@@ -8,13 +8,21 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: anello
-    visible: Core.anelloAperto
-    anchors { top: true; bottom: true; left: true; right: true }
+    // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera)
+    // e si apre ingrandendosi: niente superfici create e distrutte a ogni
+    // apertura, che su alcune macchine facevano sparire la shell.
+    visible: true
+    readonly property bool aperto: Core.anelloAperto
+    anchors { top: true; left: true; bottom: anello.aperto; right: anello.aperto }
+    implicitWidth: 1
+    implicitHeight: 1
     exclusionMode: ExclusionMode.Ignore
-    color: Core.alfa(Core.c.fondo, 0.72)
+    color: anello.aperto ? Core.alfa(Core.c.fondo, 0.72) : "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: !anello.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
     WlrLayershell.namespace: "corewm-anello"
+    mask: Region { width: anello.aperto ? anello.width : 0; height: anello.aperto ? anello.height : 0 }
+    Binding { target: anello.contentItem; property: "visible"; value: anello.aperto }
 
     // Spicchi: indice = lato dell'esagono a partire dall'alto, in senso orario.
     readonly property var spicchi: [
@@ -186,8 +194,8 @@ PanelWindow {
         if (!riga.resta) Core.chiudiAnello()
     }
 
-    onVisibleChanged: if (visible) {
-        Core.risincronizza(); Core.rileggiIcone(); ricerca.text = ""; elenco.currentIndex = 0; ricerca.forceActiveFocus() }
+    onApertoChanged: if (aperto) {
+        Core.risincronizza(); Core.rileggiIcone(); ricerca.text = ""; elenco.currentIndex = 0; Qt.callLater(() => ricerca.forceActiveFocus()) }
 
     // clic fuori: chiude
     MouseArea {
@@ -346,7 +354,7 @@ PanelWindow {
             spacing: 6
             clip: true
             interactive: contentHeight > height
-            model: anello.visible ? anello.righe() : []
+            model: anello.aperto ? anello.righe() : []
             highlightMoveDuration: Core.anim
 
             delegate: Item {

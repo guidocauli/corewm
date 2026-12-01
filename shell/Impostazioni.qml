@@ -10,15 +10,23 @@ PanelWindow {
     id: finestra
     // mentre le opzioni di un host sono aperte la finestra si nasconde e
     // ricompare quando si chiudono
-    visible: Core.impostazioniAperte && !Core.opzioniAperte
-    anchors { top: true; bottom: true; left: true; right: true }
+    // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera)
+    // e si apre ingrandendosi: niente superfici create e distrutte a ogni
+    // apertura, che su alcune macchine facevano sparire la shell.
+    visible: true
+    readonly property bool aperto: Core.impostazioniAperte && !Core.opzioniAperte
+    anchors { top: true; left: true; bottom: finestra.aperto; right: finestra.aperto }
+    implicitWidth: 1
+    implicitHeight: 1
     exclusionMode: ExclusionMode.Ignore
-    color: Core.alfa(Core.c.fondo, 0.7)
+    color: finestra.aperto ? Core.alfa(Core.c.fondo, 0.7) : "transparent"
     // sopra le barre del titolo delle finestre (livello Top)
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: !finestra.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
     WlrLayershell.namespace: "corewm-impostazioni"
-    onVisibleChanged: if (visible) Core.risincronizza()
+    mask: Region { width: finestra.aperto ? finestra.width : 0; height: finestra.aperto ? finestra.height : 0 }
+    Binding { target: finestra.contentItem; property: "visible"; value: finestra.aperto }
+    onApertoChanged: if (aperto) Core.risincronizza()
 
     readonly property var sezioni: [
         { id: "generale", chiave: "ui.sez_generale" },
@@ -34,7 +42,7 @@ PanelWindow {
 
     Shortcut {
         sequence: "Escape"
-        enabled: finestra.visible && !Core.opzioniAperte
+        enabled: finestra.aperto && !Core.opzioniAperte
         onActivated: finestra.chiudi()
     }
 
@@ -144,6 +152,9 @@ PanelWindow {
                                    { id: "1.5", testo: "150%" }, { id: "1.75", testo: "175%" }, { id: "2", testo: "200%" }] },
                         { chiave: "larghezza_colonne", etichetta: "ui.opt_larghezza", aiuto: "ui.opt_larghezza_aiuto", predefinito: "piena",
                           valori: [{ id: "piena", testo: "ui.larghezza_piena" }, { id: "auto", testo: "ui.larghezza_auto" }, { id: "0.5", testo: "ui.larghezza_meta" }] },
+                        { chiave: "animazioni", etichetta: "ui.opt_animazioni", aiuto: "ui.opt_animazioni_aiuto", predefinito: "normali",
+                          valori: [{ id: "spente", testo: "ui.anim_spente" }, { id: "veloci", testo: "ui.anim_veloci" },
+                                   { id: "normali", testo: "ui.anim_normali" }, { id: "lente", testo: "ui.anim_lente" }] },
                         { chiave: "raggruppa_task", etichetta: "ui.opt_raggruppa", aiuto: "ui.opt_raggruppa_aiuto", predefinito: "auto",
                           valori: [{ id: "auto", testo: "ui.raggruppa_auto" }, { id: "sempre", testo: "ui.raggruppa_sempre" }, { id: "mai", testo: "ui.raggruppa_mai" }] },
                         { chiave: "decorazioni", etichetta: "ui.opt_decorazioni", aiuto: "ui.opt_decorazioni_aiuto", predefinito: "auto",

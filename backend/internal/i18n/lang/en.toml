@@ -46,6 +46,7 @@ Scenarios, themes and languages
                                 with an argument switches to a theme of that scheme
   appearance                    apply the theme's scheme and colours to apps
                                 (portal, GTK3/GTK4, libadwaita)
+  expose                        windows of the workspace in small (Super+Tab)
   langs                         list available languages
   lang-set CODE                 choose the language
   texts [LANG]                  interface strings (for the shell)
@@ -88,6 +89,15 @@ nessuno_per_schema = "no %s theme available"
 [ui]
 opt_disposizione = "WINDOW LAYOUT"
 opt_disposizione_aiuto = "Columns on a scrolling strip, like Niri, or a main window on the left and a stack on the right. Super+T changes it for the current workspace only."
+opt_animazioni = "WINDOW ANIMATIONS"
+opt_animazioni_aiuto = "Opening, closing and moving windows. In corewm.toml also a duration in milliseconds (animazioni = 250)."
+anim_spente = "Off"
+anim_veloci = "Fast"
+anim_normali = "Normal"
+anim_lente = "Slow"
+terminali_aperti = "OPEN TERMINALS"
+terminale_nuovo = "New terminal"
+terminale_scratch = "Drop-down terminal"
 sez_barra = "BAR"
 barra_titolo = "BAR"
 barra_personalizza = "Customise the bar…"

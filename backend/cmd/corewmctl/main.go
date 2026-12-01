@@ -329,6 +329,13 @@ func esegui(cmd string, args []string) error {
 		}
 		return stampaJSON(inv.Risolvi(nome))
 
+	case "expose":
+		// vista delle finestre dello spazio (come Super+Tab)
+		if err := richiediION(); err != nil {
+			return err
+		}
+		return comp.Comando("expose", nil)
+
 	case "exit":
 		if err := richiediION(); err != nil {
 			return err

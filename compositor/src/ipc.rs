@@ -17,6 +17,7 @@
 //   {"cmd":"exec","command":"foot"}     lancia un comando (scenari)
 //   {"cmd":"scratch"}                   mostra o nasconde il terminale rapido
 //   {"cmd":"exit"}                      termina la sessione
+//   {"cmd":"expose"}                    vista delle finestre dello spazio (Super+Tab)
 //   {"cmd":"lock"}                      sessione bloccata? superfici di sblocco vive
 //   {"cmd":"version"}
 //   {"cmd":"subscribe"}                 da qui in poi una riga a ogni cambio:
@@ -281,6 +282,10 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             None => errore("comando mancante"),
         },
         "scratch" => json!({ "ok": true, "esiste": st.alterna_scratch() }),
+        "expose" => {
+            st.alterna_esposizione();
+            ok
+        }
         "exit" => {
             st.loop_signal.stop();
             ok

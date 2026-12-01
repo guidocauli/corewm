@@ -42,6 +42,11 @@ smithay::backend::renderer::element::render_elements! {
     RitaglioTinta=smithay::backend::renderer::element::utils::CropRenderElement<SolidColorRenderElement>,
     Tinta=SolidColorRenderElement,
     Fetta=Fetta<WaylandSurfaceRenderElement<R>>,
+    Miniatura=smithay::backend::renderer::element::utils::CropRenderElement<
+        smithay::backend::renderer::element::utils::RelocateRenderElement<
+            smithay::backend::renderer::element::utils::RescaleRenderElement<WaylandSurfaceRenderElement<R>>,
+        >,
+    >,
 }
 
 /// Una striscia ritagliata di una superficie, con un Id suo: le finestre con
@@ -150,6 +155,15 @@ where
         carattere: st.carattere.clone(),
         catturate: st.catturate(),
     };
+    // vista delle finestre (Super+Tab): al posto delle finestre, le miniature
+    if st.esposizione.as_ref().map(|e| e.uscita == o.name()).unwrap_or(false) {
+        esposizione(r, st, o, &c, &mut v);
+        livelli(r, o, Layer::Top, scala, &mut v);
+        livelli(r, o, Layer::Bottom, scala, &mut v);
+        livelli(r, o, Layer::Background, scala, &mut v);
+        return v;
+    }
+
     let ordine: Vec<Window> = st.space.elements().rev().cloned().collect();
     use crate::state::PianoAlto;
     // schermo intero e suoi dialoghi: sopra la barra della shell
@@ -257,8 +271,13 @@ where
     let ambiente = crate::ambienti::host_da_titolo(&titolo).and_then(|h| st.ambienti.di(&h).cloned());
     let geo_o = c.geo_o;
     let scala = c.scala;
-    let rel = |x: i32, y: i32| Point::from((x - geo_o.loc.x, y - geo_o.loc.y));
-    let alfa = if c.sorgente.as_ref() == Some(w) { 0.55 } else { 1.0 };
+    // animazioni: spostamento e opacità di questo istante
+    let moto = {
+        let f = &st.finestre[i];
+        f.moto.aspetto(f.tessera, st.anim_ms)
+    };
+    let rel = |x: i32, y: i32| Point::from((x + moto.dx - geo_o.loc.x, y + moto.dy - geo_o.loc.y));
+    let alfa = if c.sorgente.as_ref() == Some(w) { 0.55 } else { 1.0 } * moto.alfa;
     let f = &mut st.finestre[i];
 
     if !f.schermo_intero {
@@ -310,7 +329,7 @@ where
         }
         for (k, l) in lati.iter().enumerate() {
             f.bordi[k].update((l.w.max(1), l.h.max(1)), colore.f32());
-            let e = SolidColorRenderElement::from_buffer(&f.bordi[k], rel(l.x, l.y).to_physical_precise_round(scala), scala, 1.0, Kind::Unspecified);
+            let e = SolidColorRenderElement::from_buffer(&f.bordi[k], rel(l.x, l.y).to_physical_precise_round(scala), scala, alfa, Kind::Unspecified);
             if let Some(e) = smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, c.schermo) {
                 v.push(Elemento::RitaglioTinta(e));
             }
@@ -342,7 +361,7 @@ where
                     r,
                     rel(ax, ay).to_f64().to_physical(scala),
                     buf,
-                    None,
+                    Some(alfa),
                     Some(smithay::utils::Rectangle::from_size((pw as f64, ph as f64).into())),
                     Some((l, l).into()),
                     Kind::Unspecified,
@@ -587,4 +606,140 @@ where
             }
         }
     }
+}
+
+/// Le miniature della vista delle finestre, con barra e cornice, su un velo
+/// che copre lo spazio di lavoro.
+fn esposizione<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, o: &Output, c: &Contesto, v: &mut Vec<Elemento<R>>)
+where
+    R::TextureId: Clone + Send + 'static,
+{
+    use smithay::backend::renderer::element::utils::{CropRenderElement, Relocate, RelocateRenderElement, RescaleRenderElement};
+    use smithay::utils::{Logical, Physical, Rectangle};
+    let celle = st.esposizione_celle();
+    let Some(mut e) = st.esposizione.take() else { return };
+    let scala = c.scala;
+    let geo_o = c.geo_o;
+    let rel = |x: i32, y: i32| Point::<i32, Logical>::from((x - geo_o.loc.x, y - geo_o.loc.y));
+    let scelta = e.ordine.get(e.scelta).copied();
+    let sc = scala.x as f32;
+
+    // suggerimento in alto
+    let it = st.lingua.starts_with("it");
+    let testo = if it {
+        format!("FINESTRE · TAB / FRECCE SCELGONO · INVIO APRE · S ORDINA PER APP ({}) · ESC", if e.per_app { "SÌ" } else { "NO" })
+    } else {
+        format!("WINDOWS · TAB / ARROWS SELECT · ENTER OPENS · S SORT BY APP ({}) · ESC", if e.per_app { "ON" } else { "OFF" })
+    };
+    let chiave = (testo.clone(), (scala.x * 100.0) as u32);
+    if e.aiuto.as_ref().map(|(k, _, _)| k != &chiave).unwrap_or(true) {
+        let (pixel, misura) = crate::decor::riga_di_testo(&testo, c.tema.testo, c.carattere.as_ref(), 12.0, 20, sc);
+        let buf = MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, misura, 1, Transform::Normal, None);
+        e.aiuto = Some((chiave, buf, misura));
+    }
+    if let Some((_, buf, (pw, ph))) = &e.aiuto {
+        let lw = (*pw as f64 / scala.x).round() as i32;
+        let a = st.area_di(o);
+        let pos = rel(a.x + (a.w - lw) / 2, a.y + 14);
+        if let Ok(el) = MemoryRenderBufferRenderElement::from_buffer(
+            r,
+            pos.to_f64().to_physical(scala),
+            buf,
+            None,
+            Some(Rectangle::from_size((*pw as f64, *ph as f64).into())),
+            Some((lw.max(1), 20).into()),
+            Kind::Unspecified,
+        ) {
+            v.push(Elemento::Memoria(el));
+        }
+    }
+
+    for cella in &celle {
+        let Some(i) = st.finestre.iter().position(|f| f.id == cella.id) else { continue };
+        let w = st.finestre[i].window.clone();
+        let (titolo, _) = CoreWm::titolo(&w);
+        let attiva = Some(cella.id) == scelta;
+        let m = cella.miniatura;
+        let corpo = Rett::new(m.x, m.y + crate::esposizione::BARRA_MINI, m.w, m.h - crate::esposizione::BARRA_MINI);
+
+        // barra della miniatura
+        let a = Aspetto {
+            larghezza: m.w.max(1),
+            titolo,
+            attiva,
+            fluttuante: st.finestre[i].fluttuante,
+            bersaglio: false,
+            catturata: false,
+            ambiente: None,
+            gruppo: false,
+            scala_c: (scala.x * 100.0).round() as u32,
+        };
+        let rifare = e.barre.get(&cella.id).map(|(k, _)| k != &a).unwrap_or(true);
+        if rifare {
+            let pixel = decor::disegna(&a, &c.tema, c.carattere.as_ref());
+            let buf = MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, a.misura_px(), 1, Transform::Normal, None);
+            e.barre.insert(cella.id, (a.clone(), buf));
+        }
+        // cornice: accesa sulla scelta
+        let colore = if attiva { c.tema.accento } else { c.tema.linea_inattiva };
+        let sp = if attiva { 2 } else { 1 };
+        let lati = [
+            Rett::new(corpo.x - sp, corpo.y, sp, corpo.h + sp),
+            Rett::new(corpo.x + corpo.w, corpo.y, sp, corpo.h + sp),
+            Rett::new(corpo.x - sp, corpo.y + corpo.h, corpo.w + 2 * sp, sp),
+            Rett::new(corpo.x - sp, m.y, sp, crate::esposizione::BARRA_MINI),
+        ];
+        let cornice = e.cornici.entry(cella.id).or_default();
+        for (k, l) in lati.iter().enumerate() {
+            cornice[k].update((l.w.max(1), l.h.max(1)), colore.f32());
+            v.push(Elemento::Tinta(SolidColorRenderElement::from_buffer(
+                &cornice[k],
+                rel(l.x, l.y).to_physical_precise_round(scala),
+                scala,
+                1.0,
+                Kind::Unspecified,
+            )));
+        }
+        if let Some((k, buf)) = e.barre.get(&cella.id) {
+            let (pw, ph) = k.misura_px();
+            if let Ok(el) = MemoryRenderBufferRenderElement::from_buffer(
+                r,
+                rel(m.x, m.y).to_f64().to_physical(scala),
+                buf,
+                None,
+                Some(Rectangle::from_size((pw as f64, ph as f64).into())),
+                Some((m.w.max(1), BARRA).into()),
+                Kind::Unspecified,
+            ) {
+                v.push(Elemento::Memoria(el));
+            }
+        }
+
+        // la finestra vera, ridotta (senza ombre: si ritaglia sulla geometria)
+        let Some(superficie) = w.toplevel().map(|t| t.wl_surface().clone()) else { continue };
+        let g = w.geometry();
+        let base = Point::<i32, Logical>::from((-g.loc.x, -g.loc.y)).to_physical_precise_round(scala);
+        let alfa = if st.finestre[i].minimizzata { 0.55 } else { 1.0 };
+        let el: Vec<WaylandSurfaceRenderElement<R>> = render_elements_from_surface_tree(r, &superficie, base, scala, alfa, Kind::Unspecified);
+        let dest: Point<i32, Physical> = rel(corpo.x, corpo.y).to_physical_precise_round(scala);
+        let ritaglio: Rectangle<i32, Physical> =
+            Rectangle::<i32, Logical>::new(rel(corpo.x, corpo.y), (corpo.w.max(1), corpo.h.max(1)).into()).to_physical_precise_round(scala);
+        for x in el {
+            let ridotta = RescaleRenderElement::from_element(x, Point::from((0, 0)), cella.fattore);
+            let spostata = RelocateRenderElement::from_element(ridotta, dest, Relocate::Relative);
+            if let Some(cr) = CropRenderElement::from_element(spostata, scala, ritaglio) {
+                v.push(Elemento::Miniatura(cr));
+            }
+        }
+    }
+
+    // velo sopra lo spazio di lavoro
+    let g = geo_o.size;
+    e.velo.update((g.w, g.h), {
+        let mut col = c.tema.fondo.f32();
+        col[3] = 0.92;
+        col
+    });
+    v.push(Elemento::Tinta(SolidColorRenderElement::from_buffer(&e.velo, (0, 0), scala, 1.0, Kind::Unspecified)));
+    st.esposizione = Some(e);
 }

@@ -18,6 +18,19 @@ PanelWindow {
     // altezza di una linguetta: 134 px, meno se lo schermo è basso (scala alta)
     readonly property real alta: Math.max(70, Math.min(134, (striscia.height - 40) / voci.length - 8))
 
+    // terminali aperti (tutti gli spazi), per l'elenco della linguetta Terminale
+    readonly property var terminaliNoti: ["foot", "footclient", "kitty", "alacritty", "org.wezfurlong.wezterm", "xterm", "uxterm",
+        "org.gnome.terminal", "gnome-terminal", "org.gnome.console", "konsole", "org.kde.konsole", "xfce4-terminal",
+        "terminator", "tilix", "com.gexperts.tilix", "st", "urxvt", "ghostty", "com.mitchellh.ghostty", "corewm-scratch"]
+    function terminaliAperti() {
+        return ToplevelManager.toplevels.values.filter(t => {
+            const id = (t.appId || "").toLowerCase()
+            if (terminaliNoti.indexOf(id) >= 0) return true
+            const e = Core.app(t.appId)
+            return !!(e && e.categories && e.categories.indexOf("TerminalEmulator") >= 0)
+        })
+    }
+
     readonly property var voci: [
         { id: "terminale", chiave: "ui.linguetta_terminale" },
         { id: "notifiche", chiave: "ui.linguetta_notifiche" },
@@ -102,7 +115,30 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Core.alternaLinguetta(voce.modelData.id)
+                    onClicked: { attesa.stop(); terminali.chiudi(); Core.alternaLinguetta(voce.modelData.id) }
+                    // linguetta Terminale: fermandosi sopra compare l'elenco dei terminali aperti
+                    onContainsMouseChanged: {
+                        if (voce.modelData.id !== "terminale") return
+                        if (containsMouse) attesa.restart(); else attesa.stop()
+                    }
+                }
+                Timer {
+                    id: attesa
+                    interval: 450
+                    onTriggered: if (striscia.terminaliAperti().length > 0) terminali.apriSenzaFretta()
+                }
+                MenuNext {
+                    id: terminali
+                    sopra: voce
+                    aSinistra: true
+                    larghezza: 300
+                    titolo: Core.tr("ui.terminali_aperti")
+                    voci: voce.modelData.id !== "terminale" ? [] : striscia.terminaliAperti().map(t => ({
+                        testo: (t.activated ? "▸ " : "") + (t.title || t.appId) + (t.minimized ? " ·" : ""),
+                        azione: () => t.activate()
+                    })).concat([{ separatore: true },
+                                { testo: "+ " + Core.tr("ui.terminale_nuovo"), azione: () => Core.apriTerminale() },
+                                { testo: Core.tr("ui.terminale_scratch"), azione: () => Core.esegui(["scratch"]) }])
                 }
             }
         }

@@ -3,6 +3,8 @@
 // ION, il compositore Wayland tiling di Core:WM, in stile Next. Licenza GPL-3.0.
 
 mod scala;
+mod animazioni;
+mod esposizione;
 mod ambienti;
 mod colonne;
 mod decor;
@@ -207,6 +209,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     event_loop.run(None, &mut dati, |dati| {
         dati.aggiorna_elenchi();
+        dati.passo_animazioni();
         ipc::notifica(dati);
         let _ = dati.display_handle.flush_clients();
     })?;

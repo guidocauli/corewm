@@ -1,0 +1,235 @@
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
+//
+// Esposizione (Super+Tab): le finestre dello spazio attivo in piccolo, in
+// una griglia, come Aero/Exposé. Tab, frecce o mouse scelgono, Invio o clic
+// attivano, Esc chiude; S ordina per applicazione (le finestre della stessa
+// app vicine). Le miniature sono le superfici vere, ridotte al momento del
+// disegno: si aggiornano mentre le app lavorano.
+
+use std::time::Instant;
+
+use crate::{layout::Rett, state::CoreWm};
+
+pub struct Esposizione {
+    /// Monitor su cui si mostra.
+    pub uscita: String,
+    /// Finestre, nell'ordine della griglia.
+    pub ordine: Vec<u64>,
+    pub scelta: usize,
+    pub per_app: bool,
+    pub inizio: Instant,
+    /// Barre delle miniature (cache per finestra).
+    pub barre: std::collections::HashMap<u64, (crate::decor::Aspetto, smithay::backend::renderer::element::memory::MemoryRenderBuffer)>,
+    /// Cornici delle miniature (4 lati per finestra) e velo di fondo.
+    pub cornici: std::collections::HashMap<u64, [smithay::backend::renderer::element::solid::SolidColorBuffer; 4]>,
+    pub velo: smithay::backend::renderer::element::solid::SolidColorBuffer,
+    /// Suggerimento in alto (cache).
+    pub aiuto: Option<((String, u32), smithay::backend::renderer::element::memory::MemoryRenderBuffer, (i32, i32))>,
+}
+
+/// Una cella della griglia: la miniatura (rettangolo della finestra ridotta,
+/// barra compresa) e la riduzione.
+#[derive(Clone, Copy, Debug)]
+pub struct Cella {
+    pub id: u64,
+    pub miniatura: Rett,
+    pub fattore: f64,
+}
+
+/// Altezza della barra sopra ogni miniatura e spazio per il suggerimento.
+pub const BARRA_MINI: i32 = 24;
+pub const ALTO: i32 = 44;
+
+/// Disposizione in griglia: sceglie il numero di colonne che rende le
+/// miniature più grandi. `misure`: (larghezza, altezza) di ogni finestra.
+pub fn griglia(area: Rett, misure: &[(i32, i32)], fessura: i32) -> Vec<(Rett, f64)> {
+    let n = misure.len();
+    if n == 0 {
+        return Vec::new();
+    }
+    let mut migliore: Option<(f64, usize)> = None;
+    for colonne in 1..=n {
+        let righe = n.div_ceil(colonne);
+        let cw = (area.w - fessura * (colonne as i32 - 1)) as f64 / colonne as f64;
+        let ch = (area.h - fessura * (righe as i32 - 1)) as f64 / righe as f64;
+        if cw < 40.0 || ch < BARRA_MINI as f64 + 30.0 {
+            continue;
+        }
+        // superficie media occupata dalle miniature
+        let somma: f64 = misure
+            .iter()
+            .map(|&(w, h)| {
+                let k = (cw / w.max(1) as f64).min((ch - BARRA_MINI as f64) / h.max(1) as f64).min(1.0);
+                k * k * (w as f64) * (h as f64)
+            })
+            .sum();
+        if migliore.map(|(s, _)| somma > s).unwrap_or(true) {
+            migliore = Some((somma, colonne));
+        }
+    }
+    let colonne = migliore.map(|(_, c)| c).unwrap_or(1);
+    let righe = n.div_ceil(colonne);
+    let cw = (area.w - fessura * (colonne as i32 - 1)) / colonne as i32;
+    let ch = (area.h - fessura * (righe as i32 - 1)) / righe as i32;
+    let mut out = Vec::with_capacity(n);
+    for (k, &(w, h)) in misure.iter().enumerate() {
+        let (c, r) = ((k % colonne) as i32, (k / colonne) as i32);
+        // l'ultima riga, se incompleta, si centra
+        let in_riga = if r as usize == righe - 1 { n - (righe - 1) * colonne } else { colonne };
+        let scarto = (colonne - in_riga) as i32 * (cw + fessura) / 2;
+        let cx = area.x + scarto + c * (cw + fessura);
+        let cy = area.y + r * (ch + fessura);
+        let k = (cw as f64 / w.max(1) as f64).min((ch - BARRA_MINI) as f64 / h.max(1) as f64).min(1.0);
+        let (mw, mh) = ((w as f64 * k).round() as i32, (h as f64 * k).round() as i32 + BARRA_MINI);
+        out.push((Rett::new(cx + (cw - mw) / 2, cy + (ch - mh) / 2, mw.max(1), mh.max(1)), k));
+    }
+    out
+}
+
+impl CoreWm {
+    /// Super+Tab: apre la vista, o passa alla finestra successiva se è aperta.
+    pub fn alterna_esposizione(&mut self) {
+        if self.esposizione.is_some() {
+            self.esposizione_passo(1);
+            return;
+        }
+        let Some(o) = self.uscita() else { return };
+        let Some(n) = self.spazi_attivi.get(&o.name()).copied() else { return };
+        let attiva = self.attiva().and_then(|w| self.finestra(&w).map(|f| f.id));
+        let ordine: Vec<u64> = self.finestre.iter().filter(|f| f.spazio == n && f.verificata).map(|f| f.id).collect();
+        if ordine.is_empty() {
+            return;
+        }
+        let scelta = attiva.and_then(|a| ordine.iter().position(|&x| x == a)).unwrap_or(0);
+        self.esposizione = Some(Esposizione {
+            uscita: o.name(),
+            ordine,
+            scelta,
+            per_app: self.esposizione_per_app,
+            inizio: Instant::now(),
+            barre: Default::default(),
+            cornici: Default::default(),
+            velo: Default::default(),
+            aiuto: None,
+        });
+        if self.esposizione_per_app {
+            self.esposizione_ordina();
+        }
+    }
+
+    fn esposizione_ordina(&mut self) {
+        let chiave = |st: &CoreWm, id: u64| {
+            let f = st.finestre.iter().find(|f| f.id == id);
+            let (titolo, app) = f.map(|f| CoreWm::titolo(&f.window)).unwrap_or_default();
+            (app.to_lowercase(), titolo.to_lowercase(), id)
+        };
+        let Some(e) = self.esposizione.as_ref() else { return };
+        let scelta = e.ordine.get(e.scelta).copied();
+        let mut ordine = e.ordine.clone();
+        if e.per_app {
+            ordine.sort_by_key(|&id| chiave(self, id));
+        } else {
+            // ordine di apertura
+            ordine.sort_by_key(|&id| self.finestre.iter().position(|f| f.id == id).unwrap_or(usize::MAX));
+        }
+        if let Some(e) = self.esposizione.as_mut() {
+            e.scelta = scelta.and_then(|s| ordine.iter().position(|&x| x == s)).unwrap_or(0);
+            e.ordine = ordine;
+        }
+    }
+
+    pub fn esposizione_passo(&mut self, passo: isize) {
+        if let Some(e) = self.esposizione.as_mut() {
+            let n = e.ordine.len() as isize;
+            if n > 0 {
+                e.scelta = ((e.scelta as isize + passo).rem_euclid(n)) as usize;
+            }
+        }
+    }
+
+    /// S: ordine per applicazione sì/no (ricordato per la volta successiva).
+    pub fn esposizione_commuta_ordine(&mut self) {
+        if let Some(e) = self.esposizione.as_mut() {
+            e.per_app = !e.per_app;
+            self.esposizione_per_app = e.per_app;
+        }
+        self.esposizione_ordina();
+    }
+
+    /// Chiude la vista; con `scegli` attiva la finestra scelta.
+    pub fn chiudi_esposizione(&mut self, scegli: bool) {
+        let Some(e) = self.esposizione.take() else { return };
+        if !scegli {
+            return;
+        }
+        let Some(id) = e.ordine.get(e.scelta).copied() else { return };
+        let w = self.finestre.iter().find(|f| f.id == id).map(|f| f.window.clone());
+        if let Some(w) = w {
+            self.dai_fuoco(Some(w));
+        }
+    }
+
+    /// Le celle della vista, in coordinate globali.
+    pub fn esposizione_celle(&self) -> Vec<Cella> {
+        let Some(e) = self.esposizione.as_ref() else { return Vec::new() };
+        let Some(o) = self.space.outputs().find(|o| o.name() == e.uscita).cloned() else { return Vec::new() };
+        let a = self.area_di(&o);
+        let margine = 36;
+        let area = Rett::new(a.x + margine, a.y + ALTO, a.w - 2 * margine, a.h - ALTO - margine);
+        let finestre: Vec<(u64, (i32, i32))> = e
+            .ordine
+            .iter()
+            .filter_map(|&id| {
+                let f = self.finestre.iter().find(|f| f.id == id)?;
+                let g = f.window.geometry();
+                Some((id, (g.size.w.max(1), g.size.h.max(1))))
+            })
+            .collect();
+        let misure: Vec<(i32, i32)> = finestre.iter().map(|x| x.1).collect();
+        griglia(area, &misure, 28)
+            .into_iter()
+            .zip(finestre)
+            .map(|((r, k), (id, _))| Cella { id, miniatura: r, fattore: k })
+            .collect()
+    }
+
+    /// La finestra sotto il puntatore nella vista.
+    pub fn esposizione_sotto(&self, x: f64, y: f64) -> Option<usize> {
+        let celle = self.esposizione_celle();
+        let e = self.esposizione.as_ref()?;
+        celle
+            .iter()
+            .find(|c| c.miniatura.contiene(x, y))
+            .and_then(|c| e.ordine.iter().position(|&id| id == c.id))
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn griglia_dentro_l_area() {
+        let area = Rett::new(0, 0, 1600, 900);
+        let misure = vec![(1600, 900); 5];
+        let celle = griglia(area, &misure, 20);
+        assert_eq!(celle.len(), 5);
+        for (r, k) in &celle {
+            assert!(r.x >= 0 && r.y >= 0 && r.x + r.w <= 1600 && r.y + r.h <= 900, "{r:?}");
+            assert!(*k > 0.0 && *k <= 1.0);
+        }
+        // nessuna sovrapposizione
+        for i in 0..celle.len() {
+            for j in i + 1..celle.len() {
+                let (a, b) = (celle[i].0, celle[j].0);
+                assert!(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+            }
+        }
+    }
+
+    #[test]
+    fn una_finestra_piccola_non_si_ingrandisce() {
+        let celle = griglia(Rett::new(0, 0, 1600, 900), &[(300, 200)], 20);
+        assert_eq!(celle[0].1, 1.0);
+    }
+}

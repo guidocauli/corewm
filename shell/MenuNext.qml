@@ -13,11 +13,14 @@ PopupWindow {
     property var voci: []
     property string titolo: ""
     property int larghezza: 230
+    // da che parte si apre: sopra l'elemento (barra) o a sinistra (linguette)
+    property bool aSinistra: false
     visible: false
     anchor.item: sopra
-    anchor.edges: Edges.Top
-    anchor.gravity: Edges.Top
-    anchor.margins.top: -6
+    anchor.edges: aSinistra ? Edges.Left : Edges.Top
+    anchor.gravity: aSinistra ? Edges.Left : Edges.Top
+    anchor.margins.top: aSinistra ? 0 : -6
+    anchor.margins.left: aSinistra ? -6 : 0
     implicitWidth: larghezza
     implicitHeight: colonna.implicitHeight + 12
     color: "transparent"
@@ -25,6 +28,8 @@ PopupWindow {
     function apri() { visible = true }
     function chiudi() { visible = false }
     function alterna() { visible = !visible }
+    // apertura al passaggio del mouse: aspetta che il puntatore ci entri
+    function apriSenzaFretta() { if (!visible) visible = true }
 
     property bool entrato: false
     Timer { id: chiusura; interval: menu.entrato ? 600 : 4000; onTriggered: menu.visible = false }

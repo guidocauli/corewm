@@ -8,13 +8,21 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: sessione
-    visible: Core.sessioneAperta
-    anchors { top: true; bottom: true; left: true; right: true }
+    // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera)
+    // e si apre ingrandendosi: niente superfici create e distrutte a ogni
+    // apertura, che su alcune macchine facevano sparire la shell.
+    visible: true
+    readonly property bool aperto: Core.sessioneAperta
+    anchors { top: true; left: true; bottom: sessione.aperto; right: sessione.aperto }
+    implicitWidth: 1
+    implicitHeight: 1
     exclusionMode: ExclusionMode.Ignore
-    color: Core.alfa(Core.c.fondo, 0.7)
+    color: sessione.aperto ? Core.alfa(Core.c.fondo, 0.7) : "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: !sessione.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
     WlrLayershell.namespace: "corewm-sessione"
+    mask: Region { width: sessione.aperto ? sessione.width : 0; height: sessione.aperto ? sessione.height : 0 }
+    Binding { target: sessione.contentItem; property: "visible"; value: sessione.aperto }
 
     // comandi di sistema: systemd/logind, come in ogni sessione Wayland
     readonly property var voci: [
@@ -35,7 +43,7 @@ PanelWindow {
         else if (id === "riavvia") Quickshell.execDetached(["systemctl", "reboot"])
         else if (id === "spegni") Quickshell.execDetached(["systemctl", "poweroff"])
     }
-    onVisibleChanged: if (visible) { scelta = 1; tastiera.forceActiveFocus(); Core.risincronizza() }
+    onApertoChanged: if (aperto) { scelta = 1; Qt.callLater(() => tastiera.forceActiveFocus()); Core.risincronizza() }
 
     MouseArea { anchors.fill: parent; onClicked: sessione.chiudi() }
 

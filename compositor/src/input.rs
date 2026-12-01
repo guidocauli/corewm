@@ -45,6 +45,9 @@ pub enum Azione {
     Fuoco(isize, isize),
     Sposta(isize, isize),
     Anello,
+    /// Vista delle finestre (Super+Tab): 0 apri/successiva, ±1 scorri,
+    /// 2 attiva la scelta, 3 chiudi, 4 ordine per app, 9 niente.
+    Esposizione(i8),
     /// Spazio per numero, e "porta la finestra nello spazio".
     Spazio(u32),
     SpostaIn(u32),
@@ -117,7 +120,9 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Keysym::space if shift => Azione::Fluttua,
         Keysym::Escape if shift => Azione::Esci,
         Keysym::Escape => Azione::RilasciaCattura,
-        Keysym::Tab if !shift => Azione::Shell("overview toggle"),
+        Keysym::Tab if !shift => Azione::Esposizione(0),
+        // la panoramica degli spazi di lavoro
+        Keysym::Tab | Keysym::ISO_Left_Tab => Azione::Shell("overview toggle"),
         Keysym::F1 => Azione::Scratch,
         Keysym::F2 => Azione::Shell("tab toggle notifications"),
         Keysym::F3 => Azione::Shell("tab toggle clipboard"),
@@ -209,6 +214,23 @@ impl CoreWm {
                             return FilterResult::Intercept(Azione::RilasciaCattura);
                         }
                         return FilterResult::Forward;
+                    }
+                    // vista delle finestre aperta: la tastiera è sua
+                    if st.esposizione.is_some() {
+                        if !premuto {
+                            return FilterResult::Forward;
+                        }
+                        let a = match sym {
+                            Keysym::Tab => if mods.shift { -1 } else { 1 },
+                            Keysym::ISO_Left_Tab => -1,
+                            Keysym::Right | Keysym::Down => 1,
+                            Keysym::Left | Keysym::Up => -1,
+                            Keysym::Return | Keysym::KP_Enter | Keysym::space => 2,
+                            Keysym::Escape => 3,
+                            Keysym::s | Keysym::S => 4,
+                            _ => 9,
+                        };
+                        return FilterResult::Intercept(Azione::Esposizione(a));
                     }
                     if let Some(c) = st.tasto_anello.clone() {
                         if st.rilevatore.tasto(&c, sym, premuto, Mods::da(mods)) {
@@ -415,6 +437,14 @@ impl CoreWm {
             Azione::Impila(dentro) => self.impila(dentro),
             Azione::Disposizione => self.commuta_disposizione(),
             Azione::Anello => self.alterna_anello(),
+            Azione::Esposizione(a) => match a {
+                0 => self.alterna_esposizione(),
+                1 | -1 => self.esposizione_passo(a as isize),
+                2 => self.chiudi_esposizione(true),
+                3 => self.chiudi_esposizione(false),
+                4 => self.esposizione_commuta_ordine(),
+                _ => {}
+            },
             Azione::Spazio(n) => self.vai(n),
             Azione::SpostaIn(n) => self.sposta_in(n),
             Azione::Shell(c) => self.esegui(&format!("qs -c corewm ipc call {c}")),
@@ -444,6 +474,17 @@ impl CoreWm {
     fn movimento(&mut self, pos: Point<f64, Logical>, tempo: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         let p = self.seat.get_pointer().unwrap();
+        // vista delle finestre: il puntatore sceglie la miniatura
+        if self.esposizione.is_some() {
+            if let Some(k) = self.esposizione_sotto(pos.x, pos.y) {
+                if let Some(e) = self.esposizione.as_mut() {
+                    e.scelta = k;
+                }
+            }
+            p.motion(self, None, &MotionEvent { location: pos, serial, time: tempo });
+            p.frame(self);
+            return;
+        }
         // il monitor corrente è quello del puntatore: le app lanciate da qui
         // (barra, anello, scorciatoie) si aprono su questo monitor
         if let Some(o) = self.uscita_sotto(pos) {
@@ -517,6 +558,22 @@ impl CoreWm {
     fn pulsante(&mut self, codice: u32, stato: ButtonState, tempo: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         let p = self.seat.get_pointer().unwrap();
+        // vista delle finestre: clic su una miniatura la attiva, altrove chiude
+        if self.esposizione.is_some() {
+            if stato == ButtonState::Pressed {
+                let pos = p.current_location();
+                match self.esposizione_sotto(pos.x, pos.y) {
+                    Some(k) => {
+                        if let Some(e) = self.esposizione.as_mut() {
+                            e.scelta = k;
+                        }
+                        self.chiudi_esposizione(true);
+                    }
+                    None => self.chiudi_esposizione(false),
+                }
+            }
+            return;
+        }
         let mut inoltra = true;
 
         if stato == ButtonState::Pressed {
@@ -704,7 +761,8 @@ mod test {
         assert_eq!(azione_per(Keysym::_8, false), None);
         assert_eq!(azione_per(Keysym::q, false), Some(Azione::Shell("workspaces go q")));
         assert_eq!(azione_per(Keysym::d, true), Some(Azione::Shell("workspaces move d")));
-        assert_eq!(azione_per(Keysym::Tab, false), Some(Azione::Shell("overview toggle")));
+        assert_eq!(azione_per(Keysym::Tab, false), Some(Azione::Esposizione(0)));
+        assert_eq!(azione_per(Keysym::Tab, true), Some(Azione::Shell("overview toggle")));
         assert_eq!(azione_per(Keysym::F1, false), Some(Azione::Scratch));
         assert_eq!(azione_per(Keysym::f, false), Some(Azione::SchermoIntero));
         assert_eq!(azione_per(Keysym::m, false), Some(Azione::Massimizza));

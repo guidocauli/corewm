@@ -8,17 +8,24 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: cassetto
-    visible: Core.linguetta !== ""
-    anchors { top: true; bottom: true; right: true }
-    implicitWidth: 400
+    // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera)
+    // e si apre ingrandendosi: niente superfici create e distrutte a ogni
+    // apertura, che su alcune macchine facevano sparire la shell.
+    visible: true
+    readonly property bool aperto: Core.linguetta !== ""
+    anchors { top: true; bottom: cassetto.aperto; right: true }
+    implicitWidth: cassetto.aperto ? 400 : 1
+    implicitHeight: 1
     exclusionMode: ExclusionMode.Normal
-    exclusiveZone: Core.linguettaFissa ? implicitWidth : 0
-    color: "transparent"
+    exclusiveZone: Core.linguettaFissa && aperto ? implicitWidth : 0
+    color: cassetto.aperto ? "transparent" : "transparent"
     // sopra le barre del titolo delle finestre (livello Top)
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: Core.linguettaFissa ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: !cassetto.aperto ? WlrKeyboardFocus.None : (Core.linguettaFissa ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
     WlrLayershell.namespace: "corewm-cassetto"
-    onVisibleChanged: if (visible) Core.risincronizza()
+    mask: Region { width: cassetto.aperto ? cassetto.width : 0; height: cassetto.aperto ? cassetto.height : 0 }
+    Binding { target: cassetto.contentItem; property: "visible"; value: cassetto.aperto }
+    onApertoChanged: if (aperto) Core.risincronizza()
 
     readonly property var titoli: ({
         host: "ui.linguetta_host", notifiche: "ui.linguetta_notifiche",
@@ -69,7 +76,7 @@ PanelWindow {
 
     Shortcut {
         sequence: "Escape"
-        enabled: cassetto.visible
+        enabled: cassetto.aperto
         onActivated: { Core.linguetta = ""; Core.linguettaFissa = false }
     }
 }

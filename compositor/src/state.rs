@@ -104,6 +104,8 @@ pub struct Finestra {
     pub titolo_inviato: (String, String),
     /// Cosa ha chiesto il client per le decorazioni (xdg-decoration, KDE).
     pub decorazione: Decorazione,
+    /// Animazioni in corso (comparsa, scomparsa, spostamento).
+    pub moto: crate::animazioni::Moto,
     /// Tratti del contorno negli angoli (cache per colore, spessore e scala).
     pub angoli: Vec<Option<((crate::decor::Angolo, crate::tema::Colore, i32, u32), MemoryRenderBuffer)>>,
     /// Disegna da sé la barra (GTK4, libadwaita, Chromium): niente barra
@@ -246,6 +248,16 @@ pub struct CoreWm {
     pub scala_config: Option<f64>,
     /// Tema di icone della shell (QS_ICON_THEME); vuoto = quello del sistema.
     pub tema_icone: String,
+    /// Durata delle animazioni delle finestre in ms (0 = spente).
+    pub anim_ms: u32,
+    /// Chiusure animate in attesa: finestra, inizio, richiesta già inviata.
+    pub chiusure: Vec<(Window, std::time::Instant, bool)>,
+    /// Vista delle finestre dello spazio (Super+Tab).
+    pub esposizione: Option<crate::esposizione::Esposizione>,
+    /// Ultima scelta dell'ordine per applicazione nella vista.
+    pub esposizione_per_app: bool,
+    /// Lingua dell'interfaccia (per i pochi testi disegnati da ION).
+    pub lingua: String,
     /// La shell va riavviata (cambio del tema di icone).
     pub riavvia_shell: bool,
     /// Id stabili delle strisce delle superfici (angoli delle finestre).
@@ -413,6 +425,11 @@ impl CoreWm {
             larghezza_colonne: crate::colonne::LARGHEZZA_NUOVA,
             scala_config: None,
             tema_icone: "CoreHack-Neon".into(),
+            anim_ms: crate::animazioni::NORMALI,
+            chiusure: Vec::new(),
+            esposizione: None,
+            esposizione_per_app: false,
+            lingua: std::env::var("LANG").unwrap_or_default().chars().take(2).collect(),
             riavvia_shell: false,
             id_fette: HashMap::new(),
             disposizioni: HashMap::new(),
@@ -602,6 +619,33 @@ impl CoreWm {
     /// Ricalcola le tessere di ogni uscita e manda le dimensioni ai client.
     /// Le finestre degli spazi non visibili escono dalla scena.
     pub fn disponi(&mut self) {
+        // dove si vedono ora le finestre: se cambia, scivolano al nuovo posto
+        let prima: Vec<(u64, Rett, bool)> = (0..self.finestre.len())
+            .map(|i| {
+                let f = &self.finestre[i];
+                let visibile = f.verificata && !f.minimizzata && !f.fuori_vista && f.tessera.w > 1 && self.visibile(f.spazio);
+                (f.id, self.tessera_visibile(i), visibile)
+            })
+            .collect();
+        self.disponi_senza_moto();
+        // durante un trascinamento la finestra segue il mouse senza ritardi
+        if self.anim_ms > 0 && self.trascina.is_none() {
+            let ora = std::time::Instant::now();
+            for (id, r, visibile) in prima {
+                if !visibile {
+                    continue;
+                }
+                if let Some(f) = self.finestre.iter_mut().find(|f| f.id == id) {
+                    let dopo_visibile = !f.minimizzata && !f.fuori_vista && !f.schermo_intero;
+                    if dopo_visibile && f.tessera != r && f.moto.scomparsa.is_none() {
+                        f.moto.da = Some((r, ora));
+                    }
+                }
+            }
+        }
+    }
+
+    fn disponi_senza_moto(&mut self) {
         self.assegna_spazi();
         // map_element porta in cima: si ricorda l'ordine per ripristinarlo
         let ordine: Vec<Window> = self.space.elements().cloned().collect();
@@ -815,6 +859,7 @@ impl CoreWm {
         if let Some(f) = self.finestra_mut(w) {
             f.verificata = true;
             f.csd = csd;
+            f.moto.comparsa = Some(std::time::Instant::now());
             if let Some(n) = genitore {
                 f.spazio = n;
             }
@@ -1175,10 +1220,9 @@ impl CoreWm {
         }
     }
 
+    /// Chiude una finestra (con la dissolvenza, se le animazioni sono attive).
     pub fn chiudi(&mut self, w: &Window) {
-        if let Some(t) = w.toplevel() {
-            t.send_close();
-        }
+        self.chiudi_animata(w);
     }
 
     pub fn attiva(&self) -> Option<Window> {
@@ -1500,6 +1544,10 @@ impl CoreWm {
             .map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect())
             .unwrap_or_default();
         self.larghezza_colonne = larghezza_da_config(&config["larghezza_colonne"]);
+        self.anim_ms = crate::animazioni::durata_da_config(&config["animazioni"]);
+        if let Some(l) = config["lingua"].as_str().filter(|l| !l.is_empty()) {
+            self.lingua = l.to_string();
+        }
         if let Some(icone) = config["icone"].as_str() {
             if icone != self.tema_icone {
                 self.tema_icone = icone.to_string();

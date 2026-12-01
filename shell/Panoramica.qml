@@ -6,19 +6,27 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: panoramica
-    visible: Core.panoramicaAperta
-    anchors { top: true; bottom: true; left: true; right: true }
+    // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera)
+    // e si apre ingrandendosi: niente superfici create e distrutte a ogni
+    // apertura, che su alcune macchine facevano sparire la shell.
+    visible: true
+    readonly property bool aperto: Core.panoramicaAperta
+    anchors { top: true; left: true; bottom: panoramica.aperto; right: panoramica.aperto }
+    implicitWidth: 1
+    implicitHeight: 1
     exclusionMode: ExclusionMode.Ignore
-    color: Core.alfa(Core.c.fondo, 0.85)
+    color: panoramica.aperto ? Core.alfa(Core.c.fondo, 0.85) : "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: !panoramica.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
     WlrLayershell.namespace: "corewm-panoramica"
+    mask: Region { width: panoramica.aperto ? panoramica.width : 0; height: panoramica.aperto ? panoramica.height : 0 }
+    Binding { target: panoramica.contentItem; property: "visible"; value: panoramica.aperto }
 
     property int scelto: 1
     readonly property real largCella: 260          // larghezza di una cella
     readonly property real altCella: largCella * 0.866    // altezza
 
-    onVisibleChanged: if (visible) { scelto = Core.spazioAttivo(); tastiera.forceActiveFocus(); Core.risincronizza() }
+    onApertoChanged: if (aperto) { scelto = Core.spazioAttivo(); Qt.callLater(() => tastiera.forceActiveFocus()); Core.risincronizza() }
 
     function chiudi() { Core.panoramicaAperta = false }
     function vai(n) { Core.vaiA(n); chiudi() }

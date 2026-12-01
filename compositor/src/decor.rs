@@ -290,6 +290,23 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     pix.take()
 }
 
+/// Una riga di testo su fondo trasparente, alta `alto` pixel logici, in
+/// pixel fisici a `scala`. Restituisce i pixel e la misura.
+pub fn riga_di_testo(testo: &str, colore: Colore, carattere: Option<&FontArc>, px: f32, alto: i32, scala: f32) -> (Vec<u8>, (i32, i32)) {
+    let lw = match carattere {
+        Some(f) => larghezza_testo(f, testo, px, 1.0).ceil() as i32 + 4,
+        None => 4,
+    };
+    let (pw, ph) = (((lw as f32) * scala).ceil().max(1.0) as i32, ((alto as f32) * scala).ceil().max(1.0) as i32);
+    let mut pix = Pixmap::new(pw as u32, ph as u32).unwrap();
+    if let Some(f) = carattere {
+        let sf = f.as_scaled(PxScale::from(px * scala));
+        let base = ((ph as f32) + sf.ascent() + sf.descent()) / 2.0;
+        scrivi(&mut pix, f, testo, px * scala, 2.0 * scala, base.round(), colore, scala);
+    }
+    (pix.take(), (pw, ph))
+}
+
 /// Gli angoli della cornice di una finestra.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Angolo {

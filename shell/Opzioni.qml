@@ -10,13 +10,21 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: opzioni
-    visible: Core.opzioniAperte && Core.hostOpzioni !== null
-    anchors { top: true; bottom: true; left: true; right: true }
+    // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera)
+    // e si apre ingrandendosi: niente superfici create e distrutte a ogni
+    // apertura, che su alcune macchine facevano sparire la shell.
+    visible: true
+    readonly property bool aperto: Core.opzioniAperte && Core.hostOpzioni !== null
+    anchors { top: true; left: true; bottom: opzioni.aperto; right: opzioni.aperto }
+    implicitWidth: 1
+    implicitHeight: 1
     exclusionMode: ExclusionMode.Ignore
-    color: Core.alfa(Core.c.fondo, 0.6)
+    color: opzioni.aperto ? Core.alfa(Core.c.fondo, 0.6) : "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: !opzioni.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
     WlrLayershell.namespace: "corewm-opzioni"
+    mask: Region { width: opzioni.aperto ? opzioni.width : 0; height: opzioni.aperto ? opzioni.height : 0 }
+    Binding { target: opzioni.contentItem; property: "visible"; value: opzioni.aperto }
 
     property var h: Core.hostOpzioni || ({})
     // valori in modifica
@@ -65,7 +73,7 @@ PanelWindow {
         campoNote.text = h.note || ""
     }
     onHChanged: carica()
-    onVisibleChanged: if (visible) { campoScopo.input.forceActiveFocus(); Core.risincronizza() }
+    onApertoChanged: if (aperto) { Qt.callLater(() => campoScopo.input.forceActiveFocus()); Core.risincronizza() }
 
     function chiudi() { Core.opzioniAperte = false }
 
@@ -81,7 +89,7 @@ PanelWindow {
     }
 
     MouseArea { anchors.fill: parent; onClicked: opzioni.chiudi() }
-    Shortcut { sequence: "Escape"; enabled: opzioni.visible; onActivated: opzioni.chiudi() }
+    Shortcut { sequence: "Escape"; enabled: opzioni.aperto; onActivated: opzioni.chiudi() }
 
     // --- pezzi riusati ---------------------------------------------------------
     component Titolo: Text {

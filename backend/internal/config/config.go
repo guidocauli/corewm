@@ -73,6 +73,8 @@ type Generale struct {
 	// Icone: tema di icone per la shell e per le app (gsettings, GTK3);
 	// vuoto = si lascia quello del sistema.
 	Icone string `toml:"icone" json:"icone"`
+	// Animazioni delle finestre: "spente", "veloci", "normali", "lente" o ms.
+	Animazioni string `toml:"-" json:"animazioni"`
 	// Barra: componenti della barra in basso, nelle tre zone, e lanciatori.
 	Barra Barra `toml:"barra" json:"barra"`
 }
@@ -147,6 +149,7 @@ func Predefiniti() Generale {
 		RaggruppaTask:    "auto",
 		Barra:            BarraPredefinita(),
 		Icone:            "CoreHack-Neon",
+		Animazioni:       "normali",
 	}
 }
 
@@ -168,10 +171,11 @@ type locale struct {
 	RaggruppaTask    *string   `toml:"raggruppa_task,omitempty"`
 	Barra            *Barra    `toml:"barra,omitempty"`
 	Icone            *string   `toml:"icone,omitempty"`
+	Animazioni       *string   `toml:"animazioni,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -186,6 +190,7 @@ func Carica() (Generale, error) {
 		Adwaita          *bool `toml:"adwaita"`
 		Scala            any   `toml:"scala"`
 		LarghezzaColonne any   `toml:"larghezza_colonne"`
+		Animazioni       any   `toml:"animazioni"`
 	}
 	if _, err := toml.DecodeFile(Path("corewm.toml"), &interruttori); err == nil {
 		if interruttori.Adwaita != nil {
@@ -197,6 +202,9 @@ func Carica() (Generale, error) {
 		}
 		if v := testoDi(interruttori.LarghezzaColonne); v != "" {
 			g.LarghezzaColonne = v
+		}
+		if v := testoDi(interruttori.Animazioni); v != "" {
+			g.Animazioni = v
 		}
 	}
 	if letto.Barra.Sinistra != nil {
@@ -300,6 +308,12 @@ func Carica() (Generale, error) {
 	if loc.Icone != nil {
 		g.Icone = *loc.Icone
 	}
+	if loc.Animazioni != nil {
+		g.Animazioni = *loc.Animazioni
+	}
+	if _, err := AnimazioniValide(g.Animazioni); err != nil {
+		g.Animazioni = "normali"
+	}
 	if g.RaggruppaTask != "auto" && g.RaggruppaTask != "sempre" && g.RaggruppaTask != "mai" {
 		g.RaggruppaTask = "auto"
 	}
@@ -389,6 +403,15 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 			return fmt.Errorf("disposizione: colonne o pila, non %q", *s)
 		}
 		l.Disposizione = s
+	case "animazioni":
+		if s != nil {
+			v, err := AnimazioniValide(*s)
+			if err != nil {
+				return err
+			}
+			s = &v
+		}
+		l.Animazioni = s
 	case "icone":
 		// "sistema" = non toccare il tema di icone del sistema
 		if s != nil && strings.ContainsAny(*s, "/\\") {
@@ -657,4 +680,20 @@ func togli(l []string, x string) []string {
 		}
 	}
 	return out
+}
+
+// AnimazioniValide: spente, veloci, normali, lente o una durata in ms (0…2000).
+func AnimazioniValide(v string) (string, error) {
+	v = strings.ToLower(strings.TrimSpace(v))
+	switch v {
+	case "", "normali":
+		return "normali", nil
+	case "spente", "veloci", "lente":
+		return v, nil
+	}
+	n, err := strconv.Atoi(strings.TrimSuffix(v, "ms"))
+	if err != nil || n < 0 || n > 2000 {
+		return "", fmt.Errorf("animazioni: spente, veloci, normali, lente o millisecondi (0…2000), non %q", v)
+	}
+	return strconv.Itoa(n), nil
 }
