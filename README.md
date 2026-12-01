@@ -4,7 +4,17 @@
 
 Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Next di Core:Hack. Licenza GPL-3.0.
 
-Questa è la **fase 1 (prototipo)**: la shell in Quickshell gira sopra Sway. Il compositore proprio in Rust/Smithay arriverà nella fase 3; la shell e il backend resteranno gli stessi.
+La shell in Quickshell gira sopra Sway oppure sopra **ION**, il compositore proprio di Core:WM in Rust/Smithay (sperimentale), che si avvia da TTY e dai greeter. Shell e backend sono gli stessi nei due casi.
+
+## Novità della 0.5.0
+
+- **ION**, il compositore Wayland di Core:WM (`corewm-ion` 0.3.0), con la sessione `Core:WM` per GDM, SDDM, LightDM e greetd.
+- Funziona con e senza GPU: OpenGL ES su una scheda vera, disegno software con pixman su VM e schede senza 3D (display standard di Proxmox/QEMU, qxl, simpledrm, ast, mgag200).
+- Schermo intero e massimizzazione, blocco dello schermo e inattività (swaylock, swayidle, idle-inhibit), app X11 con xwayland-satellite.
+- Console remote e VM: cattura della tastiera, puntatore bloccato e movimento relativo; `Mod+Esc` rilascia sempre.
+- Screenshot e condivisione dello schermo (grim, wf-recorder, xdg-desktop-portal-wlr).
+- Contorno della finestra nel colore dell'ambiente dell'host, nodi esagonali alle giunzioni, input di gruppo (`Mod+G`).
+- Font CoreHack Mono predefinito, temi chiari e scuri riconosciuti in automatico, task manager nella barra, tasto dell'anello configurabile.
 
 ## Cosa c'è
 
@@ -88,8 +98,11 @@ Senza installatore: `make install` e poi la riga `include` a mano.
 | `Super+frecce` / `Super+Shift+frecce` | Sposta il fuoco / sposta la finestra nel tiling |
 | `Super+Shift+Spazio` | Tessera ↔ fluttuante |
 | `Super` + trascinamento | Sposta la finestra (fluttuante o tessera); con il tasto destro la ridimensiona |
-| `Super+Shift+Esc` | Esce da Sway, con conferma |
+| `Super+Shift+Esc` | Esce dalla sessione (con Sway chiede conferma) |
 | `Super+Shift+R` | Ricarica la shell |
+| `Super+F` / `Super+M` | Schermo intero / massimizza (solo ION) |
+| `Super+G` / `Super+Shift+G` | Finestra dentro o fuori dal gruppo di input / svuota il gruppo (solo ION) |
+| `Super+Esc` | Rilascia (e riprende) tastiera e mouse catturati da console remote e VM (solo ION) |
 
 Core:WM sostituisce alcune scorciatoie predefinite di Sway, senza avvisi: `Super+Shift+Q` non chiude più la finestra (usa `Super+Shift+X`) e `Super+Shift+E` non esce più da Sway (usa `Super+Shift+Esc`). La barra di Sway (swaybar) viene nascosta.
 
