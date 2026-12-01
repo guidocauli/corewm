@@ -10,7 +10,7 @@
 
 set -uo pipefail
 
-VERSIONE="0.3.0"
+VERSIONE="0.4.0"
 QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PREFIX="${PREFIX:-$HOME/.local}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -151,7 +151,7 @@ cliphist|cliphist|cliphist|cliphist|0
 swaylock|swaylock|swaylock|swaylock|0
 xdg-open|xdg-utils|xdg-utils|xdg-utils|0
 btop|btop|btop|btop|0
-font:JetBrains Mono|ttf-jetbrains-mono|fonts-jetbrains-mono|jetbrains-mono-fonts|0
+fc-cache|fontconfig|fontconfig|fontconfig|1
 "
 passo passo_dipendenze
 DA_INSTALLARE=()

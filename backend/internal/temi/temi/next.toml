@@ -1,6 +1,8 @@
 # Tema Next — ciano e magenta su fondo scuro (predefinito)
 nome = "next"
 titolo = "Next"
+schema = "scuro"
+gemello = "chiaro"
 
 [colori]
 fondo = "#06080e"
@@ -24,5 +26,5 @@ trasparenza = 0.0
 particelle = true
 
 [caratteri]
-titoli = "Rajdhani"
-mono = "JetBrains Mono"
+titoli = "CoreHack Mono"
+mono = "CoreHack Mono"

@@ -38,6 +38,8 @@ Scenarios, themes and languages
   temi-tutti                    all themes with their colours
   tema [NAME]                   show the active theme or the given one
   tema-set NAME                 choose the active theme
+  schema [chiaro|scuro]         theme scheme and system preference;
+                                with an argument switches to a theme of that scheme
   lingue                        list available languages
   lingua-set CODE               choose the language
   testi [LANG]                  interface strings (for the shell)
@@ -75,6 +77,8 @@ exec_punto_virgola = "step %d: exec cannot contain ';'"
 [temi]
 nome_non_valido = "invalid theme name: %q"
 non_trovato = "theme %q not found"
+schema_non_valido = "invalid scheme: %q (use chiaro or scuro)"
+nessuno_per_schema = "no %s theme available"
 
 [ui]
 impostazioni_apri = "Core:WM settings"
@@ -95,6 +99,9 @@ ripristina = "RESET"
 salvato = "Saved"
 errore = "Error: %s"
 opt_tema = "Theme"
+opt_schema = "Scheme"
+schema_scuro = "Dark"
+schema_chiaro = "Light"
 opt_lingua = "Language"
 app_nell_anello = "In the ring, in this order"
 app_installate = "Installed"

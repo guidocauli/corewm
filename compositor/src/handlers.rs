@@ -1,0 +1,467 @@
+// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+//
+// Gestori dei protocolli Wayland.
+
+use smithay::{
+    backend::renderer::utils::on_commit_buffer_handler,
+    delegate_compositor, delegate_cursor_shape, delegate_data_control, delegate_data_device,
+    delegate_foreign_toplevel_list, delegate_fractional_scale, delegate_layer_shell, delegate_output,
+    delegate_presentation, delegate_primary_selection, delegate_seat, delegate_shm, delegate_single_pixel_buffer,
+    delegate_viewporter, delegate_xdg_activation, delegate_xdg_decoration, delegate_xdg_dialog,
+    delegate_xdg_foreign, delegate_xdg_shell,
+    desktop::{
+        find_popup_root_surface, get_popup_toplevel_coords, layer_map_for_output, LayerSurface, PopupKind,
+        PopupKeyboardGrab, PopupPointerGrab, PopupUngrabStrategy, Window, WindowSurfaceType,
+    },
+    input::{
+        pointer::{CursorImageStatus, Focus},
+        Seat, SeatHandler, SeatState,
+    },
+    output::Output,
+    reexports::{
+        wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as ModoDecorazione,
+        wayland_server::{
+            protocol::{wl_buffer, wl_output, wl_seat, wl_surface::WlSurface},
+            Client, Resource,
+        },
+    },
+    utils::Serial,
+    wayland::{
+        buffer::BufferHandler,
+        compositor::{get_parent, is_sync_subsurface, with_states, CompositorClientState, CompositorHandler, CompositorState},
+        fractional_scale::{with_fractional_scale, FractionalScaleHandler},
+        foreign_toplevel_list::{ForeignToplevelListHandler, ForeignToplevelListState},
+        output::OutputHandler,
+        selection::{
+            data_device::{set_data_device_focus, ClientDndGrabHandler, DataDeviceHandler, DataDeviceState, ServerDndGrabHandler},
+            primary_selection::{set_primary_focus, PrimarySelectionHandler, PrimarySelectionState},
+            wlr_data_control::{DataControlHandler, DataControlState},
+            SelectionHandler,
+        },
+        shell::{
+            wlr_layer::{Layer, LayerSurface as WlrLayerSurface, LayerSurfaceData, WlrLayerShellHandler, WlrLayerShellState},
+            xdg::{
+                decoration::XdgDecorationHandler, dialog::XdgDialogHandler, PopupSurface, PositionerState,
+                ToplevelSurface, XdgShellHandler, XdgShellState, XdgToplevelSurfaceData,
+            },
+        },
+        shm::{ShmHandler, ShmState},
+        xdg_activation::{XdgActivationHandler, XdgActivationState, XdgActivationToken, XdgActivationTokenData},
+        xdg_foreign::{XdgForeignHandler, XdgForeignState},
+    },
+};
+
+use crate::{
+    layout::Rett,
+    state::{CoreWm, Finestra, StatoCliente},
+};
+
+// ------------------------------------------------------------------ compositor
+
+impl CompositorHandler for CoreWm {
+    fn compositor_state(&mut self) -> &mut CompositorState {
+        &mut self.compositor_state
+    }
+
+    fn client_compositor_state<'a>(&self, client: &'a Client) -> &'a CompositorClientState {
+        &client.get_data::<StatoCliente>().unwrap().compositor_state
+    }
+
+    fn commit(&mut self, superficie: &WlSurface) {
+        on_commit_buffer_handler::<Self>(superficie);
+        if !is_sync_subsurface(superficie) {
+            let mut radice = superficie.clone();
+            while let Some(p) = get_parent(&radice) {
+                radice = p;
+            }
+            if let Some(w) = self.window_di(&radice) {
+                w.on_commit();
+                let da_verificare = self.finestra(&w).map(|f| !f.verificata).unwrap_or(false);
+                if da_verificare && w.geometry().size.w > 0 {
+                    self.verifica(&w);
+                    if self.fuoco_livello.is_none() {
+                        self.dai_fuoco(Some(w.clone()));
+                    }
+                }
+            }
+        }
+        self.commit_xdg(superficie);
+        self.commit_livello(superficie);
+    }
+}
+
+impl CoreWm {
+    fn commit_xdg(&mut self, superficie: &WlSurface) {
+        if let Some(w) = self.window_di(superficie) {
+            let inviato = with_states(superficie, |s| {
+                s.data_map.get::<XdgToplevelSurfaceData>().unwrap().lock().unwrap().initial_configure_sent
+            });
+            if !inviato {
+                w.toplevel().unwrap().send_configure();
+            }
+        }
+        self.popups.commit(superficie);
+        if let Some(PopupKind::Xdg(ref p)) = self.popups.find_popup(superficie) {
+            if !p.is_initial_configure_sent() {
+                let _ = p.send_configure();
+            }
+        }
+    }
+
+    fn commit_livello(&mut self, superficie: &WlSurface) {
+        let Some(o) = self.uscita() else { return };
+        let trovato = layer_map_for_output(&o).layer_for_surface(superficie, WindowSurfaceType::TOPLEVEL).is_some();
+        if !trovato {
+            return;
+        }
+        let inviato = with_states(superficie, |s| {
+            s.data_map.get::<LayerSurfaceData>().unwrap().lock().unwrap().initial_configure_sent
+        });
+        {
+            let mut mappa = layer_map_for_output(&o);
+            mappa.arrange();
+            if !inviato {
+                if let Some(l) = mappa.layer_for_surface(superficie, WindowSurfaceType::TOPLEVEL) {
+                    l.layer_surface().send_configure();
+                }
+            }
+        }
+        // le zone esclusive (barra, linguette fissate) cambiano lo spazio delle tessere
+        self.disponi();
+        self.controlla_tastiera_livelli();
+    }
+}
+
+impl BufferHandler for CoreWm {
+    fn buffer_destroyed(&mut self, _buffer: &wl_buffer::WlBuffer) {}
+}
+
+impl ShmHandler for CoreWm {
+    fn shm_state(&self) -> &ShmState {
+        &self.shm_state
+    }
+}
+
+delegate_compositor!(CoreWm);
+delegate_shm!(CoreWm);
+
+// ------------------------------------------------------------------- xdg-shell
+
+impl XdgShellHandler for CoreWm {
+    fn xdg_shell_state(&mut self) -> &mut XdgShellState {
+        &mut self.xdg_shell_state
+    }
+
+    fn new_toplevel(&mut self, superficie: ToplevelSurface) {
+        // decorazioni lato server di base: le disegna Core:WM
+        superficie.with_pending_state(|s| s.decoration_mode = Some(ModoDecorazione::ServerSide));
+        let window = Window::new_wayland_window(superficie);
+        let elenco = Some(self.foreign_toplevel_state.new_toplevel::<Self>("", ""));
+        self.finestre.push(Finestra {
+            window: window.clone(),
+            fluttuante: false,
+            geo_fluttuante: None,
+            tessera: Rett::default(),
+            verificata: false,
+            deco: None,
+            bordi: Default::default(),
+            elenco,
+            titolo_inviato: Default::default(),
+        });
+        self.space.map_element(window, (0, 0), false);
+        // il fuoco arriva al primo buffer: prima della configurazione alcuni
+        // client (foot) non sono pronti a ricevere la tastiera
+        self.disponi();
+    }
+
+    fn toplevel_destroyed(&mut self, superficie: ToplevelSurface) {
+        let Some(i) = self
+            .finestre
+            .iter()
+            .position(|f| f.window.toplevel().map(|t| t == &superficie).unwrap_or(false))
+        else {
+            return;
+        };
+        let f = self.finestre.remove(i);
+        if let Some(h) = &f.elenco {
+            self.foreign_toplevel_state.remove_toplevel(h);
+        }
+        self.space.unmap_elem(&f.window);
+        if self.trascina.as_ref().map(|t| t.window == f.window).unwrap_or(false) {
+            self.trascina = None;
+        }
+        if self.bersaglio.as_ref() == Some(&f.window) {
+            self.bersaglio = None;
+        }
+        self.disponi();
+        if self.fuoco_livello.is_none() {
+            let prossima = self.space.elements().last().cloned();
+            self.dai_fuoco(prossima);
+        }
+    }
+
+    fn new_popup(&mut self, superficie: PopupSurface, _positioner: PositionerState) {
+        self.libera_popup(&superficie);
+        let _ = self.popups.track_popup(PopupKind::Xdg(superficie));
+    }
+
+    fn reposition_request(&mut self, superficie: PopupSurface, positioner: PositionerState, token: u32) {
+        superficie.with_pending_state(|s| {
+            s.geometry = positioner.get_geometry();
+            s.positioner = positioner;
+        });
+        self.libera_popup(&superficie);
+        superficie.send_repositioned(token);
+    }
+
+    fn move_request(&mut self, _s: ToplevelSurface, _seat: wl_seat::WlSeat, _serial: Serial) {
+        // gli spostamenti passano dalla barra di Core:WM
+    }
+
+    fn resize_request(
+        &mut self,
+        _s: ToplevelSurface,
+        _seat: wl_seat::WlSeat,
+        _serial: Serial,
+        _edges: smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge,
+    ) {
+    }
+
+    fn grab(&mut self, superficie: PopupSurface, seat: wl_seat::WlSeat, serial: Serial) {
+        // i menu (anche quelli delle applet nella barra) si chiudono con un clic fuori
+        let Some(seat) = Seat::<CoreWm>::from_resource(&seat) else { return };
+        let tipo = PopupKind::Xdg(superficie);
+        let Ok(radice) = find_popup_root_surface(&tipo) else { return };
+        let Ok(mut grab) = self.popups.grab_popup(radice, tipo, &seat, serial) else { return };
+        if let Some(kb) = seat.get_keyboard() {
+            if kb.is_grabbed() && !(kb.has_grab(serial) || kb.has_grab(grab.previous_serial().unwrap_or(serial))) {
+                grab.ungrab(PopupUngrabStrategy::All);
+                return;
+            }
+            kb.set_focus(self, grab.current_grab(), serial);
+            kb.set_grab(self, PopupKeyboardGrab::new(&grab), serial);
+        }
+        if let Some(p) = seat.get_pointer() {
+            if p.is_grabbed() && !(p.has_grab(serial) || p.has_grab(grab.previous_serial().unwrap_or_else(|| grab.serial()))) {
+                grab.ungrab(PopupUngrabStrategy::All);
+                return;
+            }
+            p.set_grab(self, PopupPointerGrab::new(&grab), serial, Focus::Keep);
+        }
+    }
+
+    fn title_changed(&mut self, superficie: ToplevelSurface) {
+        self.aggiorna_elenco(superficie.wl_surface());
+    }
+
+    fn app_id_changed(&mut self, superficie: ToplevelSurface) {
+        self.aggiorna_elenco(superficie.wl_surface());
+    }
+}
+
+impl CoreWm {
+    /// Tiene il popup dentro l'uscita, sia per le finestre sia per i livelli.
+    fn libera_popup(&self, popup: &PopupSurface) {
+        let Ok(radice) = find_popup_root_surface(&PopupKind::Xdg(popup.clone())) else { return };
+        let Some(o) = self.uscita() else { return };
+        let geo_o = self.space.output_geometry(&o).unwrap_or_default();
+        let origine_genitore = if let Some(w) = self.window_di(&radice) {
+            let Some(loc) = self.space.element_location(&w) else { return };
+            loc
+        } else {
+            let mappa = layer_map_for_output(&o);
+            let Some(l) = mappa.layer_for_surface(&radice, WindowSurfaceType::TOPLEVEL) else { return };
+            let Some(g) = mappa.layer_geometry(l) else { return };
+            g.loc + geo_o.loc
+        };
+        let mut bersaglio = geo_o;
+        bersaglio.loc -= get_popup_toplevel_coords(&PopupKind::Xdg(popup.clone()));
+        bersaglio.loc -= origine_genitore;
+        popup.with_pending_state(|s| s.geometry = s.positioner.get_unconstrained_geometry(bersaglio));
+    }
+
+    /// Titolo e app_id per l'elenco delle finestre (taskbar, panoramiche).
+    pub fn aggiorna_elenco(&mut self, superficie: &WlSurface) {
+        let Some(w) = self.window_di(superficie) else { return };
+        let (titolo, app) = CoreWm::titolo(&w);
+        let Some(f) = self.finestra_mut(&w) else { return };
+        if f.titolo_inviato == (titolo.clone(), app.clone()) {
+            return;
+        }
+        if let Some(h) = &f.elenco {
+            h.send_title(&titolo);
+            h.send_app_id(&app);
+            h.send_done();
+        }
+        f.titolo_inviato = (titolo, app);
+    }
+}
+
+delegate_xdg_shell!(CoreWm);
+
+impl XdgDecorationHandler for CoreWm {
+    fn new_decoration(&mut self, t: ToplevelSurface) {
+        t.with_pending_state(|s| s.decoration_mode = Some(ModoDecorazione::ServerSide));
+        if t.is_initial_configure_sent() {
+            t.send_pending_configure();
+        }
+    }
+    fn request_mode(&mut self, t: ToplevelSurface, _mode: ModoDecorazione) {
+        // Core:WM disegna sempre la barra: si risponde comunque "lato server"
+        t.with_pending_state(|s| s.decoration_mode = Some(ModoDecorazione::ServerSide));
+        if t.is_initial_configure_sent() {
+            t.send_pending_configure();
+        }
+    }
+    fn unset_mode(&mut self, t: ToplevelSurface) {
+        self.request_mode(t, ModoDecorazione::ServerSide);
+    }
+}
+delegate_xdg_decoration!(CoreWm);
+
+impl XdgDialogHandler for CoreWm {
+    fn modal_changed(&mut self, t: ToplevelSurface, modale: bool) {
+        if !modale {
+            return;
+        }
+        // un dialogo modale diventa fluttuante e prende il fuoco
+        if let Some(w) = self.window_di(t.wl_surface()) {
+            if !self.finestra(&w).map(|f| f.fluttuante).unwrap_or(true) {
+                self.commuta_fluttuante(&w);
+            }
+        }
+    }
+}
+delegate_xdg_dialog!(CoreWm);
+
+impl XdgActivationHandler for CoreWm {
+    fn activation_state(&mut self) -> &mut XdgActivationState {
+        &mut self.xdg_activation_state
+    }
+
+    fn request_activation(&mut self, _token: XdgActivationToken, dati: XdgActivationTokenData, superficie: WlSurface) {
+        // si accettano solo gettoni recenti, nati da un'azione dell'utente
+        if dati.timestamp.elapsed().as_secs() < 10 {
+            if let Some(w) = self.window_di(&superficie) {
+                self.dai_fuoco(Some(w));
+            }
+        }
+    }
+}
+delegate_xdg_activation!(CoreWm);
+
+impl XdgForeignHandler for CoreWm {
+    fn xdg_foreign_state(&mut self) -> &mut XdgForeignState {
+        &mut self.xdg_foreign_state
+    }
+}
+delegate_xdg_foreign!(CoreWm);
+
+// ------------------------------------------------------------------ layer-shell
+
+impl WlrLayerShellHandler for CoreWm {
+    fn shell_state(&mut self) -> &mut WlrLayerShellState {
+        &mut self.layer_shell_state
+    }
+
+    fn new_layer_surface(&mut self, superficie: WlrLayerSurface, uscita: Option<wl_output::WlOutput>, _livello: Layer, spazio: String) {
+        let Some(o) = uscita.as_ref().and_then(Output::from_resource).or_else(|| self.uscita()) else { return };
+        let mut mappa = layer_map_for_output(&o);
+        if let Err(e) = mappa.map_layer(&LayerSurface::new(superficie, spazio)) {
+            tracing::warn!("livello rifiutato: {e}");
+        }
+    }
+
+    fn layer_destroyed(&mut self, superficie: WlrLayerSurface) {
+        for o in self.space.outputs().cloned().collect::<Vec<_>>() {
+            let mut mappa = layer_map_for_output(&o);
+            let trovato = mappa.layers().find(|l| l.layer_surface() == &superficie).cloned();
+            if let Some(l) = trovato {
+                mappa.unmap_layer(&l);
+            }
+        }
+        self.disponi();
+        self.controlla_tastiera_livelli();
+    }
+
+    fn new_popup(&mut self, _genitore: WlrLayerSurface, popup: PopupSurface) {
+        // menu delle applet: si tiene dentro lo schermo
+        // (il popup è già seguito da XdgShellHandler::new_popup)
+        self.libera_popup(&popup);
+    }
+}
+delegate_layer_shell!(CoreWm);
+
+// ------------------------------------------------------------------------ seat
+
+impl SeatHandler for CoreWm {
+    type KeyboardFocus = WlSurface;
+    type PointerFocus = WlSurface;
+    type TouchFocus = WlSurface;
+
+    fn seat_state(&mut self) -> &mut SeatState<CoreWm> {
+        &mut self.seat_state
+    }
+
+    fn cursor_image(&mut self, _seat: &Seat<Self>, _image: CursorImageStatus) {}
+
+    fn focus_changed(&mut self, seat: &Seat<Self>, fuoco: Option<&WlSurface>) {
+        let dh = &self.display_handle;
+        let client = fuoco.and_then(|s| dh.get_client(s.id()).ok());
+        set_data_device_focus(dh, seat, client.clone());
+        set_primary_focus(dh, seat, client);
+    }
+}
+delegate_seat!(CoreWm);
+
+impl SelectionHandler for CoreWm {
+    type SelectionUserData = ();
+}
+
+impl DataDeviceHandler for CoreWm {
+    fn data_device_state(&self) -> &DataDeviceState {
+        &self.data_device_state
+    }
+}
+impl ClientDndGrabHandler for CoreWm {}
+impl ServerDndGrabHandler for CoreWm {}
+delegate_data_device!(CoreWm);
+
+impl PrimarySelectionHandler for CoreWm {
+    fn primary_selection_state(&self) -> &PrimarySelectionState {
+        &self.primary_selection_state
+    }
+}
+delegate_primary_selection!(CoreWm);
+
+impl DataControlHandler for CoreWm {
+    fn data_control_state(&self) -> &DataControlState {
+        &self.data_control_state
+    }
+}
+delegate_data_control!(CoreWm);
+
+// --------------------------------------------------------- uscite e altri protocolli
+
+impl OutputHandler for CoreWm {}
+delegate_output!(CoreWm);
+
+impl ForeignToplevelListHandler for CoreWm {
+    fn foreign_toplevel_list_state(&mut self) -> &mut ForeignToplevelListState {
+        &mut self.foreign_toplevel_state
+    }
+}
+delegate_foreign_toplevel_list!(CoreWm);
+
+impl FractionalScaleHandler for CoreWm {
+    fn new_fractional_scale(&mut self, superficie: WlSurface) {
+        with_states(&superficie, |s| with_fractional_scale(s, |fs| fs.set_preferred_scale(1.0)));
+    }
+}
+delegate_fractional_scale!(CoreWm);
+
+delegate_viewporter!(CoreWm);
+impl smithay::wayland::tablet_manager::TabletSeatHandler for CoreWm {}
+delegate_cursor_shape!(CoreWm);
+delegate_single_pixel_buffer!(CoreWm);
+delegate_presentation!(CoreWm);

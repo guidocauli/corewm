@@ -38,6 +38,8 @@ Scenari, temi e lingue
   temi-tutti                    tutti i temi con i colori
   tema [NOME]                   mostra il tema attivo o quello indicato
   tema-set NOME                 sceglie il tema attivo
+  schema [chiaro|scuro]         schema del tema e preferenza del sistema;
+                                con un argomento passa al tema dello schema
   lingue                        elenca le lingue disponibili
   lingua-set CODICE             sceglie la lingua
   testi [LINGUA]                testi dell'interfaccia (per la shell)
@@ -75,6 +77,8 @@ exec_punto_virgola = "passo %d: exec non può contenere ';'"
 [temi]
 nome_non_valido = "nome di tema non valido: %q"
 non_trovato = "tema %q non trovato"
+schema_non_valido = "schema non valido: %q (usa chiaro oppure scuro)"
+nessuno_per_schema = "nessun tema %s disponibile"
 
 # Testi della shell
 [ui]
@@ -96,6 +100,9 @@ ripristina = "RIPRISTINA"
 salvato = "Salvato"
 errore = "Errore: %s"
 opt_tema = "Tema"
+opt_schema = "Schema"
+schema_scuro = "Scuro"
+schema_chiaro = "Chiaro"
 opt_lingua = "Lingua"
 app_nell_anello = "Nell'anello, in quest'ordine"
 app_installate = "Installate"

@@ -206,6 +206,24 @@ PanelWindow {
                 width: parent.width
                 spacing: 12
                 Text {
+                    text: Core.tr("ui.opt_schema")
+                    color: Core.c.testoTenue
+                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                }
+                Row {
+                    spacing: 8
+                    Repeater {
+                        model: ["scuro", "chiaro"]
+                        Pulsante {
+                            required property var modelData
+                            testo: Core.tr("ui.schema_" + modelData)
+                            accento: (Core.tema.schema || "scuro") === modelData
+                            onPremuto: Core.scegliSchema(modelData)
+                        }
+                    }
+                }
+                Item { width: 1; height: 4 }
+                Text {
                     text: Core.tr("ui.opt_tema")
                     color: Core.c.testoTenue
                     font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
@@ -243,6 +261,12 @@ PanelWindow {
                                         riempimento: modelData
                                     }
                                 }
+                            }
+                            Text {
+                                anchors { right: parent.right; bottom: parent.bottom; margins: 10 }
+                                text: Core.tr("ui.schema_" + (scheda.modelData.schema || "scuro")).toUpperCase()
+                                color: scheda.modelData.colori.testoTenue
+                                font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
                             }
                             MouseArea {
                                 anchors.fill: parent

@@ -30,7 +30,7 @@ Singleton {
             produzione: "#ff2bd6", test: "#19f0ff"
         },
         forme: { fessura: 8, linea: 1, smusso: 9, animazioneMs: 120, trasparenza: 0, particelle: true },
-        caratteri: { titoli: "Rajdhani", mono: "JetBrains Mono" }
+        caratteri: { titoli: "CoreHack Mono", mono: "CoreHack Mono" }
     })
     readonly property var c: tema.colori
     readonly property var forme: tema.forme
@@ -201,6 +201,13 @@ Singleton {
     function scegliTema(nome) {
         procTemaSet.command = [ctl, "--json", "tema-set", nome]
         procTemaSet.running = true
+    }
+
+    // chiaro / scuro: corewmctl sceglie il tema dello schema (l'attuale, il
+    // suo gemello o uno di serie) e porta la preferenza alle app
+    function scegliSchema(schema) {
+        procSchema.command = [ctl, "--json", "schema", schema]
+        procSchema.running = true
     }
 
     function scegliLingua(codice) {
@@ -419,6 +426,10 @@ Singleton {
     Chiamata {
         id: procTemaSet
         alRisultato: function (d) { root.tema = d }
+    }
+    Chiamata {
+        id: procSchema
+        alRisultato: function (d) { if (d && d.tema) root.scegliTema(d.tema) }
     }
     Chiamata {
         id: procLinguaSet

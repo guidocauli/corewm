@@ -1,0 +1,256 @@
+// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+//
+// Barra del titolo in stile Next, disegnata in software (tiny-skia) e
+// caricata come texture: etichetta a trapezio, linea tratteggiata, pulsanti
+// smussati in basso a sinistra e in alto a destra, linea inferiore da 1 px.
+
+use ab_glyph::{Font, FontArc, PxScale, ScaleFont};
+use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Stroke, Transform};
+
+use crate::layout::Rett;
+use crate::tema::{Colore, Tema};
+
+pub const BARRA: i32 = 32;
+const LARGH_PULSANTE: i32 = 34;
+const MARGINE: i32 = 8;
+const SPAZIO: i32 = 4;
+const INCLINAZIONE: f32 = 14.0;
+
+/// Le parti della barra su cui si può fare clic.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Parte {
+    Titolo,
+    Fluttua,
+    Chiudi,
+}
+
+/// Rettangoli dei pulsanti, relativi alla barra.
+pub fn pulsanti(larghezza: i32) -> (Rett, Rett) {
+    let h = BARRA - 8;
+    let chiudi = Rett::new(larghezza - MARGINE - LARGH_PULSANTE, 4, LARGH_PULSANTE, h);
+    let fluttua = Rett::new(chiudi.x - SPAZIO - LARGH_PULSANTE, 4, LARGH_PULSANTE, h);
+    (fluttua, chiudi)
+}
+
+pub fn parte(larghezza: i32, x: f64, y: f64) -> Parte {
+    let (fluttua, chiudi) = pulsanti(larghezza);
+    if chiudi.contiene(x, y) {
+        Parte::Chiudi
+    } else if fluttua.contiene(x, y) {
+        Parte::Fluttua
+    } else {
+        Parte::Titolo
+    }
+}
+
+/// Tutto ciò che cambia l'aspetto della barra: serve anche da chiave della cache.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Aspetto {
+    pub larghezza: i32,
+    pub titolo: String,
+    pub attiva: bool,
+    pub fluttuante: bool,
+    pub bersaglio: bool,
+}
+
+fn colora(c: Colore, alfa: f32) -> Paint<'static> {
+    let mut p = Paint::default();
+    p.set_color(c.skia(alfa));
+    p.anti_alias = true;
+    p
+}
+
+fn smussato(x: f32, y: f32, w: f32, h: f32) -> tiny_skia::Path {
+    // angoli tagliati in alto a destra e in basso a sinistra, come i pulsanti di Next
+    let t = (h / 3.0).clamp(3.0, 9.0);
+    let mut pb = PathBuilder::new();
+    pb.move_to(x, y);
+    pb.line_to(x + w - t, y);
+    pb.line_to(x + w, y + t);
+    pb.line_to(x + w, y + h);
+    pb.line_to(x + t, y + h);
+    pb.line_to(x, y + h - t);
+    pb.close();
+    pb.finish().unwrap()
+}
+
+fn larghezza_testo(f: &FontArc, s: &str, px: f32, spaziatura: f32) -> f32 {
+    let sf = f.as_scaled(PxScale::from(px));
+    s.chars().map(|c| sf.h_advance(sf.glyph_id(c)) + spaziatura).sum()
+}
+
+/// Accorcia il testo con "…" finché non sta in `massimo` pixel.
+fn adatta(f: &FontArc, s: &str, px: f32, spaziatura: f32, massimo: f32) -> String {
+    if larghezza_testo(f, s, px, spaziatura) <= massimo {
+        return s.to_string();
+    }
+    let mut v: Vec<char> = s.chars().collect();
+    while !v.is_empty() {
+        v.pop();
+        let prova: String = v.iter().collect::<String>() + "…";
+        if larghezza_testo(f, &prova, px, spaziatura) <= massimo {
+            return prova;
+        }
+    }
+    String::new()
+}
+
+fn scrivi(pix: &mut Pixmap, f: &FontArc, s: &str, px: f32, x: f32, linea_base: f32, c: Colore, spaziatura: f32) {
+    let sf = f.as_scaled(PxScale::from(px));
+    let (w, h) = (pix.width() as i32, pix.height() as i32);
+    let dati = pix.data_mut();
+    let mut cx = x;
+    for ch in s.chars() {
+        let id = sf.glyph_id(ch);
+        let g = id.with_scale_and_position(px, ab_glyph::point(cx, linea_base));
+        if let Some(o) = f.outline_glyph(g) {
+            let b = o.px_bounds();
+            o.draw(|gx, gy, copertura| {
+                let (px_, py) = (b.min.x as i32 + gx as i32, b.min.y as i32 + gy as i32);
+                if px_ < 0 || py < 0 || px_ >= w || py >= h {
+                    return;
+                }
+                let i = ((py * w + px_) * 4) as usize;
+                let a = copertura.clamp(0.0, 1.0);
+                // fusione "sopra" con alfa premoltiplicato
+                for (k, comp) in [c.0, c.1, c.2].iter().enumerate() {
+                    let src = *comp as f32 * a;
+                    dati[i + k] = (src + dati[i + k] as f32 * (1.0 - a)).round().min(255.0) as u8;
+                }
+                dati[i + 3] = (255.0 * a + dati[i + 3] as f32 * (1.0 - a)).round().min(255.0) as u8;
+            });
+        }
+        cx += sf.h_advance(id) + spaziatura;
+    }
+}
+
+/// Disegna la barra e restituisce i pixel RGBA premoltiplicati (larghezza × BARRA).
+pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8> {
+    let w = a.larghezza.max(1);
+    let h = BARRA;
+    let mut pix = Pixmap::new(w as u32, h as u32).unwrap();
+    pix.fill(tema.superficie.skia(1.0));
+    let (fluttua, chiudi) = pulsanti(w);
+
+    // etichetta a trapezio con il titolo
+    let colore_linea = if a.bersaglio {
+        tema.critico
+    } else if a.attiva {
+        tema.accento
+    } else {
+        tema.linea_inattiva
+    };
+    let (fondo_etichetta, colore_titolo) = if a.bersaglio {
+        (tema.critico, tema.fondo)
+    } else if a.attiva {
+        (tema.accento, tema.fondo)
+    } else {
+        (tema.pannello, tema.testo)
+    };
+    let px = 15.0;
+    let spaziatura = 1.0;
+    let titolo = if a.bersaglio { format!("» {}", a.titolo) } else { a.titolo.clone() };
+    let massimo_etichetta = ((w as f32) * 0.6).min(fluttua.x as f32 - 16.0).max(40.0);
+    let (testo, larghezza_etichetta) = match carattere {
+        Some(f) => {
+            let t = adatta(f, &titolo, px, spaziatura, massimo_etichetta - 16.0 - INCLINAZIONE - 8.0);
+            let lw = (larghezza_testo(f, &t, px, spaziatura) + 16.0 + INCLINAZIONE + 10.0).min(massimo_etichetta);
+            (t, lw)
+        }
+        None => (String::new(), massimo_etichetta.min(160.0)),
+    };
+    let mut pb = PathBuilder::new();
+    pb.move_to(0.0, 0.0);
+    pb.line_to(larghezza_etichetta, 0.0);
+    pb.line_to(larghezza_etichetta - INCLINAZIONE, (h - 1) as f32);
+    pb.line_to(0.0, (h - 1) as f32);
+    pb.close();
+    pix.fill_path(&pb.finish().unwrap(), &colora(fondo_etichetta, 1.0), FillRule::Winding, Transform::identity(), None);
+    if let Some(f) = carattere {
+        let sf = f.as_scaled(PxScale::from(px));
+        let linea_base = ((h - 1) as f32 + sf.ascent() + sf.descent()) / 2.0;
+        scrivi(&mut pix, f, &testo, px, 16.0, linea_base.round(), colore_titolo, spaziatura);
+    }
+
+    // linea tratteggiata fra il titolo e i pulsanti
+    let (da, a_x) = (larghezza_etichetta + 12.0, fluttua.x as f32 - 12.0);
+    let mut x = da;
+    let tratteggio = colora(colore_linea, 0.6);
+    while x + 10.0 <= a_x {
+        if let Some(r) = tiny_skia::Rect::from_xywh(x, (h / 2 - 1) as f32, 10.0, 2.0) {
+            pix.fill_rect(r, &tratteggio, Transform::identity(), None);
+        }
+        x += 16.0;
+    }
+
+    // pulsanti
+    let tratto = Stroke { width: 1.0, ..Default::default() };
+    for (r, colore, pieno) in [(fluttua, tema.accento, a.fluttuante), (chiudi, tema.critico, a.attiva)] {
+        let p = smussato(r.x as f32 + 0.5, r.y as f32 + 0.5, (r.w - 1) as f32, (r.h - 1) as f32);
+        let fondo = if pieno { colore } else { tema.pannello };
+        pix.fill_path(&p, &colora(fondo, 1.0), FillRule::Winding, Transform::identity(), None);
+        pix.stroke_path(&p, &colora(colore, 0.9), &tratto, Transform::identity(), None);
+        let (cx, cy) = (r.x as f32 + r.w as f32 / 2.0, r.y as f32 + r.h as f32 / 2.0);
+        let icona = if pieno { tema.fondo } else { colore };
+        if r == fluttua {
+            // rombo: vuoto in tessera, pieno quando la finestra è fluttuante
+            let mut pb = PathBuilder::new();
+            pb.move_to(cx, cy - 5.5);
+            pb.line_to(cx + 5.5, cy);
+            pb.line_to(cx, cy + 5.5);
+            pb.line_to(cx - 5.5, cy);
+            pb.close();
+            let rombo = pb.finish().unwrap();
+            if a.fluttuante {
+                pix.fill_path(&rombo, &colora(icona, 1.0), FillRule::Winding, Transform::identity(), None);
+            } else {
+                pix.stroke_path(&rombo, &colora(icona, 1.0), &Stroke { width: 1.5, ..Default::default() }, Transform::identity(), None);
+            }
+        } else {
+            let mut pb = PathBuilder::new();
+            pb.move_to(cx - 4.5, cy - 4.5);
+            pb.line_to(cx + 4.5, cy + 4.5);
+            pb.move_to(cx + 4.5, cy - 4.5);
+            pb.line_to(cx - 4.5, cy + 4.5);
+            let croce = pb.finish().unwrap();
+            pix.stroke_path(&croce, &colora(icona, 1.0), &Stroke { width: 1.8, ..Default::default() }, Transform::identity(), None);
+        }
+    }
+
+    // linea inferiore
+    if let Some(r) = tiny_skia::Rect::from_xywh(0.0, (h - 1) as f32, w as f32, 1.0) {
+        pix.fill_rect(r, &colora(colore_linea, 1.0), Transform::identity(), None);
+    }
+    pix.take()
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn zone_dei_pulsanti() {
+        let (f, c) = pulsanti(600);
+        assert_eq!(c, Rett::new(600 - 8 - 34, 4, 34, 24));
+        assert_eq!(f.x + f.w + SPAZIO, c.x);
+        assert_eq!(parte(600, (c.x + 5) as f64, 10.0), Parte::Chiudi);
+        assert_eq!(parte(600, (f.x + 5) as f64, 10.0), Parte::Fluttua);
+        assert_eq!(parte(600, 30.0, 10.0), Parte::Titolo);
+    }
+
+    #[test]
+    fn disegno_senza_carattere() {
+        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, bersaglio: false };
+        let px = disegna(&a, &Tema::default(), None);
+        assert_eq!(px.len(), 400 * BARRA as usize * 4);
+        // il primo pixel è nell'etichetta attiva: colore accento
+        let t = Tema::default();
+        assert_eq!(&px[0..4], &[t.accento.0, t.accento.1, t.accento.2, 255]);
+    }
+
+    #[test]
+    fn disegno_strettissimo() {
+        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, bersaglio: true };
+        assert_eq!(disegna(&a, &Tema::default(), None).len(), 20 * BARRA as usize * 4);
+    }
+}

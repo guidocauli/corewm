@@ -1,6 +1,8 @@
 # Tema Alto contrasto — massima leggibilità, animazioni spente
 nome = "contrasto"
 titolo = "Alto contrasto"
+schema = "scuro"
+gemello = "chiaro"
 
 [colori]
 fondo = "#000000"
@@ -24,5 +26,5 @@ trasparenza = 0.0
 particelle = false
 
 [caratteri]
-titoli = "Rajdhani"
-mono = "JetBrains Mono"
+titoli = "CoreHack Mono"
+mono = "CoreHack Mono"

@@ -1,6 +1,8 @@
 # Tema Ambra — monocromatico caldo, richiama i terminali a fosfori
 nome = "ambra"
 titolo = "Ambra"
+schema = "scuro"
+gemello = "chiaro"
 
 [colori]
 fondo = "#0b0805"
@@ -24,5 +26,5 @@ trasparenza = 0.0
 particelle = false
 
 [caratteri]
-titoli = "Rajdhani"
-mono = "JetBrains Mono"
+titoli = "CoreHack Mono"
+mono = "CoreHack Mono"

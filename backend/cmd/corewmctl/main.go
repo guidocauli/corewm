@@ -20,6 +20,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"corewm/internal/aspetto"
 	"corewm/internal/config"
 	"corewm/internal/hosts"
 	"corewm/internal/i18n"
@@ -30,7 +31,7 @@ import (
 	"corewm/internal/temi"
 )
 
-const versione = "0.3.0"
+const versione = "0.4.0"
 
 const crediti = "Guido Cauli <guido.cauli@gmail.com>"
 
@@ -402,7 +403,34 @@ func esegui(cmd string, args []string) error {
 		if err != nil {
 			return err
 		}
+		// le app seguono lo schema del tema (portale, GTK)
+		if _, err := aspetto.Applica(t.Schema); err != nil {
+			fmt.Fprintln(os.Stderr, "corewmctl:", err)
+		}
 		return stampaJSON(t)
+
+	case "schema":
+		g, _ := config.Carica()
+		t, err := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema))
+		if err != nil {
+			return err
+		}
+		if len(args) > 0 {
+			nome, err := temi.PerSchema(config.Path("temi"), t, args[0])
+			if err != nil {
+				return err
+			}
+			if err := temi.ImpostaAttivo(dir, config.Path("temi"), nome); err != nil {
+				return err
+			}
+			if t, err = temi.Carica(config.Path("temi"), nome); err != nil {
+				return err
+			}
+			if _, err := aspetto.Applica(t.Schema); err != nil {
+				fmt.Fprintln(os.Stderr, "corewmctl:", err)
+			}
+		}
+		return stampaJSON(map[string]string{"tema": t.Nome, "schema": t.Schema, "gemello": t.Gemello, "sistema": aspetto.Sistema()})
 	}
 	uso()
 	return i18n.E("cli.sconosciuto", cmd)
