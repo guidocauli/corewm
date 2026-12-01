@@ -234,6 +234,9 @@ impl CoreWm {
     /// A ogni giro del ciclo: chiusure da inviare e finestre che non si sono
     /// chiuse (un'app che chiede di salvare torna visibile).
     pub fn passo_animazioni(&mut self) {
+        if std::mem::take(&mut self.ridisponi) {
+            self.disponi();
+        }
         // comparse che hanno aspettato abbastanza il tasto della barra
         for f in self.finestre.iter_mut() {
             if f.moto.attesa_origine && f.moto.comparsa.map(|t| t.elapsed() >= ATTESA_ORIGINE).unwrap_or(true) {

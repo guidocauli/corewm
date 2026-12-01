@@ -212,6 +212,7 @@ impl XdgShellHandler for CoreWm {
             fuori_vista: false,
             corretta: None,
             scelta: false,
+            bordo: 1,
         });
         self.space.map_element(window, (0, 0), false);
         // il fuoco arriva al primo buffer: prima della configurazione alcuni
@@ -234,9 +235,14 @@ impl XdgShellHandler for CoreWm {
         self.space.unmap_elem(&f.window);
         if self.trascina.as_ref().map(|t| t.window == f.window).unwrap_or(false) {
             self.trascina = None;
+            self.aggancio = None;
+            self.libera_viste();
         }
         if self.bersaglio.as_ref() == Some(&f.window) {
             self.bersaglio = None;
+        }
+        if self.aggancio.as_ref().map(|(b, _)| b == &f.window).unwrap_or(false) {
+            self.aggancio = None;
         }
         self.disponi();
         if self.fuoco_livello.is_none() && self.attiva().is_none() {
@@ -633,6 +639,8 @@ impl smithay::wayland::session_lock::SessionLockHandler for CoreWm {
         self.blocco.get_or_insert_with(Vec::new);
         self.trascina = None;
         self.bersaglio = None;
+        self.aggancio = None;
+        self.libera_viste();
         self.fuoco_al_blocco();
         conferma.lock();
     }

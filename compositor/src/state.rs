@@ -111,6 +111,8 @@ pub struct Finestra {
     /// Disegna da sé la barra (GTK4, libadwaita, Chromium): niente barra
     /// Next, solo il contorno, che sta anche sopra.
     pub csd: bool,
+    /// Spessore del contorno, fuori dal contenuto (1; 2 con un ambiente).
+    pub bordo: i32,
 }
 
 /// La scelta del client sulle decorazioni.
@@ -150,9 +152,34 @@ impl Finestra {
         }
     }
 
-    /// Dove sta il contenuto del client: sotto la barra, o tutta la tessera.
-    pub fn corpo(&self) -> Rett {
+    /// Spessore del contorno in questo momento (niente a schermo intero).
+    pub fn spessore(&self) -> i32 {
+        if self.schermo_intero {
+            0
+        } else {
+            self.bordo.max(0)
+        }
+    }
+
+    /// Il riquadro del contorno: sotto la barra, o tutta la tessera.
+    pub fn contorno(&self) -> Rett {
         self.tessera.corpo(self.barra())
+    }
+
+    /// Dove sta il contenuto del client: dentro il contorno, che sta fuori
+    /// (ai lati, sotto e, senza barra Next, anche sopra).
+    pub fn corpo(&self) -> Rett {
+        let c = self.contorno();
+        let s = self.spessore();
+        let sopra = if self.ha_barra() { 0 } else { s };
+        Rett::new(c.x + s, c.y + sopra, (c.w - 2 * s).max(1), (c.h - sopra - s).max(1))
+    }
+
+    /// Quanto la tessera è più grande del contenuto (barra e contorno).
+    pub fn cornice(&self) -> (i32, i32) {
+        let s = self.spessore();
+        let sopra = if self.ha_barra() { self.barra() } else { s };
+        (2 * s, sopra + s)
     }
 }
 
@@ -216,6 +243,9 @@ pub struct CoreWm {
     pub rapporto: f64,
     pub trascina: Option<Trascinamento>,
     pub bersaglio: Option<Window>,
+    /// Trascinando una tessera: dove si aggancerebbe rilasciandola.
+    pub aggancio: Option<(Window, crate::colonne::Aggancio)>,
+    pub velo_aggancio: SolidColorBuffer,
     pub ultimo_clic: Option<(Window, Instant)>,
     /// Superficie di livello con la tastiera (anello, cassetti della shell).
     pub fuoco_livello: Option<WlSurface>,
@@ -244,6 +274,11 @@ pub struct CoreWm {
     pub decorazioni_next: bool,
     /// Larghezza delle colonne nuove (frazione; 0 = automatica).
     pub larghezza_colonne: f64,
+    /// Distanza tra le finestre (None = quella del tema) e dai bordi dello schermo.
+    pub fessura_config: Option<i32>,
+    pub margine: i32,
+    /// Qualcosa (lo spessore di un contorno) chiede di ridisporre al prossimo giro.
+    pub ridisponi: bool,
     /// scala di corewm.toml (None = automatica, dai DPI del monitor).
     pub scala_config: Option<f64>,
     /// Tema di icone della shell (QS_ICON_THEME); vuoto = quello del sistema.
@@ -408,6 +443,8 @@ impl CoreWm {
             rapporto: 0.55,
             trascina: None,
             bersaglio: None,
+            aggancio: None,
+            velo_aggancio: SolidColorBuffer::default(),
             ultimo_clic: None,
             fuoco_livello: None,
             prossimo_id: 1,
@@ -423,6 +460,9 @@ impl CoreWm {
             fluttuanti: Vec::new(),
             decorazioni_next: false,
             larghezza_colonne: crate::colonne::LARGHEZZA_NUOVA,
+            fessura_config: None,
+            margine: 0,
+            ridisponi: false,
             scala_config: None,
             tema_icone: "CoreHack-Neon".into(),
             anim_ms: crate::animazioni::NORMALI,
@@ -531,7 +571,14 @@ impl CoreWm {
     pub fn area_di(&self, o: &Output) -> Rett {
         let geo = self.space.output_geometry(o).unwrap_or_default();
         let z = layer_map_for_output(o).non_exclusive_zone();
-        Rett::new(geo.loc.x + z.loc.x, geo.loc.y + z.loc.y, z.size.w, z.size.h)
+        // margine dai bordi dello schermo (Impostazioni), senza mangiarsi tutto
+        let m = self.margine.clamp(0, (z.size.w.min(z.size.h) / 4).max(0));
+        Rett::new(geo.loc.x + z.loc.x + m, geo.loc.y + z.loc.y + m, z.size.w - 2 * m, z.size.h - 2 * m)
+    }
+
+    /// Distanza tra le finestre: quella scelta nelle Impostazioni o del tema.
+    pub fn fessura(&self) -> i32 {
+        self.fessura_config.unwrap_or(self.tema.fessura).clamp(0, 64)
     }
 
     /// Area dell'uscita con il fuoco.
@@ -664,7 +711,7 @@ impl CoreWm {
             match self.disposizione_di(n) {
                 Disposizione::Pila => {
                     let pesi: Vec<f64> = affiancate.iter().map(|&i| self.finestre[i].peso).collect();
-                    let rett = layout::disponi_pesi(area, &pesi, self.tema.fessura, self.rapporto);
+                    let rett = layout::disponi_pesi(area, &pesi, self.fessura(), self.rapporto);
                     for (i, r) in affiancate.iter().zip(rett) {
                         self.finestre[*i].tessera = r;
                     }
@@ -673,7 +720,7 @@ impl CoreWm {
                     let ids: Vec<u64> = affiancate.iter().map(|&i| self.finestre[i].id).collect();
                     let fuoco = self.attiva().and_then(|w| self.finestra(&w).map(|f| f.id)).filter(|id| ids.contains(id));
                     let pesi: HashMap<u64, f64> = affiancate.iter().map(|&i| (self.finestre[i].id, self.finestre[i].peso)).collect();
-                    let fessura = self.tema.fessura;
+                    let fessura = self.fessura();
                     let larghezza_nuova = self.larghezza_colonne;
                     let s = self.strisce.entry(n).or_default();
                     s.allinea_con(&ids, fuoco, larghezza_nuova);
@@ -707,7 +754,7 @@ impl CoreWm {
                     self.finestre[i].tessera = Rett::new(g.loc.x, g.loc.y, g.size.w, g.size.h);
                 } else if self.finestre[i].massimizzata {
                     let a = self.area_di(&o);
-                    let s = self.tema.fessura;
+                    let s = self.fessura();
                     self.finestre[i].tessera = Rett::new(a.x + s, a.y + s, a.w - 2 * s, a.h - 2 * s);
                 }
             }
@@ -865,7 +912,8 @@ impl CoreWm {
             }
             if dialogo {
                 f.fluttuante = true;
-                let (wd, hd) = (geo.size.w.clamp(120, area.w.max(120)), (geo.size.h + f.barra()).clamp(80, area.h.max(80)));
+                let (cw, ch) = f.cornice();
+                let (wd, hd) = ((geo.size.w + cw).clamp(120, area.w.max(120)), (geo.size.h + ch).clamp(80, area.h.max(80)));
                 f.geo_fluttuante = Some(Rett::new(0, 0, wd, hd).centrato_in(&area));
             }
         }
@@ -900,9 +948,9 @@ impl CoreWm {
         }
         let area = self.area();
         let geo = w.geometry();
-        let wd = if max.w > 0 { max.w } else { geo.size.w }.clamp(120, area.w.max(120));
-        let barra = self.finestra(w).map(|f| f.barra()).unwrap_or(BARRA);
-        let hd = (if max.h > 0 { max.h } else { geo.size.h } + barra).clamp(80, area.h.max(80));
+        let (cw, ch) = self.finestra(w).map(|f| f.cornice()).unwrap_or((2, BARRA + 1));
+        let wd = (if max.w > 0 { max.w } else { geo.size.w } + cw).clamp(120, area.w.max(120));
+        let hd = (if max.h > 0 { max.h } else { geo.size.h } + ch).clamp(80, area.h.max(80));
         if let Some(f) = self.finestra_mut(w) {
             f.fluttuante = true;
             f.geo_fluttuante = Some(Rett::new(0, 0, wd, hd).centrato_in(&area));
@@ -1058,7 +1106,7 @@ impl CoreWm {
     pub fn centra_colonna(&mut self) {
         let Some(n) = self.colonne_attive() else { return };
         let area = self.area();
-        let fessura = self.tema.fessura;
+        let fessura = self.fessura();
         if let Some(s) = self.strisce.get_mut(&n) {
             s.centra(area, fessura);
         }
@@ -1158,10 +1206,10 @@ impl CoreWm {
         if f.fluttuante {
             // fluttuante: la cornice segue l'app (es. foot che cambia carattere)
             if let Some(f) = self.finestra_mut(w) {
-                let barra = f.barra();
+                let (cw, ch) = f.cornice();
                 if let Some(geo) = f.geo_fluttuante.as_mut() {
-                    geo.w = g.w;
-                    geo.h = g.h + barra;
+                    geo.w = g.w + cw;
+                    geo.h = g.h + ch;
                 }
             }
             self.disponi();
@@ -1369,6 +1417,118 @@ impl CoreWm {
         }
     }
 
+    /// Trascinando `w`: la tessera sotto il punto e la zona di aggancio. A
+    /// colonne: bordo sinistro o destro (un quarto) = colonna accanto, sopra o
+    /// sotto = nella sua colonna, centro = scambio. A pila: sempre scambio.
+    pub fn zona_aggancio(&self, p: Point<f64, Logical>, w: &Window) -> Option<(Window, crate::colonne::Aggancio)> {
+        use crate::colonne::Aggancio;
+        let b = self.tessera_sotto(p, w)?;
+        let f = self.finestra(&b)?;
+        if self.disposizione_di(f.spazio) != Disposizione::Colonne {
+            return Some((b, Aggancio::Scambio));
+        }
+        let t = f.tessera;
+        let rx = (p.x - t.x as f64) / t.w.max(1) as f64;
+        let ry = (p.y - t.y as f64) / t.h.max(1) as f64;
+        let z = if rx < 0.25 {
+            Aggancio::Sinistra
+        } else if rx > 0.75 {
+            Aggancio::Destra
+        } else if ry < 0.33 {
+            Aggancio::Sopra
+        } else if ry > 0.67 {
+            Aggancio::Sotto
+        } else {
+            Aggancio::Scambio
+        };
+        Some((b, z))
+    }
+
+    /// Il riquadro che mostra dove andrà la finestra.
+    pub fn rett_aggancio(&self) -> Option<Rett> {
+        use crate::colonne::Aggancio;
+        let (b, z) = self.aggancio.as_ref()?;
+        let t = self.finestra(b)?.tessera;
+        Some(match z {
+            Aggancio::Sinistra => Rett::new(t.x, t.y, t.w / 3, t.h),
+            Aggancio::Destra => Rett::new(t.x + t.w - t.w / 3, t.y, t.w / 3, t.h),
+            Aggancio::Sopra => Rett::new(t.x, t.y, t.w, t.h / 2),
+            Aggancio::Sotto => Rett::new(t.x, t.y + t.h - t.h / 2, t.w, t.h / 2),
+            Aggancio::Scambio => t,
+        })
+    }
+
+    /// Rilascio di una tessera trascinata: aggancio o scambio.
+    pub fn aggancia(&mut self, w: &Window, b: &Window, dove: crate::colonne::Aggancio) {
+        use crate::colonne::Aggancio;
+        let (Some(fw), Some(fb)) = (self.finestra(w), self.finestra(b)) else { return };
+        let (iw, ib, n_w, n) = (fw.id, fb.id, fw.spazio, fb.spazio);
+        if dove == Aggancio::Scambio || self.disposizione_di(n) != Disposizione::Colonne {
+            self.scambia(w, b);
+            return;
+        }
+        // larghezza della colonna nuova: quella da cui viene la finestra se ci
+        // stava da sola (ma non tutto lo schermo, così le due si vedono)
+        let larghezza = self
+            .strisce
+            .get(&n_w)
+            .and_then(|s| s.colonna_di(iw).map(|k| (s, k)))
+            .map(|(s, k)| if s.colonne[k].finestre.len() == 1 { s.frazione(k) } else { 0.5 })
+            .map(|l| if l >= 0.999 { 0.5 } else { l })
+            .unwrap_or(0.5);
+        if let Some(f) = self.finestra_mut(w) {
+            f.spazio = n;
+            f.massimizzata = false;
+        }
+        let colonna = self.strisce.entry(n).or_default().aggancia(iw, ib, dove, larghezza);
+        // nella stessa colonna l'altezza si divide in parti uguali
+        if matches!(dove, Aggancio::Sopra | Aggancio::Sotto) {
+            for f in self.finestre.iter_mut().filter(|f| colonna.contains(&f.id)) {
+                f.peso = 1.0;
+            }
+        }
+        self.disponi();
+        self.dai_fuoco(Some(w.clone()));
+    }
+
+    /// Trascinando verso il bordo sinistro o destro la striscia scorre (come Niri).
+    pub fn scorri_trascinando(&mut self, p: Point<f64, Logical>) {
+        let Some(o) = self.uscita_in(p) else { return };
+        let Some(n) = self.spazi_attivi.get(&o.name()).copied() else { return };
+        if self.disposizione_di(n) != Disposizione::Colonne {
+            return;
+        }
+        let a = self.area_di(&o);
+        const BORDO: f64 = 48.0;
+        const PASSO: i32 = 28;
+        let passo = if p.x < a.x as f64 + BORDO {
+            -PASSO
+        } else if p.x > (a.x + a.w) as f64 - BORDO {
+            PASSO
+        } else {
+            return;
+        };
+        if let Some(s) = self.strisce.get_mut(&n) {
+            s.ferma = true;
+            let prima = s.vista;
+            s.vista = (s.vista + passo).max(0);
+            if s.vista != prima {
+                self.disponi();
+            }
+        }
+    }
+
+    /// Fine del trascinamento: la vista torna a seguire la colonna attiva.
+    pub fn libera_viste(&mut self) {
+        let mut cambiate = false;
+        for s in self.strisce.values_mut() {
+            cambiate |= std::mem::take(&mut s.ferma);
+        }
+        if cambiate {
+            self.disponi();
+        }
+    }
+
     /// La tessera affiancata visibile sotto il punto, esclusa `esclusa`.
     pub fn tessera_sotto(&self, p: Point<f64, Logical>, esclusa: &Window) -> Option<Window> {
         self.finestre
@@ -1503,7 +1663,7 @@ impl CoreWm {
             self.carattere = crate::tema::carica_carattere(&t.carattere_titoli);
         }
         tracing::info!("tema: {} ({})", t.nome, t.schema);
-        let fessura_cambiata = t.fessura != self.tema.fessura;
+        let fessura_cambiata = t.fessura != self.fessura();
         self.tema = t;
         self.cursore_buf = None;
         for f in &mut self.finestre {
@@ -1541,6 +1701,16 @@ impl CoreWm {
             .map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect())
             .unwrap_or_default();
         self.larghezza_colonne = larghezza_da_config(&config["larghezza_colonne"]);
+        // distanze delle tessere: "tema" o pixel
+        let px = |v: &serde_json::Value| -> Option<i32> {
+            v.as_i64().or_else(|| v.as_str().and_then(|s| s.trim().trim_end_matches("px").parse::<i64>().ok())).map(|n| n.clamp(0, 200) as i32)
+        };
+        let (fessura, margine) = (px(&config["fessura"]).map(|n| n.min(64)), px(&config["margine"]).unwrap_or(0));
+        if fessura != self.fessura_config || margine != self.margine {
+            self.fessura_config = fessura;
+            self.margine = margine;
+            self.disponi();
+        }
         self.anim_ms = crate::animazioni::durata_da_config(&config["animazioni"]);
         if let Some(l) = config["lingua"].as_str().filter(|l| !l.is_empty()) {
             self.lingua = l.to_string();

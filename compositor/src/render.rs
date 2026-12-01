@@ -145,6 +145,7 @@ where
     livelli(r, o, Layer::Overlay, scala, &mut v);
 
     let c = Contesto {
+        fessura: st.fessura(),
         geo_o,
         schermo: smithay::utils::Rectangle::<i32, smithay::utils::Logical>::from_size(geo_o.size).to_physical_precise_round(scala),
         scala,
@@ -179,6 +180,15 @@ where
         disegna_finestra(r, st, w, &c, &mut v);
     }
     livelli(r, o, Layer::Top, scala, &mut v);
+    // trascinando una tessera: dove andrà
+    if let Some(z) = st.rett_aggancio() {
+        st.velo_aggancio.update((z.w.max(1), z.h.max(1)), c.tema.accento.f32());
+        let pos = Point::<i32, smithay::utils::Logical>::from((z.x - geo_o.loc.x, z.y - geo_o.loc.y)).to_physical_precise_round(scala);
+        let e = SolidColorRenderElement::from_buffer(&st.velo_aggancio, pos, scala, 0.25, Kind::Unspecified);
+        if let Some(e) = smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, c.schermo) {
+            v.push(Elemento::RitaglioTinta(e));
+        }
+    }
     // i nodi stanno sopra le tessere e sotto le fluttuanti
     let mut nodi_messi = false;
     for w in &altre {
@@ -214,14 +224,14 @@ where
         .map(|&i| (st.finestre[i].tessera, c.attiva.as_ref() == Some(&st.finestre[i].window)))
         .collect();
     let rett: Vec<Rett> = tessere.iter().map(|t| t.0).collect();
-    let punti = crate::layout::giunzioni(&rett, c.tema.fessura);
+    let punti = crate::layout::giunzioni(&rett, c.fessura);
     if punti.is_empty() {
         return;
     }
-    let lato = (c.tema.fessura + 8).clamp(10, 28);
+    let lato = (c.fessura + 8).clamp(10, 28);
     for (k, (x, y)) in punti.into_iter().enumerate() {
         // acceso se tocca la tessera attiva
-        let vicino = c.tema.fessura.max(1);
+        let vicino = c.fessura.max(1);
         let accesa = tessere.iter().any(|(t, a)| {
             *a && x >= t.x - vicino && x <= t.x + t.w + vicino && y >= t.y - vicino && y <= t.y + t.h + vicino
         });
@@ -248,6 +258,7 @@ where
 }
 
 struct Contesto {
+    fessura: i32,
     geo_o: smithay::utils::Rectangle<i32, smithay::utils::Logical>,
     /// Il monitor in coordinate fisiche relative (per ritagliare).
     schermo: smithay::utils::Rectangle<i32, smithay::utils::Physical>,
@@ -278,6 +289,13 @@ where
     };
     let rel = |x: i32, y: i32| Point::from((x + moto.dx - geo_o.loc.x, y + moto.dy - geo_o.loc.y));
     let alfa = if c.sorgente.as_ref() == Some(w) { 0.55 } else { 1.0 } * moto.alfa;
+    // con un ambiente il contorno è più spesso; sta fuori dal contenuto, quindi
+    // se cambia la finestra va ridisposta
+    let sp = if ambiente.is_some() { 2 } else { 1 };
+    if st.finestre[i].bordo != sp {
+        st.finestre[i].bordo = sp;
+        st.ridisponi = true;
+    }
     let f = &mut st.finestre[i];
 
     if !f.schermo_intero {
@@ -302,8 +320,8 @@ where
             return;
         }
 
-        // bordi da 1 px intorno al corpo (sopra il client, che può disegnare fino al margine)
-        let corpo = f.corpo();
+        // contorno fuori dal contenuto: il client non ne viene coperto
+        let corpo = f.contorno();
         let colore = if a.bersaglio || a.catturata {
             c.tema.critico
         } else if let Some(amb) = &a.ambiente {
@@ -315,7 +333,7 @@ where
             c.tema.linea_inattiva
         };
         // con un ambiente il contorno è più spesso, per vederlo a colpo d'occhio
-        let sp = if a.ambiente.is_some() { 2 } else { 1 };
+        let sp = f.bordo;
         // senza barra Next (app con la barra propria) il contorno chiude
         // anche il lato di sopra
         // angoli: tagliati in alto a sinistra e in basso a destra, arrotondati

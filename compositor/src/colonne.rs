@@ -43,6 +43,22 @@ pub struct Striscia {
     pub attiva: usize,
     /// Scorrimento della vista in pixel dall'inizio della striscia.
     pub vista: i32,
+    /// La vista resta dov'è anche se la colonna attiva esce (trascinamento
+    /// verso il bordo dello schermo).
+    pub ferma: bool,
+}
+
+/// Dove si aggancia una finestra trascinata su un'altra.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Aggancio {
+    /// Colonna nuova a sinistra o a destra di quella del bersaglio.
+    Sinistra,
+    Destra,
+    /// Nella colonna del bersaglio, sopra o sotto di lui.
+    Sopra,
+    Sotto,
+    /// Le due finestre si scambiano il posto.
+    Scambio,
 }
 
 impl Striscia {
@@ -115,7 +131,7 @@ impl Striscia {
             x += w + fessura;
         }
         // la vista segue la colonna attiva
-        if let (Some(&a0), Some(&aw)) = (inizio.get(self.attiva), larghezze.get(self.attiva)) {
+        if let (Some(&a0), Some(&aw), false) = (inizio.get(self.attiva), larghezze.get(self.attiva), self.ferma) {
             if a0 < self.vista {
                 self.vista = a0;
             } else if a0 + aw > self.vista + utile_w {
@@ -299,6 +315,41 @@ impl Striscia {
         }
     }
 
+    /// Aggancia la finestra `id` a `bersaglio` (trascinamento): colonna nuova
+    /// accanto, larga `larghezza` (0 = automatica), o dentro la sua colonna.
+    /// Restituisce le finestre della colonna di arrivo.
+    pub fn aggancia(&mut self, id: u64, bersaglio: u64, dove: Aggancio, larghezza: f64) -> Vec<u64> {
+        if id == bersaglio || self.colonna_di(bersaglio).is_none() {
+            return Vec::new();
+        }
+        if dove == Aggancio::Scambio {
+            self.scambia(id, bersaglio);
+            return self.colonna_di(id).map(|k| self.colonne[k].finestre.clone()).unwrap_or_default();
+        }
+        for c in &mut self.colonne {
+            c.finestre.retain(|&x| x != id);
+            c.attiva = c.attiva.min(c.finestre.len().saturating_sub(1));
+        }
+        self.colonne.retain(|c| !c.finestre.is_empty());
+        let Some(k) = self.colonna_di(bersaglio) else { return Vec::new() };
+        match dove {
+            Aggancio::Sinistra | Aggancio::Destra => {
+                let dove_k = if dove == Aggancio::Destra { k + 1 } else { k };
+                self.colonne.insert(dove_k, Colonna::nuova(id, larghezza));
+                self.attiva = dove_k;
+            }
+            _ => {
+                let c = &mut self.colonne[k];
+                let i = c.finestre.iter().position(|&x| x == bersaglio).unwrap_or(0);
+                let pos = if dove == Aggancio::Sotto { i + 1 } else { i };
+                c.finestre.insert(pos, id);
+                c.attiva = pos;
+                self.attiva = k;
+            }
+        }
+        self.colonna_di(id).map(|k| self.colonne[k].finestre.clone()).unwrap_or_default()
+    }
+
     /// Scambia due finestre ovunque siano nella striscia (trascinamento).
     pub fn scambia(&mut self, a: u64, b: u64) {
         for c in &mut self.colonne {
@@ -316,6 +367,38 @@ impl Striscia {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn aggancio() {
+        let mut s = Striscia::default();
+        s.allinea_con(&[1, 2, 3], None, 0.5);
+        // ordine: 1, 3, 2? le nuove vanno a destra della attiva
+        let ordine = |s: &Striscia| s.colonne.iter().map(|c| c.finestre.clone()).collect::<Vec<_>>();
+        let prima = ordine(&s);
+        assert_eq!(prima.len(), 3);
+        // 3 sotto 1: due colonne, la prima con 1 e 3
+        let col = s.aggancia(3, 1, Aggancio::Sotto, 0.5);
+        assert_eq!(col, vec![1, 3]);
+        assert_eq!(s.colonne.len(), 2);
+        // 3 sopra 1
+        assert_eq!(s.aggancia(3, 1, Aggancio::Sopra, 0.5), vec![3, 1]);
+        // 1 a destra di 2: colonna nuova dopo quella di 2, la colonna di 3 resta
+        s.aggancia(1, 2, Aggancio::Destra, 0.5);
+        let k2 = s.colonna_di(2).unwrap();
+        assert_eq!(s.colonna_di(1), Some(k2 + 1));
+        assert_eq!(s.colonne[s.colonna_di(3).unwrap()].finestre, vec![3]);
+        // a sinistra
+        s.aggancia(3, 1, Aggancio::Sinistra, 0.5);
+        assert_eq!(s.colonna_di(3).unwrap() + 1, s.colonna_di(1).unwrap());
+        assert_eq!(s.attiva, s.colonna_di(3).unwrap());
+        // scambio e casi degeneri
+        let a = (s.colonna_di(1), s.colonna_di(2));
+        s.aggancia(1, 2, Aggancio::Scambio, 0.5);
+        assert_eq!((s.colonna_di(2), s.colonna_di(1)), a);
+        assert!(s.aggancia(1, 1, Aggancio::Sotto, 0.5).is_empty());
+        assert!(s.aggancia(1, 99, Aggancio::Sotto, 0.5).is_empty());
+        assert_eq!(s.colonne.iter().map(|c| c.finestre.len()).sum::<usize>(), 3);
+    }
 
     fn uno(_: u64) -> f64 {
         1.0

@@ -77,6 +77,10 @@ type Generale struct {
 	Animazioni string `toml:"-" json:"animazioni"`
 	// Barra: componenti della barra in basso, nelle tre zone, e lanciatori.
 	Barra Barra `toml:"barra" json:"barra"`
+	// Fessura: distanza tra le finestre in tessera, "tema" o pixel (0…64).
+	Fessura string `toml:"-" json:"fessura"`
+	// Margine: distanza delle tessere dai bordi dello schermo, pixel (0…200).
+	Margine int `toml:"-" json:"margine"`
 }
 
 // Barra descrive la barra in basso: quali componenti, in che zona e in che
@@ -150,6 +154,7 @@ func Predefiniti() Generale {
 		Barra:            BarraPredefinita(),
 		Icone:            "CoreHack-Neon",
 		Animazioni:       "normali",
+		Fessura:          "tema",
 	}
 }
 
@@ -172,10 +177,12 @@ type locale struct {
 	Barra            *Barra    `toml:"barra,omitempty"`
 	Icone            *string   `toml:"icone,omitempty"`
 	Animazioni       *string   `toml:"animazioni,omitempty"`
+	Fessura          *string   `toml:"fessura,omitempty"`
+	Margine          *string   `toml:"margine,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -191,6 +198,8 @@ func Carica() (Generale, error) {
 		Scala            any   `toml:"scala"`
 		LarghezzaColonne any   `toml:"larghezza_colonne"`
 		Animazioni       any   `toml:"animazioni"`
+		Fessura          any   `toml:"fessura"`
+		Margine          any   `toml:"margine"`
 	}
 	if _, err := toml.DecodeFile(Path("corewm.toml"), &interruttori); err == nil {
 		if interruttori.Adwaita != nil {
@@ -205,6 +214,14 @@ func Carica() (Generale, error) {
 		}
 		if v := testoDi(interruttori.Animazioni); v != "" {
 			g.Animazioni = v
+		}
+		if v := testoDi(interruttori.Fessura); v != "" {
+			g.Fessura = v
+		}
+		if v := testoDi(interruttori.Margine); v != "" {
+			if n, err := MargineValido(v); err == nil {
+				g.Margine = n
+			}
 		}
 	}
 	if letto.Barra.Sinistra != nil {
@@ -314,6 +331,19 @@ func Carica() (Generale, error) {
 	if _, err := AnimazioniValide(g.Animazioni); err != nil {
 		g.Animazioni = "normali"
 	}
+	if loc.Fessura != nil {
+		g.Fessura = *loc.Fessura
+	}
+	if v, err := FessuraValida(g.Fessura); err == nil {
+		g.Fessura = v
+	} else {
+		g.Fessura = "tema"
+	}
+	if loc.Margine != nil {
+		if n, err := MargineValido(*loc.Margine); err == nil {
+			g.Margine = n
+		}
+	}
 	if g.RaggruppaTask != "auto" && g.RaggruppaTask != "sempre" && g.RaggruppaTask != "mai" {
 		g.RaggruppaTask = "auto"
 	}
@@ -403,6 +433,25 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 			return fmt.Errorf("disposizione: colonne o pila, non %q", *s)
 		}
 		l.Disposizione = s
+	case "fessura":
+		if s != nil {
+			v, err := FessuraValida(*s)
+			if err != nil {
+				return err
+			}
+			s = &v
+		}
+		l.Fessura = s
+	case "margine":
+		if s != nil {
+			n, err := MargineValido(*s)
+			if err != nil {
+				return err
+			}
+			v := strconv.Itoa(n)
+			s = &v
+		}
+		l.Margine = s
 	case "animazioni":
 		if s != nil {
 			v, err := AnimazioniValide(*s)
@@ -696,4 +745,30 @@ func AnimazioniValide(v string) (string, error) {
 		return "", fmt.Errorf("animazioni: spente, veloci, normali, lente o millisecondi (0…2000), non %q", v)
 	}
 	return strconv.Itoa(n), nil
+}
+
+// FessuraValida: "tema" (quella del tema) o pixel da 0 a 64.
+func FessuraValida(v string) (string, error) {
+	v = strings.ToLower(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v), "px")))
+	if v == "" || v == "tema" || v == "theme" {
+		return "tema", nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 || n > 64 {
+		return "", fmt.Errorf("fessura: tema o pixel da 0 a 64, non %q", v)
+	}
+	return strconv.Itoa(n), nil
+}
+
+// MargineValido: pixel da 0 a 200 tra le tessere e i bordi dello schermo.
+func MargineValido(v string) (int, error) {
+	t := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v), "px"))
+	if t == "" {
+		return 0, nil
+	}
+	n, err := strconv.Atoi(t)
+	if err != nil || n < 0 || n > 200 {
+		return 0, fmt.Errorf("margine: pixel da 0 a 200, non %q", v)
+	}
+	return n, nil
 }

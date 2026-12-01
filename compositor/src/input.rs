@@ -520,7 +520,14 @@ impl CoreWm {
                     }
                     self.disponi();
                 } else {
-                    self.bersaglio = self.tessera_sotto(pos, &w);
+                    // tessera trascinata: aggancio ai lati, sopra o sotto un'altra
+                    self.scorri_trascinando(pos);
+                    self.aggancio = self.zona_aggancio(pos, &w);
+                    self.bersaglio = self
+                        .aggancio
+                        .as_ref()
+                        .filter(|(_, z)| *z == crate::colonne::Aggancio::Scambio)
+                        .map(|(b, _)| b.clone());
                 }
             }
             // durante il trascinamento nessun client riceve il puntatore
@@ -686,9 +693,11 @@ impl CoreWm {
             if let Some(t) = self.trascina.take() {
                 inoltra = false;
                 let affiancata = self.finestra(&t.window).map(|f| !f.fluttuante).unwrap_or(false);
+                let aggancio = self.aggancio.take();
+                self.libera_viste();
                 if t.mosso && affiancata && t.modo == ModoTrascina::Sposta {
-                    if let Some(b) = self.bersaglio.take() {
-                        self.scambia(&t.window, &b);
+                    if let Some((b, z)) = aggancio {
+                        self.aggancia(&t.window, &b, z);
                     }
                 }
                 self.bersaglio = None;
