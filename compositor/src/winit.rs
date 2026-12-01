@@ -49,6 +49,7 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
             WinitEvent::Redraw => {
                 let size = backend.window_size();
                 let fondo = st.tema.fondo.f32();
+                let mut danno = false;
                 {
                     let (r, mut fb) = match backend.bind() {
                         Ok(x) => x,
@@ -58,11 +59,13 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
                         }
                     };
                     let el = elementi(r, st, &output, false);
-                    if let Err(e) = danni.render_output(r, &mut fb, 0, &el, fondo) {
-                        tracing::warn!("disegno: {e:?}");
+                    match danni.render_output(r, &mut fb, 0, &el, fondo) {
+                        Ok(esito) => danno = esito.damage.is_some(),
+                        Err(e) => tracing::warn!("disegno: {e:?}"),
                     }
                 }
                 let _ = backend.submit(Some(&[Rectangle::from_size(size)]));
+                crate::screencopy::esegui(backend.renderer(), st, &output, danno);
 
                 let t = st.avvio.elapsed();
                 for w in st.space.elements() {

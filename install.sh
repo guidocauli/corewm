@@ -171,6 +171,8 @@ pc:wayland-server|wayland|libwayland-dev|wayland-devel|1
 dbus-run-session|dbus|dbus|dbus|0
 xwayland-satellite|xwayland-satellite|xwayland-satellite|xwayland-satellite|0
 swayidle|swayidle|swayidle|swayidle|0
+grim|grim|grim|grim|0
+libexec:xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|0
 "
 fi
 passo passo_dipendenze
@@ -181,6 +183,10 @@ while IFS='|' read -r cmd p_arch p_deb p_fed obbl; do
     if [[ "$cmd" == pc:* ]]; then
         nome="${cmd#pc:}"
         presente=0; command -v pkg-config >/dev/null && pkg-config --exists "$nome" && presente=1
+    elif [[ "$cmd" == libexec:* ]]; then
+        # servizi D-Bus fuori dal PATH (Arch: /usr/lib, Debian e Fedora: /usr/libexec)
+        nome="${cmd#libexec:}"
+        presente=0; for d in /usr/lib /usr/libexec /usr/lib/"$nome"; do [ -x "$d/$nome" ] && presente=1; done
     elif [[ "$cmd" == font:* ]]; then
         nome="${cmd#font:}"
         presente=0; command -v fc-list >/dev/null && fc-list | grep -qi "$nome" && presente=1

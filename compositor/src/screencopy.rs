@@ -1,0 +1,231 @@
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
+//
+// wlr-screencopy: copia del contenuto di un monitor in un buffer del client.
+// Lo usano grim (screenshot), wf-recorder e xdg-desktop-portal-wlr (condivisione
+// dello schermo nelle videochiamate). ION disegna l'uscita in una texture fuori
+// schermo e la rilegge; le copie "con danno" (flussi video) aspettano che ci sia
+// qualcosa di nuovo da mostrare.
+
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use smithay::{
+    backend::{
+        allocator::Fourcc,
+        renderer::{
+            damage::OutputDamageTracker, gles::GlesRenderer, gles::GlesTexture, Bind, ExportMem, Offscreen,
+            TextureMapping,
+        },
+    },
+    output::Output,
+    reexports::{
+        wayland_protocols_wlr::screencopy::v1::server::{
+            zwlr_screencopy_frame_v1::{self as fotogramma, ZwlrScreencopyFrameV1},
+            zwlr_screencopy_manager_v1::{self as gestore, ZwlrScreencopyManagerV1},
+        },
+        wayland_server::{
+            protocol::{wl_buffer::WlBuffer, wl_shm},
+            Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
+        },
+    },
+    utils::{Physical, Rectangle, Size, Transform},
+    wayland::shm::with_buffer_contents_mut,
+};
+
+use crate::state::CoreWm;
+
+const VERSIONE: u32 = 3;
+
+/// Dati di un fotogramma richiesto: uscita, zona, cursore.
+pub struct Richiesta {
+    uscita: Option<Output>,
+    zona: Rectangle<i32, Physical>,
+    cursore: bool,
+    usato: std::sync::atomic::AtomicBool,
+}
+
+/// Una copia in attesa di essere eseguita al prossimo disegno dell'uscita.
+pub struct Copia {
+    fotogramma: ZwlrScreencopyFrameV1,
+    buffer: WlBuffer,
+    uscita: Output,
+    zona: Rectangle<i32, Physical>,
+    cursore: bool,
+    con_danno: bool,
+}
+
+pub fn crea_globale(dh: &DisplayHandle) {
+    dh.create_global::<CoreWm, ZwlrScreencopyManagerV1, ()>(VERSIONE, ());
+}
+
+fn dimensione(o: &Output) -> Size<i32, Physical> {
+    o.current_mode().map(|m| m.size).unwrap_or_default()
+}
+
+impl GlobalDispatch<ZwlrScreencopyManagerV1, ()> for CoreWm {
+    fn bind(
+        _st: &mut Self,
+        _dh: &DisplayHandle,
+        _client: &Client,
+        risorsa: New<ZwlrScreencopyManagerV1>,
+        _dati: &(),
+        init: &mut DataInit<'_, Self>,
+    ) {
+        init.init(risorsa, ());
+    }
+}
+
+impl Dispatch<ZwlrScreencopyManagerV1, ()> for CoreWm {
+    fn request(
+        st: &mut Self,
+        _client: &Client,
+        _g: &ZwlrScreencopyManagerV1,
+        richiesta: gestore::Request,
+        _dati: &(),
+        _dh: &DisplayHandle,
+        init: &mut DataInit<'_, Self>,
+    ) {
+        let (nuovo, cursore, wl_uscita, zona_logica) = match richiesta {
+            gestore::Request::CaptureOutput { frame, overlay_cursor, output } => (frame, overlay_cursor, output, None),
+            gestore::Request::CaptureOutputRegion { frame, overlay_cursor, output, x, y, width, height } => {
+                (frame, overlay_cursor, output, Some(Rectangle::<i32, smithay::utils::Logical>::new((x, y).into(), (width, height).into())))
+            }
+            _ => return,
+        };
+        let Some(uscita) = Output::from_resource(&wl_uscita) else {
+            // uscita sparita: il fotogramma fallisce subito
+            let f = init.init(nuovo, Richiesta { uscita: None, zona: Rectangle::default(), cursore: false, usato: Default::default() });
+            f.failed();
+            return;
+        };
+        let tutta = Rectangle::from_size(dimensione(&uscita));
+        let scala = uscita.current_scale().fractional_scale();
+        let zona = match zona_logica {
+            Some(z) => z.to_physical_precise_round(scala).intersection(tutta).unwrap_or_default(),
+            None => tutta,
+        };
+        let f = init.init(nuovo, Richiesta { uscita: Some(uscita.clone()), zona, cursore: cursore != 0, usato: Default::default() });
+        if zona.size.w <= 0 || zona.size.h <= 0 {
+            f.failed();
+            return;
+        }
+        // un solo formato: memoria condivisa XRGB8888, quattro byte per pixel
+        f.buffer(wl_shm::Format::Xrgb8888, zona.size.w as u32, zona.size.h as u32, (zona.size.w * 4) as u32);
+        if f.version() >= 3 {
+            f.buffer_done();
+        }
+        let _ = st;
+    }
+}
+
+impl Dispatch<ZwlrScreencopyFrameV1, Richiesta> for CoreWm {
+    fn request(
+        st: &mut Self,
+        _client: &Client,
+        f: &ZwlrScreencopyFrameV1,
+        richiesta: fotogramma::Request,
+        dati: &Richiesta,
+        _dh: &DisplayHandle,
+        _init: &mut DataInit<'_, Self>,
+    ) {
+        let (buffer, con_danno) = match richiesta {
+            fotogramma::Request::Copy { buffer } => (buffer, false),
+            fotogramma::Request::CopyWithDamage { buffer } => (buffer, true),
+            fotogramma::Request::Destroy => {
+                st.copie.retain(|c| &c.fotogramma != f);
+                return;
+            }
+            _ => return,
+        };
+        let Some(uscita) = dati.uscita.clone() else {
+            f.failed();
+            return;
+        };
+        if dati.usato.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            f.post_error(fotogramma::Error::AlreadyUsed, "fotogramma già copiato");
+            return;
+        }
+        // il buffer deve essere in memoria condivisa, della misura annunciata
+        let adatto = smithay::wayland::shm::with_buffer_contents(&buffer, |_, lunghezza, b| {
+            b.width == dati.zona.size.w
+                && b.height == dati.zona.size.h
+                && b.stride >= b.width * 4
+                && (b.stride * b.height) as usize <= lunghezza
+                && matches!(b.format, wl_shm::Format::Xrgb8888 | wl_shm::Format::Argb8888)
+        })
+        .unwrap_or(false);
+        if !adatto {
+            f.post_error(fotogramma::Error::InvalidBuffer, "buffer non valido per lo screencopy");
+            return;
+        }
+        st.copie.push(Copia {
+            fotogramma: f.clone(),
+            buffer,
+            uscita,
+            zona: dati.zona,
+            cursore: dati.cursore,
+            con_danno,
+        });
+    }
+
+    fn destroyed(st: &mut Self, _c: smithay::reexports::wayland_server::backend::ClientId, f: &ZwlrScreencopyFrameV1, _d: &Richiesta) {
+        st.copie.retain(|c| &c.fotogramma != f);
+    }
+}
+
+/// Esegue le copie in attesa per un'uscita. `danno`: nell'ultimo disegno è
+/// cambiato qualcosa (le copie con danno aspettano finché non succede).
+pub fn esegui(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, danno: bool) {
+    if st.copie.iter().all(|c| &c.uscita != o) {
+        return;
+    }
+    let (da_fare, resto): (Vec<Copia>, Vec<Copia>) =
+        std::mem::take(&mut st.copie).into_iter().partition(|c| &c.uscita == o && (danno || !c.con_danno));
+    st.copie = resto;
+    for c in da_fare {
+        match copia(r, st, &c) {
+            Ok(()) => {
+                if c.con_danno {
+                    c.fotogramma.damage(0, 0, c.zona.size.w as u32, c.zona.size.h as u32);
+                }
+                let t = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+                let s = t.as_secs();
+                c.fotogramma.ready((s >> 32) as u32, s as u32, t.subsec_nanos());
+            }
+            Err(e) => {
+                tracing::warn!("screencopy: {e}");
+                c.fotogramma.failed();
+            }
+        }
+    }
+}
+
+fn copia(r: &mut GlesRenderer, st: &mut CoreWm, c: &Copia) -> Result<(), String> {
+    let dim = dimensione(&c.uscita);
+    let elementi = crate::render::elementi(r, st, &c.uscita, c.cursore);
+    let mut tex: GlesTexture = Offscreen::<GlesTexture>::create_buffer(r, Fourcc::Abgr8888, (dim.w, dim.h).into())
+        .map_err(|e| format!("texture: {e}"))?;
+    let scala = c.uscita.current_scale().fractional_scale();
+    let mut danni = OutputDamageTracker::new(dim, scala, Transform::Normal);
+    let mut fb = r.bind(&mut tex).map_err(|e| format!("bind: {e}"))?;
+    danni
+        .render_output(r, &mut fb, 0, &elementi, st.tema.fondo.f32())
+        .map_err(|e| format!("disegno: {e:?}"))?;
+    let zona = Rectangle::<i32, smithay::utils::Buffer>::new((c.zona.loc.x, c.zona.loc.y).into(), (c.zona.size.w, c.zona.size.h).into());
+    // Argb8888 = byte B G R A in memoria, come XRGB8888 di wl_shm
+    let mappa = r.copy_framebuffer(&fb, zona, Fourcc::Argb8888).map_err(|e| format!("lettura: {e}"))?;
+    drop(fb);
+    let capovolta = mappa.flipped();
+    let pixel = r.map_texture(&mappa).map_err(|e| format!("mappa: {e}"))?;
+    let (l, a) = (c.zona.size.w as usize, c.zona.size.h as usize);
+    with_buffer_contents_mut(&c.buffer, |ptr, lunghezza, b| {
+        let passo = b.stride as usize;
+        let dst = unsafe { std::slice::from_raw_parts_mut(ptr.add(b.offset as usize), lunghezza - b.offset as usize) };
+        for y in 0..a {
+            let sorgente = if capovolta { a - 1 - y } else { y };
+            let riga = &pixel[sorgente * l * 4..(sorgente + 1) * l * 4];
+            dst[y * passo..y * passo + l * 4].copy_from_slice(riga);
+        }
+    })
+    .map_err(|e| format!("buffer: {e}"))?;
+    Ok(())
+}

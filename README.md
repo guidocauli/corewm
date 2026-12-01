@@ -184,7 +184,9 @@ Protocolli: xdg-shell (popup, dialoghi), xdg-decoration (sempre lato server), xd
 
 **Console remote e VM.** RDP, VNC e virt-viewer possono catturare la tastiera: tutti i tasti vanno alla macchina remota e la barra della finestra diventa magenta con la scritta TASTIERA. Restano sempre a ION `Ctrl+Alt+F1…F12` e **`Mod+Esc`**, che rilascia la tastiera e il mouse bloccato (premuto di nuovo riprende la cattura). Le VM e i giochi possono bloccare o confinare il puntatore e ricevere il movimento relativo.
 
-Mancano ancora: screencopy e condivisione dello schermo, gli scenari (usano ancora comandi di Sway).
+**Screenshot e condivisione dello schermo.** ION implementa `wlr-screencopy`: funzionano `grim` (anche `grim -g "$(slurp)"` per una zona), `wf-recorder` e, tramite `xdg-desktop-portal-wlr`, la condivisione dello schermo in browser e videochiamate (Firefox, Chromium, Teams, Zoom, OBS).
+
+Mancano ancora: gli scenari (usano ancora comandi di Sway).
 
 ### Avvio da TTY e dai greeter
 

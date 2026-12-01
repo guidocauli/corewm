@@ -9,6 +9,7 @@ mod input;
 mod ipc;
 mod layout;
 mod render;
+mod screencopy;
 mod sessione;
 mod state;
 mod tasti;

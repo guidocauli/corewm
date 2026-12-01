@@ -341,7 +341,9 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
                 let output = s.output.clone();
                 let el = elementi(&mut t.renderer, st, &output, true);
                 let fondo = st.tema.fondo.f32();
-                match s.drm.render_frame(&mut t.renderer, &el, fondo, FrameFlags::DEFAULT) {
+                let esito = s.drm.render_frame(&mut t.renderer, &el, fondo, FrameFlags::DEFAULT);
+                let danno = matches!(&esito, Ok(r) if !r.is_empty);
+                match esito {
                     Ok(r) if !r.is_empty => match s.drm.queue_frame(()) {
                         Ok(()) => s.in_volo = true,
                         Err(e) => {
@@ -355,6 +357,7 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
                         riprova = true;
                     }
                 }
+                crate::screencopy::esegui(&mut t.renderer, st, &output, danno);
                 // i client ridisegnano al ritmo del monitor
                 let tempo = st.avvio.elapsed();
                 for w in st.space.elements_for_output(&output) {

@@ -170,6 +170,8 @@ pub struct CoreWm {
 
     pub prossimo_id: u64,
     pub elenco_wlr: crate::elenco_wlr::ElencoWlr,
+    /// Copie di schermo (wlr-screencopy) in attesa del prossimo disegno.
+    pub copie: Vec<crate::screencopy::Copia>,
     /// Cursore chiesto dai client; da TTY lo disegna Core:WM.
     pub cursore: smithay::input::pointer::CursorImageStatus,
     pub cursore_buf: Option<MemoryRenderBuffer>,
@@ -236,6 +238,7 @@ impl CoreWm {
         let presentation_state = PresentationState::new::<Self>(&dh, 1 /* CLOCK_MONOTONIC */);
 
         let elenco_wlr = crate::elenco_wlr::ElencoWlr::new(&dh);
+        crate::screencopy::crea_globale(&dh);
         // il blocco dello schermo è per i programmi dell'utente, non per quelli in sandbox
         let session_lock_state = smithay::wayland::session_lock::SessionLockManagerState::new::<Self, _>(&dh, |_| true);
         let idle = smithay::wayland::idle_notify::IdleNotifierState::<CoreWm>::new(&dh, event_loop.handle());
@@ -308,6 +311,7 @@ impl CoreWm {
             fuoco_livello: None,
             prossimo_id: 1,
             elenco_wlr,
+            copie: Vec::new(),
             cursore: smithay::input::pointer::CursorImageStatus::default_named(),
             cursore_buf: None,
             tasto_anello: None,
