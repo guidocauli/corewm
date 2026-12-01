@@ -93,6 +93,10 @@ impl CoreWm {
             self.esposizione_passo(1);
             return;
         }
+        // non sopra lo schermo di blocco
+        if self.blocco.is_some() {
+            return;
+        }
         let Some(o) = self.uscita() else { return };
         let Some(n) = self.spazi_attivi.get(&o.name()).copied() else { return };
         let attiva = self.attiva().and_then(|w| self.finestra(&w).map(|f| f.id));

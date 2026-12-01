@@ -620,24 +620,26 @@ impl CoreWm {
     /// Le finestre degli spazi non visibili escono dalla scena.
     pub fn disponi(&mut self) {
         // dove si vedono ora le finestre: se cambia, scivolano al nuovo posto
-        let prima: Vec<(u64, Rett, bool)> = (0..self.finestre.len())
+        let prima: Vec<(u64, Rett, Rett, bool)> = (0..self.finestre.len())
             .map(|i| {
                 let f = &self.finestre[i];
                 let visibile = f.verificata && !f.minimizzata && !f.fuori_vista && f.tessera.w > 1 && self.visibile(f.spazio);
-                (f.id, self.tessera_visibile(i), visibile)
+                (f.id, f.tessera, self.tessera_visibile(i), visibile)
             })
             .collect();
         self.disponi_senza_moto();
         // durante un trascinamento la finestra segue il mouse senza ritardi
         if self.anim_ms > 0 && self.trascina.is_none() {
             let ora = std::time::Instant::now();
-            for (id, r, visibile) in prima {
+            for (id, finale, r, visibile) in prima {
                 if !visibile {
                     continue;
                 }
                 if let Some(f) = self.finestre.iter_mut().find(|f| f.id == id) {
                     let dopo_visibile = !f.minimizzata && !f.fuori_vista && !f.schermo_intero;
-                    if dopo_visibile && f.tessera != r && f.moto.scomparsa.is_none() {
+                    // solo se il posto è cambiato davvero: una disposizione
+                    // rifatta uguale non riparte da capo
+                    if dopo_visibile && f.tessera != finale && f.moto.scomparsa.is_none() {
                         f.moto.da = Some((r, ora));
                     }
                 }

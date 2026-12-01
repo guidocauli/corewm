@@ -95,6 +95,23 @@ impl Moto {
         a
     }
 
+    /// Solo lo spostamento (senza la salita di comparsa e scomparsa): la
+    /// posizione da cui ripartire se la disposizione cambia ancora.
+    pub fn posizione(&self, finale: Rett, durata: u32) -> Rett {
+        match self.da {
+            Some((da, t)) if durata > 0 => {
+                let p = avanzamento(t, durata);
+                if p < 1.0 {
+                    let r = interpola(da, finale, p);
+                    Rett::new(r.x, r.y, finale.w, finale.h)
+                } else {
+                    finale
+                }
+            }
+            _ => finale,
+        }
+    }
+
     /// Ancora qualcosa da disegnare?
     pub fn in_corso(&self, durata: u32) -> bool {
         let vivo = |t: Instant| t.elapsed() < Duration::from_millis(durata as u64);
@@ -106,8 +123,7 @@ impl CoreWm {
     /// Rettangolo visibile ora (con l'animazione di spostamento).
     pub fn tessera_visibile(&self, i: usize) -> Rett {
         let f = &self.finestre[i];
-        let a = f.moto.aspetto(f.tessera, self.anim_ms);
-        Rett::new(f.tessera.x + a.dx, f.tessera.y + a.dy, f.tessera.w, f.tessera.h)
+        f.moto.posizione(f.tessera, self.anim_ms)
     }
 
     /// Chiusura con dissolvenza: la richiesta arriva all'app alla fine.
@@ -129,6 +145,18 @@ impl CoreWm {
     /// A ogni giro del ciclo: chiusure da inviare e finestre che non si sono
     /// chiuse (un'app che chiede di salvare torna visibile).
     pub fn passo_animazioni(&mut self) {
+        // vista delle finestre: via quelle chiuse nel frattempo
+        if let Some(e) = self.esposizione.as_mut() {
+            let vive: Vec<u64> = self.finestre.iter().map(|f| f.id).collect();
+            if e.ordine.iter().any(|id| !vive.contains(id)) {
+                let scelta = e.ordine.get(e.scelta).copied();
+                e.ordine.retain(|id| vive.contains(id));
+                e.scelta = scelta.and_then(|s| e.ordine.iter().position(|&x| x == s)).unwrap_or(0).min(e.ordine.len().saturating_sub(1));
+            }
+            if e.ordine.is_empty() {
+                self.esposizione = None;
+            }
+        }
         if self.chiusure.is_empty() {
             return;
         }

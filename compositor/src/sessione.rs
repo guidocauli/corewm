@@ -38,6 +38,11 @@ impl Shell {
         self.avvii.push(ora);
         tracing::info!("avvio della shell: {}", self.comando);
         let mut c = Command::new("sh");
+        // gruppo di processi proprio: per riavviarla si ferma sh e la shell insieme
+        {
+            use std::os::unix::process::CommandExt;
+            c.process_group(0);
+        }
         c.arg("-c").arg(&self.comando).env("WAYLAND_DISPLAY", &st.socket_name).env_remove("SWAYSOCK");
         // icone della shell: il tema di corewm.toml (CoreHack Neon di serie)
         if !st.tema_icone.is_empty() {
@@ -112,6 +117,8 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
                 dati.riavvia_shell = false;
                 if let Some(f) = s.figlio.as_mut() {
                     tracing::info!("tema di icone {:?}: riavvio la shell", dati.tema_icone);
+                    // tutto il gruppo: sh e qs (sh non sempre lascia il posto a qs)
+                    let _ = Command::new("kill").args(["-TERM", "--", &format!("-{}", f.id())]).status();
                     let _ = f.kill();
                     let _ = f.wait();
                 }

@@ -475,6 +475,9 @@ impl CoreWm {
         let serial = SERIAL_COUNTER.next_serial();
         let p = self.seat.get_pointer().unwrap();
         // vista delle finestre: il puntatore sceglie la miniatura
+        if self.esposizione.is_some() && self.blocco.is_some() {
+            self.esposizione = None;
+        }
         if self.esposizione.is_some() {
             if let Some(k) = self.esposizione_sotto(pos.x, pos.y) {
                 if let Some(e) = self.esposizione.as_mut() {
@@ -559,6 +562,9 @@ impl CoreWm {
         let serial = SERIAL_COUNTER.next_serial();
         let p = self.seat.get_pointer().unwrap();
         // vista delle finestre: clic su una miniatura la attiva, altrove chiude
+        if self.esposizione.is_some() && self.blocco.is_some() {
+            self.esposizione = None;
+        }
         if self.esposizione.is_some() {
             if stato == ButtonState::Pressed {
                 let pos = p.current_location();
