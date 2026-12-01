@@ -207,6 +207,37 @@ func esegui(cmd string, args []string) error {
 		}
 		return stampaJSON(map[string]any{"eliminato": args[0]})
 
+	case "config-get":
+		// il valore di una chiave, senza JSON (per gli script): icone, file.vista…
+		if err := almeno(args, 1, "config-get CHIAVE"); err != nil {
+			return err
+		}
+		g, err := config.Carica()
+		if err != nil {
+			return err
+		}
+		b, _ := json.Marshal(g)
+		var m map[string]any
+		_ = json.Unmarshal(b, &m)
+		var v any = m
+		for _, k := range strings.Split(args[0], ".") {
+			t, ok := v.(map[string]any)
+			if !ok {
+				v = nil
+				break
+			}
+			v = t[k]
+		}
+		switch x := v.(type) {
+		case nil:
+		case string:
+			fmt.Println(x)
+		default:
+			b, _ := json.Marshal(x)
+			fmt.Println(string(b))
+		}
+		return nil
+
 	case "config-set":
 		if err := almeno(args, 1, "config-set CHIAVE [VALORE]"); err != nil {
 			return err
@@ -350,6 +381,9 @@ func esegui(cmd string, args []string) error {
 
 	case "defaults", "default-get", "default-set":
 		return comandoPredefinite(cmd, args)
+
+	case "fm-serve":
+		return fmServi(dir)
 
 	case "notes", "note-new", "note-del":
 		return comandoNote(cmd, args)

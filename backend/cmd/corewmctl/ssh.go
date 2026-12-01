@@ -98,12 +98,15 @@ func comandoSSH(dir, cmd string, args []string) error {
 		if err != nil {
 			return err
 		}
-		uri := ssh.URISftp(h, g.SSH)
 		fm := strings.Fields(g.FileManager)
 		if len(fm) == 0 {
 			fm = []string{"xdg-open"}
 		}
-		return staccato(fm[0], append(fm[1:], uri)...)
+		// Core:File apre l'host per nome, con le impostazioni SSH di Core:WM
+		if filepath.Base(fm[0]) == "corewm-file" {
+			return staccato(fm[0], append(fm[1:], h.Nome+":")...)
+		}
+		return staccato(fm[0], append(fm[1:], ssh.URISftp(h, g.SSH))...)
 	case "ssh-copy-id":
 		h, err := risolvi()
 		if err != nil {

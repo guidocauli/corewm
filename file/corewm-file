@@ -1,0 +1,27 @@
+#!/bin/sh
+# corewm-file — Core:File, il file manager di Core:WM
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+#   corewm-file [CARTELLA | HOST:/CARTELLA | file:///…]
+case "$1" in
+    -h|--help) echo "corewm-file — Guido Cauli <guido.cauli@gmail.com>"
+               echo "uso: corewm-file [CARTELLA | HOST:/CARTELLA | file:///…]"; exit 0 ;;
+    -v|--version) echo "corewm-file @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+esac
+QML="${COREWM_FILE_QML:-@QML@}"
+: "${COREWM_CTL:=@CTL@}"
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
+# una cartella relativa diventa assoluta; un host (HOST:/…) resta com'è
+case "$1" in
+    "") D="" ;;
+    /*|file://*) D="$1" ;;
+    *:/*) D="$1" ;;
+    *) D="$(cd "$1" 2>/dev/null && pwd)" || D="$1" ;;
+esac
+# tema di icone: quello di Core:WM, altrimenti quello di GTK
+if [ -z "$QS_ICON_THEME" ]; then
+    T="$("$COREWM_CTL" config-get icone 2>/dev/null)"
+    [ -n "$T" ] || T="$(sed -n 's/^gtk-icon-theme-name *= *//p' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" 2>/dev/null | head -1)"
+    [ -n "$T" ] && export QS_ICON_THEME="$T"
+fi
+export COREWM_FILE_DIR="$D" COREWM_CTL
+exec qs -p "$QML/shell.qml"

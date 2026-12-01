@@ -169,6 +169,9 @@ fc-cache|fontconfig|fontconfig|fontconfig|1
 ssh|openssh|openssh-client|openssh-clients|1
 ssh-agent|openssh|openssh-client|openssh-clients|1
 ssh-copy-id|openssh|openssh-client|openssh-clients|0
+sshfs|sshfs|sshfs|fuse-sshfs|0
+getfacl|acl|acl|acl|0
+gio|glib2|libglib2.0-bin|glib2|0
 "
 # ION si compila da sorgente ("pc:" = libreria controllata con pkg-config)
 DIPENDENZE+="

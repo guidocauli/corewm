@@ -6,6 +6,19 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## In sviluppo (dopo la 0.7.0)
+
+- **Core:File**, il file manager di Core:WM (`corewm-file [CARTELLA | HOST:/CARTELLA]`, voce «Core:File» tra le app, gestore di `inode/directory`): un'app a sé, una finestra normale in tiling, con lo stile e i colori del tema di Core:WM e il tema di icone di sistema.
+  - Pannello singolo o doppio (`Ctrl+U` o nelle opzioni): ogni pannello ha il suo luogo e la sua cartella, anche due host diversi; `Tab` passa all'altro, `F5`/`F6` copiano o spostano verso l'altro, il tasto centrale apre una cartella nell'altro pannello.
+  - Host di Core:WM via **SFTP** (chiavi, porta, host di passaggio e opzioni SSH come per il terminale), montaggio **sshfs** e terminale sull'host dalla barra laterale.
+  - Selezione multipla (clic, `Ctrl`, `Shift`, rettangolo, tastiera), trascinamento (anche da e verso le altre app: `Ctrl` copia, `Shift` sposta, `Ctrl+Shift` collega), copia, taglia, incolla (anche dagli appunti di sistema), collegamenti, rinomina, nuova cartella o file, menu contestuali.
+  - Coda delle operazioni con avanzamento, velocità, tempo stimato e annullamento; conflitti di nomi (salta, tieni entrambi, sostituisci).
+  - Cestino XDG (lo stesso degli altri file manager) con ripristino e svuotamento; anteprima rapida di testo, immagini ed esadecimale (`F3`); ricerca per nome sotto la cartella; segnalibri GTK; volumi montati; spazio libero.
+  - Proprietà: dimensione totale, permessi con griglia e ottale (anche ricorsivi), **ACL** (`getfacl`/`setfacl`, anche sugli host), **checksum** MD5/SHA1/SHA256/SHA512 con confronto; «Apri con» con le app che dichiarano il tipo (e «usala sempre»).
+  - Opzioni di visualizzazione come in Thunar (vista a icone, lista o compatta, misura delle icone, ordine, colonne, formato di date e dimensioni, nascosti, miniature, clic singolo o doppio, cestino e conferme), salvate in `[file]` di `corewm.toml`.
+  - Motore in `corewmctl fm-serve`. Dipendenze facoltative: `sshfs`, `acl`, `glib2` (gio).
+- `corewmctl config-get CHIAVE`: il valore di un'impostazione, senza JSON.
+
 ## Novità della 0.7.0
 
 - **Nido degli spazi**: tenendo premuto il tasto centrale del mouse (o trascinandolo) i sette spazi compaiono come esagoni grandi con le miniature delle loro finestre; si va verso uno spazio (o sopra il suo esagono) e si rilascia. Premuto su una finestra e trascinato, la finestra segue il puntatore come anteprima e va nello spazio su cui la si lascia; anche dal menu della barra («Sposta nello spazio»). Un clic breve arriva comunque alle app (incolla). Anche da tastiera con `Super+Shift+Tab` (`corewmctl nest`). Il nido d'ape piccolo non è più nella barra di serie.
@@ -71,6 +84,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Task manager | Un tassello smussato per finestra con icona, esagono dell'ambiente e nome dell'host o dell'app; ciano la finestra attiva. Clic: porta in primo piano; sulla finestra attiva la riduce nella barra, e un altro clic la ripristina com'era. Clic centrale: chiude. Clic destro: menu con riduci/ripristina, opzioni dell'host, chiudi |
 | Anello (`Super` da solo, modificabile) | Sei spicchi: App, File, Host, Sistema, Scenari, Impostazioni. Ricerca unica su app, documenti, host e scenari |
 | Spazi a nido d'ape | Tasto centrale tenuto: il nido dei 7 spazi con le miniature; `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` le finestre in piccolo, `Super+Shift+Tab` il nido |
+| Core:File | File manager a uno o due pannelli: questa macchina e host via SFTP/sshfs, coda delle copie, cestino, anteprima, ricerca, permessi, ACL e checksum (`corewm-file`) |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
 | Host | Inventario in `hosts.toml` con regole per nome; opzioni contestuali (`Super+O` sulla finestra attiva, clic destro nel pannello) salvate in `hosts.local.toml` |
 | Finestre | Due disposizioni per spazio: colonne su una striscia che scorre, come Niri (predefinita), oppure principale + pila; fessure costanti e nodi esagonali alle giunzioni. Barra del titolo Next disegnata da ION: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: tessera ↔ fluttuante. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. I dialoghi e le finestre a misura fissa nascono fluttuanti |
@@ -85,12 +99,12 @@ L'installatore controlla e installa tutto. A mano:
 
 ```
 Arch:    sudo pacman -S --needed go rust make pkgconf seatd libinput mesa pixman libxkbcommon systemd-libs wayland fontconfig
-         sudo pacman -S --needed foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr dbus glib2 dconf openssh
+         sudo pacman -S --needed foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr dbus glib2 dconf openssh sshfs acl
          paru -S quickshell        # dall'AUR (o quickshell-git)
 Debian:  sudo apt install golang cargo make pkg-config libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libpixman-1-dev libxkbcommon-dev libudev-dev libwayland-dev fontconfig
-         sudo apt install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon libglib2.0-bin dconf-cli openssh-client
+         sudo apt install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon libglib2.0-bin dconf-cli openssh-client sshfs acl
 Fedora:  sudo dnf install golang cargo make pkgconf-pkg-config libseat-devel libinput-devel mesa-libgbm-devel mesa-libEGL-devel libdrm-devel pixman-devel libxkbcommon-devel systemd-devel wayland-devel fontconfig
-         sudo dnf install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients
+         sudo dnf install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients fuse-sshfs acl
 ```
 
 Quickshell è nell'AUR su Arch, nei repository di Debian testing, in COPR su Fedora; altrove va compilato dal sorgente. `swaylock` e `swayidle` sono programmi a sé (blocco e inattività), non richiedono Sway. Per le app X11 serve `xwayland-satellite`. Serve Rust 1.80 o più recente: se quello della distribuzione è vecchio, usa rustup.

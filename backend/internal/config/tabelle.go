@@ -16,7 +16,31 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche"}
+var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file"}
+
+// ChiaviFile: opzioni di Core:File (il file manager) con i valori ammessi.
+var ChiaviFile = map[string][]string{
+	"vista":            {"lista", "icone", "compatta"},
+	"icone":            {"16", "24", "32", "48", "64", "96", "128"},
+	"nascosti":         {"true", "false"},
+	"ordine":           {"nome", "dimensione", "data", "tipo"},
+	"decrescente":      {"true", "false"},
+	"cartelle_prima":   {"true", "false"},
+	"doppio":           {"true", "false"},
+	"anteprima":        {"true", "false"},
+	"miniature":        {"true", "false"},
+	"clic":             {"doppio", "singolo"},
+	"conferma":         {"true", "false"},
+	"cestino":          {"true", "false"},
+	"data":             {"relativa", "completa", "iso"},
+	"dimensioni":       {"leggibili", "byte"},
+	"col_dimensione":   {"true", "false"},
+	"col_data":         {"true", "false"},
+	"col_permessi":     {"true", "false"},
+	"col_proprietario": {"true", "false"},
+	"col_tipo":         {"true", "false"},
+	"barra_laterale":   {"true", "false"},
+}
 
 // ChiaviInput sono le voci di [input] con il loro tipo.
 var ChiaviInput = map[string]string{
@@ -185,6 +209,21 @@ func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
 			return "", "", fmt.Errorf("ssh: chiavi utente, porta, chiave, salto, keepalive, inoltro_agente, agente, multiplex, opzioni")
 		}
 		return chiave, valore, nil
+	case "file":
+		ammessi, ok := ChiaviFile[chiave]
+		if !ok {
+			return "", "", fmt.Errorf("file: chiave sconosciuta %q", chiave)
+		}
+		if len(ammessi) == 2 && ammessi[0] == "true" {
+			v, err := vero(valore)
+			return chiave, v, err
+		}
+		for _, a := range ammessi {
+			if a == valore {
+				return chiave, valore, nil
+			}
+		}
+		return "", "", fmt.Errorf("file.%s: %s", chiave, strings.Join(ammessi, ", "))
 	case "notifiche":
 		if !nomeLibero.MatchString(chiave) {
 			return "", "", fmt.Errorf("notifiche: il nome della fonte (lettere, cifre, - _ .)")
@@ -283,6 +322,8 @@ func (g *Generale) tabella(nome string) *map[string]string {
 		return &g.SSH
 	case "notifiche":
 		return &g.Notifiche
+	case "file":
+		return &g.File
 	}
 	return nil
 }
@@ -299,6 +340,8 @@ func (l *locale) tabella(nome string) *map[string]string {
 		return &l.SSH
 	case "notifiche":
 		return &l.Notifiche
+	case "file":
+		return &l.File
 	}
 	return nil
 }

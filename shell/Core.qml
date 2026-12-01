@@ -178,7 +178,7 @@ Singleton {
     }
 
     // --- dati ---------------------------------------------------------------
-    property var config: ({ terminale: "foot", monitor: "btop", file_manager: "thunar", preferiti: [] })
+    property var config: ({ terminale: "foot", monitor: "btop", file_manager: "corewm-file", preferiti: [] })
     property var hosts: []
     property var recenti: []
     property var scenari: []

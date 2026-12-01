@@ -5,6 +5,9 @@ CONFIG    ?= $(HOME)/.config
 SHELLDIR  := $(CONFIG)/quickshell/corewm
 FONTDIR   ?= $(PREFIX)/share/fonts/corewm
 ICONDIR   ?= $(PREFIX)/share/icons
+FILEDIR   := $(PREFIX)/share/corewm/file
+# componenti della shell usati anche da Core:File
+COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto
 
 .PHONY: all build test install uninstall dist clean comp ion install-comp install-sessione uninstall-sessione
 
@@ -68,6 +71,16 @@ install: build
 	mv $(SHELLDIR).nuovo $(SHELLDIR)
 	install -d $(CONFIG)/corewm $(CONFIG)/corewm/temi $(CONFIG)/corewm/lang $(CONFIG)/corewm/icone
 	install -Dm644 desktop/corewm-settings.desktop $(PREFIX)/share/applications/corewm-settings.desktop
+	# Core:File, il file manager (app a sé, con i componenti della shell)
+	rm -rf $(FILEDIR)
+	install -d $(FILEDIR)
+	install -m644 file/*.qml $(FILEDIR)/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(FILEDIR)/; done
+	sed 's|@QML@|$(FILEDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' file/corewm-file > $(PREFIX)/bin/corewm-file
+	chmod 755 $(PREFIX)/bin/corewm-file
+	sed 's|^Exec=corewm-file|Exec=$(PREFIX)/bin/corewm-file|; s|^TryExec=corewm-file|TryExec=$(PREFIX)/bin/corewm-file|' \
+	    desktop/corewm-file.desktop > $(PREFIX)/share/applications/corewm-file.desktop
+	-update-desktop-database -q $(PREFIX)/share/applications >/dev/null 2>&1
 	@for f in corewm.toml hosts.toml; do \
 		if [ -e $(CONFIG)/corewm/$$f ]; then echo "  $$f: già presente, non lo tocco"; \
 		else install -m644 config/corewm/$$f $(CONFIG)/corewm/$$f; fi; done
@@ -79,7 +92,9 @@ install: build
 
 uninstall:
 	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
-	rm -f $(PREFIX)/share/applications/corewm-settings.desktop
+	rm -f $(PREFIX)/share/applications/corewm-settings.desktop $(PREFIX)/share/applications/corewm-file.desktop
+	rm -f $(PREFIX)/bin/corewm-file
+	rm -rf $(FILEDIR)
 	rm -rf $(FONTDIR) $(ICONDIR)/CoreHack-Neon
 	-fc-cache -f >/dev/null 2>&1
 	rm -rf $(SHELLDIR)

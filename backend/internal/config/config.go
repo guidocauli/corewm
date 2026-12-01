@@ -89,6 +89,7 @@ type Generale struct {
 	Scorciatoie map[string]string `toml:"scorciatoie" json:"scorciatoie"`
 	SSH         map[string]string `toml:"ssh" json:"ssh"`
 	Notifiche   map[string]string `toml:"notifiche" json:"notifiche"`
+	File        map[string]string `toml:"file" json:"file"`
 }
 
 // Barra descrive la barra in basso: quali componenti, in che zona e in che
@@ -109,7 +110,7 @@ func BarraPredefinita() Barra {
 		Sinistra:   []string{"anello", "lanciatori"},
 		Centro:     []string{"task"},
 		Destra:     []string{"tray", "allarme", "risorse", "rete", "ora"},
-		Lanciatori: []string{"foot", "firefox", "thunar"},
+		Lanciatori: []string{"foot", "firefox", "corewm-file"},
 	}
 }
 
@@ -146,10 +147,10 @@ func Predefiniti() Generale {
 	return Generale{
 		Terminale:        "foot",
 		Monitor:          "btop",
-		FileManager:      "thunar",
+		FileManager:      "corewm-file",
 		Blocco:           "swaylock",
 		Tema:             "next",
-		Preferiti:        []string{"foot", "firefox", "thunar", "org.gnome.TextEditor"},
+		Preferiti:        []string{"foot", "firefox", "corewm-file", "org.gnome.TextEditor"},
 		TastoAnello:      tasti.Predefinito,
 		BloccoDopo:       10,
 		Fluttuanti:       []string{},
@@ -193,10 +194,11 @@ type locale struct {
 	Scorciatoie      map[string]string `toml:"scorciatoie,omitempty"`
 	SSH              map[string]string `toml:"ssh,omitempty"`
 	Notifiche        map[string]string `toml:"notifiche,omitempty"`
+	File             map[string]string `toml:"file,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.

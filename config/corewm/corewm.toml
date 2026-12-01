@@ -3,14 +3,14 @@
 
 terminale = "foot"          # foot, alacritty, kitty, wezterm, gnome-terminal, konsole, xterm
 monitor = "btop"            # aperto dal pannello Sistema
-file_manager = "thunar"
+file_manager = "corewm-file"
 blocco = "swaylock"
 disposizione = "colonne"     # colonne (come Niri) o pila (principale + pila); Mod+T cambia
 tema = "next"               # next, ambra, contrasto o un tema in temi/<nome>.toml
 # lingua = "it"             # vuoto = dalla variabile LANG
 
 # App preferite nello spicchio App (nome del file .desktop senza estensione)
-preferiti = ["foot", "firefox", "thunar", "org.gnome.TextEditor"]
+preferiti = ["foot", "firefox", "corewm-file", "org.gnome.TextEditor"]
 
 # Finestre sempre fluttuanti, per app_id o titolo (* e ?). Per vedere come si
 # chiama una finestra: corewmctl finestre. Dialoghi, splash a misura fissa e
