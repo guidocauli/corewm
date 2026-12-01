@@ -82,6 +82,10 @@ nessuno_per_schema = "nessun tema %s disponibile"
 
 # Testi della shell
 [ui]
+polkit_titolo = "Autorizzazione"
+polkit_password = "PASSWORD"
+polkit_errata = "Autenticazione non riuscita: riprova."
+polkit_autorizza = "AUTORIZZA"
 sessione_titolo = "Sessione"
 sessione_domanda = "Uscendo, riavviando o spegnendo, le finestre aperte verranno chiuse."
 sessione_blocca = "Blocca"

@@ -16,6 +16,7 @@ mod state;
 mod tasti;
 mod tema;
 mod tty;
+mod uscite;
 mod winit;
 mod xwayland;
 

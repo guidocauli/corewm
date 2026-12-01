@@ -23,6 +23,13 @@ ShellRoot {
     Opzioni {}
     Sessione {}
 
+    // agente polkit della shell; senza il modulo di Quickshell se ne avvia uno esterno
+    Loader {
+        id: polkit
+        source: "Polkit.qml"
+        onStatusChanged: if (status === Loader.Error) Core.agentePolkitEsterno()
+    }
+
     IpcHandler {
         target: "anello"
         function alterna(): void { Core.alternaAnello() }

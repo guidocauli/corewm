@@ -66,6 +66,10 @@ struct Schermo {
     programmato: bool,
     /// Solo con pixman: copia dello schermo in memoria normale.
     ombra: Option<Ombra>,
+    /// Modi DRM del connettore, nello stesso ordine di quelli dell'Output.
+    modi_drm: Vec<smithay::reexports::drm::control::Mode>,
+    /// Spento dalla configurazione dei monitor: niente disegno, CRTC spento.
+    spento: bool,
 }
 
 /// Disegno software in due tempi. La memoria video delle schede emulate
@@ -77,23 +81,28 @@ pub struct Ombra {
     danni: smithay::backend::renderer::damage::OutputDamageTracker,
     pub buf: smithay::backend::renderer::element::memory::MemoryRenderBuffer,
     pub dim: (i32, i32),
+    pub scala: f64,
+    /// Rotazione del monitor: l'ombra è già nel verso del buffer di scansione.
+    pub verso: Transform,
 }
 
 impl Ombra {
-    pub fn nuova(r: &mut PixmanRenderer, dim: (i32, i32), scala: f64) -> Option<Ombra> {
+    pub fn nuova(r: &mut PixmanRenderer, dim: (i32, i32), scala: f64, verso: Transform) -> Option<Ombra> {
         use smithay::utils::{Physical, Rectangle as R, Size};
         let img = Offscreen::<smithay::reexports::pixman::Image<'static, 'static>>::create_buffer(r, Fourcc::Xrgb8888, (dim.0, dim.1).into()).ok()?;
         Some(Ombra {
             img,
-            danni: smithay::backend::renderer::damage::OutputDamageTracker::new(Size::<i32, Physical>::from(dim), scala, Transform::Normal),
+            danni: smithay::backend::renderer::damage::OutputDamageTracker::new(Size::<i32, Physical>::from(dim), scala, verso),
             buf: smithay::backend::renderer::element::memory::MemoryRenderBuffer::new(
                 Fourcc::Xrgb8888,
                 (dim.0, dim.1),
                 1,
-                Transform::Normal,
+                verso,
                 Some(vec![R::from_size((dim.0, dim.1).into())]),
             ),
             dim,
+            scala,
+            verso,
         })
     }
 }
@@ -366,6 +375,7 @@ fn scansiona(dati: &mut Dati) {
         if let Some(s) = t.schermi.remove(&c) {
             tracing::info!("monitor scollegato: {}", s.output.name());
             st.space.unmap_output(&s.output);
+            st.uscite_note.retain(|o| o != &s.output);
             dh.remove_global::<CoreWm>(s.globale);
         }
     }
@@ -379,13 +389,23 @@ fn scansiona(dati: &mut Dati) {
             tracing::warn!("nessun CRTC libero per {:?}", info.interface());
             continue;
         };
-        let modo = info
+        let preferito = info
             .modes()
             .iter()
             .find(|m| m.mode_type().contains(ModeTypeFlags::PREFERRED))
             .copied()
             .unwrap_or(info.modes()[0]);
         let nome = format!("{}-{}", info.interface().as_str(), info.interface_id());
+        // configurazione ricordata in monitor.toml (wlr-randr, wdisplays…)
+        let ricordata = crate::uscite::ricordata(&nome);
+        let modi_wl: Vec<ModoWl> = info.modes().iter().map(|m| ModoWl::from(*m)).collect();
+        let modo = ricordata
+            .as_ref()
+            .and_then(|r| r.modo)
+            .and_then(|m| crate::uscite::scegli_modo(&modi_wl, m))
+            .and_then(|m| modi_wl.iter().position(|x| *x == m))
+            .map(|i| info.modes()[i])
+            .unwrap_or(preferito);
         let (mm_l, mm_a) = info.size().unwrap_or((0, 0));
         let output = Output::new(
             nome.clone(),
@@ -405,10 +425,19 @@ fn scansiona(dati: &mut Dati) {
             .map(|g| g.loc.x + g.size.w)
             .max()
             .unwrap_or(0);
-        output.change_current_state(Some(modo_wl), Some(Transform::Normal), None, Some((x, 0).into()));
-        output.set_preferred(modo_wl);
+        for m in &modi_wl {
+            output.add_mode(*m);
+        }
+        let pos = ricordata.as_ref().and_then(|r| r.posizione).unwrap_or((x, 0));
+        output.change_current_state(
+            Some(modo_wl),
+            Some(ricordata.as_ref().and_then(|r| r.rotazione).unwrap_or(Transform::Normal)),
+            ricordata.as_ref().and_then(|r| r.scala).map(smithay::output::Scale::Fractional),
+            Some(pos.into()),
+        );
+        output.set_preferred(ModoWl::from(preferito));
         let globale = output.create_global::<CoreWm>(&dh);
-        st.space.map_output(&output, (x, 0));
+        st.space.map_output(&output, pos);
 
         let iniziato = match &mut t.renderer {
             Motore::Gles(r) => inizializza(&mut t.gestore, crtc, modo, info.handle(), &output, r),
@@ -417,9 +446,28 @@ fn scansiona(dati: &mut Dati) {
         match iniziato {
             Ok(drm) => {
                 tracing::info!("monitor: {nome} {}x{}@{}", modo_wl.size.w, modo_wl.size.h, modo_wl.refresh / 1000);
+                let spento = ricordata.as_ref().map(|r| !r.attivo).unwrap_or(false);
+                if !st.uscite_note.contains(&output) {
+                    st.uscite_note.push(output.clone());
+                }
+                if spento {
+                    tracing::info!("monitor {nome} spento come da monitor.toml");
+                    let _ = drm.with_compositor(|c| c.clear());
+                    st.space.unmap_output(&output);
+                }
                 t.schermi.insert(
                     crtc,
-                    Schermo { output, drm, globale, connettore: info.handle(), in_volo: false, programmato: false, ombra: None },
+                    Schermo {
+                        output,
+                        drm,
+                        globale,
+                        connettore: info.handle(),
+                        in_volo: false,
+                        programmato: false,
+                        ombra: None,
+                        modi_drm: info.modes().to_vec(),
+                        spento,
+                    },
                 );
             }
             Err(e) => {
@@ -430,6 +478,14 @@ fn scansiona(dati: &mut Dati) {
         }
     }
 
+    // mai senza monitor: se monitor.toml li spegne tutti, si riaccende il primo
+    if st.space.outputs().next().is_none() {
+        if let Some(s) = t.schermi.values_mut().next() {
+            tracing::warn!("nessun monitor acceso: riaccendo {}", s.output.name());
+            s.spento = false;
+            st.space.map_output(&s.output, s.output.current_location());
+        }
+    }
     let crtc: Vec<crtc::Handle> = t.schermi.keys().copied().collect();
     st.tty = Some(t);
     for o in st.space.outputs().cloned().collect::<Vec<_>>() {
@@ -529,6 +585,10 @@ pub fn aggiorna_ombra(
     // 2. le zone cambiate passano nel buffer che va sullo schermo
     if let Some(d) = &danno {
         let (w, h) = dim;
+        // con il monitor ruotato le zone sono nel verso dello schermo, non del
+        // buffer: si copia tutto (succede solo quando qualcosa è cambiato)
+        let tutto = [R::<i32, Physical>::from_size((w, h).into())];
+        let d: &[R<i32, Physical>] = if o.verso == Transform::Normal { d } else { &tutto };
         let passo_img = o.img.stride();
         let sorgente = unsafe { std::slice::from_raw_parts(o.img.data() as *const u8, passo_img * h as usize) };
         let passo = (w * 4) as usize;
@@ -561,9 +621,10 @@ fn fotogramma_ombra(r: &mut PixmanRenderer, s: &mut Schermo, st: &mut CoreWm, ou
     type Img = smithay::reexports::pixman::Image<'static, 'static>;
 
     let dim = output.current_mode().map(|m| (m.size.w, m.size.h)).unwrap_or((1, 1));
-    if s.ombra.as_ref().map(|o| o.dim != dim).unwrap_or(true) {
-        let scala = output.current_scale().fractional_scale();
-        match Ombra::nuova(r, dim, scala) {
+    let scala = output.current_scale().fractional_scale();
+    let verso = output.current_transform();
+    if s.ombra.as_ref().map(|o| o.dim != dim || o.scala != scala || o.verso != verso).unwrap_or(true) {
+        match Ombra::nuova(r, dim, scala, verso) {
             Some(o) => s.ombra = Some(o),
             None => {
                 tracing::warn!("ombra: memoria non disponibile, disegno diretto");
@@ -605,6 +666,57 @@ fn fotogramma_ombra(r: &mut PixmanRenderer, s: &mut Schermo, st: &mut CoreWm, ou
     riprova
 }
 
+/// Cambia il modo (risoluzione e frequenza) di un monitor. Falso se il
+/// monitor non lo accetta.
+pub fn cambia_modo(st: &mut CoreWm, o: &Output, m: ModoWl) -> bool {
+    let Some(mut t) = st.tty.take() else { return false };
+    let mut fatto = false;
+    if let Some(s) = t.schermi.values_mut().find(|s| &s.output == o) {
+        if let Some(drm_m) = s.modi_drm.iter().find(|x| ModoWl::from(**x) == m).copied() {
+            let esito = match &mut t.renderer {
+                Motore::Gles(r) => {
+                    let vuoti: DrmOutputRenderElements<GlesRenderer, Elemento<GlesRenderer>> = Default::default();
+                    s.drm.use_mode(drm_m, r, &vuoti).map_err(|e| e.to_string())
+                }
+                Motore::Pixman(r) => {
+                    let vuoti: DrmOutputRenderElements<PixmanRenderer, Elemento<PixmanRenderer>> = Default::default();
+                    s.drm.use_mode(drm_m, r, &vuoti).map_err(|e| e.to_string())
+                }
+            };
+            match esito {
+                Ok(()) => {
+                    o.change_current_state(Some(m), None, None, None);
+                    s.ombra = None;
+                    fatto = true;
+                }
+                Err(e) => tracing::warn!("modo {}x{} rifiutato da {}: {e}", m.size.w, m.size.h, o.name()),
+            }
+        }
+    }
+    st.tty = Some(t);
+    fatto
+}
+
+/// Accende o spegne un monitor (il CRTC resta assegnato).
+pub fn accendi(dati: &mut Dati, o: &Output, acceso: bool) {
+    let st = &mut *dati;
+    let Some(t) = st.tty.as_mut() else { return };
+    let Some((crtc, s)) = t.schermi.iter_mut().find(|(_, s)| &s.output == o) else { return };
+    let crtc = *crtc;
+    if acceso == !s.spento {
+        return;
+    }
+    s.spento = !acceso;
+    if acceso {
+        s.drm.reset_buffers();
+        s.ombra = None;
+        s.in_volo = false;
+        disegna(dati, crtc);
+    } else if let Err(e) = s.drm.with_compositor(|c| c.clear()) {
+        tracing::warn!("spegnimento di {}: {e}", o.name());
+    }
+}
+
 fn scegli_crtc(
     drm: &DrmDevice,
     info: &connector::Info,
@@ -630,7 +742,7 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
     if t.attivo {
         if let Some(s) = t.schermi.get_mut(&crtc) {
             s.programmato = false;
-            if !s.in_volo {
+            if !s.in_volo && !s.spento {
                 let output = s.output.clone();
                 riprova = match &mut t.renderer {
                     Motore::Gles(r) => fotogramma::<_, GlesTexture>(r, s, st, &output, t.piani, t.pieno),

@@ -191,6 +191,10 @@ pub struct CoreWm {
     pub copie: Vec<crate::screencopy::Copia>,
     /// Ambienti degli host nei titoli (contorno ed etichetta della barra).
     pub ambienti: crate::ambienti::Ambienti,
+    /// Configurazione dei monitor (wlr-output-management).
+    pub uscite: crate::uscite::StatoUscite,
+    /// Tutti i monitor collegati, anche quelli spenti (fuori dallo spazio).
+    pub uscite_note: Vec<Output>,
     /// Immagini dei nodi alle giunzioni, per lato, stato e colori.
     pub nodi: std::collections::HashMap<(usize, i32, bool, crate::tema::Colore, crate::tema::Colore), MemoryRenderBuffer>,
     /// Cursore chiesto dai client; da TTY lo disegna Core:WM.
@@ -264,6 +268,7 @@ impl CoreWm {
 
         let elenco_wlr = crate::elenco_wlr::ElencoWlr::new(&dh);
         crate::screencopy::crea_globale(&dh);
+        crate::uscite::crea_globale(&dh);
         // il blocco dello schermo è per i programmi dell'utente, non per quelli in sandbox
         let session_lock_state = smithay::wayland::session_lock::SessionLockManagerState::new::<Self, _>(&dh, |_| true);
         let idle = smithay::wayland::idle_notify::IdleNotifierState::<CoreWm>::new(&dh, event_loop.handle());
@@ -339,6 +344,8 @@ impl CoreWm {
             elenco_wlr,
             copie: Vec::new(),
             ambienti: Default::default(),
+            uscite: Default::default(),
+            uscite_note: Vec::new(),
             nodi: Default::default(),
             cursore: smithay::input::pointer::CursorImageStatus::default_named(),
             cursore_buf: None,
@@ -1265,8 +1272,118 @@ impl CoreWm {
         }
     }
 
+    // -------------------------------------------------------- monitor
+
+    pub fn descrivi_uscite(&self) -> Vec<crate::uscite::Descrizione> {
+        self.uscite_note
+            .iter()
+            .map(|o| crate::uscite::Descrizione::di(o, self.space.outputs().any(|x| x == o)))
+            .collect()
+    }
+
+    /// Applica (o solo prova) una configurazione dei monitor. I monitor non
+    /// citati restano come sono. Falso se qualcosa non si può fare.
+    pub fn applica_uscite(&mut self, cambi: &[crate::uscite::Cambio], prova: bool, salva: bool) -> bool {
+        use crate::uscite::scegli_modo;
+        let annidato = self.tty.is_none();
+        for c in cambi {
+            let Some(o) = self.uscite_note.iter().find(|o| o.name() == c.nome).cloned() else {
+                return false;
+            };
+            if !c.attivo {
+                // annidato c'è una sola finestra-monitor: non si spegne
+                if annidato {
+                    return false;
+                }
+                continue;
+            }
+            if let Some(m) = c.modo {
+                let Some(m) = scegli_modo(&o.modes(), m) else { return false };
+                if annidato && Some(m) != o.current_mode() {
+                    return false;
+                }
+            }
+            // annidato la finestra ospite ha già la sua rotazione
+            if annidato && c.rotazione.is_some_and(|t| t != o.current_transform()) {
+                return false;
+            }
+        }
+        let accesi = self
+            .uscite_note
+            .iter()
+            .filter(|o| match cambi.iter().find(|c| c.nome == o.name()) {
+                Some(c) => c.attivo,
+                None => self.space.outputs().any(|x| x == *o),
+            })
+            .count();
+        if accesi == 0 {
+            return false;
+        }
+        if prova {
+            return true;
+        }
+        for c in cambi {
+            let Some(o) = self.uscite_note.iter().find(|o| o.name() == c.nome).cloned() else { continue };
+            let era_acceso = self.space.outputs().any(|x| x == &o);
+            if !c.attivo {
+                if era_acceso {
+                    self.space.unmap_output(&o);
+                    crate::tty::accendi(self, &o, false);
+                }
+                continue;
+            }
+            if let Some(m) = c.modo.and_then(|m| scegli_modo(&o.modes(), m)) {
+                if Some(m) != o.current_mode() && !annidato && !crate::tty::cambia_modo(self, &o, m) {
+                    return false;
+                }
+            }
+            // un monitor riacceso senza posizione va a destra degli altri
+            let pos = c.posizione.map(Point::from).unwrap_or_else(|| {
+                if era_acceso {
+                    o.current_location()
+                } else {
+                    let x = self.space.outputs().filter_map(|x| self.space.output_geometry(x)).map(|g| g.loc.x + g.size.w).max().unwrap_or(0);
+                    Point::from((x, 0))
+                }
+            });
+            o.change_current_state(None, c.rotazione, c.scala.map(smithay::output::Scale::Fractional), Some(pos));
+            self.space.map_output(&o, pos);
+            if !era_acceso {
+                crate::tty::accendi(self, &o, true);
+            }
+        }
+        for o in self.space.outputs().cloned().collect::<Vec<_>>() {
+            layer_map_for_output(&o).arrange();
+        }
+        self.disponi();
+        if salva {
+            let attuali: Vec<crate::uscite::Cambio> = cambi
+                .iter()
+                .filter_map(|c| self.uscite_note.iter().find(|o| o.name() == c.nome))
+                .map(|o| {
+                    let acceso = self.space.outputs().any(|x| x == o);
+                    let m = o.current_mode();
+                    crate::uscite::Cambio {
+                        nome: o.name(),
+                        attivo: acceso,
+                        modo: m.map(|m| (m.size.w, m.size.h, m.refresh)),
+                        posizione: Some((o.current_location().x, o.current_location().y)),
+                        rotazione: Some(o.current_transform()),
+                        scala: Some(o.current_scale().fractional_scale()),
+                    }
+                })
+                .collect();
+            crate::uscite::ricorda(&attuali);
+        }
+        tracing::info!("monitor riconfigurati: {}", cambi.iter().map(|c| c.nome.as_str()).collect::<Vec<_>>().join(", "));
+        true
+    }
+
     /// Tiene allineati gli elenchi delle finestre per barre e task manager.
     pub fn aggiorna_elenchi(&mut self) {
+        let descr = self.descrivi_uscite();
+        let dh = self.display_handle.clone();
+        self.uscite.aggiorna(&dh, descr);
         let titoli: Vec<String> = self.space.elements().filter_map(|w| crate::ambienti::host_da_titolo(&Self::titolo(w).0)).collect();
         self.ambienti.risolvi(titoli.iter().map(|s| s.as_str()));
         let attiva = self.attiva();

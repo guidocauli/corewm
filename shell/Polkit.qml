@@ -1,0 +1,107 @@
+// Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+// Agente polkit: la finestra "serve la password per…" dei programmi che
+// chiedono privilegi (montare dischi, gestori di pacchetti, impostazioni di
+// sistema). Richiede Quickshell 0.3 o successivo con il modulo Polkit; se
+// manca, la shell avvia un agente esterno (vedi Core.agentePolkitEsterno).
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Services.Polkit
+
+Scope {
+    id: radice
+    readonly property alias registrato: agente.isRegistered
+
+    PolkitAgent { id: agente }
+
+    PanelWindow {
+        id: finestra
+        readonly property var flusso: agente.flow
+        visible: agente.isActive && flusso !== null && !flusso.isCompleted
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        color: Core.alfa(Core.c.fondo, 0.7)
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.namespace: "corewm-polkit"
+
+        function conferma() {
+            if (!flusso || !flusso.isResponseRequired) return
+            flusso.submit(password.testo)
+            password.testo = ""
+        }
+        function annulla() { if (flusso) flusso.cancelAuthenticationRequest() }
+
+        onVisibleChanged: if (visible) { password.testo = ""; password.input.forceActiveFocus(); Core.risincronizza() }
+
+        // un clic fuori non chiude: la richiesta va accettata o annullata
+        MouseArea { anchors.fill: parent }
+
+        Smussato {
+            width: 520
+            height: colonna.implicitHeight + 70
+            anchors.centerIn: parent
+            riempimento: Core.c.fondo
+            linea: Core.c.critico
+
+            Etichetta {
+                x: 1; y: 1
+                testo: Core.tr("ui.polkit_titolo")
+            }
+
+            Column {
+                id: colonna
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 22; topMargin: 44 }
+                spacing: 12
+
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: finestra.flusso ? finestra.flusso.message : ""
+                    color: Core.c.testo
+                    font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    visible: text !== ""
+                    text: finestra.flusso ? finestra.flusso.actionId : ""
+                    color: Core.c.testoTenue
+                    font.family: Core.fontMono; font.pixelSize: 11
+                }
+                // messaggi di PAM ("Password errata", secondo fattore…)
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    visible: text !== ""
+                    text: !finestra.flusso ? ""
+                        : (finestra.flusso.supplementaryMessage !== "" ? finestra.flusso.supplementaryMessage
+                        : (finestra.flusso.failed ? Core.tr("ui.polkit_errata") : ""))
+                    color: finestra.flusso && (finestra.flusso.supplementaryIsError || finestra.flusso.failed) ? Core.c.critico : Core.c.testo
+                    font.family: Core.fontTitoli; font.pixelSize: 13
+                }
+                CampoTesto {
+                    id: password
+                    width: parent.width
+                    etichetta: finestra.flusso && finestra.flusso.inputPrompt !== ""
+                        ? finestra.flusso.inputPrompt.replace(/:\s*$/, "").toUpperCase() : Core.tr("ui.polkit_password")
+                    enabled: finestra.flusso ? finestra.flusso.isResponseRequired : false
+                    input.echoMode: finestra.flusso && finestra.flusso.responseVisible ? TextInput.Normal : TextInput.Password
+                    onInvio: finestra.conferma()
+                }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 8
+                    Pulsante { testo: Core.tr("ui.annulla"); onPremuto: finestra.annulla() }
+                    Pulsante { testo: Core.tr("ui.polkit_autorizza"); accento: true; colore: Core.c.critico; onPremuto: finestra.conferma() }
+                }
+            }
+        }
+
+        Shortcut {
+            sequence: "Escape"
+            enabled: finestra.visible
+            onActivated: finestra.annulla()
+        }
+    }
+}

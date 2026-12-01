@@ -15,6 +15,9 @@ PanelWindow {
     WlrLayershell.namespace: "corewm-linguette"
     mask: Region { item: colonna }
 
+    // altezza di una linguetta: 134 px, meno se lo schermo è basso (scala alta)
+    readonly property real alta: Math.max(70, Math.min(134, (striscia.height - 40) / voci.length - 8))
+
     readonly property var voci: [
         { id: "terminale", chiave: "ui.linguetta_terminale" },
         { id: "notifiche", chiave: "ui.linguetta_notifiche" },
@@ -35,7 +38,7 @@ PanelWindow {
                 required property var modelData
                 readonly property bool aperta: Core.linguetta === modelData.id
                 readonly property int contatore: modelData.id === "notifiche" ? Core.notifiche.values.length : 0
-                width: 34; height: 134
+                width: 34; height: striscia.alta
 
                 Shape {
                     anchors.fill: parent
@@ -48,7 +51,7 @@ PanelWindow {
                         strokeColor: "transparent"
                         // trapezio con il lato lungo verso lo schermo
                         PathPolyline {
-                            path: [Qt.point(0, 10), Qt.point(34, 0), Qt.point(34, 134), Qt.point(0, 124), Qt.point(0, 10)]
+                            path: [Qt.point(0, 10), Qt.point(34, 0), Qt.point(34, voce.height), Qt.point(0, voce.height - 10), Qt.point(0, 10)]
                         }
                     }
                 }
@@ -58,8 +61,8 @@ PanelWindow {
                     rotation: -90
                     text: Core.tr(voce.modelData.chiave)
                     color: voce.aperta || (voce.contatore > 0 && Core.critiche > 0) ? Core.c.fondo : Core.c.accento
-                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
-                    font.letterSpacing: 2
+                    font.family: Core.fontTitoli; font.pixelSize: striscia.alta < 115 ? 11 : 13; font.weight: Font.Bold
+                    font.letterSpacing: striscia.alta < 115 ? 1 : 2
                 }
                 Hex {
                     visible: voce.contatore > 0

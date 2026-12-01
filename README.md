@@ -13,6 +13,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Ridimensionamento: `Super`+tasto destro, trascinando la fessura tra principale e pila, `Super+-` e `Super++`; le app con barra propria (GTK4) si spostano e ridimensionano da sé.
 - Scenari eseguiti da ION; le finestre a misura fissa (splash) restano fluttuanti; app GTK3 con la barra Next.
 - Disegno software più rapido sulle VM senza GPU.
+- Configurazione dei monitor (wlr-randr, wdisplays, kanshi) ricordata in `monitor.toml`; agente polkit nella shell.
 
 ## Novità della 0.5.0
 
@@ -46,7 +47,7 @@ L'installatore controlla e installa tutto. A mano:
 
 ```
 Arch:    sudo pacman -S --needed go rust make pkgconf seatd libinput mesa pixman libxkbcommon systemd-libs wayland fontconfig
-         sudo pacman -S --needed foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk
+         sudo pacman -S --needed foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr
          paru -S quickshell        # dall'AUR (o quickshell-git)
 Debian:  sudo apt install golang cargo make pkg-config libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libpixman-1-dev libxkbcommon-dev libudev-dev libwayland-dev fontconfig
          sudo apt install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk
@@ -174,6 +175,7 @@ Tutto sta in `~/.config/corewm/`:
 | `scenari.toml` | Scenari: spazi di lavoro già disposti |
 | `temi/<nome>.toml` | Temi propri (stessi campi di quelli di serie) |
 | `lang/<codice>.toml` | Lingue aggiuntive o correzioni (stesse chiavi di `it` ed `en`) |
+| `monitor.toml` | Risoluzione, posizione, scala e rotazione dei monitor, scritto da ION |
 | `ambiente` | Variabili per la sessione (`NOME=valore`, una per riga) |
 | `avvio` | Comandi da lanciare all'avvio della sessione, uno per riga |
 | `note.md` | Note della linguetta Note |
@@ -241,7 +243,20 @@ Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempr
 
 **Screenshot e condivisione dello schermo.** ION implementa `wlr-screencopy`: funzionano `grim` (anche `grim -g "$(slurp)"` per una zona), `wf-recorder` e, tramite `xdg-desktop-portal-wlr`, la condivisione dello schermo in browser e videochiamate (Firefox, Chromium, Teams, Zoom, OBS).
 
-Mancano ancora: la configurazione dei monitor (risoluzione, posizione, scala), un agente polkit.
+**Monitor.** ION implementa `wlr-output-management`: risoluzione, frequenza, posizione, scala, rotazione e accensione si cambiano con `wlr-randr`, `wdisplays`, `nwg-displays` o profili `kanshi`. Le scelte restano in `~/.config/corewm/monitor.toml` e tornano quando il monitor si ricollega o la sessione riparte; il file si può anche scrivere a mano:
+
+```toml
+[DP-1]
+attivo = true
+modo = "2560x1440@59951"      # frequenza in mHz; "2560x1440" = la più alta
+posizione = "0,0"
+scala = 1.25
+rotazione = "normal"          # 90, 180, 270, flipped, flipped-90…
+```
+
+Se tutti i monitor risultano spenti, ION riaccende il primo.
+
+**Autorizzazioni (polkit).** La shell fa da agente polkit con una finestra Next ("serve la password per…") quando Quickshell ha il modulo Polkit (Quickshell 0.3 o successivo). Con un Quickshell più vecchio avvia il primo agente esterno che trova: polkit-gnome, polkit-kde, mate-polkit, lxqt-policykit o lxpolkit.
 
 ## Temi chiari e scuri
 

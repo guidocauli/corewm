@@ -34,6 +34,12 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
     output.change_current_state(Some(modo), Some(Transform::Flipped180), None, Some((0, 0).into()));
     output.set_preferred(modo);
     dati.space.map_output(&output, (0, 0));
+    dati.uscite_note.push(output.clone());
+    // scala ricordata per la finestra annidata (monitor.toml, voce [winit])
+    if let Some(r) = crate::uscite::ricordata("winit") {
+        let r = crate::uscite::Cambio { modo: None, rotazione: None, posizione: None, attivo: true, ..r };
+        dati.applica_uscite(&[r], false, false);
+    }
 
     let mut danni = OutputDamageTracker::from_output(&output);
 
@@ -76,8 +82,9 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
                     // misura delle zone ridisegnate, come farebbe il TTY con pixman
                     // stessa ombra del TTY senza GPU: zone ridisegnate e immagine finale
                     let dim = (size.w, size.h);
-                    if ombra.as_ref().map(|o| o.dim != dim).unwrap_or(true) {
-                        ombra = crate::tty::Ombra::nuova(p, dim, 1.0);
+                    let scala = output.current_scale().fractional_scale();
+                    if ombra.as_ref().map(|o| o.dim != dim || o.scala != scala).unwrap_or(true) {
+                        ombra = crate::tty::Ombra::nuova(p, dim, scala, smithay::utils::Transform::Normal);
                     }
                     if let Some(o) = ombra.as_mut() {
                         if let Some(d) = crate::tty::aggiorna_ombra(p, o, st, &output, false) {

@@ -81,6 +81,10 @@ schema_non_valido = "invalid scheme: %q (use chiaro or scuro)"
 nessuno_per_schema = "no %s theme available"
 
 [ui]
+polkit_titolo = "Authorization"
+polkit_password = "PASSWORD"
+polkit_errata = "Authentication failed: try again."
+polkit_autorizza = "AUTHORIZE"
 sessione_titolo = "Session"
 sessione_domanda = "Logging out, restarting or shutting down will close the open windows."
 sessione_blocca = "Lock"

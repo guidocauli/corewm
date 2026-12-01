@@ -184,6 +184,7 @@ dbus-run-session|dbus|dbus|dbus|0
 xwayland-satellite|xwayland-satellite|xwayland-satellite|xwayland-satellite|0
 swayidle|swayidle|swayidle|swayidle|0
 grim|grim|grim|grim|0
+wlr-randr|wlr-randr|wlr-randr|wlr-randr|0
 libexec:xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|0
 libexec:xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|0
 "

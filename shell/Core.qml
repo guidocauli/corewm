@@ -155,6 +155,22 @@ Singleton {
     // i comandi configurati possono avere argomenti: passano dalla shell
     function apriFileManager() { Quickshell.execDetached(["sh", "-c", config.file_manager]) }
     property bool sessioneAperta: false
+
+    // Agente polkit esterno, se la shell non può fare da agente (Quickshell
+    // senza il modulo Polkit): il primo installato tra quelli noti, se nessun
+    // agente è già in esecuzione.
+    function agentePolkitEsterno() {
+        console.warn("corewm: modulo Polkit di Quickshell assente, provo un agente esterno")
+        Quickshell.execDetached(["sh", "-c",
+            "pgrep -f 'polkit.*(agent|policykit)' >/dev/null && exit 0; " +
+            "for a in /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 " +
+            "/usr/libexec/polkit-gnome-authentication-agent-1 " +
+            "/usr/lib/polkit-kde-authentication-agent-1 /usr/libexec/polkit-kde-authentication-agent-1 " +
+            "/usr/lib/mate-polkit/polkit-mate-authentication-agent-1 /usr/libexec/polkit-mate-authentication-agent-1 " +
+            "/usr/lib/x86_64-linux-gnu/polkit-mate/polkit-mate-authentication-agent-1 " +
+            "$(command -v lxqt-policykit-agent) $(command -v lxpolkit); do " +
+            "[ -x \"$a\" ] && exec \"$a\"; done"])
+    }
     function blocca() { Quickshell.execDetached(["sh", "-c", config.blocco]) }
 
     // Salva campi di un host: { scopo: "…", manutenzione: "on" }
