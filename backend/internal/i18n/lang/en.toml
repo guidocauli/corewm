@@ -47,6 +47,7 @@ Scenarios, themes and languages
   appearance                    apply the theme's scheme and colours to apps
                                 (portal, GTK3/GTK4, libadwaita)
   expose                        windows of the workspace in small (Super+Tab)
+  dbus-bridge [NAME…]           forward keyrings from the user bus to the console bus
   langs                         list available languages
   lang-set CODE                 choose the language
   texts [LANG]                  interface strings (for the shell)

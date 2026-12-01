@@ -30,6 +30,36 @@ Item {
         return v.filter(t => !t.screens || t.screens.length === 0 || t.screens.indexOf(attivita.schermo) >= 0)
     }
 
+    // finestre nuove: si dice a ION dov'è il loro tasto, così compaiono da lì
+    property var viste: []
+    property var daSegnalare: []
+    Component.onCompleted: viste = finestre.slice()
+    onFinestreChanged: {
+        const nuove = finestre.filter(t => viste.indexOf(t) < 0)
+        viste = finestre.slice()
+        if (nuove.length === 0) return
+        daSegnalare = daSegnalare.concat(nuove)
+        segnala.restart()
+    }
+    Timer {
+        id: segnala
+        interval: 15   // dopo la disposizione dei tasselli
+        onTriggered: {
+            for (const t of attivita.daSegnalare) {
+                for (let k = 0; k < riga.children.length; k++) {
+                    const c = riga.children[k]
+                    if (!c.gruppo || c.gruppo.indexOf(t) < 0) continue
+                    const p = c.mapToItem(null, 0, 0)
+                    Core.esegui(["task-rect", t.appId || "", attivita.schermo ? attivita.schermo.name : "",
+                                 String(Math.round(p.x)), String(Math.round(p.y)),
+                                 String(Math.round(c.width)), String(Math.round(c.height))])
+                    break
+                }
+            }
+            attivita.daSegnalare = []
+        }
+    }
+
     readonly property string modo: {
         const m = Core.config.raggruppa_task
         return m === "sempre" || m === "mai" ? m : "auto"

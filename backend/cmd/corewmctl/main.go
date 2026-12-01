@@ -26,6 +26,7 @@ import (
 	"corewm/internal/desktop"
 	"corewm/internal/hosts"
 	"corewm/internal/i18n"
+	"corewm/internal/ponte"
 	"corewm/internal/recent"
 	"corewm/internal/scenari"
 	"corewm/internal/stats"
@@ -101,7 +102,7 @@ var aliasItaliani = map[string]string{
 	"apri":    "open", "esci": "exit", "finestre": "windows", "spazi": "workspaces",
 	"vai": "go", "sposta": "move", "ambiente": "environment", "lingua-set": "lang-set",
 	"scenari": "scenarios", "lingue": "langs", "testi": "texts", "temi": "themes",
-	"temi-tutti": "themes-all", "tema": "theme", "tema-set": "theme-set", "schema": "scheme",
+	"temi-tutti": "themes-all", "ponte-dbus": "dbus-bridge", "tema": "theme", "tema-set": "theme-set", "schema": "scheme",
 }
 
 // schemaDa accetta light/dark oltre a chiaro/scuro.
@@ -328,6 +329,25 @@ func esegui(cmd string, args []string) error {
 			return err
 		}
 		return stampaJSON(inv.Risolvi(nome))
+
+	case "task-rect":
+		// dalla barra: dov'è il tasto di una finestra che compare (app uscita x y l a)
+		if len(args) != 6 {
+			return errors.New("task-rect: servono app, uscita, x, y, larghezza, altezza")
+		}
+		var n [4]float64
+		for k := range n {
+			v, err := strconv.ParseFloat(args[2+k], 64)
+			if err != nil {
+				return fmt.Errorf("task-rect: %q non è un numero", args[2+k])
+			}
+			n[k] = v
+		}
+		return comp.Comando("task-rect", map[string]any{"app": args[0], "output": args[1],
+			"x": n[0], "y": n[1], "w": n[2], "h": n[3]})
+
+	case "dbus-bridge":
+		return ponteDBus(args)
 
 	case "expose":
 		// vista delle finestre dello spazio (come Super+Tab)
@@ -726,4 +746,42 @@ func richiediION() error {
 		return nil
 	}
 	return i18n.E("cli.ion_assente")
+}
+
+// ponteDBus serve sul bus della console (DBUS_SESSION_BUS_ADDRESS) i nomi che devono
+// restare uno solo per utente, come i portachiavi, inoltrandoli al bus dell'utente
+// (COREWM_BUS_UTENTE, se no $XDG_RUNTIME_DIR/bus). Resta attivo finché serve.
+func ponteDBus(nomi []string) error {
+	tty := os.Getenv("DBUS_SESSION_BUS_ADDRESS")
+	ute := os.Getenv("COREWM_BUS_UTENTE")
+	if ute == "" && os.Getenv("XDG_RUNTIME_DIR") != "" {
+		ute = "unix:path=" + filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), "bus")
+	}
+	if tty == "" || ute == "" {
+		return errors.New("dbus-bridge: servono DBUS_SESSION_BUS_ADDRESS e il bus dell'utente")
+	}
+	if len(nomi) == 0 {
+		nomi = strings.Fields(os.Getenv("COREWM_PONTE"))
+	}
+	if len(nomi) == 0 {
+		nomi = ponte.Predefiniti
+	}
+	fatti := make(chan string, len(nomi))
+	attivi := 0
+	for _, n := range nomi {
+		p, err := ponte.Prepara(n, tty, ute)
+		if err != nil {
+			if !errors.Is(err, ponte.ErrAssente) {
+				fmt.Fprintf(os.Stderr, "corewmctl dbus-bridge: %s: %v\n", n, err)
+			}
+			continue
+		}
+		fmt.Fprintf(os.Stderr, "corewmctl dbus-bridge: %s inoltrato dal bus dell'utente\n", n)
+		attivi++
+		go func() { fatti <- fmt.Sprintf("%s: %v", n, p.Servi()) }()
+	}
+	for ; attivi > 0; attivi-- {
+		fmt.Fprintf(os.Stderr, "corewmctl dbus-bridge: %s\n", <-fatti)
+	}
+	return nil
 }

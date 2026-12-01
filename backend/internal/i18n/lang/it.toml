@@ -47,6 +47,7 @@ Scenari, temi e lingue
   appearance                    porta schema e colori del tema alle app
                                 (portale, GTK3/GTK4, libadwaita)
   expose                        vista delle finestre dello spazio (Super+Tab)
+  dbus-bridge [NOME…]           inoltra i portachiavi dal bus dell'utente al bus della console
   langs                         elenca le lingue disponibili
   lang-set CODICE               sceglie la lingua
   texts [LINGUA]                testi dell'interfaccia (per la shell)

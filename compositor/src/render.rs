@@ -297,6 +297,10 @@ where
             let buf = MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, a.misura_px(), 1, Transform::Normal, None);
             f.deco = Some((a.clone(), buf));
         }
+        if let Some(z) = moto.zoom {
+            disegna_zoom(r, st, i, w, c, z, alfa, v);
+            return;
+        }
 
         // bordi da 1 px intorno al corpo (sopra il client, che può disegnare fino al margine)
         let corpo = f.corpo();
@@ -392,6 +396,10 @@ where
         }
     }
 
+    if let Some(z) = moto.zoom {
+        disegna_zoom(r, st, i, w, c, z, alfa, v);
+        return;
+    }
     let Some(loc) = st.space.element_location(w) else { return };
     let origine = loc - w.geometry().loc;
     let posizione = rel(origine.x, origine.y).to_physical_precise_round(scala);
@@ -463,6 +471,72 @@ where
             }
             let id = st.id_fette.entry(chiave).or_insert_with(smithay::backend::renderer::element::Id::new).clone();
             v.push(Elemento::Fetta(Fetta { el: cr, id }));
+        }
+    }
+}
+
+/// Comparsa dalla barra: la finestra intera (barra Next e contenuto) ridotta
+/// di `fattore` intorno a `centro`, senza contorni né angoli.
+#[allow(clippy::too_many_arguments)]
+fn disegna_zoom<R: Renderer + ImportAll + ImportMem>(
+    r: &mut R,
+    st: &mut CoreWm,
+    i: usize,
+    w: &Window,
+    c: &Contesto,
+    (fattore, (cx, cy)): (f64, (f64, f64)),
+    alfa: f32,
+    v: &mut Vec<Elemento<R>>,
+) where
+    R::TextureId: Clone + Send + 'static,
+{
+    use smithay::backend::renderer::element::utils::{CropRenderElement, Relocate, RelocateRenderElement, RescaleRenderElement};
+    use smithay::utils::{Logical, Physical};
+    let scala = c.scala;
+    let o = c.geo_o.loc.to_f64();
+    let f = &st.finestre[i];
+    let t = f.tessera;
+    let corpo = f.corpo();
+    // angolo in alto a sinistra della tessera ridotta, relativo all'uscita
+    let x0 = cx - t.w as f64 * fattore / 2.0 - o.x;
+    let y0 = cy - t.h as f64 * fattore / 2.0 - o.y;
+    if let Some((k, buf)) = f.deco.as_ref().filter(|_| f.ha_barra() && !f.schermo_intero) {
+        let (pw, ph) = k.misura_px();
+        let lw = ((t.w.max(1) as f64) * fattore).round().max(1.0) as i32;
+        let lh = ((BARRA as f64) * fattore).round().max(1.0) as i32;
+        if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
+            r,
+            Point::<f64, Logical>::from((x0, y0)).to_physical(scala),
+            buf,
+            Some(alfa),
+            Some(smithay::utils::Rectangle::from_size((pw as f64, ph as f64).into())),
+            Some((lw, lh).into()),
+            Kind::Unspecified,
+        ) {
+            if let Some(e) = CropRenderElement::from_element(e, scala, c.schermo) {
+                v.push(Elemento::RitaglioMemoria(e));
+            }
+        }
+    }
+    let Some(superficie) = w.toplevel().map(|t| t.wl_surface().clone()) else { return };
+    let g = w.geometry();
+    let base = Point::<i32, Logical>::from((-g.loc.x, -g.loc.y)).to_physical_precise_round(scala);
+    let cx0 = x0 + (corpo.x - t.x) as f64 * fattore;
+    let cy0 = y0 + (corpo.y - t.y) as f64 * fattore;
+    let dest: Point<i32, Physical> = Point::<f64, Logical>::from((cx0, cy0)).to_physical(scala).to_i32_round();
+    let visibile = smithay::utils::Rectangle::<f64, Logical>::new(
+        (cx0, cy0).into(),
+        (corpo.w.max(1) as f64 * fattore, corpo.h.max(1) as f64 * fattore).into(),
+    )
+    .to_physical(scala)
+    .to_i32_round();
+    let Some(ritaglio) = visibile.intersection(c.schermo) else { return };
+    let el: Vec<WaylandSurfaceRenderElement<R>> = render_elements_from_surface_tree(r, &superficie, base, scala, alfa, Kind::Unspecified);
+    for x in el {
+        let ridotta = RescaleRenderElement::from_element(x, Point::from((0, 0)), fattore);
+        let spostata = RelocateRenderElement::from_element(ridotta, dest, Relocate::Relative);
+        if let Some(cr) = CropRenderElement::from_element(spostata, scala, ritaglio) {
+            v.push(Elemento::Miniatura(cr));
         }
     }
 }

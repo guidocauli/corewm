@@ -17,6 +17,8 @@
 //   {"cmd":"exec","command":"foot"}     lancia un comando (scenari)
 //   {"cmd":"scratch"}                   mostra o nasconde il terminale rapido
 //   {"cmd":"exit"}                      termina la sessione
+//   {"cmd":"task-rect","app":"foot","output":"DP-1","x":0,"y":0,"w":160,"h":30}
+//                                      dov'è nella barra il tasto di una finestra che compare
 //   {"cmd":"expose"}                    vista delle finestre dello spazio (Super+Tab)
 //   {"cmd":"lock"}                      sessione bloccata? superfici di sblocco vive
 //   {"cmd":"version"}
@@ -34,7 +36,7 @@ use std::{
 use serde_json::{json, Value};
 use smithay::reexports::calloop::{generic::Generic, Interest, LoopHandle, Mode, PostAction};
 
-use crate::{state::CoreWm, Dati};
+use crate::{layout::Rett, state::CoreWm, Dati};
 
 #[derive(Default)]
 pub struct Ipc {
@@ -282,6 +284,13 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             None => errore("comando mancante"),
         },
         "scratch" => json!({ "ok": true, "esiste": st.alterna_scratch() }),
+        "task-rect" => {
+            let n = |k: &str| r[k].as_f64().unwrap_or(0.0).round() as i32;
+            let app = r["app"].as_str().unwrap_or("");
+            let uscita = r["output"].as_str().unwrap_or("");
+            let ok = st.origine_da_barra(app, uscita, Rett::new(n("x"), n("y"), n("w"), n("h")));
+            json!({ "ok": true, "usato": ok })
+        }
         "expose" => {
             st.alterna_esposizione();
             ok

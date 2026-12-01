@@ -843,7 +843,6 @@ impl CoreWm {
         let (titolo, _) = CoreWm::titolo(w);
         let (min, max) = misure(w);
         let dialogo = t.parent().is_some()
-            || app == "corewm-scratch"
             || misura_fissa(min, max)
             || self.x11_senza_classe(w)
             || self.fluttuanti.iter().any(|r| corrisponde(r, &app) || corrisponde(r, &titolo));
@@ -861,20 +860,16 @@ impl CoreWm {
         if let Some(f) = self.finestra_mut(w) {
             f.verificata = true;
             f.csd = csd;
-            f.moto.comparsa = Some(std::time::Instant::now());
             if let Some(n) = genitore {
                 f.spazio = n;
             }
             if dialogo {
                 f.fluttuante = true;
-                let (wd, hd) = if app == "corewm-scratch" {
-                    (area.w * 3 / 5, area.h / 2)
-                } else {
-                    (geo.size.w.clamp(120, area.w.max(120)), (geo.size.h + f.barra()).clamp(80, area.h.max(80)))
-                };
+                let (wd, hd) = (geo.size.w.clamp(120, area.w.max(120)), (geo.size.h + f.barra()).clamp(80, area.h.max(80)));
                 f.geo_fluttuante = Some(Rett::new(0, 0, wd, hd).centrato_in(&area));
             }
         }
+        self.inizia_comparsa(w);
         self.disponi();
     }
 
@@ -1677,8 +1672,8 @@ impl CoreWm {
             let p = self.preferita(attivo);
             self.imposta_fuoco(p);
         } else {
+            // in tessera come le altre finestre (si può sempre rendere fluttuante)
             self.finestre[i].spazio = attivo;
-            self.finestre[i].fluttuante = true;
             self.disponi();
             self.dai_fuoco(Some(w));
         }
