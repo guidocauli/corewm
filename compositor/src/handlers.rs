@@ -198,6 +198,8 @@ impl XdgShellHandler for CoreWm {
             massimizzata: false,
             gruppo: false,
             minimizzata: false,
+            peso: 1.0,
+            fuori_vista: false,
             corretta: None,
             scelta: false,
         });

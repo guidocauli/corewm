@@ -52,20 +52,24 @@ type Generale struct {
 	// Fluttuanti: finestre che ION apre sempre fluttuanti, per app_id o
 	// titolo, con * e ? (es. "soffice*", "*splash*"). Vedi corewmctl finestre.
 	Fluttuanti []string `toml:"fluttuanti" json:"fluttuanti"`
+	// Disposizione predefinita degli spazi: "colonne" (come Niri) o "pila"
+	// (principale + pila). Mod+T la cambia per lo spazio attivo.
+	Disposizione string `toml:"disposizione" json:"disposizione"`
 }
 
 // Predefiniti restituisce i valori usati quando corewm.toml manca o è incompleto.
 func Predefiniti() Generale {
 	return Generale{
-		Terminale:   "foot",
-		Monitor:     "btop",
-		FileManager: "thunar",
-		Blocco:      "swaylock",
-		Tema:        "next",
-		Preferiti:   []string{"foot", "firefox", "thunar", "org.gnome.TextEditor"},
-		TastoAnello: tasti.Predefinito,
-		BloccoDopo:  10,
-		Fluttuanti:  []string{},
+		Terminale:    "foot",
+		Monitor:      "btop",
+		FileManager:  "thunar",
+		Blocco:       "swaylock",
+		Tema:         "next",
+		Preferiti:    []string{"foot", "firefox", "thunar", "org.gnome.TextEditor"},
+		TastoAnello:  tasti.Predefinito,
+		BloccoDopo:   10,
+		Fluttuanti:   []string{},
+		Disposizione: "colonne",
 	}
 }
 

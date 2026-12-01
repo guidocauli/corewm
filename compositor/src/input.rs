@@ -41,8 +41,9 @@ pub enum Azione {
     SchermoIntero,
     Massimizza,
     Esci,
-    Fuoco(isize),
-    Sposta(isize),
+    /// Fuoco e spostamento per direzione (dx, dy): colonne o ordine del tiling.
+    Fuoco(isize, isize),
+    Sposta(isize, isize),
     Anello,
     /// Spazio per numero, e "porta la finestra nello spazio".
     Spazio(u32),
@@ -58,8 +59,20 @@ pub enum Azione {
     /// Finestra attiva dentro o fuori dal gruppo di input; svuota il gruppo.
     Gruppo,
     SvuotaGruppo,
-    /// Allarga (+) o stringe (−) la tessera principale.
+    /// Allarga (+) o stringe (−) la colonna o la tessera principale.
     Rapporto(i8),
+    /// Più alta (+) o più bassa (−) nella colonna o nella pila.
+    Altezza(bool),
+    /// Mod+R: larghezze proposte 1/3, 1/2, 2/3.
+    LarghezzaSuccessiva,
+    /// Mod+Shift+M: colonna a tutta larghezza.
+    ColonnaPiena,
+    /// Mod+C: centra la colonna attiva.
+    Centra,
+    /// Mod+I nella colonna a sinistra, Mod+U in una colonna propria.
+    Impila(bool),
+    /// Mod+T: colonne ↔ principale e pila.
+    Disposizione,
     /// Riduce nella barra la finestra attiva.
     Minimizza,
 }
@@ -86,8 +99,14 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Some('r') if shift => return Some(Azione::RiavviaShell),
         Some('f') if !shift => return Some(Azione::SchermoIntero),
         Some('m') if !shift => return Some(Azione::Massimizza),
-        Some('-') if !shift => return Some(Azione::Rapporto(-1)),
-        Some('+') | Some('=') => return Some(Azione::Rapporto(1)),
+        Some('-') => return Some(if shift { Azione::Altezza(false) } else { Azione::Rapporto(-1) }),
+        Some('+') | Some('=') => return Some(if shift { Azione::Altezza(true) } else { Azione::Rapporto(1) }),
+        Some('r') if !shift => return Some(Azione::LarghezzaSuccessiva),
+        Some('m') if shift => return Some(Azione::ColonnaPiena),
+        Some('c') if !shift => return Some(Azione::Centra),
+        Some('i') if !shift => return Some(Azione::Impila(true)),
+        Some('u') if !shift => return Some(Azione::Impila(false)),
+        Some('t') if !shift => return Some(Azione::Disposizione),
         Some('n') if !shift => return Some(Azione::Minimizza),
         Some('g') => return Some(if shift { Azione::SvuotaGruppo } else { Azione::Gruppo }),
         _ => {}
@@ -104,20 +123,21 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Keysym::F3 => Azione::Shell("tab toggle clipboard"),
         Keysym::F4 => Azione::Shell("tab toggle hosts"),
         Keysym::F5 => Azione::Shell("tab toggle notes"),
-        Keysym::Left | Keysym::Up => {
+        Keysym::Left | Keysym::Right | Keysym::Up | Keysym::Down => {
+            let (dx, dy) = match tasto {
+                Keysym::Left => (-1, 0),
+                Keysym::Right => (1, 0),
+                Keysym::Up => (0, -1),
+                _ => (0, 1),
+            };
             if shift {
-                Azione::Sposta(-1)
+                Azione::Sposta(dx, dy)
             } else {
-                Azione::Fuoco(-1)
+                Azione::Fuoco(dx, dy)
             }
         }
-        Keysym::Right | Keysym::Down => {
-            if shift {
-                Azione::Sposta(1)
-            } else {
-                Azione::Fuoco(1)
-            }
-        }
+        Keysym::bracketleft => Azione::Impila(true),
+        Keysym::bracketright => Azione::Impila(false),
         _ => return None,
     })
 }
@@ -343,15 +363,21 @@ impl CoreWm {
                     self.imposta_minimizzata(&w, true);
                 }
             }
-            Azione::Rapporto(d) => self.imposta_rapporto(self.rapporto + 0.05 * d as f64),
+            Azione::Rapporto(d) => self.larghezza(Some(0.1 * d as f64)),
             Azione::Massimizza => {
                 if let Some(w) = self.attiva() {
                     let si = !self.finestra(&w).map(|f| f.massimizzata).unwrap_or(false);
                     self.imposta_massimizzata(&w, si);
                 }
             }
-            Azione::Fuoco(p) => self.fuoco_vicino(p),
-            Azione::Sposta(p) => self.sposta_vicino(p),
+            Azione::Fuoco(dx, dy) => self.fuoco_dir(dx, dy),
+            Azione::Sposta(dx, dy) => self.sposta_dir(dx, dy),
+            Azione::Altezza(piu) => self.altezza(piu),
+            Azione::LarghezzaSuccessiva => self.larghezza(None),
+            Azione::ColonnaPiena => self.colonna_piena(),
+            Azione::Centra => self.centra_colonna(),
+            Azione::Impila(dentro) => self.impila(dentro),
+            Azione::Disposizione => self.commuta_disposizione(),
             Azione::Anello => self.alterna_anello(),
             Azione::Spazio(n) => self.vai(n),
             Azione::SpostaIn(n) => self.sposta_in(n),
@@ -389,7 +415,11 @@ impl CoreWm {
                 let (w, ini, modo, r0, bordi) = (t.window.clone(), t.tessera_iniziale, t.modo, t.rapporto_iniziale, t.bordi);
                 let fluttuante = self.finestra(&w).map(|f| f.fluttuante).unwrap_or(false);
                 let larghezza = self.area().w.max(1) as f64;
-                if modo == ModoTrascina::Divisione || (modo == ModoTrascina::Ridimensiona && !fluttuante) {
+                let a_colonne = self.finestra(&w).map(|f| self.disposizione_di(f.spazio) == crate::state::Disposizione::Colonne).unwrap_or(false);
+                if modo == ModoTrascina::Ridimensiona && !fluttuante && a_colonne {
+                    // a colonne: la colonna si allarga o si stringe
+                    self.imposta_larghezza_colonna_di(&w, r0 + d.x / larghezza);
+                } else if modo == ModoTrascina::Divisione || (modo == ModoTrascina::Ridimensiona && !fluttuante) {
                     // tessere: si sposta il confine tra la principale e la pila
                     self.imposta_rapporto(r0 + d.x / larghezza);
                 } else if modo == ModoTrascina::Ridimensiona {
@@ -600,7 +630,8 @@ impl CoreWm {
 
     pub fn inizia_bordi(&mut self, w: smithay::desktop::Window, pos: Point<f64, Logical>, modo: ModoTrascina, bordi: (i8, i8)) {
         let Some(tessera) = self.finestra(&w).map(|f| f.tessera) else { return };
-        let rapporto_iniziale = self.rapporto;
+        // a colonne si parte dalla larghezza della colonna, altrimenti dal rapporto
+        let rapporto_iniziale = self.larghezza_colonna_di(&w).filter(|_| modo == ModoTrascina::Ridimensiona).unwrap_or(self.rapporto);
         self.trascina =
             Some(Trascinamento { window: w, da: pos, tessera_iniziale: tessera, mosso: false, modo, rapporto_iniziale, bordi });
     }
@@ -634,8 +665,12 @@ mod test {
         assert_eq!(azione_per(Keysym::F1, false), Some(Azione::Scratch));
         assert_eq!(azione_per(Keysym::f, false), Some(Azione::SchermoIntero));
         assert_eq!(azione_per(Keysym::m, false), Some(Azione::Massimizza));
-        assert_eq!(azione_per(Keysym::Left, true), Some(Azione::Sposta(-1)));
-        assert_eq!(azione_per(Keysym::Down, false), Some(Azione::Fuoco(1)));
+        assert_eq!(azione_per(Keysym::Left, true), Some(Azione::Sposta(-1, 0)));
+        assert_eq!(azione_per(Keysym::Down, false), Some(Azione::Fuoco(0, 1)));
+        assert_eq!(azione_per(Keysym::r, false), Some(Azione::LarghezzaSuccessiva));
+        assert_eq!(azione_per(Keysym::r, true), Some(Azione::RiavviaShell));
+        assert_eq!(azione_per(Keysym::m, true), Some(Azione::ColonnaPiena));
+        assert_eq!(azione_per(Keysym::minus, true), Some(Azione::Altezza(false)));
         assert_eq!(azione_per(Keysym::Escape, true), Some(Azione::Esci));
         assert_eq!(azione_per(Keysym::Escape, false), Some(Azione::RilasciaCattura));
     }

@@ -14,6 +14,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Ridimensionamento: `Super`+tasto destro, trascinando la fessura tra principale e pila, `Super+-` e `Super++`; le app con barra propria (GTK4) si spostano e ridimensionano da sé.
 - Scenari eseguiti da ION; le finestre a misura fissa (splash) restano fluttuanti; app GTK3 con la barra Next.
 - Disegno software più rapido sulle VM senza GPU.
+- Disposizione a colonne come Niri (predefinita, `disposizione = "colonne"`): ogni colonna ha la sua larghezza (Super+R, Super+−/+, Super+Shift+M), più finestre per colonna con altezze regolabili, la vista scorre sulla colonna attiva; Super+T passa a principale + pila, anche questa con misure da tastiera.
 - Configurazione dei monitor (wlr-randr, wdisplays, kanshi) ricordata in `monitor.toml`; agente polkit nella shell.
 - Task manager: un clic riduce e ripristina la finestra, menu contestuale con chiudi; `Super+N` riduce.
 - Supporto XDG: le app partono secondo la specifica Desktop Entry (codici di `Exec`, `Path`, `TryExec`, `Terminal=true` nel terminale configurato, azioni come "Nuova finestra anonima" nella ricerca dell'anello); avvio automatico da `~/.config/autostart` e `/etc/xdg/autostart` con `OnlyShowIn`/`NotShowIn`/`Hidden`; `corewmctl launch` e `corewmctl autostart`; voce `.desktop` per le Impostazioni; `terminale = "xdg-terminal-exec"` per il terminale predefinito XDG.
@@ -39,7 +40,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Spazi a nido d'ape | `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` panoramica |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
 | Host | Inventario in `hosts.toml` con regole per nome; opzioni contestuali (`Super+O` sulla finestra attiva, clic destro nel pannello) salvate in `hosts.local.toml` |
-| Finestre | Tiling principale + pila con fessure costanti e nodi esagonali alle giunzioni. Barra del titolo Next disegnata da ION: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: tessera ↔ fluttuante. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. I dialoghi e le finestre a misura fissa nascono fluttuanti |
+| Finestre | Due disposizioni per spazio: colonne su una striscia che scorre, come Niri (predefinita), oppure principale + pila; fessure costanti e nodi esagonali alle giunzioni. Barra del titolo Next disegnata da ION: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: tessera ↔ fluttuante. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. I dialoghi e le finestre a misura fissa nascono fluttuanti |
 | Ambienti | Il contorno della finestra prende il colore dell'ambiente dell'host (produzione, test, manutenzione) e la barra ne mostra il nome |
 | Sessione | Menu per bloccare, uscire, sospendere, riavviare e spegnere (`Super+Shift+Esc`) |
 | Temi | Next, Next chiaro, Ambra, Alto contrasto; temi propri in `~/.config/corewm/temi/`. Ogni tema è chiaro o scuro (dichiarato con `schema`, altrimenti riconosciuto dalla luminosità del fondo); cambiando tema la preferenza passa alle app GTK, Qt e al portale |
@@ -117,13 +118,19 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super+O` | Opzioni dell'host della finestra attiva |
 | `Super+F1…F5` | Linguette: terminale, notifiche, appunti, host, note |
 | `Super+Shift+X` | Chiude la finestra |
-| `Super+frecce` / `Super+Shift+frecce` | Sposta il fuoco / sposta la finestra nel tiling |
+| `Super+frecce` / `Super+Shift+frecce` | Fuoco / spostamento: a colonne ←/→ tra le colonne e ↑/↓ nella colonna; nella pila nell'ordine del tiling |
 | `Super+Shift+Spazio` | Tessera ↔ fluttuante |
 | `Super+F` / `Super+M` | Schermo intero / massimizza |
-| `Super+-` / `Super++` | Stringe / allarga la tessera principale |
+| `Super+-` / `Super++` | Stringe / allarga la colonna attiva (nella pila: la principale) |
+| `Super+Shift+-` / `Super+Shift++` | Abbassa / alza la finestra nella colonna o nella pila |
+| `Super+R` | Larghezza della colonna: 1/3, 1/2, 2/3 (nella pila: della principale) |
+| `Super+Shift+M` | Colonna a tutta larghezza (e ritorno) |
+| `Super+C` | Centra la colonna attiva |
+| `Super+I` / `Super+U` (o `Super+[` / `Super+]`) | Porta la finestra nella colonna a sinistra / in una colonna propria |
+| `Super+T` | Disposizione dello spazio: colonne ↔ principale e pila |
 | `Super+N` | Riduce nella barra la finestra attiva (si ripristina dal task manager) |
 | `Super` + trascinamento | Sposta la finestra (fluttuante o tessera) |
-| `Super` + tasto destro e trascinamento | Ridimensiona la fluttuante; sulle tessere sposta la divisione tra principale e pila |
+| `Super` + tasto destro e trascinamento | Ridimensiona la fluttuante; a colonne allarga o stringe la colonna; nella pila sposta la divisione |
 | Trascinamento sulla fessura tra principale e pila | Sposta la divisione |
 | Trascinamento dei bordi e degli angoli di una fluttuante | La ridimensiona da quel lato (il cursore diventa una doppia freccia) |
 | `Super+G` / `Super+Shift+G` | Finestra dentro o fuori dal gruppo di input / svuota il gruppo |
@@ -220,6 +227,8 @@ Core:WM segue le specifiche freedesktop:
 - **Desktop corrente**: `XDG_CURRENT_DESKTOP=CoreWM`, `XDG_SESSION_TYPE=wayland`; portali con `CoreWM-portals.conf`; file e URL con `xdg-open`; terminale predefinito con `terminale = "xdg-terminal-exec"`.
 
 ## ION, il compositore
+
+**Colonne.** Nella disposizione a colonne (come Niri) ogni nuova finestra apre una colonna a destra di quella attiva, larga metà schermo; le colonne stanno su una striscia che scorre e la vista segue sempre la colonna attiva, mentre quelle a metà sul bordo vengono ritagliate. Più finestre possono stare nella stessa colonna, una sopra l'altra (Super+I, Super+U), con altezze regolabili. Con `disposizione = "pila"` in `corewm.toml`, o Super+T per lo spazio attivo, si torna a principale + pila.
 
 **Spazi e IPC.** Ogni monitor mostra uno dei 7 spazi del nido d'ape, con il suo tiling. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"workspaces"}`, `windows`, `go`, `move`, `focus`, `close`, `float`, `minimize`, `restore`, `group`, `exec`, `scratch`, `lock`, `exit`, `subscribe`…); la shell e `corewmctl` lo usano. La shell riceve comandi con `qs -c corewm ipc call` (`ring toggle`, `workspaces go q`, `tab toggle hosts`, `settings open appearance`, `session open`, `data reload`…). I nomi italiani delle versioni precedenti restano validi ovunque.
 

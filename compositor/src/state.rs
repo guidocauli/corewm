@@ -2,7 +2,7 @@
 //
 // Stato del compositore: finestre, tiling, fuoco, trascinamenti.
 
-use std::{ffi::OsString, sync::Arc, time::Instant};
+use std::{collections::HashMap, ffi::OsString, sync::Arc, time::Instant};
 
 use smithay::{
     backend::renderer::element::{memory::MemoryRenderBuffer, solid::SolidColorBuffer},
@@ -93,6 +93,10 @@ pub struct Finestra {
     pub gruppo: bool,
     /// Ridotta nella barra: fuori dalla scena e dal tiling finché non torna.
     pub minimizzata: bool,
+    /// Altezza relativa nella colonna o nella pila (Mod+Shift+−/+).
+    pub peso: f64,
+    /// Colonna fuori dalla vista (disposizione a colonne): fuori dalla scena.
+    pub fuori_vista: bool,
     /// Ultima misura sbagliata a cui si è risposto con un nuovo configure.
     pub corretta: Option<(i32, i32)>,
     /// L'utente ha scelto tessera o fluttuante: le regole automatiche non la toccano più.
@@ -210,6 +214,11 @@ pub struct CoreWm {
     pub tasto_anello: Option<crate::tasti::Combinazione>,
     /// Regole "fluttuanti" di corewm.toml (app_id o titolo, con * e ?).
     pub fluttuanti: Vec<String>,
+    /// Disposizione di ogni spazio (Mod+T la cambia) e quella predefinita.
+    pub disposizioni: HashMap<u32, Disposizione>,
+    pub disposizione_predefinita: Disposizione,
+    /// Colonne degli spazi a colonne (alla Niri).
+    pub strisce: HashMap<u32, crate::colonne::Striscia>,
     /// Il puntatore è sul bordo di una fluttuante: lati (per il cursore).
     pub sul_bordo: Option<(i8, i8)>,
     pub cursore_bordo: Option<((i8, i8), MemoryRenderBuffer)>,
@@ -362,6 +371,9 @@ impl CoreWm {
             cursore_buf: None,
             tasto_anello: None,
             fluttuanti: Vec::new(),
+            disposizioni: HashMap::new(),
+            disposizione_predefinita: Disposizione::Colonne,
+            strisce: HashMap::new(),
             sul_bordo: None,
             cursore_bordo: None,
             rilevatore: Default::default(),
@@ -555,13 +567,37 @@ impl CoreWm {
                 (0..self.finestre.len())
                     .filter(|&i| !self.finestre[i].fluttuante && !self.finestre[i].minimizzata && self.finestre[i].spazio == n)
                     .collect();
-            let rett = layout::disponi(area, affiancate.len(), self.tema.fessura, self.rapporto);
-            for (i, r) in affiancate.iter().zip(rett) {
-                self.finestre[*i].tessera = r;
+            for &i in &affiancate {
+                self.finestre[i].fuori_vista = false;
+            }
+            match self.disposizione_di(n) {
+                Disposizione::Pila => {
+                    let pesi: Vec<f64> = affiancate.iter().map(|&i| self.finestre[i].peso).collect();
+                    let rett = layout::disponi_pesi(area, &pesi, self.tema.fessura, self.rapporto);
+                    for (i, r) in affiancate.iter().zip(rett) {
+                        self.finestre[*i].tessera = r;
+                    }
+                }
+                Disposizione::Colonne => {
+                    let ids: Vec<u64> = affiancate.iter().map(|&i| self.finestre[i].id).collect();
+                    let fuoco = self.attiva().and_then(|w| self.finestra(&w).map(|f| f.id)).filter(|id| ids.contains(id));
+                    let pesi: HashMap<u64, f64> = affiancate.iter().map(|&i| (self.finestre[i].id, self.finestre[i].peso)).collect();
+                    let fessura = self.tema.fessura;
+                    let s = self.strisce.entry(n).or_default();
+                    s.allinea(&ids, fuoco);
+                    let rett = s.disponi(area, fessura, &|id| pesi.get(&id).copied().unwrap_or(1.0));
+                    for (id, r, visibile) in rett {
+                        if let Some(f) = self.finestre.iter_mut().find(|f| f.id == id) {
+                            f.tessera = r;
+                            f.fuori_vista = !visibile;
+                        }
+                    }
+                }
             }
         }
         for i in 0..self.finestre.len() {
-            if !self.visibile(self.finestre[i].spazio) || self.finestre[i].minimizzata {
+            let fuori = self.finestre[i].fuori_vista && !self.finestre[i].fluttuante && !self.finestre[i].massimizzata && !self.finestre[i].schermo_intero;
+            if !self.visibile(self.finestre[i].spazio) || self.finestre[i].minimizzata || fuori {
                 let w = self.finestre[i].window.clone();
                 self.space.unmap_elem(&w);
                 continue;
@@ -752,6 +788,158 @@ impl CoreWm {
         None
     }
 
+    // -------------------------------------------------------- disposizioni
+
+    pub fn disposizione_di(&self, n: u32) -> Disposizione {
+        self.disposizioni.get(&n).copied().unwrap_or(self.disposizione_predefinita)
+    }
+
+    /// Mod+T: colonne ↔ principale e pila per lo spazio attivo.
+    pub fn commuta_disposizione(&mut self) {
+        let n = self.spazio_attivo();
+        let nuova = match self.disposizione_di(n) {
+            Disposizione::Colonne => Disposizione::Pila,
+            Disposizione::Pila => Disposizione::Colonne,
+        };
+        self.disposizioni.insert(n, nuova);
+        self.disponi();
+    }
+
+    fn id_attiva(&self) -> Option<u64> {
+        self.attiva().and_then(|w| self.finestra(&w).map(|f| f.id))
+    }
+
+    fn finestra_per_id(&self, id: u64) -> Option<Window> {
+        self.finestre.iter().find(|f| f.id == id).map(|f| f.window.clone())
+    }
+
+    /// Lo spazio attivo è a colonne e la finestra attiva vi è affiancata?
+    fn colonne_attive(&self) -> Option<u32> {
+        let n = self.spazio_attivo();
+        (self.disposizione_di(n) == Disposizione::Colonne).then_some(n)
+    }
+
+    /// Fuoco a sinistra/destra (dx) o sopra/sotto (dy): colonne e finestre
+    /// della colonna; nella pila l'ordine del tiling.
+    pub fn fuoco_dir(&mut self, dx: isize, dy: isize) {
+        let Some(n) = self.colonne_attive() else {
+            self.fuoco_vicino(if dx != 0 { dx } else { dy });
+            return;
+        };
+        if self.attiva().and_then(|w| self.finestra(&w).map(|f| f.fluttuante)).unwrap_or(false) {
+            self.fuoco_vicino(if dx != 0 { dx } else { dy });
+            return;
+        }
+        let id = {
+            let Some(s) = self.strisce.get_mut(&n) else { return };
+            if dx != 0 { s.fuoco_colonna(dx) } else { s.fuoco_in_colonna(dy) }
+        };
+        if let Some(w) = id.and_then(|id| self.finestra_per_id(id)) {
+            self.dai_fuoco(Some(w));
+        }
+    }
+
+    /// Sposta la finestra attiva: colonne (Mod+Shift+←/→) o dentro la colonna (↑/↓).
+    pub fn sposta_dir(&mut self, dx: isize, dy: isize) {
+        let Some(n) = self.colonne_attive() else {
+            self.sposta_vicino(if dx != 0 { dx } else { dy });
+            return;
+        };
+        let Some(id) = self.id_attiva() else { return };
+        let cambiato = {
+            let Some(s) = self.strisce.get_mut(&n) else { return };
+            if s.colonna_di(id).is_none() {
+                false
+            } else if dx != 0 {
+                s.sposta_colonna(dx)
+            } else {
+                s.sposta_in_colonna(id, dy)
+            }
+        };
+        if cambiato {
+            self.disponi();
+        }
+    }
+
+    /// Larghezza: Mod+R (proposte), Mod+−/+ (passi); nella pila il rapporto.
+    pub fn larghezza(&mut self, passo: Option<f64>) {
+        match (self.colonne_attive(), passo) {
+            (Some(n), p) => {
+                if let Some(s) = self.strisce.get_mut(&n) {
+                    match p {
+                        Some(d) => s.cambia_larghezza(d),
+                        None => s.larghezza_successiva(),
+                    }
+                }
+                self.disponi();
+            }
+            (None, Some(d)) => self.imposta_rapporto(self.rapporto + d / 2.0),
+            (None, None) => {
+                // 1/3 → 1/2 → 2/3 anche per la principale
+                let dopo = crate::colonne::PRESET.iter().find(|&&p| p > self.rapporto + 0.01).copied().unwrap_or(crate::colonne::PRESET[0]);
+                self.imposta_rapporto(dopo);
+            }
+        }
+    }
+
+    /// Altezza relativa della finestra attiva nella colonna o nella pila.
+    pub fn altezza(&mut self, piu: bool) {
+        let Some(w) = self.attiva() else { return };
+        if let Some(f) = self.finestra_mut(&w) {
+            f.peso = if piu { (f.peso * 1.25).min(10.0) } else { (f.peso / 1.25).max(0.1) };
+        }
+        self.disponi();
+    }
+
+    /// Mod+Shift+M: la colonna attiva occupa tutta la larghezza (e ritorno).
+    pub fn colonna_piena(&mut self) {
+        if let Some(n) = self.colonne_attive() {
+            if let Some(s) = self.strisce.get_mut(&n) {
+                s.commuta_piena();
+            }
+            self.disponi();
+        }
+    }
+
+    pub fn centra_colonna(&mut self) {
+        let Some(n) = self.colonne_attive() else { return };
+        let area = self.area();
+        let fessura = self.tema.fessura;
+        if let Some(s) = self.strisce.get_mut(&n) {
+            s.centra(area, fessura);
+        }
+        self.disponi();
+    }
+
+    /// Mod+I: nella colonna a sinistra; Mod+U: in una colonna propria.
+    pub fn impila(&mut self, dentro: bool) {
+        let Some(n) = self.colonne_attive() else { return };
+        let Some(id) = self.id_attiva() else { return };
+        let fatto = self.strisce.get_mut(&n).map(|s| if dentro { s.inserisci_a_sinistra(id) } else { s.estrai(id) }).unwrap_or(false);
+        if fatto {
+            self.disponi();
+        }
+    }
+
+    /// Larghezza della colonna di una finestra, come frazione (trascinamento).
+    pub fn larghezza_colonna_di(&self, w: &Window) -> Option<f64> {
+        let f = self.finestra(w)?;
+        let s = self.strisce.get(&f.spazio)?;
+        let k = s.colonna_di(f.id)?;
+        Some(if s.colonne[k].piena { 1.0 } else { s.colonne[k].larghezza })
+    }
+
+    pub fn imposta_larghezza_colonna_di(&mut self, w: &Window, l: f64) {
+        let Some(f) = self.finestra(w) else { return };
+        let (n, id) = (f.spazio, f.id);
+        if let Some(s) = self.strisce.get_mut(&n) {
+            if let Some(k) = s.colonna_di(id) {
+                s.imposta_larghezza(k, l);
+            }
+        }
+        self.disponi();
+    }
+
     /// Cambia la proporzione tra tessera principale e pila.
     pub fn imposta_rapporto(&mut self, r: f64) {
         let r = r.clamp(0.15, 0.85);
@@ -766,6 +954,9 @@ impl CoreWm {
     pub fn sulla_divisione(&self, p: Point<f64, Logical>) -> bool {
         let Some(o) = self.uscita_sotto(p) else { return false };
         let Some(n) = self.spazi_attivi.get(&o.name()).copied() else { return false };
+        if self.disposizione_di(n) != Disposizione::Pila {
+            return false;
+        }
         let tessere: Vec<Rett> = self
             .finestre
             .iter()
@@ -962,6 +1153,15 @@ impl CoreWm {
                 }
             }
         }
+        // a colonne la vista scorre fino alla colonna della finestra con il fuoco
+        let scorri = w
+            .as_ref()
+            .and_then(|w| self.finestra(w))
+            .map(|f| !f.fluttuante && self.disposizione_di(f.spazio) == Disposizione::Colonne)
+            .unwrap_or(false);
+        if scorri {
+            self.disponi();
+        }
     }
 
     /// Indici delle finestre dello spazio attivo, nell'ordine del tiling.
@@ -1006,6 +1206,10 @@ impl CoreWm {
             let (si, sj) = (self.finestre[i].spazio, self.finestre[j].spazio);
             self.finestre[i].spazio = sj;
             self.finestre[j].spazio = si;
+            let (ia, ib) = (self.finestre[i].id, self.finestre[j].id);
+            for s in self.strisce.values_mut() {
+                s.scambia(ia, ib);
+            }
             self.finestre.swap(i, j);
             self.disponi();
         }
@@ -1063,8 +1267,13 @@ impl CoreWm {
 
     /// Finestre sotto il punto, dall'alto; con `solo_alte` solo lo schermo intero e i suoi dialoghi.
     fn finestre_sotto(&self, p: Point<f64, Logical>, solo_alte: bool) -> Option<Sotto> {
+        let qui = self.uscita_in(p).map(|o| o.name());
         for w in self.space.elements().rev().filter(|w| !solo_alte || w.z_index_sopra_intero()) {
             let Some(f) = self.finestra(w) else { continue };
+            // una colonna a metà schermo non riceve clic sul monitor accanto
+            if qui.is_some() && self.uscita_di_spazio(f.spazio).map(|o| o.name()) != qui {
+                continue;
+            }
             let barra = Rett::new(f.tessera.x, f.tessera.y, f.tessera.w, BARRA);
             if f.ha_barra() && barra.contiene(p.x, p.y) {
                 let parte = decor::parte(barra.w, p.x - barra.x as f64, p.y - barra.y as f64);
@@ -1162,6 +1371,10 @@ impl CoreWm {
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
         let config = testo.and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).unwrap_or_default();
         let scelto = config["tasto_anello"].as_str().map(String::from).unwrap_or_else(|| "Super".into());
+        self.disposizione_predefinita = match config["disposizione"].as_str() {
+            Some("pila") | Some("stack") => Disposizione::Pila,
+            _ => Disposizione::Colonne,
+        };
         self.fluttuanti = config["fluttuanti"]
             .as_array()
             .map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect())
@@ -1600,6 +1813,14 @@ pub fn corrisponde(regola: &str, testo: &str) -> bool {
         i += 1;
     }
     !r.is_empty() && i == r.len()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Disposizione {
+    /// Colonne su una striscia che scorre, come Niri.
+    Colonne,
+    /// Tessera principale a sinistra e pila a destra.
+    Pila,
 }
 
 pub enum Sotto {

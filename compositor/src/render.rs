@@ -38,6 +38,8 @@ smithay::backend::renderer::element::render_elements! {
     Superficie=WaylandSurfaceRenderElement<R>,
     Memoria=MemoryRenderBufferRenderElement<R>,
     Ritaglio=smithay::backend::renderer::element::utils::CropRenderElement<WaylandSurfaceRenderElement<R>>,
+    RitaglioMemoria=smithay::backend::renderer::element::utils::CropRenderElement<MemoryRenderBufferRenderElement<R>>,
+    RitaglioTinta=smithay::backend::renderer::element::utils::CropRenderElement<SolidColorRenderElement>,
     Tinta=SolidColorRenderElement,
 }
 
@@ -83,6 +85,7 @@ where
 
     let c = Contesto {
         geo_o,
+        schermo: smithay::utils::Rectangle::<i32, smithay::utils::Logical>::from_size(geo_o.size).to_physical_precise_round(scala),
         scala,
         attiva: st.attiva(),
         bersaglio: st.bersaglio.clone(),
@@ -130,7 +133,7 @@ where
 {
     let Some(n) = st.spazi_attivi.get(&o.name()).copied() else { return };
     let sullo_spazio: Vec<usize> = (0..st.finestre.len())
-        .filter(|&i| st.finestre[i].spazio == n && st.finestre[i].verificata)
+        .filter(|&i| st.finestre[i].spazio == n && st.finestre[i].verificata && !st.finestre[i].fuori_vista && !st.finestre[i].minimizzata)
         .collect();
     if sullo_spazio.iter().any(|&i| st.finestre[i].massimizzata || st.finestre[i].schermo_intero) {
         return;
@@ -176,6 +179,8 @@ where
 
 struct Contesto {
     geo_o: smithay::utils::Rectangle<i32, smithay::utils::Logical>,
+    /// Il monitor in coordinate fisiche relative (per ritagliare).
+    schermo: smithay::utils::Rectangle<i32, smithay::utils::Physical>,
     scala: Scale<f64>,
     attiva: Option<Window>,
     bersaglio: Option<Window>,
@@ -237,13 +242,10 @@ where
         ];
         for (k, l) in lati.iter().enumerate() {
             f.bordi[k].update((l.w.max(1), l.h.max(1)), colore.f32());
-            v.push(Elemento::Tinta(SolidColorRenderElement::from_buffer(
-                &f.bordi[k],
-                rel(l.x, l.y).to_physical_precise_round(scala),
-                scala,
-                1.0,
-                Kind::Unspecified,
-            )));
+            let e = SolidColorRenderElement::from_buffer(&f.bordi[k], rel(l.x, l.y).to_physical_precise_round(scala), scala, 1.0, Kind::Unspecified);
+            if let Some(e) = smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, c.schermo) {
+                v.push(Elemento::RitaglioTinta(e));
+            }
         }
         if let Some((_, buf)) = &f.deco {
             if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
@@ -255,7 +257,9 @@ where
                 None,
                 Kind::Unspecified,
             ) {
-                v.push(Elemento::Memoria(e));
+                if let Some(e) = smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, c.schermo) {
+                    v.push(Elemento::RitaglioMemoria(e));
+                }
             }
         }
     }
@@ -280,7 +284,10 @@ where
         rel(corpo.x, corpo.y),
         (corpo.w.max(1), corpo.h.max(1)).into(),
     )
-    .to_physical_precise_round(scala);
+    .to_physical_precise_round(scala)
+    // e dentro il suo monitor (colonne a metà sul bordo)
+    .intersection(c.schermo)
+    .unwrap_or_default();
     let el: Vec<WaylandSurfaceRenderElement<R>> =
         render_elements_from_surface_tree(r, &superficie, posizione, scala, alfa, Kind::Unspecified);
     v.extend(el.into_iter().filter_map(|e| {

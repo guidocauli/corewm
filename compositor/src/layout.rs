@@ -38,7 +38,15 @@ impl Rett {
 
 /// Disposizione principale + pila: la prima tessera a sinistra, le altre
 /// impilate a destra. La fessura è la stessa ovunque, anche verso i bordi.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn disponi(area: Rett, n: usize, fessura: i32, rapporto: f64) -> Vec<Rett> {
+    disponi_pesi(area, &vec![1.0; n], fessura, rapporto)
+}
+
+/// Come `disponi`, con l'altezza relativa di ogni tessera della pila
+/// (`pesi[0]`, la principale, non conta).
+pub fn disponi_pesi(area: Rett, pesi: &[f64], fessura: i32, rapporto: f64) -> Vec<Rett> {
+    let n = pesi.len();
     if n == 0 || area.w <= 2 * fessura || area.h <= 2 * fessura {
         return Vec::new();
     }
@@ -55,11 +63,18 @@ pub fn disponi(area: Rett, n: usize, fessura: i32, rapporto: f64) -> Vec<Rett> {
     let ws = interno.w - wp - fessura;
     let k = (n - 1) as i32;
     let utile = interno.h - fessura * (k - 1);
+    let somma: f64 = pesi[1..].iter().map(|p| p.clamp(0.1, 10.0)).sum();
     let mut y = interno.y;
+    let mut usato = 0;
     for i in 0..k {
-        let h = utile / k + if i < utile % k { 1 } else { 0 };
-        v.push(Rett::new(xs, y, ws, h));
+        let h = if i == k - 1 {
+            utile - usato
+        } else {
+            ((pesi[1 + i as usize].clamp(0.1, 10.0) / somma) * utile as f64).round() as i32
+        };
+        v.push(Rett::new(xs, y, ws, h.max(1)));
         y += h + fessura;
+        usato += h;
     }
     v
 }
