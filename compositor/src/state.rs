@@ -1273,7 +1273,7 @@ impl CoreWm {
 
     /// Apre o chiude l'anello della shell.
     pub fn alterna_anello(&self) {
-        self.esegui("qs -c corewm ipc call anello alterna");
+        self.esegui("qs -c corewm ipc call ring toggle");
     }
 
     // -------------------------------------------------------- input di gruppo

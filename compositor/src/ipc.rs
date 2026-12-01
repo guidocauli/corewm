@@ -4,23 +4,25 @@
 // e una risposta JSON per riga. Il percorso arriva ai programmi avviati nella
 // sessione con la variabile COREWM_SOCK; lo usa corewmctl.
 //
-//   {"cmd":"spazi"}                  spazi visibili o con finestre
-//   {"cmd":"finestre"}               finestre con spazio, titolo, app, stato
-//   {"cmd":"vai","numero":3}         va allo spazio 3
-//   {"cmd":"sposta","numero":3}      porta la finestra attiva nello spazio 3
-//   {"cmd":"fuoco","id":12}          fuoco a una finestra (anche in altri spazi)
-//   {"cmd":"chiudi","id":12}         chiude (senza id: quella attiva)
-//   {"cmd":"fluttua","id":12}        tessera <-> fluttuante
-//   {"cmd":"gruppo","id":12}         dentro/fuori dal gruppo di input (senza id: l'attiva)
-//   {"cmd":"minimizza","id":12}      riduce nella barra (ripristina: la riporta)
-//   {"cmd":"gruppo-svuota"}          nessuna finestra nel gruppo
-//   {"cmd":"esegui","comando":"foot"} lancia un comando (scenari)
-//   {"cmd":"scratch"}                mostra o nasconde il terminale rapido
-//   {"cmd":"esci"}                   termina la sessione
-//   {"cmd":"blocco"}                 sessione bloccata? superfici di sblocco vive
-//   {"cmd":"versione"}
-//   {"cmd":"segui"}                  da qui in poi una riga a ogni cambio:
-//                                    {"evento":"stato","spazi":[…],"finestre":[…]}
+//   {"cmd":"workspaces"}                spazi visibili o con finestre
+//   {"cmd":"windows"}                   finestre con spazio, titolo, app, stato, misure
+//   {"cmd":"go","number":3}             va allo spazio 3
+//   {"cmd":"move","number":3}           porta la finestra attiva nello spazio 3
+//   {"cmd":"focus","id":12}             fuoco a una finestra (anche in altri spazi)
+//   {"cmd":"close","id":12}             chiude (senza id: quella attiva)
+//   {"cmd":"float","id":12}             tessera <-> fluttuante
+//   {"cmd":"minimize","id":12}          riduce nella barra ("restore" la riporta)
+//   {"cmd":"group","id":12}             dentro/fuori dal gruppo di input (senza id: l'attiva)
+//   {"cmd":"group-clear"}               nessuna finestra nel gruppo
+//   {"cmd":"exec","command":"foot"}     lancia un comando (scenari)
+//   {"cmd":"scratch"}                   mostra o nasconde il terminale rapido
+//   {"cmd":"exit"}                      termina la sessione
+//   {"cmd":"lock"}                      sessione bloccata? superfici di sblocco vive
+//   {"cmd":"version"}
+//   {"cmd":"subscribe"}                 da qui in poi una riga a ogni cambio:
+//                                       {"evento":"stato","spazi":[…],"finestre":[…]}
+//
+// I nomi italiani delle versioni precedenti (spazi, vai, esci…) restano validi.
 
 use std::{
     io::{Read, Write},
@@ -86,7 +88,7 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm) -> std::io::Res
                             continue;
                         }
                         let richiesta: Value = serde_json::from_str(&testo).unwrap_or_else(|_| json!({ "cmd": testo }));
-                        if richiesta["cmd"] == "segui" {
+                        if nome_comando(richiesta["cmd"].as_str().unwrap_or("")) == "subscribe" {
                             if let Ok(copia) = (&**flusso).try_clone() {
                                 let _ = copia.set_nonblocking(false);
                                 // chi non legge non deve bloccare il compositore
@@ -178,75 +180,99 @@ fn finestra_da(st: &CoreWm, r: &Value) -> Option<smithay::desktop::Window> {
     }
 }
 
+/// I nomi italiani dei comandi (fino alla 0.6) restano accettati.
+fn nome_comando(c: &str) -> &str {
+    match c {
+        "versione" => "version",
+        "spazi" => "workspaces",
+        "blocco" => "lock",
+        "finestre" => "windows",
+        "vai" => "go",
+        "sposta" => "move",
+        "fuoco" => "focus",
+        "chiudi" => "close",
+        "fluttua" => "float",
+        "gruppo" => "group",
+        "gruppo-svuota" => "group-clear",
+        "minimizza" => "minimize",
+        "ripristina" => "restore",
+        "esegui" => "exec",
+        "esci" => "exit",
+        "segui" => "subscribe",
+        altro => altro,
+    }
+}
+
 fn esegui(st: &mut CoreWm, r: &Value) -> Value {
     let ok = json!({ "ok": true });
     let errore = |e: &str| json!({ "ok": false, "errore": e });
-    let numero = r["numero"].as_u64().map(|n| n as u32);
-    match r["cmd"].as_str().unwrap_or("") {
-        "versione" => json!({ "ok": true, "programma": "corewm-ion", "versione": env!("CARGO_PKG_VERSION") }),
-        "spazi" => json!({ "ok": true, "spazi": spazi(st) }),
-        "blocco" => json!({
+    let numero = r["number"].as_u64().or(r["numero"].as_u64()).map(|n| n as u32);
+    let cmd = nome_comando(r["cmd"].as_str().unwrap_or(""));
+    match cmd {
+        "version" => json!({ "ok": true, "programma": "corewm-ion", "versione": env!("CARGO_PKG_VERSION") }),
+        "workspaces" => json!({ "ok": true, "spazi": spazi(st) }),
+        "lock" => json!({
             "ok": true,
             "bloccato": st.blocco.is_some(),
             "superfici": st.blocco.as_ref().map(|b| b.iter().filter(|(_, l)| l.alive()).count()).unwrap_or(0),
             "inibito": !st.inibitori.is_empty(),
         }),
-        "finestre" => json!({ "ok": true, "finestre": finestre(st) }),
-        "vai" => match numero {
+        "windows" => json!({ "ok": true, "finestre": finestre(st) }),
+        "go" => match numero {
             Some(n) if (1..=crate::state::SPAZI_MAX).contains(&n) => {
                 st.vai(n);
                 ok
             }
             _ => errore("numero di spazio non valido"),
         },
-        "sposta" => match numero {
+        "move" => match numero {
             Some(n) if (1..=crate::state::SPAZI_MAX).contains(&n) => {
                 st.sposta_in(n);
                 ok
             }
             _ => errore("numero di spazio non valido"),
         },
-        "fuoco" => match finestra_da(st, r) {
+        "focus" => match finestra_da(st, r) {
             Some(w) => {
                 st.dai_fuoco(Some(w));
                 ok
             }
             None => errore("finestra non trovata"),
         },
-        "chiudi" => match finestra_da(st, r) {
+        "close" => match finestra_da(st, r) {
             Some(w) => {
                 st.chiudi(&w);
                 ok
             }
             None => errore("finestra non trovata"),
         },
-        "fluttua" => match finestra_da(st, r) {
+        "float" => match finestra_da(st, r) {
             Some(w) => {
                 st.commuta_fluttuante(&w);
                 ok
             }
             None => errore("finestra non trovata"),
         },
-        "gruppo" => match finestra_da(st, r) {
+        "group" => match finestra_da(st, r) {
             Some(w) => {
                 st.alterna_gruppo(&w);
                 ok
             }
             None => errore("finestra non trovata"),
         },
-        "minimizza" | "ripristina" => match finestra_da(st, r) {
+        "minimize" | "restore" => match finestra_da(st, r) {
             Some(w) => {
-                st.imposta_minimizzata(&w, r["cmd"] == "minimizza");
+                st.imposta_minimizzata(&w, cmd == "minimize");
                 ok
             }
             None => errore("finestra non trovata"),
         },
-        "gruppo-svuota" => {
+        "group-clear" => {
             st.svuota_gruppo();
             ok
         }
         // lancia un comando nell'ambiente della sessione (scenari)
-        "esegui" => match r["comando"].as_str().map(str::trim).filter(|c| !c.is_empty()) {
+        "exec" => match r["command"].as_str().or(r["comando"].as_str()).map(str::trim).filter(|c| !c.is_empty()) {
             Some(c) => {
                 st.esegui(c);
                 ok
@@ -254,7 +280,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             None => errore("comando mancante"),
         },
         "scratch" => json!({ "ok": true, "esiste": st.alterna_scratch() }),
-        "esci" => {
+        "exit" => {
             st.loop_signal.stop();
             ok
         }

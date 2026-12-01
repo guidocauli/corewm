@@ -30,6 +30,52 @@ ShellRoot {
         onStatusChanged: if (status === Loader.Error) Core.agentePolkitEsterno()
     }
 
+    // Comandi per ION, scorciatoie e script:  qs -c corewm ipc call <bersaglio> <funzione> [argomento]
+    IpcHandler {
+        target: "ring"
+        function toggle(): void { Core.alternaAnello() }
+        function open(): void { Core.apriAnello() }
+        function close(): void { Core.chiudiAnello() }
+    }
+    IpcHandler {
+        target: "workspaces"
+        // dir: q w e a s d (vicini nel nido d'ape)
+        function go(dir: string): void { Core.vai(dir) }
+        function move(dir: string): void { Core.sposta(dir) }
+    }
+    IpcHandler {
+        target: "session"
+        // menu di fine sessione (Super+Shift+Esc)
+        function open(): void { Core.sessioneAperta = true }
+        function close(): void { Core.sessioneAperta = false }
+    }
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { Core.panoramicaAperta = !Core.panoramicaAperta }
+    }
+    IpcHandler {
+        target: "tab"
+        // name: terminal notifications clipboard hosts notes
+        function toggle(name: string): void { Core.alternaLinguetta(name) }
+    }
+    IpcHandler {
+        target: "settings"
+        // section: general appearance apps hosts (vuoto = l'ultima aperta)
+        function open(section: string): void { Core.apriImpostazioni(section) }
+        function close(): void { Core.impostazioniAperte = false }
+    }
+    IpcHandler {
+        target: "options"
+        function window(): void { Core.opzioniFinestraAttiva() }
+    }
+    IpcHandler {
+        target: "data"
+        function refresh(): void { Core.aggiorna() }
+        // dopo aver modificato a mano tema, lingua o corewm.toml
+        function reload(): void { Core.ricarica() }
+    }
+
+    // nomi italiani delle versioni precedenti, ancora accettati
     IpcHandler {
         target: "anello"
         function alterna(): void { Core.alternaAnello() }

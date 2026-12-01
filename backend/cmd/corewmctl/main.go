@@ -94,7 +94,29 @@ func almeno(args []string, n int, forma string) error {
 	return nil
 }
 
+// aliasItaliani: i nomi dei comandi fino alla 0.6, ancora accettati.
+var aliasItaliani = map[string]string{
+	"apri": "open", "esci": "exit", "finestre": "windows", "spazi": "workspaces",
+	"vai": "go", "sposta": "move", "ambiente": "environment", "lingua-set": "lang-set",
+	"scenari": "scenarios", "lingue": "langs", "testi": "texts", "temi": "themes",
+	"temi-tutti": "themes-all", "tema": "theme", "tema-set": "theme-set", "schema": "scheme",
+}
+
+// schemaDa accetta light/dark oltre a chiaro/scuro.
+func schemaDa(s string) string {
+	switch s {
+	case "light":
+		return "chiaro"
+	case "dark":
+		return "scuro"
+	}
+	return s
+}
+
 func esegui(cmd string, args []string) error {
+	if en, ok := aliasItaliani[cmd]; ok {
+		cmd = en
+	}
 	dir := config.Dir()
 	switch cmd {
 	case "version":
@@ -170,7 +192,7 @@ func esegui(cmd string, args []string) error {
 		if err != nil {
 			return err
 		}
-		soloLocale := len(args) > 1 && args[1] == "--locale"
+		soloLocale := len(args) > 1 && (args[1] == "--local" || args[1] == "--locale")
 		if err := inv.Elimina(args[0], soloLocale); err != nil {
 			if errors.Is(err, hosts.ErrPrincipale) {
 				return i18n.E("hosts.definito_principale", args[0])
@@ -225,7 +247,7 @@ func esegui(cmd string, args []string) error {
 		}
 		return stampaJSON(r)
 
-	case "apri":
+	case "open":
 		if err := almeno(args, 1, "apri PERCORSO"); err != nil {
 			return err
 		}
@@ -291,13 +313,13 @@ func esegui(cmd string, args []string) error {
 		}
 		return stampaJSON(inv.Risolvi(nome))
 
-	case "esci":
+	case "exit":
 		if err := richiediION(); err != nil {
 			return err
 		}
-		return comp.Comando("esci", nil)
+		return comp.Comando("exit", nil)
 
-	case "finestre":
+	case "windows":
 		// finestre di ION con app_id, titolo e misure minime e massime: serve
 		// a scrivere le regole "fluttuanti" di corewm.toml
 		if err := richiediION(); err != nil {
@@ -306,7 +328,7 @@ func esegui(cmd string, args []string) error {
 		var r struct {
 			Finestre json.RawMessage `json:"finestre"`
 		}
-		if err := comp.Chiedi(map[string]any{"cmd": "finestre"}, &r); err != nil {
+		if err := comp.Chiedi(map[string]any{"cmd": "windows"}, &r); err != nil {
 			return err
 		}
 		var v any
@@ -315,9 +337,9 @@ func esegui(cmd string, args []string) error {
 		}
 		return stampaJSON(v)
 
-	case "spazi":
+	case "workspaces":
 		// spazi di lavoro di ION; con --segui una riga a ogni cambio
-		segui := len(args) > 0 && args[0] == "--segui"
+		segui := len(args) > 0 && (args[0] == "--follow" || args[0] == "--segui")
 		ultimo := ""
 		stampa := func(l any) {
 			b, _ := json.Marshal(l)
@@ -339,8 +361,8 @@ func esegui(cmd string, args []string) error {
 		stampa(l)
 		return nil
 
-	case "vai", "sposta":
-		if err := almeno(args, 1, cmd+" NUMERO"); err != nil {
+	case "go", "move":
+		if err := almeno(args, 1, cmd+" N"); err != nil {
 			return err
 		}
 		n, err := strconv.Atoi(args[0])
@@ -350,9 +372,9 @@ func esegui(cmd string, args []string) error {
 		if err := richiediION(); err != nil {
 			return err
 		}
-		return comp.Comando(cmd, map[string]any{"numero": n})
+		return comp.Comando(cmd, map[string]any{"number": n})
 
-	case "ambiente":
+	case "environment":
 		// ambiente di uno o più host, per le barre del titolo di corewm-ion
 		inv, err := hosts.Carica(dir)
 		if err != nil {
@@ -364,7 +386,7 @@ func esegui(cmd string, args []string) error {
 		}
 		return stampaJSON(l)
 
-	case "lingua-set":
+	case "lang-set":
 		if err := almeno(args, 1, "lingua-set CODICE"); err != nil {
 			return err
 		}
@@ -380,7 +402,7 @@ func esegui(cmd string, args []string) error {
 		i18n.Imposta(args[0], config.Path("lang"))
 		return stampaJSON(map[string]any{"attiva": i18n.Attiva()})
 
-	case "scenari":
+	case "scenarios":
 		l, err := scenari.Carica(config.Path("scenari.toml"))
 		if err != nil {
 			return err
@@ -404,14 +426,14 @@ func esegui(cmd string, args []string) error {
 		}
 		return scenari.Esegui(s, 350*time.Millisecond, comp.Comando)
 
-	case "lingue":
+	case "langs":
 		nomi := map[string]string{}
 		for _, c := range i18n.Disponibili() {
 			nomi[c] = i18n.Nome(c)
 		}
 		return stampaJSON(map[string]any{"attiva": i18n.Attiva(), "disponibili": i18n.Disponibili(), "nomi": nomi})
 
-	case "testi":
+	case "texts":
 		codice := i18n.Attiva()
 		if len(args) > 0 {
 			if !i18n.Esiste(args[0]) {
@@ -421,10 +443,10 @@ func esegui(cmd string, args []string) error {
 		}
 		return stampaJSON(map[string]any{"lingua": codice, "testi": i18n.Tutti(codice)})
 
-	case "temi":
+	case "themes":
 		return stampaJSON(temi.Nomi(config.Path("temi")))
 
-	case "temi-tutti":
+	case "themes-all":
 		out := []temi.Tema{}
 		for _, n := range temi.Nomi(config.Path("temi")) {
 			if t, err := temi.Carica(config.Path("temi"), n); err == nil {
@@ -433,7 +455,7 @@ func esegui(cmd string, args []string) error {
 		}
 		return stampaJSON(out)
 
-	case "tema":
+	case "theme":
 		g, _ := config.Carica()
 		nome := temi.Attivo(dir, g.Tema)
 		if len(args) > 0 {
@@ -445,7 +467,7 @@ func esegui(cmd string, args []string) error {
 		}
 		return stampaJSON(t)
 
-	case "tema-set":
+	case "theme-set":
 		if err := almeno(args, 1, "tema-set NOME"); err != nil {
 			return err
 		}
@@ -462,14 +484,14 @@ func esegui(cmd string, args []string) error {
 		}
 		return stampaJSON(t)
 
-	case "schema":
+	case "scheme":
 		g, _ := config.Carica()
 		t, err := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema))
 		if err != nil {
 			return err
 		}
 		if len(args) > 0 {
-			nome, err := temi.PerSchema(config.Path("temi"), t, args[0])
+			nome, err := temi.PerSchema(config.Path("temi"), t, schemaDa(args[0]))
 			if err != nil {
 				return err
 			}

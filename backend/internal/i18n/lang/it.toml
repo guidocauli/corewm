@@ -19,32 +19,32 @@ Host
                                 campi: %s
   ssh NOME                      apre un terminale con ssh verso l'host
   focus                         host della finestra attiva
-  host-del NOME                 toglie un host aggiunto da Core:WM
+  host-del NOME [--local]       toglie un host aggiunto da Core:WM
 
 Sistema
   recent [N]                    documenti recenti (predefinito 20)
   stats                         risorse della macchina
-  apri PERCORSO                 apre un file con l'app predefinita
+  open PERCORSO                 apre un file con l'app predefinita
   term COMANDO...               esegue un comando nel terminale configurato
   scratch                       mostra o apre il terminale rapido
-  esci                          chiude la sessione di ION (senza conferma)
-  spazi [--segui]               spazi di lavoro di ION (JSON)
-  vai N / sposta N              va allo spazio N / ci porta la finestra attiva
-  ambiente NOME...              colore ed etichetta dell'ambiente degli host
-  finestre                      finestre di ION con app_id, titolo e misure (JSON)
+  exit                          chiude la sessione di ION (senza conferma)
+  workspaces [--follow]         spazi di lavoro di ION (JSON)
+  go N / move N                 va allo spazio N / ci porta la finestra attiva
+  environment NOME...           colore ed etichetta dell'ambiente degli host
+  windows                       finestre di ION con app_id, titolo e misure (JSON)
 
 Scenari, temi e lingue
-  scenari                       elenca gli scenari
+  scenarios                     elenca gli scenari
   scenario NOME                 apre uno scenario
-  temi                          elenca i temi
-  temi-tutti                    tutti i temi con i colori
-  tema [NOME]                   mostra il tema attivo o quello indicato
-  tema-set NOME                 sceglie il tema attivo
-  schema [chiaro|scuro]         schema del tema e preferenza del sistema;
+  themes                        elenca i temi
+  themes-all                    tutti i temi con i colori
+  theme [NOME]                  mostra il tema attivo o quello indicato
+  theme-set NOME                sceglie il tema attivo
+  scheme [light|dark]           schema del tema e preferenza del sistema;
                                 con un argomento passa al tema dello schema
-  lingue                        elenca le lingue disponibili
-  lingua-set CODICE             sceglie la lingua
-  testi [LINGUA]                testi dell'interfaccia (per la shell)
+  langs                         elenca le lingue disponibili
+  lang-set CODICE               sceglie la lingua
+  texts [LINGUA]                testi dell'interfaccia (per la shell)
 
 Altro
   config                        mostra la configurazione generale

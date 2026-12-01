@@ -93,7 +93,7 @@ impl Tema {
     /// Chiede il tema attivo a corewmctl (se c'è).
     pub fn da_corewmctl() -> Option<Tema> {
         let ctl = std::env::var("COREWM_CTL").unwrap_or_else(|_| "corewmctl".into());
-        let out = std::process::Command::new(ctl).args(["--json", "tema"]).output().ok()?;
+        let out = std::process::Command::new(ctl).args(["--json", "theme"]).output().ok()?;
         if !out.status.success() {
             return None;
         }

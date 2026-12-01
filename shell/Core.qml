@@ -106,13 +106,18 @@ Singleton {
     function chiudiAnello() { anelloAperto = false }
     function alternaAnello() { anelloAperto ? chiudiAnello() : apriAnello() }
 
+    readonly property var nomiLinguette: ({ terminal: "terminale", notifications: "notifiche",
+        clipboard: "appunti", hosts: "host", notes: "note" })
+    readonly property var nomiSezioni: ({ general: "generale", appearance: "aspetto", apps: "app", hosts: "host" })
     function alternaLinguetta(nome) {
+        nome = nomiLinguette[nome] || nome
         if (nome === "terminale") { esegui(["scratch"]); return }
         if (linguetta === nome) { linguetta = ""; linguettaFissa = false }
         else { linguetta = nome; if (nome === "host") procHosts.avvia() }
     }
 
     function apriImpostazioni(sez) {
+        sez = nomiSezioni[sez] || sez
         if (sez) sezione = sez
         errore = ""
         procTemiTutti.avvia()
@@ -125,7 +130,7 @@ Singleton {
     }
 
     function eliminaHost(nome, soloLocale) {
-        procHostDel.command = [ctl, "--json", "host-del", nome].concat(soloLocale ? ["--locale"] : [])
+        procHostDel.command = [ctl, "--json", "host-del", nome].concat(soloLocale ? ["--local"] : [])
         procHostDel.running = true
     }
 
@@ -149,7 +154,7 @@ Singleton {
     }
 
     function apriSSH(h) { esegui(["ssh", h.nome]) }
-    function apriDocumento(p) { esegui(["apri", p]) }
+    function apriDocumento(p) { esegui(["open", p]) }
     function apriScenario(s) { esegui(["scenario", s.nome]) }
     function apriMonitor() { esegui(["term", config.monitor]) }
     // i comandi configurati possono avere argomenti: passano dalla shell
@@ -194,19 +199,19 @@ Singleton {
     }
 
     function scegliTema(nome) {
-        procTemaSet.command = [ctl, "--json", "tema-set", nome]
+        procTemaSet.command = [ctl, "--json", "theme-set", nome]
         procTemaSet.running = true
     }
 
     // chiaro / scuro: corewmctl sceglie il tema dello schema (l'attuale, il
     // suo gemello o uno di serie) e porta la preferenza alle app
     function scegliSchema(schema) {
-        procSchema.command = [ctl, "--json", "schema", schema]
+        procSchema.command = [ctl, "--json", "scheme", schema]
         procSchema.running = true
     }
 
     function scegliLingua(codice) {
-        procLinguaSet.command = [ctl, "--json", "lingua-set", codice]
+        procLinguaSet.command = [ctl, "--json", "lang-set", codice]
         procLinguaSet.running = true
     }
 
@@ -264,7 +269,7 @@ Singleton {
     property var spazi: []
     Process {
         id: procSpazi
-        command: [root.ctl, "spazi", "--segui"]
+        command: [root.ctl, "workspaces", "--follow"]
         running: true
         stdout: SplitParser {
             onRead: riga => {
@@ -303,9 +308,9 @@ Singleton {
         return n
     }
 
-    function vaiA(n) { esegui(["vai", String(n)]) }
+    function vaiA(n) { esegui(["go", String(n)]) }
     function vai(dir) { vaiA(vicino(spazioAttivo(), dir)) }
-    function sposta(dir) { esegui(["sposta", String(vicino(spazioAttivo(), dir))]) }
+    function sposta(dir) { esegui(["move", String(vicino(spazioAttivo(), dir))]) }
 
     // --- notifiche (servizio freedesktop) ----------------------------------
     property alias notifiche: server.trackedNotifications
@@ -350,12 +355,12 @@ Singleton {
 
     Chiamata {
         id: procTema
-        command: [root.ctl, "--json", "tema"]
+        command: [root.ctl, "--json", "theme"]
         alRisultato: function (d) { root.tema = d }
     }
     Chiamata {
         id: procTesti
-        command: [root.ctl, "--json", "testi"]
+        command: [root.ctl, "--json", "texts"]
         alRisultato: function (d) { root.testi = d.testi; root.lingua = d.lingua }
     }
     Chiamata {
@@ -375,7 +380,7 @@ Singleton {
     }
     Chiamata {
         id: procScenari
-        command: [root.ctl, "--json", "scenari"]
+        command: [root.ctl, "--json", "scenarios"]
         alRisultato: function (d) { root.scenari = d || [] }
     }
     Chiamata {
@@ -385,17 +390,17 @@ Singleton {
     }
     Chiamata {
         id: procTemi
-        command: [root.ctl, "--json", "temi"]
+        command: [root.ctl, "--json", "themes"]
         alRisultato: function (d) { root.temi = d || [] }
     }
     Chiamata {
         id: procLingue
-        command: [root.ctl, "--json", "lingue"]
+        command: [root.ctl, "--json", "langs"]
         alRisultato: function (d) { root.lingue = d.disponibili || []; root.nomiLingue = d.nomi || {} }
     }
     Chiamata {
         id: procTemiTutti
-        command: [root.ctl, "--json", "temi-tutti"]
+        command: [root.ctl, "--json", "themes-all"]
         alRisultato: function (d) { root.temiTutti = d || [] }
     }
     Chiamata {

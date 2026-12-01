@@ -107,12 +107,12 @@ func Esegui(s Scenario, pausa time.Duration, comando func(string, map[string]any
 	}
 	for _, a := range azioni {
 		if a.Spazio != 0 {
-			if err := comando("vai", map[string]any{"numero": a.Spazio}); err != nil {
+			if err := comando("go", map[string]any{"number": a.Spazio}); err != nil {
 				return err
 			}
 		}
 		if a.Comando != "" {
-			if err := comando("esegui", map[string]any{"comando": a.Comando}); err != nil {
+			if err := comando("exec", map[string]any{"command": a.Comando}); err != nil {
 				return err
 			}
 			time.Sleep(pausa)

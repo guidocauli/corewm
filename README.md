@@ -10,13 +10,14 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 - Core:WM non dipende più da Sway: ION è l'unico compositore; installatore e corewmctl non lo usano più (le installazioni precedenti vengono ripulite).
 - Menu di fine sessione (`Super+Shift+Esc`): blocca, esci, sospendi, riavvia, spegni.
+- Comandi in inglese per `corewmctl` (`workspaces`, `go`, `move`, `theme-set`, `scheme light`…), per l'IPC di ION e per `qs ipc call`; i nomi italiani restano validi.
 - Ridimensionamento: `Super`+tasto destro, trascinando la fessura tra principale e pila, `Super+-` e `Super++`; le app con barra propria (GTK4) si spostano e ridimensionano da sé.
 - Scenari eseguiti da ION; le finestre a misura fissa (splash) restano fluttuanti; app GTK3 con la barra Next.
 - Disegno software più rapido sulle VM senza GPU.
 - Configurazione dei monitor (wlr-randr, wdisplays, kanshi) ricordata in `monitor.toml`; agente polkit nella shell.
 - Task manager: un clic riduce e ripristina la finestra, menu contestuale con chiudi; `Super+N` riduce.
 - Le app da terminale (`Terminal=true`, come helix o htop) partono nel terminale configurato.
-- Le finestre restano dentro la loro cornice anche quando l'app cambia misura da sé (foot con Ctrl +/−); regole `fluttuanti` in `corewm.toml` e `corewmctl finestre` per scriverle.
+- Le finestre restano dentro la loro cornice anche quando l'app cambia misura da sé (foot con Ctrl +/−); regole `fluttuanti` in `corewm.toml` e `corewmctl windows` per scriverle.
 
 ## Novità della 0.5.0
 
@@ -149,29 +150,6 @@ Tutto sta in `~/.config/corewm/`:
 
 | File | Contenuto |
 | --- | --- |
-| `corewm.toml` | Terminale, monitor, file manager, blocco schermo, tema, lingua, app preferite |
-| `corewm.local.toml` | Scritto dalla finestra Impostazioni; vince su `corewm.toml` |
-| `hosts.toml` | Regole e host, scritto a mano |
-| `hosts.local.toml` | Scritto da Core:WM con le opzioni delle tessere; vince su `hosts.toml` |
-| `scenari.toml` | Scenari: spazi di lavoro già disposti |
-| `temi/<nome>.toml` | Temi propri (stessi campi di quelli di serie) |
-| `lang/<codice>.toml` | Lingue aggiuntive o correzioni (stesse chiavi di `it` ed `en`) |
-| `note.md` | Note della linguetta Note |
-
-Per i terminali l'host si riconosce dal titolo `utente@host`. `corewmctl ssh NOME` apre già il terminale con il titolo giusto.
-
-Dopo aver modificato a mano tema, lingua o `corewm.toml`:
-
-```
-qs -c corewm ipc call dati ricarica
-```
-
-## Configurazione
-
-Tutto sta in `~/.config/corewm/`:
-
-| File | Contenuto |
-| --- | --- |
 | `corewm.toml` | Terminale, monitor, file manager, blocco schermo, tasto dell'anello, tema, lingua, app preferite |
 | `corewm.local.toml` | Scritto dalla finestra Impostazioni; vince su `corewm.toml` |
 | `hosts.toml` | Regole e host, scritto a mano |
@@ -202,7 +180,7 @@ exec = "corewmctl ssh ldap01"   # stesso spazio
 
 Il campo `layout` dei vecchi scenari per Sway è accettato e ignorato.
 
-Dialoghi, finestre con un genitore e finestre a misura fissa (anche in una sola dimensione, come gli splash) nascono fluttuanti. Per altre finestre c'è `fluttuanti` in `corewm.toml`, con app_id o titolo e i caratteri jolly `*` e `?`; `corewmctl finestre` mostra app_id, titolo e misure dichiarate di ogni finestra:
+Dialoghi, finestre con un genitore e finestre a misura fissa (anche in una sola dimensione, come gli splash) nascono fluttuanti. Per altre finestre c'è `fluttuanti` in `corewm.toml`, con app_id o titolo e i caratteri jolly `*` e `?`; `corewmctl windows` mostra app_id, titolo e misure dichiarate di ogni finestra:
 
 ```toml
 fluttuanti = ["pavucontrol", "*Picture-in-Picture*"]
@@ -211,7 +189,7 @@ fluttuanti = ["pavucontrol", "*Picture-in-Picture*"]
 ION ricarica da sé tema, configurazione e host entro un secondo. La shell dopo modifiche a mano:
 
 ```
-qs -c corewm ipc call dati ricarica
+qs -c corewm ipc call data reload
 ```
 
 ## corewmctl
@@ -223,15 +201,17 @@ corewmctl hosts                       # elenco host
 corewmctl host-set pve-01 manutenzione on
 corewmctl ssh ldap01
 corewmctl scenario "Controllo cluster"
-corewmctl tema-set ambra
-corewmctl schema chiaro               # passa al tema chiaro gemello
-corewmctl lingua-set en
+corewmctl theme-set ambra
+corewmctl scheme light                # passa al tema chiaro gemello
+corewmctl lang-set en
+corewmctl workspaces --follow         # spazi di lavoro, una riga JSON a ogni cambio
+corewmctl windows                     # finestre di ION (app_id, titolo, misure)
 corewmctl --help
 ```
 
 ## ION, il compositore
 
-**Spazi e IPC.** Ogni monitor mostra uno dei 7 spazi del nido d'ape, con il suo tiling. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"spazi"}`, `finestre`, `vai`, `sposta`, `fuoco`, `chiudi`, `fluttua`, `gruppo`, `minimizza`, `ripristina`, `esegui`, `scratch`, `blocco`, `esci`, `segui`…); la shell e `corewmctl` lo usano.
+**Spazi e IPC.** Ogni monitor mostra uno dei 7 spazi del nido d'ape, con il suo tiling. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"workspaces"}`, `windows`, `go`, `move`, `focus`, `close`, `float`, `minimize`, `restore`, `group`, `exec`, `scratch`, `lock`, `exit`, `subscribe`…); la shell e `corewmctl` lo usano. La shell riceve comandi con `qs -c corewm ipc call` (`ring toggle`, `workspaces go q`, `tab toggle hosts`, `settings open appearance`, `session open`, `data reload`…). I nomi italiani delle versioni precedenti restano validi ovunque.
 
 Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempre lato server), xdg-output, xdg-activation, xdg-foreign, layer-shell con popup (la shell Quickshell, barre e applet), selezione primaria e data-control (cliphist, wl-clipboard), elenco e controllo delle finestre per taskbar e task manager (wlr-foreign-toplevel-management, ext-foreign-toplevel-list), dmabuf, viewporter, scaling frazionario, cursor-shape, single-pixel-buffer, presentation-time, session-lock, idle-notify, idle-inhibit, keyboard-shortcuts-inhibit, pointer-constraints, relative-pointer, wlr-screencopy. La tray delle applet passa da D-Bus (StatusNotifierItem) ed è gestita dalla shell.
 
@@ -275,10 +255,10 @@ Ogni tema dichiara il suo schema e, se vuole, il tema gemello per lo schema oppo
 ```toml
 nome = "next"
 schema = "scuro"      # "chiaro" o "scuro"; se manca si guarda il colore di fondo
-gemello = "chiaro"    # tema usato da "corewmctl schema chiaro"
+gemello = "chiaro"    # tema usato da "corewmctl scheme light"
 ```
 
-`corewmctl schema` mostra tema, schema e preferenza del sistema; `corewmctl schema chiaro|scuro` sceglie il tema giusto (l'attuale, il gemello o uno di serie). Nelle Impostazioni, sezione Aspetto, ci sono i pulsanti Scuro e Chiaro. A ogni cambio Core:WM imposta `color-scheme` con gsettings: lo seguono il portale xdg-desktop-portal, le app GTK4/libadwaita, Firefox, Chromium e le app Qt recenti. Il tema GTK3 viene allineato solo se è Adwaita.
+`corewmctl scheme` mostra tema, schema e preferenza del sistema; `corewmctl scheme light|dark` sceglie il tema giusto (l'attuale, il gemello o uno di serie). Nelle Impostazioni, sezione Aspetto, ci sono i pulsanti Scuro e Chiaro. A ogni cambio Core:WM imposta `color-scheme` con gsettings: lo seguono il portale xdg-desktop-portal, le app GTK4/libadwaita, Firefox, Chromium e le app Qt recenti. Il tema GTK3 viene allineato solo se è Adwaita.
 
 ## Sviluppo
 

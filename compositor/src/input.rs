@@ -75,14 +75,14 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
     // nido d'ape: la shell sa quale cella è vicina a quale
     let nido = |vai: &'static str, sposta: &'static str| Some(Azione::Shell(if shift { sposta } else { vai }));
     match lettera {
-        Some('q') => return nido("spazi vai q", "spazi sposta q"),
-        Some('w') => return nido("spazi vai w", "spazi sposta w"),
-        Some('e') => return nido("spazi vai e", "spazi sposta e"),
-        Some('a') => return nido("spazi vai a", "spazi sposta a"),
-        Some('s') => return nido("spazi vai s", "spazi sposta s"),
-        Some('d') => return nido("spazi vai d", "spazi sposta d"),
-        Some('o') if !shift => return Some(Azione::Shell("opzioni finestra")),
-        Some(',') if !shift => return Some(Azione::Shell("impostazioni apri ''")),
+        Some('q') => return nido("workspaces go q", "workspaces move q"),
+        Some('w') => return nido("workspaces go w", "workspaces move w"),
+        Some('e') => return nido("workspaces go e", "workspaces move e"),
+        Some('a') => return nido("workspaces go a", "workspaces move a"),
+        Some('s') => return nido("workspaces go s", "workspaces move s"),
+        Some('d') => return nido("workspaces go d", "workspaces move d"),
+        Some('o') if !shift => return Some(Azione::Shell("options window")),
+        Some(',') if !shift => return Some(Azione::Shell("settings open ''")),
         Some('r') if shift => return Some(Azione::RiavviaShell),
         Some('f') if !shift => return Some(Azione::SchermoIntero),
         Some('m') if !shift => return Some(Azione::Massimizza),
@@ -98,12 +98,12 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Keysym::space if shift => Azione::Fluttua,
         Keysym::Escape if shift => Azione::Esci,
         Keysym::Escape => Azione::RilasciaCattura,
-        Keysym::Tab if !shift => Azione::Shell("panoramica alterna"),
+        Keysym::Tab if !shift => Azione::Shell("overview toggle"),
         Keysym::F1 => Azione::Scratch,
-        Keysym::F2 => Azione::Shell("linguetta alterna notifiche"),
-        Keysym::F3 => Azione::Shell("linguetta alterna appunti"),
-        Keysym::F4 => Azione::Shell("linguetta alterna host"),
-        Keysym::F5 => Azione::Shell("linguetta alterna note"),
+        Keysym::F2 => Azione::Shell("tab toggle notifications"),
+        Keysym::F3 => Azione::Shell("tab toggle clipboard"),
+        Keysym::F4 => Azione::Shell("tab toggle hosts"),
+        Keysym::F5 => Azione::Shell("tab toggle notes"),
         Keysym::Left | Keysym::Up => {
             if shift {
                 Azione::Sposta(-1)
@@ -299,7 +299,7 @@ impl CoreWm {
             }
             // menu di fine sessione della shell; se la shell non risponde si esce
             // subito, altrimenti non ci sarebbe modo di chiudere la sessione
-            Azione::Esci => self.esegui("qs -c corewm ipc call sessione apri || \"${COREWM_CTL:-corewmctl}\" esci"),
+            Azione::Esci => self.esegui("qs -c corewm ipc call session open || \"${COREWM_CTL:-corewmctl}\" exit"),
             Azione::SchermoIntero => {
                 if let Some(w) = self.attiva() {
                     let si = !self.finestra(&w).map(|f| f.schermo_intero).unwrap_or(false);
@@ -578,9 +578,9 @@ mod test {
         assert_eq!(azione_per(Keysym::_3, false), Some(Azione::Spazio(3)));
         assert_eq!(azione_per(Keysym::_3, true), Some(Azione::SpostaIn(3)));
         assert_eq!(azione_per(Keysym::_8, false), None);
-        assert_eq!(azione_per(Keysym::q, false), Some(Azione::Shell("spazi vai q")));
-        assert_eq!(azione_per(Keysym::d, true), Some(Azione::Shell("spazi sposta d")));
-        assert_eq!(azione_per(Keysym::Tab, false), Some(Azione::Shell("panoramica alterna")));
+        assert_eq!(azione_per(Keysym::q, false), Some(Azione::Shell("workspaces go q")));
+        assert_eq!(azione_per(Keysym::d, true), Some(Azione::Shell("workspaces move d")));
+        assert_eq!(azione_per(Keysym::Tab, false), Some(Azione::Shell("overview toggle")));
         assert_eq!(azione_per(Keysym::F1, false), Some(Azione::Scratch));
         assert_eq!(azione_per(Keysym::f, false), Some(Azione::SchermoIntero));
         assert_eq!(azione_per(Keysym::m, false), Some(Azione::Massimizza));

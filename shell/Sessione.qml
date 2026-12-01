@@ -30,7 +30,7 @@ PanelWindow {
     function esegui(id) {
         chiudi()
         if (id === "blocca") Core.blocca()
-        else if (id === "esci") Core.esegui(["esci"])
+        else if (id === "esci") Core.esegui(["exit"])
         else if (id === "sospendi") Quickshell.execDetached(["systemctl", "suspend"])
         else if (id === "riavvia") Quickshell.execDetached(["systemctl", "reboot"])
         else if (id === "spegni") Quickshell.execDetached(["systemctl", "poweroff"])

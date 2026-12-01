@@ -35,15 +35,15 @@ func finto(t *testing.T) string {
 					var req map[string]any
 					json.Unmarshal(riga, &req)
 					switch req["cmd"] {
-					case "spazi":
+					case "workspaces":
 						c.Write([]byte(`{"ok":true,"spazi":[{"numero":1,"nome":"1","attivo":true,"visibile":true,"urgente":false,"finestre":2},{"numero":4,"nome":"4","attivo":false,"visibile":false,"urgente":true,"finestre":1}]}` + "\n"))
-					case "vai":
-						if req["numero"].(float64) > 99 {
+					case "go":
+						if req["number"].(float64) > 99 {
 							c.Write([]byte(`{"ok":false,"errore":"numero di spazio non valido"}` + "\n"))
 						} else {
 							c.Write([]byte(`{"ok":true}` + "\n"))
 						}
-					case "segui":
+					case "subscribe":
 						c.Write([]byte(`{"evento":"stato","spazi":[{"numero":2,"attivo":true}],"finestre":[]}` + "\n"))
 						return
 					}
@@ -63,10 +63,10 @@ func TestIPC(t *testing.T) {
 	if err != nil || len(s) != 2 || !s[0].Attivo || !s[1].Urgente {
 		t.Fatalf("%v %+v", err, s)
 	}
-	if err := Comando("vai", map[string]any{"numero": 3}); err != nil {
+	if err := Comando("go", map[string]any{"number": 3}); err != nil {
 		t.Fatal(err)
 	}
-	if err := Comando("vai", map[string]any{"numero": 300}); err == nil || err.Error() != "numero di spazio non valido" {
+	if err := Comando("go", map[string]any{"number": 300}); err == nil || err.Error() != "numero di spazio non valido" {
 		t.Fatalf("errore atteso, ho %v", err)
 	}
 	var visto Stato

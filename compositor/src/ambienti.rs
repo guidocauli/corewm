@@ -71,7 +71,7 @@ impl Ambienti {
         }
         let ctl = std::env::var("COREWM_CTL").unwrap_or_else(|_| "corewmctl".into());
         let risposta = std::process::Command::new(ctl)
-            .args(["--json", "ambiente"])
+            .args(["--json", "environment"])
             .args(&nuovi)
             .stderr(std::process::Stdio::null())
             .output()

@@ -46,7 +46,7 @@ exec = "foot -e ssh pve-02"
 	if err := Esegui(s, 0, finto); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Join(fatti, "|") != "vai map[numero:2]|esegui map[comando:foot -e ssh pve-01]|esegui map[comando:foot -e ssh pve-02]" {
+	if strings.Join(fatti, "|") != "go map[number:2]|exec map[command:foot -e ssh pve-01]|exec map[command:foot -e ssh pve-02]" {
 		t.Fatalf("comandi al compositore: %q", fatti)
 	}
 	s.Passi[0].Workspace = "due"

@@ -111,7 +111,7 @@ func Spazi() ([]Spazio, error) {
 	var r struct {
 		Spazi []Spazio `json:"spazi"`
 	}
-	err := Chiedi(map[string]any{"cmd": "spazi"}, &r)
+	err := Chiedi(map[string]any{"cmd": "workspaces"}, &r)
 	return r.Spazi, err
 }
 
@@ -120,7 +120,7 @@ func Finestre() ([]Finestra, error) {
 	var r struct {
 		Finestre []Finestra `json:"finestre"`
 	}
-	err := Chiedi(map[string]any{"cmd": "finestre"}, &r)
+	err := Chiedi(map[string]any{"cmd": "windows"}, &r)
 	return r.Finestre, err
 }
 
@@ -131,7 +131,7 @@ func Segui(fn func(Stato)) error {
 		return err
 	}
 	defer c.Close()
-	if _, err := c.Write([]byte(`{"cmd":"segui"}` + "\n")); err != nil {
+	if _, err := c.Write([]byte(`{"cmd":"subscribe"}` + "\n")); err != nil {
 		return err
 	}
 	s := bufio.NewScanner(c)
