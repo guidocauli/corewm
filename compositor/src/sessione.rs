@@ -84,6 +84,11 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
     for c in leggi_avvio() {
         st.esegui(&c);
     }
+    // avvio automatico XDG (~/.config/autostart, /etc/xdg/autostart), dopo
+    // che D-Bus e systemd hanno ricevuto l'ambiente; COREWM_AUTOSTART=0 lo salta
+    if std::env::var("COREWM_AUTOSTART").as_deref() != Ok("0") {
+        st.esegui("sleep 1; \"${COREWM_CTL:-corewmctl}\" autostart");
+    }
 
     let mut s = Shell { comando: shell, figlio: None, avvii: Vec::new() };
     s.avvia(st);

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Core:WM Settings
+Name[it]=Impostazioni di Core:WM
+Comment=Terminal, theme, language, favourite apps and hosts
+Comment[it]=Terminale, tema, lingua, app preferite e host
+Exec=qs -c corewm ipc call settings open ""
+Icon=preferences-desktop
+Categories=Settings;DesktopSettings;
+OnlyShowIn=CoreWM;

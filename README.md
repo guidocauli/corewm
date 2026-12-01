@@ -16,7 +16,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Disegno software più rapido sulle VM senza GPU.
 - Configurazione dei monitor (wlr-randr, wdisplays, kanshi) ricordata in `monitor.toml`; agente polkit nella shell.
 - Task manager: un clic riduce e ripristina la finestra, menu contestuale con chiudi; `Super+N` riduce.
-- Le app da terminale (`Terminal=true`, come helix o htop) partono nel terminale configurato.
+- Supporto XDG: le app partono secondo la specifica Desktop Entry (codici di `Exec`, `Path`, `TryExec`, `Terminal=true` nel terminale configurato, azioni come "Nuova finestra anonima" nella ricerca dell'anello); avvio automatico da `~/.config/autostart` e `/etc/xdg/autostart` con `OnlyShowIn`/`NotShowIn`/`Hidden`; `corewmctl launch` e `corewmctl autostart`; voce `.desktop` per le Impostazioni; `terminale = "xdg-terminal-exec"` per il terminale predefinito XDG.
 - Le finestre restano dentro la loro cornice anche quando l'app cambia misura da sé (foot con Ctrl +/−); regole `fluttuanti` in `corewm.toml` e `corewmctl windows` per scriverle.
 
 ## Novità della 0.5.0
@@ -208,6 +208,15 @@ corewmctl workspaces --follow         # spazi di lavoro, una riga JSON a ogni ca
 corewmctl windows                     # finestre di ION (app_id, titolo, misure)
 corewmctl --help
 ```
+
+## Standard XDG
+
+Core:WM segue le specifiche freedesktop:
+
+- **Cartelle** (Base Directory): configurazione in `$XDG_CONFIG_HOME/corewm`, registro in `$XDG_STATE_HOME/corewm`, documenti recenti da `$XDG_DATA_HOME/recently-used.xbel`.
+- **App** (Desktop Entry): l'anello elenca le voci di `$XDG_DATA_HOME/applications` e `$XDG_DATA_DIRS/*/applications` (la copia personale vince) e le lancia con `corewmctl launch ID [--action AZIONE] [FILE|URL…]`, che applica i codici di `Exec` (`%f %F %u %U %i %c %k`), `Path`, `TryExec` e `Terminal=true`. Cercando, compaiono anche le azioni delle app.
+- **Avvio automatico** (Autostart): all'inizio della sessione ION esegue `corewmctl autostart`, che avvia le voci di `~/.config/autostart` e `$XDG_CONFIG_DIRS/autostart` (la personale vince a parità di nome) rispettando `Hidden`, `OnlyShowIn`/`NotShowIn` (il desktop è `CoreWM`), `TryExec` e `X-GNOME-Autostart-enabled`. `corewmctl autostart --list` mostra cosa partirebbe; `COREWM_AUTOSTART=0` lo spegne.
+- **Desktop corrente**: `XDG_CURRENT_DESKTOP=CoreWM`, `XDG_SESSION_TYPE=wayland`; portali con `CoreWM-portals.conf`; file e URL con `xdg-open`; terminale predefinito con `terminale = "xdg-terminal-exec"`.
 
 ## ION, il compositore
 

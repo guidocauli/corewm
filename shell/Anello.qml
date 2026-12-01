@@ -84,10 +84,20 @@ PanelWindow {
                 for (let i = 0; i < ordinate.length && out.length < limite; i++) out.push(ordinate[i])
             }
         }
-        return out.map(e => ({
-            titolo: e.name, dettaglio: e.genericName || "", valore: -1, colore: "",
-            azione: function () { Core.lanciaApp(e) }
-        }))
+        const righe = []
+        for (const e of out) {
+            righe.push({ titolo: e.name, dettaglio: e.genericName || "", valore: -1, colore: "",
+                         azione: function () { Core.lanciaApp(e) } })
+            // cercando, anche le azioni del .desktop ("Nuova finestra anonima"…)
+            if (query && e.actions) {
+                for (const a of e.actions) {
+                    if (righe.length >= limite + 4) break
+                    righe.push({ titolo: e.name + " · " + a.name, dettaglio: "", valore: -1, colore: "",
+                                 azione: function () { Core.lanciaApp(e, a.id) } })
+                }
+            }
+        }
+        return righe
     }
 
     function host(query, limite) {

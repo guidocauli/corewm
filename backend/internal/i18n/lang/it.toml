@@ -26,6 +26,8 @@ Sistema
   stats                         risorse della macchina
   open PERCORSO                 apre un file con l'app predefinita
   term COMANDO...               esegue un comando nel terminale configurato
+  launch ID [--action A] [FILE] lancia un'app dal suo .desktop (Exec, Terminal, azioni)
+  autostart [--list]            avvia le app di ~/.config/autostart e /etc/xdg/autostart
   scratch                       mostra o apre il terminale rapido
   exit                          chiude la sessione di ION (senza conferma)
   workspaces [--follow]         spazi di lavoro di ION (JSON)

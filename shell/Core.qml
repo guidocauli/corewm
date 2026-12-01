@@ -161,12 +161,13 @@ Singleton {
     function apriFileManager() { Quickshell.execDetached(["sh", "-c", config.file_manager]) }
     property bool sessioneAperta: false
 
-    // Avvia un'app dal suo .desktop. Quelle con Terminal=true (helix, htop,
-    // ranger…) partono dentro il terminale configurato: Quickshell da solo le
-    // lancerebbe senza console e si chiuderebbero subito.
-    function lanciaApp(e) {
-        if (e.runInTerminal && e.command && e.command.length > 0) esegui(["term"].concat(e.command))
-        else e.execute()
+    // Avvia un'app dal suo .desktop con corewmctl launch, che segue la
+    // specifica freedesktop: codici di Exec, Path, TryExec, Terminal=true nel
+    // terminale configurato (helix, htop, ranger…), azioni ("Nuova finestra
+    // anonima"). Senza id si ripiega su Quickshell.
+    function lanciaApp(e, azione) {
+        if (!e.id) { e.execute(); return }
+        esegui(["launch", e.id].concat(azione ? ["--action", azione] : []))
     }
 
     // Agente polkit esterno, se la shell non può fare da agente (Quickshell

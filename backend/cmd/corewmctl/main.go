@@ -23,6 +23,7 @@ import (
 	"corewm/internal/aspetto"
 	"corewm/internal/comp"
 	"corewm/internal/config"
+	"corewm/internal/desktop"
 	"corewm/internal/hosts"
 	"corewm/internal/i18n"
 	"corewm/internal/recent"
@@ -402,6 +403,37 @@ func esegui(cmd string, args []string) error {
 		i18n.Imposta(args[0], config.Path("lang"))
 		return stampaJSON(map[string]any{"attiva": i18n.Attiva()})
 
+	case "launch":
+		// lancia un'app dal suo .desktop (Exec con i codici di campo, Terminal,
+		// Path, TryExec, azioni):  launch ID [--action AZIONE] [FILE|URL...]
+		if err := almeno(args, 1, "launch ID [--action AZIONE] [FILE|URL...]"); err != nil {
+			return err
+		}
+		id, azione, file := args[0], "", []string{}
+		for i := 1; i < len(args); i++ {
+			if args[i] == "--action" && i+1 < len(args) {
+				azione = args[i+1]
+				i++
+				continue
+			}
+			file = append(file, args[i])
+		}
+		return lancia(id, azione, file)
+
+	case "autostart":
+		// avvio automatico XDG (~/.config/autostart, /etc/xdg/autostart);
+		// con --list solo l'elenco. Lo esegue ION all'inizio della sessione.
+		voci := desktop.Autostart()
+		if len(args) > 0 && args[0] == "--list" {
+			return stampaJSON(voci)
+		}
+		for _, v := range voci {
+			if err := lanciaVoce(v, "", nil); err != nil {
+				fmt.Fprintln(os.Stderr, "corewmctl: autostart:", err)
+			}
+		}
+		return nil
+
 	case "scenarios":
 		l, err := scenari.Carica(config.Path("scenari.toml"))
 		if err != nil {
@@ -511,6 +543,35 @@ func esegui(cmd string, args []string) error {
 	return i18n.E("cli.sconosciuto", cmd)
 }
 
+// lancia trova la voce .desktop per ID e la avvia.
+func lancia(id, azione string, file []string) error {
+	v, err := desktop.Trova(id)
+	if err != nil {
+		return err
+	}
+	return lanciaVoce(v, azione, file)
+}
+
+func lanciaVoce(v *desktop.Voce, azione string, file []string) error {
+	if !v.Installata() {
+		return fmt.Errorf("%s: %s non è installato", v.ID, v.TryExec)
+	}
+	g, _ := config.Carica()
+	term := func(titolo string, argv ...string) []string {
+		return config.TerminaleCon(g.Terminale, titolo, argv...)
+	}
+	cmds, err := desktop.Comandi(v, azione, file, term)
+	if err != nil {
+		return err
+	}
+	for _, c := range cmds {
+		if err := staccatoIn(v.Percorso, c[0], c[1:]...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // apriSSH lancia il terminale configurato con ssh verso l'host; il titolo
 // utente@host permette a Core:WM di riconoscere l'host della tessera.
 func apriSSH(dir, nome string) error {
@@ -541,12 +602,21 @@ func apriSSH(dir, nome string) error {
 }
 
 // staccato avvia un programma in una sessione propria, senza aspettarlo.
-func staccato(nome string, args ...string) error {
+func staccato(nome string, args ...string) error { return staccatoIn("", nome, args...) }
+
+// staccatoIn avvia un programma in una cartella (Path delle voci .desktop),
+// in una sessione propria, senza aspettarlo.
+func staccatoIn(dir, nome string, args ...string) error {
 	path, err := exec.LookPath(nome)
 	if err != nil {
 		return i18n.E("cli.non_trovato_path", filepath.Base(nome))
 	}
 	c := exec.Command(path, args...)
+	if dir != "" {
+		if st, err := os.Stat(dir); err == nil && st.IsDir() {
+			c.Dir = dir
+		}
+	}
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	c.Stdin, c.Stdout, c.Stderr = nil, nil, nil
 	if err := c.Start(); err != nil {

@@ -277,6 +277,9 @@ func AppIDCon(term, appID string, argv ...string) []string {
 // l'host (formato utente@host).
 func TerminaleCon(term, titolo string, argv ...string) []string {
 	switch filepath.Base(term) {
+	case "xdg-terminal-exec":
+		// terminale predefinito secondo la proposta XDG (xdg-terminal-exec)
+		return append([]string{term}, argv...)
 	case "foot", "alacritty", "xterm", "st":
 		return append([]string{term, "-T", titolo, "-e"}, argv...)
 	case "kitty":

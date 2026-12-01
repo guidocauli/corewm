@@ -56,6 +56,7 @@ install: build
 	rm -rf $(SHELLDIR)
 	mv $(SHELLDIR).nuovo $(SHELLDIR)
 	install -d $(CONFIG)/corewm $(CONFIG)/corewm/temi $(CONFIG)/corewm/lang
+	install -Dm644 desktop/corewm-settings.desktop $(PREFIX)/share/applications/corewm-settings.desktop
 	@for f in corewm.toml hosts.toml; do \
 		if [ -e $(CONFIG)/corewm/$$f ]; then echo "  $$f: già presente, non lo tocco"; \
 		else install -m644 config/corewm/$$f $(CONFIG)/corewm/$$f; fi; done
@@ -67,6 +68,7 @@ install: build
 
 uninstall:
 	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
+	rm -f $(PREFIX)/share/applications/corewm-settings.desktop
 	rm -rf $(FONTDIR)
 	-fc-cache -f >/dev/null 2>&1
 	rm -rf $(SHELLDIR)

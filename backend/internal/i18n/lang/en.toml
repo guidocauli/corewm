@@ -26,6 +26,8 @@ System
   stats                         machine resources
   open PATH                     open a file with the default app
   term COMMAND...               run a command in the configured terminal
+  launch ID [--action A] [FILE] start an app from its .desktop (Exec, Terminal, actions)
+  autostart [--list]            start the apps in ~/.config/autostart and /etc/xdg/autostart
   scratch                       show or open the quick terminal
   exit                          close the ION session (no confirmation)
   workspaces [--follow]         ION workspaces (JSON)
