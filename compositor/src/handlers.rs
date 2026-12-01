@@ -1,4 +1,4 @@
-// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // Gestori dei protocolli Wayland.
 

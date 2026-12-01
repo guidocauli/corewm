@@ -265,7 +265,7 @@ Singleton {
         property int volte: 0
         onTriggered: { root.giroForme++; if (++volte >= 4) stop() }
     }
-    // --- spazi di lavoro: da corewmctl, uguali con Sway e con corewm-comp ----
+    // --- spazi di lavoro: da corewmctl, uguali con Sway e con corewm-ion ----
     property var spazi: []
     Process {
         id: procSpazi

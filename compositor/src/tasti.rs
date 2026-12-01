@@ -1,4 +1,4 @@
-// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // Tasto dell'anello: stesso formato di corewmctl ("Super", "Super+Space",
 // "Menu", "Ctrl+Alt+H"…). Un modificatore da solo scatta quando viene

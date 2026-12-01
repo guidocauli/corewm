@@ -1,4 +1,4 @@
-// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // Cosa si disegna su un'uscita, dall'alto in basso: cursore (solo da TTY),
 // livelli superiori, finestre con le loro barre e bordi, livelli inferiori.

@@ -1,4 +1,4 @@
-// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // Backend annidato: Core:WM gira in una finestra dentro la sessione corrente.
 // Serve allo sviluppo; l'avvio da TTY (DRM/KMS) è il passo successivo.

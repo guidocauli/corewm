@@ -1,4 +1,4 @@
-// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // Modalità sessione (--sessione): ambiente per D-Bus e systemd, avvio
 // automatico dell'utente, shell Quickshell sorvegliata e riavviata se cade.

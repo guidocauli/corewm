@@ -1,6 +1,6 @@
-// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
-// Core:WM, compositore Wayland tiling in stile Next. Licenza GPL-3.0.
+// ION, il compositore Wayland tiling di Core:WM, in stile Next. Licenza GPL-3.0.
 
 mod decor;
 mod elenco_wlr;
@@ -33,10 +33,10 @@ pub struct Dati {
 
 fn uso() {
     println!(
-        "corewm-comp {VERSIONE} — {CREDITI}
-Compositore Wayland di Core:WM: da TTY, da greeter o annidato.
+        "corewm-ion {VERSIONE} — {CREDITI}
+ION, il compositore Wayland di Core:WM: da TTY, da greeter o annidato.
 
-Uso: corewm-comp [opzioni]
+Uso: corewm-ion [opzioni]
   -b, --backend MODO    auto, tty o annidato (predefinito: auto: annidato se
                         c'è già un display, altrimenti DRM/KMS da TTY)
   -s, --sessione        sessione completa: shell sorvegliata, avvio automatico
@@ -90,7 +90,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return Ok(());
             }
             "-V" | "--versione" | "--version" => {
-                println!("corewm-comp {VERSIONE} — {CREDITI}");
+                println!("corewm-ion {VERSIONE} — {CREDITI}");
                 return Ok(());
             }
             "-c" | "--comando" => comandi.extend(args.next()),
@@ -102,7 +102,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Some("annidato") | Some("winit") => true,
                     Some("auto") => c_e_display,
                     altro => {
-                        eprintln!("corewm-comp: backend non valido: {altro:?} (auto, tty, annidato)");
+                        eprintln!("corewm-ion: backend non valido: {altro:?} (auto, tty, annidato)");
                         std::process::exit(2);
                     }
                 }
@@ -113,13 +113,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Some("super") => Modificatore::Super,
                     Some("alt") => Modificatore::Alt,
                     altro => {
-                        eprintln!("corewm-comp: modificatore non valido: {altro:?} (alt o super)");
+                        eprintln!("corewm-ion: modificatore non valido: {altro:?} (alt o super)");
                         std::process::exit(2);
                     }
                 }
             }
             altro => {
-                eprintln!("corewm-comp: opzione sconosciuta: {altro}\n");
+                eprintln!("corewm-ion: opzione sconosciuta: {altro}\n");
                 uso();
                 std::process::exit(2);
             }
@@ -128,11 +128,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let filtro = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into());
     tracing_subscriber::fmt().with_env_filter(filtro).init();
-    tracing::info!("corewm-comp {VERSIONE} — {CREDITI}");
+    tracing::info!("corewm-ion {VERSIONE} — {CREDITI}");
 
     if std::env::var_os("XDG_RUNTIME_DIR").is_none() {
         eprintln!(
-            "corewm-comp: XDG_RUNTIME_DIR non è impostata. Avvia Core:WM da un accesso vero \
+            "corewm-ion: XDG_RUNTIME_DIR non è impostata. Avvia Core:WM da un accesso vero \
              (login sulla console o greeter), non da su/sudo."
         );
         std::process::exit(1);
@@ -147,7 +147,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if annidato {
         winit::avvia(&mut event_loop, &mut dati)?;
     } else if let Err(e) = tty::avvia(&mut event_loop, &mut dati) {
-        eprintln!("corewm-comp: avvio da TTY non riuscito: {e}");
+        eprintln!("corewm-ion: avvio da TTY non riuscito: {e}");
         tracing::error!("avvio da TTY non riuscito: {e}");
         std::process::exit(1);
     }

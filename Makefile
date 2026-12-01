@@ -5,7 +5,7 @@ CONFIG    ?= $(HOME)/.config
 SHELLDIR  := $(CONFIG)/quickshell/corewm
 FONTDIR   ?= $(PREFIX)/share/fonts/corewm
 
-.PHONY: all build test install uninstall dist clean comp install-comp install-sessione uninstall-sessione
+.PHONY: all build test install uninstall dist clean comp ion install-comp install-sessione uninstall-sessione
 
 all: build
 
@@ -17,13 +17,13 @@ test:
 	@if command -v cargo >/dev/null; then cd compositor && cargo test --quiet; \
 	else echo "  cargo assente: salto i test del compositore"; fi
 
-# Compositore proprio (fase 3, sperimentale: per ora gira annidato)
-comp:
+# ION, il compositore di Core:WM (corewm-ion)
+comp ion:
 	cd compositor && cargo build --release
-	install -Dm755 compositor/target/release/corewm-comp bin/corewm-comp
+	install -Dm755 compositor/target/release/corewm-ion bin/corewm-ion
 
 install-comp: comp
-	install -Dm755 bin/corewm-comp $(PREFIX)/bin/corewm-comp
+	install -Dm755 bin/corewm-ion $(PREFIX)/bin/corewm-ion
 
 # Sessione per TTY e greeter (GDM, SDDM, LightDM, greetd): va eseguita come root
 # dopo "make comp" fatto come utente:   make comp && sudo make install-sessione
@@ -32,8 +32,8 @@ SESSIONI  ?= /usr/share/wayland-sessions
 PORTALI   ?= /usr/share/xdg-desktop-portal
 
 install-sessione:
-	@test -x bin/corewm-comp || { echo "Manca bin/corewm-comp: esegui prima 'make comp' come utente."; exit 1; }
-	install -Dm755 bin/corewm-comp $(DESTDIR)$(SISTEMA)/bin/corewm-comp
+	@test -x bin/corewm-ion || { echo "Manca bin/corewm-ion: esegui prima 'make comp' come utente."; exit 1; }
+	install -Dm755 bin/corewm-ion $(DESTDIR)$(SISTEMA)/bin/corewm-ion
 	install -Dm755 sessione/corewm-session $(DESTDIR)$(SISTEMA)/bin/corewm-session
 	install -d $(DESTDIR)$(SESSIONI)
 	sed 's|^Exec=corewm-session|Exec=$(SISTEMA)/bin/corewm-session|; s|^TryExec=corewm-session|TryExec=$(SISTEMA)/bin/corewm-session|' \
@@ -43,7 +43,7 @@ install-sessione:
 	@echo "Sessione Core:WM installata: sceglila nel greeter o scrivi corewm-session da una console."
 
 uninstall-sessione:
-	rm -f $(DESTDIR)$(SISTEMA)/bin/corewm-comp $(DESTDIR)$(SISTEMA)/bin/corewm-session
+	rm -f $(DESTDIR)$(SISTEMA)/bin/corewm-ion $(DESTDIR)$(SISTEMA)/bin/corewm-comp $(DESTDIR)$(SISTEMA)/bin/corewm-session
 	rm -f $(DESTDIR)$(SESSIONI)/corewm.desktop $(DESTDIR)$(PORTALI)/CoreWM-portals.conf
 
 install: build
@@ -76,7 +76,7 @@ install: build
 	@echo "  include ~/.config/sway/config.d/corewm.conf"
 
 uninstall:
-	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-comp
+	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
 	rm -rf $(FONTDIR)
 	-fc-cache -f >/dev/null 2>&1
 	rm -rf $(SHELLDIR)

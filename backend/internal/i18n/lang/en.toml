@@ -28,7 +28,7 @@ System
   term COMMAND...               run a command in the configured terminal
   scratch                       show or open the quick terminal
   esci                          ask for confirmation and exit Sway
-  spazi [--segui]               workspaces (Sway or corewm-comp, JSON)
+  spazi [--segui]               workspaces (Sway or corewm-ion, JSON)
   vai N / sposta N              go to workspace N / move the focused window there
   comando TEXT                  raw Sway command
   finestre [--segui]            visible windows for the decorations (JSON)

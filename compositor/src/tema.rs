@@ -1,4 +1,4 @@
-// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // Colori e caratteri. Per ora il tema Next è incorporato; il caricamento dai
 // file di tema di Core:WM arriva con l'IPC verso corewmctl.

@@ -1,4 +1,4 @@
-// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // Barra del titolo in stile Next, disegnata in software (tiny-skia) e
 // caricata come texture: etichetta a trapezio, pulsanti smussati in basso a

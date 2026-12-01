@@ -1,4 +1,4 @@
-// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // IPC di Core:WM: socket unix in $XDG_RUNTIME_DIR, una richiesta JSON per riga
 // e una risposta JSON per riga. Il percorso arriva ai programmi avviati nella
@@ -167,7 +167,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
     let errore = |e: &str| json!({ "ok": false, "errore": e });
     let numero = r["numero"].as_u64().map(|n| n as u32);
     match r["cmd"].as_str().unwrap_or("") {
-        "versione" => json!({ "ok": true, "programma": "corewm-comp", "versione": env!("CARGO_PKG_VERSION") }),
+        "versione" => json!({ "ok": true, "programma": "corewm-ion", "versione": env!("CARGO_PKG_VERSION") }),
         "spazi" => json!({ "ok": true, "spazi": spazi(st) }),
         "finestre" => json!({ "ok": true, "finestre": finestre(st) }),
         "vai" => match numero {

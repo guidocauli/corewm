@@ -28,7 +28,7 @@ Sistema
   term COMANDO...               esegue un comando nel terminale configurato
   scratch                       mostra o apre il terminale rapido
   esci                          chiede conferma ed esce da Sway
-  spazi [--segui]               spazi di lavoro (Sway o corewm-comp, JSON)
+  spazi [--segui]               spazi di lavoro (Sway o corewm-ion, JSON)
   vai N / sposta N              va allo spazio N / ci porta la finestra attiva
   comando TESTO                 comando grezzo per Sway
   finestre [--segui]            finestre visibili per le decorazioni (JSON)

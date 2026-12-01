@@ -1,6 +1,6 @@
 #!/bin/sh
 # corewm-session — Guido Cauli <guido.cauli@gmail.com>
-# Avvia la sessione Core:WM (compositore corewm-comp + shell) da TTY o da un
+# Avvia la sessione Core:WM (ION, il compositore corewm-ion, più la shell) da TTY o da un
 # greeter (GDM, SDDM, LightDM, greetd…). Licenza GPL-3.0.
 #
 # Da console: accedi su una TTY e scrivi  corewm-session
@@ -10,7 +10,7 @@ case "$1" in
     -V|--versione|--version) echo "corewm-session — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
     -h|--aiuto|--help)
         echo "corewm-session — Guido Cauli <guido.cauli@gmail.com>"
-        echo "Uso: corewm-session [opzioni di corewm-comp]"
+        echo "Uso: corewm-session [opzioni di corewm-ion]"
         echo "Variabili utili: COREWM_DRM (GPU da usare), RUST_LOG (dettaglio del registro)."
         echo "Ambiente proprio: ~/.config/corewm/ambiente (righe NOME=valore)."
         echo "Programmi all'avvio: ~/.config/corewm/avvio (un comando per riga)."
@@ -63,6 +63,6 @@ mkdir -p "$stato_dir"
 
 # --- bus di sessione: i greeter di solito lo danno già, la console no -------------
 if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
-    exec dbus-run-session -- corewm-comp --backend tty --sessione "$@" >>"$stato_dir/sessione.log" 2>&1
+    exec dbus-run-session -- corewm-ion --backend tty --sessione "$@" >>"$stato_dir/sessione.log" 2>&1
 fi
-exec corewm-comp --backend tty --sessione "$@" >>"$stato_dir/sessione.log" 2>&1
+exec corewm-ion --backend tty --sessione "$@" >>"$stato_dir/sessione.log" 2>&1

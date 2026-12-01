@@ -1,4 +1,4 @@
-// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // Geometria del tiling: funzioni pure, senza dipendenze da Wayland, così
 // si possono provare con i test.

@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// finto compositore: risponde come corewm-comp
+// finto compositore: risponde come corewm-ion
 func finto(t *testing.T) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "corewm.sock")

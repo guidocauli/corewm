@@ -161,13 +161,13 @@ gemello = "chiaro"    # tema usato da "corewmctl schema chiaro"
 
 `corewmctl schema` mostra tema, schema e preferenza del sistema; `corewmctl schema chiaro|scuro` sceglie il tema giusto (l'attuale, il gemello o uno di serie). Nelle Impostazioni, sezione Aspetto, ci sono i pulsanti Scuro e Chiaro. A ogni cambio Core:WM imposta `color-scheme` con gsettings: lo seguono il portale xdg-desktop-portal, le app GTK4/libadwaita, Firefox, Chromium e le app Qt recenti. Il tema GTK3 viene allineato solo se è Adwaita.
 
-## Compositore proprio (sperimentale)
+## ION, il compositore di Core:WM (sperimentale)
 
-In `compositor/` c'è `corewm-comp`, il compositore Wayland di Core:WM scritto da zero in Rust su Smithay, che sostituirà Sway. Parte da TTY o da un greeter (vedi sotto) oppure **annidato**, in una finestra dentro la sessione corrente, per lo sviluppo:
+In `compositor/` c'è **ION** (`corewm-ion`), il compositore Wayland di Core:WM scritto da zero in Rust su Smithay, che sostituirà Sway. Parte da TTY o da un greeter (vedi sotto) oppure **annidato**, in una finestra dentro la sessione corrente, per lo sviluppo:
 
 ```
 make comp
-bin/corewm-comp --sessione -c foot     # annidato, con la shell
+bin/corewm-ion --sessione -c foot     # annidato, con la shell
 ```
 
 Cosa fa già: tiling principale + pila con fessure costanti; barre del titolo Next disegnate dal compositore (26 px, CoreHack Mono, pulsanti smussati ◇ e ×); doppio clic per passare da tessera a fluttuante; trascinamento per scambiare le tessere o spostare le fluttuanti; dialoghi fluttuanti; tema letto da corewmctl e ricaricato al volo. Da TTY il modificatore è Super, annidato è Alt (Super resta al compositore ospite): `Mod+Invio`, `Mod+Shift+X`, `Mod+Shift+Spazio`, `Mod+frecce`, `Mod+Shift+Esc` (esce). Il tasto dell'anello viene dalla configurazione; annidato, "Super da solo" diventa "Alt da solo".
@@ -178,13 +178,13 @@ Mancano ancora: XWayland, spazi di lavoro e IPC per la shell (il nido d'ape e la
 
 ### Avvio da TTY e dai greeter
 
-Da TTY o da un greeter `corewm-comp` usa DRM/KMS sulla GPU primaria (o quella in `COREWM_DRM`), una sessione libseat (logind o seatd), libinput (tap sul touchpad attivo) e dmabuf per i client accelerati. I monitor collegati si affiancano da sinistra a destra, anche a caldo; `Ctrl+Alt+F1…F12` cambia console. Il cursore è una freccia Next disegnata dal compositore, oppure quello scelto dall'app.
+Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in `COREWM_DRM`), una sessione libseat (logind o seatd), libinput (tap sul touchpad attivo) e dmabuf per i client accelerati. I monitor collegati si affiancano da sinistra a destra, anche a caldo; `Ctrl+Alt+F1…F12` cambia console. Il cursore è una freccia Next disegnata dal compositore, oppure quello scelto dall'app.
 
 Installazione della sessione (il compilatore Rust serve solo per costruirla):
 
 ```
 make comp                      # come utente
-sudo make install-sessione     # corewm-comp e corewm-session in /usr/local/bin,
+sudo make install-sessione     # corewm-ion e corewm-session in /usr/local/bin,
                                # voce "Core:WM" in /usr/share/wayland-sessions
 ```
 
@@ -194,7 +194,7 @@ oppure `./install.sh --sessione`, che controlla e installa anche Rust e le libre
 - **greetd** (tuigreet, gtkgreet): `command = "corewm-session"`.
 - **Console**: si accede su una TTY e si scrive `corewm-session`; per partire in automatico sulla tty1 si aggiunge al profilo della shell `[ "$(tty)" = /dev/tty1 ] && exec corewm-session`.
 
-`corewm-session` imposta l'ambiente Wayland (`XDG_CURRENT_DESKTOP=CoreWM`, Firefox, Qt, SDL, Electron, Java), prende la tastiera da `localectl`, legge le variabili da `~/.config/corewm/ambiente`, apre un bus D-Bus se manca e avvia `corewm-comp --sessione`. In modalità sessione il compositore avvia la shell e la riavvia se cade, esegue i comandi di `~/.config/corewm/avvio` (uno per riga) e passa l'ambiente a D-Bus e a systemd, così i portali (`CoreWM-portals.conf`, backend GTK) trovano il display. Il registro è in `~/.local/state/corewm/sessione.log`.
+`corewm-session` imposta l'ambiente Wayland (`XDG_CURRENT_DESKTOP=CoreWM`, Firefox, Qt, SDL, Electron, Java), prende la tastiera da `localectl`, legge le variabili da `~/.config/corewm/ambiente`, apre un bus D-Bus se manca e avvia `corewm-ion --sessione`. In modalità sessione il compositore avvia la shell e la riavvia se cade, esegue i comandi di `~/.config/corewm/avvio` (uno per riga) e passa l'ambiente a D-Bus e a systemd, così i portali (`CoreWM-portals.conf`, backend GTK) trovano il display. Il registro è in `~/.local/state/corewm/sessione.log`.
 
 Pacchetti per compilare il compositore:
 

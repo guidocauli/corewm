@@ -1,4 +1,4 @@
-// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // Avvio da TTY o da un greeter (GDM, SDDM, LightDM, greetd…): DRM/KMS sulla
 // GPU primaria, un'uscita per monitor collegato, sessione libseat (logind o

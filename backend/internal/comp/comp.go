@@ -1,4 +1,4 @@
-// Package comp: client dell'IPC di corewm-comp, il compositore di Core:WM.
+// Package comp: client dell'IPC di corewm-ion, il compositore di Core:WM.
 //
 // Il compositore pubblica il percorso del socket nella variabile COREWM_SOCK;
 // il protocollo è una richiesta JSON per riga e una risposta JSON per riga.
@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-// Spazio di lavoro come lo vede la shell (stessi campi per Sway e corewm-comp).
+// Spazio di lavoro come lo vede la shell (stessi campi per Sway e corewm-ion).
 type Spazio struct {
 	Numero   int    `json:"numero"`
 	Nome     string `json:"nome"`
@@ -44,10 +44,10 @@ type Stato struct {
 	Finestre []Finestra `json:"finestre"`
 }
 
-// Socket restituisce il percorso dell'IPC, o "" fuori da corewm-comp.
+// Socket restituisce il percorso dell'IPC, o "" fuori da corewm-ion.
 func Socket() string { return os.Getenv("COREWM_SOCK") }
 
-// Attivo dice se si sta girando dentro corewm-comp (socket raggiungibile).
+// Attivo dice se si sta girando dentro corewm-ion (socket raggiungibile).
 func Attivo() bool {
 	s := Socket()
 	if s == "" {
@@ -65,7 +65,7 @@ func Attivo() bool {
 func Chiedi(richiesta map[string]any, out any) error {
 	s := Socket()
 	if s == "" {
-		return errors.New("corewm-comp non è in esecuzione (manca COREWM_SOCK)")
+		return errors.New("corewm-ion non è in esecuzione (manca COREWM_SOCK)")
 	}
 	c, err := net.DialTimeout("unix", s, time.Second)
 	if err != nil {
@@ -86,7 +86,7 @@ func Chiedi(richiesta map[string]any, out any) error {
 		Errore string `json:"errore"`
 	}
 	if err := json.Unmarshal(riga, &esito); err != nil {
-		return fmt.Errorf("risposta non valida da corewm-comp: %w", err)
+		return fmt.Errorf("risposta non valida da corewm-ion: %w", err)
 	}
 	if !esito.Ok {
 		return errors.New(esito.Errore)

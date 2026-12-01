@@ -322,7 +322,7 @@ func esegui(cmd string, args []string) error {
 			"-B", i18n.T("ui.esci"), "swaymsg exit")
 
 	case "finestre":
-		// corewm-comp disegna da sé le barre del titolo: alla shell non serve nulla
+		// corewm-ion disegna da sé le barre del titolo: alla shell non serve nulla
 		if comp.Attivo() {
 			fmt.Println("[]")
 			if len(args) > 0 && args[0] == "--segui" {
@@ -355,7 +355,7 @@ func esegui(cmd string, args []string) error {
 		return nil
 
 	case "spazi":
-		// spazi di lavoro, uguali per Sway e corewm-comp; con --segui una riga a ogni cambio
+		// spazi di lavoro, uguali per Sway e corewm-ion; con --segui una riga a ogni cambio
 		segui := len(args) > 0 && args[0] == "--segui"
 		ultimo := ""
 		stampa := func(l any) {
@@ -413,7 +413,7 @@ func esegui(cmd string, args []string) error {
 		return sway.Comando(strings.Join(args, " "))
 
 	case "segui":
-		// in corewm-comp l'ambiente è nella barra del titolo disegnata dal compositore
+		// in corewm-ion l'ambiente è nella barra del titolo disegnata dal compositore
 		if comp.Attivo() {
 			return nil
 		}
@@ -545,7 +545,7 @@ func esegui(cmd string, args []string) error {
 const comandoAnello = "qs -c corewm ipc call anello alterna"
 
 // scriviTasti aggiorna il file dei tasti incluso da Sway e, se Sway è in
-// esecuzione, ricarica la configurazione. corewm-comp legge invece il tasto
+// esecuzione, ricarica la configurazione. corewm-ion legge invece il tasto
 // direttamente dalla configurazione.
 func scriviTasti(g config.Generale) {
 	if err := tasti.ScriviSway(config.Path("sway-tasti.conf"), g.TastoAnello, comandoAnello); err != nil {

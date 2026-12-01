@@ -1,4 +1,4 @@
-// corewm-comp — Guido Cauli <guido.cauli@gmail.com>
+// corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // wlr-foreign-toplevel-management: elenco delle finestre con titolo, app e
 // stato, più le richieste "attiva" e "chiudi". Lo usano il task manager di

@@ -154,7 +154,7 @@ xdg-open|xdg-utils|xdg-utils|xdg-utils|0
 btop|btop|btop|btop|0
 fc-cache|fontconfig|fontconfig|fontconfig|1
 "
-# con --sessione servono anche gli strumenti e le librerie per compilare corewm-comp
+# con --sessione servono anche gli strumenti e le librerie per compilare corewm-ion
 # ("pc:" = libreria controllata con pkg-config)
 if [ "${SESSIONE:-0}" = 1 ]; then
     DIPENDENZE+="
@@ -316,7 +316,7 @@ if [ "${SESSIONE:-0}" = 1 ]; then
     if [ "$PROVA" = 0 ] && ! command -v cargo >/dev/null; then
         errore sessione_cargo
     else
-        LOG="${TMPDIR:-/tmp}/corewm-comp-$$.log"
+        LOG="${TMPDIR:-/tmp}/corewm-ion-$$.log"
         info sessione_compilo
         if [ "$PROVA" = 1 ]; then
             esegui make -C "$QUI" comp
