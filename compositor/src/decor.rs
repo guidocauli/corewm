@@ -11,6 +11,10 @@ use crate::layout::Rett;
 use crate::tema::{Colore, Tema};
 
 pub const BARRA: i32 = 26;
+/// Angolo tagliato in alto a sinistra (barra o contenuto) e in basso a destra.
+pub const SMUSSO: i32 = 10;
+/// Raggio degli altri due angoli.
+pub const RAGGIO: i32 = 4;
 const LARGH_PULSANTE: i32 = 30;
 const MARGINE: i32 = 8;
 const SPAZIO: i32 = 4;
@@ -155,7 +159,20 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     let (pw, ph) = a.misura_px();
     let t = Transform::from_scale(sc, sc);
     let mut pix = Pixmap::new(pw as u32, ph as u32).unwrap();
-    pix.fill(tema.superficie.skia(1.0));
+    // sagoma della barra: angolo tagliato in alto a sinistra, arrotondato in
+    // alto a destra; fuori resta trasparente
+    let (c, rr) = (SMUSSO as f32, RAGGIO as f32);
+    let mut sagoma = PathBuilder::new();
+    sagoma.move_to(c, 0.0);
+    sagoma.line_to(w as f32 - rr, 0.0);
+    sagoma.quad_to(w as f32, 0.0, w as f32, rr);
+    sagoma.line_to(w as f32, h as f32);
+    sagoma.line_to(0.0, h as f32);
+    sagoma.line_to(0.0, c);
+    sagoma.close();
+    if let Some(p) = sagoma.finish() {
+        pix.fill_path(&p, &colora(tema.superficie, 1.0), FillRule::Winding, t, None);
+    }
     let (fluttua, chiudi) = pulsanti(w);
 
     // etichetta a trapezio con il titolo
@@ -187,23 +204,26 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     let massimo_etichetta = ((w as f32) * 0.6).min(fluttua.x as f32 - 16.0).max(40.0);
     let (testo, larghezza_etichetta) = match carattere {
         Some(f) => {
-            let t = adatta(f, &titolo, px, spaziatura, massimo_etichetta - 16.0 - INCLINAZIONE - 8.0);
-            let lw = (larghezza_testo(f, &t, px, spaziatura) + 16.0 + INCLINAZIONE + 10.0).min(massimo_etichetta);
+            let t = adatta(f, &titolo, px, spaziatura, massimo_etichetta - SMUSSO as f32 - 9.0 - INCLINAZIONE - 8.0);
+            let lw = (larghezza_testo(f, &t, px, spaziatura) + SMUSSO as f32 + 9.0 + INCLINAZIONE + 10.0).min(massimo_etichetta);
             (t, lw)
         }
         None => (String::new(), massimo_etichetta.min(160.0)),
     };
+    // etichetta a filo dello smusso: il lato sinistro segue il taglio
     let mut pb = PathBuilder::new();
-    pb.move_to(0.0, 0.0);
+    pb.move_to(c, 0.0);
     pb.line_to(larghezza_etichetta, 0.0);
     pb.line_to(larghezza_etichetta - INCLINAZIONE, (h - 1) as f32);
     pb.line_to(0.0, (h - 1) as f32);
+    pb.line_to(0.0, c);
     pb.close();
     pix.fill_path(&pb.finish().unwrap(), &colora(fondo_etichetta, 1.0), FillRule::Winding, t, None);
     if let Some(f) = carattere {
         let sf = f.as_scaled(PxScale::from(px));
         let linea_base = ((h - 1) as f32 + sf.ascent() + sf.descent()) / 2.0;
-        scrivi(&mut pix, f, &testo, px * sc, 16.0 * sc, (linea_base * sc).round(), colore_titolo, spaziatura * sc);
+        // il titolo si sposta oltre lo smusso
+        scrivi(&mut pix, f, &testo, px * sc, (c + 9.0) * sc, (linea_base * sc).round(), colore_titolo, spaziatura * sc);
     }
 
     // ambiente dell'host: esagono ed etichetta nel colore dell'ambiente,
@@ -270,6 +290,87 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     pix.take()
 }
 
+/// Gli angoli della cornice di una finestra.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Angolo {
+    /// In alto a sinistra, tagliato (solo per le app con la barra propria).
+    AltoSinistra,
+    /// In alto a destra, arrotondato (solo per le app con la barra propria).
+    AltoDestra,
+    /// In basso a sinistra, arrotondato.
+    BassoSinistra,
+    /// In basso a destra, tagliato.
+    BassoDestra,
+}
+
+impl Angolo {
+    /// Lato del quadrato dell'angolo, in pixel logici.
+    pub fn lato(self) -> i32 {
+        match self {
+            Angolo::AltoSinistra | Angolo::BassoDestra => SMUSSO,
+            _ => RAGGIO,
+        }
+    }
+}
+
+/// Il tratto del contorno in un angolo (taglio o arco), su fondo trasparente:
+/// lato × lato logici, disegnato a `scala` (pixel fisici). Restituisce i pixel
+/// e la loro misura.
+pub fn angolo(a: Angolo, colore: Colore, spessore: i32, scala: f32) -> (Vec<u8>, (i32, i32)) {
+    let l = a.lato() as f32;
+    let px = ((l * scala).ceil() as i32).max(1);
+    let mut pix = Pixmap::new(px as u32, px as u32).unwrap();
+    let t = Transform::from_scale(scala, scala);
+    let sp = spessore as f32;
+    let m = sp / 2.0;
+    let mut pb = PathBuilder::new();
+    match a {
+        Angolo::AltoSinistra => {
+            pb.move_to(m, l);
+            pb.line_to(l, m);
+        }
+        Angolo::BassoDestra => {
+            pb.move_to(0.0, l - m);
+            pb.line_to(l - m, 0.0);
+        }
+        Angolo::AltoDestra => {
+            pb.move_to(0.0, m);
+            pb.quad_to(l - m, m, l - m, l);
+        }
+        Angolo::BassoSinistra => {
+            pb.move_to(m, 0.0);
+            pb.quad_to(m, l - m, l, l - m);
+        }
+    }
+    if let Some(p) = pb.finish() {
+        let tratto = Stroke { width: sp, ..Default::default() };
+        pix.stroke_path(&p, &colora(colore, 1.0), &tratto, t, None);
+    }
+    (pix.take(), (px, px))
+}
+
+/// Misura in pixel fisici del buffer di un angolo.
+pub fn angolo_px(a: Angolo, scala: f32) -> (i32, i32) {
+    let px = ((a.lato() as f32 * scala).ceil() as i32).max(1);
+    (px, px)
+}
+
+/// Strisce di un angolo, in pixel fisici, dal bordo verso l'interno: per ogni
+/// riga quanto togliere dal lato (taglio: lineare; arco: quarto di cerchio).
+pub fn rientri(a: Angolo, scala: f64) -> Vec<i32> {
+    let l = (a.lato() as f64 * scala).round() as i32;
+    (0..l)
+        .map(|i| match a {
+            Angolo::AltoSinistra | Angolo::BassoDestra => l - i,
+            _ => {
+                let r = l as f64;
+                let y = r - i as f64 - 0.5;
+                (r - (r * r - y * y).max(0.0).sqrt()).round() as i32
+            }
+        })
+        .collect()
+}
+
 /// Nodo esagonale (lato × lato, RGBA premoltiplicato): fondo scuro, bordo
 /// nel colore dato; acceso ha anche un punto al centro.
 pub fn nodo(lato: i32, colore: Colore, fondo: Colore, acceso: bool) -> Vec<u8> {
@@ -314,15 +415,30 @@ mod test {
         let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100 };
         let px = disegna(&a, &Tema::default(), None);
         assert_eq!(px.len(), 400 * BARRA as usize * 4);
-        // il primo pixel è nell'etichetta attiva: colore accento
+        // l'angolo in alto a sinistra è tagliato (trasparente); subito dopo lo
+        // smusso c'è l'etichetta attiva: colore accento
         let t = Tema::default();
-        assert_eq!(&px[0..4], &[t.accento.0, t.accento.1, t.accento.2, 255]);
+        assert_eq!(px[3], 0);
+        let i = ((2 * 400 + SMUSSO as usize + 2) * 4) as usize;
+        assert_eq!(&px[i..i + 4], &[t.accento.0, t.accento.1, t.accento.2, 255]);
     }
 
     #[test]
     fn disegno_strettissimo() {
         let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, bersaglio: true, catturata: true, ambiente: None, gruppo: false, scala_c: 100 };
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 20 * BARRA as usize * 4);
+    }
+
+    #[test]
+    fn rientri_degli_angoli() {
+        // taglio: dal pieno al nulla; arco: decrescente
+        assert_eq!(rientri(Angolo::BassoDestra, 1.0), (1..=SMUSSO).rev().collect::<Vec<_>>());
+        let a = rientri(Angolo::BassoSinistra, 1.0);
+        assert_eq!(a.len(), RAGGIO as usize);
+        assert!(a.windows(2).all(|w| w[0] >= w[1]) && a[0] > 0);
+        let (px, (w, h)) = angolo(Angolo::BassoDestra, Tema::default().accento, 2, 1.5);
+        assert_eq!((w, h), (15, 15));
+        assert_eq!(px.len(), 15 * 15 * 4);
     }
 
     #[test]

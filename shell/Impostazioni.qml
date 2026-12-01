@@ -3,6 +3,7 @@
 // host. Le modifiche vanno in corewm.local.toml e hosts.local.toml.
 import QtQuick
 import Quickshell
+import Quickshell.Widgets
 import Quickshell.Wayland
 
 PanelWindow {
@@ -23,6 +24,7 @@ PanelWindow {
         { id: "generale", chiave: "ui.sez_generale" },
         { id: "aspetto",  chiave: "ui.sez_aspetto" },
         { id: "app",      chiave: "ui.sez_app" },
+        { id: "barra",    chiave: "ui.sez_barra" },
         { id: "host",     chiave: "ui.sez_host" }
     ]
 
@@ -106,6 +108,7 @@ PanelWindow {
                 sourceComponent: Core.sezione === "aspetto" ? sezAspetto
                                : Core.sezione === "app" ? sezApp
                                : Core.sezione === "host" ? sezHost
+                               : Core.sezione === "barra" ? sezBarra
                                : sezGenerale
             }
         }
@@ -479,6 +482,265 @@ PanelWindow {
                             implicitWidth: 30; implicitHeight: 22; testo: "+"
                             onPremuto: app.salva(app.scelte.concat([inst.modelData.id]))
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    // ============================================================ BARRA
+    // Componenti nelle tre zone (ordine e zona) e lanciatori.
+    Component {
+        id: sezBarra
+        Item {
+            id: sb
+            readonly property var zone: ["sinistra", "centro", "destra"]
+            readonly property var tutti: ["anello", "spazi", "lanciatori", "tray", "task", "allarme", "risorse", "rete", "ora"]
+            readonly property var b: {
+                const x = Core.config.barra || {}
+                return { sinistra: x.sinistra || [], centro: x.centro || [], destra: x.destra || [], lanciatori: x.lanciatori || [] }
+            }
+            readonly property var assenti: tutti.filter(c => zone.every(z => b[z].indexOf(c) < 0))
+            readonly property real colonna: (width - 2 * 12) / 3
+
+            function salva(zona, elenco) { Core.salvaConfig("barra." + zona, elenco.join(",")) }
+            function sposta(zona, i, d) {
+                const l = b[zona].slice(), j = i + d
+                if (j < 0 || j >= l.length) return
+                const t = l[i]; l[i] = l[j]; l[j] = t
+                salva(zona, l)
+            }
+            // in un'altra zona (in fondo); corewmctl lo toglie da quella di prima
+            function inZona(c, zona) { salva(zona, b[zona].filter(x => x !== c).concat([c])) }
+            function togli(c) { for (const z of zone) if (b[z].indexOf(c) >= 0) salva(z, b[z].filter(x => x !== c)) }
+            function spostaL(i, d) {
+                const l = b.lanciatori.slice(), j = i + d
+                if (j < 0 || j >= l.length) return
+                const t = l[i]; l[i] = l[j]; l[j] = t
+                salva("lanciatori", l)
+            }
+
+            Flickable {
+                anchors.fill: parent
+                contentHeight: colBarra.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Column {
+                    id: colBarra
+                    width: sb.width
+                    spacing: 14
+
+                    Text {
+                        width: parent.width; wrapMode: Text.WordWrap
+                        text: Core.tr("ui.barra_aiuto")
+                        color: Core.c.testoTenue
+                        font.family: Core.fontMono; font.pixelSize: 11
+                    }
+
+                    // le tre zone
+                    Row {
+                        spacing: 12
+                        Repeater {
+                            model: sb.zone
+                            Column {
+                                id: zonaCol
+                                required property var modelData
+                                width: sb.colonna
+                                spacing: 4
+                                Text {
+                                    text: Core.tr("ui.zona_" + zonaCol.modelData).toUpperCase()
+                                    color: Core.c.accento
+                                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                                }
+                                Repeater {
+                                    model: sb.b[zonaCol.modelData]
+                                    Rectangle {
+                                        id: comp
+                                        required property var modelData
+                                        required property int index
+                                        width: zonaCol.width; height: 34
+                                        color: Core.c.superficie
+                                        border.width: 1; border.color: Core.c.lineaInattiva
+                                        Text {
+                                            anchors { left: parent.left; leftMargin: 8; right: comandiZ.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                                            elide: Text.ElideRight
+                                            text: Core.tr("ui.comp_" + comp.modelData)
+                                            color: Core.c.testo
+                                            font.family: Core.fontTitoli; font.pixelSize: 13
+                                        }
+                                        Row {
+                                            id: comandiZ
+                                            anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                                            spacing: 2
+                                            Pulsante { implicitWidth: 24; implicitHeight: 22; dimensione: 11; testo: "◂"
+                                                       enabled: comp.index > 0; opacity: enabled ? 1 : 0.3
+                                                       onPremuto: sb.sposta(zonaCol.modelData, comp.index, -1) }
+                                            Pulsante { implicitWidth: 24; implicitHeight: 22; dimensione: 11; testo: "▸"
+                                                       enabled: comp.index < sb.b[zonaCol.modelData].length - 1; opacity: enabled ? 1 : 0.3
+                                                       onPremuto: sb.sposta(zonaCol.modelData, comp.index, 1) }
+                                            // zone vicine: ⇤ ⇥
+                                            Pulsante { implicitWidth: 24; implicitHeight: 22; dimensione: 11; testo: "⇤"
+                                                       visible: zonaCol.modelData !== "sinistra"
+                                                       onPremuto: sb.inZona(comp.modelData, zonaCol.modelData === "destra" ? "centro" : "sinistra") }
+                                            Pulsante { implicitWidth: 24; implicitHeight: 22; dimensione: 11; testo: "⇥"
+                                                       visible: zonaCol.modelData !== "destra"
+                                                       onPremuto: sb.inZona(comp.modelData, zonaCol.modelData === "sinistra" ? "centro" : "destra") }
+                                            Pulsante { implicitWidth: 24; implicitHeight: 22; dimensione: 11; testo: "×"; colore: Core.c.critico
+                                                       onPremuto: sb.togli(comp.modelData) }
+                                        }
+                                    }
+                                }
+                                Text {
+                                    visible: sb.b[zonaCol.modelData].length === 0
+                                    text: Core.tr("ui.zona_vuota")
+                                    color: Core.c.testoTenue
+                                    font.family: Core.fontMono; font.pixelSize: 11
+                                }
+                            }
+                        }
+                    }
+
+                    // componenti tolti: si rimettono in una zona
+                    Column {
+                        visible: sb.assenti.length > 0
+                        width: parent.width
+                        spacing: 4
+                        Text {
+                            text: Core.tr("ui.barra_assenti")
+                            color: Core.c.testoTenue
+                            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                        }
+                        Flow {
+                            width: parent.width; spacing: 6
+                            Repeater {
+                                model: sb.assenti
+                                Row {
+                                    id: assente
+                                    required property var modelData
+                                    spacing: 2
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        rightPadding: 4
+                                        text: Core.tr("ui.comp_" + assente.modelData)
+                                        color: Core.c.testo
+                                        font.family: Core.fontTitoli; font.pixelSize: 13
+                                    }
+                                    Repeater {
+                                        model: sb.zone
+                                        Pulsante {
+                                            required property var modelData
+                                            implicitHeight: 22; dimensione: 10
+                                            testo: "+ " + Core.tr("ui.zona_" + modelData)
+                                            onPremuto: sb.inZona(assente.modelData, modelData)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // lanciatori
+                    Text {
+                        text: Core.tr("ui.comp_lanciatori").toUpperCase()
+                        color: Core.c.accento
+                        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                    }
+                    Row {
+                        width: parent.width
+                        spacing: 16
+                        Column {
+                            width: (parent.width - 16) / 2
+                            spacing: 4
+                            Text {
+                                visible: sb.b.lanciatori.length === 0
+                                text: Core.tr("ui.lanciatori_vuoto")
+                                color: Core.c.testoTenue
+                                font.family: Core.fontMono; font.pixelSize: 11
+                            }
+                            Repeater {
+                                model: sb.b.lanciatori
+                                Rectangle {
+                                    id: lanc
+                                    required property var modelData
+                                    required property int index
+                                    readonly property var e: Core.app(modelData)
+                                    width: parent.width; height: 34
+                                    color: Core.c.superficie
+                                    IconImage {
+                                        x: 8; anchors.verticalCenter: parent.verticalCenter
+                                        implicitSize: 20
+                                        source: Core.iconaApp(lanc.e)
+                                    }
+                                    Text {
+                                        anchors { left: parent.left; leftMargin: 36; right: comL.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                                        elide: Text.ElideRight
+                                        text: lanc.e ? lanc.e.name : lanc.modelData
+                                        color: lanc.e ? Core.c.testo : Core.c.testoTenue
+                                        font.family: Core.fontTitoli; font.pixelSize: 13
+                                    }
+                                    Row {
+                                        id: comL
+                                        anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                                        spacing: 2
+                                        Pulsante { implicitWidth: 26; implicitHeight: 22; dimensione: 11; testo: "◂"; onPremuto: sb.spostaL(lanc.index, -1) }
+                                        Pulsante { implicitWidth: 26; implicitHeight: 22; dimensione: 11; testo: "▸"; onPremuto: sb.spostaL(lanc.index, 1) }
+                                        Pulsante { implicitWidth: 26; implicitHeight: 22; dimensione: 11; testo: "×"; colore: Core.c.critico
+                                                   onPremuto: sb.salva("lanciatori", sb.b.lanciatori.filter((x, k) => k !== lanc.index)) }
+                                    }
+                                }
+                            }
+                        }
+                        Column {
+                            width: (parent.width - 16) / 2
+                            spacing: 4
+                            CampoTesto {
+                                id: cercaL
+                                width: parent.width
+                                etichetta: Core.tr("ui.lanciatori_aggiungi")
+                                mono: false
+                            }
+                            Repeater {
+                                model: {
+                                    const q = cercaL.testo.trim().toLowerCase()
+                                    if (!q) return []
+                                    return DesktopEntries.applications.values
+                                        .filter(e => !e.noDisplay && sb.b.lanciatori.indexOf(e.id) < 0
+                                                && (e.name.toLowerCase().indexOf(q) >= 0 || e.id.toLowerCase().indexOf(q) >= 0))
+                                        .sort((a, b) => a.name.localeCompare(b.name))
+                                        .slice(0, 6)
+                                }
+                                Rectangle {
+                                    id: trovata
+                                    required property var modelData
+                                    width: parent.width; height: 32
+                                    color: areaT.containsMouse ? Core.alfa(Core.c.accento, 0.12) : "transparent"
+                                    IconImage {
+                                        x: 8; anchors.verticalCenter: parent.verticalCenter
+                                        implicitSize: 18
+                                        source: Core.iconaApp(trovata.modelData)
+                                    }
+                                    Text {
+                                        anchors { left: parent.left; leftMargin: 34; right: piuL.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                                        elide: Text.ElideRight
+                                        text: trovata.modelData.name
+                                        color: Core.c.testo
+                                        font.family: Core.fontTitoli; font.pixelSize: 13
+                                    }
+                                    MouseArea { id: areaT; anchors.fill: parent; hoverEnabled: true }
+                                    Pulsante {
+                                        id: piuL
+                                        anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                                        implicitWidth: 30; implicitHeight: 22; testo: "+"
+                                        onPremuto: sb.salva("lanciatori", sb.b.lanciatori.concat([String(trovata.modelData.id).replace(/\.desktop$/, "")]))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Pulsante {
+                        testo: Core.tr("ui.barra_ripristina")
+                        onPremuto: Core.salvaConfig("barra", "")
                     }
                 }
             }

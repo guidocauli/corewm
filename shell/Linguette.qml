@@ -42,8 +42,8 @@ PanelWindow {
 
                 Shape {
                     anchors.fill: parent
-                    layer.enabled: true
-                    layer.samples: 4
+                    // antialiasing senza framebuffer MSAA: leggero anche senza GPU
+                    preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         fillColor: Core.forza(voce.aperta ? Core.c.accento
                                  : (voce.contatore > 0 && Core.critiche > 0 ? Core.c.critico

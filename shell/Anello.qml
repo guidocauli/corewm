@@ -86,13 +86,13 @@ PanelWindow {
         }
         const righe = []
         for (const e of out) {
-            righe.push({ titolo: e.name, dettaglio: e.genericName || "", valore: -1, colore: "",
+            righe.push({ titolo: e.name, dettaglio: e.genericName || "", valore: -1, colore: "", icona: Core.iconaApp(e),
                          azione: function () { Core.lanciaApp(e) } })
             // cercando, anche le azioni del .desktop ("Nuova finestra anonima"…)
             if (query && e.actions) {
                 for (const a of e.actions) {
                     if (righe.length >= limite + 4) break
-                    righe.push({ titolo: e.name + " · " + a.name, dettaglio: "", valore: -1, colore: "",
+                    righe.push({ titolo: e.name + " · " + a.name, dettaglio: "", valore: -1, colore: "", icona: Core.iconaApp(e),
                                  azione: function () { Core.lanciaApp(e, a.id) } })
                 }
             }
@@ -107,7 +107,7 @@ PanelWindow {
             .slice(0, limite)
             .map(h => ({
                 titolo: h.nome, dettaglio: h.indirizzo + (h.tipo ? " · " + h.tipo : ""),
-                valore: -1, colore: Core.coloreHost(h),
+                valore: -1, colore: Core.coloreHost(h), icona: Core.icona("host-" + (h.tipo || "")) || Core.icona("host"),
                 azione: function () { Core.apriSSH(h) }
             }))
     }
@@ -117,7 +117,7 @@ PanelWindow {
             .filter(d => !query || contiene(d.nome, query))
             .slice(0, limite)
             .map(d => ({
-                titolo: d.nome, dettaglio: d.cartella, valore: -1, colore: "",
+                titolo: d.nome, dettaglio: d.cartella, valore: -1, colore: "", icona: Core.icona("file-documento"),
                 azione: function () { Core.apriDocumento(d.percorso) }
             }))
     }
@@ -127,7 +127,7 @@ PanelWindow {
             .filter(s => !query || contiene(s.nome, query))
             .slice(0, limite)
             .map(s => ({
-                titolo: s.nome, dettaglio: s.descrizione || "", valore: -1, colore: "",
+                titolo: s.nome, dettaglio: s.descrizione || "", valore: -1, colore: "", icona: Core.icona("scenario"),
                 azione: function () { Core.apriScenario(s) }
             }))
     }
@@ -141,39 +141,39 @@ PanelWindow {
         switch (spicchi[scelto].id) {
         case "app": return app("", 8)
         case "file":
-            return documenti("", 7).concat([{ titolo: Core.tr("ui.file_manager"), dettaglio: "", valore: -1, colore: "",
+            return documenti("", 7).concat([{ titolo: Core.tr("ui.file_manager"), dettaglio: "", valore: -1, colore: "", icona: Core.icona("file-manager"),
                                               azione: function () { Core.apriFileManager() } }])
         case "host": return host("", 9)
         case "sistema": {
             const ris = Core.risorse
             const mon = function () { Core.apriMonitor() }
             const out = [
-                { titolo: Core.tr("ui.sistema_cpu"), dettaglio: Math.round(ris.cpu) + "%", valore: ris.cpu / 100, colore: "", azione: mon },
-                { titolo: Core.tr("ui.sistema_memoria"), dettaglio: g(ris.mem_usata) + " / " + g(ris.mem_totale),
+                { titolo: Core.tr("ui.sistema_cpu"), icona: Core.icona("sistema-cpu"), dettaglio: Math.round(ris.cpu) + "%", valore: ris.cpu / 100, colore: "", azione: mon },
+                { titolo: Core.tr("ui.sistema_memoria"), icona: Core.icona("sistema-memoria"), dettaglio: g(ris.mem_usata) + " / " + g(ris.mem_totale),
                   valore: ris.mem_usata / Math.max(1, ris.mem_totale), colore: "", azione: mon },
-                { titolo: Core.tr("ui.sistema_disco"), dettaglio: g(ris.disco_usato) + " / " + g(ris.disco_totale),
+                { titolo: Core.tr("ui.sistema_disco"), icona: Core.icona("sistema-disco"), dettaglio: g(ris.disco_usato) + " / " + g(ris.disco_totale),
                   valore: ris.disco_usato / Math.max(1, ris.disco_totale), colore: "", azione: mon },
-                { titolo: Core.tr("ui.sistema_carico"), dettaglio: ris.carico.toFixed(2), valore: -1, colore: "", azione: mon }
+                { titolo: Core.tr("ui.sistema_carico"), icona: Core.icona("sistema-carico"), dettaglio: ris.carico.toFixed(2), valore: -1, colore: "", azione: mon }
             ]
             if (ris.batteria >= 0)
-                out.push({ titolo: Core.tr("ui.sistema_batteria"), dettaglio: ris.batteria + "%", valore: ris.batteria / 100, colore: "", azione: mon })
-            out.push({ titolo: Core.tr("ui.sistema_monitor"), dettaglio: Core.config.monitor, valore: -1, colore: "", azione: mon })
+                out.push({ titolo: Core.tr("ui.sistema_batteria"), icona: Core.icona("sistema-batteria"), dettaglio: ris.batteria + "%", valore: ris.batteria / 100, colore: "", azione: mon })
+            out.push({ titolo: Core.tr("ui.sistema_monitor"), icona: Core.icona("sistema-monitor"), dettaglio: Core.config.monitor, valore: -1, colore: "", azione: mon })
             return out
         }
         case "scenari": return scenari("", 9)
         case "impostazioni":
             return [
-                { titolo: Core.tr("ui.impostazioni_apri"), dettaglio: "Super+,", valore: -1, colore: "",
+                { icona: Core.icona("impostazioni-apri"), titolo: Core.tr("ui.impostazioni_apri"), dettaglio: "Super+,", valore: -1, colore: "",
                   azione: function () { Core.apriImpostazioni("generale") } },
-                { titolo: Core.tr("ui.impostazioni_tema", Core.tema.titolo), dettaglio: "", valore: -1, colore: "",
+                { icona: Core.icona("impostazioni-tema"), titolo: Core.tr("ui.impostazioni_tema", Core.tema.titolo), dettaglio: "", valore: -1, colore: "",
                   resta: true, azione: function () { Core.scegliTema(Core.prossimo(Core.temi, Core.tema.nome)) } },
-                { titolo: Core.tr("ui.impostazioni_lingua", Core.lingua.toUpperCase()), dettaglio: "", valore: -1, colore: "",
+                { icona: Core.icona("impostazioni-lingua"), titolo: Core.tr("ui.impostazioni_lingua", Core.lingua.toUpperCase()), dettaglio: "", valore: -1, colore: "",
                   resta: true, azione: function () { Core.scegliLingua(Core.prossimo(Core.lingue, Core.lingua)) } },
-                { titolo: Core.tr("ui.impostazioni_ricarica"), dettaglio: "", valore: -1, colore: "",
+                { icona: Core.icona("impostazioni-ricarica"), titolo: Core.tr("ui.impostazioni_ricarica"), dettaglio: "", valore: -1, colore: "",
                   azione: function () { Quickshell.reload(true) } },
-                { titolo: Core.tr("ui.impostazioni_blocca"), dettaglio: Core.config.blocco, valore: -1, colore: "",
+                { icona: Core.icona("impostazioni-blocca"), titolo: Core.tr("ui.impostazioni_blocca"), dettaglio: Core.config.blocco, valore: -1, colore: "",
                   azione: function () { Core.blocca() } },
-                { titolo: Core.tr("ui.impostazioni_esci"), dettaglio: "", valore: -1, colore: Core.c.critico, pericolo: true,
+                { icona: Core.icona("impostazioni-esci"), titolo: Core.tr("ui.impostazioni_esci"), dettaglio: "", valore: -1, colore: Core.c.critico, pericolo: true,
                   azione: function () { Core.sessioneAperta = true } }
             ]
         }
@@ -187,7 +187,7 @@ PanelWindow {
     }
 
     onVisibleChanged: if (visible) {
-        Core.risincronizza(); ricerca.text = ""; elenco.currentIndex = 0; ricerca.forceActiveFocus() }
+        Core.risincronizza(); Core.rileggiIcone(); ricerca.text = ""; elenco.currentIndex = 0; ricerca.forceActiveFocus() }
 
     // clic fuori: chiude
     MouseArea {
@@ -195,24 +195,43 @@ PanelWindow {
         onClicked: Core.chiudiAnello()
     }
 
+    // L'esagono sta al centro dello schermo; le righe escono dal lato dello
+    // spicchio scelto (a destra quando si cerca), la ricerca è in basso.
+    readonly property real cx: width / 2
+    readonly property real cy: height / 2 - 30
+    readonly property real largElenco: 340
+    readonly property real distacco: 26
+    readonly property real cimaRicerca: height - 130
+    readonly property int lato: ricerca.text ? -1 : scelto
+    readonly property bool versoAlto: lato === 0 || lato === 1 || lato === 5
+    readonly property bool specchio: lato === 4 || lato === 5
+    readonly property real spazioElenco: {
+        switch (lato) {
+        case 0: return cy - raggioEst * 0.87 - distacco - 30
+        case 3: return cimaRicerca - 24 - (cy + raggioEst * 0.87 + distacco)
+        case 1: case 5: return cy - 10 - 30
+        case 2: case 4: return cimaRicerca - 24 - (cy + 10)
+        default: return Math.min(600, cimaRicerca - 60)
+        }
+    }
+
     Item {
         id: gruppo
-        width: 360 + 32 + 330
-        height: 360 + 80
-        anchors.centerIn: parent
+        anchors.fill: parent
 
         // --- anello ---
         Item {
             id: esagono
             width: 360; height: 360
+            x: anello.cx - anello.centro; y: anello.cy - anello.centro
 
             Repeater {
                 model: 6
                 Shape {
                     required property int index
                     anchors.fill: parent
-                    layer.enabled: true
-                    layer.samples: 4
+                    // antialiasing senza framebuffer MSAA: leggero anche senza GPU
+                    preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         fillColor: Core.forza(index === anello.scelto ? Core.c.accento : Core.c.pannello)
                         strokeColor: Core.forza(Core.c.fondo)
@@ -252,7 +271,19 @@ PanelWindow {
                     required property int index
                     readonly property point p: anello.centroSpicchio(index)
                     readonly property bool attivo: index === anello.scelto
+                    readonly property string icona: Core.icona("spicchio-" + anello.spicchi[index].id)
                     x: p.x - width / 2; y: p.y - height / 2
+                    spacing: 2
+                    // icona Core:Hack dello spicchio (se c'è), sopra il nome
+                    Image {
+                        visible: parent.icona !== ""
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        source: parent.icona
+                        width: 34; height: 34
+                        sourceSize: Qt.size(68, 68)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                    }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 74
@@ -261,7 +292,7 @@ PanelWindow {
                         minimumPixelSize: 9
                         text: Core.tr(anello.spicchi[index].chiave)
                         color: parent.attivo ? Core.c.fondo : Core.c.testo
-                        font.family: Core.fontTitoli; font.pixelSize: 15; font.weight: Font.Bold
+                        font.family: Core.fontTitoli; font.pixelSize: parent.icona !== "" ? 11 : 15; font.weight: Font.Bold
                         font.letterSpacing: 1
                     }
                     Text {
@@ -290,10 +321,18 @@ PanelWindow {
         // --- righe secondarie ---
         ListView {
             id: elenco
-            x: 360 + 32
-            width: 330
-            height: Math.min(contentHeight, 360)
-            anchors.verticalCenter: esagono.verticalCenter
+            width: anello.largElenco
+            height: Math.max(52, Math.min(contentHeight, anello.spazioElenco))
+            x: anello.lato === 0 || anello.lato === 3 ? anello.cx - width / 2
+               : anello.specchio ? anello.cx - anello.raggioEst - anello.distacco - width
+               : anello.cx + anello.raggioEst + anello.distacco
+            y: anello.lato === 0 ? anello.cy - anello.raggioEst * 0.87 - anello.distacco - height
+               : anello.lato === 3 ? anello.cy + anello.raggioEst * 0.87 + anello.distacco
+               : anello.lato === 1 || anello.lato === 5 ? anello.cy - 10 - height
+               : anello.lato === 2 || anello.lato === 4 ? anello.cy + 10
+               : anello.cy - height / 2
+            // la prima riga sta sempre vicino all'esagono
+            verticalLayoutDirection: anello.versoAlto ? ListView.BottomToTop : ListView.TopToBottom
             spacing: 6
             clip: true
             interactive: contentHeight > height
@@ -305,28 +344,46 @@ PanelWindow {
                 required property var modelData
                 required property int index
                 readonly property bool attiva: ListView.isCurrentItem
-                width: 330; height: 52
+                width: anello.largElenco; height: 52
 
                 Shape {
                     anchors.fill: parent
-                    layer.enabled: true
-                    layer.samples: 4
+                    // antialiasing senza framebuffer MSAA: leggero anche senza GPU
+                    preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         fillColor: Core.forza(riga.attiva ? Core.c.accento : Core.c.pannello)
                         strokeColor: "transparent"
+                        // punta verso l'esterno: a sinistra per le righe del lato sinistro
                         PathPolyline {
-                            path: [Qt.point(0, 0), Qt.point(riga.width - 14, 0), Qt.point(riga.width, riga.height / 2),
+                            path: anello.specchio
+                                ? [Qt.point(14, 0), Qt.point(riga.width, 0), Qt.point(riga.width, riga.height),
+                                   Qt.point(14, riga.height), Qt.point(0, riga.height / 2), Qt.point(14, 0)]
+                                : [Qt.point(0, 0), Qt.point(riga.width - 14, 0), Qt.point(riga.width, riga.height / 2),
                                    Qt.point(riga.width - 14, riga.height), Qt.point(0, riga.height), Qt.point(0, 0)]
                         }
                     }
                 }
                 Rectangle {
                     visible: riga.modelData.colore !== ""
+                    x: anello.specchio ? parent.width - 4 : 0
                     width: 4; height: parent.height
                     color: riga.modelData.colore || "transparent"
                 }
+                Image {
+                    id: iconaRiga
+                    visible: !!riga.modelData.icona
+                    x: anello.specchio ? 24 : 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: riga.modelData.icona || ""
+                    width: 28; height: 28
+                    sourceSize: Qt.size(56, 56)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
                 Column {
-                    anchors { left: parent.left; leftMargin: 16; right: parent.right; rightMargin: 28; verticalCenter: parent.verticalCenter }
+                    anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter
+                              leftMargin: (anello.specchio ? 24 : 16) + (iconaRiga.visible ? 38 : 0)
+                              rightMargin: anello.specchio ? 12 : 28 }
                     spacing: 4
                     Item {
                         width: parent.width; height: titolo.height
@@ -372,21 +429,22 @@ PanelWindow {
         }
         Text {
             visible: elenco.count === 0
-            x: elenco.x; anchors.verticalCenter: esagono.verticalCenter
+            x: elenco.x; y: elenco.y + 16
             text: ricerca.text ? Core.tr("ui.nessun_risultato")
                  : anello.spicchi[anello.scelto].id === "scenari" ? Core.tr("ui.scenari_vuoto")
                  : anello.spicchi[anello.scelto].id === "host" ? Core.tr("ui.host_vuoto")
                  : anello.spicchi[anello.scelto].id === "file" ? Core.tr("ui.documenti_vuoto")
                  : Core.tr("ui.nessun_risultato")
-            width: 330; wrapMode: Text.WordWrap
+            width: anello.largElenco; wrapMode: Text.WordWrap
             color: Core.c.testoTenue
             font.family: Core.fontMono; font.pixelSize: 12
         }
 
         // --- ricerca ---
         Smussato {
-            x: 0; y: 360 + 20
-            width: 360; height: 38
+            id: campoRicerca
+            x: anello.cx - width / 2; y: anello.cimaRicerca
+            width: 420; height: 38
             riempimento: Core.c.superficie
             linea: ricerca.activeFocus ? Core.c.accento : Core.c.lineaInattiva
             smusso: 8
@@ -433,10 +491,11 @@ PanelWindow {
                             anello.scelto = anello.tasti[k]; ricerca.text = ""; elenco.currentIndex = 0
                             event.accepted = true
                         }
-                    } else if (event.key === Qt.Key_Down) {
-                        elenco.incrementCurrentIndex(); event.accepted = true
-                    } else if (event.key === Qt.Key_Up) {
-                        elenco.decrementCurrentIndex(); event.accepted = true
+                    } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+                        // con le righe verso l'alto la prima è in basso
+                        const avanti = (event.key === Qt.Key_Down) !== anello.versoAlto
+                        if (avanti) elenco.incrementCurrentIndex(); else elenco.decrementCurrentIndex()
+                        event.accepted = true
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         if (elenco.currentItem) anello.attiva(elenco.currentItem.modelData)
                         event.accepted = true
@@ -445,7 +504,8 @@ PanelWindow {
             }
         }
         Text {
-            x: 0; y: 360 + 64
+            anchors.horizontalCenter: campoRicerca.horizontalCenter
+            y: campoRicerca.y + 46
             text: Core.tr("ui.anello_suggerimento")
             color: Core.c.testoTenue
             font.family: Core.fontMono; font.pixelSize: 11

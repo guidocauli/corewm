@@ -8,6 +8,7 @@
 // l'elenco delle sue finestre. Clic centrale: chiude. Clic destro: menu.
 // Usa il protocollo wlr-foreign-toplevel-management di ION.
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -120,7 +121,7 @@ Item {
             spacing: attivita.spazio
             Repeater {
                 model: attivita.voci
-                Smussato {
+                Item {
                     id: tassello
                     required property var modelData
                     readonly property var gruppo: modelData.finestre
@@ -130,24 +131,64 @@ Item {
                     readonly property bool attiva: gruppo.some(t => t.activated)
                     readonly property bool tutteRidotte: gruppo.every(t => t.minimized)
                     readonly property var app: Core.app(primo.appId)
+                    readonly property bool sopra: area.containsMouse
+                    // colore del bordo: host (ambiente), attiva, sotto il mouse, normale
+                    readonly property color tinta: h && h.stato ? Core.coloreHost(h)
+                        : attiva ? Core.c.accento : sopra ? Core.alfa(Core.c.accento, 0.7) : Core.c.lineaInattiva
                     width: attivita.larghezza
-                    height: 26
-                    smusso: 6
-                    riempimento: attiva ? Core.alfa(Core.c.accento, 0.12)
-                               : area.containsMouse ? Core.alfa(Core.c.pannello, 0.9) : "transparent"
-                    linea: attiva ? Core.c.accento : Core.alfa(Core.c.lineaInattiva, area.containsMouse ? 1 : 0.7)
-                    opacity: tutteRidotte ? 0.5 : 1
+                    height: 30
+                    readonly property real taglio: 7
 
-                    Row {
-                        anchors { left: parent.left; leftMargin: 9; right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
-                        spacing: 7
-                        IconImage {
-                            id: icona
-                            visible: source !== ""
-                            implicitSize: 15
-                            anchors.verticalCenter: parent.verticalCenter
-                            source: tassello.app && tassello.app.icon ? Quickshell.iconPath(tassello.app.icon, true) : ""
+                    // tassello in stile Next: angoli tagliati in alto a sinistra e in
+                    // basso a destra, come le finestre; a sinistra la cella dell'icona
+                    Shape {
+                        anchors.fill: parent
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            fillColor: tassello.attiva ? Core.alfa(Core.c.accento, 0.16)
+                                     : tassello.sopra ? Core.alfa(Core.c.pannello, 0.95)
+                                     : tassello.tutteRidotte ? "transparent" : Core.alfa(Core.c.pannello, 0.45)
+                            strokeColor: tassello.tutteRidotte && !tassello.sopra ? Core.alfa(tassello.tinta, 0.55) : tassello.tinta
+                            strokeWidth: 1
+                            strokeStyle: tassello.tutteRidotte ? ShapePath.DashLine : ShapePath.SolidLine
+                            dashPattern: [3, 3]
+                            PathPolyline {
+                                path: [Qt.point(tassello.taglio + 0.5, 0.5), Qt.point(tassello.width - 0.5, 0.5),
+                                       Qt.point(tassello.width - 0.5, tassello.height - tassello.taglio - 0.5),
+                                       Qt.point(tassello.width - tassello.taglio - 0.5, tassello.height - 0.5),
+                                       Qt.point(0.5, tassello.height - 0.5), Qt.point(0.5, tassello.taglio + 0.5),
+                                       Qt.point(tassello.taglio + 0.5, 0.5)]
+                            }
                         }
+                        // cella dell'icona, più scura, con il lato destro inclinato
+                        ShapePath {
+                            fillColor: tassello.attiva ? Core.alfa(Core.c.accento, 0.28) : Core.alfa(Core.c.fondo, 0.55)
+                            strokeColor: "transparent"
+                            PathPolyline {
+                                path: [Qt.point(tassello.taglio + 1, 1), Qt.point(31, 1), Qt.point(26, tassello.height - 1),
+                                       Qt.point(1, tassello.height - 1), Qt.point(1, tassello.taglio + 1), Qt.point(tassello.taglio + 1, 1)]
+                            }
+                        }
+                    }
+
+                    IconImage {
+                        id: icona
+                        x: 7; anchors.verticalCenter: parent.verticalCenter
+                        implicitSize: 16
+                        source: Core.iconaApp(tassello.app)
+                        visible: source != ""
+                        opacity: tassello.tutteRidotte ? 0.6 : 1
+                    }
+                    Text {
+                        visible: !icona.visible
+                        x: 9; anchors.verticalCenter: parent.verticalCenter
+                        text: String(tassello.primo.appId || tassello.primo.title || "?").charAt(0).toUpperCase()
+                        color: tassello.attiva ? Core.c.accento : Core.c.testoTenue
+                        font.family: Core.fontTitoli; font.pixelSize: 13; font.bold: true
+                    }
+                    Row {
+                        anchors { left: parent.left; leftMargin: 36; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        spacing: 7
                         Hex {
                             visible: tassello.h !== null && !!tassello.h.stato && tassello.width > 60
                             width: 11; height: 10
@@ -155,23 +196,23 @@ Item {
                             riempimento: Core.coloreHost(tassello.h)
                         }
                         Text {
-                            visible: tassello.width > 70 || !icona.visible
-                            width: tassello.width - 18 - (icona.visible ? 22 : 0) - (tassello.h && tassello.h.stato ? 18 : 0) - (tassello.multiplo ? 20 : 0)
+                            visible: tassello.width > 70
+                            width: tassello.width - 46 - (tassello.h && tassello.h.stato ? 18 : 0) - (tassello.multiplo ? 22 : 0)
                             anchors.verticalCenter: parent.verticalCenter
                             text: tassello.multiplo ? attivita.nomeApp(tassello.primo) : attivita.etichetta(tassello.primo, tassello.h)
                             elide: Text.ElideRight
-                            color: tassello.attiva ? Core.c.accento : Core.c.testoTenue
+                            color: tassello.attiva ? Core.c.testo : tassello.tutteRidotte ? Core.alfa(Core.c.testoTenue, 0.7) : Core.c.testoTenue
                             font.family: Core.fontMono
                             font.pixelSize: 12
+                            font.italic: tassello.tutteRidotte
                         }
                     }
                     // numero di finestre del gruppo
-                    Rectangle {
+                    Hex {
                         visible: tassello.multiplo
-                        anchors { right: parent.right; rightMargin: 4; top: parent.top; topMargin: 3 }
-                        width: Math.max(14, numero.implicitWidth + 6); height: 13
-                        radius: 2
-                        color: tassello.attiva ? Core.c.accento : Core.c.pannello
+                        anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
+                        width: Math.max(18, numero.implicitWidth + 8); height: 16
+                        riempimento: tassello.attiva ? Core.c.accento : Core.c.lineaInattiva
                         Text {
                             id: numero
                             anchors.centerIn: parent
@@ -180,10 +221,11 @@ Item {
                             font.family: Core.fontMono; font.pixelSize: 10; font.bold: true
                         }
                     }
-                    // linea inferiore piena sulla finestra attiva, come le etichette di Next
+                    // linea inferiore piena sulla finestra attiva, dal taglio in giù
                     Rectangle {
                         visible: tassello.attiva
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 6 }
+                        anchors { left: parent.left; bottom: parent.bottom; leftMargin: 1 }
+                        width: parent.width - tassello.taglio - 1
                         height: 2
                         color: Core.c.accento
                     }

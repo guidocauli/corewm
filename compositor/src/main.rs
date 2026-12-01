@@ -210,5 +210,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ipc::notifica(dati);
         let _ = dati.display_handle.flush_clients();
     })?;
-    Ok(())
+    // fine della sessione (corewmctl exit, menu Esci): si esce subito, senza
+    // aspettare la chiusura ordinata di DRM, libinput e client, che su alcune
+    // macchine può restare appesa; il kernel libera schermo e dispositivi
+    tracing::info!("fine della sessione");
+    std::process::exit(0)
 }

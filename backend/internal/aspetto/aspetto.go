@@ -10,7 +10,11 @@
 package aspetto
 
 import (
+	"errors"
+	"io/fs"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 )
 
@@ -55,10 +59,14 @@ func Sistema() string {
 // Applica imposta la preferenza del sistema. Restituisce cosa ha cambiato;
 // senza gsettings non fa nulla (nessun errore: non tutte le macchine lo hanno).
 func Applica(schema string) ([]string, error) {
-	if !gsettingsDisponibile() {
-		return nil, nil
-	}
 	fatti := []string{}
+	// GTK3 legge anche settings.ini: vale pure senza gsettings/dconf
+	if ok, err := preferenzaGtk3(schema == "scuro"); err == nil && ok {
+		fatti = append(fatti, "gtk-3.0/settings.ini")
+	}
+	if !gsettingsDisponibile() {
+		return fatti, nil
+	}
 	valore := "prefer-light"
 	if schema == "scuro" {
 		valore = "prefer-dark"
@@ -83,4 +91,52 @@ func Applica(schema string) ([]string, error) {
 		}
 	}
 	return fatti, nil
+}
+
+// preferenzaGtk3 scrive gtk-application-prefer-dark-theme in
+// ~/.config/gtk-3.0/settings.ini, lasciando com'è il resto del file.
+// (GTK4/libadwaita la ignorano e seguono il portale.)
+func preferenzaGtk3(scuro bool) (bool, error) {
+	percorso := filepath.Join(DirGtk(), "gtk-3.0", "settings.ini")
+	b, err := os.ReadFile(percorso)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return false, err
+	}
+	valore := "0"
+	if scuro {
+		valore = "1"
+	}
+	riga := "gtk-application-prefer-dark-theme=" + valore
+	righe := []string{}
+	if len(b) > 0 {
+		righe = strings.Split(strings.TrimRight(string(b), "\n"), "\n")
+	}
+	sezione, trovata, messa := false, false, false
+	out := []string{}
+	for _, r := range righe {
+		t := strings.TrimSpace(r)
+		if strings.HasPrefix(t, "[") {
+			if sezione && !messa {
+				out = append(out, riga)
+				messa = true
+			}
+			sezione = strings.EqualFold(t, "[Settings]")
+			trovata = trovata || sezione
+		}
+		if sezione && strings.HasPrefix(strings.ReplaceAll(t, " ", ""), "gtk-application-prefer-dark-theme=") {
+			if !messa {
+				out = append(out, riga)
+				messa = true
+			}
+			continue
+		}
+		out = append(out, r)
+	}
+	if !trovata {
+		out = append(out, "[Settings]")
+	}
+	if !messa {
+		out = append(out, riga)
+	}
+	return scriviSeDiverso(percorso, strings.Join(out, "\n")+"\n")
 }

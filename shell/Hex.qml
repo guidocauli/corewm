@@ -8,8 +8,8 @@ Shape {
     property color riempimento: "transparent"
     property color tratto: "transparent"
     property real spessore: 0
-    layer.enabled: true
-    layer.samples: 4
+    // antialiasing senza framebuffer MSAA: leggero anche senza GPU
+    preferredRendererType: Shape.CurveRenderer
 
     ShapePath {
         fillColor: Core.forza(hex.riempimento)

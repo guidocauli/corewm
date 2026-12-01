@@ -41,6 +41,62 @@ smithay::backend::renderer::element::render_elements! {
     RitaglioMemoria=smithay::backend::renderer::element::utils::CropRenderElement<MemoryRenderBufferRenderElement<R>>,
     RitaglioTinta=smithay::backend::renderer::element::utils::CropRenderElement<SolidColorRenderElement>,
     Tinta=SolidColorRenderElement,
+    Fetta=Fetta<WaylandSurfaceRenderElement<R>>,
+}
+
+/// Una striscia ritagliata di una superficie, con un Id suo: le finestre con
+/// gli angoli tagliati si disegnano a strisce, e ogni striscia deve avere un
+/// Id stabile e diverso dalle altre per il calcolo delle zone da ridisegnare.
+pub struct Fetta<E> {
+    el: smithay::backend::renderer::element::utils::CropRenderElement<E>,
+    id: smithay::backend::renderer::element::Id,
+}
+
+impl<E: smithay::backend::renderer::element::Element> smithay::backend::renderer::element::Element for Fetta<E> {
+    fn id(&self) -> &smithay::backend::renderer::element::Id {
+        &self.id
+    }
+    fn current_commit(&self) -> smithay::backend::renderer::utils::CommitCounter {
+        self.el.current_commit()
+    }
+    fn src(&self) -> smithay::utils::Rectangle<f64, smithay::utils::Buffer> {
+        self.el.src()
+    }
+    fn geometry(&self, scala: Scale<f64>) -> smithay::utils::Rectangle<i32, smithay::utils::Physical> {
+        self.el.geometry(scala)
+    }
+    fn transform(&self) -> Transform {
+        self.el.transform()
+    }
+    fn damage_since(
+        &self,
+        scala: Scale<f64>,
+        commit: Option<smithay::backend::renderer::utils::CommitCounter>,
+    ) -> smithay::backend::renderer::utils::DamageSet<i32, smithay::utils::Physical> {
+        self.el.damage_since(scala, commit)
+    }
+    fn opaque_regions(&self, scala: Scale<f64>) -> smithay::backend::renderer::utils::OpaqueRegions<i32, smithay::utils::Physical> {
+        self.el.opaque_regions(scala)
+    }
+    fn alpha(&self) -> f32 {
+        self.el.alpha()
+    }
+    fn kind(&self) -> Kind {
+        self.el.kind()
+    }
+}
+
+impl<R: Renderer, E: smithay::backend::renderer::element::RenderElement<R>> smithay::backend::renderer::element::RenderElement<R> for Fetta<E> {
+    fn draw(
+        &self,
+        frame: &mut R::Frame<'_, '_>,
+        src: smithay::utils::Rectangle<f64, smithay::utils::Buffer>,
+        dst: smithay::utils::Rectangle<i32, smithay::utils::Physical>,
+        damage: &[smithay::utils::Rectangle<i32, smithay::utils::Physical>],
+        opaque_regions: &[smithay::utils::Rectangle<i32, smithay::utils::Physical>],
+    ) -> Result<(), R::Error> {
+        self.el.draw(frame, src, dst, damage, opaque_regions)
+    }
 }
 
 fn livelli<R: Renderer + ImportAll + ImportMem>(r: &mut R, o: &Output, strato: Layer, scala: Scale<f64>, v: &mut Vec<Elemento<R>>)
@@ -239,19 +295,62 @@ where
         let sp = if a.ambiente.is_some() { 2 } else { 1 };
         // senza barra Next (app con la barra propria) il contorno chiude
         // anche il lato di sopra
+        // angoli: tagliati in alto a sinistra e in basso a destra, arrotondati
+        // negli altri due; con la barra Next gli angoli in alto sono della barra
+        let (sm, ra) = (decor::SMUSSO, decor::RAGGIO);
+        let alto = !f.ha_barra();
+        let (tl, tr) = if alto { (sm, ra) } else { (0, 0) };
         let mut lati = vec![
-            Rett::new(corpo.x, corpo.y, sp, corpo.h),
-            Rett::new(corpo.x + corpo.w - sp, corpo.y, sp, corpo.h),
-            Rett::new(corpo.x, corpo.y + corpo.h - sp, corpo.w, sp),
+            Rett::new(corpo.x, corpo.y + tl, sp, corpo.h - tl - ra),
+            Rett::new(corpo.x + corpo.w - sp, corpo.y + tr, sp, corpo.h - tr - sm),
+            Rett::new(corpo.x + ra, corpo.y + corpo.h - sp, corpo.w - ra - sm, sp),
         ];
-        if !f.ha_barra() {
-            lati.push(Rett::new(corpo.x, corpo.y, corpo.w, sp));
+        if alto {
+            lati.push(Rett::new(corpo.x + sm, corpo.y, corpo.w - sm - ra, sp));
         }
         for (k, l) in lati.iter().enumerate() {
             f.bordi[k].update((l.w.max(1), l.h.max(1)), colore.f32());
             let e = SolidColorRenderElement::from_buffer(&f.bordi[k], rel(l.x, l.y).to_physical_precise_round(scala), scala, 1.0, Kind::Unspecified);
             if let Some(e) = smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, c.schermo) {
                 v.push(Elemento::RitaglioTinta(e));
+            }
+        }
+        // il tratto del contorno negli angoli (un buffer per angolo e finestra)
+        let scala_c = (scala.x * 100.0).round() as u32;
+        let mut angoli = vec![
+            (decor::Angolo::BassoSinistra, corpo.x, corpo.y + corpo.h - ra),
+            (decor::Angolo::BassoDestra, corpo.x + corpo.w - sm, corpo.y + corpo.h - sm),
+        ];
+        if alto {
+            angoli.push((decor::Angolo::AltoSinistra, corpo.x, corpo.y));
+            angoli.push((decor::Angolo::AltoDestra, corpo.x + corpo.w - ra, corpo.y));
+        }
+        for (k, (ang, ax, ay)) in angoli.into_iter().enumerate() {
+            let chiave = (ang, colore, sp, scala_c);
+            if f.angoli.len() <= k {
+                f.angoli.resize_with(k + 1, || None);
+            }
+            if f.angoli[k].as_ref().map(|(ch, _)| *ch != chiave).unwrap_or(true) {
+                let (pixel, misura) = decor::angolo(ang, colore, sp, scala.x as f32);
+                let buf = MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, misura, 1, Transform::Normal, None);
+                f.angoli[k] = Some((chiave, buf));
+            }
+            if let Some((_, buf)) = &f.angoli[k] {
+                let l = ang.lato();
+                let (pw, ph) = decor::angolo_px(ang, scala.x as f32);
+                if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
+                    r,
+                    rel(ax, ay).to_f64().to_physical(scala),
+                    buf,
+                    None,
+                    Some(smithay::utils::Rectangle::from_size((pw as f64, ph as f64).into())),
+                    Some((l, l).into()),
+                    Kind::Unspecified,
+                ) {
+                    if let Some(e) = smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, c.schermo) {
+                        v.push(Elemento::RitaglioMemoria(e));
+                    }
+                }
             }
         }
         if let Some((k, buf)) = f.deco.as_ref().filter(|_| f.ha_barra()) {
@@ -288,21 +387,65 @@ where
     }
 
     // la finestra resta dentro il suo spazio: un'app che si allarga da sé
-    // (foot quando cambia il carattere con Ctrl +/−) viene ritagliata
-    let corpo = st.finestre.get(i).map(|f| f.corpo()).unwrap_or_default();
-    let ritaglio = smithay::utils::Rectangle::<i32, smithay::utils::Logical>::new(
-        rel(corpo.x, corpo.y),
-        (corpo.w.max(1), corpo.h.max(1)).into(),
-    )
-    .to_physical_precise_round(scala)
-    // e dentro il suo monitor (colonne a metà sul bordo)
-    .intersection(c.schermo)
-    .unwrap_or_default();
-    let el: Vec<WaylandSurfaceRenderElement<R>> =
-        render_elements_from_surface_tree(r, &superficie, posizione, scala, alfa, Kind::Unspecified);
-    v.extend(el.into_iter().filter_map(|e| {
-        smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, ritaglio).map(Elemento::Ritaglio)
-    }));
+    // (foot quando cambia il carattere con Ctrl +/−) viene ritagliata, e
+    // dentro il suo monitor (colonne a metà sul bordo). Gli angoli tagliati o
+    // arrotondati si ottengono disegnando le righe vicino agli angoli come
+    // strisce sempre più corte.
+    let (corpo, intero, alto) = st
+        .finestre
+        .get(i)
+        .map(|f| (f.corpo(), f.schermo_intero, !f.ha_barra()))
+        .unwrap_or_default();
+    let fisico = smithay::utils::Rectangle::<i32, smithay::utils::Logical>::new(rel(corpo.x, corpo.y), (corpo.w.max(1), corpo.h.max(1)).into())
+        .to_physical_precise_round(scala);
+    let mut strisce: Vec<smithay::utils::Rectangle<i32, smithay::utils::Physical>> = Vec::new();
+    if intero {
+        strisce.push(fisico);
+    } else {
+        use decor::{rientri, Angolo};
+        let (bs, bd) = (rientri(Angolo::BassoSinistra, scala.x), rientri(Angolo::BassoDestra, scala.x));
+        let (as_, ad) = if alto { (rientri(Angolo::AltoSinistra, scala.x), rientri(Angolo::AltoDestra, scala.x)) } else { (Vec::new(), Vec::new()) };
+        let sopra = as_.len().max(ad.len()) as i32;
+        let sotto = bs.len().max(bd.len()) as i32;
+        let riga = |y: i32, sx: i32, dx: i32| {
+            smithay::utils::Rectangle::<i32, smithay::utils::Physical>::new((fisico.loc.x + sx, y).into(), ((fisico.size.w - sx - dx).max(0), 1).into())
+        };
+        for k in 0..sopra.min(fisico.size.h / 2) {
+            let (sx, dx) = (as_.get(k as usize).copied().unwrap_or(0), ad.get(k as usize).copied().unwrap_or(0));
+            strisce.push(riga(fisico.loc.y + k, sx, dx));
+        }
+        let h_mezzo = fisico.size.h - sopra.min(fisico.size.h / 2) - sotto.min(fisico.size.h / 2);
+        if h_mezzo > 0 {
+            strisce.push(smithay::utils::Rectangle::new(
+                (fisico.loc.x, fisico.loc.y + sopra.min(fisico.size.h / 2)).into(),
+                (fisico.size.w, h_mezzo).into(),
+            ));
+        }
+        for k in (0..sotto.min(fisico.size.h / 2)).rev() {
+            let (sx, dx) = (bs.get(k as usize).copied().unwrap_or(0), bd.get(k as usize).copied().unwrap_or(0));
+            strisce.push(riga(fisico.loc.y + fisico.size.h - 1 - k, sx, dx));
+        }
+    }
+    let n = strisce.len();
+    for (k, s) in strisce.into_iter().enumerate() {
+        let Some(ritaglio) = s.intersection(c.schermo) else { continue };
+        let el: Vec<WaylandSurfaceRenderElement<R>> =
+            render_elements_from_surface_tree(r, &superficie, posizione, scala, alfa, Kind::Unspecified);
+        for e in el {
+            let Some(cr) = smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, ritaglio) else { continue };
+            if n == 1 {
+                v.push(Elemento::Ritaglio(cr));
+                continue;
+            }
+            use smithay::backend::renderer::element::Element;
+            let chiave = (cr.id().clone(), k as u32);
+            if st.id_fette.len() > 8192 {
+                st.id_fette.clear();
+            }
+            let id = st.id_fette.entry(chiave).or_insert_with(smithay::backend::renderer::element::Id::new).clone();
+            v.push(Elemento::Fetta(Fetta { el: cr, id }));
+        }
+    }
 }
 
 const LATO_CURSORE: u32 = 24;

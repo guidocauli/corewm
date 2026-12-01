@@ -52,12 +52,10 @@ func TestFogli(t *testing.T) {
 }
 
 func TestAdwaitaApplicaETogli(t *testing.T) {
-	dir := t.TempDir()
-	vecchio := DirGtk
-	t.Cleanup(func() { DirGtk = vecchio })
-	DirGtk = func() string { return dir }
 	v := map[string]string{}
 	finto(t, v)
+	dir := t.TempDir()
+	DirGtk = func() string { return dir }
 
 	// gtk.css dell'utente in GTK4, assente in GTK3
 	g4 := filepath.Join(dir, "gtk-4.0", "gtk.css")

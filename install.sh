@@ -187,6 +187,8 @@ grim|grim|grim|grim|0
 wlr-randr|wlr-randr|wlr-randr|wlr-randr|0
 libexec:xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|0
 libexec:xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|0
+gsettings|glib2|libglib2.0-bin|glib2|0
+dconf|dconf|dconf-cli|dconf|0
 "
 passo passo_dipendenze
 DA_INSTALLARE=()

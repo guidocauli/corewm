@@ -39,12 +39,13 @@ install-sessione:
 	sed 's|^Exec=corewm-session|Exec=$(SISTEMA)/bin/corewm-session|; s|^TryExec=corewm-session|TryExec=$(SISTEMA)/bin/corewm-session|' \
 	    sessione/corewm.desktop > $(DESTDIR)$(SESSIONI)/corewm.desktop
 	chmod 644 $(DESTDIR)$(SESSIONI)/corewm.desktop
-	install -Dm644 sessione/CoreWM-portals.conf $(DESTDIR)$(PORTALI)/CoreWM-portals.conf
+	install -Dm644 sessione/corewm-portals.conf $(DESTDIR)$(PORTALI)/corewm-portals.conf
+	rm -f $(DESTDIR)$(PORTALI)/CoreWM-portals.conf
 	@echo "Sessione Core:WM installata: sceglila nel greeter o scrivi corewm-session da una console."
 
 uninstall-sessione:
 	rm -f $(DESTDIR)$(SISTEMA)/bin/corewm-ion $(DESTDIR)$(SISTEMA)/bin/corewm-comp $(DESTDIR)$(SISTEMA)/bin/corewm-session
-	rm -f $(DESTDIR)$(SESSIONI)/corewm.desktop $(DESTDIR)$(PORTALI)/CoreWM-portals.conf
+	rm -f $(DESTDIR)$(SESSIONI)/corewm.desktop $(DESTDIR)$(PORTALI)/corewm-portals.conf $(DESTDIR)$(PORTALI)/CoreWM-portals.conf
 
 install: build
 	install -Dm755 bin/corewmctl $(PREFIX)/bin/corewmctl
@@ -53,9 +54,12 @@ install: build
 	rm -rf $(SHELLDIR).nuovo
 	install -d $(SHELLDIR).nuovo
 	install -m644 shell/*.qml $(SHELLDIR).nuovo/
+	install -d $(SHELLDIR).nuovo/icone
+	install -m644 shell/icone/LEGGIMI.md $(SHELLDIR).nuovo/icone/
+	-install -m644 shell/icone/*.svg shell/icone/*.png $(SHELLDIR).nuovo/icone/ 2>/dev/null
 	rm -rf $(SHELLDIR)
 	mv $(SHELLDIR).nuovo $(SHELLDIR)
-	install -d $(CONFIG)/corewm $(CONFIG)/corewm/temi $(CONFIG)/corewm/lang
+	install -d $(CONFIG)/corewm $(CONFIG)/corewm/temi $(CONFIG)/corewm/lang $(CONFIG)/corewm/icone
 	install -Dm644 desktop/corewm-settings.desktop $(PREFIX)/share/applications/corewm-settings.desktop
 	@for f in corewm.toml hosts.toml; do \
 		if [ -e $(CONFIG)/corewm/$$f ]; then echo "  $$f: già presente, non lo tocco"; \

@@ -205,6 +205,7 @@ impl XdgShellHandler for CoreWm {
             gruppo: false,
             minimizzata: false,
             decorazione: Default::default(),
+            angoli: Vec::new(),
             csd: false,
             peso: 1.0,
             fuori_vista: false,

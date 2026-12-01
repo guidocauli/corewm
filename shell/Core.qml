@@ -7,6 +7,7 @@
 pragma Singleton
 
 import QtQuick
+import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
@@ -36,6 +37,59 @@ Singleton {
     readonly property string fontTitoli: tema.caratteri.titoli
     readonly property string fontMono: tema.caratteri.mono
     readonly property int anim: forme.animazioneMs
+
+    // --- icone Core:WM (stile Core:Hack) -------------------------------------
+    // File SVG o PNG con nomi fissi, in ~/.config/corewm/icone (vincono) o
+    // nella cartella icone della shell. Nomi (vedi icone/LEGGIMI.md):
+    //   spicchio-app, spicchio-file, spicchio-host, spicchio-sistema, …
+    //   sistema-cpu, sistema-memoria, sistema-disco, …
+    //   app-<id del .desktop>   (app-firefox, app-org.gnome.Nautilus…)
+    //   categoria-<categoria>   (categoria-WebBrowser, categoria-TerminalEmulator…)
+    //   host-<tipo>, linguetta-<id>, barra-<componente>
+    // icona("app-firefox") -> "file:///…/app-firefox.svg" oppure "".
+    property var icone: ({})
+    function _rileggiIcone() {
+        const m = {}
+        for (const modello of [iconeShell, iconeUtente])   // l'utente vince
+            for (let i = 0; i < modello.count; i++) {
+                const nome = modello.get(i, "fileBaseName")
+                if (nome) m[nome] = String(modello.get(i, "fileUrl"))
+            }
+        icone = m
+    }
+    FolderListModel {
+        id: iconeShell
+        folder: Qt.resolvedUrl("icone")
+        nameFilters: ["*.svg", "*.png"]
+        showDirs: false
+        onCountChanged: root._rileggiIcone()
+        onStatusChanged: if (status === FolderListModel.Ready) root._rileggiIcone()
+    }
+    FolderListModel {
+        id: iconeUtente
+        folder: "file://" + root.dirConfig + "/icone"
+        nameFilters: ["*.svg", "*.png"]
+        showDirs: false
+        onCountChanged: root._rileggiIcone()
+        onStatusChanged: if (status === FolderListModel.Ready) root._rileggiIcone()
+    }
+    function icona(nome) { return icone[nome] || "" }
+    // la cartella dell'utente può nascere dopo l'avvio: si rilegge su richiesta
+    function rileggiIcone() {
+        const f = iconeUtente.folder
+        iconeUtente.folder = ""
+        iconeUtente.folder = f
+    }
+    // icona di un'app: quella Core:WM per id o per categoria, poi quella del tema
+    function iconaApp(e) {
+        if (!e) return ""
+        const id = String(e.id || "").replace(/\.desktop$/, "")
+        let p = icone["app-" + id] || icone["app-" + id.toLowerCase()]
+        if (!p && e.categories)
+            for (const c of e.categories) { p = icone["categoria-" + c]; if (p) break }
+        if (p) return p
+        return e.icon ? Quickshell.iconPath(e.icon, true) : ""
+    }
 
     // --- testi per chiave ----------------------------------------------------
     property var testi: ({})

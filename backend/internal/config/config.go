@@ -70,6 +70,58 @@ type Generale struct {
 	// RaggruppaTask: finestre della stessa app in un tassello della barra:
 	// "auto" (quando non stanno), "sempre" o "mai".
 	RaggruppaTask string `toml:"raggruppa_task" json:"raggruppa_task"`
+	// Barra: componenti della barra in basso, nelle tre zone, e lanciatori.
+	Barra Barra `toml:"barra" json:"barra"`
+}
+
+// Barra descrive la barra in basso: quali componenti, in che zona e in che
+// ordine; i lanciatori sono id di app (.desktop senza estensione).
+type Barra struct {
+	Sinistra   []string `toml:"sinistra" json:"sinistra"`
+	Centro     []string `toml:"centro" json:"centro"`
+	Destra     []string `toml:"destra" json:"destra"`
+	Lanciatori []string `toml:"lanciatori" json:"lanciatori"`
+}
+
+// ComponentiBarra sono i pezzi che si possono mettere nella barra.
+var ComponentiBarra = []string{"anello", "spazi", "lanciatori", "tray", "task", "allarme", "risorse", "rete", "ora"}
+
+// BarraPredefinita: la disposizione di serie.
+func BarraPredefinita() Barra {
+	return Barra{
+		Sinistra:   []string{"anello", "spazi", "lanciatori", "tray"},
+		Centro:     []string{"task"},
+		Destra:     []string{"allarme", "risorse", "rete", "ora"},
+		Lanciatori: []string{"foot", "firefox", "thunar"},
+	}
+}
+
+// Normalizza toglie i componenti sconosciuti e i doppioni (vince la prima
+// zona, nell'ordine sinistra, centro, destra).
+func (b Barra) Normalizza() Barra {
+	visti := map[string]bool{}
+	pulisci := func(l []string) []string {
+		out := []string{}
+		for _, c := range l {
+			c = strings.ToLower(strings.TrimSpace(c))
+			valido := false
+			for _, k := range ComponentiBarra {
+				valido = valido || k == c
+			}
+			if valido && !visti[c] {
+				visti[c] = true
+				out = append(out, c)
+			}
+		}
+		return out
+	}
+	lanciatori := []string{}
+	for _, l := range b.Lanciatori {
+		if l = strings.TrimSpace(l); l != "" {
+			lanciatori = append(lanciatori, l)
+		}
+	}
+	return Barra{Sinistra: pulisci(b.Sinistra), Centro: pulisci(b.Centro), Destra: pulisci(b.Destra), Lanciatori: lanciatori}
 }
 
 // Predefiniti restituisce i valori usati quando corewm.toml manca o è incompleto.
@@ -90,6 +142,7 @@ func Predefiniti() Generale {
 		Scala:            "auto",
 		LarghezzaColonne: "piena",
 		RaggruppaTask:    "auto",
+		Barra:            BarraPredefinita(),
 	}
 }
 
@@ -109,10 +162,11 @@ type locale struct {
 	Scala            *string   `toml:"scala,omitempty"`
 	LarghezzaColonne *string   `toml:"larghezza_colonne,omitempty"`
 	RaggruppaTask    *string   `toml:"raggruppa_task,omitempty"`
+	Barra            *Barra    `toml:"barra,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -139,6 +193,18 @@ func Carica() (Generale, error) {
 		if v := testoDi(interruttori.LarghezzaColonne); v != "" {
 			g.LarghezzaColonne = v
 		}
+	}
+	if letto.Barra.Sinistra != nil {
+		g.Barra.Sinistra = letto.Barra.Sinistra
+	}
+	if letto.Barra.Centro != nil {
+		g.Barra.Centro = letto.Barra.Centro
+	}
+	if letto.Barra.Destra != nil {
+		g.Barra.Destra = letto.Barra.Destra
+	}
+	if letto.Barra.Lanciatori != nil {
+		g.Barra.Lanciatori = letto.Barra.Lanciatori
 	}
 	if letto.RaggruppaTask != "" {
 		g.RaggruppaTask = letto.RaggruppaTask
@@ -205,6 +271,21 @@ func Carica() (Generale, error) {
 	if loc.Decorazioni != nil {
 		g.Decorazioni = *loc.Decorazioni
 	}
+	if loc.Barra != nil {
+		if loc.Barra.Sinistra != nil {
+			g.Barra.Sinistra = loc.Barra.Sinistra
+		}
+		if loc.Barra.Centro != nil {
+			g.Barra.Centro = loc.Barra.Centro
+		}
+		if loc.Barra.Destra != nil {
+			g.Barra.Destra = loc.Barra.Destra
+		}
+		if loc.Barra.Lanciatori != nil {
+			g.Barra.Lanciatori = loc.Barra.Lanciatori
+		}
+	}
+	g.Barra = g.Barra.Normalizza()
 	if loc.RaggruppaTask != nil {
 		g.RaggruppaTask = *loc.RaggruppaTask
 	}
@@ -353,6 +434,47 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 			s = &v
 		}
 		l.TastoAnello = s
+	case "barra":
+		// valore vuoto: la barra torna quella di corewm.toml o di serie
+		if valore != "" {
+			return fmt.Errorf("barra: solo senza valore (ripristina); per le zone usa barra.sinistra, barra.centro, barra.destra, barra.lanciatori")
+		}
+		l.Barra = nil
+	case "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori":
+		if l.Barra == nil {
+			attuale, _ := Carica()
+			b := attuale.Barra
+			l.Barra = &b
+		}
+		elenco := []string{}
+		for _, p := range strings.Split(valore, ",") {
+			if p = strings.TrimSpace(p); p != "" {
+				elenco = append(elenco, p)
+			}
+		}
+		switch chiave {
+		case "barra.sinistra":
+			l.Barra.Sinistra = elenco
+		case "barra.centro":
+			l.Barra.Centro = elenco
+		case "barra.destra":
+			l.Barra.Destra = elenco
+		default:
+			l.Barra.Lanciatori = elenco
+		}
+		if chiave != "barra.lanciatori" {
+			// un componente sta in una zona sola: lo si toglie dalle altre
+			for _, c := range elenco {
+				for _, z := range []*[]string{&l.Barra.Sinistra, &l.Barra.Centro, &l.Barra.Destra} {
+					if z == zonaDi(l.Barra, chiave) {
+						continue
+					}
+					*z = togli(*z, c)
+				}
+			}
+		}
+		n := l.Barra.Normalizza()
+		l.Barra = &n
 	case "preferiti":
 		if valore == "" {
 			l.Preferiti = nil
@@ -492,4 +614,26 @@ func LarghezzaValida(v string) (string, error) {
 		return "", fmt.Errorf("larghezza_colonne: piena, auto o una frazione da 0.1 a 1 (0.5, 50%%), non %q", v)
 	}
 	return strconv.FormatFloat(n, 'f', -1, 64), nil
+}
+
+func zonaDi(b *Barra, chiave string) *[]string {
+	switch chiave {
+	case "barra.sinistra":
+		return &b.Sinistra
+	case "barra.centro":
+		return &b.Centro
+	case "barra.destra":
+		return &b.Destra
+	}
+	return nil
+}
+
+func togli(l []string, x string) []string {
+	out := []string{}
+	for _, v := range l {
+		if v != x {
+			out = append(out, v)
+		}
+	}
+	return out
 }

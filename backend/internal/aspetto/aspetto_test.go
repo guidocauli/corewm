@@ -3,6 +3,8 @@ package aspetto
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -11,8 +13,10 @@ import (
 func finto(t *testing.T, valori map[string]string) *[]string {
 	t.Helper()
 	chiamate := &[]string{}
-	vecchioE, vecchioC := esegui, cerca
-	t.Cleanup(func() { esegui, cerca = vecchioE, vecchioC })
+	vecchioE, vecchioC, vecchioD := esegui, cerca, DirGtk
+	t.Cleanup(func() { esegui, cerca, DirGtk = vecchioE, vecchioC, vecchioD })
+	dir := t.TempDir()
+	DirGtk = func() string { return dir }
 	cerca = func(string) (string, error) { return "/usr/bin/gsettings", nil }
 	esegui = func(nome string, arg ...string) (string, error) {
 		*chiamate = append(*chiamate, strings.Join(arg, " "))
@@ -50,7 +54,7 @@ func TestApplicaAdwaita(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v["color-scheme"] != "prefer-dark" || v["gtk-theme"] != "Adwaita-dark" || len(fatti) != 2 {
+	if v["color-scheme"] != "prefer-dark" || v["gtk-theme"] != "Adwaita-dark" || len(fatti) != 3 {
 		t.Fatalf("stato inatteso: %v %v", v, fatti)
 	}
 	Applica("chiaro")
@@ -69,13 +73,40 @@ func TestTemaGtkPersonaleNonSiTocca(t *testing.T) {
 }
 
 func TestSenzaGsettings(t *testing.T) {
-	vecchio := cerca
-	t.Cleanup(func() { cerca = vecchio })
+	vecchio, vecchioD := cerca, DirGtk
+	t.Cleanup(func() { cerca, DirGtk = vecchio, vecchioD })
 	cerca = func(string) (string, error) { return "", errors.New("assente") }
-	if f, err := Applica("scuro"); err != nil || f != nil {
-		t.Fatalf("senza gsettings non deve fare nulla: %v %v", f, err)
+	dir := t.TempDir()
+	DirGtk = func() string { return dir }
+	// senza gsettings resta solo settings.ini di GTK3
+	if f, err := Applica("scuro"); err != nil || len(f) != 1 || f[0] != "gtk-3.0/settings.ini" {
+		t.Fatalf("senza gsettings: %v %v", f, err)
 	}
 	if Sistema() != "" {
 		t.Fatal("senza gsettings la preferenza è sconosciuta")
+	}
+}
+
+func TestSettingsIniGtk3(t *testing.T) {
+	dir := t.TempDir()
+	vecchio := DirGtk
+	t.Cleanup(func() { DirGtk = vecchio })
+	DirGtk = func() string { return dir }
+	p := filepath.Join(dir, "gtk-3.0", "settings.ini")
+	os.MkdirAll(filepath.Dir(p), 0o755)
+	os.WriteFile(p, []byte("[Settings]\ngtk-font-name=Sans 10\ngtk-application-prefer-dark-theme = 0\n[Altro]\nx=1\n"), 0o644)
+	if _, err := preferenzaGtk3(true); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(p)
+	atteso := "[Settings]\ngtk-font-name=Sans 10\ngtk-application-prefer-dark-theme=1\n[Altro]\nx=1\n"
+	if string(b) != atteso {
+		t.Fatalf("%q", b)
+	}
+	os.Remove(p)
+	preferenzaGtk3(false)
+	b, _ = os.ReadFile(p)
+	if string(b) != "[Settings]\ngtk-application-prefer-dark-theme=0\n" {
+		t.Fatalf("%q", b)
 	}
 }

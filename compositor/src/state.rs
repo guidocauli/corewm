@@ -104,6 +104,8 @@ pub struct Finestra {
     pub titolo_inviato: (String, String),
     /// Cosa ha chiesto il client per le decorazioni (xdg-decoration, KDE).
     pub decorazione: Decorazione,
+    /// Tratti del contorno negli angoli (cache per colore, spessore e scala).
+    pub angoli: Vec<Option<((crate::decor::Angolo, crate::tema::Colore, i32, u32), MemoryRenderBuffer)>>,
     /// Disegna da sé la barra (GTK4, libadwaita, Chromium): niente barra
     /// Next, solo il contorno, che sta anche sopra.
     pub csd: bool,
@@ -242,6 +244,8 @@ pub struct CoreWm {
     pub larghezza_colonne: f64,
     /// scala di corewm.toml (None = automatica, dai DPI del monitor).
     pub scala_config: Option<f64>,
+    /// Id stabili delle strisce delle superfici (angoli delle finestre).
+    pub id_fette: HashMap<(smithay::backend::renderer::element::Id, u32), smithay::backend::renderer::element::Id>,
     /// Disposizione di ogni spazio (Mod+T la cambia) e quella predefinita.
     pub disposizioni: HashMap<u32, Disposizione>,
     pub disposizione_predefinita: Disposizione,
@@ -404,6 +408,7 @@ impl CoreWm {
             decorazioni_next: false,
             larghezza_colonne: crate::colonne::LARGHEZZA_NUOVA,
             scala_config: None,
+            id_fette: HashMap::new(),
             disposizioni: HashMap::new(),
             disposizione_predefinita: Disposizione::Colonne,
             strisce: HashMap::new(),

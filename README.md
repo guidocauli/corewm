@@ -18,6 +18,12 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Configurazione dei monitor (wlr-randr, wdisplays, kanshi) ricordata in `monitor.toml`; agente polkit nella shell.
 - Task manager: un clic riduce e ripristina la finestra, menu contestuale con chiudi; `Super+N` riduce.
 - Supporto XDG: le app partono secondo la specifica Desktop Entry (codici di `Exec`, `Path`, `TryExec`, `Terminal=true` nel terminale configurato, azioni come "Nuova finestra anonima" nella ricerca dell'anello); avvio automatico da `~/.config/autostart` e `/etc/xdg/autostart` con `OnlyShowIn`/`NotShowIn`/`Hidden`; `corewmctl launch` e `corewmctl autostart`; voce `.desktop` per le Impostazioni; `terminale = "xdg-terminal-exec"` per il terminale predefinito XDG.
+- Finestre con l'angolo tagliato in alto a sinistra (la barra e il titolo seguono il taglio) e in basso a destra, arrotondato di 4 px negli altri due; anche le app con la barra propria.
+- Barra personalizzabile: componenti (anello, spazi, lanciatori, tray, attività, allarme, risorse, rete, ora) in tre zone, con ordine e zona a scelta da Impostazioni → Barra o da `[barra]` in `corewm.toml`; lanciatori di app (clic destro: sposta, togli); tasselli delle attività ridisegnati.
+- Anello al centro dello schermo, con le righe che escono dal lato dello spicchio scelto; icone in stile Core:Hack per spicchi, righe e app (vedi `shell/icone/LEGGIMI.md`).
+- Opzioni dell'host rifatte: anteprima della barra, gettoni per ambiente, tipo e gruppo, tavolozza di colori, note su più righe, aiuto per ogni campo.
+- Schema chiaro/scuro alle app: il file dei portali si chiama ora `corewm-portals.conf` (xdg-desktop-portal cerca il nome del desktop in minuscolo: prima non veniva letto), `gtk-3.0/settings.ini` segue lo schema; `dconf` fra le dipendenze.
+- Shell più leggera senza GPU (antialiasing senza framebuffer MSAA) e riavviata in mezzo secondo se cade; uscita dalla sessione immediata.
 - Scala dei monitor (DPI): automatica dai millimetri dichiarati dal monitor, o dalla risoluzione quando mancano (VM: 2560×1440 → 125%); `scala = 1.5` in `corewm.toml` o in Impostazioni; la scala arriva alle app (frazionaria a Qt, GTK4, foot…) e le barre Next restano nitide.
 - Le finestre nuove occupano tutto lo schermo (`larghezza_colonne`); le app lanciate si aprono sul monitor dove sta il puntatore.
 - Task manager: le finestre della stessa app si raggruppano quando non stanno più nella barra (o sempre, o mai: `raggruppa_task`); i tasselli si stringono fino all'icona. Menu contestuale per le icone del tray (anche i sottomenu), clic centrale e rotella.
@@ -106,7 +112,7 @@ sudo make install-sessione     # corewm-ion e corewm-session in /usr/local/bin,
 - **greetd** (tuigreet, gtkgreet): `command = "corewm-session"`.
 - **Console**: si accede su una TTY e si scrive `corewm-session`; per partire in automatico sulla tty1 si aggiunge al profilo della shell `[ "$(tty)" = /dev/tty1 ] && exec corewm-session`.
 
-`corewm-session` imposta l'ambiente Wayland (`XDG_CURRENT_DESKTOP=CoreWM`, Firefox, Qt, SDL, Electron, Java), prende la tastiera da `localectl`, legge le variabili da `~/.config/corewm/ambiente`, apre un bus D-Bus se manca e avvia `corewm-ion --sessione`. In modalità sessione il compositore avvia la shell e la riavvia se cade, esegue i comandi di `~/.config/corewm/avvio` (uno per riga) e passa l'ambiente a D-Bus e a systemd, così i portali (`CoreWM-portals.conf`, backend GTK) trovano il display. Il registro è in `~/.local/state/corewm/sessione.log`.
+`corewm-session` imposta l'ambiente Wayland (`XDG_CURRENT_DESKTOP=CoreWM`, Firefox, Qt, SDL, Electron, Java), prende la tastiera da `localectl`, legge le variabili da `~/.config/corewm/ambiente`, apre un bus D-Bus se manca e avvia `corewm-ion --sessione`. In modalità sessione il compositore avvia la shell e la riavvia se cade, esegue i comandi di `~/.config/corewm/avvio` (uno per riga) e passa l'ambiente a D-Bus e a systemd, così i portali (`corewm-portals.conf`, backend GTK) trovano il display. Il registro è in `~/.local/state/corewm/sessione.log`.
 
 Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in `COREWM_DRM`), una sessione libseat (logind o seatd), libinput (tap sul touchpad attivo) e dmabuf per i client accelerati. I monitor collegati si affiancano da sinistra a destra, anche a caldo; `Ctrl+Alt+F1…F12` cambia console. Il cursore è una freccia Next disegnata dal compositore, oppure quello scelto dall'app.
 
@@ -214,6 +220,20 @@ Le app che disegnano la propria barra (GNOME/libadwaita, Chromium, GTK3 con GtkH
 decorazioni = "next"   # predefinito "auto"
 ```
 
+**Barra.** Le tre zone e i lanciatori:
+
+```toml
+[barra]
+sinistra = ["anello", "spazi", "lanciatori", "tray"]
+centro = ["task"]
+destra = ["allarme", "risorse", "rete", "ora"]
+lanciatori = ["foot", "firefox", "thunar"]   # id dei .desktop
+```
+
+La zona con le attività (`task`) si allarga; un componente sta in una zona sola. Clic destro su un punto vuoto della barra: personalizza o torna alla barra di serie.
+
+**Icone.** Le icone in stile Core:Hack (SVG o PNG) vanno in `~/.config/corewm/icone/` o nella cartella `icone` della shell, con nomi fissi: `spicchio-app`, `sistema-cpu`, `app-firefox`, `categoria-WebBrowser`, `host-hypervisor`… L'elenco completo è in `shell/icone/LEGGIMI.md`; un'icona mancante lascia il testo o l'icona del tema.
+
 ION ricarica da sé tema, configurazione e host entro un secondo. La shell dopo modifiche a mano:
 
 ```
@@ -244,7 +264,7 @@ Core:WM segue le specifiche freedesktop:
 - **Cartelle** (Base Directory): configurazione in `$XDG_CONFIG_HOME/corewm`, registro in `$XDG_STATE_HOME/corewm`, documenti recenti da `$XDG_DATA_HOME/recently-used.xbel`.
 - **App** (Desktop Entry): l'anello elenca le voci di `$XDG_DATA_HOME/applications` e `$XDG_DATA_DIRS/*/applications` (la copia personale vince) e le lancia con `corewmctl launch ID [--action AZIONE] [FILE|URL…]`, che applica i codici di `Exec` (`%f %F %u %U %i %c %k`), `Path`, `TryExec` e `Terminal=true`. Cercando, compaiono anche le azioni delle app.
 - **Avvio automatico** (Autostart): all'inizio della sessione ION esegue `corewmctl autostart`, che avvia le voci di `~/.config/autostart` e `$XDG_CONFIG_DIRS/autostart` (la personale vince a parità di nome) rispettando `Hidden`, `OnlyShowIn`/`NotShowIn` (il desktop è `CoreWM`), `TryExec` e `X-GNOME-Autostart-enabled`. `corewmctl autostart --list` mostra cosa partirebbe; `COREWM_AUTOSTART=0` lo spegne.
-- **Desktop corrente**: `XDG_CURRENT_DESKTOP=CoreWM`, `XDG_SESSION_TYPE=wayland`; portali con `CoreWM-portals.conf`; file e URL con `xdg-open`; terminale predefinito con `terminale = "xdg-terminal-exec"`.
+- **Desktop corrente**: `XDG_CURRENT_DESKTOP=CoreWM`, `XDG_SESSION_TYPE=wayland`; portali con `corewm-portals.conf`; file e URL con `xdg-open`; terminale predefinito con `terminale = "xdg-terminal-exec"`.
 
 ## ION, il compositore
 

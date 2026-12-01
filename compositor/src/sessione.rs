@@ -93,7 +93,7 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
     let mut s = Shell { comando: shell, figlio: None, avvii: Vec::new() };
     s.avvia(st);
     let mut shell = Some(s);
-    let _ = ciclo.insert_source(Timer::from_duration(Duration::from_secs(2)), move |_, _, dati| {
+    let _ = ciclo.insert_source(Timer::from_duration(Duration::from_millis(500)), move |_, _, dati| {
         if let Some(s) = shell.as_mut() {
             let caduta = match s.figlio.as_mut().map(|f| f.try_wait()) {
                 Some(Ok(Some(stato))) => {
@@ -108,6 +108,7 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
                 s.avvia(&dati);
             }
         }
-        TimeoutAction::ToDuration(Duration::from_secs(2))
+        // controllata spesso: se cade, la shell torna quasi subito
+        TimeoutAction::ToDuration(Duration::from_millis(500))
     });
 }

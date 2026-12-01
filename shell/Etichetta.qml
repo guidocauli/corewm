@@ -16,8 +16,8 @@ Item {
 
     Shape {
         anchors.fill: parent
-        layer.enabled: true
-        layer.samples: 4
+        // antialiasing senza framebuffer MSAA: leggero anche senza GPU
+        preferredRendererType: Shape.CurveRenderer
         ShapePath {
             fillColor: Core.forza(etichetta.fondo)
             strokeColor: "transparent"

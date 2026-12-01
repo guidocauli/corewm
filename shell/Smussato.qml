@@ -15,8 +15,8 @@ Item {
     // alte: si usa quello normale con multisampling per l'antialiasing.
     Shape {
         anchors.fill: parent
-        layer.enabled: true
-        layer.samples: 4
+        // antialiasing senza framebuffer MSAA: leggero anche senza GPU
+        preferredRendererType: Shape.CurveRenderer
         ShapePath {
             id: sp
             fillColor: Core.forza(pannello.riempimento)
