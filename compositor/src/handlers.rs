@@ -173,6 +173,8 @@ impl XdgShellHandler for CoreWm {
             bordi: Default::default(),
             elenco,
             titolo_inviato: Default::default(),
+            schermo_intero: false,
+            massimizzata: false,
         });
         self.space.map_element(window, (0, 0), false);
         // il fuoco arriva al primo buffer: prima della configurazione alcuni
@@ -254,6 +256,36 @@ impl XdgShellHandler for CoreWm {
                 return;
             }
             p.set_grab(self, PopupPointerGrab::new(&grab), serial, Focus::Keep);
+        }
+    }
+
+    fn fullscreen_request(&mut self, superficie: ToplevelSurface, _uscita: Option<wl_output::WlOutput>) {
+        match self.window_di(superficie.wl_surface()) {
+            Some(w) => self.imposta_schermo_intero(&w, true),
+            None => {
+                superficie.send_configure();
+            }
+        }
+    }
+
+    fn unfullscreen_request(&mut self, superficie: ToplevelSurface) {
+        if let Some(w) = self.window_di(superficie.wl_surface()) {
+            self.imposta_schermo_intero(&w, false);
+        }
+    }
+
+    fn maximize_request(&mut self, superficie: ToplevelSurface) {
+        match self.window_di(superficie.wl_surface()) {
+            Some(w) => self.imposta_massimizzata(&w, true),
+            None => {
+                superficie.send_configure();
+            }
+        }
+    }
+
+    fn unmaximize_request(&mut self, superficie: ToplevelSurface) {
+        if let Some(w) = self.window_di(superficie.wl_surface()) {
+            self.imposta_massimizzata(&w, false);
         }
     }
 

@@ -61,41 +61,82 @@ pub fn elementi(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, con_cursore: 
     }
 
     livelli(r, o, Layer::Overlay, scala, &mut v);
-    livelli(r, o, Layer::Top, scala, &mut v);
 
-    let attiva = st.attiva();
-    let bersaglio = st.bersaglio.clone();
-    let sorgente = st.trascina.as_ref().filter(|t| t.mosso).map(|t| t.window.clone());
-    let tema = st.tema.clone();
-    let carattere = st.carattere.clone();
+    let c = Contesto {
+        geo_o,
+        scala,
+        attiva: st.attiva(),
+        bersaglio: st.bersaglio.clone(),
+        sorgente: st.trascina.as_ref().filter(|t| t.mosso).map(|t| t.window.clone()),
+        tema: st.tema.clone(),
+        carattere: st.carattere.clone(),
+    };
     let ordine: Vec<Window> = st.space.elements().rev().cloned().collect();
+    use crate::state::PianoAlto;
+    // schermo intero e suoi dialoghi: sopra la barra della shell
+    let intere: Vec<Window> = ordine
+        .iter()
+        .filter(|w| w.z_index_sopra_intero() && st.space.outputs_for_element(w).contains(o))
+        .cloned()
+        .collect();
+    let altre: Vec<Window> = ordine.iter().filter(|w| !w.z_index_sopra_intero()).cloned().collect();
 
-    for w in ordine {
-        let Some(i) = st.indice(&w) else { continue };
-        let (titolo, _) = CoreWm::titolo(&w);
-        let f = &mut st.finestre[i];
-        let rel = |x: i32, y: i32| Point::from((x - geo_o.loc.x, y - geo_o.loc.y));
+    // una finestra a schermo intero copre anche la barra della shell
+    for w in &intere {
+        disegna_finestra(r, st, w, &c, &mut v);
+    }
+    livelli(r, o, Layer::Top, scala, &mut v);
+    for w in &altre {
+        disegna_finestra(r, st, w, &c, &mut v);
+    }
+
+    livelli(r, o, Layer::Bottom, scala, &mut v);
+    livelli(r, o, Layer::Background, scala, &mut v);
+    v
+}
+
+struct Contesto {
+    geo_o: smithay::utils::Rectangle<i32, smithay::utils::Logical>,
+    scala: Scale<f64>,
+    attiva: Option<Window>,
+    bersaglio: Option<Window>,
+    sorgente: Option<Window>,
+    tema: Tema,
+    carattere: Option<ab_glyph::FontArc>,
+}
+
+/// Una finestra: bordi, barra del titolo (tranne a schermo intero) e superfici.
+fn disegna_finestra(r: &mut GlesRenderer, st: &mut CoreWm, w: &Window, c: &Contesto, v: &mut Vec<Elemento>) {
+    let Some(i) = st.indice(w) else { return };
+    let (titolo, _) = CoreWm::titolo(w);
+    let geo_o = c.geo_o;
+    let scala = c.scala;
+    let rel = |x: i32, y: i32| Point::from((x - geo_o.loc.x, y - geo_o.loc.y));
+    let alfa = if c.sorgente.as_ref() == Some(w) { 0.55 } else { 1.0 };
+    let f = &mut st.finestre[i];
+
+    if f.ha_barra() {
         let a = Aspetto {
             larghezza: f.tessera.w.max(1),
             titolo,
-            attiva: attiva.as_ref() == Some(&w),
+            attiva: c.attiva.as_ref() == Some(w),
             fluttuante: f.fluttuante,
-            bersaglio: bersaglio.as_ref() == Some(&w),
+            bersaglio: c.bersaglio.as_ref() == Some(w),
         };
         if f.deco.as_ref().map(|(k, _)| k != &a).unwrap_or(true) {
-            let pixel = decor::disegna(&a, &tema, carattere.as_ref());
+            let pixel = decor::disegna(&a, &c.tema, c.carattere.as_ref());
             let buf = MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, (a.larghezza, BARRA), 1, Transform::Normal, None);
             f.deco = Some((a.clone(), buf));
         }
 
         // bordi da 1 px intorno al corpo (sopra il client, che può disegnare fino al margine)
-        let corpo = f.tessera.corpo(BARRA);
+        let corpo = f.corpo();
         let colore = if a.bersaglio {
-            tema.critico
+            c.tema.critico
         } else if a.attiva {
-            tema.accento
+            c.tema.accento
         } else {
-            tema.linea_inattiva
+            c.tema.linea_inattiva
         };
         let lati = [
             Rett::new(corpo.x, corpo.y, 1, corpo.h),
@@ -112,8 +153,6 @@ pub fn elementi(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, con_cursore: 
                 Kind::Unspecified,
             )));
         }
-
-        let alfa = if sorgente.as_ref() == Some(&w) { 0.55 } else { 1.0 };
         if let Some((_, buf)) = &f.deco {
             if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
                 r,
@@ -127,19 +166,14 @@ pub fn elementi(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, con_cursore: 
                 v.push(Elemento::Memoria(e));
             }
         }
-
-        let Some(loc) = st.space.element_location(&w) else { continue };
-        let origine = loc - w.geometry().loc;
-        let el: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
-            w.render_elements(r, rel(origine.x, origine.y).to_physical_precise_round(scala), scala, alfa);
-        v.extend(el.into_iter().map(Elemento::Superficie));
     }
 
-    livelli(r, o, Layer::Bottom, scala, &mut v);
-    livelli(r, o, Layer::Background, scala, &mut v);
-    v
+    let Some(loc) = st.space.element_location(w) else { return };
+    let origine = loc - w.geometry().loc;
+    let el: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
+        w.render_elements(r, rel(origine.x, origine.y).to_physical_precise_round(scala), scala, alfa);
+    v.extend(el.into_iter().map(Elemento::Superficie));
 }
-
 
 const LATO_CURSORE: u32 = 24;
 

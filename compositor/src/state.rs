@@ -64,6 +64,8 @@ pub const SPAZI_MAX: u32 = 99;
 
 const Z_TESSERE: u8 = smithay::desktop::space::RenderZindex::Shell as u8;
 const Z_FLUTTUANTI: u8 = Z_TESSERE + 1;
+pub const Z_SCHERMO_INTERO: u8 = Z_TESSERE + 2;
+const Z_SOPRA_INTERO: u8 = Z_TESSERE + 3;
 
 pub struct Finestra {
     /// Identificativo stabile (per i protocolli degli elenchi di finestre).
@@ -83,7 +85,38 @@ pub struct Finestra {
     pub deco: Option<(decor::Aspetto, MemoryRenderBuffer)>,
     pub bordi: [SolidColorBuffer; 4],
     pub elenco: Option<ForeignToplevelHandle>,
+    /// Copre tutto il monitor, senza barra né bordi (video, presentazioni).
+    pub schermo_intero: bool,
+    /// Occupa tutta l'area libera dello spazio, sopra le altre tessere.
+    pub massimizzata: bool,
     pub titolo_inviato: (String, String),
+}
+
+/// Una finestra è a schermo intero o un suo dialogo (piano più alto).
+pub trait PianoAlto {
+    fn z_index_sopra_intero(&self) -> bool;
+}
+
+impl PianoAlto for Window {
+    fn z_index_sopra_intero(&self) -> bool {
+        use smithay::desktop::space::SpaceElement;
+        SpaceElement::z_index(self) >= Z_SCHERMO_INTERO
+    }
+}
+
+impl Finestra {
+    pub fn ha_barra(&self) -> bool {
+        !self.schermo_intero
+    }
+
+    /// Dove sta il contenuto del client: sotto la barra, o tutta la tessera.
+    pub fn corpo(&self) -> Rett {
+        if self.schermo_intero {
+            self.tessera
+        } else {
+            self.tessera.corpo(BARRA)
+        }
+    }
 }
 
 /// Trascinamento iniziato sulla barra del titolo (o con il modificatore).
@@ -455,10 +488,23 @@ impl CoreWm {
                     self.finestre[i].tessera = g;
                 }
             }
+            // schermo intero: tutto il monitor; massimizzata: tutta l'area libera
+            let uscita = self.uscita_di_spazio(self.finestre[i].spazio);
+            if let Some(o) = uscita {
+                if self.finestre[i].schermo_intero {
+                    let g = self.space.output_geometry(&o).unwrap_or_default();
+                    self.finestre[i].tessera = Rett::new(g.loc.x, g.loc.y, g.size.w, g.size.h);
+                } else if self.finestre[i].massimizzata {
+                    let a = self.area_di(&o);
+                    let s = self.tema.fessura;
+                    self.finestre[i].tessera = Rett::new(a.x + s, a.y + s, a.w - 2 * s, a.h - 2 * s);
+                }
+            }
             let f = &self.finestre[i];
-            let corpo = f.tessera.corpo(BARRA);
+            let corpo = f.corpo();
             if let Some(t) = f.window.toplevel() {
-                let fluttuante = f.fluttuante;
+                let affiancata = !f.fluttuante && !f.schermo_intero && !f.massimizzata;
+                let (intero, massima) = (f.schermo_intero, f.massimizzata);
                 t.with_pending_state(|s| {
                     s.size = Some(Size::from((corpo.w, corpo.h)));
                     for st in [
@@ -467,10 +513,17 @@ impl CoreWm {
                         xdg_toplevel::State::TiledTop,
                         xdg_toplevel::State::TiledBottom,
                     ] {
-                        if fluttuante {
-                            s.states.unset(st);
-                        } else {
+                        if affiancata {
                             s.states.set(st);
+                        } else {
+                            s.states.unset(st);
+                        }
+                    }
+                    for (st, si) in [(xdg_toplevel::State::Fullscreen, intero), (xdg_toplevel::State::Maximized, massima)] {
+                        if si {
+                            s.states.set(st);
+                        } else {
+                            s.states.unset(st);
                         }
                     }
                 });
@@ -478,8 +531,24 @@ impl CoreWm {
                     t.send_pending_configure();
                 }
             }
-            // le fluttuanti stanno su un piano più alto delle tessere
-            f.window.override_z_index(if f.fluttuante { Z_FLUTTUANTI } else { Z_TESSERE });
+            // piani: tessere, sopra le fluttuanti e le massimizzate, sopra tutto lo
+            // schermo intero e, ancora sopra, i suoi dialoghi
+            let figlio_di_intero = f
+                .window
+                .toplevel()
+                .and_then(|t| t.parent())
+                .and_then(|p| self.finestre.iter().find(|g| g.window.toplevel().map(|t| t.wl_surface() == &p).unwrap_or(false)))
+                .map(|g| g.schermo_intero)
+                .unwrap_or(false);
+            f.window.override_z_index(if figlio_di_intero {
+                Z_SOPRA_INTERO
+            } else if f.schermo_intero {
+                Z_SCHERMO_INTERO
+            } else if f.fluttuante || f.massimizzata {
+                Z_FLUTTUANTI
+            } else {
+                Z_TESSERE
+            });
             let origine = f.window.geometry().loc;
             self.space
                 .map_element(f.window.clone(), (corpo.x - origine.x, corpo.y - origine.y), false);
@@ -507,6 +576,14 @@ impl CoreWm {
             });
         let area = self.area();
         let geo = w.geometry();
+        // una finestra normale nuova toglie lo schermo intero alle altre dello
+        // spazio, altrimenti prenderebbe il fuoco restando nascosta
+        if !dialogo {
+            let n = self.finestra(w).map(|f| f.spazio).unwrap_or(0);
+            for f in self.finestre.iter_mut().filter(|f| f.spazio == n && &f.window != w) {
+                f.schermo_intero = false;
+            }
+        }
         if let Some(f) = self.finestra_mut(w) {
             f.verificata = true;
             if let Some(n) = genitore {
@@ -538,6 +615,30 @@ impl CoreWm {
         self.dai_fuoco(Some(w.clone()));
     }
 
+    pub fn imposta_schermo_intero(&mut self, w: &Window, si: bool) {
+        let Some(f) = self.finestra_mut(w) else { return };
+        if f.schermo_intero == si {
+            return;
+        }
+        f.schermo_intero = si;
+        self.disponi();
+        if si {
+            self.dai_fuoco(Some(w.clone()));
+        }
+    }
+
+    pub fn imposta_massimizzata(&mut self, w: &Window, si: bool) {
+        let Some(f) = self.finestra_mut(w) else { return };
+        if f.massimizzata == si {
+            return;
+        }
+        f.massimizzata = si;
+        self.disponi();
+        if si {
+            self.dai_fuoco(Some(w.clone()));
+        }
+    }
+
     pub fn chiudi(&mut self, w: &Window) {
         if let Some(t) = w.toplevel() {
             t.send_close();
@@ -562,6 +663,18 @@ impl CoreWm {
                 }
                 if let Some(o) = self.uscita_di_spazio(n) {
                     self.uscita_attiva = Some(o.name());
+                }
+                // fuoco a un'altra finestra dello spazio (dal task manager, da un
+                // clic): lo schermo intero altrui finisce, tranne per i suoi dialoghi
+                if !w.z_index_sopra_intero() {
+                    let mut cambiato = false;
+                    for g in self.finestre.iter_mut().filter(|g| g.spazio == n && &g.window != w && g.schermo_intero) {
+                        g.schermo_intero = false;
+                        cambiato = true;
+                    }
+                    if cambiato {
+                        self.disponi();
+                    }
                 }
             }
         }
@@ -602,6 +715,10 @@ impl CoreWm {
 
     /// Fuoco alla finestra vicina nell'ordine del tiling.
     pub fn fuoco_vicino(&mut self, passo: isize) {
+        // a schermo intero il fuoco resta lì (le altre tessere sono nascoste)
+        if self.attiva().and_then(|w| self.finestra(&w).map(|f| f.schermo_intero)).unwrap_or(false) {
+            return;
+        }
         let mie = self.del_mio_spazio();
         if mie.is_empty() {
             return;
@@ -661,27 +778,44 @@ impl CoreWm {
             let (s, sp) = l.surface_under(rel - g.loc.to_f64(), WindowSurfaceType::ALL)?;
             Some(Sotto::Superficie(s, (sp + g.loc + geo_o.loc).to_f64(), Some(l.wl_surface().clone())))
         };
-        if let Some(s) = livello(Layer::Overlay).or_else(|| livello(Layer::Top)) {
+        if let Some(s) = livello(Layer::Overlay) {
             return s;
         }
-        for w in self.space.elements().rev() {
+        // a schermo intero ci sono solo la finestra, i suoi dialoghi e gli overlay
+        let n = self.spazi_attivi.get(&o.name()).copied();
+        let intera = self.finestre.iter().any(|f| f.schermo_intero && Some(f.spazio) == n);
+        if intera {
+            return self.finestre_sotto(p, true).unwrap_or(Sotto::Niente);
+        }
+        if let Some(s) = livello(Layer::Top) {
+            return s;
+        }
+        if let Some(s) = self.finestre_sotto(p, false) {
+            return s;
+        }
+        livello(Layer::Bottom).or_else(|| livello(Layer::Background)).unwrap_or(Sotto::Niente)
+    }
+
+    /// Finestre sotto il punto, dall'alto; con `solo_alte` solo lo schermo intero e i suoi dialoghi.
+    fn finestre_sotto(&self, p: Point<f64, Logical>, solo_alte: bool) -> Option<Sotto> {
+        for w in self.space.elements().rev().filter(|w| !solo_alte || w.z_index_sopra_intero()) {
             let Some(f) = self.finestra(w) else { continue };
             let barra = Rett::new(f.tessera.x, f.tessera.y, f.tessera.w, BARRA);
-            if barra.contiene(p.x, p.y) {
+            if f.ha_barra() && barra.contiene(p.x, p.y) {
                 let parte = decor::parte(barra.w, p.x - barra.x as f64, p.y - barra.y as f64);
-                return Sotto::Barra(w.clone(), parte);
+                return Some(Sotto::Barra(w.clone(), parte));
             }
             let Some(loc) = self.space.element_location(w) else { continue };
             let origine = loc - w.geometry().loc;
             if let Some((s, sp)) = w.surface_under(p - origine.to_f64(), WindowSurfaceType::ALL) {
-                return Sotto::Superficie(s, (sp + origine).to_f64(), None);
+                return Some(Sotto::Superficie(s, (sp + origine).to_f64(), None));
             }
             // dentro la tessera ma fuori dalla superficie (client più piccolo): nessuno
             if f.tessera.contiene(p.x, p.y) {
-                return Sotto::Niente;
+                return Some(Sotto::Niente);
             }
         }
-        livello(Layer::Bottom).or_else(|| livello(Layer::Background)).unwrap_or(Sotto::Niente)
+        None
     }
 
     /// Tastiera a una superficie di livello che la vuole (anello, cassetti).
@@ -813,7 +947,15 @@ impl CoreWm {
                     .into_iter()
                     .next()
                     .or_else(|| self.uscita());
-                crate::elenco_wlr::Info { id: f.id, titolo, app, attiva: attiva.as_ref() == Some(&f.window), uscita }
+                crate::elenco_wlr::Info {
+                    id: f.id,
+                    titolo,
+                    app,
+                    attiva: attiva.as_ref() == Some(&f.window),
+                    massimizzata: f.massimizzata,
+                    schermo_intero: f.schermo_intero,
+                    uscita,
+                }
             })
             .collect();
         let dh = self.display_handle.clone();

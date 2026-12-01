@@ -37,6 +37,8 @@ pub enum Azione {
     Terminale,
     Chiudi,
     Fluttua,
+    SchermoIntero,
+    Massimizza,
     Esci,
     Fuoco(isize),
     Sposta(isize),
@@ -72,6 +74,8 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Some('o') if !shift => return Some(Azione::Shell("opzioni finestra")),
         Some(',') if !shift => return Some(Azione::Shell("impostazioni apri ''")),
         Some('r') if shift => return Some(Azione::RiavviaShell),
+        Some('f') if !shift => return Some(Azione::SchermoIntero),
+        Some('m') if !shift => return Some(Azione::Massimizza),
         _ => {}
     }
     Some(match tasto {
@@ -213,6 +217,18 @@ impl CoreWm {
                 }
             }
             Azione::Esci => self.loop_signal.stop(),
+            Azione::SchermoIntero => {
+                if let Some(w) = self.attiva() {
+                    let si = !self.finestra(&w).map(|f| f.schermo_intero).unwrap_or(false);
+                    self.imposta_schermo_intero(&w, si);
+                }
+            }
+            Azione::Massimizza => {
+                if let Some(w) = self.attiva() {
+                    let si = !self.finestra(&w).map(|f| f.massimizzata).unwrap_or(false);
+                    self.imposta_massimizzata(&w, si);
+                }
+            }
             Azione::Fuoco(p) => self.fuoco_vicino(p),
             Azione::Sposta(p) => self.sposta_vicino(p),
             Azione::Anello => self.alterna_anello(),
@@ -307,13 +323,22 @@ impl CoreWm {
                                     .as_ref()
                                     .map(|(u, t)| u == &w && t.elapsed().as_millis() < DOPPIO_CLIC_MS)
                                     .unwrap_or(false);
+                                let massimizzata = self.finestra(&w).map(|f| f.massimizzata).unwrap_or(false);
                                 if doppio {
                                     self.ultimo_clic = None;
-                                    self.commuta_fluttuante(&w);
+                                    // su una massimizzata il doppio clic la riporta al suo posto
+                                    if massimizzata {
+                                        self.imposta_massimizzata(&w, false);
+                                    } else {
+                                        self.commuta_fluttuante(&w);
+                                    }
                                 } else {
                                     self.ultimo_clic = Some((w.clone(), Instant::now()));
                                     self.dai_fuoco(Some(w.clone()));
-                                    self.inizia_trascinamento(w, pos);
+                                    // una massimizzata non si trascina: prima si rimette al suo posto
+                                    if !massimizzata {
+                                        self.inizia_trascinamento(w, pos);
+                                    }
                                 }
                             }
                         }
@@ -330,7 +355,8 @@ impl CoreWm {
                 }
                 Sotto::Superficie(s, _, None) => {
                     if let Some(w) = self.window_di(&radice(&s)) {
-                        if modificatore && codice == BTN_SINISTRO {
+                        let ferma = self.finestra(&w).map(|f| f.massimizzata || f.schermo_intero).unwrap_or(true);
+                        if modificatore && codice == BTN_SINISTRO && !ferma {
                             // modificatore + trascinamento: come dalla barra
                             inoltra = false;
                             self.dai_fuoco(Some(w.clone()));
@@ -410,6 +436,8 @@ mod test {
         assert_eq!(azione_per(Keysym::d, true), Some(Azione::Shell("spazi sposta d")));
         assert_eq!(azione_per(Keysym::Tab, false), Some(Azione::Shell("panoramica alterna")));
         assert_eq!(azione_per(Keysym::F1, false), Some(Azione::Scratch));
+        assert_eq!(azione_per(Keysym::f, false), Some(Azione::SchermoIntero));
+        assert_eq!(azione_per(Keysym::m, false), Some(Azione::Massimizza));
         assert_eq!(azione_per(Keysym::Left, true), Some(Azione::Sposta(-1)));
         assert_eq!(azione_per(Keysym::Down, false), Some(Azione::Fuoco(1)));
         assert_eq!(azione_per(Keysym::Escape, true), Some(Azione::Esci));

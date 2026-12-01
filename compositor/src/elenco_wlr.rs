@@ -28,6 +28,8 @@ pub struct Info {
     pub titolo: String,
     pub app: String,
     pub attiva: bool,
+    pub massimizzata: bool,
+    pub schermo_intero: bool,
     pub uscita: Option<Output>,
 }
 
@@ -44,12 +46,18 @@ pub struct ElencoWlr {
     ordine: Vec<u64>,
 }
 
-fn stato(attiva: bool) -> Vec<u8> {
-    if attiva {
-        (maniglia::State::Activated as u32).to_ne_bytes().to_vec()
-    } else {
-        Vec::new()
+fn stato(i: &Info) -> Vec<u8> {
+    let mut v = Vec::new();
+    for (si, s) in [
+        (i.attiva, maniglia::State::Activated),
+        (i.massimizzata, maniglia::State::Maximized),
+        (i.schermo_intero, maniglia::State::Fullscreen),
+    ] {
+        if si {
+            v.extend_from_slice(&(s as u32).to_ne_bytes());
+        }
     }
+    v
 }
 
 fn manda_tutto(dh: &DisplayHandle, m: &ZwlrForeignToplevelHandleV1, i: &Info) {
@@ -60,7 +68,7 @@ fn manda_tutto(dh: &DisplayHandle, m: &ZwlrForeignToplevelHandleV1, i: &Info) {
             m.output_enter(&wl);
         }
     }
-    m.state(stato(i.attiva));
+    m.state(stato(i));
     m.done();
 }
 
@@ -130,7 +138,7 @@ impl ElencoWlr {
                             }
                         }
                         if prima.attiva != i.attiva {
-                            m.state(stato(i.attiva));
+                            m.state(stato(i));
                         }
                         m.done();
                     }
@@ -225,7 +233,27 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, u64> for CoreWm {
                 }
             }
             maniglia::Request::Destroy => state.elenco_wlr.togli_maniglia(m),
-            // ridurre a icona, massimizzare, schermo intero: non ancora in Core:WM
+            maniglia::Request::SetMaximized => {
+                if let Some(w) = w {
+                    state.imposta_massimizzata(&w, true);
+                }
+            }
+            maniglia::Request::UnsetMaximized => {
+                if let Some(w) = w {
+                    state.imposta_massimizzata(&w, false);
+                }
+            }
+            maniglia::Request::SetFullscreen { .. } => {
+                if let Some(w) = w {
+                    state.imposta_schermo_intero(&w, true);
+                }
+            }
+            maniglia::Request::UnsetFullscreen => {
+                if let Some(w) = w {
+                    state.imposta_schermo_intero(&w, false);
+                }
+            }
+            // ridurre a icona: non c'è in un tiling di Core:WM
             _ => {}
         }
     }

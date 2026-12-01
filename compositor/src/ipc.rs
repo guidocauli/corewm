@@ -142,6 +142,8 @@ fn finestre(st: &CoreWm) -> Value {
                     "app": app,
                     "spazio": f.spazio,
                     "fluttuante": f.fluttuante,
+                    "massimizzata": f.massimizzata,
+                    "schermo_intero": f.schermo_intero,
                     "attiva": attiva.as_ref() == Some(&f.window),
                     "urgente": f.urgente,
                     "tessera": { "x": f.tessera.x, "y": f.tessera.y, "width": f.tessera.w, "height": f.tessera.h },
