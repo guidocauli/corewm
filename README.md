@@ -125,6 +125,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super` + trascinamento | Sposta la finestra (fluttuante o tessera) |
 | `Super` + tasto destro e trascinamento | Ridimensiona la fluttuante; sulle tessere sposta la divisione tra principale e pila |
 | Trascinamento sulla fessura tra principale e pila | Sposta la divisione |
+| Trascinamento dei bordi e degli angoli di una fluttuante | La ridimensiona da quel lato (il cursore diventa una doppia freccia) |
 | `Super+G` / `Super+Shift+G` | Finestra dentro o fuori dal gruppo di input / svuota il gruppo |
 | `Super+Esc` | Rilascia (e riprende) tastiera e mouse catturati da console remote e VM |
 | `Super+Shift+Esc` | Menu di fine sessione: blocca, esci, sospendi, riavvia, spegni (se la shell non risponde, esce subito) |

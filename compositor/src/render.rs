@@ -321,6 +321,36 @@ pub fn disegna_cursore(t: &Tema) -> MemoryRenderBuffer {
     )
 }
 
+/// Doppia freccia Next per ridimensionare, nel verso dei lati (orizzontale,
+/// verticale o diagonale), con la punta al centro.
+pub fn disegna_cursore_bordo(t: &Tema, (ex, ey): (i8, i8)) -> MemoryRenderBuffer {
+    let lato = LATO_CURSORE as f32;
+    let mut pix = Pixmap::new(LATO_CURSORE, LATO_CURSORE).unwrap();
+    let (c, r) = (lato / 2.0, lato / 2.0 - 2.5);
+    let n = ((ex as f32).powi(2) + (ey as f32).powi(2)).sqrt().max(1.0);
+    let (dx, dy) = (ex as f32 / n, ey as f32 / n);
+    let (px, py) = (-dy, dx);
+    let mut pb = PathBuilder::new();
+    pb.move_to(c - dx * r, c - dy * r);
+    pb.line_to(c + dx * r, c + dy * r);
+    for s in [1.0f32, -1.0] {
+        let (tx, ty) = (c + s * dx * r, c + s * dy * r);
+        pb.move_to(tx - s * dx * 5.0 + px * 4.0, ty - s * dy * 5.0 + py * 4.0);
+        pb.line_to(tx, ty);
+        pb.line_to(tx - s * dx * 5.0 - px * 4.0, ty - s * dy * 5.0 - py * 4.0);
+    }
+    let p = pb.finish().unwrap();
+    let mut fondo = Paint::default();
+    fondo.set_color(t.fondo.skia(0.95));
+    fondo.anti_alias = true;
+    pix.stroke_path(&p, &fondo, &Stroke { width: 4.0, line_cap: tiny_skia::LineCap::Round, ..Default::default() }, tiny_skia::Transform::identity(), None);
+    let mut linea = Paint::default();
+    linea.set_color(t.accento.skia(1.0));
+    linea.anti_alias = true;
+    pix.stroke_path(&p, &linea, &Stroke { width: 1.6, line_cap: tiny_skia::LineCap::Round, ..Default::default() }, tiny_skia::Transform::identity(), None);
+    MemoryRenderBuffer::from_slice(&pix.take(), Fourcc::Abgr8888, (LATO_CURSORE as i32, LATO_CURSORE as i32), 1, Transform::Normal, None)
+}
+
 fn cursore<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, o: &Output, scala: Scale<f64>, v: &mut Vec<Elemento<R>>)
 where
     R::TextureId: Clone + Send + 'static,
@@ -357,6 +387,26 @@ where
                 Kind::Cursor,
             );
             v.extend(el.into_iter().map(Elemento::Superficie));
+        }
+        CursorImageStatus::Named(_) if st.sul_bordo.is_some() => {
+            let b = st.sul_bordo.unwrap_or((1, 1));
+            if st.cursore_bordo.as_ref().map(|(x, _)| *x != b).unwrap_or(true) {
+                st.cursore_bordo = Some((b, disegna_cursore_bordo(&st.tema, b)));
+            }
+            if let Some((_, buf)) = &st.cursore_bordo {
+                let meta = LATO_CURSORE as f64 / 2.0;
+                if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
+                    r,
+                    (rel - Point::from((meta, meta))).to_physical(scala),
+                    buf,
+                    None,
+                    None,
+                    None,
+                    Kind::Cursor,
+                ) {
+                    v.push(Elemento::Memoria(e));
+                }
+            }
         }
         CursorImageStatus::Named(_) => {
             if st.cursore_buf.is_none() {

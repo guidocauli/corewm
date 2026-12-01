@@ -122,6 +122,32 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
     })
 }
 
+/// Nuovo rettangolo di una fluttuante trascinando i lati indicati; il lato
+/// opposto resta fermo, misura minima 120×80.
+pub fn ridimensiona(ini: Rett, (ex, ey): (i8, i8), dx: i32, dy: i32) -> Rett {
+    const MIN_L: i32 = 120;
+    const MIN_A: i32 = 80;
+    let (mut x, mut w) = (ini.x, ini.w);
+    match ex {
+        1 => w = (ini.w + dx).max(MIN_L),
+        -1 => {
+            w = (ini.w - dx).max(MIN_L);
+            x = ini.x + ini.w - w;
+        }
+        _ => {}
+    }
+    let (mut y, mut h) = (ini.y, ini.h);
+    match ey {
+        1 => h = (ini.h + dy).max(MIN_A),
+        -1 => {
+            h = (ini.h - dy).max(MIN_A);
+            y = ini.y + ini.h - h;
+        }
+        _ => {}
+    }
+    Rett::new(x, y, w, h)
+}
+
 fn radice(s: &WlSurface) -> WlSurface {
     let mut r = s.clone();
     while let Some(p) = get_parent(&r) {
@@ -360,7 +386,7 @@ impl CoreWm {
             let d = pos - t.da;
             if t.mosso || d.x.abs() + d.y.abs() >= SOGLIA_TRASCINAMENTO {
                 t.mosso = true;
-                let (w, ini, modo, r0) = (t.window.clone(), t.tessera_iniziale, t.modo, t.rapporto_iniziale);
+                let (w, ini, modo, r0, bordi) = (t.window.clone(), t.tessera_iniziale, t.modo, t.rapporto_iniziale, t.bordi);
                 let fluttuante = self.finestra(&w).map(|f| f.fluttuante).unwrap_or(false);
                 let larghezza = self.area().w.max(1) as f64;
                 if modo == ModoTrascina::Divisione || (modo == ModoTrascina::Ridimensiona && !fluttuante) {
@@ -368,9 +394,7 @@ impl CoreWm {
                     self.imposta_rapporto(r0 + d.x / larghezza);
                 } else if modo == ModoTrascina::Ridimensiona {
                     if let Some(f) = self.finestra_mut(&w) {
-                        let nw = (ini.w + d.x.round() as i32).max(120);
-                        let nh = (ini.h + d.y.round() as i32).max(80);
-                        f.geo_fluttuante = Some(Rett::new(ini.x, ini.y, nw, nh));
+                        f.geo_fluttuante = Some(ridimensiona(ini, bordi, d.x.round() as i32, d.y.round() as i32));
                     }
                     self.disponi();
                 } else if fluttuante {
@@ -383,12 +407,15 @@ impl CoreWm {
                 }
             }
             // durante il trascinamento nessun client riceve il puntatore
+            self.sul_bordo = self.trascina.as_ref().filter(|t| t.modo == ModoTrascina::Ridimensiona && t.mosso).map(|t| t.bordi);
             p.motion(self, None, &MotionEvent { location: pos, serial, time: tempo });
             p.frame(self);
             return;
         }
+        // sul bordo di una fluttuante il puntatore è di ION (cursore di ridimensionamento)
+        self.sul_bordo = self.bordo_fluttuante(pos).map(|(_, b)| b);
         let sotto = match self.sotto(pos) {
-            Sotto::Superficie(s, origine, _) => Some((s, origine)),
+            Sotto::Superficie(s, origine, _) if self.sul_bordo.is_none() => Some((s, origine)),
             _ => None,
         };
         let vecchio = p.current_focus();
@@ -436,6 +463,13 @@ impl CoreWm {
                     }
                 })
                 .unwrap_or(false);
+            let bordo = if codice == BTN_SINISTRO { self.bordo_fluttuante(pos) } else { None };
+            if let Some((w, bordi)) = bordo {
+                // bordo o angolo di una fluttuante: si ridimensiona da quel lato
+                inoltra = false;
+                self.dai_fuoco(Some(w.clone()));
+                self.inizia_bordi(w, pos, ModoTrascina::Ridimensiona, bordi);
+            } else {
             match self.sotto(pos) {
                 Sotto::Barra(w, parte) => {
                     inoltra = false;
@@ -509,6 +543,7 @@ impl CoreWm {
                     }
                 }
             }
+            }
         }
 
         if stato == ButtonState::Released && (codice == BTN_SINISTRO || codice == BTN_DESTRO) && self.trascina.is_some() {
@@ -560,15 +595,30 @@ impl CoreWm {
     }
 
     pub fn inizia(&mut self, w: smithay::desktop::Window, pos: Point<f64, Logical>, modo: ModoTrascina) {
+        self.inizia_bordi(w, pos, modo, (1, 1));
+    }
+
+    pub fn inizia_bordi(&mut self, w: smithay::desktop::Window, pos: Point<f64, Logical>, modo: ModoTrascina, bordi: (i8, i8)) {
         let Some(tessera) = self.finestra(&w).map(|f| f.tessera) else { return };
         let rapporto_iniziale = self.rapporto;
-        self.trascina = Some(Trascinamento { window: w, da: pos, tessera_iniziale: tessera, mosso: false, modo, rapporto_iniziale });
+        self.trascina =
+            Some(Trascinamento { window: w, da: pos, tessera_iniziale: tessera, mosso: false, modo, rapporto_iniziale, bordi });
     }
 }
 
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn ridimensiona_dai_lati() {
+        let r = Rett::new(100, 100, 400, 300);
+        assert_eq!(ridimensiona(r, (1, 1), 50, 20), Rett::new(100, 100, 450, 320));
+        assert_eq!(ridimensiona(r, (-1, 0), 50, 99), Rett::new(150, 100, 350, 300));
+        assert_eq!(ridimensiona(r, (0, -1), 0, -40), Rett::new(100, 60, 400, 340));
+        // sotto il minimo il lato opposto resta fermo
+        assert_eq!(ridimensiona(r, (-1, -1), 1000, 1000), Rett::new(380, 320, 120, 80));
+    }
 
     #[test]
     fn scorciatoie() {

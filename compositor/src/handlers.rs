@@ -94,6 +94,10 @@ impl CompositorHandler for CoreWm {
 
 impl CoreWm {
     fn richiesta_trascina(&mut self, s: &ToplevelSurface, modo: crate::state::ModoTrascina) {
+        self.richiesta_trascina_bordi(s, modo, (1, 1));
+    }
+
+    fn richiesta_trascina_bordi(&mut self, s: &ToplevelSurface, modo: crate::state::ModoTrascina, bordi: (i8, i8)) {
         let Some(p) = self.seat.get_pointer() else { return };
         // solo con un tasto premuto: il trascinamento finisce al rilascio
         if p.is_grabbed() || self.trascina.is_some() {
@@ -105,7 +109,7 @@ impl CoreWm {
             return;
         }
         let pos = p.current_location();
-        self.inizia(w, pos, modo);
+        self.inizia_bordi(w, pos, modo, bordi);
     }
 
     fn commit_xdg(&mut self, superficie: &WlSurface) {
@@ -255,9 +259,20 @@ impl XdgShellHandler for CoreWm {
         s: ToplevelSurface,
         _seat: wl_seat::WlSeat,
         _serial: Serial,
-        _edges: smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge,
+        lati: smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge,
     ) {
-        self.richiesta_trascina(&s, crate::state::ModoTrascina::Ridimensiona);
+        use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge as L;
+        let bordi = match lati {
+            L::Top => (0, -1),
+            L::Bottom => (0, 1),
+            L::Left => (-1, 0),
+            L::Right => (1, 0),
+            L::TopLeft => (-1, -1),
+            L::TopRight => (1, -1),
+            L::BottomLeft => (-1, 1),
+            _ => (1, 1),
+        };
+        self.richiesta_trascina_bordi(&s, crate::state::ModoTrascina::Ridimensiona, bordi);
     }
 
     fn grab(&mut self, superficie: PopupSurface, seat: wl_seat::WlSeat, serial: Serial) {

@@ -137,6 +137,8 @@ pub struct Trascinamento {
     /// principale e pila.
     pub modo: ModoTrascina,
     pub rapporto_iniziale: f64,
+    /// Lati che si muovono ridimensionando: x -1 sinistro, 1 destro; y -1 alto, 1 basso.
+    pub bordi: (i8, i8),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -208,6 +210,9 @@ pub struct CoreWm {
     pub tasto_anello: Option<crate::tasti::Combinazione>,
     /// Regole "fluttuanti" di corewm.toml (app_id o titolo, con * e ?).
     pub fluttuanti: Vec<String>,
+    /// Il puntatore è sul bordo di una fluttuante: lati (per il cursore).
+    pub sul_bordo: Option<(i8, i8)>,
+    pub cursore_bordo: Option<((i8, i8), MemoryRenderBuffer)>,
     pub rilevatore: crate::tasti::Rilevatore,
     pub annidato: bool,
     /// Backend DRM/KMS quando si parte da TTY o da un greeter.
@@ -357,6 +362,8 @@ impl CoreWm {
             cursore_buf: None,
             tasto_anello: None,
             fluttuanti: Vec::new(),
+            sul_bordo: None,
+            cursore_bordo: None,
             rilevatore: Default::default(),
             annidato,
             tty: None,
@@ -711,6 +718,38 @@ impl CoreWm {
             f.geo_fluttuante = Some(Rett::new(0, 0, wd, hd).centrato_in(&area));
         }
         self.disponi();
+    }
+
+    /// Bordo o angolo di una finestra fluttuante sotto il puntatore: una
+    /// fascia di 6 px fuori dalla finestra e 4 px dentro. Restituisce la
+    /// finestra e i lati da muovere.
+    pub fn bordo_fluttuante(&self, p: Point<f64, Logical>) -> Option<(Window, (i8, i8))> {
+        const FUORI: f64 = 6.0;
+        const DENTRO: f64 = 4.0;
+        // dall'alto verso il basso: la prima finestra che contiene il punto decide
+        for w in self.space.elements().rev() {
+            let Some(f) = self.finestra(w) else { continue };
+            let r = f.tessera;
+            let (x0, y0, x1, y1) = (r.x as f64, r.y as f64, (r.x + r.w) as f64, (r.y + r.h) as f64);
+            let fuori = p.x >= x0 - FUORI && p.x < x1 + FUORI && p.y >= y0 - FUORI && p.y < y1 + FUORI;
+            if !fuori {
+                continue;
+            }
+            let dentro_finestra = p.x >= x0 && p.x < x1 && p.y >= y0 && p.y < y1;
+            if !f.fluttuante || f.massimizzata || f.schermo_intero {
+                if dentro_finestra {
+                    return None;
+                }
+                continue;
+            }
+            let ex = if p.x < x0 + DENTRO { -1 } else if p.x >= x1 - DENTRO { 1 } else { 0 };
+            let ey = if p.y < y0 + DENTRO { -1 } else if p.y >= y1 - DENTRO { 1 } else { 0 };
+            if (ex, ey) == (0, 0) {
+                return None;
+            }
+            return Some((w.clone(), (ex, ey)));
+        }
+        None
     }
 
     /// Cambia la proporzione tra tessera principale e pila.
