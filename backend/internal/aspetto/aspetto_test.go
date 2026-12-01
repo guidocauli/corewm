@@ -110,3 +110,19 @@ func TestSettingsIniGtk3(t *testing.T) {
 		t.Fatalf("%q", b)
 	}
 }
+
+func TestTemaIcone(t *testing.T) {
+	v := map[string]string{"icon-theme": "Adwaita"}
+	finto(t, v)
+	fatti, err := TemaIcone("CoreHack-Neon")
+	if err != nil || v["icon-theme"] != "CoreHack-Neon" || len(fatti) != 2 {
+		t.Fatalf("%v %v %v", fatti, err, v)
+	}
+	b, _ := os.ReadFile(filepath.Join(DirGtk(), "gtk-3.0", "settings.ini"))
+	if !strings.Contains(string(b), "gtk-icon-theme-name=CoreHack-Neon") {
+		t.Fatalf("%q", b)
+	}
+	if f, _ := TemaIcone(""); f != nil {
+		t.Fatal("nome vuoto: non si tocca nulla")
+	}
+}

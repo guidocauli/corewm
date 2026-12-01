@@ -18,6 +18,8 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Configurazione dei monitor (wlr-randr, wdisplays, kanshi) ricordata in `monitor.toml`; agente polkit nella shell.
 - Task manager: un clic riduce e ripristina la finestra, menu contestuale con chiudi; `Super+N` riduce.
 - Supporto XDG: le app partono secondo la specifica Desktop Entry (codici di `Exec`, `Path`, `TryExec`, `Terminal=true` nel terminale configurato, azioni come "Nuova finestra anonima" nella ricerca dell'anello); avvio automatico da `~/.config/autostart` e `/etc/xdg/autostart` con `OnlyShowIn`/`NotShowIn`/`Hidden`; `corewmctl launch` e `corewmctl autostart`; voce `.desktop` per le Impostazioni; `terminale = "xdg-terminal-exec"` per il terminale predefinito XDG.
+- Console: Core:WM usa rigorosamente la console da cui parte. `corewm-session` fissa la sessione logind di quella console (con più window manager su più console libseat poteva prendere quella di un altro) e rifiuta di partire dal terminale di un'altra sessione grafica; tornando sulla sua console ION ridisegna tutto e riporta a sé le app attivate da D-Bus e systemd.
+- Tema di icone CoreHack Neon incluso, per la shell e per le app.
 - Finestre con l'angolo tagliato in alto a sinistra (la barra e il titolo seguono il taglio) e in basso a destra, arrotondato di 4 px negli altri due; anche le app con la barra propria.
 - Barra personalizzabile: componenti (anello, spazi, lanciatori, tray, attività, allarme, risorse, rete, ora) in tre zone, con ordine e zona a scelta da Impostazioni → Barra o da `[barra]` in `corewm.toml`; lanciatori di app (clic destro: sposta, togli); tasselli delle attività ridisegnati.
 - Anello al centro dello schermo, con le righe che escono dal lato dello spicchio scelto; icone in stile Core:Hack per spicchi, righe e app (vedi `shell/icone/LEGGIMI.md`).
@@ -232,7 +234,7 @@ lanciatori = ["foot", "firefox", "thunar"]   # id dei .desktop
 
 La zona con le attività (`task`) si allarga; un componente sta in una zona sola. Clic destro su un punto vuoto della barra: personalizza o torna alla barra di serie.
 
-**Icone.** Le icone in stile Core:Hack (SVG o PNG) vanno in `~/.config/corewm/icone/` o nella cartella `icone` della shell, con nomi fissi: `spicchio-app`, `sistema-cpu`, `app-firefox`, `categoria-WebBrowser`, `host-hypervisor`… L'elenco completo è in `shell/icone/LEGGIMI.md`; un'icona mancante lascia il testo o l'icona del tema.
+**Icone.** Core:WM include il tema di icone **CoreHack Neon** (`icone/CoreHack-Neon`, installato in `~/.local/share/icons`): lo usano la shell (anello, linguette, barra, attività) e, con `icone = "CoreHack-Neon"` in `corewm.toml` (predefinito), anche le app GTK tramite gsettings e `gtk-3.0/settings.ini`; `icone = "sistema"` lascia il tema del sistema. Ogni posto della shell ha un nome (`spicchio-app`, `sistema-cpu`, `linguetta-note`, `host-hypervisor`…) che si può sostituire con un file SVG o PNG dello stesso nome in `~/.config/corewm/icone/`: l'elenco è in `shell/icone/LEGGIMI.md`.
 
 ION ricarica da sé tema, configurazione e host entro un secondo. La shell dopo modifiche a mano:
 

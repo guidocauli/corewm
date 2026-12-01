@@ -73,7 +73,61 @@ Singleton {
         onCountChanged: root._rileggiIcone()
         onStatusChanged: if (status === FolderListModel.Ready) root._rileggiIcone()
     }
-    function icona(nome) { return icone[nome] || "" }
+    // Senza un file con quel nome si usa il tema di icone (CoreHack Neon di
+    // serie, QS_ICON_THEME): ogni posto di Core:WM ha i suoi nomi freedesktop.
+    readonly property var iconeTema: ({
+        "spicchio-app": ["applications-all", "view-app-grid"],
+        "spicchio-file": ["folder-documents", "system-file-manager"],
+        "spicchio-host": ["network-server", "network-workgroup"],
+        "spicchio-sistema": ["utilities-system-monitor", "computer"],
+        "spicchio-scenari": ["folder-projects", "view-app-grid"],
+        "spicchio-impostazioni": ["preferences-system", "system-settings"],
+        "sistema-cpu": ["computer", "system"],
+        "sistema-memoria": ["media-memory"],
+        "sistema-disco": ["drive-harddisk"],
+        "sistema-carico": ["utilities-system-monitor"],
+        "sistema-batteria": ["battery"],
+        "sistema-monitor": ["btop", "htop", "utilities-system-monitor"],
+        "impostazioni-apri": ["preferences-system"],
+        "impostazioni-tema": ["preferences-desktop-theme"],
+        "impostazioni-lingua": ["preferences-desktop-keyboard", "input-keyboard"],
+        "impostazioni-ricarica": ["view-refresh", "reload"],
+        "impostazioni-blocca": ["system-lock-screen", "lock"],
+        "impostazioni-esci": ["system-log-out", "application-exit"],
+        "file-documento": ["document-open-recent"],
+        "file-manager": ["system-file-manager", "file-manager"],
+        "scenario": ["folder-projects"],
+        "host": ["network-server"],
+        "host-hypervisor": ["computer", "network-server"],
+        "host-server": ["network-server"],
+        "host-vm": ["computer"],
+        "host-container": ["folder-code"],
+        "host-storage": ["drive-harddisk"],
+        "host-database": ["drive-harddisk-system"],
+        "host-web": ["applications-internet"],
+        "host-rete": ["network-wired"],
+        "host-firewall": ["security-high"],
+        "host-workstation": ["computer"],
+        "linguetta-terminale": ["utilities-terminal"],
+        "linguetta-notifiche": ["indicator-messages-new", "mail-unread"],
+        "linguetta-appunti": ["edit-paste"],
+        "linguetta-host": ["network-server"],
+        "linguetta-note": ["accessories-text-editor"],
+        "barra-anello": ["start-here"],
+        "sessione-blocca": ["system-lock-screen"],
+        "sessione-esci": ["system-log-out"],
+        "sessione-sospendi": ["system-shutdown-panel"],
+        "sessione-riavvia": ["system-reboot"],
+        "sessione-spegni": ["system-shutdown"]
+    })
+    function icona(nome) {
+        if (icone[nome]) return icone[nome]
+        for (const n of (iconeTema[nome] || [])) {
+            const p = Quickshell.iconPath(n, true)
+            if (p) return p
+        }
+        return ""
+    }
     // la cartella dell'utente può nascere dopo l'avvio: si rilegge su richiesta
     function rileggiIcone() {
         const f = iconeUtente.folder

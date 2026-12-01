@@ -97,16 +97,22 @@ func Applica(schema string) ([]string, error) {
 // ~/.config/gtk-3.0/settings.ini, lasciando com'è il resto del file.
 // (GTK4/libadwaita la ignorano e seguono il portale.)
 func preferenzaGtk3(scuro bool) (bool, error) {
+	valore := "0"
+	if scuro {
+		valore = "1"
+	}
+	return impostaGtk3("gtk-application-prefer-dark-theme", valore)
+}
+
+// impostaGtk3 scrive chiave=valore nella sezione [Settings] di
+// ~/.config/gtk-3.0/settings.ini, lasciando com'è il resto del file.
+func impostaGtk3(chiave, valore string) (bool, error) {
 	percorso := filepath.Join(DirGtk(), "gtk-3.0", "settings.ini")
 	b, err := os.ReadFile(percorso)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return false, err
 	}
-	valore := "0"
-	if scuro {
-		valore = "1"
-	}
-	riga := "gtk-application-prefer-dark-theme=" + valore
+	riga := chiave + "=" + valore
 	righe := []string{}
 	if len(b) > 0 {
 		righe = strings.Split(strings.TrimRight(string(b), "\n"), "\n")
@@ -123,7 +129,7 @@ func preferenzaGtk3(scuro bool) (bool, error) {
 			sezione = strings.EqualFold(t, "[Settings]")
 			trovata = trovata || sezione
 		}
-		if sezione && strings.HasPrefix(strings.ReplaceAll(t, " ", ""), "gtk-application-prefer-dark-theme=") {
+		if sezione && strings.HasPrefix(strings.ReplaceAll(t, " ", ""), chiave+"=") {
 			if !messa {
 				out = append(out, riga)
 				messa = true
@@ -139,4 +145,28 @@ func preferenzaGtk3(scuro bool) (bool, error) {
 		out = append(out, riga)
 	}
 	return scriviSeDiverso(percorso, strings.Join(out, "\n")+"\n")
+}
+
+// TemaIcone porta il tema di icone alle app: gsettings (GTK4, portale) e
+// settings.ini di GTK3. Nome vuoto: non si tocca nulla.
+func TemaIcone(nome string) ([]string, error) {
+	if nome == "" {
+		return nil, nil
+	}
+	fatti := []string{}
+	if ok, err := impostaGtk3("gtk-icon-theme-name", nome); err != nil {
+		return fatti, err
+	} else if ok {
+		fatti = append(fatti, "gtk-3.0/settings.ini icone")
+	}
+	if !gsettingsDisponibile() {
+		return fatti, nil
+	}
+	if v, err := esegui("gsettings", "get", schemaGnome, "icon-theme"); err == nil && pulisci(v) == nome {
+		return fatti, nil
+	}
+	if _, err := esegui("gsettings", "set", schemaGnome, "icon-theme", nome); err != nil {
+		return fatti, err
+	}
+	return append(fatti, "icon-theme="+nome), nil
 }

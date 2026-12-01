@@ -4,6 +4,7 @@ PREFIX    ?= $(HOME)/.local
 CONFIG    ?= $(HOME)/.config
 SHELLDIR  := $(CONFIG)/quickshell/corewm
 FONTDIR   ?= $(PREFIX)/share/fonts/corewm
+ICONDIR   ?= $(PREFIX)/share/icons
 
 .PHONY: all build test install uninstall dist clean comp ion install-comp install-sessione uninstall-sessione
 
@@ -51,6 +52,12 @@ install: build
 	install -Dm755 bin/corewmctl $(PREFIX)/bin/corewmctl
 	install -Dm644 fonts/CoreHackMono.ttf $(FONTDIR)/CoreHackMono.ttf
 	-fc-cache -f $(FONTDIR) >/dev/null 2>&1
+	# tema di icone CoreHack Neon (i nomi alternativi sono link simbolici)
+	@if [ -d icone/CoreHack-Neon ]; then \
+		rm -rf $(ICONDIR)/CoreHack-Neon; install -d $(ICONDIR); \
+		cp -a icone/CoreHack-Neon $(ICONDIR)/CoreHack-Neon; \
+		gtk-update-icon-cache -f -q $(ICONDIR)/CoreHack-Neon >/dev/null 2>&1 || true; \
+	else echo "  icone/CoreHack-Neon assente: la shell userà il tema di icone del sistema"; fi
 	rm -rf $(SHELLDIR).nuovo
 	install -d $(SHELLDIR).nuovo
 	install -m644 shell/*.qml $(SHELLDIR).nuovo/
@@ -73,7 +80,7 @@ install: build
 uninstall:
 	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
 	rm -f $(PREFIX)/share/applications/corewm-settings.desktop
-	rm -rf $(FONTDIR)
+	rm -rf $(FONTDIR) $(ICONDIR)/CoreHack-Neon
 	-fc-cache -f >/dev/null 2>&1
 	rm -rf $(SHELLDIR)
 	@echo "La configurazione in $(CONFIG)/corewm è rimasta: toglila a mano se vuoi."

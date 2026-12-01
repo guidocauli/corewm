@@ -198,7 +198,7 @@ PanelWindow {
     // L'esagono sta al centro dello schermo; le righe escono dal lato dello
     // spicchio scelto (a destra quando si cerca), la ricerca è in basso.
     readonly property real cx: width / 2
-    readonly property real cy: height / 2 - 30
+    readonly property real cy: height / 2 - 40
     readonly property real largElenco: 340
     readonly property real distacco: 26
     readonly property real cimaRicerca: height - 130
@@ -275,14 +275,24 @@ PanelWindow {
                     x: p.x - width / 2; y: p.y - height / 2
                     spacing: 2
                     // icona Core:Hack dello spicchio (se c'è), sopra il nome
-                    Image {
+                    // le icone neon sono luminose: sullo spicchio acceso stanno su un esagono scuro
+                    Item {
                         visible: parent.icona !== ""
                         anchors.horizontalCenter: parent.horizontalCenter
-                        source: parent.icona
-                        width: 34; height: 34
-                        sourceSize: Qt.size(68, 68)
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
+                        width: 40; height: 36
+                        Hex {
+                            anchors.fill: parent
+                            visible: parent.parent.attivo
+                            riempimento: Core.c.fondo
+                        }
+                        Image {
+                            anchors.centerIn: parent
+                            source: parent.parent.icona
+                            width: 32; height: 32
+                            sourceSize: Qt.size(64, 64)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                        }
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -369,16 +379,28 @@ PanelWindow {
                     width: 4; height: parent.height
                     color: riga.modelData.colore || "transparent"
                 }
-                Image {
+                Item {
                     id: iconaRiga
                     visible: !!riga.modelData.icona
-                    x: anello.specchio ? 24 : 12
+                    x: anello.specchio ? 22 : 10
                     anchors.verticalCenter: parent.verticalCenter
-                    source: riga.modelData.icona || ""
-                    width: 28; height: 28
-                    sourceSize: Qt.size(56, 56)
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
+                    width: 34; height: 34
+                    // fondo scuro sulla riga accesa: le icone neon restano leggibili
+                    Smussato {
+                        anchors.fill: parent
+                        visible: riga.attiva
+                        smusso: 6
+                        riempimento: Core.c.fondo
+                        linea: "transparent"
+                    }
+                    Image {
+                        anchors.centerIn: parent
+                        source: riga.modelData.icona || ""
+                        width: 28; height: 28
+                        sourceSize: Qt.size(56, 56)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                    }
                 }
                 Column {
                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter

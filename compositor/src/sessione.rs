@@ -37,11 +37,13 @@ impl Shell {
         }
         self.avvii.push(ora);
         tracing::info!("avvio della shell: {}", self.comando);
-        self.figlio = Command::new("sh")
-            .arg("-c")
-            .arg(&self.comando)
-            .env("WAYLAND_DISPLAY", &st.socket_name)
-            .env_remove("SWAYSOCK")
+        let mut c = Command::new("sh");
+        c.arg("-c").arg(&self.comando).env("WAYLAND_DISPLAY", &st.socket_name).env_remove("SWAYSOCK");
+        // icone della shell: il tema di corewm.toml (CoreHack Neon di serie)
+        if !st.tema_icone.is_empty() {
+            c.env("QS_ICON_THEME", &st.tema_icone);
+        }
+        self.figlio = c
             .spawn()
             .map_err(|e| tracing::error!("shell non avviata: {e}"))
             .ok();
@@ -66,6 +68,20 @@ fn leggi_avvio() -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Passa WAYLAND_DISPLAY, DISPLAY e il desktop a D-Bus e a systemd: le app
+/// avviate da loro (portali, servizi, app attivate via D-Bus) si aprono qui.
+/// Il gestore systemd dell'utente è uno per tutte le sue sessioni: con più
+/// window manager su più console vince l'ultimo che importa, quindi ION
+/// reimporta l'ambiente ogni volta che la sua console torna attiva.
+pub fn importa_ambiente(st: &CoreWm) {
+    // DISPLAY solo se XWayland è attivo
+    let nomi = AMBIENTE.iter().filter(|n| std::env::var_os(n).is_some()).copied().collect::<Vec<_>>().join(" ");
+    st.esegui(&format!(
+        "dbus-update-activation-environment --systemd {nomi} 2>/dev/null || dbus-update-activation-environment {nomi}; \
+         systemctl --user import-environment {nomi} 2>/dev/null; true"
+    ));
+}
+
 pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) {
     std::env::set_var("WAYLAND_DISPLAY", &st.socket_name);
     std::env::set_var("XDG_SESSION_TYPE", "wayland");
@@ -75,12 +91,7 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
     if std::env::var_os("XDG_SESSION_DESKTOP").is_none() {
         std::env::set_var("XDG_SESSION_DESKTOP", "corewm");
     }
-    // DISPLAY solo se XWayland è attivo
-    let nomi = AMBIENTE.iter().filter(|n| std::env::var_os(n).is_some()).copied().collect::<Vec<_>>().join(" ");
-    st.esegui(&format!(
-        "dbus-update-activation-environment --systemd {nomi} 2>/dev/null || dbus-update-activation-environment {nomi}; \
-         systemctl --user import-environment {nomi} 2>/dev/null; true"
-    ));
+    importa_ambiente(st);
     for c in leggi_avvio() {
         st.esegui(&c);
     }
@@ -90,11 +101,24 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
         st.esegui("sleep 1; \"${COREWM_CTL:-corewmctl}\" autostart");
     }
 
+    // la shell parte ora con il tema di icone già letto
+    st.riavvia_shell = false;
     let mut s = Shell { comando: shell, figlio: None, avvii: Vec::new() };
     s.avvia(st);
     let mut shell = Some(s);
     let _ = ciclo.insert_source(Timer::from_duration(Duration::from_millis(500)), move |_, _, dati| {
         if let Some(s) = shell.as_mut() {
+            if dati.riavvia_shell {
+                dati.riavvia_shell = false;
+                if let Some(f) = s.figlio.as_mut() {
+                    tracing::info!("tema di icone {:?}: riavvio la shell", dati.tema_icone);
+                    let _ = f.kill();
+                    let _ = f.wait();
+                }
+                s.figlio = None;
+                // non conta fra le cadute
+                s.avvii.pop();
+            }
             let caduta = match s.figlio.as_mut().map(|f| f.try_wait()) {
                 Some(Ok(Some(stato))) => {
                     tracing::warn!("la shell è terminata ({stato}): la riavvio");

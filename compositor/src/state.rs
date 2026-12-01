@@ -244,6 +244,10 @@ pub struct CoreWm {
     pub larghezza_colonne: f64,
     /// scala di corewm.toml (None = automatica, dai DPI del monitor).
     pub scala_config: Option<f64>,
+    /// Tema di icone della shell (QS_ICON_THEME); vuoto = quello del sistema.
+    pub tema_icone: String,
+    /// La shell va riavviata (cambio del tema di icone).
+    pub riavvia_shell: bool,
     /// Id stabili delle strisce delle superfici (angoli delle finestre).
     pub id_fette: HashMap<(smithay::backend::renderer::element::Id, u32), smithay::backend::renderer::element::Id>,
     /// Disposizione di ogni spazio (Mod+T la cambia) e quella predefinita.
@@ -408,6 +412,8 @@ impl CoreWm {
             decorazioni_next: false,
             larghezza_colonne: crate::colonne::LARGHEZZA_NUOVA,
             scala_config: None,
+            tema_icone: "CoreHack-Neon".into(),
+            riavvia_shell: false,
             id_fette: HashMap::new(),
             disposizioni: HashMap::new(),
             disposizione_predefinita: Disposizione::Colonne,
@@ -1494,6 +1500,13 @@ impl CoreWm {
             .map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect())
             .unwrap_or_default();
         self.larghezza_colonne = larghezza_da_config(&config["larghezza_colonne"]);
+        if let Some(icone) = config["icone"].as_str() {
+            if icone != self.tema_icone {
+                self.tema_icone = icone.to_string();
+                // la shell legge il tema di icone solo all'avvio
+                self.riavvia_shell = true;
+            }
+        }
         let scala = crate::scala::da_config(&config["scala"]);
         if scala != self.scala_config {
             self.scala_config = scala;

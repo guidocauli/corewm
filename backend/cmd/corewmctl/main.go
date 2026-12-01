@@ -219,7 +219,7 @@ func esegui(cmd string, args []string) error {
 		if err != nil {
 			return err
 		}
-		if args[0] == "adwaita" {
+		if args[0] == "adwaita" || args[0] == "icone" {
 			if t, err := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema)); err == nil {
 				armonizza(t)
 			}
@@ -661,6 +661,11 @@ func armonizza(t temi.Tema) []string {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "corewmctl: adwaita:", err)
 	}
+	icone, err := aspetto.TemaIcone(g.Icone)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "corewmctl: icone:", err)
+	}
+	altri = append(altri, icone...)
 	if fatti == nil {
 		fatti = []string{}
 	}

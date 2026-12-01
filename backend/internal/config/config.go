@@ -70,6 +70,9 @@ type Generale struct {
 	// RaggruppaTask: finestre della stessa app in un tassello della barra:
 	// "auto" (quando non stanno), "sempre" o "mai".
 	RaggruppaTask string `toml:"raggruppa_task" json:"raggruppa_task"`
+	// Icone: tema di icone per la shell e per le app (gsettings, GTK3);
+	// vuoto = si lascia quello del sistema.
+	Icone string `toml:"icone" json:"icone"`
 	// Barra: componenti della barra in basso, nelle tre zone, e lanciatori.
 	Barra Barra `toml:"barra" json:"barra"`
 }
@@ -143,6 +146,7 @@ func Predefiniti() Generale {
 		LarghezzaColonne: "piena",
 		RaggruppaTask:    "auto",
 		Barra:            BarraPredefinita(),
+		Icone:            "CoreHack-Neon",
 	}
 }
 
@@ -163,10 +167,11 @@ type locale struct {
 	LarghezzaColonne *string   `toml:"larghezza_colonne,omitempty"`
 	RaggruppaTask    *string   `toml:"raggruppa_task,omitempty"`
 	Barra            *Barra    `toml:"barra,omitempty"`
+	Icone            *string   `toml:"icone,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -205,6 +210,9 @@ func Carica() (Generale, error) {
 	}
 	if letto.Barra.Lanciatori != nil {
 		g.Barra.Lanciatori = letto.Barra.Lanciatori
+	}
+	if letto.Icone != "" {
+		g.Icone = letto.Icone
 	}
 	if letto.RaggruppaTask != "" {
 		g.RaggruppaTask = letto.RaggruppaTask
@@ -288,6 +296,9 @@ func Carica() (Generale, error) {
 	g.Barra = g.Barra.Normalizza()
 	if loc.RaggruppaTask != nil {
 		g.RaggruppaTask = *loc.RaggruppaTask
+	}
+	if loc.Icone != nil {
+		g.Icone = *loc.Icone
 	}
 	if g.RaggruppaTask != "auto" && g.RaggruppaTask != "sempre" && g.RaggruppaTask != "mai" {
 		g.RaggruppaTask = "auto"
@@ -378,6 +389,16 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 			return fmt.Errorf("disposizione: colonne o pila, non %q", *s)
 		}
 		l.Disposizione = s
+	case "icone":
+		// "sistema" = non toccare il tema di icone del sistema
+		if s != nil && strings.ContainsAny(*s, "/\\") {
+			return fmt.Errorf("icone: il nome di un tema di icone, non un percorso")
+		}
+		if s != nil && *s == "sistema" {
+			vuoto := ""
+			s = &vuoto
+		}
+		l.Icone = s
 	case "raggruppa_task":
 		if s != nil && *s != "auto" && *s != "sempre" && *s != "mai" {
 			return fmt.Errorf("raggruppa_task: auto, sempre o mai, non %q", *s)

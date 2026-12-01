@@ -55,9 +55,30 @@ PanelWindow {
                         }
                     }
                 }
+                // icona della linguetta, in basso (su fondo scuro quando è aperta)
+                readonly property string icona: Core.icona("linguetta-" + modelData.id)
+                Item {
+                    id: iconaL
+                    visible: voce.icona !== "" && striscia.alta >= 96
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 10 }
+                    width: 24; height: 24
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: voce.aperta
+                        radius: 3
+                        color: Core.c.fondo
+                    }
+                    Image {
+                        anchors.centerIn: parent
+                        source: voce.icona
+                        width: 20; height: 20
+                        sourceSize: Qt.size(40, 40)
+                        smooth: true
+                    }
+                }
                 Text {
                     anchors.centerIn: parent
-                    anchors.verticalCenterOffset: voce.contatore > 0 ? 12 : 0
+                    anchors.verticalCenterOffset: (voce.contatore > 0 ? 12 : 0) - (iconaL.visible ? 12 : 0)
                     rotation: -90
                     text: Core.tr(voce.modelData.chiave)
                     color: voce.aperta || (voce.contatore > 0 && Core.critiche > 0) ? Core.c.fondo : Core.c.accento

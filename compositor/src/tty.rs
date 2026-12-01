@@ -187,7 +187,13 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
     let (session, avvisi_sessione) =
         LibSeatSession::new().map_err(|e| format!("sessione libseat non disponibile ({e}): serve logind o seatd"))?;
     let seat = session.seat();
-    tracing::info!("seat: {seat}");
+    // la console è quella da cui si è partiti: corewm-session fissa
+    // XDG_SESSION_ID sulla sessione di quella console
+    tracing::info!(
+        "seat: {seat}, sessione logind: {}, console: {}",
+        std::env::var("XDG_SESSION_ID").unwrap_or_else(|_| "?".into()),
+        std::env::var("XDG_VTNR").map(|v| format!("tty{v}")).unwrap_or_else(|_| "?".into())
+    );
 
     // GPU: COREWM_DRM, poi la primaria, poi la prima trovata
     let percorso: PathBuf = std::env::var_os("COREWM_DRM")
@@ -324,9 +330,17 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
                 t.attivo = true;
                 for s in t.schermi.values_mut() {
                     s.in_volo = false;
+                    // tornando sulla console i buffer possono essere stati
+                    // sovrascritti da un altro compositore: tutto da rifare
+                    s.drm.reset_buffers();
+                    s.ombra = None;
                 }
             }
             scansiona(dati);
+            // le app attivate da D-Bus/systemd devono tornare ad aprirsi qui
+            if dati.sessione {
+                crate::sessione::importa_ambiente(dati);
+            }
         }
     })?;
 

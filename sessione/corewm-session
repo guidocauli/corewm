@@ -22,6 +22,44 @@ if [ -z "$XDG_RUNTIME_DIR" ]; then
     exit 1
 fi
 
+# --- console: rigorosamente quella da cui si parte --------------------------------
+# libseat prende la sessione logind da XDG_SESSION_ID e, se manca, la sessione
+# "principale" dell'utente: con più window manager su più console potrebbe
+# prendersi quella di un altro. Si fissa la sessione della console attuale.
+console=$(tty 2>/dev/null)
+case "$console" in
+    /dev/tty[0-9]*)
+        vt=${console#/dev/tty}
+        if command -v loginctl >/dev/null 2>&1; then
+            sid=""
+            for s in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+                if [ "$(loginctl show-session "$s" -p TTY --value 2>/dev/null)" = "tty$vt" ] &&
+                   [ "$(loginctl show-session "$s" -p Name --value 2>/dev/null)" = "$(id -un)" ] &&
+                   [ "$(loginctl show-session "$s" -p State --value 2>/dev/null)" != "closing" ]; then
+                    sid=$s
+                    break
+                fi
+            done
+            if [ -n "$sid" ]; then
+                export XDG_SESSION_ID="$sid"
+            else
+                echo "corewm-session: nessuna sessione di login trovata per tty$vt: uso quella del processo." >&2
+            fi
+        fi
+        export XDG_VTNR="$vt"
+        ;;
+    /dev/pts/*)
+        # dal terminale di un'altra sessione grafica: si prenderebbe la sua console
+        if [ -n "$WAYLAND_DISPLAY" ] || [ -n "$DISPLAY" ]; then
+            echo "corewm-session: sei dentro un'altra sessione grafica ($console)." >&2
+            echo "Avvia Core:WM da una console libera (Ctrl+Alt+F3…) o dal greeter." >&2
+            exit 1
+        fi
+        ;;
+esac
+# niente display ereditati da altre sessioni: ION pubblica i suoi
+unset WAYLAND_DISPLAY DISPLAY WAYLAND_SOCKET SWAYSOCK HYPRLAND_INSTANCE_SIGNATURE NIRI_SOCKET COREWM_SOCK
+
 # --- ambiente della sessione Wayland --------------------------------------------
 export XDG_SESSION_TYPE=wayland
 export XDG_CURRENT_DESKTOP=CoreWM

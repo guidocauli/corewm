@@ -2,7 +2,8 @@
 
 Core:WM — Guido Cauli <guido.cauli@gmail.com>
 
-Le icone in stile Core:Hack si mettono qui (vengono installate con la shell) oppure
+Di serie i nomi qui sotto prendono le icone del tema **CoreHack Neon** (in `icone/CoreHack-Neon`
+del repository). Per sostituirne una, le icone si mettono qui (vengono installate con la shell) oppure
 in `~/.config/corewm/icone/`, che ha la precedenza. Formato SVG (consigliato) o PNG,
 quadrate; il colore conta: le icone si mostrano così come sono. Il nome del file
 (senza estensione) dice dove va l'icona; un'icona mancante lascia il solo testo o
