@@ -13,6 +13,7 @@
 //   {"cmd":"fluttua","id":12}        tessera <-> fluttuante
 //   {"cmd":"scratch"}                mostra o nasconde il terminale rapido
 //   {"cmd":"esci"}                   termina la sessione
+//   {"cmd":"blocco"}                 sessione bloccata? superfici di sblocco vive
 //   {"cmd":"versione"}
 //   {"cmd":"segui"}                  da qui in poi una riga a ogni cambio:
 //                                    {"evento":"stato","spazi":[…],"finestre":[…]}
@@ -86,12 +87,12 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm) -> std::io::Res
                                 let _ = copia.set_nonblocking(false);
                                 // chi non legge non deve bloccare il compositore
                                 let _ = copia.set_write_timeout(Some(std::time::Duration::from_millis(200)));
-                                let _ = (&copia).write_all(format!("{}\n", stato(&dati.state)).as_bytes());
-                                dati.state.ipc.iscritti.push(copia);
+                                let _ = (&copia).write_all(format!("{}\n", stato(&dati)).as_bytes());
+                                dati.ipc.iscritti.push(copia);
                             }
                             continue;
                         }
-                        let risposta = esegui(&mut dati.state, &richiesta);
+                        let risposta = esegui(dati, &richiesta);
                         let _ = (&**flusso).write_all(format!("{risposta}\n").as_bytes());
                     }
                     Ok(PostAction::Continue)
@@ -171,6 +172,12 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
     match r["cmd"].as_str().unwrap_or("") {
         "versione" => json!({ "ok": true, "programma": "corewm-ion", "versione": env!("CARGO_PKG_VERSION") }),
         "spazi" => json!({ "ok": true, "spazi": spazi(st) }),
+        "blocco" => json!({
+            "ok": true,
+            "bloccato": st.blocco.is_some(),
+            "superfici": st.blocco.as_ref().map(|b| b.iter().filter(|(_, l)| l.alive()).count()).unwrap_or(0),
+            "inibito": !st.inibitori.is_empty(),
+        }),
         "finestre" => json!({ "ok": true, "finestre": finestre(st) }),
         "vai" => match numero {
             Some(n) if (1..=crate::state::SPAZI_MAX).contains(&n) => {

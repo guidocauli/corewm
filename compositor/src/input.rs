@@ -117,6 +117,8 @@ fn radice(s: &WlSurface) -> WlSurface {
 
 impl CoreWm {
     pub fn gestisci_input<I: InputBackend>(&mut self, evento: InputEvent<I>) {
+        // ogni evento d'ingresso è attività (per swayidle e simili)
+        self.idle.notify_activity(&self.seat);
         match evento {
             InputEvent::Keyboard { event, .. } => {
                 let serial = SERIAL_COUNTER.next_serial();
@@ -131,6 +133,10 @@ impl CoreWm {
                     let grezzo = sym.raw();
                     if premuto && (0x1008fe01..=0x1008fe0c).contains(&grezzo) {
                         return FilterResult::Intercept(Azione::Console((grezzo - 0x1008fe00) as i32));
+                    }
+                    // da bloccato: solo il cambio di console, tutto il resto va allo sblocco
+                    if st.blocco.is_some() {
+                        return FilterResult::Forward;
                     }
                     if let Some(c) = st.tasto_anello.clone() {
                         if st.rilevatore.tasto(&c, sym, premuto, Mods::da(mods)) {

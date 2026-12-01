@@ -33,12 +33,12 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
     let _globale = output.create_global::<CoreWm>(&dati.display_handle);
     output.change_current_state(Some(modo), Some(Transform::Flipped180), None, Some((0, 0).into()));
     output.set_preferred(modo);
-    dati.state.space.map_output(&output, (0, 0));
+    dati.space.map_output(&output, (0, 0));
 
     let mut danni = OutputDamageTracker::from_output(&output);
 
     event_loop.handle().insert_source(winit, move |evento, _, dati| {
-        let st = &mut dati.state;
+        let st = &mut *dati;
         match evento {
             WinitEvent::Resized { size, .. } => {
                 output.change_current_state(Some(Mode { size, refresh: 60_000 }), None, None, None);
@@ -71,10 +71,11 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
                 for l in layer_map_for_output(&output).layers() {
                     l.send_frame(&output, t, Some(Duration::ZERO), |_, _| Some(output.clone()));
                 }
+                st.frame_extra(&output, t);
                 st.space.refresh();
                 st.popups.cleanup();
                 layer_map_for_output(&output).cleanup();
-                let _ = dati.display_handle.flush_clients();
+                let _ = st.display_handle.flush_clients();
                 backend.window().request_redraw();
             }
             WinitEvent::CloseRequested => st.loop_signal.stop(),

@@ -187,6 +187,15 @@ pub struct CoreWm {
     pub ipc: crate::ipc::Ipc,
     /// Modalità sessione: la shell la riavvia il sorvegliante.
     pub sessione: bool,
+    /// Sessione bloccata (ext-session-lock): superfici di sblocco per uscita.
+    pub blocco: Option<Vec<(String, smithay::wayland::session_lock::LockSurface)>>,
+    pub session_lock_state: smithay::wayland::session_lock::SessionLockManagerState,
+    pub idle: smithay::wayland::idle_notify::IdleNotifierState<CoreWm>,
+    pub idle_inhibit_state: smithay::wayland::idle_inhibit::IdleInhibitManagerState,
+    /// Superfici che chiedono di non andare in inattività (video, presentazioni).
+    pub inibitori: Vec<WlSurface>,
+    /// swayidle avviato da ION in sessione, con il comando e i minuti usati.
+    pub swayidle: Option<(std::process::Child, String, i64)>,
     pub dmabuf: Option<(
         smithay::wayland::dmabuf::DmabufState,
         smithay::wayland::dmabuf::DmabufGlobal,
@@ -195,7 +204,7 @@ pub struct CoreWm {
 
 impl CoreWm {
     pub fn new(
-        event_loop: &mut EventLoop<Dati>,
+        event_loop: &mut EventLoop<'static, Dati>,
         display: Display<Self>,
         modificatore: Modificatore,
         terminale: String,
@@ -224,6 +233,10 @@ impl CoreWm {
         let presentation_state = PresentationState::new::<Self>(&dh, 1 /* CLOCK_MONOTONIC */);
 
         let elenco_wlr = crate::elenco_wlr::ElencoWlr::new(&dh);
+        // il blocco dello schermo è per i programmi dell'utente, non per quelli in sandbox
+        let session_lock_state = smithay::wayland::session_lock::SessionLockManagerState::new::<Self, _>(&dh, |_| true);
+        let idle = smithay::wayland::idle_notify::IdleNotifierState::<CoreWm>::new(&dh, event_loop.handle());
+        let idle_inhibit_state = smithay::wayland::idle_inhibit::IdleInhibitManagerState::new::<Self>(&dh);
         let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "seat0");
         // tastiera: le variabili XKB_DEFAULT_* (le imposta corewm-session da localectl)
         let var = |n: &str, d: &str| std::env::var(n).unwrap_or_else(|_| d.to_string());
@@ -300,16 +313,22 @@ impl CoreWm {
             ultima: Default::default(),
             ipc: Default::default(),
             sessione: false,
+            blocco: None,
+            session_lock_state,
+            idle,
+            idle_inhibit_state,
+            inibitori: Vec::new(),
+            swayidle: None,
             dmabuf: None,
         }
     }
 
-    fn ascolta(display: Display<CoreWm>, event_loop: &mut EventLoop<Dati>) -> OsString {
+    fn ascolta(display: Display<CoreWm>, event_loop: &mut EventLoop<'static, Dati>) -> OsString {
         let socket = ListeningSocketSource::new_auto().expect("impossibile creare il socket Wayland");
         let nome = socket.socket_name().to_os_string();
         let lh = event_loop.handle();
         lh.insert_source(socket, |stream, _, dati| {
-            if let Err(e) = dati.state.display_handle.insert_client(stream, Arc::new(StatoCliente::default())) {
+            if let Err(e) = dati.display_handle.insert_client(stream, Arc::new(StatoCliente::default())) {
                 tracing::warn!("client rifiutato: {e}");
             }
         })
@@ -317,7 +336,7 @@ impl CoreWm {
         lh.insert_source(Generic::new(display, Interest::READ, Mode::Level), |_, display, dati| {
             // Sicurezza: il display non viene mai distrutto mentre il ciclo gira
             unsafe {
-                display.get_mut().dispatch_clients(&mut dati.state).unwrap();
+                display.get_mut().dispatch_clients(dati).unwrap();
             }
             Ok(PostAction::Continue)
         })
@@ -681,7 +700,23 @@ impl CoreWm {
         self.imposta_fuoco(w);
     }
 
+    /// Da bloccato la tastiera va solo alla superficie di sblocco.
+    pub fn fuoco_al_blocco(&mut self) {
+        let s = self
+            .blocco
+            .as_ref()
+            .and_then(|b| b.iter().find(|(_, l)| l.alive()).map(|(_, l)| l.wl_surface().clone()));
+        let serial = SERIAL_COUNTER.next_serial();
+        if let Some(kb) = self.seat.get_keyboard() {
+            kb.set_focus(self, s, serial);
+        }
+    }
+
     fn imposta_fuoco(&mut self, w: Option<Window>) {
+        if self.blocco.is_some() {
+            self.fuoco_al_blocco();
+            return;
+        }
         let serial = SERIAL_COUNTER.next_serial();
         if let Some(w) = &w {
             if self.finestra(w).map(|f| f.fluttuante).unwrap_or(false) {
@@ -770,6 +805,14 @@ impl CoreWm {
     pub fn sotto(&self, p: Point<f64, Logical>) -> Sotto {
         let Some(o) = self.uscita_in(p).or_else(|| self.uscita()) else { return Sotto::Niente };
         let geo_o = self.space.output_geometry(&o).unwrap_or_default();
+        // da bloccato c'è solo la superficie di sblocco del monitor
+        if let Some(b) = &self.blocco {
+            return b
+                .iter()
+                .find(|(n, l)| *n == o.name() && l.alive())
+                .map(|(_, l)| Sotto::Superficie(l.wl_surface().clone(), geo_o.loc.to_f64(), None))
+                .unwrap_or(Sotto::Niente);
+        }
         let mappa = layer_map_for_output(&o);
         let livello = |strato: Layer| -> Option<Sotto> {
             let rel = p - geo_o.loc.to_f64();
@@ -820,6 +863,9 @@ impl CoreWm {
 
     /// Tastiera a una superficie di livello che la vuole (anello, cassetti).
     pub fn fuoco_a_livello(&mut self, s: WlSurface) {
+        if self.blocco.is_some() {
+            return;
+        }
         let serial = SERIAL_COUNTER.next_serial();
         self.fuoco_livello = Some(s.clone());
         if let Some(kb) = self.seat.get_keyboard() {
@@ -830,6 +876,9 @@ impl CoreWm {
     /// Dopo un commit di livello: chi chiede la tastiera in esclusiva la ottiene,
     /// chi la rilascia la restituisce alla finestra attiva.
     pub fn controlla_tastiera_livelli(&mut self) {
+        if self.blocco.is_some() {
+            return;
+        }
         let interattivita = |l: &smithay::desktop::LayerSurface| {
             with_states(l.wl_surface(), |s| s.cached_state.get::<LayerSurfaceCachedState>().current().keyboard_interactivity)
         };
@@ -889,10 +938,13 @@ impl CoreWm {
             .ok()
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
-        let scelto = testo
-            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-            .and_then(|v| v["tasto_anello"].as_str().map(String::from))
-            .unwrap_or_else(|| "Super".into());
+        let config = testo.and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).unwrap_or_default();
+        let scelto = config["tasto_anello"].as_str().map(String::from).unwrap_or_else(|| "Super".into());
+        if self.sessione {
+            let blocco = config["blocco"].as_str().unwrap_or("swaylock").to_string();
+            let minuti = config["blocco_dopo"].as_i64().unwrap_or(10);
+            self.aggiorna_swayidle(&blocco, minuti);
+        }
         let mut c = crate::tasti::analizza(&scelto).or_else(|| crate::tasti::analizza("Super"));
         if self.annidato {
             let al_posto = match self.modificatore {
@@ -903,6 +955,22 @@ impl CoreWm {
         }
         tracing::info!("tasto dell'anello: {scelto} ({c:?})");
         self.tasto_anello = c;
+    }
+
+    /// Frame callback per le superfici che non sono finestre né livelli:
+    /// sblocco e cursore dei client.
+    pub fn frame_extra(&self, o: &Output, tempo: std::time::Duration) {
+        use smithay::desktop::utils::send_frames_surface_tree;
+        if let Some(b) = &self.blocco {
+            for (n, l) in b {
+                if *n == o.name() {
+                    send_frames_surface_tree(l.wl_surface(), o, tempo, Some(std::time::Duration::ZERO), |_, _| Some(o.clone()));
+                }
+            }
+        }
+        if let smithay::input::pointer::CursorImageStatus::Surface(c) = &self.cursore {
+            send_frames_surface_tree(c, o, tempo, Some(std::time::Duration::ZERO), |_, _| Some(o.clone()));
+        }
     }
 
     /// Terminale rapido: mostra o nasconde la finestra con app_id corewm-scratch
@@ -925,6 +993,46 @@ impl CoreWm {
             self.dai_fuoco(Some(w));
         }
         true
+    }
+
+    /// In sessione: swayidle blocca dopo i minuti scelti e prima della sospensione.
+    pub fn aggiorna_swayidle(&mut self, blocco: &str, minuti: i64) {
+        if let Some((figlio, b, m)) = &mut self.swayidle {
+            let vivo = matches!(figlio.try_wait(), Ok(None));
+            if vivo && b == blocco && *m == minuti {
+                return;
+            }
+            let _ = figlio.kill();
+            let _ = figlio.wait();
+        }
+        self.swayidle = None;
+        let blocco = blocco.trim();
+        if blocco.is_empty() {
+            return;
+        }
+        // prima della sospensione il blocco deve staccarsi subito (-f per swaylock)
+        let staccato = if blocco.starts_with("swaylock") && !blocco.contains(" -f") && !blocco.contains("--daemonize") {
+            format!("{blocco} -f")
+        } else {
+            blocco.to_string()
+        };
+        let mut c = std::process::Command::new("swayidle");
+        c.arg("-w");
+        if minuti > 0 {
+            c.args(["timeout", &(minuti * 60).to_string(), &staccato]);
+        }
+        c.args(["before-sleep", &staccato]).env("WAYLAND_DISPLAY", &self.socket_name);
+        match c.spawn() {
+            Ok(f) => {
+                if minuti > 0 {
+                    tracing::info!("swayidle: blocco dopo {minuti} minuti e prima della sospensione con «{staccato}»");
+                } else {
+                    tracing::info!("swayidle: blocco solo prima della sospensione con «{staccato}»");
+                }
+                self.swayidle = Some((f, blocco.to_string(), minuti));
+            }
+            Err(e) => tracing::warn!("swayidle non avviato ({e}): niente blocco automatico"),
+        }
     }
 
     /// Apre o chiude l'anello della shell.

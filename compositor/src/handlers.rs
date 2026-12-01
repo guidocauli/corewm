@@ -506,6 +506,67 @@ delegate_fractional_scale!(CoreWm);
 
 delegate_viewporter!(CoreWm);
 
+// --------------------------------------------------- blocco schermo e inattività
+
+impl smithay::wayland::session_lock::SessionLockHandler for CoreWm {
+    fn lock_state(&mut self) -> &mut smithay::wayland::session_lock::SessionLockManagerState {
+        &mut self.session_lock_state
+    }
+
+    fn lock(&mut self, conferma: smithay::wayland::session_lock::SessionLocker) {
+        tracing::info!("sessione bloccata");
+        // da qui in poi non si disegna né si raggiunge nulla tranne lo sblocco
+        self.blocco.get_or_insert_with(Vec::new);
+        self.trascina = None;
+        self.bersaglio = None;
+        self.fuoco_al_blocco();
+        conferma.lock();
+    }
+
+    fn unlock(&mut self) {
+        tracing::info!("sessione sbloccata");
+        self.blocco = None;
+        let n = self.spazio_attivo();
+        let w = self.finestre.iter().rev().find(|f| f.spazio == n).map(|f| f.window.clone());
+        self.dai_fuoco(w);
+        self.controlla_tastiera_livelli();
+    }
+
+    fn new_surface(&mut self, superficie: smithay::wayland::session_lock::LockSurface, uscita: wl_output::WlOutput) {
+        let Some(o) = Output::from_resource(&uscita) else { return };
+        let g = self.space.output_geometry(&o).unwrap_or_default();
+        superficie.with_pending_state(|s| s.size = Some((g.size.w.max(1) as u32, g.size.h.max(1) as u32).into()));
+        superficie.send_configure();
+        if let Some(b) = self.blocco.as_mut() {
+            b.retain(|(n, l)| *n != o.name() && l.alive());
+            b.push((o.name(), superficie));
+        }
+        self.fuoco_al_blocco();
+    }
+}
+smithay::delegate_session_lock!(CoreWm);
+
+impl smithay::wayland::idle_notify::IdleNotifierHandler for CoreWm {
+    fn idle_notifier_state(&mut self) -> &mut smithay::wayland::idle_notify::IdleNotifierState<Self> {
+        &mut self.idle
+    }
+}
+smithay::delegate_idle_notify!(CoreWm);
+
+impl smithay::wayland::idle_inhibit::IdleInhibitHandler for CoreWm {
+    fn inhibit(&mut self, superficie: WlSurface) {
+        self.inibitori.push(superficie);
+        self.idle.set_is_inhibited(true);
+    }
+
+    fn uninhibit(&mut self, superficie: WlSurface) {
+        self.inibitori.retain(|s| s != &superficie && s.is_alive());
+        let inibito = !self.inibitori.is_empty();
+        self.idle.set_is_inhibited(inibito);
+    }
+}
+smithay::delegate_idle_inhibit!(CoreWm);
+
 // dmabuf: i client accelerati (GTK4, Firefox, giochi) passano buffer della GPU
 impl smithay::wayland::dmabuf::DmabufHandler for CoreWm {
     fn dmabuf_state(&mut self) -> &mut smithay::wayland::dmabuf::DmabufState {

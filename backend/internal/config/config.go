@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"corewm/internal/tasti"
@@ -46,6 +47,8 @@ type Generale struct {
 	Preferiti []string `toml:"preferiti" json:"preferiti"`
 	// TastoAnello apre e chiude l'anello: "Super" (da solo), "Super+Space", "Menu"…
 	TastoAnello string `toml:"tasto_anello" json:"tasto_anello"`
+	// BloccoDopo: minuti di inattività prima del blocco (0 = mai). Lo usa ION.
+	BloccoDopo int `toml:"blocco_dopo" json:"blocco_dopo"`
 }
 
 // Predefiniti restituisce i valori usati quando corewm.toml manca o è incompleto.
@@ -58,6 +61,7 @@ func Predefiniti() Generale {
 		Tema:        "next",
 		Preferiti:   []string{"foot", "firefox", "thunar", "org.gnome.TextEditor"},
 		TastoAnello: tasti.Predefinito,
+		BloccoDopo:  10,
 	}
 }
 
@@ -70,10 +74,11 @@ type locale struct {
 	Blocco      *string   `toml:"blocco,omitempty"`
 	Preferiti   *[]string `toml:"preferiti,omitempty"`
 	TastoAnello *string   `toml:"tasto_anello,omitempty"`
+	BloccoDopo  *int      `toml:"blocco_dopo,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -105,6 +110,9 @@ func Carica() (Generale, error) {
 	if letto.TastoAnello != "" {
 		g.TastoAnello = letto.TastoAnello
 	}
+	if letto.BloccoDopo != 0 {
+		g.BloccoDopo = letto.BloccoDopo
+	}
 	loc, err := leggiLocale()
 	if err != nil {
 		return g, err
@@ -126,6 +134,12 @@ func Carica() (Generale, error) {
 	}
 	if loc.TastoAnello != nil {
 		g.TastoAnello = *loc.TastoAnello
+	}
+	if loc.BloccoDopo != nil {
+		g.BloccoDopo = *loc.BloccoDopo
+	}
+	if g.BloccoDopo < 0 {
+		g.BloccoDopo = 0
 	}
 	// una combinazione sbagliata scritta a mano non deve lasciare senza anello
 	if c, err := tasti.Analizza(g.TastoAnello); err == nil {
@@ -174,6 +188,16 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 		l.FileManager = s
 	case "blocco":
 		l.Blocco = s
+	case "blocco_dopo":
+		if s == nil {
+			l.BloccoDopo = nil
+			break
+		}
+		n, err := strconv.Atoi(*s)
+		if err != nil || n < 0 || n > 1440 {
+			return fmt.Errorf("blocco_dopo: minuti da 0 (mai) a 1440, non %q", *s)
+		}
+		l.BloccoDopo = &n
 	case "tasto_anello":
 		if s != nil {
 			c, err := tasti.Analizza(*s)

@@ -99,7 +99,7 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
             };
             if caduta {
                 s.figlio = None;
-                s.avvia(&dati.state);
+                s.avvia(&dati);
             }
         }
         TimeoutAction::ToDuration(Duration::from_secs(2))

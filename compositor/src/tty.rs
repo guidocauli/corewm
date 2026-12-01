@@ -124,11 +124,11 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
     );
 
     // formati per i client: memoria condivisa e buffer della GPU
-    dati.state.shm_state.update_formats(renderer.shm_formats());
+    dati.shm_state.update_formats(renderer.shm_formats());
     let feedback = DmabufFeedbackBuilder::new(nodo_render.dev_id(), renderer.dmabuf_formats()).build()?;
     let mut dmabuf_state = DmabufState::new();
     let globale = dmabuf_state.create_global_with_default_feedback::<CoreWm>(&dati.display_handle, &feedback);
-    dati.state.dmabuf = Some((dmabuf_state, globale));
+    dati.dmabuf = Some((dmabuf_state, globale));
 
     let mut libinput = Libinput::new_with_udev::<LibinputSessionInterface<LibSeatSession>>(session.clone().into());
     libinput
@@ -136,7 +136,7 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         .map_err(|_| format!("libinput: impossibile usare il seat {seat}"))?;
 
     let ciclo = event_loop.handle();
-    dati.state.tty = Some(Box::new(Tty {
+    dati.tty = Some(Box::new(Tty {
         session,
         renderer,
         gestore,
@@ -150,13 +150,13 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         if let InputEvent::DeviceAdded { device } = &mut ev {
             configura_dispositivo(device);
         }
-        dati.state.gestisci_input(ev);
+        dati.gestisci_input(ev);
     })?;
 
     ciclo.insert_source(avvisi_sessione, |ev, _, dati| match ev {
         EventoSessione::PauseSession => {
             tracing::info!("console lasciata: sessione in pausa");
-            if let Some(t) = dati.state.tty.as_mut() {
+            if let Some(t) = dati.tty.as_mut() {
                 t.libinput.suspend();
                 t.gestore.pause();
                 t.attivo = false;
@@ -164,7 +164,7 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         }
         EventoSessione::ActivateSession => {
             tracing::info!("console ripresa");
-            if let Some(t) = dati.state.tty.as_mut() {
+            if let Some(t) = dati.tty.as_mut() {
                 if t.libinput.resume().is_err() {
                     tracing::warn!("libinput non riprende");
                 }
@@ -182,7 +182,7 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
 
     ciclo.insert_source(avvisi_drm, |ev, _, dati| match ev {
         DrmEvent::VBlank(crtc) => {
-            if let Some(s) = dati.state.tty.as_mut().and_then(|t| t.schermi.get_mut(&crtc)) {
+            if let Some(s) = dati.tty.as_mut().and_then(|t| t.schermi.get_mut(&crtc)) {
                 if let Err(e) = s.drm.frame_submitted() {
                     tracing::warn!("vblank: {e}");
                 }
@@ -204,7 +204,7 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
     })?;
 
     scansiona(dati);
-    if dati.state.space.outputs().next().is_none() {
+    if dati.space.outputs().next().is_none() {
         return Err("nessun monitor collegato".into());
     }
     Ok(())
@@ -212,9 +212,9 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
 
 /// Allinea le uscite ai connettori collegati.
 fn scansiona(dati: &mut Dati) {
-    let st = &mut dati.state;
+    let st = &mut *dati;
     let Some(mut t) = st.tty.take() else { return };
-    let dh = dati.display_handle.clone();
+    let dh = st.display_handle.clone();
 
     let drm = t.gestore.device();
     let connessi: Vec<connector::Info> = drm
@@ -331,7 +331,7 @@ fn scegli_crtc(
 
 /// Disegna un monitor; se non c'è nulla di nuovo riprova dopo circa un fotogramma.
 fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
-    let st = &mut dati.state;
+    let st = &mut *dati;
     let Some(mut t) = st.tty.take() else { return };
     let mut riprova = false;
     if t.attivo {
@@ -363,11 +363,7 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
                 for l in layer_map_for_output(&output).layers() {
                     l.send_frame(&output, tempo, Some(Duration::ZERO), |_, _| Some(output.clone()));
                 }
-                if let smithay::input::pointer::CursorImageStatus::Surface(c) = &st.cursore {
-                    smithay::desktop::utils::send_frames_surface_tree(c, &output, tempo, Some(Duration::ZERO), |_, _| {
-                        Some(output.clone())
-                    });
-                }
+                st.frame_extra(&output, tempo);
             }
             if riprova && !s.programmato {
                 s.programmato = true;
@@ -389,5 +385,5 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
     for o in st.space.outputs().cloned().collect::<Vec<_>>() {
         layer_map_for_output(&o).cleanup();
     }
-    let _ = dati.display_handle.flush_clients();
+    let _ = st.display_handle.flush_clients();
 }

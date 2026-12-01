@@ -81,3 +81,21 @@ func TestTastoAnello(t *testing.T) {
 		t.Fatalf("ripristino: %q", g.TastoAnello)
 	}
 }
+
+func TestBloccoDopo(t *testing.T) {
+	t.Setenv("COREWM_CONFIG", t.TempDir())
+	if g, _ := Carica(); g.BloccoDopo != 10 {
+		t.Fatalf("predefinito: %d", g.BloccoDopo)
+	}
+	if err := Imposta("blocco_dopo", "0"); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ := Carica(); g.BloccoDopo != 0 {
+		t.Fatalf("0 = mai, ho %d", g.BloccoDopo)
+	}
+	for _, v := range []string{"-1", "dieci", "2000"} {
+		if err := Imposta("blocco_dopo", v); err == nil {
+			t.Fatalf("%q accettato", v)
+		}
+	}
+}

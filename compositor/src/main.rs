@@ -18,7 +18,7 @@ mod winit;
 
 use smithay::reexports::{
     calloop::EventLoop,
-    wayland_server::{Display, DisplayHandle},
+    wayland_server::Display,
 };
 
 use state::{CoreWm, Modificatore};
@@ -26,10 +26,8 @@ use state::{CoreWm, Modificatore};
 const VERSIONE: &str = env!("CARGO_PKG_VERSION");
 const CREDITI: &str = "Guido Cauli <guido.cauli@gmail.com>";
 
-pub struct Dati {
-    pub state: CoreWm,
-    pub display_handle: DisplayHandle,
-}
+/// Il ciclo degli eventi lavora direttamente sullo stato del compositore.
+pub type Dati = CoreWm;
 
 fn uso() {
     println!(
@@ -141,8 +139,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut event_loop: EventLoop<'static, Dati> = EventLoop::try_new()?;
     let display: Display<CoreWm> = Display::new()?;
     let display_handle = display.handle();
-    let state = CoreWm::new(&mut event_loop, display, modificatore, terminale, annidato);
-    let mut dati = Dati { state, display_handle };
+    let _ = display_handle;
+    let mut dati = CoreWm::new(&mut event_loop, display, modificatore, terminale, annidato);
 
     if annidato {
         winit::avvia(&mut event_loop, &mut dati)?;
@@ -151,13 +149,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         tracing::error!("avvio da TTY non riuscito: {e}");
         std::process::exit(1);
     }
-    dati.state.ricarica_config();
-    dati.state.sessione = sessione;
-    if let Err(e) = ipc::avvia(&event_loop.handle(), &mut dati.state) {
+    dati.sessione = sessione;
+    dati.ricarica_config();
+    if let Err(e) = ipc::avvia(&event_loop.handle(), &mut dati) {
         tracing::warn!("IPC non disponibile: {e}");
     }
-    tracing::info!("socket Wayland: {:?} (modificatore: {:?})", dati.state.socket_name, modificatore);
-    println!("WAYLAND_DISPLAY={}", dati.state.socket_name.to_string_lossy());
+    tracing::info!("socket Wayland: {:?} (modificatore: {:?})", dati.socket_name, modificatore);
+    println!("WAYLAND_DISPLAY={}", dati.socket_name.to_string_lossy());
 
     // tema e tasti cambiano dalla shell o da corewmctl: si controllano i file
     let file_tema = tema::file_tema();
@@ -172,27 +170,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let ora = data(&file_tema);
             if ora != ultima_tema {
                 ultima_tema = ora;
-                dati.state.ricarica_tema();
+                dati.ricarica_tema();
             }
             let ora: Vec<_> = file_config.iter().map(|p| data(p)).collect();
             if ora != ultima_config {
                 ultima_config = ora;
-                dati.state.ricarica_config();
+                dati.ricarica_config();
             }
             smithay::reexports::calloop::timer::TimeoutAction::ToDuration(std::time::Duration::from_secs(1))
         },
     )?;
 
     if sessione {
-        sessione::avvia(&event_loop.handle(), &mut dati.state, shell);
+        sessione::avvia(&event_loop.handle(), &mut dati, shell);
     }
 
     for c in &comandi {
-        dati.state.esegui(c);
+        dati.esegui(c);
     }
     event_loop.run(None, &mut dati, |dati| {
-        dati.state.aggiorna_elenchi();
-        ipc::notifica(&mut dati.state);
+        dati.aggiorna_elenchi();
+        ipc::notifica(dati);
         let _ = dati.display_handle.flush_clients();
     })?;
     Ok(())

@@ -60,6 +60,18 @@ pub fn elementi(r: &mut GlesRenderer, st: &mut CoreWm, o: &Output, con_cursore: 
         cursore(r, st, o, scala, &mut v);
     }
 
+    // sessione bloccata: solo la superficie di sblocco di questo monitor
+    if let Some(b) = &st.blocco {
+        for (n, l) in b {
+            if *n == o.name() && l.alive() {
+                let el: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
+                    render_elements_from_surface_tree(r, l.wl_surface(), (0, 0), scala, 1.0, Kind::Unspecified);
+                v.extend(el.into_iter().map(Elemento::Superficie));
+            }
+        }
+        return v;
+    }
+
     livelli(r, o, Layer::Overlay, scala, &mut v);
 
     let c = Contesto {
