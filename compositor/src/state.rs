@@ -671,9 +671,10 @@ impl CoreWm {
             } else {
                 Z_TESSERE
             });
-            let origine = f.window.geometry().loc;
-            self.space
-                .map_element(f.window.clone(), (corpo.x - origine.x, corpo.y - origine.y), false);
+            // lo Space vuole la posizione della geometria della finestra (senza
+            // le ombre delle app con decorazioni proprie, come GTK4): il margine
+            // lo toglie lui al momento del disegno
+            self.space.map_element(f.window.clone(), (corpo.x, corpo.y), false);
         }
         for w in &ordine {
             if self.space.elements().any(|e| e == w) {
