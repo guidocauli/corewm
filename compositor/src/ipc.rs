@@ -157,6 +157,7 @@ fn finestre(st: &CoreWm) -> Value {
                     "fluttuante": f.fluttuante,
                     "massimizzata": f.massimizzata,
                     "minimizzata": f.minimizzata,
+                    "barra_propria": f.csd,
                     "schermo_intero": f.schermo_intero,
                     "catturata": catturate.contains(&f.id),
                     "gruppo": f.gruppo,

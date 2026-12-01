@@ -18,6 +18,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Configurazione dei monitor (wlr-randr, wdisplays, kanshi) ricordata in `monitor.toml`; agente polkit nella shell.
 - Task manager: un clic riduce e ripristina la finestra, menu contestuale con chiudi; `Super+N` riduce.
 - Supporto XDG: le app partono secondo la specifica Desktop Entry (codici di `Exec`, `Path`, `TryExec`, `Terminal=true` nel terminale configurato, azioni come "Nuova finestra anonima" nella ricerca dell'anello); avvio automatico da `~/.config/autostart` e `/etc/xdg/autostart` con `OnlyShowIn`/`NotShowIn`/`Hidden`; `corewmctl launch` e `corewmctl autostart`; voce `.desktop` per le Impostazioni; `terminale = "xdg-terminal-exec"` per il terminale predefinito XDG.
+- Supporto Adwaita/libadwaita: le app GNOME tengono la loro barra (niente doppia barra) con il contorno Core:WM tutto intorno, si spostano e ridimensionano dalla loro barra; i colori del tema passano alle app GTK3 e GTK4 e l'accento GNOME segue quello del tema (`adwaita`, `decorazioni` in `corewm.toml` e in Impostazioni).
 - Le finestre restano dentro la loro cornice anche quando l'app cambia misura da sé (foot con Ctrl +/−); regole `fluttuanti` in `corewm.toml` e `corewmctl windows` per scriverle.
 
 ## Novità della 0.5.0
@@ -146,7 +147,7 @@ Avviato annidato (dentro un'altra sessione, per lo sviluppo) il modificatore è 
 
 La finestra Impostazioni (`Super+,` o lo spicchio Impostazioni dell'anello) ha quattro sezioni:
 
-- **Generale:** disposizione delle finestre (colonne o principale + pila), terminale, monitor di sistema, file manager, blocco schermo, tasto dell'anello; ogni voce si salva o si ripristina.
+- **Generale:** disposizione delle finestre (colonne o principale + pila), barre delle app (automatico o sempre Next), colori nelle app GTK, terminale, monitor di sistema, file manager, blocco schermo, tasto dell'anello; ogni voce si salva o si ripristina.
 - **Aspetto:** tema, con anteprima dei colori, e lingua; il cambio è immediato.
 - **App preferite:** le app dello spicchio App, in ordine; si aggiungono dalle app installate.
 - **Host:** nuovo host, modifica (apre le opzioni) ed eliminazione degli host aggiunti da Core:WM.
@@ -193,6 +194,12 @@ Dialoghi, finestre con un genitore e finestre a misura fissa (anche in una sola 
 
 ```toml
 fluttuanti = ["pavucontrol", "*Picture-in-Picture*"]
+```
+
+Le app che disegnano la propria barra (GNOME/libadwaita, Chromium, GTK3 con GtkHeaderBar) la tengono: ION non aggiunge la barra Next e chiude il contorno anche in alto. Lo capisce dal protocollo delle decorazioni (modo "client", o nessuna richiesta); le finestre X11 di xwayland-satellite hanno sempre la barra Next. `corewmctl windows` lo mostra in `barra_propria`. Per avere la barra Next su tutte:
+
+```toml
+decorazioni = "next"   # predefinito "auto"
 ```
 
 ION ricarica da sé tema, configurazione e host entro un secondo. La shell dopo modifiche a mano:
@@ -279,6 +286,8 @@ gemello = "chiaro"    # tema usato da "corewmctl scheme light"
 ```
 
 `corewmctl scheme` mostra tema, schema e preferenza del sistema; `corewmctl scheme light|dark` sceglie il tema giusto (l'attuale, il gemello o uno di serie). Nelle Impostazioni, sezione Aspetto, ci sono i pulsanti Scuro e Chiaro. A ogni cambio Core:WM imposta `color-scheme` con gsettings: lo seguono il portale xdg-desktop-portal, le app GTK4/libadwaita, Firefox, Chromium e le app Qt recenti. Il tema GTK3 viene allineato solo se è Adwaita.
+
+**Adwaita.** Con `adwaita = true` (predefinito) Core:WM scrive `~/.config/gtk-4.0/corewm.css` e `~/.config/gtk-3.0/corewm.css` con i colori del tema (variabili CSS di libadwaita 1.6+, colori con nome per le versioni precedenti e per GTK3) e aggiunge in cima a `gtk.css` una sola riga `@import url("corewm.css"); /* Core:WM */`: il resto di `gtk.css` resta dell'utente e le sue regole vincono. Imposta anche `accent-color` (GNOME 47+) sull'accento GNOME più vicino a quello del tema. I file si riscrivono a ogni cambio di tema e all'avvio della sessione (`corewmctl appearance` per farlo a mano); le app già aperte prendono i colori alla riapertura. Con `adwaita = false` (o il pulsante in Impostazioni) la riga e i file vengono tolti.
 
 ## Sviluppo
 

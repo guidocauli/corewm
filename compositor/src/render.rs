@@ -190,7 +190,8 @@ struct Contesto {
     catturate: Vec<u64>,
 }
 
-/// Una finestra: bordi, barra del titolo (tranne a schermo intero) e superfici.
+/// Una finestra: bordi, barra del titolo (tranne a schermo intero e per le
+/// app con la barra propria) e superfici.
 fn disegna_finestra<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, w: &Window, c: &Contesto, v: &mut Vec<Elemento<R>>)
 where
     R::TextureId: Clone + Send + 'static,
@@ -204,7 +205,7 @@ where
     let alfa = if c.sorgente.as_ref() == Some(w) { 0.55 } else { 1.0 };
     let f = &mut st.finestre[i];
 
-    if f.ha_barra() {
+    if !f.schermo_intero {
         let a = Aspetto {
             larghezza: f.tessera.w.max(1),
             titolo,
@@ -215,7 +216,7 @@ where
             ambiente,
             gruppo: f.gruppo,
         };
-        if f.deco.as_ref().map(|(k, _)| k != &a).unwrap_or(true) {
+        if f.ha_barra() && f.deco.as_ref().map(|(k, _)| k != &a).unwrap_or(true) {
             let pixel = decor::disegna(&a, &c.tema, c.carattere.as_ref());
             let buf = MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, (a.larghezza, BARRA), 1, Transform::Normal, None);
             f.deco = Some((a.clone(), buf));
@@ -235,11 +236,16 @@ where
         };
         // con un ambiente il contorno è più spesso, per vederlo a colpo d'occhio
         let sp = if a.ambiente.is_some() { 2 } else { 1 };
-        let lati = [
+        // senza barra Next (app con la barra propria) il contorno chiude
+        // anche il lato di sopra
+        let mut lati = vec![
             Rett::new(corpo.x, corpo.y, sp, corpo.h),
             Rett::new(corpo.x + corpo.w - sp, corpo.y, sp, corpo.h),
             Rett::new(corpo.x, corpo.y + corpo.h - sp, corpo.w, sp),
         ];
+        if !f.ha_barra() {
+            lati.push(Rett::new(corpo.x, corpo.y, corpo.w, sp));
+        }
         for (k, l) in lati.iter().enumerate() {
             f.bordi[k].update((l.w.max(1), l.h.max(1)), colore.f32());
             let e = SolidColorRenderElement::from_buffer(&f.bordi[k], rel(l.x, l.y).to_physical_precise_round(scala), scala, 1.0, Kind::Unspecified);
@@ -247,7 +253,7 @@ where
                 v.push(Elemento::RitaglioTinta(e));
             }
         }
-        if let Some((_, buf)) = &f.deco {
+        if let Some((_, buf)) = f.deco.as_ref().filter(|_| f.ha_barra()) {
             if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
                 r,
                 rel(f.tessera.x, f.tessera.y).to_f64().to_physical(scala),

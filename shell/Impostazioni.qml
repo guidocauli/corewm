@@ -130,36 +130,50 @@ PanelWindow {
                 id: colGen
                 width: parent.width
                 spacing: 16
-                // disposizione delle tessere: colonne (come Niri) o principale + pila
-                Column {
-                    width: colGen.width
-                    spacing: 5
-                    Text {
-                        text: Core.tr("ui.opt_disposizione")
-                        color: Core.c.testoTenue
-                        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
-                    }
-                    Row {
-                        spacing: 8
-                        Repeater {
-                            model: [
-                                { id: "colonne", chiave: "ui.disposizione_colonne" },
-                                { id: "pila", chiave: "ui.disposizione_pila" }
-                            ]
-                            Pulsante {
-                                required property var modelData
-                                testo: Core.tr(modelData.chiave)
-                                accento: (Core.config.disposizione || "colonne") === modelData.id
-                                onPremuto: Core.salvaConfig("disposizione", modelData.id)
+                // scelte a pulsanti: disposizione delle tessere (colonne come
+                // Niri o principale + pila), barre delle app, colori Adwaita
+                Repeater {
+                    model: [
+                        { chiave: "disposizione", etichetta: "ui.opt_disposizione", aiuto: "ui.opt_disposizione_aiuto", predefinito: "colonne",
+                          valori: [{ id: "colonne", testo: "ui.disposizione_colonne" }, { id: "pila", testo: "ui.disposizione_pila" }] },
+                        { chiave: "decorazioni", etichetta: "ui.opt_decorazioni", aiuto: "ui.opt_decorazioni_aiuto", predefinito: "auto",
+                          valori: [{ id: "auto", testo: "ui.decorazioni_auto" }, { id: "next", testo: "ui.decorazioni_next" }] },
+                        { chiave: "adwaita", etichetta: "ui.opt_adwaita", aiuto: "ui.opt_adwaita_aiuto", predefinito: "true",
+                          valori: [{ id: "true", testo: "ui.attivo" }, { id: "false", testo: "ui.disattivo" }] }
+                    ]
+                    Column {
+                        id: scelta
+                        required property var modelData
+                        width: colGen.width
+                        spacing: 5
+                        readonly property string attuale: {
+                            const v = Core.config[modelData.chiave]
+                            return (v === undefined || v === null || v === "") ? modelData.predefinito : String(v)
+                        }
+                        Text {
+                            text: Core.tr(scelta.modelData.etichetta)
+                            color: Core.c.testoTenue
+                            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                        }
+                        Row {
+                            spacing: 8
+                            Repeater {
+                                model: scelta.modelData.valori
+                                Pulsante {
+                                    required property var modelData
+                                    testo: Core.tr(modelData.testo)
+                                    accento: scelta.attuale === modelData.id
+                                    onPremuto: Core.salvaConfig(scelta.modelData.chiave, modelData.id)
+                                }
                             }
                         }
-                    }
-                    Text {
-                        width: colGen.width
-                        wrapMode: Text.Wrap
-                        text: Core.tr("ui.opt_disposizione_aiuto")
-                        color: Core.c.testoTenue
-                        font.family: Core.fontTitoli; font.pixelSize: 11
+                        Text {
+                            width: colGen.width
+                            wrapMode: Text.Wrap
+                            text: Core.tr(scelta.modelData.aiuto)
+                            color: Core.c.testoTenue
+                            font.family: Core.fontTitoli; font.pixelSize: 11
+                        }
                     }
                 }
                 Repeater {

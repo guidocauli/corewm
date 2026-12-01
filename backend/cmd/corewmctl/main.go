@@ -97,7 +97,8 @@ func almeno(args []string, n int, forma string) error {
 
 // aliasItaliani: i nomi dei comandi fino alla 0.6, ancora accettati.
 var aliasItaliani = map[string]string{
-	"apri": "open", "esci": "exit", "finestre": "windows", "spazi": "workspaces",
+	"aspetto": "appearance",
+	"apri":    "open", "esci": "exit", "finestre": "windows", "spazi": "workspaces",
 	"vai": "go", "sposta": "move", "ambiente": "environment", "lingua-set": "lang-set",
 	"scenari": "scenarios", "lingue": "langs", "testi": "texts", "temi": "themes",
 	"temi-tutti": "themes-all", "tema": "theme", "tema-set": "theme-set", "schema": "scheme",
@@ -218,7 +219,21 @@ func esegui(cmd string, args []string) error {
 		if err != nil {
 			return err
 		}
+		if args[0] == "adwaita" {
+			if t, err := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema)); err == nil {
+				armonizza(t)
+			}
+		}
 		return stampaJSON(g)
+
+	case "appearance":
+		// porta schema e colori del tema attivo alle app (portale, GTK, libadwaita)
+		g, _ := config.Carica()
+		t, err := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema))
+		if err != nil {
+			return err
+		}
+		return stampaJSON(armonizza(t))
 
 	case "ssh":
 		if err := almeno(args, 1, "ssh NOME"); err != nil {
@@ -427,6 +442,11 @@ func esegui(cmd string, args []string) error {
 		if len(args) > 0 && args[0] == "--list" {
 			return stampaJSON(voci)
 		}
+		// prima delle app: trovano già schema e colori del tema
+		g, _ := config.Carica()
+		if t, err := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema)); err == nil {
+			armonizza(t)
+		}
 		for _, v := range voci {
 			if err := lanciaVoce(v, "", nil); err != nil {
 				fmt.Fprintln(os.Stderr, "corewmctl: autostart:", err)
@@ -511,9 +531,7 @@ func esegui(cmd string, args []string) error {
 			return err
 		}
 		// le app seguono lo schema del tema (portale, GTK)
-		if _, err := aspetto.Applica(t.Schema); err != nil {
-			fmt.Fprintln(os.Stderr, "corewmctl:", err)
-		}
+		armonizza(t)
 		return stampaJSON(t)
 
 	case "scheme":
@@ -533,9 +551,7 @@ func esegui(cmd string, args []string) error {
 			if t, err = temi.Carica(config.Path("temi"), nome); err != nil {
 				return err
 			}
-			if _, err := aspetto.Applica(t.Schema); err != nil {
-				fmt.Fprintln(os.Stderr, "corewmctl:", err)
-			}
+			armonizza(t)
 		}
 		return stampaJSON(map[string]string{"tema": t.Nome, "schema": t.Schema, "gemello": t.Gemello, "sistema": aspetto.Sistema()})
 	}
@@ -627,6 +643,30 @@ func staccatoIn(dir, nome string, args ...string) error {
 
 // Ambiente è l'aspetto dell'ambiente di un host: colore del contorno ed
 // etichetta per la barra del titolo. Colore vuoto: nessun ambiente.
+// armonizza porta il tema alle app: schema chiaro/scuro (portale, GTK) e,
+// se adwaita è attivo in corewm.toml, i colori per GTK3/GTK4/libadwaita.
+// Gli errori si segnalano ma non fermano il comando.
+func armonizza(t temi.Tema) []string {
+	fatti, err := aspetto.Applica(t.Schema)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "corewmctl:", err)
+	}
+	g, _ := config.Carica()
+	c := t.Colori
+	p := aspetto.Palette{
+		Fondo: c.Fondo, Superficie: c.Superficie, Pannello: c.Pannello, Linea: c.LineaInattiva,
+		Testo: c.Testo, TestoTenue: c.TestoTenue, Accento: c.Accento, Critico: c.Critico,
+	}
+	altri, err := aspetto.Adwaita(p, g.Adwaita)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "corewmctl: adwaita:", err)
+	}
+	if fatti == nil {
+		fatti = []string{}
+	}
+	return append(fatti, altri...)
+}
+
 type Ambiente struct {
 	Host      string `json:"host"`
 	Stato     string `json:"stato"`

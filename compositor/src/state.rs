@@ -102,6 +102,22 @@ pub struct Finestra {
     /// L'utente ha scelto tessera o fluttuante: le regole automatiche non la toccano più.
     pub scelta: bool,
     pub titolo_inviato: (String, String),
+    /// Cosa ha chiesto il client per le decorazioni (xdg-decoration, KDE).
+    pub decorazione: Decorazione,
+    /// Disegna da sé la barra (GTK4, libadwaita, Chromium): niente barra
+    /// Next, solo il contorno, che sta anche sopra.
+    pub csd: bool,
+}
+
+/// La scelta del client sulle decorazioni.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Decorazione {
+    /// Nessun protocollo usato: chi non chiede nulla di solito si disegna
+    /// la barra da sé (GTK4, libadwaita).
+    #[default]
+    Ignota,
+    Server,
+    Client,
 }
 
 /// Una finestra è a schermo intero o un suo dialogo (piano più alto).
@@ -118,16 +134,21 @@ impl PianoAlto for Window {
 
 impl Finestra {
     pub fn ha_barra(&self) -> bool {
-        !self.schermo_intero
+        !self.schermo_intero && !self.csd
+    }
+
+    /// Altezza della barra Next sopra il contenuto (0 se non c'è).
+    pub fn barra(&self) -> i32 {
+        if self.ha_barra() {
+            BARRA
+        } else {
+            0
+        }
     }
 
     /// Dove sta il contenuto del client: sotto la barra, o tutta la tessera.
     pub fn corpo(&self) -> Rett {
-        if self.schermo_intero {
-            self.tessera
-        } else {
-            self.tessera.corpo(BARRA)
-        }
+        self.tessera.corpo(self.barra())
     }
 }
 
@@ -214,6 +235,9 @@ pub struct CoreWm {
     pub tasto_anello: Option<crate::tasti::Combinazione>,
     /// Regole "fluttuanti" di corewm.toml (app_id o titolo, con * e ?).
     pub fluttuanti: Vec<String>,
+    /// decorazioni = "next" in corewm.toml: la barra Next anche alle app
+    /// che se ne disegnano una (libadwaita), come prima.
+    pub decorazioni_next: bool,
     /// Disposizione di ogni spazio (Mod+T la cambia) e quella predefinita.
     pub disposizioni: HashMap<u32, Disposizione>,
     pub disposizione_predefinita: Disposizione,
@@ -373,6 +397,7 @@ impl CoreWm {
             cursore_buf: None,
             tasto_anello: None,
             fluttuanti: Vec::new(),
+            decorazioni_next: false,
             disposizioni: HashMap::new(),
             disposizione_predefinita: Disposizione::Colonne,
             strisce: HashMap::new(),
@@ -683,6 +708,57 @@ impl CoreWm {
         }
     }
 
+    /// La finestra si disegna la barra da sé? Con decorazioni = "next" mai;
+    /// altrimenti se l'ha chiesto (modo client) o se non ha usato nessun
+    /// protocollo delle decorazioni, tranne le finestre X11 di
+    /// xwayland-satellite, che una barra propria non ce l'hanno.
+    pub fn vuole_csd(&self, w: &Window) -> bool {
+        let Some(f) = self.finestra(w) else { return false };
+        if self.decorazioni_next {
+            return false;
+        }
+        match f.decorazione {
+            Decorazione::Server => false,
+            Decorazione::Client => true,
+            Decorazione::Ignota => !self.da_xwayland(w),
+        }
+    }
+
+    /// La finestra viene da xwayland-satellite (finestre X11)?
+    pub fn da_xwayland(&self, w: &Window) -> bool {
+        let Some(t) = w.toplevel() else { return false };
+        let Some(client) = t.wl_surface().client() else { return false };
+        let Ok(cred) = client.get_credentials(&self.display_handle) else { return false };
+        std::fs::read_to_string(format!("/proc/{}/comm", cred.pid))
+            .map(|c| c.trim().starts_with("xwayland"))
+            .unwrap_or(false)
+    }
+
+    /// Il client ha scelto le decorazioni (anche dopo la prima mappatura).
+    pub fn decorazione_scelta(&mut self, s: &WlSurface, d: Decorazione) {
+        let Some(w) = self.window_di(s) else { return };
+        let Some(f) = self.finestra_mut(&w) else { return };
+        if f.decorazione == d {
+            return;
+        }
+        f.decorazione = d;
+        if !f.verificata {
+            return;
+        }
+        let csd = self.vuole_csd(&w);
+        if let Some(f) = self.finestra_mut(&w) {
+            if f.csd != csd {
+                if let Some(g) = f.geo_fluttuante.as_mut() {
+                    // il contenuto resta della stessa misura
+                    g.h += if csd { -BARRA } else { BARRA };
+                }
+                f.csd = csd;
+                f.deco = None;
+                self.disponi();
+            }
+        }
+    }
+
     /// Una nuova finestra che non è ancora stata vista con un buffer: per i
     /// dialoghi (genitore o dimensione fissa) si passa subito a fluttuante,
     /// nello spazio del genitore.
@@ -706,8 +782,10 @@ impl CoreWm {
                 f.schermo_intero = false;
             }
         }
+        let csd = self.vuole_csd(w);
         if let Some(f) = self.finestra_mut(w) {
             f.verificata = true;
+            f.csd = csd;
             if let Some(n) = genitore {
                 f.spazio = n;
             }
@@ -716,7 +794,7 @@ impl CoreWm {
                 let (wd, hd) = if app == "corewm-scratch" {
                     (area.w * 3 / 5, area.h / 2)
                 } else {
-                    (geo.size.w.clamp(120, area.w.max(120)), (geo.size.h + BARRA).clamp(80, area.h.max(80)))
+                    (geo.size.w.clamp(120, area.w.max(120)), (geo.size.h + f.barra()).clamp(80, area.h.max(80)))
                 };
                 f.geo_fluttuante = Some(Rett::new(0, 0, wd, hd).centrato_in(&area));
             }
@@ -752,7 +830,8 @@ impl CoreWm {
         let area = self.area();
         let geo = w.geometry();
         let wd = if max.w > 0 { max.w } else { geo.size.w }.clamp(120, area.w.max(120));
-        let hd = (if max.h > 0 { max.h } else { geo.size.h } + BARRA).clamp(80, area.h.max(80));
+        let barra = self.finestra(w).map(|f| f.barra()).unwrap_or(BARRA);
+        let hd = (if max.h > 0 { max.h } else { geo.size.h } + barra).clamp(80, area.h.max(80));
         if let Some(f) = self.finestra_mut(w) {
             f.fluttuante = true;
             f.geo_fluttuante = Some(Rett::new(0, 0, wd, hd).centrato_in(&area));
@@ -1008,9 +1087,10 @@ impl CoreWm {
         if f.fluttuante {
             // fluttuante: la cornice segue l'app (es. foot che cambia carattere)
             if let Some(f) = self.finestra_mut(w) {
+                let barra = f.barra();
                 if let Some(geo) = f.geo_fluttuante.as_mut() {
                     geo.w = g.w;
-                    geo.h = g.h + crate::decor::BARRA;
+                    geo.h = g.h + barra;
                 }
             }
             self.disponi();
@@ -1390,6 +1470,24 @@ impl CoreWm {
             .as_array()
             .map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect())
             .unwrap_or_default();
+        let next = config["decorazioni"].as_str() == Some("next");
+        if next != self.decorazioni_next {
+            self.decorazioni_next = next;
+            let finestre: Vec<Window> = self.finestre.iter().filter(|f| f.verificata).map(|f| f.window.clone()).collect();
+            for w in finestre {
+                let csd = self.vuole_csd(&w);
+                if let Some(f) = self.finestra_mut(&w) {
+                    if f.csd != csd {
+                        if let Some(g) = f.geo_fluttuante.as_mut() {
+                            g.h += if csd { -BARRA } else { BARRA };
+                        }
+                        f.csd = csd;
+                        f.deco = None;
+                    }
+                }
+            }
+            self.disponi();
+        }
         if self.sessione {
             let blocco = config["blocco"].as_str().unwrap_or("swaylock").to_string();
             let minuti = config["blocco_dopo"].as_i64().unwrap_or(10);

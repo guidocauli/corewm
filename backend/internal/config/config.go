@@ -55,6 +55,12 @@ type Generale struct {
 	// Disposizione predefinita degli spazi: "colonne" (come Niri) o "pila"
 	// (principale + pila). Mod+T la cambia per lo spazio attivo.
 	Disposizione string `toml:"disposizione" json:"disposizione"`
+	// Decorazioni: "auto" (le app con la barra propria, come quelle
+	// libadwaita, la tengono e ION non aggiunge la barra Next) o "next"
+	// (barra Next sempre).
+	Decorazioni string `toml:"decorazioni" json:"decorazioni"`
+	// Adwaita: i colori del tema passano alle app GTK3/GTK4 (libadwaita).
+	Adwaita bool `toml:"adwaita" json:"adwaita"`
 }
 
 // Predefiniti restituisce i valori usati quando corewm.toml manca o è incompleto.
@@ -70,6 +76,8 @@ func Predefiniti() Generale {
 		BloccoDopo:   10,
 		Fluttuanti:   []string{},
 		Disposizione: "colonne",
+		Decorazioni:  "auto",
+		Adwaita:      true,
 	}
 }
 
@@ -84,10 +92,12 @@ type locale struct {
 	TastoAnello  *string   `toml:"tasto_anello,omitempty"`
 	BloccoDopo   *int      `toml:"blocco_dopo,omitempty"`
 	Disposizione *string   `toml:"disposizione,omitempty"`
+	Decorazioni  *string   `toml:"decorazioni,omitempty"`
+	Adwaita      *bool     `toml:"adwaita,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -96,6 +106,16 @@ func Carica() (Generale, error) {
 	var letto Generale
 	if _, err := toml.DecodeFile(Path("corewm.toml"), &letto); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return g, err
+	}
+	// i booleani: assente è diverso da false
+	var interruttori struct {
+		Adwaita *bool `toml:"adwaita"`
+	}
+	if _, err := toml.DecodeFile(Path("corewm.toml"), &interruttori); err == nil && interruttori.Adwaita != nil {
+		g.Adwaita = *interruttori.Adwaita
+	}
+	if letto.Decorazioni != "" {
+		g.Decorazioni = letto.Decorazioni
 	}
 	if letto.Terminale != "" {
 		g.Terminale = letto.Terminale
@@ -152,6 +172,15 @@ func Carica() (Generale, error) {
 	}
 	if loc.Disposizione != nil {
 		g.Disposizione = *loc.Disposizione
+	}
+	if loc.Decorazioni != nil {
+		g.Decorazioni = *loc.Decorazioni
+	}
+	if loc.Adwaita != nil {
+		g.Adwaita = *loc.Adwaita
+	}
+	if g.Decorazioni != "auto" && g.Decorazioni != "next" {
+		g.Decorazioni = "auto"
 	}
 	if g.Disposizione != "colonne" && g.Disposizione != "pila" {
 		g.Disposizione = "colonne"
@@ -221,6 +250,29 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 			return fmt.Errorf("disposizione: colonne o pila, non %q", *s)
 		}
 		l.Disposizione = s
+	case "decorazioni":
+		if s != nil && *s != "auto" && *s != "next" {
+			return fmt.Errorf("decorazioni: auto o next, non %q", *s)
+		}
+		l.Decorazioni = s
+	case "adwaita":
+		if s == nil {
+			l.Adwaita = nil
+			break
+		}
+		b, err := strconv.ParseBool(*s)
+		if err != nil {
+			switch strings.ToLower(*s) {
+			case "si", "sì", "on", "yes":
+				b, err = true, nil
+			case "no", "off":
+				b, err = false, nil
+			}
+		}
+		if err != nil {
+			return fmt.Errorf("adwaita: true o false, non %q", *s)
+		}
+		l.Adwaita = &b
 	case "tasto_anello":
 		if s != nil {
 			c, err := tasti.Analizza(*s)

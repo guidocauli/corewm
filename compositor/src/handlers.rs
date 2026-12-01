@@ -93,14 +93,16 @@ impl CompositorHandler for CoreWm {
 }
 
 impl CoreWm {
-    fn richiesta_trascina(&mut self, s: &ToplevelSurface, modo: crate::state::ModoTrascina) {
-        self.richiesta_trascina_bordi(s, modo, (1, 1));
+    fn richiesta_trascina(&mut self, s: &ToplevelSurface, modo: crate::state::ModoTrascina, serial: Serial) {
+        self.richiesta_trascina_bordi(s, modo, (1, 1), serial);
     }
 
-    fn richiesta_trascina_bordi(&mut self, s: &ToplevelSurface, modo: crate::state::ModoTrascina, bordi: (i8, i8)) {
+    fn richiesta_trascina_bordi(&mut self, s: &ToplevelSurface, modo: crate::state::ModoTrascina, bordi: (i8, i8), serial: Serial) {
         let Some(p) = self.seat.get_pointer() else { return };
-        // solo con un tasto premuto: il trascinamento finisce al rilascio
-        if p.is_grabbed() || self.trascina.is_some() {
+        // solo con il tasto ancora premuto dal clic che l'app ha ricevuto (la
+        // presa implicita del clic ha lo stesso serial): il trascinamento
+        // finisce al rilascio
+        if !p.has_grab(serial) || self.trascina.is_some() {
             return;
         }
         let Some(w) = self.window_di(s.wl_surface()) else { return };
@@ -198,6 +200,8 @@ impl XdgShellHandler for CoreWm {
             massimizzata: false,
             gruppo: false,
             minimizzata: false,
+            decorazione: Default::default(),
+            csd: false,
             peso: 1.0,
             fuori_vista: false,
             corretta: None,
@@ -252,15 +256,15 @@ impl XdgShellHandler for CoreWm {
 
     // App con la barra propria (GTK4, libadwaita): trascinarla sposta la
     // finestra come la barra Next; i bordi la ridimensionano.
-    fn move_request(&mut self, s: ToplevelSurface, _seat: wl_seat::WlSeat, _serial: Serial) {
-        self.richiesta_trascina(&s, crate::state::ModoTrascina::Sposta);
+    fn move_request(&mut self, s: ToplevelSurface, _seat: wl_seat::WlSeat, serial: Serial) {
+        self.richiesta_trascina(&s, crate::state::ModoTrascina::Sposta, serial);
     }
 
     fn resize_request(
         &mut self,
         s: ToplevelSurface,
         _seat: wl_seat::WlSeat,
-        _serial: Serial,
+        serial: Serial,
         lati: smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge,
     ) {
         use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge as L;
@@ -274,7 +278,7 @@ impl XdgShellHandler for CoreWm {
             L::BottomLeft => (-1, 1),
             _ => (1, 1),
         };
-        self.richiesta_trascina_bordi(&s, crate::state::ModoTrascina::Ridimensiona, bordi);
+        self.richiesta_trascina_bordi(&s, crate::state::ModoTrascina::Ridimensiona, bordi, serial);
     }
 
     fn grab(&mut self, superficie: PopupSurface, seat: wl_seat::WlSeat, serial: Serial) {
@@ -388,14 +392,23 @@ delegate_xdg_shell!(CoreWm);
 
 impl XdgDecorationHandler for CoreWm {
     fn new_decoration(&mut self, t: ToplevelSurface) {
+        // chi usa il protocollo senza chiedere nulla riceve la barra Next
         t.with_pending_state(|s| s.decoration_mode = Some(ModoDecorazione::ServerSide));
+        self.decorazione_scelta(t.wl_surface(), crate::state::Decorazione::Server);
         if t.is_initial_configure_sent() {
             t.send_pending_configure();
         }
     }
-    fn request_mode(&mut self, t: ToplevelSurface, _mode: ModoDecorazione) {
-        // Core:WM disegna sempre la barra: si risponde comunque "lato server"
-        t.with_pending_state(|s| s.decoration_mode = Some(ModoDecorazione::ServerSide));
+    fn request_mode(&mut self, t: ToplevelSurface, modo: ModoDecorazione) {
+        // il modo client (barra propria, es. libadwaita) si concede, a meno
+        // che corewm.toml non chieda decorazioni = "next"
+        let (modo, d) = if modo == ModoDecorazione::ClientSide && !self.decorazioni_next {
+            (ModoDecorazione::ClientSide, crate::state::Decorazione::Client)
+        } else {
+            (ModoDecorazione::ServerSide, crate::state::Decorazione::Server)
+        };
+        t.with_pending_state(|s| s.decoration_mode = Some(modo));
+        self.decorazione_scelta(t.wl_surface(), d);
         if t.is_initial_configure_sent() {
             t.send_pending_configure();
         }
@@ -683,30 +696,33 @@ delegate_single_pixel_buffer!(CoreWm);
 delegate_presentation!(CoreWm);
 
 // ----------------------------------------------- decorazioni alla KDE (GTK3)
-// Le barre le disegna sempre ION: qualunque modalità chieda il client, la
-// risposta è "lato server".
+// Di base le barre le disegna ION; chi chiede "client" (GTK3 con la
+// GtkHeaderBar) tiene la sua, salvo decorazioni = "next".
 impl smithay::wayland::shell::kde::decoration::KdeDecorationHandler for CoreWm {
     fn kde_decoration_state(&self) -> &smithay::wayland::shell::kde::decoration::KdeDecorationState {
         &self.kde_decoration_state
     }
 
-    fn new_decoration(
-        &mut self,
-        _s: &WlSurface,
-        d: &smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::OrgKdeKwinServerDecoration,
-    ) {
+    fn new_decoration(&mut self, s: &WlSurface, d: &smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::OrgKdeKwinServerDecoration) {
         d.mode(smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode::Server);
+        self.decorazione_scelta(s, crate::state::Decorazione::Server);
     }
 
     fn request_mode(
         &mut self,
-        _s: &WlSurface,
+        s: &WlSurface,
         d: &smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::OrgKdeKwinServerDecoration,
-        _modo: smithay::reexports::wayland_server::WEnum<
-            smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode,
-        >,
+        modo: smithay::reexports::wayland_server::WEnum<smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode>,
     ) {
-        d.mode(smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode::Server);
+        // GTK3 chiede "client" per le finestre con la barra propria (GtkHeaderBar)
+        use smithay::reexports::wayland_server::WEnum;
+        if matches!(modo, WEnum::Value(smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode::Client)) && !self.decorazioni_next {
+            d.mode(smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode::Client);
+            self.decorazione_scelta(s, crate::state::Decorazione::Client);
+        } else {
+            d.mode(smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode::Server);
+            self.decorazione_scelta(s, crate::state::Decorazione::Server);
+        }
     }
 }
 smithay::delegate_kde_decoration!(CoreWm);

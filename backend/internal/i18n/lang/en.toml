@@ -44,6 +44,8 @@ Scenarios, themes and languages
   theme-set NAME                choose the active theme
   scheme [light|dark]           theme scheme and system preference;
                                 with an argument switches to a theme of that scheme
+  appearance                    apply the theme's scheme and colours to apps
+                                (portal, GTK3/GTK4, libadwaita)
   langs                         list available languages
   lang-set CODE                 choose the language
   texts [LANG]                  interface strings (for the shell)
@@ -86,6 +88,14 @@ nessuno_per_schema = "no %s theme available"
 [ui]
 opt_disposizione = "WINDOW LAYOUT"
 opt_disposizione_aiuto = "Columns on a scrolling strip, like Niri, or a main window on the left and a stack on the right. Super+T changes it for the current workspace only."
+opt_decorazioni = "APP TITLE BARS"
+opt_decorazioni_aiuto = "Automatic: apps that draw their own title bar (GNOME/libadwaita, Chromium) keep it and Core:WM only adds the outline. Next: always the Next bar, even above the app's own."
+decorazioni_auto = "Automatic"
+decorazioni_next = "Always Next"
+opt_adwaita = "COLOURS IN GTK APPS"
+opt_adwaita_aiuto = "Brings the theme colours to GTK3 and GTK4/libadwaita apps (gtk.css) and picks the closest GNOME accent. Open apps pick them up when restarted."
+attivo = "On"
+disattivo = "Off"
 disposizione_colonne = "Columns"
 disposizione_pila = "Main + stack"
 task_riduci = "Minimize to the bar"

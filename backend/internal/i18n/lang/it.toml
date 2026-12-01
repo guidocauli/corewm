@@ -44,6 +44,8 @@ Scenari, temi e lingue
   theme-set NOME                sceglie il tema attivo
   scheme [light|dark]           schema del tema e preferenza del sistema;
                                 con un argomento passa al tema dello schema
+  appearance                    porta schema e colori del tema alle app
+                                (portale, GTK3/GTK4, libadwaita)
   langs                         elenca le lingue disponibili
   lang-set CODICE               sceglie la lingua
   texts [LINGUA]                testi dell'interfaccia (per la shell)
@@ -87,6 +89,14 @@ nessuno_per_schema = "nessun tema %s disponibile"
 [ui]
 opt_disposizione = "DISPOSIZIONE DELLE FINESTRE"
 opt_disposizione_aiuto = "Colonne su una striscia che scorre, come Niri, oppure principale a sinistra e pila a destra. Super+T la cambia solo per lo spazio attivo."
+opt_decorazioni = "BARRE DELLE APP"
+opt_decorazioni_aiuto = "Automatico: le app che disegnano la propria barra (GNOME/libadwaita, Chromium) la tengono e Core:WM mette solo il contorno. Next: barra Next sempre, anche sopra quella dell'app."
+decorazioni_auto = "Automatico"
+decorazioni_next = "Sempre Next"
+opt_adwaita = "COLORI NELLE APP GTK"
+opt_adwaita_aiuto = "Porta i colori del tema alle app GTK3 e GTK4/libadwaita (gtk.css) e sceglie l'accento GNOME più vicino. Le app già aperte li prendono alla prossima apertura."
+attivo = "Attivo"
+disattivo = "Spento"
 disposizione_colonne = "Colonne"
 disposizione_pila = "Principale + pila"
 task_riduci = "Riduci nella barra"
