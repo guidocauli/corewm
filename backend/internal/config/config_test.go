@@ -145,3 +145,35 @@ func TestScalaELarghezza(t *testing.T) {
 		t.Fatal("valori sbagliati accettati")
 	}
 }
+
+func TestBarra(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	g, _ := Carica()
+	if len(g.Barra.Centro) != 1 || g.Barra.Centro[0] != "task" {
+		t.Fatalf("predefinita: %+v", g.Barra)
+	}
+	// spostare il tray a destra lo toglie da sinistra; i nomi sconosciuti spariscono
+	if err := Imposta("barra.destra", "tray,ora,boh"); err != nil {
+		t.Fatal(err)
+	}
+	g, _ = Carica()
+	for _, c := range g.Barra.Sinistra {
+		if c == "tray" {
+			t.Fatalf("tray doppio: %+v", g.Barra)
+		}
+	}
+	if strings.Join(g.Barra.Destra, ",") != "tray,ora" {
+		t.Fatalf("destra: %+v", g.Barra.Destra)
+	}
+	Imposta("barra.lanciatori", "foot, firefox")
+	g, _ = Carica()
+	if strings.Join(g.Barra.Lanciatori, ",") != "foot,firefox" {
+		t.Fatalf("lanciatori: %+v", g.Barra.Lanciatori)
+	}
+	Imposta("barra", "")
+	g, _ = Carica()
+	if strings.Join(g.Barra.Destra, ",") != "allarme,risorse,rete,ora" {
+		t.Fatalf("ripristino: %+v", g.Barra)
+	}
+}
