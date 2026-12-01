@@ -1,5 +1,5 @@
 # Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
-VERSIONE  := 0.6.0
+VERSIONE  := 0.7.0
 PREFIX    ?= $(HOME)/.local
 CONFIG    ?= $(HOME)/.config
 SHELLDIR  := $(CONFIG)/quickshell/corewm

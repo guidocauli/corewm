@@ -6,7 +6,7 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
-## Novità della 0.7 (in sviluppo)
+## Novità della 0.7.0
 
 - **Nido degli spazi**: tenendo premuto il tasto centrale del mouse (o trascinandolo) i sette spazi compaiono come esagoni grandi con le miniature delle loro finestre; si va verso uno spazio (o sopra il suo esagono) e si rilascia, con Shift ci si porta la finestra attiva. Un clic breve arriva comunque alle app (incolla). Anche da tastiera con `Super+Shift+Tab` (`corewmctl nest`). Il nido d'ape piccolo non è più nella barra di serie.
 - **Gesture del touchpad** come in Niri: tre dita in orizzontale scorrono le colonne, in verticale cambiano spazio; quattro dita vanno allo spazio accanto nel nido.
