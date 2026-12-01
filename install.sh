@@ -169,6 +169,8 @@ pc:xkbcommon|libxkbcommon|libxkbcommon-dev|libxkbcommon-devel|1
 pc:libudev|systemd-libs|libudev-dev|systemd-devel|1
 pc:wayland-server|wayland|libwayland-dev|wayland-devel|1
 dbus-run-session|dbus|dbus|dbus|0
+xwayland-satellite|xwayland-satellite|xwayland-satellite|xwayland-satellite|0
+swayidle|swayidle|swayidle|swayidle|0
 "
 fi
 passo passo_dipendenze

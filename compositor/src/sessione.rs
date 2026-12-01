@@ -16,7 +16,7 @@ use smithay::reexports::calloop::{
 use crate::{state::CoreWm, Dati};
 
 /// Variabili che portali e servizi D-Bus devono conoscere.
-const AMBIENTE: &[&str] = &["WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", "XDG_SESSION_DESKTOP"];
+const AMBIENTE: &[&str] = &["WAYLAND_DISPLAY", "DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", "XDG_SESSION_DESKTOP"];
 
 pub struct Shell {
     comando: String,
@@ -75,7 +75,8 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
     if std::env::var_os("XDG_SESSION_DESKTOP").is_none() {
         std::env::set_var("XDG_SESSION_DESKTOP", "corewm");
     }
-    let nomi = AMBIENTE.join(" ");
+    // DISPLAY solo se XWayland è attivo
+    let nomi = AMBIENTE.iter().filter(|n| std::env::var_os(n).is_some()).copied().collect::<Vec<_>>().join(" ");
     st.esegui(&format!(
         "dbus-update-activation-environment --systemd {nomi} 2>/dev/null || dbus-update-activation-environment {nomi}; \
          systemctl --user import-environment {nomi} 2>/dev/null; true"

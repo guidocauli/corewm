@@ -15,6 +15,7 @@ mod tasti;
 mod tema;
 mod tty;
 mod winit;
+mod xwayland;
 
 use smithay::reexports::{
     calloop::EventLoop,
@@ -180,6 +181,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             smithay::reexports::calloop::timer::TimeoutAction::ToDuration(std::time::Duration::from_secs(1))
         },
     )?;
+
+    // app X11: prima di avviare shell e programmi, così ereditano DISPLAY
+    xwayland::avvia(&event_loop.handle(), &mut dati);
 
     if sessione {
         sessione::avvia(&event_loop.handle(), &mut dati, shell);

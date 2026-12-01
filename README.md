@@ -174,7 +174,15 @@ Cosa fa già: tiling principale + pila con fessure costanti; barre del titolo Ne
 
 Protocolli: xdg-shell (popup, dialoghi), xdg-decoration (sempre lato server), xdg-output, xdg-activation, xdg-foreign, layer-shell con popup (la shell Quickshell, barre e applet), selezione primaria e data-control (cliphist, wl-clipboard), elenco e controllo delle finestre per taskbar e task manager (wlr-foreign-toplevel-management, ext-foreign-toplevel-list), dmabuf, viewporter, scaling frazionario, cursor-shape, single-pixel-buffer, presentation-time. La tray delle applet passa da D-Bus (StatusNotifierItem) ed è gestita dalla shell.
 
-Mancano ancora: XWayland, spazi di lavoro e IPC per la shell (il nido d'ape e la panoramica oggi funzionano solo su Sway), tiling su più monitor (le tessere stanno sul primo), blocco schermo, screencopy e condivisione dello schermo.
+**Spazi e IPC.** Ogni monitor mostra uno dei 7 spazi del nido d'ape, con il suo tiling; le scorciatoie sono quelle di Sway (`Mod+1…7`, `Mod+Q W E A S D`, con `Shift` si porta la finestra, `Mod+Tab` panoramica, `Mod+F1` terminale rapido). L'IPC è JSON su un socket unix indicato da `COREWM_SOCK`; la shell e `corewmctl` (`spazi`, `vai`, `sposta`…) funzionano allo stesso modo con Sway e con ION.
+
+**App X11.** Se c'è `xwayland-satellite`, ION lo avvia su un display libero, imposta `DISPLAY` per tutte le app e lo riavvia se cade: le finestre X11 (console Java dei vendor, vecchi strumenti) diventano tessere normali con la barra Next. Si disattiva con `COREWM_XWAYLAND=0`.
+
+**Schermo intero e massimizzazione.** Su richiesta dell'app o con `Mod+F` / `Mod+M`. Lo schermo intero copre anche la barra della shell; una nuova finestra o il fuoco a un'altra lo tolgono.
+
+**Blocco e inattività.** ION supporta `ext-session-lock` (swaylock): da bloccato si vede e riceve input solo lo sblocco, e se il programma di blocco cade la sessione resta bloccata. In sessione avvia `swayidle`, che blocca dopo i minuti di `blocco_dopo` (Impostazioni → Generale, 0 = solo prima della sospensione) con il comando di `blocco`. Video e presentazioni possono impedire l'inattività (idle-inhibit).
+
+Mancano ancora: tastiera catturata e mouse per console remote e VM, screencopy e condivisione dello schermo, gli scenari (usano ancora comandi di Sway).
 
 ### Avvio da TTY e dai greeter
 
