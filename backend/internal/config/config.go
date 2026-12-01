@@ -61,43 +61,58 @@ type Generale struct {
 	Decorazioni string `toml:"decorazioni" json:"decorazioni"`
 	// Adwaita: i colori del tema passano alle app GTK3/GTK4 (libadwaita).
 	Adwaita bool `toml:"adwaita" json:"adwaita"`
+	// Scala dei monitor: "auto" (dai DPI dichiarati dal monitor o dalla
+	// risoluzione) o un numero (1, 1.25, 1.5, 2…). monitor.toml vince.
+	Scala string `toml:"-" json:"scala"`
+	// LarghezzaColonne: larghezza delle colonne nuove: "piena" (tutto lo
+	// schermo), "auto" (piena da sola, metà con altre) o una frazione/percentuale.
+	LarghezzaColonne string `toml:"-" json:"larghezza_colonne"`
+	// RaggruppaTask: finestre della stessa app in un tassello della barra:
+	// "auto" (quando non stanno), "sempre" o "mai".
+	RaggruppaTask string `toml:"raggruppa_task" json:"raggruppa_task"`
 }
 
 // Predefiniti restituisce i valori usati quando corewm.toml manca o è incompleto.
 func Predefiniti() Generale {
 	return Generale{
-		Terminale:    "foot",
-		Monitor:      "btop",
-		FileManager:  "thunar",
-		Blocco:       "swaylock",
-		Tema:         "next",
-		Preferiti:    []string{"foot", "firefox", "thunar", "org.gnome.TextEditor"},
-		TastoAnello:  tasti.Predefinito,
-		BloccoDopo:   10,
-		Fluttuanti:   []string{},
-		Disposizione: "colonne",
-		Decorazioni:  "auto",
-		Adwaita:      true,
+		Terminale:        "foot",
+		Monitor:          "btop",
+		FileManager:      "thunar",
+		Blocco:           "swaylock",
+		Tema:             "next",
+		Preferiti:        []string{"foot", "firefox", "thunar", "org.gnome.TextEditor"},
+		TastoAnello:      tasti.Predefinito,
+		BloccoDopo:       10,
+		Fluttuanti:       []string{},
+		Disposizione:     "colonne",
+		Decorazioni:      "auto",
+		Adwaita:          true,
+		Scala:            "auto",
+		LarghezzaColonne: "piena",
+		RaggruppaTask:    "auto",
 	}
 }
 
 // locale è corewm.local.toml: le scelte fatte dalla finestra Impostazioni.
 // I puntatori distinguono "non impostato" da "vuoto".
 type locale struct {
-	Terminale    *string   `toml:"terminale,omitempty"`
-	Monitor      *string   `toml:"monitor,omitempty"`
-	FileManager  *string   `toml:"file_manager,omitempty"`
-	Blocco       *string   `toml:"blocco,omitempty"`
-	Preferiti    *[]string `toml:"preferiti,omitempty"`
-	TastoAnello  *string   `toml:"tasto_anello,omitempty"`
-	BloccoDopo   *int      `toml:"blocco_dopo,omitempty"`
-	Disposizione *string   `toml:"disposizione,omitempty"`
-	Decorazioni  *string   `toml:"decorazioni,omitempty"`
-	Adwaita      *bool     `toml:"adwaita,omitempty"`
+	Terminale        *string   `toml:"terminale,omitempty"`
+	Monitor          *string   `toml:"monitor,omitempty"`
+	FileManager      *string   `toml:"file_manager,omitempty"`
+	Blocco           *string   `toml:"blocco,omitempty"`
+	Preferiti        *[]string `toml:"preferiti,omitempty"`
+	TastoAnello      *string   `toml:"tasto_anello,omitempty"`
+	BloccoDopo       *int      `toml:"blocco_dopo,omitempty"`
+	Disposizione     *string   `toml:"disposizione,omitempty"`
+	Decorazioni      *string   `toml:"decorazioni,omitempty"`
+	Adwaita          *bool     `toml:"adwaita,omitempty"`
+	Scala            *string   `toml:"scala,omitempty"`
+	LarghezzaColonne *string   `toml:"larghezza_colonne,omitempty"`
+	RaggruppaTask    *string   `toml:"raggruppa_task,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -109,10 +124,24 @@ func Carica() (Generale, error) {
 	}
 	// i booleani: assente è diverso da false
 	var interruttori struct {
-		Adwaita *bool `toml:"adwaita"`
+		Adwaita          *bool `toml:"adwaita"`
+		Scala            any   `toml:"scala"`
+		LarghezzaColonne any   `toml:"larghezza_colonne"`
 	}
-	if _, err := toml.DecodeFile(Path("corewm.toml"), &interruttori); err == nil && interruttori.Adwaita != nil {
-		g.Adwaita = *interruttori.Adwaita
+	if _, err := toml.DecodeFile(Path("corewm.toml"), &interruttori); err == nil {
+		if interruttori.Adwaita != nil {
+			g.Adwaita = *interruttori.Adwaita
+		}
+		// numeri o testo: scala = 1.5 e scala = "1.5" valgono uguale
+		if v := testoDi(interruttori.Scala); v != "" {
+			g.Scala = v
+		}
+		if v := testoDi(interruttori.LarghezzaColonne); v != "" {
+			g.LarghezzaColonne = v
+		}
+	}
+	if letto.RaggruppaTask != "" {
+		g.RaggruppaTask = letto.RaggruppaTask
 	}
 	if letto.Decorazioni != "" {
 		g.Decorazioni = letto.Decorazioni
@@ -175,6 +204,24 @@ func Carica() (Generale, error) {
 	}
 	if loc.Decorazioni != nil {
 		g.Decorazioni = *loc.Decorazioni
+	}
+	if loc.RaggruppaTask != nil {
+		g.RaggruppaTask = *loc.RaggruppaTask
+	}
+	if g.RaggruppaTask != "auto" && g.RaggruppaTask != "sempre" && g.RaggruppaTask != "mai" {
+		g.RaggruppaTask = "auto"
+	}
+	if loc.Scala != nil {
+		g.Scala = *loc.Scala
+	}
+	if loc.LarghezzaColonne != nil {
+		g.LarghezzaColonne = *loc.LarghezzaColonne
+	}
+	if _, err := ScalaValida(g.Scala); err != nil {
+		g.Scala = "auto"
+	}
+	if _, err := LarghezzaValida(g.LarghezzaColonne); err != nil {
+		g.LarghezzaColonne = "piena"
 	}
 	if loc.Adwaita != nil {
 		g.Adwaita = *loc.Adwaita
@@ -250,6 +297,29 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 			return fmt.Errorf("disposizione: colonne o pila, non %q", *s)
 		}
 		l.Disposizione = s
+	case "raggruppa_task":
+		if s != nil && *s != "auto" && *s != "sempre" && *s != "mai" {
+			return fmt.Errorf("raggruppa_task: auto, sempre o mai, non %q", *s)
+		}
+		l.RaggruppaTask = s
+	case "scala":
+		if s != nil {
+			v, err := ScalaValida(*s)
+			if err != nil {
+				return err
+			}
+			s = &v
+		}
+		l.Scala = s
+	case "larghezza_colonne":
+		if s != nil {
+			v, err := LarghezzaValida(*s)
+			if err != nil {
+				return err
+			}
+			s = &v
+		}
+		l.LarghezzaColonne = s
 	case "decorazioni":
 		if s != nil && *s != "auto" && *s != "next" {
 			return fmt.Errorf("decorazioni: auto o next, non %q", *s)
@@ -364,4 +434,62 @@ func TerminaleCon(term, titolo string, argv ...string) []string {
 	default:
 		return append([]string{term, "-e"}, argv...)
 	}
+}
+
+// testoDi rende testo un valore TOML (numero o stringa).
+func testoDi(v any) string {
+	switch x := v.(type) {
+	case string:
+		return strings.TrimSpace(x)
+	case int64:
+		return strconv.FormatInt(x, 10)
+	case float64:
+		return strconv.FormatFloat(x, 'f', -1, 64)
+	}
+	return ""
+}
+
+func numero(v string) (float64, bool) {
+	v = strings.ReplaceAll(strings.TrimSpace(v), ",", ".")
+	per := strings.HasSuffix(v, "%")
+	n, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(v, "%")), 64)
+	if err != nil {
+		return 0, false
+	}
+	if per {
+		n /= 100
+	}
+	return n, true
+}
+
+// ScalaValida normalizza la scala: "auto" o un numero da 0.5 a 4.
+func ScalaValida(v string) (string, error) {
+	v = strings.ToLower(strings.TrimSpace(v))
+	if v == "" || v == "auto" {
+		return "auto", nil
+	}
+	n, ok := numero(v)
+	if ok && n > 10 {
+		n /= 100 // 125 = 125%
+	}
+	if !ok || n < 0.5 || n > 4 {
+		return "", fmt.Errorf("scala: auto o un numero da 0.5 a 4 (1.25, 150%%), non %q", v)
+	}
+	return strconv.FormatFloat(n, 'f', -1, 64), nil
+}
+
+// LarghezzaValida normalizza larghezza_colonne: piena, auto o una frazione.
+func LarghezzaValida(v string) (string, error) {
+	v = strings.ToLower(strings.TrimSpace(v))
+	switch v {
+	case "", "piena", "full":
+		return "piena", nil
+	case "auto", "automatica":
+		return "auto", nil
+	}
+	n, ok := numero(v)
+	if !ok || n < 0.1 || n > 1 {
+		return "", fmt.Errorf("larghezza_colonne: piena, auto o una frazione da 0.1 a 1 (0.5, 50%%), non %q", v)
+	}
+	return strconv.FormatFloat(n, 'f', -1, 64), nil
 }

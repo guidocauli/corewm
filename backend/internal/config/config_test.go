@@ -121,3 +121,27 @@ func TestDisposizione(t *testing.T) {
 		t.Fatalf("ripristino: %q", g.Disposizione)
 	}
 }
+
+func TestScalaELarghezza(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	os.MkdirAll(filepath.Join(dir, "corewm"), 0o755)
+	os.WriteFile(filepath.Join(dir, "corewm", "corewm.toml"), []byte("scala = 1.5\nlarghezza_colonne = 0.5\n"), 0o644)
+	g, err := Carica()
+	if err != nil || g.Scala != "1.5" || g.LarghezzaColonne != "0.5" {
+		t.Fatalf("%v %q %q", err, g.Scala, g.LarghezzaColonne)
+	}
+	if err := Imposta("scala", "125%"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Imposta("larghezza_colonne", "auto"); err != nil {
+		t.Fatal(err)
+	}
+	g, _ = Carica()
+	if g.Scala != "1.25" || g.LarghezzaColonne != "auto" {
+		t.Fatalf("%q %q", g.Scala, g.LarghezzaColonne)
+	}
+	if Imposta("scala", "9") == nil || Imposta("larghezza_colonne", "2") == nil {
+		t.Fatal("valori sbagliati accettati")
+	}
+}

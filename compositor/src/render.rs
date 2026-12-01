@@ -215,10 +215,11 @@ where
             catturata: c.catturate.contains(&f.id),
             ambiente,
             gruppo: f.gruppo,
+            scala_c: (scala.x * 100.0).round() as u32,
         };
         if f.ha_barra() && f.deco.as_ref().map(|(k, _)| k != &a).unwrap_or(true) {
             let pixel = decor::disegna(&a, &c.tema, c.carattere.as_ref());
-            let buf = MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, (a.larghezza, BARRA), 1, Transform::Normal, None);
+            let buf = MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, a.misura_px(), 1, Transform::Normal, None);
             f.deco = Some((a.clone(), buf));
         }
 
@@ -253,14 +254,17 @@ where
                 v.push(Elemento::RitaglioTinta(e));
             }
         }
-        if let Some((_, buf)) = f.deco.as_ref().filter(|_| f.ha_barra()) {
+        if let Some((k, buf)) = f.deco.as_ref().filter(|_| f.ha_barra()) {
+            let (pw, ph) = k.misura_px();
             if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
                 r,
                 rel(f.tessera.x, f.tessera.y).to_f64().to_physical(scala),
                 buf,
                 Some(alfa),
-                None,
-                None,
+                // tutto il buffer (in pixel fisici, scala 1)…
+                Some(smithay::utils::Rectangle::from_size((pw as f64, ph as f64).into())),
+                // …steso sulla misura logica della barra
+                Some((f.tessera.w.max(1), BARRA).into()),
                 Kind::Unspecified,
             ) {
                 if let Some(e) = smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, c.schermo) {

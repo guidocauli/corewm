@@ -18,6 +18,10 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Configurazione dei monitor (wlr-randr, wdisplays, kanshi) ricordata in `monitor.toml`; agente polkit nella shell.
 - Task manager: un clic riduce e ripristina la finestra, menu contestuale con chiudi; `Super+N` riduce.
 - Supporto XDG: le app partono secondo la specifica Desktop Entry (codici di `Exec`, `Path`, `TryExec`, `Terminal=true` nel terminale configurato, azioni come "Nuova finestra anonima" nella ricerca dell'anello); avvio automatico da `~/.config/autostart` e `/etc/xdg/autostart` con `OnlyShowIn`/`NotShowIn`/`Hidden`; `corewmctl launch` e `corewmctl autostart`; voce `.desktop` per le Impostazioni; `terminale = "xdg-terminal-exec"` per il terminale predefinito XDG.
+- Scala dei monitor (DPI): automatica dai millimetri dichiarati dal monitor, o dalla risoluzione quando mancano (VM: 2560×1440 → 125%); `scala = 1.5` in `corewm.toml` o in Impostazioni; la scala arriva alle app (frazionaria a Qt, GTK4, foot…) e le barre Next restano nitide.
+- Le finestre nuove occupano tutto lo schermo (`larghezza_colonne`); le app lanciate si aprono sul monitor dove sta il puntatore.
+- Task manager: le finestre della stessa app si raggruppano quando non stanno più nella barra (o sempre, o mai: `raggruppa_task`); i tasselli si stringono fino all'icona. Menu contestuale per le icone del tray (anche i sottomenu), clic centrale e rotella.
+- Le finestre X11 senza classe (splash di LibreOffice) restano fluttuanti al centro con la loro misura.
 - Supporto Adwaita/libadwaita: le app GNOME tengono la loro barra (niente doppia barra) con il contorno Core:WM tutto intorno, si spostano e ridimensionano dalla loro barra; i colori del tema passano alle app GTK3 e GTK4 e l'accento GNOME segue quello del tema (`adwaita`, `decorazioni` in `corewm.toml` e in Impostazioni).
 - Le finestre restano dentro la loro cornice anche quando l'app cambia misura da sé (foot con Ctrl +/−); regole `fluttuanti` in `corewm.toml` e `corewmctl windows` per scriverle.
 
@@ -124,7 +128,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super+F` / `Super+M` | Schermo intero / massimizza |
 | `Super+-` / `Super++` | Stringe / allarga la colonna attiva (nella pila: la principale) |
 | `Super+Shift+-` / `Super+Shift++` | Abbassa / alza la finestra nella colonna o nella pila |
-| `Super+R` | Larghezza della colonna: 1/3, 1/2, 2/3 (nella pila: della principale) |
+| `Super+R` | Larghezza della colonna: 1/3, 1/2, 2/3, tutto lo schermo (nella pila: 1/3, 1/2, 2/3 della principale) |
 | `Super+Shift+M` | Colonna a tutta larghezza (e ritorno) |
 | `Super+C` | Centra la colonna attiva |
 | `Super+I` / `Super+U` (o `Super+[` / `Super+]`) | Porta la finestra nella colonna a sinistra / in una colonna propria |
@@ -196,6 +200,14 @@ Dialoghi, finestre con un genitore e finestre a misura fissa (anche in una sola 
 fluttuanti = ["pavucontrol", "*Picture-in-Picture*"]
 ```
 
+**Scala.** Ogni monitor prende la scala da `monitor.toml` (se l'hai regolata con wlr-randr o wdisplays), poi da `scala` in `corewm.toml` o nelle Impostazioni (`"auto"`, `1.25`, `"150%"`), altrimenti dai DPI: i millimetri dichiarati dall'EDID danno la densità (96 DPI = 100%, a passi del 25%); senza misure credibili (VM, proiettori) si stima dalla risoluzione: 2560 px → 125%, 3840 px → 200%. `corewmctl config-set scala 1.5` la cambia al volo.
+
+```toml
+scala = "auto"                 # o 1, 1.25, 1.5, 2…
+larghezza_colonne = "piena"    # "auto", 0.5…
+raggruppa_task = "auto"        # "sempre", "mai"
+```
+
 Le app che disegnano la propria barra (GNOME/libadwaita, Chromium, GTK3 con GtkHeaderBar) la tengono: ION non aggiunge la barra Next e chiude il contorno anche in alto. Lo capisce dal protocollo delle decorazioni (modo "client", o nessuna richiesta); le finestre X11 di xwayland-satellite hanno sempre la barra Next. `corewmctl windows` lo mostra in `barra_propria`. Per avere la barra Next su tutte:
 
 ```toml
@@ -236,7 +248,7 @@ Core:WM segue le specifiche freedesktop:
 
 ## ION, il compositore
 
-**Colonne.** Nella disposizione a colonne (come Niri) ogni nuova finestra apre una colonna a destra di quella attiva, larga metà schermo; le colonne stanno su una striscia che scorre e la vista segue sempre la colonna attiva, mentre quelle a metà sul bordo vengono ritagliate. Più finestre possono stare nella stessa colonna, una sopra l'altra (Super+I, Super+U), con altezze regolabili. La disposizione predefinita si sceglie in Impostazioni → Generale (o con `disposizione = "pila"` in `corewm.toml`); Super+T la cambia solo per lo spazio attivo. Super + rotella scorre tra le colonne, con Shift le sposta.
+**Colonne.** Nella disposizione a colonne (come Niri) ogni nuova finestra apre una colonna a destra di quella attiva, larga tutto lo schermo (`larghezza_colonne = "piena"`; con `"auto"` è piena da sola e metà con altre, oppure una frazione come `0.5`); le colonne stanno su una striscia che scorre e la vista segue sempre la colonna attiva, mentre quelle a metà sul bordo vengono ritagliate. Più finestre possono stare nella stessa colonna, una sopra l'altra (Super+I, Super+U), con altezze regolabili. La disposizione predefinita si sceglie in Impostazioni → Generale (o con `disposizione = "pila"` in `corewm.toml`); Super+T la cambia solo per lo spazio attivo. Super + rotella scorre tra le colonne, con Shift le sposta.
 
 **Spazi e IPC.** Ogni monitor mostra uno dei 7 spazi del nido d'ape, con il suo tiling. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"workspaces"}`, `windows`, `go`, `move`, `focus`, `close`, `float`, `minimize`, `restore`, `group`, `exec`, `scratch`, `lock`, `exit`, `subscribe`…); la shell e `corewmctl` lo usano. La shell riceve comandi con `qs -c corewm ipc call` (`ring toggle`, `workspaces go q`, `tab toggle hosts`, `settings open appearance`, `session open`, `data reload`…). I nomi italiani delle versioni precedenti restano validi ovunque.
 

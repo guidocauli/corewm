@@ -136,6 +136,13 @@ PanelWindow {
                     model: [
                         { chiave: "disposizione", etichetta: "ui.opt_disposizione", aiuto: "ui.opt_disposizione_aiuto", predefinito: "colonne",
                           valori: [{ id: "colonne", testo: "ui.disposizione_colonne" }, { id: "pila", testo: "ui.disposizione_pila" }] },
+                        { chiave: "scala", etichetta: "ui.opt_scala", aiuto: "ui.opt_scala_aiuto", predefinito: "auto",
+                          valori: [{ id: "auto", testo: "ui.scala_auto" }, { id: "1", testo: "100%" }, { id: "1.25", testo: "125%" },
+                                   { id: "1.5", testo: "150%" }, { id: "1.75", testo: "175%" }, { id: "2", testo: "200%" }] },
+                        { chiave: "larghezza_colonne", etichetta: "ui.opt_larghezza", aiuto: "ui.opt_larghezza_aiuto", predefinito: "piena",
+                          valori: [{ id: "piena", testo: "ui.larghezza_piena" }, { id: "auto", testo: "ui.larghezza_auto" }, { id: "0.5", testo: "ui.larghezza_meta" }] },
+                        { chiave: "raggruppa_task", etichetta: "ui.opt_raggruppa", aiuto: "ui.opt_raggruppa_aiuto", predefinito: "auto",
+                          valori: [{ id: "auto", testo: "ui.raggruppa_auto" }, { id: "sempre", testo: "ui.raggruppa_sempre" }, { id: "mai", testo: "ui.raggruppa_mai" }] },
                         { chiave: "decorazioni", etichetta: "ui.opt_decorazioni", aiuto: "ui.opt_decorazioni_aiuto", predefinito: "auto",
                           valori: [{ id: "auto", testo: "ui.decorazioni_auto" }, { id: "next", testo: "ui.decorazioni_next" }] },
                         { chiave: "adwaita", etichetta: "ui.opt_adwaita", aiuto: "ui.opt_adwaita_aiuto", predefinito: "true",
@@ -155,7 +162,8 @@ PanelWindow {
                             color: Core.c.testoTenue
                             font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
                         }
-                        Row {
+                        Flow {
+                            width: colGen.width
                             spacing: 8
                             Repeater {
                                 model: scelta.modelData.valori

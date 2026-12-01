@@ -70,6 +70,11 @@ struct Schermo {
     modi_drm: Vec<smithay::reexports::drm::control::Mode>,
     /// Spento dalla configurazione dei monitor: niente disegno, CRTC spento.
     spento: bool,
+    /// Livelli della shell (nome, ingombro) all'ultimo fotogramma: quando un
+    /// pannello compare o sparisce si ridisegna tutto lo schermo per qualche
+    /// fotogramma, così nessuna zona resta indietro.
+    firma_livelli: Vec<(String, smithay::utils::Rectangle<i32, smithay::utils::Logical>)>,
+    pieni: u8,
 }
 
 /// Disegno software in due tempi. La memoria video delle schede emulate
@@ -443,6 +448,10 @@ fn scansiona(dati: &mut Dati) {
             Some(pos.into()),
         );
         output.set_preferred(ModoWl::from(preferito));
+        // scala: monitor.toml, corewm.toml o dai DPI (millimetri dell'EDID)
+        let scala = st.scala_per(&output);
+        tracing::info!("monitor {nome}: {mm_l}×{mm_a} mm, scala {scala}");
+        output.change_current_state(None, None, Some(smithay::output::Scale::Fractional(scala)), None);
         let globale = output.create_global::<CoreWm>(&dh);
         st.space.map_output(&output, pos);
 
@@ -474,6 +483,8 @@ fn scansiona(dati: &mut Dati) {
                         ombra: None,
                         modi_drm: info.modes().to_vec(),
                         spento,
+                        firma_livelli: Vec::new(),
+                        pieni: 2,
                     },
                 );
             }
@@ -751,10 +762,29 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
             s.programmato = false;
             if !s.in_volo && !s.spento {
                 let output = s.output.clone();
-                riprova = match &mut t.renderer {
-                    Motore::Gles(r) => fotogramma::<_, GlesTexture>(r, s, st, &output, t.piani, t.pieno),
-                    Motore::Pixman(r) => fotogramma_ombra(r, s, st, &output, t.piani, t.pieno),
+                let firma: Vec<_> = {
+                    let mappa = layer_map_for_output(&output);
+                    mappa
+                        .layers()
+                        .map(|l| {
+                            // senza buffer (pannello nascosto) l'ingombro è vuoto
+                            let visibile = l.bbox().size.w > 0;
+                            let g = mappa.layer_geometry(l).filter(|_| visibile).unwrap_or_default();
+                            (l.namespace().to_string(), g)
+                        })
+                        .collect()
                 };
+                if firma != s.firma_livelli {
+                    tracing::debug!("livelli cambiati su {}: ridisegno pieno", output.name());
+                    s.firma_livelli = firma;
+                    s.pieni = 3;
+                }
+                let pieno = t.pieno || s.pieni > 0;
+                riprova = match &mut t.renderer {
+                    Motore::Gles(r) => fotogramma::<_, GlesTexture>(r, s, st, &output, t.piani, pieno),
+                    Motore::Pixman(r) => fotogramma_ombra(r, s, st, &output, t.piani, pieno),
+                };
+                s.pieni = s.pieni.saturating_sub(1);
                 // i client ridisegnano al ritmo del monitor
                 let tempo = st.avvio.elapsed();
                 for w in st.space.elements_for_output(&output) {

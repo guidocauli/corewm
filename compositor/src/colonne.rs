@@ -8,8 +8,10 @@
 use crate::layout::Rett;
 
 /// Larghezze proposte da Mod+R, in frazioni dell'area.
-pub const PRESET: [f64; 3] = [1.0 / 3.0, 0.5, 2.0 / 3.0];
-pub const LARGHEZZA_NUOVA: f64 = 0.5;
+pub const PRESET: [f64; 4] = [1.0 / 3.0, 0.5, 2.0 / 3.0, 1.0];
+/// Larghezza delle colonne nuove: tutto lo schermo (corewm.toml
+/// larghezza_colonne; 0 = automatica).
+pub const LARGHEZZA_NUOVA: f64 = 1.0;
 const MIN_LARGHEZZA: f64 = 0.1;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -21,11 +23,17 @@ pub struct Colonna {
     pub piena: bool,
     /// Finestra attiva nella colonna (indice in `finestre`).
     pub attiva: usize,
+    /// Larghezza automatica: tutto lo schermo se è l'unica colonna, metà
+    /// altrimenti. Si perde quando l'utente sceglie una larghezza.
+    pub automatica: bool,
 }
 
 impl Colonna {
+    /// `larghezza` 0 (o meno) = automatica.
     fn nuova(id: u64, larghezza: f64) -> Colonna {
-        Colonna { finestre: vec![id], larghezza, piena: false, attiva: 0 }
+        let automatica = larghezza <= 0.0;
+        let larghezza = if automatica { 0.5 } else { larghezza.clamp(MIN_LARGHEZZA, 1.0) };
+        Colonna { finestre: vec![id], larghezza, piena: false, attiva: 0, automatica }
     }
 }
 
@@ -46,6 +54,11 @@ impl Striscia {
     /// sparite, aggiunge le nuove in una colonna propria a destra di quella
     /// attiva, e rende attiva la colonna della finestra con il fuoco.
     pub fn allinea(&mut self, ids: &[u64], fuoco: Option<u64>) {
+        self.allinea_con(ids, fuoco, LARGHEZZA_NUOVA)
+    }
+
+    /// Come `allinea`, con la larghezza delle colonne nuove (0 = automatica).
+    pub fn allinea_con(&mut self, ids: &[u64], fuoco: Option<u64>, nuova: f64) {
         for c in &mut self.colonne {
             c.finestre.retain(|id| ids.contains(id));
             c.attiva = c.attiva.min(c.finestre.len().saturating_sub(1));
@@ -59,7 +72,7 @@ impl Striscia {
         for &id in ids {
             if self.colonna_di(id).is_none() {
                 let dove = if self.colonne.is_empty() { 0 } else { (self.attiva + 1).min(self.colonne.len()) };
-                self.colonne.insert(dove, Colonna::nuova(id, LARGHEZZA_NUOVA));
+                self.colonne.insert(dove, Colonna::nuova(id, nuova));
                 self.attiva = dove;
             }
         }
@@ -73,11 +86,19 @@ impl Striscia {
         self.attiva = self.attiva.min(self.colonne.len().saturating_sub(1));
     }
 
-    fn larghezza_px(c: &Colonna, utile: i32, fessura: i32) -> i32 {
+    fn larghezza_px(&self, c: &Colonna, utile: i32, fessura: i32) -> i32 {
         if c.piena {
             return utile;
         }
-        let w = (c.larghezza * (utile + fessura) as f64).round() as i32 - fessura;
+        let frazione = if c.automatica {
+            if self.colonne.len() == 1 { 1.0 } else { 0.5 }
+        } else {
+            c.larghezza
+        };
+        if frazione >= 0.999 {
+            return utile;
+        }
+        let w = (frazione * (utile + fessura) as f64).round() as i32 - fessura;
         w.clamp(60.min(utile), utile)
     }
 
@@ -86,7 +107,7 @@ impl Striscia {
     pub fn disponi(&mut self, area: Rett, fessura: i32, peso: &dyn Fn(u64) -> f64) -> Vec<(u64, Rett, bool)> {
         let utile_w = (area.w - 2 * fessura).max(1);
         let utile_h = (area.h - 2 * fessura).max(1);
-        let larghezze: Vec<i32> = self.colonne.iter().map(|c| Self::larghezza_px(c, utile_w, fessura)).collect();
+        let larghezze: Vec<i32> = self.colonne.iter().map(|c| self.larghezza_px(c, utile_w, fessura)).collect();
         let mut inizio = Vec::with_capacity(larghezze.len());
         let mut x = 0;
         for w in &larghezze {
@@ -134,7 +155,7 @@ impl Striscia {
         let utile_w = (area.w - 2 * fessura).max(1);
         let mut x = 0;
         for (k, c) in self.colonne.iter().enumerate() {
-            let w = Self::larghezza_px(c, utile_w, fessura);
+            let w = self.larghezza_px(c, utile_w, fessura);
             if k == self.attiva {
                 self.vista = (x + w / 2 - utile_w / 2).max(0);
                 return;
@@ -223,29 +244,51 @@ impl Striscia {
         self.colonne[k].finestre.retain(|&x| x != id);
         let c = &mut self.colonne[k];
         c.attiva = c.attiva.min(c.finestre.len() - 1);
-        let larghezza = self.colonne[k].larghezza;
-        self.colonne.insert(k + 1, Colonna::nuova(id, larghezza));
+        let mut nuova = Colonna::nuova(id, self.colonne[k].larghezza);
+        nuova.automatica = self.colonne[k].automatica;
+        self.colonne.insert(k + 1, nuova);
         self.attiva = k + 1;
         true
     }
 
-    /// Mod+R: la larghezza proposta successiva (1/3 → 1/2 → 2/3 → 1/3).
+    /// La frazione che la colonna occupa davvero (anche se automatica).
+    pub fn frazione(&self, k: usize) -> f64 {
+        match self.colonne.get(k) {
+            Some(c) if c.piena => 1.0,
+            Some(c) if c.automatica => if self.colonne.len() == 1 { 1.0 } else { 0.5 },
+            Some(c) => c.larghezza,
+            None => 0.5,
+        }
+    }
+
+    /// Mod+R: la larghezza proposta successiva (1/3 → 1/2 → 2/3 → tutta → 1/3).
     pub fn larghezza_successiva(&mut self) {
+        // da "piena" (Mod+Shift+M) si riparte dalla larghezza di prima
+        let attuale = match self.colonne.get(self.attiva) {
+            Some(c) if c.piena && !c.automatica => c.larghezza,
+            _ => self.frazione(self.attiva),
+        };
         let Some(c) = self.colonne.get_mut(self.attiva) else { return };
         c.piena = false;
+        c.automatica = false;
+        c.larghezza = attuale;
         let dopo = PRESET.iter().find(|&&p| p > c.larghezza + 0.01).copied().unwrap_or(PRESET[0]);
         c.larghezza = dopo;
     }
 
     pub fn cambia_larghezza(&mut self, delta: f64) {
+        let attuale = self.frazione(self.attiva);
         let Some(c) = self.colonne.get_mut(self.attiva) else { return };
         c.piena = false;
+        c.automatica = false;
+        c.larghezza = attuale;
         c.larghezza = (c.larghezza + delta).clamp(MIN_LARGHEZZA, 1.0);
     }
 
     pub fn imposta_larghezza(&mut self, k: usize, l: f64) {
         if let Some(c) = self.colonne.get_mut(k) {
             c.piena = false;
+            c.automatica = false;
             c.larghezza = l.clamp(MIN_LARGHEZZA, 1.0);
         }
     }
@@ -279,14 +322,34 @@ mod test {
     }
 
     #[test]
-    fn colonne_nuove_a_destra_dell_attiva() {
+    fn larghezza_piena_e_automatica() {
+        let area = Rett::new(0, 0, 1000, 800);
+        // predefinita: tutto lo schermo
         let mut s = Striscia::default();
         s.allinea(&[1], Some(1));
-        s.allinea(&[1, 2], Some(1));
-        s.allinea(&[1, 2, 3], Some(1));
+        assert_eq!(s.disponi(area, 10, &uno)[0].1.w, 980);
+        // automatica: piena da sola, metà con un'altra
+        let mut s = Striscia::default();
+        s.allinea_con(&[1], Some(1), 0.0);
+        assert_eq!(s.disponi(area, 10, &uno)[0].1.w, 980);
+        s.allinea_con(&[1, 2], Some(1), 0.0);
+        let r = s.disponi(area, 10, &uno);
+        assert!(r.iter().all(|x| x.1.w == 485 && x.2), "{r:?}");
+        // Mod+R parte dalla larghezza vera
+        s.larghezza_successiva();
+        assert!(!s.colonne[0].automatica);
+        assert!((s.colonne[0].larghezza - 2.0 / 3.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn colonne_nuove_a_destra_dell_attiva() {
+        let mut s = Striscia::default();
+        s.allinea_con(&[1], Some(1), 0.5);
+        s.allinea_con(&[1, 2], Some(1), 0.5);
+        s.allinea_con(&[1, 2, 3], Some(1), 0.5);
         // 3 è entrata subito a destra di 1, prima di 2
         assert_eq!(s.colonne.iter().map(|c| c.finestre[0]).collect::<Vec<_>>(), vec![1, 3, 2]);
-        s.allinea(&[1, 2], Some(2));
+        s.allinea_con(&[1, 2], Some(2), 0.5);
         assert_eq!(s.colonne.len(), 2);
         assert_eq!(s.finestra_attiva(), Some(2));
     }
@@ -295,13 +358,13 @@ mod test {
     fn la_vista_segue_la_colonna_attiva() {
         let area = Rett::new(0, 0, 1000, 800);
         let mut s = Striscia::default();
-        s.allinea(&[1, 2, 3], Some(1));
+        s.allinea_con(&[1, 2, 3], Some(1), 0.5);
         let r = s.disponi(area, 10, &uno);
         // ordine 1 2 3; tre colonne da metà: la prima e la seconda in vista, la terza fuori
         assert!(r.iter().find(|x| x.0 == 1).unwrap().2);
         assert_eq!(s.vista, 0);
         assert!(!r.iter().find(|x| x.0 == 3).unwrap().2);
-        s.allinea(&[1, 2, 3], Some(3));
+        s.allinea_con(&[1, 2, 3], Some(3), 0.5);
         let r = s.disponi(area, 10, &uno);
         let w3 = r.iter().find(|x| x.0 == 3).unwrap().1;
         assert!(w3.x >= area.x && w3.x + w3.w <= area.x + area.w, "{w3:?}");
@@ -313,13 +376,15 @@ mod test {
     fn colonna_piena_e_preset() {
         let area = Rett::new(0, 0, 1000, 800);
         let mut s = Striscia::default();
-        s.allinea(&[1], Some(1));
+        s.allinea_con(&[1], Some(1), 0.5);
         s.commuta_piena();
         let r = s.disponi(area, 10, &uno);
         assert_eq!(r[0].1, Rett::new(10, 10, 980, 780));
         s.larghezza_successiva();
         assert!(!s.colonne[0].piena);
         assert!((s.colonne[0].larghezza - 2.0 / 3.0).abs() < 1e-9);
+        s.larghezza_successiva();
+        assert!((s.colonne[0].larghezza - 1.0).abs() < 1e-9);
         s.larghezza_successiva();
         assert!((s.colonne[0].larghezza - 1.0 / 3.0).abs() < 1e-9);
     }
@@ -328,7 +393,7 @@ mod test {
     fn impila_ed_estrai() {
         let area = Rett::new(0, 0, 1000, 800);
         let mut s = Striscia::default();
-        s.allinea(&[1, 2], Some(2));
+        s.allinea_con(&[1, 2], Some(2), 0.5);
         assert!(s.inserisci_a_sinistra(2));
         assert_eq!(s.colonne.len(), 1);
         assert_eq!(s.colonne[0].finestre, vec![1, 2]);
@@ -347,9 +412,9 @@ mod test {
     #[test]
     fn spostamenti_e_fuoco() {
         let mut s = Striscia::default();
-        s.allinea(&[1], Some(1));
-        s.allinea(&[1, 2], Some(1));
-        s.allinea(&[1, 2, 3], Some(1));
+        s.allinea_con(&[1], Some(1), 0.5);
+        s.allinea_con(&[1, 2], Some(1), 0.5);
+        s.allinea_con(&[1, 2, 3], Some(1), 0.5);
         // ordine: 1 3 2
         assert_eq!(s.fuoco_colonna(1), Some(3));
         assert!(s.sposta_colonna(1));

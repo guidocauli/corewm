@@ -88,18 +88,73 @@ PanelWindow {
             spacing: 8
             Repeater {
                 model: SystemTray.items
-                IconImage {
+                Item {
+                    id: voceTray
                     required property var modelData
-                    implicitSize: 20
-                    source: modelData.icon
+                    implicitWidth: 20; implicitHeight: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    // sottomenu aperti (dal più esterno): si torna indietro con "◂"
+                    property var pila: []
+                    IconImage {
+                        anchors.fill: parent
+                        source: voceTray.modelData.icon
+                    }
                     MouseArea {
                         anchors.fill: parent
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: mouse => {
-                            if (mouse.button === Qt.LeftButton && !parent.modelData.onlyMenu)
-                                parent.modelData.activate()
-                            else if (parent.modelData.hasMenu)
-                                parent.modelData.display(barra, parent.x + mouse.x, 0)
+                            const it = voceTray.modelData
+                            if (mouse.button === Qt.MiddleButton) it.secondaryActivate()
+                            else if (mouse.button === Qt.LeftButton && !it.onlyMenu) it.activate()
+                            else if (it.hasMenu) voceTray.apriMenu()
+                        }
+                        onWheel: ev => voceTray.modelData.scroll(ev.angleDelta.y / 120, false)
+                    }
+                    function apriMenu() {
+                        pila = []
+                        menuTray.alterna()
+                    }
+                    // il menu e i sottomenu aperti restano tutti aperti (un
+                    // sottomenu DBus vive solo finché è aperto il suo genitore)
+                    QsMenuOpener { id: apri; menu: voceTray.modelData.menu }
+                    property var aperti: []
+                    Instantiator {
+                        model: voceTray.pila
+                        delegate: QsMenuOpener {
+                            required property var modelData
+                            menu: modelData
+                        }
+                        onObjectAdded: (i, o) => { const a = voceTray.aperti.slice(); a[i] = o; voceTray.aperti = a }
+                        onObjectRemoved: (i, o) => { voceTray.aperti = voceTray.aperti.slice(0, i) }
+                    }
+                    readonly property var corrente: pila.length > 0 && aperti.length === pila.length ? aperti[pila.length - 1] : apri
+                    // il menu del tray (DBusMenu) nello stile della barra
+                    MenuNext {
+                        id: menuTray
+                        sopra: voceTray
+                        larghezza: 260
+                        titolo: (voceTray.modelData.tooltipTitle || voceTray.modelData.title || voceTray.modelData.id || "").toUpperCase()
+                        voci: {
+                            const v = []
+                            if (voceTray.pila.length > 0)
+                                v.push({ testo: "◂ " + Core.tr("ui.indietro"), resta: true, azione: () => {
+                                    voceTray.pila = voceTray.pila.slice(0, -1)
+                                } })
+                            for (const e of voceTray.corrente.children.values) {
+                                if (e.isSeparator) { v.push({ separatore: true }); continue }
+                                const conSpunta = e.buttonType !== QsMenuButtonType.None
+                                v.push({
+                                    testo: (e.text || "").replace(/_(?=[^_])/, "") + (e.hasChildren ? "  ▸" : ""),
+                                    attivo: e.enabled,
+                                    spunta: conSpunta ? e.checkState === Qt.Checked : undefined,
+                                    resta: e.hasChildren,
+                                    azione: e.hasChildren
+                                        ? () => { voceTray.pila = voceTray.pila.concat([e]) }
+                                        : () => e.triggered()
+                                })
+                            }
+                            return v
                         }
                     }
                 }

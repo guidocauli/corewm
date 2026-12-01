@@ -444,6 +444,13 @@ impl CoreWm {
     fn movimento(&mut self, pos: Point<f64, Logical>, tempo: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         let p = self.seat.get_pointer().unwrap();
+        // il monitor corrente è quello del puntatore: le app lanciate da qui
+        // (barra, anello, scorciatoie) si aprono su questo monitor
+        if let Some(o) = self.uscita_sotto(pos) {
+            if self.uscita_attiva.as_deref() != Some(o.name().as_str()) {
+                self.uscita_attiva = Some(o.name());
+            }
+        }
         if let Some(t) = &mut self.trascina {
             let d = pos - t.da;
             if t.mosso || d.x.abs() + d.y.abs() >= SOGLIA_TRASCINAMENTO {

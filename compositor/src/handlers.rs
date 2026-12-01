@@ -178,6 +178,10 @@ impl XdgShellHandler for CoreWm {
     fn new_toplevel(&mut self, superficie: ToplevelSurface) {
         // decorazioni lato server di base: le disegna Core:WM
         superficie.with_pending_state(|s| s.decoration_mode = Some(ModoDecorazione::ServerSide));
+        // la scala del monitor corrente prima del primo buffer
+        if let Some(o) = self.uscita() {
+            crate::scala::imposta_albero(superficie.wl_surface(), &o);
+        }
         let window = Window::new_wayland_window(superficie);
         let elenco = Some(self.foreign_toplevel_state.new_toplevel::<Self>("", ""));
         let id = self.prossimo_id;
@@ -470,9 +474,12 @@ impl WlrLayerShellHandler for CoreWm {
     fn new_layer_surface(&mut self, superficie: WlrLayerSurface, uscita: Option<wl_output::WlOutput>, _livello: Layer, spazio: String) {
         let Some(o) = uscita.as_ref().and_then(Output::from_resource).or_else(|| self.uscita()) else { return };
         let mut mappa = layer_map_for_output(&o);
+        let wl = superficie.wl_surface().clone();
         if let Err(e) = mappa.map_layer(&LayerSurface::new(superficie, spazio)) {
             tracing::warn!("livello rifiutato: {e}");
         }
+        drop(mappa);
+        crate::scala::imposta_albero(&wl, &o);
     }
 
     fn layer_destroyed(&mut self, superficie: WlrLayerSurface) {
@@ -560,7 +567,10 @@ delegate_foreign_toplevel_list!(CoreWm);
 
 impl FractionalScaleHandler for CoreWm {
     fn new_fractional_scale(&mut self, superficie: WlSurface) {
-        with_states(&superficie, |s| with_fractional_scale(s, |fs| fs.set_preferred_scale(1.0)));
+        // il monitor corrente: le finestre nuove nascono lì; quando la
+        // superficie sta su un monitor, aggiorna_scala_superfici la corregge
+        let scala = self.uscita().map(|o| o.current_scale().fractional_scale()).unwrap_or(1.0);
+        with_states(&superficie, |s| with_fractional_scale(s, |fs| fs.set_preferred_scale(scala)));
     }
 }
 delegate_fractional_scale!(CoreWm);

@@ -238,6 +238,10 @@ pub struct CoreWm {
     /// decorazioni = "next" in corewm.toml: la barra Next anche alle app
     /// che se ne disegnano una (libadwaita), come prima.
     pub decorazioni_next: bool,
+    /// Larghezza delle colonne nuove (frazione; 0 = automatica).
+    pub larghezza_colonne: f64,
+    /// scala di corewm.toml (None = automatica, dai DPI del monitor).
+    pub scala_config: Option<f64>,
     /// Disposizione di ogni spazio (Mod+T la cambia) e quella predefinita.
     pub disposizioni: HashMap<u32, Disposizione>,
     pub disposizione_predefinita: Disposizione,
@@ -398,6 +402,8 @@ impl CoreWm {
             tasto_anello: None,
             fluttuanti: Vec::new(),
             decorazioni_next: false,
+            larghezza_colonne: crate::colonne::LARGHEZZA_NUOVA,
+            scala_config: None,
             disposizioni: HashMap::new(),
             disposizione_predefinita: Disposizione::Colonne,
             strisce: HashMap::new(),
@@ -611,8 +617,9 @@ impl CoreWm {
                     let fuoco = self.attiva().and_then(|w| self.finestra(&w).map(|f| f.id)).filter(|id| ids.contains(id));
                     let pesi: HashMap<u64, f64> = affiancate.iter().map(|&i| (self.finestre[i].id, self.finestre[i].peso)).collect();
                     let fessura = self.tema.fessura;
+                    let larghezza_nuova = self.larghezza_colonne;
                     let s = self.strisce.entry(n).or_default();
-                    s.allinea(&ids, fuoco);
+                    s.allinea_con(&ids, fuoco, larghezza_nuova);
                     let rett = s.disponi(area, fessura, &|id| pesi.get(&id).copied().unwrap_or(1.0));
                     for (id, r, visibile) in rett {
                         if let Some(f) = self.finestre.iter_mut().find(|f| f.id == id) {
@@ -706,6 +713,7 @@ impl CoreWm {
                 self.space.raise_element(w, false);
             }
         }
+        self.aggiorna_scala_superfici();
     }
 
     /// La finestra si disegna la barra da sé? Con decorazioni = "next" mai;
@@ -722,6 +730,15 @@ impl CoreWm {
             Decorazione::Client => true,
             Decorazione::Ignota => !self.da_xwayland(w),
         }
+    }
+
+    /// Finestra X11 senza classe (WM_CLASS): splash e finestre di servizio,
+    /// come lo splash di LibreOffice con le versioni di xwayland-satellite
+    /// che non passano le misure minime e massime. Va fluttuante con la sua
+    /// misura: in tessera l'app ripeterebbe l'immagine per riempirla.
+    pub fn x11_senza_classe(&self, w: &Window) -> bool {
+        let (_, app) = CoreWm::titolo(w);
+        app.trim().is_empty() && self.da_xwayland(w)
     }
 
     /// La finestra viene da xwayland-satellite (finestre X11)?
@@ -771,6 +788,7 @@ impl CoreWm {
         let dialogo = t.parent().is_some()
             || app == "corewm-scratch"
             || misura_fissa(min, max)
+            || self.x11_senza_classe(w)
             || self.fluttuanti.iter().any(|r| corrisponde(r, &app) || corrisponde(r, &titolo));
         let area = self.area();
         let geo = w.geometry();
@@ -822,7 +840,7 @@ impl CoreWm {
         });
         let (titolo, app) = CoreWm::titolo(w);
         let regola = self.fluttuanti.iter().any(|r| corrisponde(r, &app) || corrisponde(r, &titolo));
-        let fissa = misura_fissa(min, max) || regola;
+        let fissa = misura_fissa(min, max) || regola || self.x11_senza_classe(w);
         let troppo_piccola = (max.w > 0 && max.w + 2 < corpo.w) || (max.h > 0 && max.h + 2 < corpo.h);
         if !fissa && !troppo_piccola {
             return;
@@ -959,7 +977,7 @@ impl CoreWm {
             (None, Some(d)) => self.imposta_rapporto(self.rapporto + d / 2.0),
             (None, None) => {
                 // 1/3 → 1/2 → 2/3 anche per la principale
-                let dopo = crate::colonne::PRESET.iter().find(|&&p| p > self.rapporto + 0.01).copied().unwrap_or(crate::colonne::PRESET[0]);
+                let dopo = crate::colonne::PRESET[..3].iter().find(|&&p| p > self.rapporto + 0.01).copied().unwrap_or(crate::colonne::PRESET[0]);
                 self.imposta_rapporto(dopo);
             }
         }
@@ -1009,7 +1027,7 @@ impl CoreWm {
         let f = self.finestra(w)?;
         let s = self.strisce.get(&f.spazio)?;
         let k = s.colonna_di(f.id)?;
-        Some(if s.colonne[k].piena { 1.0 } else { s.colonne[k].larghezza })
+        Some(s.frazione(k))
     }
 
     pub fn imposta_larghezza_colonna_di(&mut self, w: &Window, l: f64) {
@@ -1470,6 +1488,13 @@ impl CoreWm {
             .as_array()
             .map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect())
             .unwrap_or_default();
+        self.larghezza_colonne = larghezza_da_config(&config["larghezza_colonne"]);
+        let scala = crate::scala::da_config(&config["scala"]);
+        if scala != self.scala_config {
+            self.scala_config = scala;
+        }
+        // anche al primo giro: i monitor partono con la scala automatica
+        self.applica_scale();
         let next = config["decorazioni"].as_str() == Some("next");
         if next != self.decorazioni_next {
             self.decorazioni_next = next;
@@ -1974,5 +1999,26 @@ mod test_regole {
         assert!(misura_fissa(s(400, 300), s(400, 0)));
         assert!(!misura_fissa(s(400, 300), s(0, 0)));
         assert!(!misura_fissa(s(0, 0), s(0, 0)));
+    }
+}
+
+/// larghezza_colonne di corewm.toml: "piena" (predefinita), "auto", una
+/// frazione (0.5) o una percentuale ("50%").
+pub fn larghezza_da_config(v: &serde_json::Value) -> f64 {
+    let n = match v {
+        serde_json::Value::Number(n) => n.as_f64(),
+        serde_json::Value::String(t) => match t.trim() {
+            "auto" | "automatica" => return 0.0,
+            "piena" | "full" | "" => return 1.0,
+            t => match t.strip_suffix('%') {
+                Some(p) => p.trim().parse::<f64>().ok().map(|p| p / 100.0),
+                None => t.parse::<f64>().ok(),
+            },
+        },
+        _ => None,
+    };
+    match n {
+        Some(x) if x > 0.0 && x <= 1.0 => x.max(0.1),
+        _ => 1.0,
     }
 }

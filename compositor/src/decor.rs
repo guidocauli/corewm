@@ -57,6 +57,21 @@ pub struct Aspetto {
     pub ambiente: Option<crate::ambienti::Ambiente>,
     /// Nel gruppo di input.
     pub gruppo: bool,
+    /// Scala del monitor × 100 (125 = 1,25): la barra si disegna in pixel
+    /// fisici, nitida anche con le scale frazionarie.
+    pub scala_c: u32,
+}
+
+impl Aspetto {
+    pub fn scala(&self) -> f32 {
+        (self.scala_c.max(25) as f32) / 100.0
+    }
+
+    /// Misura in pixel fisici del disegno della barra.
+    pub fn misura_px(&self) -> (i32, i32) {
+        let s = self.scala();
+        (((self.larghezza.max(1) as f32) * s).ceil() as i32, ((BARRA as f32) * s).ceil() as i32)
+    }
 }
 
 fn colora(c: Colore, alfa: f32) -> Paint<'static> {
@@ -130,11 +145,16 @@ fn scrivi(pix: &mut Pixmap, f: &FontArc, s: &str, px: f32, x: f32, linea_base: f
     }
 }
 
-/// Disegna la barra e restituisce i pixel RGBA premoltiplicati (larghezza × BARRA).
+/// Disegna la barra e restituisce i pixel RGBA premoltiplicati
+/// (`misura_px`: larghezza × BARRA per la scala).
 pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8> {
     let w = a.larghezza.max(1);
     let h = BARRA;
-    let mut pix = Pixmap::new(w as u32, h as u32).unwrap();
+    // si disegna in coordinate logiche, ingrandite della scala del monitor
+    let sc = a.scala();
+    let (pw, ph) = a.misura_px();
+    let t = Transform::from_scale(sc, sc);
+    let mut pix = Pixmap::new(pw as u32, ph as u32).unwrap();
     pix.fill(tema.superficie.skia(1.0));
     let (fluttua, chiudi) = pulsanti(w);
 
@@ -179,11 +199,11 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     pb.line_to(larghezza_etichetta - INCLINAZIONE, (h - 1) as f32);
     pb.line_to(0.0, (h - 1) as f32);
     pb.close();
-    pix.fill_path(&pb.finish().unwrap(), &colora(fondo_etichetta, 1.0), FillRule::Winding, Transform::identity(), None);
+    pix.fill_path(&pb.finish().unwrap(), &colora(fondo_etichetta, 1.0), FillRule::Winding, t, None);
     if let Some(f) = carattere {
         let sf = f.as_scaled(PxScale::from(px));
         let linea_base = ((h - 1) as f32 + sf.ascent() + sf.descent()) / 2.0;
-        scrivi(&mut pix, f, &testo, px, 16.0, linea_base.round(), colore_titolo, spaziatura);
+        scrivi(&mut pix, f, &testo, px * sc, 16.0 * sc, (linea_base * sc).round(), colore_titolo, spaziatura * sc);
     }
 
     // ambiente dell'host: esagono ed etichetta nel colore dell'ambiente,
@@ -200,12 +220,12 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
                 if k == 0 { pb.move_to(px_, py) } else { pb.line_to(px_, py) }
             }
             pb.close();
-            pix.fill_path(&pb.finish().unwrap(), &colora(amb.colore, 1.0), FillRule::Winding, Transform::identity(), None);
+            pix.fill_path(&pb.finish().unwrap(), &colora(amb.colore, 1.0), FillRule::Winding, t, None);
             let pxa = 12.0;
-            let t = adatta(f, &amb.etichetta, pxa, 1.0, spazio - 22.0);
+            let et = adatta(f, &amb.etichetta, pxa, 1.0, spazio - 22.0);
             let sf = f.as_scaled(PxScale::from(pxa));
             let linea_base = ((h - 1) as f32 + sf.ascent() + sf.descent()) / 2.0;
-            scrivi(&mut pix, f, &t, pxa, x0 + 20.0, linea_base.round(), amb.colore, 1.0);
+            scrivi(&mut pix, f, &et, pxa * sc, (x0 + 20.0) * sc, (linea_base * sc).round(), amb.colore, sc);
         }
     }
 
@@ -214,8 +234,8 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     for (r, colore, pieno) in [(fluttua, tema.accento, a.fluttuante), (chiudi, tema.critico, a.attiva)] {
         let p = smussato(r.x as f32 + 0.5, r.y as f32 + 0.5, (r.w - 1) as f32, (r.h - 1) as f32);
         let fondo = if pieno { colore } else { tema.pannello };
-        pix.fill_path(&p, &colora(fondo, 1.0), FillRule::Winding, Transform::identity(), None);
-        pix.stroke_path(&p, &colora(colore, 0.9), &tratto, Transform::identity(), None);
+        pix.fill_path(&p, &colora(fondo, 1.0), FillRule::Winding, t, None);
+        pix.stroke_path(&p, &colora(colore, 0.9), &tratto, t, None);
         let (cx, cy) = (r.x as f32 + r.w as f32 / 2.0, r.y as f32 + r.h as f32 / 2.0);
         let icona = if pieno { tema.fondo } else { colore };
         if r == fluttua {
@@ -228,9 +248,9 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
             pb.close();
             let rombo = pb.finish().unwrap();
             if a.fluttuante {
-                pix.fill_path(&rombo, &colora(icona, 1.0), FillRule::Winding, Transform::identity(), None);
+                pix.fill_path(&rombo, &colora(icona, 1.0), FillRule::Winding, t, None);
             } else {
-                pix.stroke_path(&rombo, &colora(icona, 1.0), &Stroke { width: 1.5, ..Default::default() }, Transform::identity(), None);
+                pix.stroke_path(&rombo, &colora(icona, 1.0), &Stroke { width: 1.5, ..Default::default() }, t, None);
             }
         } else {
             let mut pb = PathBuilder::new();
@@ -239,13 +259,13 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
             pb.move_to(cx + 3.5, cy - 3.5);
             pb.line_to(cx - 3.5, cy + 3.5);
             let croce = pb.finish().unwrap();
-            pix.stroke_path(&croce, &colora(icona, 1.0), &Stroke { width: 1.8, ..Default::default() }, Transform::identity(), None);
+            pix.stroke_path(&croce, &colora(icona, 1.0), &Stroke { width: 1.8, ..Default::default() }, t, None);
         }
     }
 
     // linea inferiore
     if let Some(r) = tiny_skia::Rect::from_xywh(0.0, (h - 1) as f32, w as f32, 1.0) {
-        pix.fill_rect(r, &colora(colore_linea, 1.0), Transform::identity(), None);
+        pix.fill_rect(r, &colora(colore_linea, 1.0), t, None);
     }
     pix.take()
 }
@@ -291,7 +311,7 @@ mod test {
 
     #[test]
     fn disegno_senza_carattere() {
-        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false };
+        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100 };
         let px = disegna(&a, &Tema::default(), None);
         assert_eq!(px.len(), 400 * BARRA as usize * 4);
         // il primo pixel è nell'etichetta attiva: colore accento
@@ -301,7 +321,14 @@ mod test {
 
     #[test]
     fn disegno_strettissimo() {
-        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, bersaglio: true, catturata: true, ambiente: None, gruppo: false };
+        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, bersaglio: true, catturata: true, ambiente: None, gruppo: false, scala_c: 100 };
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 20 * BARRA as usize * 4);
+    }
+
+    #[test]
+    fn disegno_in_scala() {
+        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 125 };
+        assert_eq!(a.misura_px(), (500, 33));
+        assert_eq!(disegna(&a, &Tema::default(), None).len(), 500 * 33 * 4);
     }
 }
