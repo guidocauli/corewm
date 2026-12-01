@@ -1,0 +1,60 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestImpostaLocaleVinceELasciaIntattoIlPrincipale(t *testing.T) {
+	d := t.TempDir()
+	t.Setenv("COREWM_CONFIG", d)
+	principale := "# mio commento\nterminale = \"alacritty\"\npreferiti = [\"a\"]\n"
+	os.WriteFile(filepath.Join(d, "corewm.toml"), []byte(principale), 0o644)
+
+	g, err := Carica()
+	if err != nil || g.Terminale != "alacritty" || g.Monitor != "btop" {
+		t.Fatalf("lettura iniziale: %+v %v", g, err)
+	}
+	if err := Imposta("terminale", "kitty", "intestazione"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Imposta("preferiti", " foot, ,firefox "); err != nil {
+		t.Fatal(err)
+	}
+	g, _ = Carica()
+	if g.Terminale != "kitty" || strings.Join(g.Preferiti, "|") != "foot|firefox" {
+		t.Fatalf("locale non applicato: %+v", g)
+	}
+	b, _ := os.ReadFile(filepath.Join(d, "corewm.toml"))
+	if string(b) != principale {
+		t.Fatal("corewm.toml modificato")
+	}
+	// ripristino: torna al valore di corewm.toml
+	Imposta("terminale", "")
+	g, _ = Carica()
+	if g.Terminale != "alacritty" {
+		t.Fatalf("ripristino fallito: %s", g.Terminale)
+	}
+	// preferiti vuoti espliciti restano vuoti? valore "" = ripristino
+	Imposta("preferiti", "")
+	g, _ = Carica()
+	if strings.Join(g.Preferiti, "|") != "a" {
+		t.Fatalf("ripristino preferiti fallito: %v", g.Preferiti)
+	}
+	if err := Imposta("boh", "x"); err != ErrChiave {
+		t.Fatal("chiave sconosciuta accettata")
+	}
+}
+
+func TestTerminaleCon(t *testing.T) {
+	c := TerminaleCon("foot", "root@pve-01", "ssh", "root@10.0.1.1")
+	if strings.Join(c, " ") != "foot -T root@pve-01 -e ssh root@10.0.1.1" {
+		t.Fatal(c)
+	}
+	c = TerminaleCon("kitty", "x", "btop")
+	if strings.Join(c, " ") != "kitty --title x btop" {
+		t.Fatal(c)
+	}
+}

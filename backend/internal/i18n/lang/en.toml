@@ -1,0 +1,173 @@
+# Core:WM — English strings
+# Guido Cauli <guido.cauli@gmail.com>
+# Keys are the same in every language; %s, %d, %q are placeholders.
+
+[lingua]
+nome = "English"
+
+[cli]
+chiave_sconosciuta = "key %q cannot be changed (valid: %s)"
+config_locale_1 = "Written by the Core:WM Settings window."
+config_locale_2 = "Overrides corewm.toml. Can be edited by hand."
+uso = """
+Usage: corewmctl [--json] <command> [arguments]
+
+Hosts
+  hosts                         list known hosts
+  host NAME                     show the resolved values of a host (listed or not)
+  host-set NAME FIELD [VALUE]   set a field (without VALUE it is cleared)
+                                fields: %s
+  ssh NAME                      open a terminal with ssh to the host
+  focus                         host of the focused window
+  host-del NAME                 remove a host added by Core:WM
+
+System
+  recent [N]                    recent documents (default 20)
+  stats                         machine resources
+  apri PATH                     open a file with the default app
+  term COMMAND...               run a command in the configured terminal
+  scratch                       show or open the quick terminal
+  esci                          ask for confirmation and exit Sway
+  segui                         label title bars with the host environment (keeps running)
+
+Scenarios, themes and languages
+  scenari                       list scenarios
+  scenario NAME                 open a scenario
+  temi                          list themes
+  temi-tutti                    all themes with their colours
+  tema [NAME]                   show the active theme or the given one
+  tema-set NAME                 choose the active theme
+  lingue                        list available languages
+  lingua-set CODE               choose the language
+  testi [LANG]                  interface strings (for the shell)
+
+Other
+  config                        show the general configuration
+  config-set KEY [VALUE]        change a setting (without VALUE it is reset)
+                                keys: %s
+  version                       version and credits
+
+Configuration: %s"""
+licenza = "License GPL-3.0"
+forma = "usage: corewmctl %s"
+sconosciuto = "unknown command: %s"
+numero_non_valido = "invalid number: %q"
+non_trovato_path = "%s not found in PATH"
+scenario_non_trovato = "scenario %q not found"
+intestazione_hosts = "NAME\tADDRESS\tSTATE\tTYPE\tGROUP\tPURPOSE"
+lingua_non_trovata = "language %q not available"
+
+[hosts]
+definito_principale = "%s is written in hosts.toml: remove it from that file"
+colore_non_valido = "invalid colour: %q (use #rrggbb)"
+porta_non_valida = "invalid port: %q"
+manutenzione_valori = "manutenzione: use on or off"
+campo_sconosciuto = "unknown field %q (valid: %s)"
+file_locale_1 = "Written by Core:WM from the tiles' context options."
+file_locale_2 = "Overrides hosts.toml. Can be edited by hand."
+
+[scenari]
+workspace_non_valido = "step %d: invalid workspace name"
+layout_non_valido = "step %d: invalid layout %q"
+exec_punto_virgola = "step %d: exec cannot contain ';'"
+
+[temi]
+nome_non_valido = "invalid theme name: %q"
+non_trovato = "theme %q not found"
+
+[ui]
+impostazioni_apri = "Core:WM settings"
+impostazioni_titolo = "SETTINGS"
+sez_generale = "GENERAL"
+sez_aspetto = "APPEARANCE"
+sez_app = "FAVOURITE APPS"
+sez_host = "HOSTS"
+opt_terminale = "Terminal"
+opt_terminale_aiuto = "Terminal command: foot, alacritty, kitty, wezterm…"
+opt_monitor = "System monitor"
+opt_monitor_aiuto = "Program opened from the System panel, in the terminal"
+opt_file_manager = "File manager"
+opt_file_manager_aiuto = "Opened from the Files slice"
+opt_blocco = "Screen lock"
+opt_blocco_aiuto = "Command that locks the session"
+ripristina = "RESET"
+salvato = "Saved"
+errore = "Error: %s"
+opt_tema = "Theme"
+opt_lingua = "Language"
+app_nell_anello = "In the ring, in this order"
+app_installate = "Installed"
+app_cerca = "Search an app…"
+app_non_installata = "not installed"
+app_vuoto = "No apps chosen: the ring shows the first ones alphabetically"
+host_nuovo = "NEW HOST"
+campo_nome = "Name"
+campo_indirizzo = "Address"
+campo_utente = "User"
+modifica = "EDIT"
+elimina = "DELETE"
+aggiungi = "ADD"
+host_da_file = "from hosts.toml"
+host_locale = "added by Core:WM"
+host_entrambi = "hosts.toml + changes"
+nome_obbligatorio = "The name is required"
+nome_non_valido = "Invalid name: letters, digits, dot and dash only"
+host_esiste = "A host with this name already exists"
+impostazioni_aiuto = "Changes go to corewm.local.toml and hosts.local.toml: your own files stay untouched."
+anello_cerca = "Search apps, documents, hosts…"
+anello_suggerimento = "Tab changes slice · Ctrl+Q W E A S D · Enter opens · Esc closes"
+nessun_risultato = "No results"
+spicchio_app = "APPS"
+spicchio_file = "FILES"
+spicchio_host = "HOSTS"
+spicchio_sistema = "SYSTEM"
+spicchio_scenari = "SCENARIOS"
+spicchio_impostazioni = "SETTINGS"
+linguetta_terminale = "TERMINAL"
+linguetta_notifiche = "NOTIFICATIONS"
+linguetta_appunti = "CLIPBOARD"
+linguetta_host = "HOSTS"
+linguetta_note = "NOTES"
+host_cerca = "SEARCH HOST, IP OR GROUP"
+host_ssh = "SSH IN TILE"
+host_opzioni = "OPTIONS"
+host_manutenzione = "MAINTENANCE"
+host_vuoto = "No hosts. Add them in ~/.config/corewm/hosts.toml"
+legenda_produzione = "production"
+legenda_test = "test"
+ambiente_nessuno = "none"
+legenda_manutenzione = "maintenance"
+campo_ambiente = "Environment"
+campo_tipo = "Type"
+campo_scopo = "Purpose"
+campo_colore = "Colour"
+campo_gruppo = "Group"
+campo_note = "Notes"
+salva = "SAVE"
+annulla = "CANCEL"
+blocca = "Keep open"
+chiudi = "Close"
+sistema_cpu = "CPU"
+sistema_memoria = "Memory"
+sistema_disco = "Disk /"
+sistema_rete = "Network"
+sistema_carico = "Load"
+sistema_batteria = "Battery"
+sistema_monitor = "Open the system monitor"
+impostazioni_tema = "Theme: %s"
+impostazioni_lingua = "Language: %s"
+impostazioni_ricarica = "Reload the shell"
+impostazioni_blocca = "Lock the screen"
+esci_conferma = "Exit Sway? Open windows will be closed."
+esci = "Exit"
+impostazioni_esci = "Log out"
+file_manager = "Open the file manager"
+scenari_vuoto = "No scenarios. Add them in ~/.config/corewm/scenari.toml"
+documenti_vuoto = "No recent documents"
+panoramica = "OVERVIEW"
+panoramica_aiuto = "Super + Q W E / A S D moves · Shift moves the window"
+spazio = "Workspace %s"
+notifiche_vuoto = "No notifications"
+appunti_vuoto = "Clipboard empty"
+note_vuoto = "Write the incident notes here"
+terminale_apri = "Open a quick terminal"

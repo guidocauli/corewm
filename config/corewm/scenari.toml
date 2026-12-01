@@ -1,0 +1,21 @@
+# Core:WM — scenari: spazi di lavoro già disposti
+# Guido Cauli <guido.cauli@gmail.com>
+#
+# Ogni passo può passare a uno spazio (workspace), cambiare disposizione
+# (layout: splith, splitv, tabbed, stacking) e lanciare un comando (exec).
+
+[[scenario]]
+nome = "Controllo cluster"
+descrizione = "Due nodi affiancati e il monitor locale"
+
+[[scenario.passo]]
+workspace = "2"
+layout = "splith"
+exec = "corewmctl ssh pve-01"
+
+[[scenario.passo]]
+exec = "corewmctl ssh ldap01"
+
+[[scenario.passo]]
+workspace = "3"
+exec = "corewmctl term btop"

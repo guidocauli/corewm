@@ -1,0 +1,86 @@
+// Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+// Linguette sul bordo destro. Lo spazio occupato è riservato, così le
+// tessere non ci finiscono sotto; l'area vuota lascia passare i clic.
+import QtQuick
+import QtQuick.Shapes
+import Quickshell
+import Quickshell.Wayland
+
+PanelWindow {
+    id: striscia
+    anchors { top: true; bottom: true; right: true }
+    implicitWidth: 34
+    exclusiveZone: 34
+    color: "transparent"
+    WlrLayershell.namespace: "corewm-linguette"
+    mask: Region { item: colonna }
+
+    readonly property var voci: [
+        { id: "terminale", chiave: "ui.linguetta_terminale" },
+        { id: "notifiche", chiave: "ui.linguetta_notifiche" },
+        { id: "appunti",   chiave: "ui.linguetta_appunti" },
+        { id: "host",      chiave: "ui.linguetta_host" },
+        { id: "note",      chiave: "ui.linguetta_note" }
+    ]
+
+    Column {
+        id: colonna
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+        spacing: 8
+
+        Repeater {
+            model: striscia.voci
+            Item {
+                id: voce
+                required property var modelData
+                readonly property bool aperta: Core.linguetta === modelData.id
+                readonly property int contatore: modelData.id === "notifiche" ? Core.notifiche.values.length : 0
+                width: 34; height: 134
+
+                Shape {
+                    anchors.fill: parent
+                    layer.enabled: true
+                    layer.samples: 4
+                    ShapePath {
+                        fillColor: Core.forza(voce.aperta ? Core.c.accento
+                                 : (voce.contatore > 0 && Core.critiche > 0 ? Core.c.critico
+                                 : (area.containsMouse ? Core.alfa(Core.c.accento, 0.3) : Core.c.pannello)))
+                        strokeColor: "transparent"
+                        // trapezio con il lato lungo verso lo schermo
+                        PathPolyline {
+                            path: [Qt.point(0, 10), Qt.point(34, 0), Qt.point(34, 134), Qt.point(0, 124), Qt.point(0, 10)]
+                        }
+                    }
+                }
+                Text {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: voce.contatore > 0 ? 12 : 0
+                    rotation: -90
+                    text: Core.tr(voce.modelData.chiave)
+                    color: voce.aperta || (voce.contatore > 0 && Core.critiche > 0) ? Core.c.fondo : Core.c.accento
+                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                    font.letterSpacing: 2
+                }
+                Hex {
+                    visible: voce.contatore > 0
+                    anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 12 }
+                    width: 22; height: 19
+                    riempimento: Core.c.critico
+                    Text {
+                        anchors.centerIn: parent
+                        text: voce.contatore > 9 ? "9+" : voce.contatore
+                        color: Core.c.fondo
+                        font.family: Core.fontMono; font.pixelSize: 11; font.weight: Font.Bold
+                    }
+                }
+                MouseArea {
+                    id: area
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Core.alternaLinguetta(voce.modelData.id)
+                }
+            }
+        }
+    }
+}

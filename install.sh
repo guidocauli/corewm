@@ -1,0 +1,297 @@
+#!/usr/bin/env bash
+# Core:WM — installatore
+# Guido Cauli <guido.cauli@gmail.com>
+# Licenza GPL-3.0
+#
+# Riconosce la distribuzione (Arch, Debian/Ubuntu, Fedora/RHEL), installa le
+# dipendenze, compila corewmctl, installa shell e configurazione e aggiunge
+# Core:WM alla configurazione di Sway. Tutti i messaggi sono a chiavi, nei
+# file installer/lang/<lingua>.txt.
+
+set -uo pipefail
+
+VERSIONE="0.2.0"
+QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PREFIX="${PREFIX:-$HOME/.local}"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+SI=0; PROVA=0; SENZA_PACCHETTI=0; DISINSTALLA=0; LINGUA=""
+
+# --- messaggi ----------------------------------------------------------------
+declare -A MSG
+carica_lingua() {
+    local f="$QUI/installer/lang/$1.txt"
+    [ -r "$f" ] || f="$QUI/installer/lang/en.txt"
+    [ -r "$f" ] || return
+    local k v
+    while IFS='=' read -r k v; do
+        [[ -z "$k" || "$k" == \#* ]] && continue
+        MSG["$k"]="$v"
+    done < "$f"
+}
+# t CHIAVE [argomenti]: testo tradotto, %s riempiti in ordine
+t() {
+    local s="${MSG[$1]:-$1}"; shift
+    # shellcheck disable=SC2059
+    printf -- "$s" "$@"
+}
+
+if [ -t 1 ]; then
+    C_ACC=$'\e[1;96m'; C_OK=$'\e[32m'; C_AVV=$'\e[33m'; C_ERR=$'\e[1;35m'; C_TEN=$'\e[2m'; C_0=$'\e[0m'
+else
+    C_ACC=""; C_OK=""; C_AVV=""; C_ERR=""; C_TEN=""; C_0=""
+fi
+passo()  { printf '\n%s⬢ %s%s\n' "$C_ACC" "$(t "$@")" "$C_0"; }
+info()   { printf '  %s\n' "$(t "$@")"; }
+ok()     { printf '  %s✓%s %s\n' "$C_OK" "$C_0" "$(t "$@")"; }
+avviso() { printf '  %s!%s %s\n' "$C_AVV" "$C_0" "$(t "$@")"; }
+errore() { printf '  %s✗ %s%s\n' "$C_ERR" "$(t "$@")" "$C_0" >&2; }
+
+# chiedi CHIAVE [argomenti] -> 0 se sì
+chiedi() {
+    [ "$SI" = 1 ] && return 0
+    [ "$PROVA" = 1 ] && { printf '  ? %s %s\n' "$(t "$@")" "$(t si_no)"; return 0; }
+    local r
+    printf '  ? %s %s ' "$(t "$@")" "$(t si_no)"
+    read -r r || return 1
+    r="${r,,}"
+    [[ "$r" == "$(t risposta_si)" || "$r" == "s" || "$r" == "y" || "$r" == "si" || "$r" == "sì" || "$r" == "yes" ]]
+}
+
+# esegui COMANDO...: in modalità prova lo mostra soltanto
+esegui() {
+    if [ "$PROVA" = 1 ]; then
+        printf '  %s+ %s%s\n' "$C_TEN" "$*" "$C_0"
+        return 0
+    fi
+    "$@"
+}
+
+# --- argomenti ----------------------------------------------------------------
+lingua_da_ambiente() {
+    local l="${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}"
+    l="${l%%_*}"; l="${l%%.*}"
+    echo "${l:-en}"
+}
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+    [ "${args[$i]}" = "--lingua" ] && LINGUA="${args[$((i + 1))]:-}"
+done
+carica_lingua "${LINGUA:-$(lingua_da_ambiente)}"
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --si|--yes) SI=1 ;;
+        --prova|--dry-run) PROVA=1 ;;
+        --senza-pacchetti|--no-packages) SENZA_PACCHETTI=1 ;;
+        --disinstalla|--uninstall) DISINSTALLA=1 ;;
+        --lingua|--lang) shift ;;
+        --aiuto|--help|-h) t titolo "$VERSIONE"; echo; t crediti; printf '\n\n'; t uso; echo; exit 0 ;;
+        *) errore opzione_sconosciuta "$1"; echo; t uso; echo; exit 2 ;;
+    esac
+    shift
+done
+
+printf '%s' "$C_ACC"; t titolo "$VERSIONE"; printf '%s\n' "$C_0"
+printf '%s' "$C_TEN"; t crediti; printf '%s\n' "$C_0"
+[ "$PROVA" = 1 ] && avviso modo_prova
+
+if [ "$(id -u)" = 0 ] && [ "${COREWM_ROOT_OK:-0}" != 1 ]; then
+    errore no_root; exit 1
+fi
+for f in Makefile backend/go.mod shell/shell.qml config/sway/corewm.conf; do
+    [ -e "$QUI/$f" ] || { errore no_sorgenti "$f"; exit 1; }
+done
+
+RIGA_INCLUDE="include ~/.config/sway/config.d/corewm.conf"
+SWAYCONF="$CONFIG/sway/config"
+
+# --- disinstallazione ------------------------------------------------------
+if [ "$DISINSTALLA" = 1 ]; then
+    chiedi dis_conferma || { info annullato; exit 0; }
+    esegui make -C "$QUI" uninstall PREFIX="$PREFIX" CONFIG="$CONFIG" >/dev/null
+    if [ -f "$SWAYCONF" ] && grep -qxF "$RIGA_INCLUDE" "$SWAYCONF"; then
+        copia="$SWAYCONF.corewm-$(date +%Y%m%d-%H%M%S)"
+        esegui cp "$SWAYCONF" "$copia"; info sway_backup "$copia"
+        esegui sed -i -e "\\|^$RIGA_INCLUDE\$|d" -e '/^# Core:WM$/d' "$SWAYCONF"
+    fi
+    if [ -d "$CONFIG/corewm" ] && chiedi dis_config "$CONFIG/corewm"; then
+        esegui rm -rf "$CONFIG/corewm"
+    fi
+    ok dis_fatto
+    exit 0
+fi
+
+# --- sistema ---------------------------------------------------------------------
+passo passo_sistema
+FAMIGLIA=""; NOME_DISTRO="?"
+if [ -r /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    NOME_DISTRO="${PRETTY_NAME:-${ID:-?}}"
+    for id in ${ID:-} ${ID_LIKE:-}; do
+        case "$id" in
+            arch|manjaro|endeavouros) FAMIGLIA=arch; break ;;
+            debian|ubuntu) FAMIGLIA=debian; break ;;
+            fedora|rhel|centos|rocky|almalinux) FAMIGLIA=fedora; break ;;
+        esac
+    done
+fi
+if [ -n "$FAMIGLIA" ]; then info distro "$NOME_DISTRO" "$FAMIGLIA"; else avviso distro_sconosciuta "$NOME_DISTRO"; fi
+
+# --- dipendenze ----------------------------------------------------------------
+# comando | arch | debian | fedora | obbligatorio
+DIPENDENZE="
+sway|sway|sway|sway|1
+go|go|golang-go|golang|1
+make|make|make|make|1
+foot|foot|foot|foot|0
+wl-copy|wl-clipboard|wl-clipboard|wl-clipboard|0
+cliphist|cliphist|cliphist|cliphist|0
+swaylock|swaylock|swaylock|swaylock|0
+xdg-open|xdg-utils|xdg-utils|xdg-utils|0
+btop|btop|btop|btop|0
+font:JetBrains Mono|ttf-jetbrains-mono|fonts-jetbrains-mono|jetbrains-mono-fonts|0
+"
+passo passo_dipendenze
+DA_INSTALLARE=()
+MANCA_OBBLIGATORIO=0
+while IFS='|' read -r cmd p_arch p_deb p_fed obbl; do
+    [ -z "$cmd" ] && continue
+    if [[ "$cmd" == font:* ]]; then
+        nome="${cmd#font:}"
+        presente=0; command -v fc-list >/dev/null && fc-list | grep -qi "$nome" && presente=1
+    else
+        nome="$cmd"
+        presente=0; command -v "$cmd" >/dev/null && presente=1
+    fi
+    etichetta="$nome"; [ "$obbl" = 0 ] && etichetta="$nome ($(t facoltativo))"
+    if [ "$presente" = 1 ]; then
+        printf '  %s✓%s %-28s %s\n' "$C_OK" "$C_0" "$etichetta" "$(t presente)"
+        continue
+    fi
+    printf '  %s·%s %-28s %s\n' "$C_AVV" "$C_0" "$etichetta" "$(t mancante)"
+    [ "$obbl" = 1 ] && MANCA_OBBLIGATORIO=1
+    case "$FAMIGLIA" in
+        arch) DA_INSTALLARE+=("$p_arch") ;;
+        debian) DA_INSTALLARE+=("$p_deb") ;;
+        fedora) DA_INSTALLARE+=("$p_fed") ;;
+    esac
+done <<< "$DIPENDENZE"
+
+SUDO=""; [ "$(id -u)" != 0 ] && SUDO="sudo"
+installa_pacchetti() {
+    case "$FAMIGLIA" in
+        arch)
+            local extra=()
+            [ "$SI" = 1 ] && extra=(--noconfirm)
+            esegui $SUDO pacman -S --needed "${extra[@]}" "$@" ;;
+        debian) esegui $SUDO apt-get install -y "$@" ;;
+        fedora) esegui $SUDO dnf install -y "$@" ;;
+        *) return 1 ;;
+    esac
+}
+
+if [ ${#DA_INSTALLARE[@]} -gt 0 ]; then
+    if [ "$SENZA_PACCHETTI" = 1 ] || [ -z "$FAMIGLIA" ]; then
+        avviso salto_pacchetti
+    else
+        info da_installare "${DA_INSTALLARE[*]}"
+        gestore=$(case "$FAMIGLIA" in arch) echo pacman ;; debian) echo apt ;; fedora) echo dnf ;; esac)
+        if chiedi chiedi_installa "$gestore"; then
+            installa_pacchetti "${DA_INSTALLARE[@]}" || { errore installazione_fallita; [ "$MANCA_OBBLIGATORIO" = 1 ] && exit 1; }
+        fi
+    fi
+fi
+
+# --- Quickshell -------------------------------------------------------------------
+passo passo_quickshell
+QS="$(command -v qs || command -v quickshell || true)"
+if [ -n "$QS" ]; then
+    ok qs_presente "$QS"
+else
+    installato=0
+    if [ "$SENZA_PACCHETTI" = 0 ]; then
+        case "$FAMIGLIA" in
+            arch)
+                aur="$(command -v paru || command -v yay || true)"
+                if [ -n "$aur" ]; then
+                    chiedi qs_aur "$(basename "$aur")" && esegui "$aur" -S --needed quickshell && installato=1
+                else
+                    avviso qs_aur_manca
+                fi ;;
+            debian)
+                chiedi qs_debian && installa_pacchetti quickshell && installato=1 ;;
+            fedora)
+                chiedi qs_fedora && esegui $SUDO dnf copr enable -y errornointernet/quickshell \
+                    && installa_pacchetti quickshell && installato=1 ;;
+            *) avviso qs_sorgente ;;
+        esac
+    fi
+    [ "$PROVA" = 1 ] && installato=1
+    if [ "$installato" = 0 ] || ! { [ "$PROVA" = 1 ] || command -v qs >/dev/null || command -v quickshell >/dev/null; }; then
+        [ "$FAMIGLIA" = debian ] && avviso qs_sorgente
+        chiedi qs_continua || { errore qs_obbligatorio; exit 1; }
+    fi
+fi
+
+# --- compilazione e file ------------------------------------------------------
+passo passo_build
+if [ "$PROVA" = 0 ] && { ! command -v go >/dev/null || ! command -v make >/dev/null; }; then
+    errore build_fallita; exit 1
+fi
+LOG="${TMPDIR:-/tmp}/corewm-install-$$.log"
+if [ "$PROVA" = 1 ]; then
+    esegui make -C "$QUI" install PREFIX="$PREFIX" CONFIG="$CONFIG"
+    ok build_ok "$PREFIX/bin/corewmctl"
+elif make -C "$QUI" install PREFIX="$PREFIX" CONFIG="$CONFIG" > "$LOG" 2>&1; then
+    ok build_ok "$PREFIX/bin/corewmctl"
+    rm -f "$LOG"
+else
+    errore build_fallita
+    tail -n 20 "$LOG" | sed 's/^/    /' >&2
+    exit 1
+fi
+
+# --- Sway -----------------------------------------------------------------------
+passo passo_sway
+APPENA_CREATO=0
+if [ ! -f "$SWAYCONF" ]; then
+    APPENA_CREATO=1
+    esegui mkdir -p "$(dirname "$SWAYCONF")"
+    if [ -f /etc/sway/config ]; then
+        info sway_crea
+        esegui cp /etc/sway/config "$SWAYCONF"
+    else
+        info sway_vuoto
+        [ "$PROVA" = 1 ] || printf '# Sway\n' > "$SWAYCONF"
+    fi
+fi
+if [ -f "$SWAYCONF" ] && grep -qxF "$RIGA_INCLUDE" "$SWAYCONF"; then
+    ok sway_gia
+else
+    if [ -f "$SWAYCONF" ] && [ "$APPENA_CREATO" = 0 ]; then
+        copia="$SWAYCONF.corewm-$(date +%Y%m%d-%H%M%S)"
+        esegui cp "$SWAYCONF" "$copia"; info sway_backup "$copia"
+    fi
+    if [ "$PROVA" = 1 ]; then
+        printf '  %s+ echo "%s" >> %s%s\n' "$C_TEN" "$RIGA_INCLUDE" "$SWAYCONF" "$C_0"
+    else
+        printf '\n# Core:WM\n%s\n' "$RIGA_INCLUDE" >> "$SWAYCONF"
+    fi
+    ok sway_include "$SWAYCONF"
+fi
+if [ -f "$SWAYCONF" ]; then
+    for d in mako dunst swaync; do
+        grep -qE "^[^#]*exec[^#]*\\b$d\\b" "$SWAYCONF" && avviso sway_notifiche "$d"
+    done
+fi
+
+# --- verifica -------------------------------------------------------------------
+passo passo_verifica
+case ":$PATH:" in *":$PREFIX/bin:"*) ;; *) avviso path_avviso "$PREFIX/bin" ;; esac
+if [ "$PROVA" = 0 ]; then
+    "$PREFIX/bin/corewmctl" version | head -1 | sed 's/^/  /'
+fi
+ok fatto
+info tasti

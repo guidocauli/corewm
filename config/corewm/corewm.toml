@@ -1,0 +1,12 @@
+# Core:WM — configurazione generale
+# Guido Cauli <guido.cauli@gmail.com>
+
+terminale = "foot"          # foot, alacritty, kitty, wezterm, gnome-terminal, konsole, xterm
+monitor = "btop"            # aperto dal pannello Sistema
+file_manager = "thunar"
+blocco = "swaylock"
+tema = "next"               # next, ambra, contrasto o un tema in temi/<nome>.toml
+# lingua = "it"             # vuoto = dalla variabile LANG
+
+# App preferite nello spicchio App (nome del file .desktop senza estensione)
+preferiti = ["foot", "firefox", "thunar", "org.gnome.TextEditor"]

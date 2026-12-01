@@ -1,0 +1,41 @@
+// Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+// Etichetta a trapezio (lato destro obliquo), come le testate delle tessere.
+import QtQuick
+import QtQuick.Shapes
+
+Item {
+    id: etichetta
+    property alias testo: t.text
+    property color fondo: Core.c.accento
+    property color colore: Core.c.fondo
+    property int dimensione: 15
+    implicitHeight: 26
+    implicitWidth: misura.advanceWidth + t.font.letterSpacing * t.text.length + 48
+
+    TextMetrics { id: misura; font: t.font; text: t.text }
+
+    Shape {
+        anchors.fill: parent
+        layer.enabled: true
+        layer.samples: 4
+        ShapePath {
+            fillColor: Core.forza(etichetta.fondo)
+            strokeColor: "transparent"
+            PathPolyline {
+                path: [Qt.point(0, 0), Qt.point(etichetta.width, 0),
+                       Qt.point(etichetta.width - 16, etichetta.height), Qt.point(0, etichetta.height),
+                       Qt.point(0, 0)]
+            }
+        }
+    }
+    Text {
+        id: t
+        anchors.verticalCenter: parent.verticalCenter
+        x: 16
+        color: etichetta.colore
+        font.family: Core.fontTitoli
+        font.pixelSize: etichetta.dimensione
+        font.weight: Font.Bold
+        font.letterSpacing: 2
+    }
+}

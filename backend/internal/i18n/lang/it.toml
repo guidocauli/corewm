@@ -1,0 +1,174 @@
+# Core:WM — testi in italiano
+# Guido Cauli <guido.cauli@gmail.com>
+# Le chiavi sono uguali in tutte le lingue; %s, %d, %q sono segnaposto.
+
+[lingua]
+nome = "Italiano"
+
+[cli]
+chiave_sconosciuta = "chiave %q non modificabile (valide: %s)"
+config_locale_1 = "Scritto dalla finestra Impostazioni di Core:WM."
+config_locale_2 = "Vince su corewm.toml. Si può modificare a mano."
+uso = """
+Uso: corewmctl [--json] <comando> [argomenti]
+
+Host
+  hosts                         elenca gli host noti
+  host NOME                     mostra i valori risolti di un host (anche non elencato)
+  host-set NOME CAMPO [VALORE]  imposta un campo (senza VALORE lo toglie)
+                                campi: %s
+  ssh NOME                      apre un terminale con ssh verso l'host
+  focus                         host della finestra attiva
+  host-del NOME                 toglie un host aggiunto da Core:WM
+
+Sistema
+  recent [N]                    documenti recenti (predefinito 20)
+  stats                         risorse della macchina
+  apri PERCORSO                 apre un file con l'app predefinita
+  term COMANDO...               esegue un comando nel terminale configurato
+  scratch                       mostra o apre il terminale rapido
+  esci                          chiede conferma ed esce da Sway
+  segui                         etichetta le barre del titolo con l'ambiente (resta attivo)
+
+Scenari, temi e lingue
+  scenari                       elenca gli scenari
+  scenario NOME                 apre uno scenario
+  temi                          elenca i temi
+  temi-tutti                    tutti i temi con i colori
+  tema [NOME]                   mostra il tema attivo o quello indicato
+  tema-set NOME                 sceglie il tema attivo
+  lingue                        elenca le lingue disponibili
+  lingua-set CODICE             sceglie la lingua
+  testi [LINGUA]                testi dell'interfaccia (per la shell)
+
+Altro
+  config                        mostra la configurazione generale
+  config-set CHIAVE [VALORE]    cambia un'impostazione (senza VALORE la ripristina)
+                                chiavi: %s
+  version                       versione e crediti
+
+Configurazione: %s"""
+licenza = "Licenza GPL-3.0"
+forma = "uso: corewmctl %s"
+sconosciuto = "comando sconosciuto: %s"
+numero_non_valido = "numero non valido: %q"
+non_trovato_path = "%s non trovato nel PATH"
+scenario_non_trovato = "scenario %q non trovato"
+intestazione_hosts = "NOME\tINDIRIZZO\tSTATO\tTIPO\tGRUPPO\tSCOPO"
+lingua_non_trovata = "lingua %q non disponibile"
+
+[hosts]
+definito_principale = "%s è scritto in hosts.toml: toglilo da quel file"
+colore_non_valido = "colore non valido: %q (usa #rrggbb)"
+porta_non_valida = "porta non valida: %q"
+manutenzione_valori = "manutenzione: usa on oppure off"
+campo_sconosciuto = "campo sconosciuto %q (validi: %s)"
+file_locale_1 = "Scritto da Core:WM con le opzioni contestuali delle tessere."
+file_locale_2 = "Vince su hosts.toml. Si può modificare a mano."
+
+[scenari]
+workspace_non_valido = "passo %d: nome di workspace non valido"
+layout_non_valido = "passo %d: layout %q non valido"
+exec_punto_virgola = "passo %d: exec non può contenere ';'"
+
+[temi]
+nome_non_valido = "nome di tema non valido: %q"
+non_trovato = "tema %q non trovato"
+
+# Testi della shell
+[ui]
+impostazioni_apri = "Opzioni di Core:WM"
+impostazioni_titolo = "IMPOSTAZIONI"
+sez_generale = "GENERALE"
+sez_aspetto = "ASPETTO"
+sez_app = "APP PREFERITE"
+sez_host = "HOST"
+opt_terminale = "Terminale"
+opt_terminale_aiuto = "Comando del terminale: foot, alacritty, kitty, wezterm…"
+opt_monitor = "Monitor di sistema"
+opt_monitor_aiuto = "Programma aperto dal pannello Sistema, nel terminale"
+opt_file_manager = "File manager"
+opt_file_manager_aiuto = "Aperto dallo spicchio File"
+opt_blocco = "Blocco schermo"
+opt_blocco_aiuto = "Comando che blocca la sessione"
+ripristina = "RIPRISTINA"
+salvato = "Salvato"
+errore = "Errore: %s"
+opt_tema = "Tema"
+opt_lingua = "Lingua"
+app_nell_anello = "Nell'anello, in quest'ordine"
+app_installate = "Installate"
+app_cerca = "Cerca un'app…"
+app_non_installata = "non installata"
+app_vuoto = "Nessuna app scelta: l'anello mostra le prime in ordine alfabetico"
+host_nuovo = "NUOVO HOST"
+campo_nome = "Nome"
+campo_indirizzo = "Indirizzo"
+campo_utente = "Utente"
+modifica = "MODIFICA"
+elimina = "ELIMINA"
+aggiungi = "AGGIUNGI"
+host_da_file = "da hosts.toml"
+host_locale = "aggiunto da Core:WM"
+host_entrambi = "hosts.toml + modifiche"
+nome_obbligatorio = "Il nome è obbligatorio"
+nome_non_valido = "Nome non valido: solo lettere, cifre, punto e trattino"
+host_esiste = "Esiste già un host con questo nome"
+impostazioni_aiuto = "Le modifiche finiscono in corewm.local.toml e hosts.local.toml: i tuoi file restano intatti."
+anello_cerca = "Cerca app, documenti, host…"
+anello_suggerimento = "Tab cambia spicchio · Ctrl+Q W E A S D · Invio apre · Esc chiude"
+nessun_risultato = "Nessun risultato"
+spicchio_app = "APP"
+spicchio_file = "FILE"
+spicchio_host = "HOST"
+spicchio_sistema = "SISTEMA"
+spicchio_scenari = "SCENARI"
+spicchio_impostazioni = "IMPOSTAZIONI"
+linguetta_terminale = "TERMINALE"
+linguetta_notifiche = "NOTIFICHE"
+linguetta_appunti = "APPUNTI"
+linguetta_host = "HOST"
+linguetta_note = "NOTE"
+host_cerca = "CERCA HOST, IP O GRUPPO"
+host_ssh = "SSH IN TESSERA"
+host_opzioni = "OPZIONI"
+host_manutenzione = "MANUTENZIONE"
+host_vuoto = "Nessun host. Aggiungili in ~/.config/corewm/hosts.toml"
+legenda_produzione = "produzione"
+legenda_test = "test"
+ambiente_nessuno = "nessuno"
+legenda_manutenzione = "manutenzione"
+campo_ambiente = "Ambiente"
+campo_tipo = "Tipo"
+campo_scopo = "Scopo"
+campo_colore = "Colore"
+campo_gruppo = "Gruppo"
+campo_note = "Note"
+salva = "SALVA"
+annulla = "ANNULLA"
+blocca = "Blocca aperta"
+chiudi = "Chiudi"
+sistema_cpu = "CPU"
+sistema_memoria = "Memoria"
+sistema_disco = "Disco /"
+sistema_rete = "Rete"
+sistema_carico = "Carico"
+sistema_batteria = "Batteria"
+sistema_monitor = "Apri il monitor di sistema"
+impostazioni_tema = "Tema: %s"
+impostazioni_lingua = "Lingua: %s"
+impostazioni_ricarica = "Ricarica la shell"
+impostazioni_blocca = "Blocca lo schermo"
+esci_conferma = "Uscire da Sway? Le finestre aperte verranno chiuse."
+esci = "Esci"
+impostazioni_esci = "Esci dalla sessione"
+file_manager = "Apri il file manager"
+scenari_vuoto = "Nessuno scenario. Aggiungili in ~/.config/corewm/scenari.toml"
+documenti_vuoto = "Nessun documento recente"
+panoramica = "PANORAMICA"
+panoramica_aiuto = "Super + Q W E / A S D si muove · Shift sposta la finestra"
+spazio = "Spazio %s"
+notifiche_vuoto = "Nessuna notifica"
+appunti_vuoto = "Appunti vuoti"
+note_vuoto = "Scrivi qui le note dell'incidente"
+terminale_apri = "Apri un terminale rapido"

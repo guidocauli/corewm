@@ -1,0 +1,37 @@
+# Core:WM — host conosciuti
+# Guido Cauli <guido.cauli@gmail.com>
+#
+# Le regole valgono per tutti gli host il cui nome corrisponde a "match"
+# (sintassi glob: * ? [abc]); le voci [host.NOME] vincono sulle regole.
+# Le modifiche fatte dalle opzioni delle tessere finiscono in hosts.local.toml,
+# così questo file e i suoi commenti restano come li scrivi.
+#
+# Campi: indirizzo, utente, porta, ambiente (produzione | test),
+#        tipo, scopo, colore (#rrggbb), gruppo, note, manutenzione (true/false)
+
+[[rule]]
+match = "pve-*"
+ambiente = "produzione"
+tipo = "hypervisor"
+gruppo = "cluster-pve"
+utente = "root"
+
+[[rule]]
+match = "*-test*"
+ambiente = "test"
+
+[host.ldap01]
+indirizzo = "ldap01.example.lan"
+utente = "root"
+ambiente = "produzione"
+tipo = "LDAP"
+scopo = "Identità primaria"
+gruppo = "identita"
+
+[host.pve-01]
+indirizzo = "10.0.1.1"
+
+[host.web-test]
+indirizzo = "10.0.9.40"
+tipo = "web"
+gruppo = "servizi"
