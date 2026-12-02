@@ -509,6 +509,25 @@ PanelWindow {
                         : barra.nascondi(rete)
                 }
             }
+            // registrazione in corso: clic la ferma
+            Text {
+                id: rec
+                visible: Core.registrazione.attiva
+                anchors.verticalCenter: parent.verticalCenter
+                readonly property int secondi: Core.registrazione.attiva ? Math.max(0, Math.round((orologioRec.adesso - new Date(Core.registrazione.inizio)) / 1000)) : 0
+                text: "● REC " + Math.floor(secondi / 60) + ":" + String(secondi % 60).padStart(2, "0")
+                color: Core.c.critico
+                font.family: Core.fontMono; font.pixelSize: 13; font.weight: Font.Bold
+                QtObject { id: orologioRec; property date adesso: new Date() }
+                Timer { interval: 1000; running: rec.visible; repeat: true; onTriggered: orologioRec.adesso = new Date() }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    hoverEnabled: true
+                    onClicked: Core.fermaRegistrazione()
+                    onContainsMouseChanged: containsMouse ? barra.suggerisci(rec, Core.tr("ui.registrazione_ferma")) : barra.nascondi(rec)
+                }
+            }
             // tunnel SSH aperti: quanti; clic: la linguetta Host
             Text {
                 id: tunnelAttivi

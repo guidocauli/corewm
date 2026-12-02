@@ -47,8 +47,10 @@ type Finestra struct {
 	Monitor      string `json:"monitor,omitempty"`
 	Massimizzata bool   `json:"massimizzata,omitempty"`
 	Minimizzata  bool   `json:"minimizzata,omitempty"`
-	Attiva       bool   `json:"attiva"`
-	Urgente      bool   `json:"urgente"`
+	// Corpo: dove si vede il contenuto [x, y, w, h] (coordinate globali)
+	Corpo   []int `json:"corpo,omitempty"`
+	Attiva  bool  `json:"attiva"`
+	Urgente bool  `json:"urgente"`
 }
 
 // Stato è l'evento mandato a chi segue il compositore.

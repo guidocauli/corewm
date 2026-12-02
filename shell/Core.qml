@@ -99,6 +99,8 @@ Singleton {
         "file-manager": ["system-file-manager", "file-manager"],
         "scenario": ["folder-projects"],
         "calcolo": ["accessories-calculator", "calc"],
+        "registra": ["media-record", "camera-video"],
+        "qr": ["view-barcode-qr", "qrcode", "insert-image"],
         "comando": ["utilities-terminal"],
         "host": ["network-server"],
         "host-hypervisor": ["computer", "network-server"],
@@ -871,6 +873,47 @@ Singleton {
         property var poi: []
         command: [root.ctl, "session-save"]
         onExited: if (poi.length) Quickshell.execDetached(poi)
+    }
+
+    // --- registrazione dello schermo (corewmctl record, wf-recorder) ---------
+    property var registrazione: ({ attiva: false })
+    function registra(cosa) { procRegistra.command = [ctl, "--json", "record", "start", cosa]; procRegistra.avvia() }
+    function fermaRegistrazione() { procRegistra.command = [ctl, "--json", "record", "stop"]; procRegistra.avvia() }
+    Chiamata {
+        id: procRegistra
+        alRisultato: function (s) {
+            if (s.attiva) root.registrazione = s
+            else {
+                root.registrazione = { attiva: false }
+                if (s.file) root.aggiungiEsterna({ fonte: "registrazione", tipo: "video", titolo: root.tr("ui.registrazione_salvata"), testo: s.file, urgenza: "bassa", livello: "info" })
+            }
+        }
+    }
+    Chiamata {
+        id: procStatoRegistrazione
+        command: [root.ctl, "--json", "record"]
+        alRisultato: function (s) { root.registrazione = s.attiva ? s : { attiva: false } }
+    }
+    // anche una registrazione avviata da una scorciatoia o da un terminale
+    Timer { interval: 4000; running: true; repeat: true; triggeredOnStart: true; onTriggered: procStatoRegistrazione.avvia() }
+
+    // --- QR: dallo schermo (copiato negli appunti) o dal testo degli appunti --
+    // un attimo dopo: l'anello (da cui lo si chiede) deve essersi chiuso
+    function leggiQR() { attesaQR.restart() }
+    Timer { id: attesaQR; interval: 500; onTriggered: { procQR.command = [root.ctl, "--json", "qr", "read"]; procQR.avvia() } }
+    Chiamata {
+        id: procQR
+        alRisultato: function (l) {
+            if (!l || !l.length) {
+                root.aggiungiEsterna({ fonte: "qr", tipo: "lettura", titolo: root.tr("ui.qr_nessuno"), testo: "", urgenza: "bassa", livello: "notice" })
+                return
+            }
+            Quickshell.execDetached(["wl-copy", "--", l.join("\n")])
+            root.aggiungiEsterna({ fonte: "qr", tipo: "lettura", titolo: root.tr("ui.qr_letto"), testo: l.join("\n"), urgenza: "bassa", livello: "info" })
+        }
+    }
+    function qrDagliAppunti() {
+        Quickshell.execDetached(["sh", "-c", 't=$(wl-paste -n -t text 2>/dev/null) && [ -n "$t" ] && f=$("$0" qr make "$t") && "$0" open "$f"', ctl])
     }
 
     // scenario dallo stato attuale (corewmctl scenario-save), poi si rilegge

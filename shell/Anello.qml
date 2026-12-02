@@ -233,6 +233,19 @@ PanelWindow {
             if (ris.batteria >= 0)
                 out.push({ titolo: Core.tr("ui.sistema_batteria"), icona: Core.icona("sistema-batteria"), dettaglio: ris.batteria + "%", valore: ris.batteria / 100, colore: "", azione: mon })
             out.push({ titolo: Core.tr("ui.sistema_monitor"), icona: Core.icona("sistema-monitor"), dettaglio: Core.config.monitor, valore: -1, colore: "", azione: mon })
+            if (Core.registrazione.attiva)
+                out.push({ titolo: Core.tr("ui.registrazione_ferma"), icona: Core.icona("registra"), dettaglio: Core.registrazione.file.split("/").pop(), valore: -1, colore: Core.c.critico,
+                           azione: function () { Core.fermaRegistrazione() } })
+            else {
+                out.push({ titolo: Core.tr("ui.registra_schermo"), icona: Core.icona("registra"), dettaglio: "wf-recorder", valore: -1, colore: "",
+                           azione: function () { Core.registra("screen") } })
+                out.push({ titolo: Core.tr("ui.registra_finestra"), icona: Core.icona("registra"), dettaglio: "", valore: -1, colore: "",
+                           azione: function () { Core.registra("window") } })
+            }
+            out.push({ titolo: Core.tr("ui.qr_leggi"), icona: Core.icona("qr"), dettaglio: Core.tr("ui.qr_leggi_dettaglio"), valore: -1, colore: "",
+                       azione: function () { Core.leggiQR() } })
+            out.push({ titolo: Core.tr("ui.qr_fai"), icona: Core.icona("qr"), dettaglio: "", valore: -1, colore: "",
+                       azione: function () { Core.qrDagliAppunti() } })
             return out
         }
         case "scenari":

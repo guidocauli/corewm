@@ -38,6 +38,10 @@ System
   stats                         machine resources
   open FILE|URL                 open with the default app (core-open, the Core:WM
                                 xdg-open); --takeover and --separate as for launch
+  record [start [screen|window|OUTPUT] [--audio]|stop|toggle|status]
+                                record the screen or the window (wf-recorder)
+  qr read [FILE] | qr make TEXT
+                                read the QR codes on screen (or in an image) or make one
   term COMMAND...               run a command in the configured terminal
   launch ID [--action A] [FILE] start an app from its .desktop (Exec, Terminal, actions)
                                 if open in another session: --takeover closes it there,
@@ -245,6 +249,15 @@ fonte_webhook = "Webhook"
 fonte_imap = "Mail (IMAP)"
 fonte_webhook_esempio = "token (optional)"
 fonte_imap_esempio = "user|pass show mail|INBOX|CRITICAL|Proxmox"
+registra_schermo = "Record the screen"
+registra_finestra = "Record the window"
+registrazione_ferma = "Stop recording"
+registrazione_salvata = "Recording saved"
+qr_leggi = "Read a QR from the screen"
+qr_leggi_dettaglio = "the text goes to the clipboard"
+qr_fai = "QR from the clipboard text"
+qr_letto = "QR read (in the clipboard)"
+qr_nessuno = "No QR code on screen"
 multi_titolo = "Command on several hosts"
 multi_bersagli = "Hosts"
 multi_bersagli_aiuto = "Names separated by commas (also with * and ?), gruppo:NAME, ambiente:NAME or tutti; the buttons add and remove."

@@ -186,6 +186,8 @@ fn finestre(st: &CoreWm) -> Value {
                     "titolo": titolo,
                     "app": app,
                     "spazio": crate::state::numero(f.spazio),
+                    // dove si vede il contenuto (coordinate globali, logiche)
+                    "corpo": [f.corpo().x, f.corpo().y, f.corpo().w, f.corpo().h],
                     "monitor": st.uscita_di_riga(f.spazio),
                     "fluttuante": f.fluttuante,
                     "massimizzata": f.massimizzata,

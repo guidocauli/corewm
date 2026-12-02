@@ -38,6 +38,10 @@ Sistema
   stats                         risorse della macchina
   open FILE|URL                 apre con l'app predefinita (core-open, l'xdg-open
                                 di Core:WM); --takeover e --separate come per launch
+  record [start [screen|window|MONITOR] [--audio]|stop|toggle|status]
+                                registrazione dello schermo o della finestra (wf-recorder)
+  qr read [FILE] | qr make TESTO
+                                legge i codici QR dello schermo (o di un'immagine) o ne fa uno
   term COMANDO...               esegue un comando nel terminale configurato
   launch ID [--action A] [FILE] lancia un'app dal suo .desktop (Exec, Terminal, azioni)
                                 se è aperta in un'altra sessione: --takeover la chiude là,
@@ -246,6 +250,15 @@ fonte_webhook = "Webhook"
 fonte_imap = "Posta (IMAP)"
 fonte_webhook_esempio = "token (facoltativo)"
 fonte_imap_esempio = "utente|pass show posta|INBOX|CRITICAL|Proxmox"
+registra_schermo = "Registra lo schermo"
+registra_finestra = "Registra la finestra"
+registrazione_ferma = "Ferma la registrazione"
+registrazione_salvata = "Registrazione salvata"
+qr_leggi = "Leggi un QR dallo schermo"
+qr_leggi_dettaglio = "il testo va negli appunti"
+qr_fai = "QR dal testo degli appunti"
+qr_letto = "QR letto (negli appunti)"
+qr_nessuno = "Nessun codice QR sullo schermo"
 multi_titolo = "Comando su più host"
 multi_bersagli = "Host"
 multi_bersagli_aiuto = "Nomi separati da virgole (anche con * e ?), gruppo:NOME, ambiente:NOME o tutti; i pulsanti aggiungono e tolgono."
