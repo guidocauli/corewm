@@ -37,7 +37,7 @@ type Tema struct {
 	Gemello string `toml:"gemello" json:"gemello"`
 	// Utente: il tema sta in ~/.config/corewm/temi (si può eliminare).
 	Utente bool `toml:"-" json:"utente"`
-	Colori  struct {
+	Colori struct {
 		// Primario e Secondario: da questi due (e dal fondo) si ricava il
 		// resto della tavolozza; i colori scritti esplicitamente nel tema
 		// vincono. Primario: accento, test, linee e pannelli; secondario:

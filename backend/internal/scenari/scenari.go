@@ -43,6 +43,8 @@ type Scenario struct {
 	Nome        string  `toml:"nome" json:"nome"`
 	Descrizione string  `toml:"descrizione" json:"descrizione"`
 	Passi       []Passo `toml:"passo" json:"passi"`
+	// Locale: salvato da Core:WM (scenari.local.toml): si può eliminare.
+	Locale bool `toml:"-" json:"locale"`
 }
 
 type file struct {
@@ -76,6 +78,7 @@ func CaricaTutti(principale, locale string) ([]Scenario, error) {
 		return nil, err
 	}
 	for _, s := range loc {
+		s.Locale = true
 		trovato := false
 		for i := range l {
 			if strings.EqualFold(l[i].Nome, s.Nome) {
@@ -219,6 +222,41 @@ func Salva(path string, s Scenario) error {
 	if !sostituito {
 		f.Scenari = append(f.Scenari, s)
 	}
+	var b strings.Builder
+	b.WriteString("# Scenari di Core:WM: spazi di lavoro già disposti (corewmctl scenario NOME).\n")
+	if err := toml.NewEncoder(&b).Encode(f); err != nil {
+		return err
+	}
+	tmp := path + ".nuovo"
+	if err := os.WriteFile(tmp, []byte(b.String()), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+// ErrNonLocale: lo scenario è scritto a mano in scenari.toml (o non esiste
+// tra quelli salvati da Core:WM): Core:WM non lo tocca.
+var ErrNonLocale = errors.New("non locale")
+
+// Elimina toglie uno scenario salvato da Core:WM (file locale).
+func Elimina(path, nome string) error {
+	var f file
+	if _, err := toml.DecodeFile(path, &f); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return ErrNonLocale
+		}
+		return err
+	}
+	resto := f.Scenari[:0]
+	for _, s := range f.Scenari {
+		if !strings.EqualFold(s.Nome, nome) {
+			resto = append(resto, s)
+		}
+	}
+	if len(resto) == len(f.Scenari) {
+		return ErrNonLocale
+	}
+	f.Scenari = resto
 	var b strings.Builder
 	b.WriteString("# Scenari di Core:WM: spazi di lavoro già disposti (corewmctl scenario NOME).\n")
 	if err := toml.NewEncoder(&b).Encode(f); err != nil {

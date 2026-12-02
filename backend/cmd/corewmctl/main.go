@@ -122,7 +122,7 @@ var aliasItaliani = map[string]string{
 	"apri":    "open", "esci": "exit", "finestre": "windows", "spazi": "workspaces",
 	"vai": "go", "sposta": "move", "ambiente": "environment", "lingua-set": "lang-set",
 	"scenari": "scenarios", "lingue": "langs", "testi": "texts", "temi": "themes",
-	"temi-tutti": "themes-all", "note": "notes", "fonti-notifiche": "notify-sources", "nido": "nest", "cambia-utente": "switch-user", "predefinite": "defaults", "predefinita": "default-get", "predefinita-set": "default-set", "nota-nuova": "note-new", "nota-elimina": "note-del", "ponte-dbus": "dbus-bridge", "tema": "theme", "tema-set": "theme-set", "tema-salva": "theme-save", "tema-elimina": "theme-del", "schema": "scheme",
+	"temi-tutti": "themes-all", "note": "notes", "fonti-notifiche": "notify-sources", "nido": "nest", "cambia-utente": "switch-user", "predefinite": "defaults", "predefinita": "default-get", "predefinita-set": "default-set", "nota-nuova": "note-new", "nota-elimina": "note-del", "ponte-dbus": "dbus-bridge", "tema": "theme", "tema-set": "theme-set", "tema-salva": "theme-save", "scenario-elimina": "scenario-del", "tema-elimina": "theme-del", "schema": "scheme",
 }
 
 // schemaDa accetta light/dark oltre a chiaro/scuro.
@@ -776,6 +776,24 @@ func esegui(cmd string, args []string) error {
 			return err
 		}
 		return scenari.Esegui(s, 350*time.Millisecond, comp.Comando)
+
+	case "scenario-del":
+		// solo quelli salvati da Core:WM; quelli di scenari.toml si tolgono a mano
+		if err := almeno(args, 1, "scenario-del NOME"); err != nil {
+			return err
+		}
+		nome := strings.Join(args, " ")
+		if err := scenari.Elimina(config.Path("scenari.local.toml"), nome); err != nil {
+			if errors.Is(err, scenari.ErrNonLocale) {
+				return i18n.E("cli.scenario_non_locale", nome)
+			}
+			return err
+		}
+		l, err := scenari.CaricaTutti(config.Path("scenari.toml"), config.Path("scenari.local.toml"))
+		if err != nil {
+			return err
+		}
+		return stampaJSON(l)
 
 	case "scenario-save":
 		if err := almeno(args, 1, "scenario-save NOME [DESCRIZIONE]"); err != nil {

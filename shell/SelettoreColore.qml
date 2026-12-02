@@ -92,7 +92,11 @@ Column {
                 function a(x) { tr.mosso(Math.max(0, Math.min(1, x / Math.max(1, width)))) }
                 onPressed: mouse => a(mouse.x)
                 onPositionChanged: mouse => { if (pressed) a(mouse.x) }
-                onWheel: wheel => tr.mosso(Math.max(0, Math.min(1, tr.valore + (wheel.angleDelta.y > 0 ? 1 : -1) / 255)))
+                // durante lo scorrimento della pagina la rotella è della pagina
+                onWheel: wheel => {
+                    if (Core.paginaInScorrimento()) { wheel.accepted = false; Core.segnaScorrimento(); return }
+                    tr.mosso(Math.max(0, Math.min(1, tr.valore + (wheel.angleDelta.y > 0 ? 1 : -1) / 255)))
+                }
             }
         }
         Text {

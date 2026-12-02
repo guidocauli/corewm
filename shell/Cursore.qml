@@ -113,7 +113,11 @@ Column {
                 onPressed: m => { barra.forceActiveFocus(); cursore.anteprima = da(m.x) }
                 onPositionChanged: m => { if (pressed) cursore.anteprima = da(m.x) }
                 onReleased: m => cursore.salva(da(m.x))
-                onWheel: w => cursore.salva(cursore.valore + (w.angleDelta.y > 0 ? cursore.passo : -cursore.passo))
+                // durante lo scorrimento della pagina la rotella è della pagina
+                onWheel: w => {
+                    if (Core.paginaInScorrimento()) { w.accepted = false; Core.segnaScorrimento(); return }
+                    cursore.salva(cursore.valore + (w.angleDelta.y > 0 ? cursore.passo : -cursore.passo))
+                }
             }
             Keys.onLeftPressed: cursore.salva(cursore.valore - cursore.passo)
             Keys.onRightPressed: cursore.salva(cursore.valore + cursore.passo)

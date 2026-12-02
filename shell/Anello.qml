@@ -29,32 +29,38 @@ PanelWindow {
     Binding { target: anello.contentItem; property: "visible"; value: anello.aperto }
 
     // Spicchi: indice = lato dell'esagono a partire dall'alto, in senso orario.
+    // Sopra le azioni a icone (App, Sistema, Impostazioni), sotto gli elenchi
+    // da leggere (Host, Scenari, File recenti). Ogni spicchio è anche un
+    // pulsante: il clic fa la sua azione principale.
     readonly property var spicchi: [
         { id: "app",          chiave: "ui.spicchio_app",          tasto: "W" },
-        { id: "file",         chiave: "ui.spicchio_file",         tasto: "E" },
+        { id: "sistema",      chiave: "ui.spicchio_sistema",      tasto: "E" },
         { id: "host",         chiave: "ui.spicchio_host",         tasto: "D" },
-        { id: "sistema",      chiave: "ui.spicchio_sistema",      tasto: "S" },
-        { id: "scenari",      chiave: "ui.spicchio_scenari",      tasto: "A" },
+        { id: "scenari",      chiave: "ui.spicchio_scenari",      tasto: "S" },
+        { id: "file",         chiave: "ui.spicchio_file",         tasto: "A" },
         { id: "impostazioni", chiave: "ui.spicchio_impostazioni", tasto: "Q" }
     ]
+    // azione principale di uno spicchio (clic, o Maiusc+Invio)
+    function azioneSpicchio(i) {
+        if (i < 0) return
+        const id = spicchi[i].id
+        Core.chiudiAnello()
+        if (id === "app") Core.lanciatoreAperto = true
+        else if (id === "sistema") Core.apriMonitor()
+        else if (id === "host") { if (Core.linguetta !== "host") Core.alternaLinguetta("host") }
+        else if (id === "scenari") Core.apriImpostazioni("scenari")
+        else if (id === "file") Core.apriFileManager()
+        else if (id === "impostazioni") Core.apriImpostazioni("generale")
+    }
     readonly property var tasti: ({ W: 0, E: 1, D: 2, S: 3, A: 4, Q: 5 })
     // -1: nessuno spicchio aperto (così si parte all'apertura)
     property int scelto: -1
     readonly property bool vuoto: scelto < 0 && !ricerca.text.trim()
     // stile dock (sperimentale): le voci dello spicchio come icone affiancate;
     // i risultati della ricerca restano in righe
-    readonly property bool dock: Core.config.stile_anello === "dock" && !ricerca.text
-    // voci del dock: le risorse di Sistema diventano una voce ciascuna
-    function vociDock() {
-        const out = []
-        for (const r of righe()) {
-            if (r.risorse) {
-                for (const v of r.risorse)
-                    out.push({ titolo: v.nome, dettaglio: v.dettaglio, icona: v.icona, valore: v.valore, colore: "", azione: r.azione })
-            } else out.push(r)
-        }
-        return out
-    }
+    // gli spicchi in alto (App, Sistema, Impostazioni) mostrano icone affiancate
+    readonly property bool dock: !ricerca.text && scelto >= 0 && (scelto === 0 || scelto === 1 || scelto === 5)
+    function vociDock() { return righe() }
     property var puntoApertura: null
 
     readonly property real raggioEst: 160
@@ -226,39 +232,14 @@ PanelWindow {
             return trovati.length ? trovati.concat(comandi(testo)) : comandi(testo)
         }
         if (scelto < 0) return []
-        const g = function (b) { return (b / 1073741824).toFixed(1) + " GB" }
         switch (spicchi[scelto].id) {
-        case "app":
-            // tutte le app, a tutto schermo, per prima: vicino all'esagono
-            return [{ titolo: Core.tr("ui.tutte_le_app"), dettaglio: "Mod+P", valore: -1, colore: "", icona: Core.icona("spicchio-app"),
-                      azione: function () { Core.lanciatoreAperto = true } }].concat(app("", 8))
-        case "file":
-            // sottomenu dei file recenti: la prima riga torna indietro
-            if (sottomenu === "recenti")
-                return [{ titolo: "‹ " + Core.tr("ui.indietro"), dettaglio: Core.tr("ui.file_recenti"), valore: -1, colore: "", icona: "",
-                          resta: true, azione: function () { anello.esciSottomenu() } }].concat(documenti("", 12))
-            // il file manager per primo: la prima riga è la più vicina all'esagono
-            return [{ titolo: Core.tr("ui.file_manager"), dettaglio: "", valore: -1, colore: "", icona: Core.icona("file-manager"),
-                      azione: function () { Core.apriFileManager() } },
-                    { titolo: Core.tr("ui.file_recenti") + "  ›", dettaglio: Core.tr("ui.file_recenti_quanti", Core.recenti.length), valore: -1, colore: "",
-                      icona: Core.icona("file-documento"), resta: true, azione: function () { anello.entraSottomenu("recenti") } }]
+        case "app": return app("", 10)
+        // i file recenti (il clic sullo spicchio apre il file manager)
+        case "file": return documenti("", 12)
         case "host": return host("", 9)
         case "sistema": {
-            const ris = Core.risorse
             const mon = function () { Core.apriMonitor() }
-            // le risorse in una sola riga: icone, valore e barra (il nome nel suggerimento)
-            const pc = function (a, b) { return Math.round(100 * a / Math.max(1, b)) + "%" }
-            const voci = [
-                { nome: Core.tr("ui.sistema_cpu"), icona: Core.icona("sistema-cpu"), dettaglio: Math.round(ris.cpu) + "%", valore: ris.cpu / 100 },
-                { nome: Core.tr("ui.sistema_memoria") + " " + g(ris.mem_usata) + " / " + g(ris.mem_totale), icona: Core.icona("sistema-memoria"),
-                  dettaglio: pc(ris.mem_usata, ris.mem_totale), valore: ris.mem_usata / Math.max(1, ris.mem_totale) },
-                { nome: Core.tr("ui.sistema_disco") + " " + g(ris.disco_usato) + " / " + g(ris.disco_totale), icona: Core.icona("sistema-disco"),
-                  dettaglio: pc(ris.disco_usato, ris.disco_totale), valore: ris.disco_usato / Math.max(1, ris.disco_totale) },
-                { nome: Core.tr("ui.sistema_carico"), icona: Core.icona("sistema-carico"), dettaglio: ris.carico.toFixed(2), valore: -1 }
-            ]
-            if (ris.batteria >= 0)
-                voci.push({ nome: Core.tr("ui.sistema_batteria"), icona: Core.icona("sistema-batteria"), dettaglio: ris.batteria + "%", valore: ris.batteria / 100 })
-            const out = [{ risorse: voci, titolo: Core.tr("ui.spicchio_sistema"), dettaglio: "", valore: -1, colore: "", icona: "", azione: mon }]
+            const out = []
             out.push({ titolo: Core.tr("ui.sistema_monitor"), icona: Core.icona("sistema-monitor"), dettaglio: Core.config.monitor, valore: -1, colore: "", azione: mon })
             if (Core.registrazione.attiva)
                 out.push({ titolo: Core.tr("ui.registrazione_ferma"), icona: Core.icona("registra"), dettaglio: Core.registrazione.file.split("/").pop(), valore: -1, colore: Core.c.critico,
@@ -266,7 +247,7 @@ PanelWindow {
             else {
                 out.push({ titolo: Core.tr("ui.registra_schermo"), icona: Core.icona("registra"), dettaglio: "wf-recorder", valore: -1, colore: "",
                            azione: function () { Core.registra("screen") } })
-                out.push({ titolo: Core.tr("ui.registra_finestra"), icona: Core.icona("registra"), dettaglio: "", valore: -1, colore: "",
+                out.push({ titolo: Core.tr("ui.registra_finestra"), icona: Core.icona("registra-finestra") || Core.icona("registra"), dettaglio: "", valore: -1, colore: "",
                            azione: function () { Core.registra("window") } })
             }
             out.push({ titolo: Core.tr("ui.qr_leggi"), icona: Core.icona("qr"), dettaglio: Core.tr("ui.qr_leggi_dettaglio"), valore: -1, colore: "",
@@ -285,7 +266,7 @@ PanelWindow {
                 { icona: Core.icona("impostazioni-apri"), titolo: Core.tr("ui.impostazioni_apri"), dettaglio: "Super+,", valore: -1, colore: "",
                   azione: function () { Core.apriImpostazioni("generale") } },
                 { icona: Core.icona("impostazioni-tema"), titolo: Core.tr("ui.impostazioni_tema", Core.tema.titolo), dettaglio: "", valore: -1, colore: "",
-                  resta: true, azione: function () { Core.scegliTema(Core.prossimo(Core.temi, Core.tema.nome)) } },
+                  resta: true, azione: function () { Core.scegliTema(Core.prossimo(Core.temiDelloSchema(), Core.tema.nome)) } },
                 { icona: Core.icona("impostazioni-lingua"), titolo: Core.tr("ui.impostazioni_lingua", Core.lingua.toUpperCase()), dettaglio: "", valore: -1, colore: "",
                   resta: true, azione: function () { Core.scegliLingua(Core.prossimo(Core.lingue, Core.lingua)) } },
                 { icona: Core.icona("impostazioni-ricarica"), titolo: Core.tr("ui.impostazioni_ricarica"), dettaglio: "", valore: -1, colore: "",
@@ -322,7 +303,7 @@ PanelWindow {
     // larga quanto serve alla riga più lunga (titolo in grassetto 16 px), entro un limite
     readonly property real largElenco: {
         let m = 0
-        for (const r of (elenco.model || [])) if (!r.risorse) m = Math.max(m, misuraTitolo.advanceWidth(r.titolo || ""))
+        for (const r of (elenco.model || [])) m = Math.max(m, misuraTitolo.advanceWidth(r.titolo || ""))
         return Math.max(340, Math.min(Math.max(340, width / 2 - raggioEst - distacco - 20), Math.ceil(m) + 100))
     }
     FontMetrics { id: misuraTitolo; font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold }
@@ -464,10 +445,11 @@ PanelWindow {
                     const i = anello.spicchioDa(mouse.x, mouse.y)
                     if (i >= 0 && i !== anello.scelto) { anello.scelto = i; elenco.currentIndex = 0 }
                 }
+                // lo spicchio è anche un pulsante: il clic fa la sua azione
                 onClicked: mouse => {
                     const i = anello.spicchioDa(mouse.x, mouse.y)
-                    if (i >= 0) { anello.scelto = i; ricerca.text = ""; elenco.currentIndex = 0 }
-                    ricerca.forceActiveFocus()
+                    if (i >= 0) anello.azioneSpicchio(i)
+                    else ricerca.forceActiveFocus()
                 }
             }
         }
@@ -521,8 +503,6 @@ PanelWindow {
                 required property var modelData
                 required property int index
                 readonly property bool attiva: ListView.isCurrentItem
-                // riga delle risorse: la cella sotto il puntatore (-1 nessuna)
-                property int cellaSotto: -1
                 width: anello.largElenco; height: 52
 
                 Shape {
@@ -548,78 +528,9 @@ PanelWindow {
                     width: 4; height: parent.height
                     color: riga.modelData.colore || "transparent"
                 }
-                // riga delle risorse dello spicchio Sistema: una cella per risorsa
-                Row {
-                    id: risorse
-                    visible: !!riga.modelData.risorse
-                    readonly property var voci: riga.modelData.risorse || []
-                    anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter
-                              leftMargin: anello.specchio ? 22 : 10; rightMargin: anello.specchio ? 10 : 22 }
-                    spacing: 6
-                    Repeater {
-                        model: risorse.voci
-                        Item {
-                            id: cella
-                            required property var modelData
-                            required property int index
-                            readonly property bool sopra: riga.cellaSotto === index
-                            z: sopra ? 1 : 0
-                            width: (risorse.width - risorse.spacing * (risorse.voci.length - 1)) / Math.max(1, risorse.voci.length)
-                            height: 40
-                            Item {
-                                id: iconaCella
-                                width: 26; height: 26
-                                // fondo scuro sulla riga accesa: le icone neon restano leggibili
-                                Smussato {
-                                    anchors.fill: parent
-                                    visible: riga.attiva
-                                    smusso: 5
-                                    riempimento: Core.c.fondo
-                                    linea: "transparent"
-                                }
-                                Icona { anchors.centerIn: parent; lato: 22; source: cella.modelData.icona || "" }
-                            }
-                            Text {
-                                anchors { left: iconaCella.right; leftMargin: 4; right: parent.right; verticalCenter: iconaCella.verticalCenter }
-                                elide: Text.ElideRight
-                                text: cella.modelData.dettaglio
-                                color: riga.attiva ? Core.c.fondo : Core.c.testo
-                                font.family: Core.fontMono; font.pixelSize: 12; font.weight: Font.Bold
-                            }
-                            Rectangle {
-                                visible: cella.modelData.valore >= 0
-                                y: 32; width: parent.width; height: 4
-                                color: riga.attiva ? Core.alfa(Core.c.fondo, 0.3) : Core.alfa(Core.c.accento, 0.15)
-                                Rectangle {
-                                    width: parent.width * Math.max(0, Math.min(1, cella.modelData.valore))
-                                    height: parent.height
-                                    color: riga.attiva ? Core.c.fondo
-                                         : (cella.modelData.valore > 0.9 ? Core.c.critico : Core.c.accento)
-                                }
-                            }
-                            // il nome della risorsa al passaggio del puntatore
-                            Rectangle {
-                                // dentro la riga (l'elenco taglia quello che esce)
-                                visible: cella.sopra
-                                y: 20
-                                x: Math.max(-cella.x, Math.min(risorse.width - cella.x - width, (parent.width - width) / 2))
-                                width: nomeCella.implicitWidth + 14; height: 20
-                                color: Core.c.fondo
-                                border.width: 1; border.color: Core.c.accento
-                                Text {
-                                    id: nomeCella
-                                    anchors.centerIn: parent
-                                    text: cella.modelData.nome
-                                    color: Core.c.testo
-                                    font.family: Core.fontMono; font.pixelSize: 11
-                                }
-                            }
-                        }
-                    }
-                }
                 Item {
                     id: iconaRiga
-                    visible: !!riga.modelData.icona && !riga.modelData.risorse
+                    visible: !!riga.modelData.icona
                     x: anello.specchio ? 22 : 10
                     anchors.verticalCenter: parent.verticalCenter
                     width: 34; height: 34
@@ -638,7 +549,6 @@ PanelWindow {
                     }
                 }
                 Column {
-                    visible: !riga.modelData.risorse
                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter
                               leftMargin: (anello.specchio ? 24 : 16) + (iconaRiga.visible ? 38 : 0)
                               rightMargin: anello.specchio ? 12 : 28 }
@@ -680,14 +590,7 @@ PanelWindow {
                     // solo una riga del tutto visibile diventa quella scelta: una
                     // riga a metà farebbe saltare l'elenco mentre si scorre
                     onEntered: if (elenco.intera(riga)) elenco.currentIndex = riga.index
-                    onExited: riga.cellaSotto = -1
                     onPositionChanged: mouse => {
-                        if (risorse.visible) {
-                            const p = mapToItem(risorse, mouse.x, mouse.y)
-                            const n = risorse.voci.length
-                            const passo = (risorse.width + risorse.spacing) / Math.max(1, n)
-                            riga.cellaSotto = p.x >= 0 && p.x < risorse.width ? Math.min(n - 1, Math.floor(p.x / passo)) : -1
-                        }
                         if (elenco.currentIndex !== riga.index && !scorri.running && elenco.intera(riga)) elenco.currentIndex = riga.index
                     }
                     onClicked: anello.attiva(riga.modelData)
@@ -762,7 +665,7 @@ PanelWindow {
                         color: cellaDock.attiva ? Core.c.fondo : Core.c.testo
                         font.family: Core.fontTitoli; font.pixelSize: 22; font.weight: Font.Bold
                     }
-                    // valore (risorse): una barra sottile in basso
+                    // valore: una barra sottile in basso
                     Rectangle {
                         visible: cellaDock.modelData.valore >= 0
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
@@ -908,7 +811,10 @@ PanelWindow {
                         event.accepted = true
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         const corrente = anello.dock ? barraDock.currentItem : elenco.currentItem
-                        if (corrente) anello.attiva(corrente.modelData)
+                        // Maiusc+Invio (o un elenco vuoto): l'azione dello spicchio
+                        if (!ricerca.text && anello.scelto >= 0 && ((event.modifiers & Qt.ShiftModifier) || !corrente))
+                            anello.azioneSpicchio(anello.scelto)
+                        else if (corrente) anello.attiva(corrente.modelData)
                         event.accepted = true
                     }
                 }
@@ -917,7 +823,10 @@ PanelWindow {
         Text {
             anchors.horizontalCenter: campoRicerca.horizontalCenter
             y: campoRicerca.y + 46
-            text: Core.tr("ui.anello_suggerimento")
+            // con uno spicchio scelto: che cosa fa il suo clic
+            text: anello.scelto >= 0 && !ricerca.text
+                  ? Core.tr("ui.spicchio_clic", Core.tr("ui.azione_" + anello.spicchi[anello.scelto].id))
+                  : Core.tr("ui.anello_suggerimento")
             color: Core.c.testoTenue
             font.family: Core.fontMono; font.pixelSize: 11
         }

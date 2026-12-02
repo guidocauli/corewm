@@ -8,6 +8,7 @@ import Quickshell.Io
 import Quickshell.Widgets
 
 Flickable {
+    onContentYChanged: Core.segnaScorrimento()
     id: imp
     contentHeight: col.implicitHeight
     clip: true

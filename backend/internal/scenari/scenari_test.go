@@ -117,3 +117,28 @@ func TestCaricaTutti(t *testing.T) {
 		t.Error("scenari.toml toccato")
 	}
 }
+
+func TestEliminaLocale(t *testing.T) {
+	dir := t.TempDir()
+	loc := filepath.Join(dir, "scenari.local.toml")
+	pri := filepath.Join(dir, "scenari.toml")
+	os.WriteFile(pri, []byte("[[scenario]]\nnome = \"mano\"\n"), 0o644)
+	if err := Salva(loc, Scenario{Nome: "uno"}); err != nil {
+		t.Fatal(err)
+	}
+	_ = Salva(loc, Scenario{Nome: "due"})
+	l, _ := CaricaTutti(pri, loc)
+	if len(l) != 3 || l[0].Locale || !l[1].Locale {
+		t.Fatalf("%+v", l)
+	}
+	if err := Elimina(loc, "UNO"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Elimina(loc, "mano"); err != ErrNonLocale {
+		t.Fatalf("scenario scritto a mano: %v", err)
+	}
+	l, _ = CaricaTutti(pri, loc)
+	if len(l) != 2 || l[1].Nome != "due" {
+		t.Fatalf("%+v", l)
+	}
+}

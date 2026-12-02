@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 
 Flickable {
+    onContentYChanged: Core.segnaScorrimento()
     id: imp
     contentHeight: col.implicitHeight
     clip: true

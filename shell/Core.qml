@@ -233,6 +233,12 @@ Singleton {
     // alcuni driver, sparire.
     property var schermoUI: null
 
+    // pagine delle Impostazioni in scorrimento: i cursori lasciano passare la
+    // rotella finché lo scorrimento non si ferma (non si cambiano valori per sbaglio)
+    property real scorrimentoPagina: 0
+    function segnaScorrimento() { scorrimentoPagina = Date.now() }
+    function paginaInScorrimento() { return Date.now() - scorrimentoPagina < 450 }
+
     // tutte le app a tutto schermo (Lanciatore)
     property bool lanciatoreAperto: false
     // app da mostrare secondo la specifica Desktop Entry (corewmctl apps):
@@ -297,7 +303,7 @@ Singleton {
         clipboard: "appunti", hosts: "host", notes: "note" })
     readonly property var nomiSezioni: ({ general: "generale", appearance: "aspetto", apps: "app", hosts: "host",
         bar: "barra", workspaces: "spazi", keyboard: "input", mouse: "input", shortcuts: "scorciatoie",
-        defaults: "predefinite", notifications: "notifiche" })
+        defaults: "predefinite", notifications: "notifiche", scenarios: "scenari" })
     function alternaLinguetta(nome) {
         nome = nomiLinguette[nome] || nome
         // la linguetta Terminale apre un terminale normale, quello predefinito
@@ -402,6 +408,7 @@ Singleton {
     }
     function apriDocumento(p) { esegui(["open", p]) }
     function apriScenario(s) { esegui(["scenario", s.nome]) }
+    function eliminaScenario(nome) { procScenarioDel.command = [ctl, "--json", "scenario-del", nome]; procScenarioDel.avvia() }
     function apriMonitor() { esegui(["term", config.monitor]) }
     // i comandi configurati possono avere argomenti: passano dalla shell
     function apriFileManager() { Quickshell.execDetached(["sh", "-c", config.file_manager]) }
@@ -560,6 +567,13 @@ Singleton {
         procLinguaSet.running = true
     }
 
+    // i temi dello schema attivo (scuro o chiaro, quello che il sistema segue):
+    // passando al successivo si resta nello stesso schema
+    function temiDelloSchema() {
+        const schema = tema.schema || "scuro"
+        const l = (temiTutti || []).filter(t => (t.schema || "scuro") === schema).map(t => t.nome)
+        return l.length ? l : temi
+    }
     function prossimo(lista, attuale) {
         if (!lista || lista.length === 0) return attuale
         const i = lista.indexOf(attuale)
@@ -575,7 +589,7 @@ Singleton {
     // rilegge tutto: testi, tema, configurazione, temi e lingue disponibili
     function ricarica() {
         procTesti.avvia(); procTema.avvia(); procConfig.avvia()
-        procTemi.avvia(); procLingue.avvia(); aggiorna()
+        procTemi.avvia(); procTemiTutti.avvia(); procLingue.avvia(); aggiorna()
     }
 
     // --- spazi di lavoro a nido d'ape --------------------------------------
@@ -1004,6 +1018,11 @@ Singleton {
 
     // scenario dallo stato attuale (corewmctl scenario-save), poi si rilegge
     function salvaScenario(nome) { procSalvaScenario.command = [ctl, "--json", "scenario-save", nome]; procSalvaScenario.avvia() }
+    Chiamata {
+        id: procScenarioDel
+        alRisultato: function (d) { root.scenari = d || []; root.errore = "" }
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) root.errore = text.trim().replace(/^corewmctl:\s*/, "") }
+    }
     Chiamata {
         id: procSalvaScenario
         alRisultato: function (s) {

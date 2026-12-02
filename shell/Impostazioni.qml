@@ -36,11 +36,13 @@ FloatingWindow {
         { id: "predefinite", chiave: "ui.sez_predefinite" },
         { id: "notifiche", chiave: "ui.sez_notifiche" },
         { id: "host",     chiave: "ui.sez_host" },
-        { id: "ssh",      chiave: "ui.sez_ssh" }
+        { id: "ssh",      chiave: "ui.sez_ssh" },
+        { id: "scenari",  chiave: "ui.sez_scenari" }
     ]
     // sezioni in file a parte
     readonly property var fileSezioni: ({ ssh: "ImpSsh.qml", schermi: "ImpSchermi.qml", spazi: "ImpSpazi.qml", input: "ImpInput.qml",
-        scorciatoie: "ImpScorciatoie.qml", predefinite: "ImpPredefinite.qml", notifiche: "ImpNotifiche.qml" })
+        scorciatoie: "ImpScorciatoie.qml", predefinite: "ImpPredefinite.qml", notifiche: "ImpNotifiche.qml",
+        scenari: "ImpScenari.qml" })
 
     function chiudi() { Core.impostazioniAperte = false }
 
@@ -137,6 +139,7 @@ FloatingWindow {
     Component {
         id: sezGenerale
         Flickable {
+            onContentYChanged: Core.segnaScorrimento()
             contentHeight: colGen.implicitHeight
             clip: true
             Column {
@@ -303,6 +306,7 @@ FloatingWindow {
     Component {
         id: sezAspetto
         Flickable {
+            onContentYChanged: Core.segnaScorrimento()
             contentHeight: colAsp.implicitHeight
             clip: true
             Column {
@@ -500,24 +504,6 @@ FloatingWindow {
                         accento: titoloTema.testo.trim() !== ""
                         testo: Core.tr("ui.tema_salva")
                         onPremuto: if (titoloTema.testo.trim()) { Core.salvaTema(titoloTema.testo.trim()); titoloTema.testo = "" }
-                    }
-                }
-                Item { width: 1; height: 10 }
-                Text {
-                    text: Core.tr("ui.opt_stile_anello")
-                    color: Core.c.testoTenue
-                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
-                }
-                Row {
-                    spacing: 8
-                    Repeater {
-                        model: [["righe", "ui.stile_anello_righe"], ["dock", "ui.stile_anello_dock"]]
-                        Pulsante {
-                            required property var modelData
-                            testo: Core.tr(modelData[1])
-                            accento: (Core.config.stile_anello || "righe") === modelData[0]
-                            onPremuto: Core.salvaConfig("stile_anello", modelData[0] === "righe" ? "" : modelData[0])
-                        }
                     }
                 }
                 Item { width: 1; height: 10 }
@@ -805,6 +791,7 @@ FloatingWindow {
             }
 
             Flickable {
+                onContentYChanged: Core.segnaScorrimento()
                 anchors.fill: parent
                 contentHeight: colBarra.implicitHeight
                 clip: true

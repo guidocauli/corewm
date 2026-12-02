@@ -4,6 +4,7 @@
 import QtQuick
 
 Flickable {
+    onContentYChanged: Core.segnaScorrimento()
     id: imp
     contentHeight: col.implicitHeight
     clip: true

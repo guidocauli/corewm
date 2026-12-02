@@ -499,14 +499,53 @@ PanelWindow {
         id: cRete
         Row {
             spacing: 12
-            Indicatore {
+            // icona e due barre (ricezione, invio) in scala logaritmica:
+            // 1 kB/s ≈ un terzo, 1 MB/s ≈ tre quarti, 100 MB/s piena
+            Row {
                 id: rete
-                icona: "sistema-rete"
-                valore: "▼" + barra.velocita(Core.risorse.rx_bps) + " ▲" + barra.velocita(Core.risorse.tx_bps)
-                HoverHandler {
-                    onHoveredChanged: hovered
-                        ? barra.suggerisci(rete, Core.tr("ui.sugg_rete", barra.velocita(Core.risorse.rx_bps), barra.velocita(Core.risorse.tx_bps)))
-                        : barra.nascondi(rete)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                function livello(bps) { return Math.max(0, Math.min(1, Math.log10(Math.max(0, bps) + 1) / 8)) }
+                Icona {
+                    id: iconaRete
+                    anchors.verticalCenter: parent.verticalCenter
+                    lato: 16
+                    source: Core.icona("sistema-rete")
+                    HoverHandler {
+                        onHoveredChanged: hovered
+                            ? barra.suggerisci(iconaRete, Core.tr("ui.sugg_rete", barra.velocita(Core.risorse.rx_bps), barra.velocita(Core.risorse.tx_bps)))
+                            : barra.nascondi(iconaRete)
+                    }
+                }
+                Repeater {
+                    // ricezione nel colore primario, invio nel secondario
+                    model: [{ bps: Core.risorse.rx_bps, colore: Core.c.accento, chiave: "ui.sugg_rete_in" },
+                            { bps: Core.risorse.tx_bps, colore: Core.c.critico, chiave: "ui.sugg_rete_out" }]
+                    Item {
+                        id: colonnaRete
+                        required property var modelData
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 5; height: 18
+                        Rectangle {
+                            anchors.fill: parent
+                            color: Core.alfa(colonnaRete.modelData.colore, 0.18)
+                        }
+                        Rectangle {
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                            height: Math.max(colonnaRete.modelData.bps > 0 ? 2 : 0, parent.height * rete.livello(colonnaRete.modelData.bps))
+                            color: colonnaRete.modelData.colore
+                            Behavior on height { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+                        }
+                        // area del suggerimento un po' più larga della barra
+                        Item {
+                            anchors { fill: parent; leftMargin: -2; rightMargin: -2; topMargin: -4; bottomMargin: -4 }
+                            HoverHandler {
+                                onHoveredChanged: hovered
+                                    ? barra.suggerisci(colonnaRete, Core.tr(colonnaRete.modelData.chiave, barra.velocita(colonnaRete.modelData.bps)))
+                                    : barra.nascondi(colonnaRete)
+                            }
+                        }
+                    }
                 }
             }
             // registrazione in corso: clic la ferma
