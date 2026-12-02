@@ -167,7 +167,8 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | --- | --- |
 | Barra | Pulsante dell'anello, nido d'ape dei 7 spazi di lavoro, tray, task manager, allarme (sei sfere) per le notifiche critiche, risorse, ora |
 | Task manager | Un tassello smussato per finestra con icona, esagono dell'ambiente e nome dell'host o dell'app; ciano la finestra attiva. Clic: porta in primo piano; sulla finestra attiva la riduce nella barra, e un altro clic la ripristina com'era. Clic centrale: chiude. Clic destro: menu con riduci/ripristina, opzioni dell'host, chiudi |
-| Anello (`Super` da solo, modificabile) | Sei spicchi: App, File, Host, Sistema, Scenari, Impostazioni. Ricerca unica su app, documenti, host e scenari; anche comandi, con la shell dell'utente (`$SHELL`), in sottofondo o nel terminale (`>` davanti per avere solo quelli) |
+| Anello (`Super` da solo, modificabile) | Sei spicchi: App, File, Host, Sistema, Scenari, Impostazioni. Ricerca unica su app, documenti, host e scenari; anche comandi, con la shell dell'utente (`$SHELL`), in sottofondo o nel terminale (`>` davanti per avere solo quelli). Voci in righe o, in prova, come dock di icone (`stile_anello = "dock"`) |
+| Tutte le app | `Super+P` o la prima voce dello spicchio App: griglia a tutto schermo con ricerca, filtri per tipologia (categorie freedesktop) e ordine per tipologia o per nome; mostra le app secondo la specifica Desktop Entry (`corewmctl apps`: Hidden, NoDisplay, OnlyShowIn/NotShowIn, TryExec) e le avvia con `corewmctl launch`; clic destro = azioni del `.desktop` |
 | Spazi a nido d'ape | Tasto centrale tenuto: il nido dei 7 spazi con le miniature; `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` le finestre in piccolo, `Super+Shift+Tab` il nido |
 | Core:File | File manager a uno o due pannelli: questa macchina e host via SFTP/sshfs, coda delle copie, cestino, anteprima, ricerca, permessi, ACL e checksum (`corewm-file`) |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
@@ -264,6 +265,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | Tasto centrale su una finestra e trascina | Porta la finestra nello spazio dove la si lascia |
 | `Super+,` | Impostazioni |
 | `Super+O` | Opzioni dell'host della finestra attiva |
+| `Super+P` | Tutte le app a tutto schermo (azione `lanciatore`) |
 | `Super+F1…F5` | Linguette: terminale, notifiche, appunti, host, note |
 | `Super+Shift+X` | Chiude la finestra |
 | `Super+frecce` / `Super+Shift+frecce` | Fuoco / spostamento: a colonne ←/→ tra le colonne e ↑/↓ nella colonna; nella pila nell'ordine del tiling |
@@ -557,7 +559,7 @@ primario = "#39ff88"
 secondario = "#ffb000"
 ```
 
-Per cambiarli con qualunque tema, senza scrivere un file: Impostazioni → Aspetto → Colori del tema, oppure `colore_primario` e `colore_secondario` in `corewm.toml` (`corewmctl config-set colore_primario "#39ff88"`; senza valore si torna a quelli del tema). Shell, decorazioni di ION e app GTK li prendono subito.
+Per cambiarli con qualunque tema, senza scrivere un file: Impostazioni → Aspetto → Colori del tema (colori pronti, o Personalizza… con cursori RGB/HSL e contagocce con lente), oppure `colore_primario` e `colore_secondario` in `corewm.toml` (`corewmctl config-set colore_primario "#39ff88"`; senza valore si torna a quelli del tema). Shell, decorazioni di ION e app GTK li prendono subito. "Salva tema" (o `corewmctl theme-save "Verde notte"`) scrive il tema attivo, con i colori scelti, in `~/.config/corewm/temi/` e lo sceglie; i temi propri si eliminano dalla loro scheda o con `corewmctl theme-del NOME`.
 
 **Adwaita.** Con `adwaita = true` (predefinito) Core:WM scrive `~/.config/gtk-4.0/corewm.css` e `~/.config/gtk-3.0/corewm.css` con i colori del tema (variabili CSS di libadwaita 1.6+, colori con nome per le versioni precedenti e per GTK3) e aggiunge in cima a `gtk.css` una sola riga `@import url("corewm.css"); /* Core:WM */`: il resto di `gtk.css` resta dell'utente e le sue regole vincono. Imposta anche `accent-color` (GNOME 47+) sull'accento GNOME più vicino a quello del tema. I file si riscrivono a ogni cambio di tema e all'avvio della sessione (`corewmctl appearance` per farlo a mano); le app già aperte prendono i colori alla riapertura. Con `adwaita = false` (o il pulsante in Impostazioni) la riga e i file vengono tolti.
 

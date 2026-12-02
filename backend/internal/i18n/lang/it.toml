@@ -68,7 +68,10 @@ Scenari, temi e lingue
   themes                        elenca i temi
   themes-all                    tutti i temi con i colori
   theme [NOME]                  mostra il tema attivo o quello indicato
+  apps                          app da mostrare (specifica Desktop Entry: Hidden, NoDisplay, OnlyShowIn, TryExec)
   theme-set NOME                sceglie il tema attivo
+  theme-save TITOLO [NOME]      salva il tema attivo (con i colori scelti) come tema proprio
+  theme-del NOME                elimina un tema proprio
   scheme [light|dark]           schema del tema e preferenza del sistema;
                                 con un argomento passa al tema dello schema
   appearance                    porta schema e colori del tema alle app
@@ -128,6 +131,7 @@ workspace_non_valido = "passo %d: lo spazio di lavoro dev'essere un numero da 1 
 [temi]
 nome_non_valido = "nome di tema non valido: %q"
 non_trovato = "tema %q non trovato"
+nome_di_serie = "%q è il nome di un tema di serie: scegline un altro"
 schema_non_valido = "schema non valido: %q (usa chiaro oppure scuro)"
 nessuno_per_schema = "nessun tema %s disponibile"
 
@@ -828,6 +832,31 @@ colore_primario = "Primario"
 colore_secondario = "Secondario"
 colore_del_tema = "Quello del tema"
 applica = "Applica"
+tema_salva_titolo = "Salva il tema attivo come…"
+tema_salva = "Salva tema"
+lanciatore_cerca = "Cerca un'app…"
+ordine_categoria = "Per tipologia"
+ordine_nome = "Per nome"
+tutte_le_app = "Tutte le app"
+cat_tutte = "Tutte"
+cat_Network = "Internet"
+cat_Office = "Ufficio"
+cat_Development = "Sviluppo"
+cat_Graphics = "Grafica"
+cat_AudioVideo = "Multimedia"
+cat_Game = "Giochi"
+cat_Education = "Istruzione"
+cat_Science = "Scienza"
+cat_Utility = "Accessori"
+cat_System = "Sistema"
+cat_Settings = "Impostazioni"
+cat_Other = "Altro"
+opt_stile_anello = "Voci dell'anello"
+stile_anello_righe = "Righe"
+stile_anello_dock = "Dock (sperimentale)"
+colore_personalizza = "Personalizza…"
+contagocce = "Contagocce"
+contagocce_aiuto = "Clic: sceglie il colore · frecce: un pixel (Maiusc: dieci) · Invio: sceglie · Esc o clic destro: annulla"
 prio_debug = "Debug"
 prio_emerg = "Emergenza"
 prio_alert = "Allarme"

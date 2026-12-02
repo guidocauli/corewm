@@ -134,3 +134,40 @@ func TestPersonalizza(t *testing.T) {
 		t.Fatal("colori non validi applicati")
 	}
 }
+
+func TestSalvaEElimina(t *testing.T) {
+	dir := t.TempDir()
+	tm, _ := Carica(dir, "next")
+	Personalizza(&tm, "#39ff88", "#ffb000")
+	if err := Salva(dir, "next", "Next", tm); err == nil {
+		t.Fatal("un tema di serie non si sovrascrive")
+	}
+	if err := Salva(dir, NomeDa("Verde Notte è!"), "Verde Notte è!", tm); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Carica(dir, "verde-notte-e")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.Utente || s.Titolo != "Verde Notte è!" || s.Colori.Accento != "#39ff88" || s.Colori.Critico != "#ffb000" || s.Colori.Pannello != tm.Colori.Pannello {
+		t.Fatalf("tema salvato diverso: %+v", s)
+	}
+	if s.Schema != Scuro || s.Forme.Smusso != tm.Forme.Smusso {
+		t.Fatalf("schema o forme persi: %+v", s)
+	}
+	if n, _ := Carica(dir, "next"); n.Utente {
+		t.Fatal("next non è dell'utente")
+	}
+	if err := Elimina(dir, "verde-notte-e"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Carica(dir, "verde-notte-e"); err == nil {
+		t.Fatal("tema non eliminato")
+	}
+	if Elimina(dir, "next") == nil {
+		t.Fatal("eliminato un tema di serie")
+	}
+	if NomeDa("  ") != "" || NomeDa("Ciano/Magenta 2") != "ciano-magenta-2" {
+		t.Fatalf("NomeDa: %q", NomeDa("Ciano/Magenta 2"))
+	}
+}

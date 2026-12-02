@@ -35,6 +35,8 @@ type Tema struct {
 	Schema string `toml:"schema" json:"schema"`
 	// Gemello: il tema da usare passando allo schema opposto.
 	Gemello string `toml:"gemello" json:"gemello"`
+	// Utente: il tema sta in ~/.config/corewm/temi (si può eliminare).
+	Utente bool `toml:"-" json:"utente"`
 	Colori  struct {
 		// Primario e Secondario: da questi due (e dal fondo) si ricava il
 		// resto della tavolozza; i colori scritti esplicitamente nel tema
@@ -127,6 +129,7 @@ func Carica(dirUtente, nome string) (Tema, error) {
 			t.Nome = nome
 		}
 		t.Schema = Riconosci(t)
+		t.Utente = true
 		derivaDalFile(&t, md)
 		return t, nil
 	} else if !errors.Is(err, fs.ErrNotExist) {
@@ -326,4 +329,91 @@ func ImpostaAttivo(dirConfig, dirUtente, nome string) error {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dirConfig, "tema"), []byte(nome+"\n"), 0o644)
+}
+
+// Salva scrive un tema dell'utente (~/.config/corewm/temi/<nome>.toml) con
+// tutti i colori di t già calcolati: il tema non dipende più dalle
+// impostazioni colore_primario e colore_secondario. Un tema di serie non si
+// sovrascrive (stesso nome).
+func Salva(dirUtente, nome, titolo string, t Tema) error {
+	if !nomeValido(nome) {
+		return i18n.E("temi.nome_non_valido", nome)
+	}
+	if _, err := diSerie.ReadFile("temi/" + nome + ".toml"); err == nil {
+		return i18n.E("temi.nome_di_serie", nome)
+	}
+	if strings.TrimSpace(titolo) == "" {
+		titolo = nome
+	}
+	t.Nome, t.Titolo, t.Utente = nome, strings.TrimSpace(titolo), false
+	if t.Schema == "" {
+		t.Schema = Riconosci(t)
+	}
+	// il gemello resta solo se è un altro tema
+	if t.Gemello == nome {
+		t.Gemello = ""
+	}
+	if err := os.MkdirAll(dirUtente, 0o755); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dirUtente, "."+nome+".*.toml")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	fmt.Fprintf(f, "# Tema %s — salvato da Core:WM (Guido Cauli <guido.cauli@gmail.com>)\n", t.Titolo)
+	fmt.Fprintln(f, "# primario e secondario: da loro si ricavano i colori non scritti qui")
+	if err := toml.NewEncoder(f).Encode(t); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), filepath.Join(dirUtente, nome+".toml"))
+}
+
+// Elimina toglie un tema dell'utente; quelli di serie non si toccano.
+func Elimina(dirUtente, nome string) error {
+	if !nomeValido(nome) {
+		return i18n.E("temi.nome_non_valido", nome)
+	}
+	err := os.Remove(filepath.Join(dirUtente, nome+".toml"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return i18n.E("temi.non_trovato", nome)
+	}
+	return err
+}
+
+// NomeDa: un nome di file valido da un titolo ("Verde Notte" → "verde-notte").
+func NomeDa(titolo string) string {
+	var b strings.Builder
+	trattino := false
+	for _, r := range strings.ToLower(strings.TrimSpace(titolo)) {
+		switch {
+		case r >= 'a' && r <= 'z' || r >= '0' && r <= '9':
+			b.WriteRune(r)
+			trattino = false
+		case strings.ContainsRune("àáâä", r):
+			b.WriteRune('a')
+		case strings.ContainsRune("èéêë", r):
+			b.WriteRune('e')
+		case strings.ContainsRune("ìíîï", r):
+			b.WriteRune('i')
+		case strings.ContainsRune("òóôö", r):
+			b.WriteRune('o')
+		case strings.ContainsRune("ùúûü", r):
+			b.WriteRune('u')
+		default:
+			if !trattino && b.Len() > 0 {
+				b.WriteRune('-')
+				trattino = true
+			}
+		}
+	}
+	n := strings.Trim(b.String(), "-")
+	if len(n) > 64 {
+		n = n[:64]
+	}
+	return n
 }

@@ -120,6 +120,7 @@ pub fn azione_da_nome(n: &str) -> Option<Azione> {
         "massimizza" => Azione::Massimizza,
         "esci" => Azione::Esci,
         "anello" => Azione::Anello,
+        "lanciatore" => Azione::Shell("launcher toggle"),
         "esposizione" => Azione::Esposizione(0),
         "nido" => Azione::Nido,
         "scratch" => Azione::Scratch,
@@ -187,6 +188,8 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Some('t') if !shift => return Some(Azione::Disposizione),
         Some('n') if !shift => return Some(Azione::Minimizza),
         Some('g') => return Some(if shift { Azione::SvuotaGruppo } else { Azione::Gruppo }),
+        // tutte le app, a tutto schermo
+        Some('p') if !shift => return Some(Azione::Shell("launcher toggle")),
         _ => {}
     }
     Some(match tasto {

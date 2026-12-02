@@ -41,6 +41,20 @@ PanelWindow {
     // -1: nessuno spicchio aperto (così si parte all'apertura)
     property int scelto: -1
     readonly property bool vuoto: scelto < 0 && !ricerca.text.trim()
+    // stile dock (sperimentale): le voci dello spicchio come icone affiancate;
+    // i risultati della ricerca restano in righe
+    readonly property bool dock: Core.config.stile_anello === "dock" && !ricerca.text
+    // voci del dock: le risorse di Sistema diventano una voce ciascuna
+    function vociDock() {
+        const out = []
+        for (const r of righe()) {
+            if (r.risorse) {
+                for (const v of r.risorse)
+                    out.push({ titolo: v.nome, dettaglio: v.dettaglio, icona: v.icona, valore: v.valore, colore: "", azione: r.azione })
+            } else out.push(r)
+        }
+        return out
+    }
     property var puntoApertura: null
 
     readonly property real raggioEst: 160
@@ -214,7 +228,10 @@ PanelWindow {
         if (scelto < 0) return []
         const g = function (b) { return (b / 1073741824).toFixed(1) + " GB" }
         switch (spicchi[scelto].id) {
-        case "app": return app("", 8)
+        case "app":
+            // tutte le app, a tutto schermo, per prima: vicino all'esagono
+            return [{ titolo: Core.tr("ui.tutte_le_app"), dettaglio: "Mod+P", valore: -1, colore: "", icona: Core.icona("spicchio-app"),
+                      azione: function () { Core.lanciatoreAperto = true } }].concat(app("", 8))
         case "file":
             // sottomenu dei file recenti: la prima riga torna indietro
             if (sottomenu === "recenti")
@@ -315,15 +332,15 @@ PanelWindow {
     // uscendo da un sottomenu le vecchie svaniscono prima che compaiano le nuove
     onSceltoChanged: { sottomenu = ""; dissolvenza.stop(); comparsa.restart() }
     function cambiaElenco(f) { dissolvenza.dopo = f; dissolvenza.restart() }
-    function entraSottomenu(n) { cambiaElenco(function () { anello.sottomenu = n; elenco.currentIndex = 0 }) }
-    function esciSottomenu() { cambiaElenco(function () { anello.sottomenu = ""; elenco.currentIndex = 0 }) }
-    NumberAnimation { id: comparsa; target: elenco; property: "opacity"; from: 0; to: 1; duration: 160; easing.type: Easing.OutCubic }
+    function entraSottomenu(n) { cambiaElenco(function () { anello.sottomenu = n; elenco.currentIndex = 0; barraDock.currentIndex = 0 }) }
+    function esciSottomenu() { cambiaElenco(function () { anello.sottomenu = ""; elenco.currentIndex = 0; barraDock.currentIndex = 0 }) }
+    NumberAnimation { id: comparsa; target: anello.dock ? barraDock : elenco; property: "opacity"; from: 0; to: 1; duration: 160; easing.type: Easing.OutCubic }
     SequentialAnimation {
         id: dissolvenza
         property var dopo: null
-        NumberAnimation { target: elenco; property: "opacity"; to: 0; duration: 110; easing.type: Easing.InCubic }
+        NumberAnimation { target: anello.dock ? barraDock : elenco; property: "opacity"; to: 0; duration: 110; easing.type: Easing.InCubic }
         ScriptAction { script: { const f = dissolvenza.dopo; dissolvenza.dopo = null; if (f) f() } }
-        NumberAnimation { target: elenco; property: "opacity"; to: 1; duration: 160; easing.type: Easing.OutCubic }
+        NumberAnimation { target: anello.dock ? barraDock : elenco; property: "opacity"; to: 1; duration: 160; easing.type: Easing.OutCubic }
     }
     readonly property real distacco: 26
     readonly property real cimaRicerca: height - 130
@@ -473,7 +490,7 @@ PanelWindow {
             spacing: 6
             clip: true
             interactive: contentHeight > height
-            visible: !anello.vuoto
+            visible: !anello.vuoto && !anello.dock
             model: anello.aperto ? anello.righe() : []
             highlightMoveDuration: Core.anim
             boundsBehavior: Flickable.StopAtBounds
@@ -677,8 +694,140 @@ PanelWindow {
                 }
             }
         }
+        // --- stile dock: icone affiancate, la prima vicino all'esagono ---
+        ListView {
+            id: barraDock
+            readonly property real lato: 56
+            readonly property real largMax: anello.lato === 0 || anello.lato === 3 ? anello.width - 80
+                                          : anello.width / 2 - anello.raggioEst - anello.distacco - 30
+            orientation: ListView.Horizontal
+            layoutDirection: anello.specchio ? Qt.RightToLeft : Qt.LeftToRight
+            spacing: 8
+            width: Math.min(contentWidth, largMax)
+            height: lato + 24
+            clip: false
+            interactive: contentWidth > width
+            boundsBehavior: Flickable.StopAtBounds
+            visible: !anello.vuoto && anello.dock
+            model: anello.aperto && anello.dock ? anello.vociDock() : []
+            highlightMoveDuration: Core.anim
+            x: anello.lato === 0 || anello.lato === 3 ? anello.cx - width / 2
+               : anello.specchio ? anello.cx - anello.raggioEst - anello.distacco - width
+               : anello.cx + anello.raggioEst + anello.distacco
+            y: anello.lato === 0 ? anello.cy - anello.raggioEst * 0.87 - anello.distacco - height
+               : anello.lato === 3 ? anello.cy + anello.raggioEst * 0.87 + anello.distacco
+               : anello.lato === 1 || anello.lato === 5 ? anello.cy - 10 - height
+               : anello.cy + 10
+            WheelHandler {
+                target: null
+                onWheel: ev => {
+                    const d = ev.angleDelta.y !== 0 ? ev.angleDelta.y : ev.angleDelta.x
+                    if (d < 0) barraDock.incrementCurrentIndex(); else barraDock.decrementCurrentIndex()
+                }
+            }
+            delegate: Item {
+                id: cellaDock
+                required property var modelData
+                required property int index
+                readonly property bool attiva: ListView.isCurrentItem
+                width: barraDock.lato; height: barraDock.height
+                Smussato {
+                    id: tessera
+                    width: barraDock.lato; height: barraDock.lato
+                    anchors.verticalCenter: parent.verticalCenter
+                    smusso: 9
+                    riempimento: cellaDock.attiva ? Core.c.accento : Core.c.pannello
+                    linea: cellaDock.modelData.pericolo ? Core.c.critico : (cellaDock.attiva ? Core.c.accento : Core.c.lineaInattiva)
+                    // evidenziazione: la voce sotto il puntatore cresce
+                    scale: cellaDock.attiva ? 1.16 : 1
+                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                    Smussato {
+                        anchors.centerIn: parent
+                        width: 40; height: 40
+                        visible: cellaDock.attiva && !!cellaDock.modelData.icona
+                        smusso: 6
+                        riempimento: Core.c.fondo
+                        linea: "transparent"
+                    }
+                    Icona {
+                        anchors.centerIn: parent
+                        lato: 32
+                        source: cellaDock.modelData.icona || ""
+                    }
+                    // senza icona: l'iniziale
+                    Text {
+                        visible: !cellaDock.modelData.icona
+                        anchors.centerIn: parent
+                        text: String(cellaDock.modelData.titolo || "?").replace(/^[‹+\s]+/, "").charAt(0).toUpperCase()
+                        color: cellaDock.attiva ? Core.c.fondo : Core.c.testo
+                        font.family: Core.fontTitoli; font.pixelSize: 22; font.weight: Font.Bold
+                    }
+                    // valore (risorse): una barra sottile in basso
+                    Rectangle {
+                        visible: cellaDock.modelData.valore >= 0
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
+                        height: 3
+                        color: Core.alfa(cellaDock.attiva ? Core.c.fondo : Core.c.accento, 0.25)
+                        Rectangle {
+                            width: parent.width * Math.max(0, Math.min(1, cellaDock.modelData.valore))
+                            height: parent.height
+                            color: cellaDock.attiva ? Core.c.fondo : (cellaDock.modelData.valore > 0.9 ? Core.c.critico : Core.c.accento)
+                        }
+                    }
+                    Rectangle {
+                        visible: cellaDock.modelData.colore !== "" && cellaDock.modelData.colore !== undefined
+                        anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 4 }
+                        width: 3
+                        color: cellaDock.modelData.colore || "transparent"
+                    }
+                }
+                MouseArea {
+                    anchors.fill: tessera
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: barraDock.currentIndex = cellaDock.index
+                    onClicked: anello.attiva(cellaDock.modelData)
+                }
+            }
+        }
+        // descrizione della voce scelta, sul lato lontano dall'esagono
+        Smussato {
+            id: etichettaDock
+            readonly property var voce: barraDock.currentItem ? barraDock.currentItem.modelData : null
+            readonly property real centro: barraDock.currentItem
+                ? barraDock.x + barraDock.currentItem.x - barraDock.contentX + barraDock.lato / 2 : 0
+            visible: barraDock.visible && voce !== null
+            opacity: barraDock.opacity
+            width: Math.max(testoDock.implicitWidth, dettaglioDock.implicitWidth) + 28
+            height: dettaglioDock.text ? 46 : 30
+            x: Math.max(8, Math.min(anello.width - width - 8, centro - width / 2))
+            y: anello.versoAlto ? barraDock.y - height - 4 : barraDock.y + barraDock.height + 4
+            smusso: 7
+            riempimento: Core.c.fondo
+            linea: Core.c.accento
+            Behavior on x { NumberAnimation { duration: Core.anim; easing.type: Easing.OutCubic } }
+            Column {
+                anchors.centerIn: parent
+                spacing: 2
+                Text {
+                    id: testoDock
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: etichettaDock.voce ? etichettaDock.voce.titolo : ""
+                    color: etichettaDock.voce && etichettaDock.voce.pericolo ? Core.c.critico : Core.c.testo
+                    font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
+                }
+                Text {
+                    id: dettaglioDock
+                    visible: text !== ""
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: etichettaDock.voce ? (etichettaDock.voce.dettaglio || "") : ""
+                    color: Core.c.testoTenue
+                    font.family: Core.fontMono; font.pixelSize: 11
+                }
+            }
+        }
         Text {
-            visible: elenco.count === 0 && !anello.vuoto
+            visible: (anello.dock ? barraDock.count : elenco.count) === 0 && !anello.vuoto
             x: elenco.x; y: elenco.y + 16
             text: ricerca.text || anello.scelto < 0 ? Core.tr("ui.nessun_risultato")
                  : anello.spicchi[anello.scelto].id === "scenari" ? Core.tr("ui.scenari_vuoto")
@@ -732,7 +881,7 @@ PanelWindow {
                         else if (anello.sottomenu) anello.esciSottomenu()
                         else Core.chiudiAnello()
                         event.accepted = true
-                    } else if (event.key === Qt.Key_Left && anello.sottomenu && !ricerca.text) {
+                    } else if (event.key === Qt.Key_Left && anello.sottomenu && !ricerca.text && !anello.dock) {
                         anello.esciSottomenu()
                         event.accepted = true
                     } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
@@ -746,13 +895,20 @@ PanelWindow {
                             anello.scelto = anello.tasti[k]; ricerca.text = ""; elenco.currentIndex = 0
                             event.accepted = true
                         }
+                    } else if (anello.dock && (event.key === Qt.Key_Left || event.key === Qt.Key_Right
+                                               || event.key === Qt.Key_Down || event.key === Qt.Key_Up)) {
+                        // dock: avanti = lontano dall'esagono
+                        const avanti = event.key === (anello.specchio ? Qt.Key_Left : Qt.Key_Right) || event.key === Qt.Key_Down
+                        if (avanti) barraDock.incrementCurrentIndex(); else barraDock.decrementCurrentIndex()
+                        event.accepted = true
                     } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
                         // con le righe verso l'alto la prima è in basso
                         const avanti = (event.key === Qt.Key_Down) !== anello.versoAlto
                         if (avanti) elenco.incrementCurrentIndex(); else elenco.decrementCurrentIndex()
                         event.accepted = true
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                        if (elenco.currentItem) anello.attiva(elenco.currentItem.modelData)
+                        const corrente = anello.dock ? barraDock.currentItem : elenco.currentItem
+                        if (corrente) anello.attiva(corrente.modelData)
                         event.accepted = true
                     }
                 }

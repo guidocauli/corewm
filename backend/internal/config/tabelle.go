@@ -75,7 +75,7 @@ var ChiaviInput = map[string]string{
 // AzioniScorciatoie: le azioni di ION a cui si può legare una combinazione
 // (valore "azione:NOME"); "-" toglie una scorciatoia di serie.
 var AzioniScorciatoie = []string{
-	"terminale", "chiudi", "fluttua", "schermo-intero", "massimizza", "esci", "anello",
+	"terminale", "chiudi", "fluttua", "schermo-intero", "massimizza", "esci", "anello", "lanciatore",
 	"esposizione", "nido", "scratch", "riavvia-shell", "ricarica", "rilascia", "gruppo", "svuota-gruppo",
 	"larghezza", "colonna-piena", "centra", "impila", "estrai", "disposizione", "minimizza",
 	"fuoco-sinistra", "fuoco-destra", "fuoco-su", "fuoco-giu",

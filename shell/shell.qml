@@ -53,6 +53,8 @@ ShellRoot {
         source: "Blocco.qml"
         onStatusChanged: Core.bloccoIntegrato = status === Loader.Ready
     }
+    Contagocce {}
+    Lanciatore {}
     Loader {
         id: polkit
         source: "Polkit.qml"
@@ -72,6 +74,12 @@ ShellRoot {
         function close(): void { Core.chiudiAnello() }
         // apre l'anello con il testo già nella ricerca ("> comando" per la shell)
         function search(text: string): void { Core.cercaNellAnello(text) }
+    }
+    IpcHandler {
+        target: "launcher"
+        function toggle(): void { Core.alternaLanciatore() }
+        function open(): void { Core.chiudiAnello(); Core.lanciatoreAperto = true }
+        function close(): void { Core.lanciatoreAperto = false }
     }
     IpcHandler {
         target: "workspaces"

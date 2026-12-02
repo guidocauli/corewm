@@ -122,7 +122,7 @@ var aliasItaliani = map[string]string{
 	"apri":    "open", "esci": "exit", "finestre": "windows", "spazi": "workspaces",
 	"vai": "go", "sposta": "move", "ambiente": "environment", "lingua-set": "lang-set",
 	"scenari": "scenarios", "lingue": "langs", "testi": "texts", "temi": "themes",
-	"temi-tutti": "themes-all", "note": "notes", "fonti-notifiche": "notify-sources", "nido": "nest", "cambia-utente": "switch-user", "predefinite": "defaults", "predefinita": "default-get", "predefinita-set": "default-set", "nota-nuova": "note-new", "nota-elimina": "note-del", "ponte-dbus": "dbus-bridge", "tema": "theme", "tema-set": "theme-set", "schema": "scheme",
+	"temi-tutti": "themes-all", "note": "notes", "fonti-notifiche": "notify-sources", "nido": "nest", "cambia-utente": "switch-user", "predefinite": "defaults", "predefinita": "default-get", "predefinita-set": "default-set", "nota-nuova": "note-new", "nota-elimina": "note-del", "ponte-dbus": "dbus-bridge", "tema": "theme", "tema-set": "theme-set", "tema-salva": "theme-save", "tema-elimina": "theme-del", "schema": "scheme",
 }
 
 // schemaDa accetta light/dark oltre a chiaro/scuro.
@@ -840,6 +840,72 @@ func esegui(cmd string, args []string) error {
 			return err
 		}
 		return stampaJSON(t)
+
+	case "apps":
+		// le app da mostrare secondo la specifica Desktop Entry: niente
+		// Hidden o NoDisplay, OnlyShowIn/NotShowIn per XDG_CURRENT_DESKTOP,
+		// TryExec installato; la prima cartella di XDG_DATA_DIRS vince
+		out := []map[string]any{}
+		for _, v := range desktop.Tutte() {
+			if v.NonMostrare || !v.Visibile() || !v.Installata() {
+				continue
+			}
+			out = append(out, map[string]any{"id": v.ID, "nome": v.Nome, "categorie": v.Categorie})
+		}
+		return stampaJSON(out)
+
+	case "theme-save":
+		// salva il tema attivo, con i colori scelti, come tema dell'utente e
+		// lo rende attivo: colore_primario e colore_secondario tornano vuoti
+		if err := almeno(args, 1, "theme-save TITOLO [NOME]"); err != nil {
+			return err
+		}
+		g, _ := config.Carica()
+		t, err := caricaTema(g, temi.Attivo(dir, g.Tema))
+		if err != nil {
+			return err
+		}
+		nome := temi.NomeDa(args[0])
+		if len(args) > 1 {
+			nome = args[1]
+		}
+		if err := temi.Salva(config.Path("temi"), nome, args[0], t); err != nil {
+			return err
+		}
+		_ = config.Imposta("colore_primario", "")
+		_ = config.Imposta("colore_secondario", "")
+		if err := temi.ImpostaAttivo(dir, config.Path("temi"), nome); err != nil {
+			return err
+		}
+		g, _ = config.Carica()
+		t, err = caricaTema(g, nome)
+		if err != nil {
+			return err
+		}
+		armonizza(t)
+		return stampaJSON(t)
+
+	case "theme-del":
+		if err := almeno(args, 1, "theme-del NOME"); err != nil {
+			return err
+		}
+		g, _ := config.Carica()
+		attivo := temi.Attivo(dir, g.Tema)
+		if err := temi.Elimina(config.Path("temi"), args[0]); err != nil {
+			return err
+		}
+		// era quello attivo: si torna a Next (o al tema di serie con lo stesso nome)
+		if attivo == args[0] {
+			nome := args[0]
+			if _, err := temi.Carica(config.Path("temi"), nome); err != nil {
+				nome = "next"
+			}
+			_ = temi.ImpostaAttivo(dir, config.Path("temi"), nome)
+			if t, err := caricaTema(g, nome); err == nil {
+				armonizza(t)
+			}
+		}
+		return stampaJSON(temi.Nomi(config.Path("temi")))
 
 	case "theme-set":
 		if err := almeno(args, 1, "tema-set NOME"); err != nil {

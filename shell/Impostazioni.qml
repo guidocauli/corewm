@@ -377,6 +377,18 @@ FloatingWindow {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: Core.scegliTema(scheda.modelData.nome)
                             }
+                            // temi propri: si eliminano (secondo clic per confermare)
+                            Pulsante {
+                                property bool conferma: false
+                                visible: !!scheda.modelData.utente
+                                anchors { right: parent.right; top: parent.top; margins: 8 }
+                                implicitHeight: 22; dimensione: 10
+                                colore: Core.c.critico
+                                accento: conferma
+                                testo: conferma ? Core.tr("ui.elimina") + "?" : "×"
+                                onPremuto: conferma ? Core.eliminaTema(scheda.modelData.nome) : (conferma = true)
+                                Timer { running: parent.conferma; interval: 3000; onTriggered: parent.conferma = false }
+                            }
                         }
                     }
                 }
@@ -403,10 +415,10 @@ FloatingWindow {
                         readonly property string scelto: Core.valoreConfig(modelData.chiave) || ""
                         width: colAsp.width
                         spacing: 6
+                        property bool aperto: false
                         function applica(v) {
                             v = String(v).trim().toLowerCase()
-                            if (v && !/^#[0-9a-f]{6}$/.test(v)) { campoColore.errore = true; return }
-                            campoColore.errore = false
+                            if (v && !/^#[0-9a-f]{6}$/.test(v)) return
                             Core.salvaConfig(modelData.chiave, v)
                         }
                         Row {
@@ -446,16 +458,11 @@ FloatingWindow {
                                     }
                                 }
                             }
-                            CampoTesto {
-                                id: campoColore
-                                width: 120
-                                testo: sceltaColore.scelto
-                                onInvio: sceltaColore.applica(testo)
-                            }
                             Pulsante {
                                 implicitHeight: 30; dimensione: 11
-                                testo: Core.tr("ui.applica")
-                                onPremuto: sceltaColore.applica(campoColore.testo)
+                                accento: sceltaColore.aperto
+                                testo: Core.tr("ui.colore_personalizza")
+                                onPremuto: sceltaColore.aperto = !sceltaColore.aperto
                             }
                             Pulsante {
                                 implicitHeight: 30; dimensione: 11
@@ -463,6 +470,53 @@ FloatingWindow {
                                 testo: Core.tr("ui.colore_del_tema")
                                 onPremuto: sceltaColore.applica("")
                             }
+                        }
+                        // selettore RGB/HSL con contagocce
+                        Loader {
+                            active: sceltaColore.aperto
+                            visible: active
+                            width: Math.min(sceltaColore.width, 520)
+                            sourceComponent: SelettoreColore {
+                                width: Math.min(sceltaColore.width, 520)
+                                valore: sceltaColore.scelto || (Core.tema.colori ? Core.tema.colori[sceltaColore.modelData.del_tema] : "#19f0ff")
+                                onScelto: c => sceltaColore.applica(c)
+                            }
+                        }
+                    }
+                }
+                // il tema attivo, con i colori scelti, diventa un tema proprio
+                Row {
+                    spacing: 8
+                    CampoTesto {
+                        id: titoloTema
+                        width: 260
+                        etichetta: Core.tr("ui.tema_salva_titolo")
+                        onInvio: salvaTema.premuto()
+                    }
+                    Pulsante {
+                        id: salvaTema
+                        y: 21
+                        implicitHeight: 30; dimensione: 12
+                        accento: titoloTema.testo.trim() !== ""
+                        testo: Core.tr("ui.tema_salva")
+                        onPremuto: if (titoloTema.testo.trim()) { Core.salvaTema(titoloTema.testo.trim()); titoloTema.testo = "" }
+                    }
+                }
+                Item { width: 1; height: 10 }
+                Text {
+                    text: Core.tr("ui.opt_stile_anello")
+                    color: Core.c.testoTenue
+                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                }
+                Row {
+                    spacing: 8
+                    Repeater {
+                        model: [["righe", "ui.stile_anello_righe"], ["dock", "ui.stile_anello_dock"]]
+                        Pulsante {
+                            required property var modelData
+                            testo: Core.tr(modelData[1])
+                            accento: (Core.config.stile_anello || "righe") === modelData[0]
+                            onPremuto: Core.salvaConfig("stile_anello", modelData[0] === "righe" ? "" : modelData[0])
                         }
                     }
                 }

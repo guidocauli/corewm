@@ -78,6 +78,9 @@ type Generale struct {
 	// loro. Vuoti = quelli del tema.
 	ColorePrimario   string `toml:"colore_primario" json:"colore_primario"`
 	ColoreSecondario string `toml:"colore_secondario" json:"colore_secondario"`
+	// StileAnello: come escono le voci degli spicchi dell'anello: "righe"
+	// (elenco) o "dock" (icone affiancate, sperimentale).
+	StileAnello string `toml:"stile_anello" json:"stile_anello"`
 	// Animazioni delle finestre: "spente", "veloci", "normali", "lente" o ms.
 	Animazioni string `toml:"-" json:"animazioni"`
 	// Barra: componenti della barra in basso, nelle tre zone, e lanciatori.
@@ -183,6 +186,7 @@ func Predefiniti() Generale {
 		Scala:            "auto",
 		LarghezzaColonne: "piena",
 		RaggruppaTask:    "auto",
+		StileAnello:      "righe",
 		Barra:            BarraPredefinita(),
 		Icone:            "CoreHack-Neon",
 		Animazioni:       "normali",
@@ -210,6 +214,7 @@ type locale struct {
 	Icone            *string           `toml:"icone,omitempty"`
 	ColorePrimario   *string           `toml:"colore_primario,omitempty"`
 	ColoreSecondario *string           `toml:"colore_secondario,omitempty"`
+	StileAnello      *string           `toml:"stile_anello,omitempty"`
 	Animazioni       *string           `toml:"animazioni,omitempty"`
 	Fessura          *string           `toml:"fessura,omitempty"`
 	Margine          *string           `toml:"margine,omitempty"`
@@ -230,7 +235,7 @@ type locale struct {
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "colore_primario", "colore_secondario", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "regole.APP", "servizi.CHIAVE", "tunnel.NOME", "snippet.NOME"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "colore_primario", "colore_secondario", "stile_anello", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "regole.APP", "servizi.CHIAVE", "tunnel.NOME", "snippet.NOME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -292,6 +297,9 @@ func Carica() (Generale, error) {
 	}
 	if letto.ColoreSecondario != "" {
 		g.ColoreSecondario = letto.ColoreSecondario
+	}
+	if letto.StileAnello != "" {
+		g.StileAnello = letto.StileAnello
 	}
 	if letto.RaggruppaTask != "" {
 		g.RaggruppaTask = letto.RaggruppaTask
@@ -391,6 +399,12 @@ func Carica() (Generale, error) {
 	}
 	if loc.ColoreSecondario != nil {
 		g.ColoreSecondario = *loc.ColoreSecondario
+	}
+	if loc.StileAnello != nil {
+		g.StileAnello = *loc.StileAnello
+	}
+	if g.StileAnello != "dock" {
+		g.StileAnello = "righe"
 	}
 	if loc.Animazioni != nil {
 		g.Animazioni = *loc.Animazioni
@@ -562,6 +576,11 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 		} else {
 			l.ColoreSecondario = s
 		}
+	case "stile_anello":
+		if s != nil && *s != "righe" && *s != "dock" {
+			return fmt.Errorf("stile_anello: righe o dock, non %q", *s)
+		}
+		l.StileAnello = s
 	case "raggruppa_task":
 		if s != nil && *s != "auto" && *s != "sempre" && *s != "mai" {
 			return fmt.Errorf("raggruppa_task: auto, sempre o mai, non %q", *s)

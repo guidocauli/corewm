@@ -68,7 +68,10 @@ Scenarios, themes and languages
   themes                        list themes
   themes-all                    all themes with their colours
   theme [NAME]                  show the active theme or the given one
+  apps                          apps to show (Desktop Entry spec: Hidden, NoDisplay, OnlyShowIn, TryExec)
   theme-set NAME                choose the active theme
+  theme-save TITLE [NAME]       saves the active theme (with the chosen colours) as your own
+  theme-del NAME                deletes one of your themes
   scheme [light|dark]           theme scheme and system preference;
                                 with an argument switches to a theme of that scheme
   appearance                    apply the theme's scheme and colours to apps
@@ -128,6 +131,7 @@ workspace_non_valido = "step %d: the workspace must be a number from 1 to 99"
 [temi]
 nome_non_valido = "invalid theme name: %q"
 non_trovato = "theme %q not found"
+nome_di_serie = "%q is a built-in theme name: choose another"
 schema_non_valido = "invalid scheme: %q (use chiaro or scuro)"
 nessuno_per_schema = "no %s theme available"
 
@@ -827,6 +831,31 @@ colore_primario = "Primary"
 colore_secondario = "Secondary"
 colore_del_tema = "The theme's own"
 applica = "Apply"
+tema_salva_titolo = "Save the active theme as…"
+tema_salva = "Save theme"
+lanciatore_cerca = "Search an app…"
+ordine_categoria = "By type"
+ordine_nome = "By name"
+tutte_le_app = "All apps"
+cat_tutte = "All"
+cat_Network = "Internet"
+cat_Office = "Office"
+cat_Development = "Development"
+cat_Graphics = "Graphics"
+cat_AudioVideo = "Multimedia"
+cat_Game = "Games"
+cat_Education = "Education"
+cat_Science = "Science"
+cat_Utility = "Accessories"
+cat_System = "System"
+cat_Settings = "Settings"
+cat_Other = "Other"
+opt_stile_anello = "Ring items"
+stile_anello_righe = "Rows"
+stile_anello_dock = "Dock (experimental)"
+colore_personalizza = "Customise…"
+contagocce = "Eyedropper"
+contagocce_aiuto = "Click: pick the colour · arrows: one pixel (Shift: ten) · Enter: pick · Esc or right click: cancel"
 prio_debug = "Debug"
 prio_emerg = "Emergency"
 prio_alert = "Alert"

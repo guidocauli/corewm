@@ -232,6 +232,25 @@ Singleton {
     // Spostare da vive le superfici layer-shell le fa lampeggiare e, con
     // alcuni driver, sparire.
     property var schermoUI: null
+
+    // tutte le app a tutto schermo (Lanciatore)
+    property bool lanciatoreAperto: false
+    // app da mostrare secondo la specifica Desktop Entry (corewmctl apps):
+    // { id senza .desktop: true }; null finché non arriva la risposta
+    property var appConsentite: null
+    onLanciatoreApertoChanged: if (lanciatoreAperto) procApps.avvia()
+    function alternaLanciatore() { if (!lanciatoreAperto) chiudiAnello(); lanciatoreAperto = !lanciatoreAperto }
+
+    // contagocce: apriContagocce(f) e f("#rrggbb") al clic (niente se annullato)
+    property bool contagocceAperto: false
+    property var alColoreScelto: null
+    function apriContagocce(f) { alColoreScelto = f; contagocceAperto = true }
+    function chiudiContagocce(c) {
+        contagocceAperto = false
+        const f = alColoreScelto
+        alColoreScelto = null
+        if (c && f) f(c)
+    }
     // menu di una finestra aperto da ION: { id, uscita, x, y } o null
     property var menuFinestra: null
     // sfondo quando [sfondi] non dice nulla: la griglia di Core:WM, affiancata
@@ -515,6 +534,15 @@ Singleton {
         salvaHost(h.nome, { manutenzione: h.manutenzione ? "off" : "on" })
     }
 
+    // salva il tema attivo (con i colori scelti) come tema proprio e lo sceglie
+    function salvaTema(titolo) {
+        procTemaSalva.command = [ctl, "--json", "theme-save", titolo]
+        procTemaSalva.running = true
+    }
+    function eliminaTema(nome) {
+        procTemaElimina.command = [ctl, "--json", "theme-del", nome]
+        procTemaElimina.running = true
+    }
     function scegliTema(nome) {
         procTemaSet.command = [ctl, "--json", "theme-set", nome]
         procTemaSet.running = true
@@ -871,6 +899,23 @@ Singleton {
         id: procTemiTutti
         command: [root.ctl, "--json", "themes-all"]
         alRisultato: function (d) { root.temiTutti = d || [] }
+    }
+    Chiamata {
+        id: procApps
+        command: [root.ctl, "--json", "apps"]
+        alRisultato: function (d) {
+            const m = {}
+            for (const a of (d || [])) m[String(a.id).replace(/\.desktop$/, "")] = true
+            root.appConsentite = m
+        }
+    }
+    Chiamata {
+        id: procTemaSalva
+        alRisultato: function (d) { root.tema = d; root.errore = ""; procConfig.avvia(); procTemiTutti.avvia() }
+    }
+    Chiamata {
+        id: procTemaElimina
+        alRisultato: function (d) { root.errore = ""; procTema.avvia(); procTemiTutti.avvia() }
     }
     Chiamata {
         id: procConfigSet
