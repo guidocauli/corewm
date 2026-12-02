@@ -7,6 +7,10 @@ import Quickshell.Widgets
 import Quickshell.Wayland
 
 PanelWindow {
+
+    // sul monitor principale (segue i cambi)
+
+    screen: Core.schermoUI
     id: finestra
     // mentre le opzioni di un host sono aperte la finestra si nasconde e
     // ricompare quando si chiudono

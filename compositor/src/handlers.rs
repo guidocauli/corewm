@@ -132,11 +132,16 @@ impl CoreWm {
     }
 
     fn commit_livello(&mut self, superficie: &WlSurface) {
-        let Some(o) = self.uscita() else { return };
-        let trovato = layer_map_for_output(&o).layer_for_surface(superficie, WindowSurfaceType::TOPLEVEL).is_some();
-        if !trovato {
+        // il livello può stare su qualunque monitor (anche spento o specchio),
+        // non solo su quello con il fuoco
+        let Some(o) = self
+            .uscite_note
+            .iter()
+            .find(|o| layer_map_for_output(o).layer_for_surface(superficie, WindowSurfaceType::TOPLEVEL).is_some())
+            .cloned()
+        else {
             return;
-        }
+        };
         let inviato = with_states(superficie, |s| {
             s.data_map.get::<LayerSurfaceData>().unwrap().lock().unwrap().initial_configure_sent
         });
@@ -366,10 +371,22 @@ impl CoreWm {
     /// Tiene il popup dentro l'uscita, sia per le finestre sia per i livelli.
     fn libera_popup(&self, popup: &PopupSurface) {
         let Ok(radice) = find_popup_root_surface(&PopupKind::Xdg(popup.clone())) else { return };
-        let Some(o) = self.uscita() else { return };
+        // il monitor del genitore: quello della finestra o del livello, non
+        // quello con il fuoco (menu delle app su un altro monitor)
+        let finestra = self.window_di(&radice);
+        let o = match &finestra {
+            Some(w) => self.space.outputs_for_element(w).into_iter().next().or_else(|| self.uscita()),
+            None => self
+                .uscite_note
+                .iter()
+                .find(|o| layer_map_for_output(o).layer_for_surface(&radice, WindowSurfaceType::TOPLEVEL).is_some())
+                .cloned()
+                .or_else(|| self.uscita()),
+        };
+        let Some(o) = o else { return };
         let geo_o = self.space.output_geometry(&o).unwrap_or_default();
-        let origine_genitore = if let Some(w) = self.window_di(&radice) {
-            let Some(loc) = self.space.element_location(&w) else { return };
+        let origine_genitore = if let Some(w) = &finestra {
+            let Some(loc) = self.space.element_location(w) else { return };
             loc
         } else {
             let mappa = layer_map_for_output(&o);
@@ -491,7 +508,7 @@ impl WlrLayerShellHandler for CoreWm {
     }
 
     fn layer_destroyed(&mut self, superficie: WlrLayerSurface) {
-        for o in self.space.outputs().cloned().collect::<Vec<_>>() {
+        for o in self.uscite_note.clone() {
             let mut mappa = layer_map_for_output(&o);
             let trovato = mappa.layers().find(|l| l.layer_surface() == &superficie).cloned();
             if let Some(l) = trovato {

@@ -126,6 +126,7 @@ Item {
         }
         return [
             { testo: t.minimized ? Core.tr("ui.task_ripristina") : Core.tr("ui.task_riduci"), azione: () => { t.minimized = !t.minimized } },
+            { testo: t.maximized ? Core.tr("ui.task_demassimizza") : Core.tr("ui.task_massimizza"), azione: () => { t.maximized = !t.maximized } },
             { testo: Core.tr("ui.task_sposta") + (sposta ? " ▾" : " ▸"), resta: true, azione: () => { if (rifai) rifai(!sposta) } },
             ...spazi,
             ...(h ? [{ testo: Core.tr("ui.task_host"), azione: () => Core.apriOpzioniHost(h.nome) }] : []),

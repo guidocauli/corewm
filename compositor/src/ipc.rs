@@ -125,6 +125,7 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm) -> std::io::Res
 
 fn spazi(st: &CoreWm) -> Value {
     let attivo = st.spazio_attivo();
+    let primario = st.primario().map(|o| o.name());
     let mut numeri: Vec<u32> = st.spazi_attivi.values().copied().collect();
     numeri.extend(st.finestre.iter().map(|f| f.spazio).filter(|n| *n > 0));
     numeri.sort_unstable();
@@ -139,6 +140,8 @@ fn spazi(st: &CoreWm) -> Value {
                     "nome": st.nomi_spazi.get(&n).cloned().unwrap_or_else(|| n.to_string()),
                     "attivo": n == attivo,
                     "visibile": uscita.is_some(),
+                    // lo spazio sul monitor principale: lì va l'interfaccia della shell
+                    "principale": uscita.is_some() && uscita == primario,
                     "uscita": uscita,
                     "urgente": st.finestre.iter().any(|f| f.spazio == n && f.urgente),
                     "finestre": st.finestre.iter().filter(|f| f.spazio == n).count(),

@@ -7,6 +7,10 @@ import Quickshell
 import Quickshell.Wayland
 
 PanelWindow {
+
+    // sul monitor principale (segue i cambi)
+
+    screen: Core.schermoUI
     id: striscia
     anchors { top: true; bottom: true; right: true }
     implicitWidth: 34

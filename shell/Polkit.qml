@@ -15,6 +15,10 @@ Scope {
     PolkitAgent { id: agente }
 
     PanelWindow {
+
+        // sul monitor principale (segue i cambi)
+
+        screen: Core.schermoUI
         id: finestra
         readonly property var flusso: agente.flow
         visible: agente.isActive && flusso !== null && !flusso.isCompleted

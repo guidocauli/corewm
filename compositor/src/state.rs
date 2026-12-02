@@ -621,6 +621,15 @@ impl CoreWm {
         self.uscita().map(|o| self.area_di(&o)).unwrap_or_default()
     }
 
+    /// Area del monitor che mostra lo spazio della finestra (non quello con
+    /// il fuoco: la finestra può stare su un altro monitor).
+    pub fn area_finestra(&self, w: &Window) -> Rett {
+        self.finestra(w)
+            .and_then(|f| self.uscita_di_spazio(f.spazio))
+            .map(|o| self.area_di(&o))
+            .unwrap_or_else(|| self.area())
+    }
+
     // ------------------------------------------------------ spazi di lavoro
 
     /// Ogni uscita mostra uno spazio: alle nuove si dà il primo libero.
@@ -724,6 +733,49 @@ impl CoreWm {
                 self.space.map_output(&o, r.loc);
             }
             messi.push(r);
+        }
+        // niente buchi tra monitor vicini (il puntatore non li attraversa):
+        // chi ha un vicino a sinistra (o sopra) ci si accosta
+        for verticale in [false, true] {
+            let mut v: Vec<Output> = self.space.outputs().cloned().collect();
+            v.sort_by_key(|o| if verticale { o.current_location().y } else { o.current_location().x });
+            for o in v {
+                let Some(g) = self.space.output_geometry(&o) else { continue };
+                let vicini: Vec<i32> = self
+                    .space
+                    .outputs()
+                    .filter(|x| *x != &o)
+                    .filter_map(|x| self.space.output_geometry(x))
+                    .filter(|x| {
+                        if verticale {
+                            x.loc.x < g.loc.x + g.size.w && x.loc.x + x.size.w > g.loc.x && x.loc.y + x.size.h <= g.loc.y
+                        } else {
+                            x.loc.y < g.loc.y + g.size.h && x.loc.y + x.size.h > g.loc.y && x.loc.x + x.size.w <= g.loc.x
+                        }
+                    })
+                    .map(|x| if verticale { x.loc.y + x.size.h } else { x.loc.x + x.size.w })
+                    .collect();
+                let Some(bordo) = vicini.into_iter().max() else { continue };
+                let attuale = if verticale { g.loc.y } else { g.loc.x };
+                if bordo < attuale {
+                    let pos: Point<i32, Logical> = if verticale { (g.loc.x, bordo).into() } else { (bordo, g.loc.y).into() };
+                    tracing::info!("monitor {}: chiuso il buco, va a {},{}", o.name(), pos.x, pos.y);
+                    o.change_current_state(None, None, None, Some(pos));
+                    self.space.map_output(&o, pos);
+                }
+            }
+        }
+        // l'insieme dei monitor comincia da 0,0 (alcune app e Xwayland lo danno per scontato)
+        let geos: Vec<_> = self.space.outputs().filter_map(|o| self.space.output_geometry(o)).collect();
+        if let (Some(mx), Some(my)) = (geos.iter().map(|g| g.loc.x).min(), geos.iter().map(|g| g.loc.y).min()) {
+            if (mx, my) != (0, 0) {
+                for o in self.space.outputs().cloned().collect::<Vec<_>>() {
+                    let l = o.current_location();
+                    let pos: Point<i32, Logical> = (l.x - mx, l.y - my).into();
+                    o.change_current_state(None, None, None, Some(pos));
+                    self.space.map_output(&o, pos);
+                }
+            }
         }
         // mai senza un monitor nello spazio
         if self.space.outputs().next().is_none() {
@@ -969,7 +1021,18 @@ impl CoreWm {
                 continue;
             }
             if self.finestre[i].fluttuante {
-                if let Some(g) = self.finestre[i].geo_fluttuante {
+                if let Some(mut g) = self.finestre[i].geo_fluttuante {
+                    // fuori dal suo monitor (monitor spostato, scollegato o
+                    // cambiato di risoluzione): torna al centro di quello attuale
+                    let trascinata = self.trascina.as_ref().map(|t| t.window == self.finestre[i].window).unwrap_or(false);
+                    if let Some(o) = self.uscita_di_spazio(self.finestre[i].spazio).filter(|_| !trascinata) {
+                        let a = self.area_di(&o);
+                        let dentro = g.x < a.x + a.w - 40 && g.x + g.w > a.x + 40 && g.y < a.y + a.h - 20 && g.y >= a.y - 10;
+                        if !dentro {
+                            g = Rett::new(0, 0, g.w.min(a.w), g.h.min(a.h)).centrato_in(&a);
+                            self.finestre[i].geo_fluttuante = Some(g);
+                        }
+                    }
                     self.finestre[i].tessera = g;
                 }
             }
@@ -1173,7 +1236,7 @@ impl CoreWm {
         if !fissa && !troppo_piccola {
             return;
         }
-        let area = self.area();
+        let area = self.area_finestra(w);
         let geo = w.geometry();
         let (cw, ch) = self.finestra(w).map(|f| f.cornice()).unwrap_or((2, BARRA + 1));
         let wd = (if max.w > 0 { max.w } else { geo.size.w } + cw).clamp(120, area.w.max(120));
@@ -1459,7 +1522,7 @@ impl CoreWm {
     }
 
     pub fn commuta_fluttuante(&mut self, w: &Window) {
-        let area = self.area();
+        let area = self.area_finestra(w);
         let Some(f) = self.finestra_mut(w) else { return };
         f.scelta = true;
         f.fluttuante = !f.fluttuante;

@@ -23,8 +23,11 @@ type Spazio struct {
 	Nome     string `json:"nome"`
 	Attivo   bool   `json:"attivo"`
 	Visibile bool   `json:"visibile"`
-	Urgente  bool   `json:"urgente"`
-	Finestre int    `json:"finestre,omitempty"`
+	// Uscita: il monitor che lo mostra; Principale: è il monitor principale.
+	Uscita     string `json:"uscita,omitempty"`
+	Principale bool   `json:"principale,omitempty"`
+	Urgente    bool   `json:"urgente"`
+	Finestre   int    `json:"finestre,omitempty"`
 }
 
 // Finestra del compositore.

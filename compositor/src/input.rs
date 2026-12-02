@@ -652,7 +652,7 @@ impl CoreWm {
                 t.mosso = true;
                 let (w, ini, modo, r0, bordi) = (t.window.clone(), t.tessera_iniziale, t.modo, t.rapporto_iniziale, t.bordi);
                 let fluttuante = self.finestra(&w).map(|f| f.fluttuante).unwrap_or(false);
-                let larghezza = self.area().w.max(1) as f64;
+                let larghezza = self.area_finestra(&w).w.max(1) as f64;
                 let a_colonne = self.finestra(&w).map(|f| self.disposizione_di(f.spazio) == crate::state::Disposizione::Colonne).unwrap_or(false);
                 if modo == ModoTrascina::Ridimensiona && !fluttuante && a_colonne {
                     // a colonne: la colonna si allarga o si stringe
@@ -936,6 +936,11 @@ impl CoreWm {
                         match parte {
                             Parte::Chiudi => self.chiudi(&w),
                             Parte::Fluttua => self.commuta_fluttuante(&w),
+                            Parte::Massimizza => {
+                                let si = !self.finestra(&w).map(|f| f.massimizzata).unwrap_or(false);
+                                self.dai_fuoco(Some(w.clone()));
+                                self.imposta_massimizzata(&w, si);
+                            }
                             Parte::Titolo => {
                                 let doppio = self
                                     .ultimo_clic
@@ -1014,6 +1019,18 @@ impl CoreWm {
                 if t.mosso && affiancata && t.modo == ModoTrascina::Sposta {
                     if let Some((b, z)) = aggancio {
                         self.aggancia(&t.window, &b, z);
+                    }
+                }
+                // una fluttuante lasciata su un altro monitor passa al suo spazio
+                if t.mosso && !affiancata && t.modo == ModoTrascina::Sposta {
+                    let pos = p.current_location();
+                    let n = self.uscita_in(pos).and_then(|o| self.spazi_attivi.get(&o.name()).copied());
+                    if let (Some(n), Some(i)) = (n, self.indice(&t.window)) {
+                        if self.finestre[i].spazio != n {
+                            self.finestre[i].spazio = n;
+                            self.uscita_attiva = self.uscita_in(pos).map(|o| o.name());
+                            self.disponi();
+                        }
                     }
                 }
                 self.bersaglio = None;

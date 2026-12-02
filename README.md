@@ -6,6 +6,12 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## In sviluppo (dopo la 0.9.0)
+
+- L'interfaccia della shell (linguette, anello, cassetto, Impostazioni, finestre modali) sta sul **monitor principale** e ci si sposta quando il principale cambia.
+- Finestre su qualunque monitor: pulsante **massimizza** nella barra del titolo (anche «Massimizza» nel menu della barra delle attività); fluttuante, ridimensionamento e dialoghi usano il monitor della finestra, non quello con il fuoco; una fluttuante portata su un altro monitor passa al suo spazio; una fluttuante rimasta fuori dal suo monitor torna al centro.
+- Monitor: pannelli e barre compaiono anche sui monitor senza il fuoco (prima restavano senza configurazione); menu delle app nel monitor della finestra; niente buchi tra monitor vicini; l'insieme dei monitor comincia da 0,0.
+
 ## Novità della 0.9.0
 
 - **Schermi** (Impostazioni → Schermi, `corewmctl outputs`): mappa dei monitor da trascinare con aggancio ai bordi degli altri; tabella con uso di ogni monitor (estende lo schermo, **duplica** un altro, spento), risoluzione, scala e rotazione; **monitor principale** (spazio 1 e fuoco all'avvio, automatico: il più a sinistra); affiancamento orizzontale o verticale senza spazi; dove vanno i monitor nuovi (a destra, sinistra, sopra, sotto degli altri o in duplicato del principale). Le modifiche rischiose (risoluzione, scala, rotazione, uso) tornano indietro da sole dopo 15 secondi se non le confermi.

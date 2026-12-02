@@ -5,6 +5,10 @@ import Quickshell
 import Quickshell.Wayland
 
 PanelWindow {
+
+    // sul monitor principale (segue i cambi)
+
+    screen: Core.schermoUI
     id: panoramica
     // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera)
     // e si apre ingrandendosi: niente superfici create e distrutte a ogni

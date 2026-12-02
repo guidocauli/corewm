@@ -7,6 +7,10 @@ import Quickshell
 import Quickshell.Wayland
 
 PanelWindow {
+
+    // sul monitor principale (segue i cambi)
+
+    screen: Core.schermoUI
     id: errore
     visible: true
     readonly property bool aperto: Core.erroreSsh !== null

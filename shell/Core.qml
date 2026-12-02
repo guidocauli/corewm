@@ -197,6 +197,15 @@ Singleton {
     property string errore: ""            // ultimo errore di corewmctl
     property var temiTutti: []
 
+    // il monitor principale (da ION): lì stanno linguette, anello, cassetto,
+    // impostazioni e finestre modali; cambia quando cambia il principale
+    readonly property string schermoPrincipale: {
+        void giroSpazi
+        const s = spazi.find(x => x.principale)
+        return s && s.uscita ? s.uscita : ""
+    }
+    readonly property var schermoUI: schermo(schermoPrincipale)
+
     function schermo(nome) {
         const s = Quickshell.screens
         for (let i = 0; i < s.length; i++) if (s[i].name === nome) return s[i]

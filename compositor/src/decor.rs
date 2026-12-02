@@ -25,21 +25,25 @@ const INCLINAZIONE: f32 = 11.0;
 pub enum Parte {
     Titolo,
     Fluttua,
+    Massimizza,
     Chiudi,
 }
 
-/// Rettangoli dei pulsanti, relativi alla barra.
-pub fn pulsanti(larghezza: i32) -> (Rett, Rett) {
+/// Rettangoli dei pulsanti (fluttua, massimizza, chiudi), relativi alla barra.
+pub fn pulsanti(larghezza: i32) -> (Rett, Rett, Rett) {
     let h = BARRA - 8;
     let chiudi = Rett::new(larghezza - MARGINE - LARGH_PULSANTE, 4, LARGH_PULSANTE, h);
-    let fluttua = Rett::new(chiudi.x - SPAZIO - LARGH_PULSANTE, 4, LARGH_PULSANTE, h);
-    (fluttua, chiudi)
+    let massimizza = Rett::new(chiudi.x - SPAZIO - LARGH_PULSANTE, 4, LARGH_PULSANTE, h);
+    let fluttua = Rett::new(massimizza.x - SPAZIO - LARGH_PULSANTE, 4, LARGH_PULSANTE, h);
+    (fluttua, massimizza, chiudi)
 }
 
 pub fn parte(larghezza: i32, x: f64, y: f64) -> Parte {
-    let (fluttua, chiudi) = pulsanti(larghezza);
+    let (fluttua, massimizza, chiudi) = pulsanti(larghezza);
     if chiudi.contiene(x, y) {
         Parte::Chiudi
+    } else if massimizza.contiene(x, y) {
+        Parte::Massimizza
     } else if fluttua.contiene(x, y) {
         Parte::Fluttua
     } else {
@@ -54,6 +58,7 @@ pub struct Aspetto {
     pub titolo: String,
     pub attiva: bool,
     pub fluttuante: bool,
+    pub massimizzata: bool,
     pub bersaglio: bool,
     /// La finestra ha catturato la tastiera (console remota, VM).
     pub catturata: bool,
@@ -173,7 +178,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     if let Some(p) = sagoma.finish() {
         pix.fill_path(&p, &colora(tema.superficie, 1.0), FillRule::Winding, t, None);
     }
-    let (fluttua, chiudi) = pulsanti(w);
+    let (fluttua, massimizza, chiudi) = pulsanti(w);
 
     // etichetta a trapezio con il titolo
     let colore_linea = if a.bersaglio || a.catturata {
@@ -251,7 +256,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
 
     // pulsanti
     let tratto = Stroke { width: 1.0, ..Default::default() };
-    for (r, colore, pieno) in [(fluttua, tema.accento, a.fluttuante), (chiudi, tema.critico, a.attiva)] {
+    for (r, colore, pieno) in [(fluttua, tema.accento, a.fluttuante), (massimizza, tema.accento, a.massimizzata), (chiudi, tema.critico, a.attiva)] {
         let p = smussato(r.x as f32 + 0.5, r.y as f32 + 0.5, (r.w - 1) as f32, (r.h - 1) as f32);
         let fondo = if pieno { colore } else { tema.pannello };
         pix.fill_path(&p, &colora(fondo, 1.0), FillRule::Winding, t, None);
@@ -271,6 +276,24 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
                 pix.fill_path(&rombo, &colora(icona, 1.0), FillRule::Winding, t, None);
             } else {
                 pix.stroke_path(&rombo, &colora(icona, 1.0), &Stroke { width: 1.5, ..Default::default() }, t, None);
+            }
+        } else if r == massimizza {
+            // quadrato: grande da massimizzare, due quadrati sovrapposti per tornare indietro
+            let quadro = |x: f32, y: f32, l: f32| {
+                let mut pb = PathBuilder::new();
+                pb.move_to(x, y);
+                pb.line_to(x + l, y);
+                pb.line_to(x + l, y + l);
+                pb.line_to(x, y + l);
+                pb.close();
+                pb.finish().unwrap()
+            };
+            let s = Stroke { width: 1.4, ..Default::default() };
+            if a.massimizzata {
+                pix.stroke_path(&quadro(cx - 2.0, cy - 5.0, 7.0), &colora(icona, 1.0), &s, t, None);
+                pix.stroke_path(&quadro(cx - 5.0, cy - 2.0, 7.0), &colora(icona, 1.0), &s, t, None);
+            } else {
+                pix.stroke_path(&quadro(cx - 4.5, cy - 4.5, 9.0), &colora(icona, 1.0), &s, t, None);
             }
         } else {
             let mut pb = PathBuilder::new();
@@ -449,9 +472,11 @@ mod test {
 
     #[test]
     fn zone_dei_pulsanti() {
-        let (f, c) = pulsanti(600);
+        let (f, m, c) = pulsanti(600);
+        assert_eq!(parte(600, (m.x + 5) as f64, 10.0), Parte::Massimizza);
         assert_eq!(c, Rett::new(600 - MARGINE - LARGH_PULSANTE, 4, LARGH_PULSANTE, BARRA - 8));
-        assert_eq!(f.x + f.w + SPAZIO, c.x);
+        assert_eq!(f.x + f.w + SPAZIO, m.x);
+        assert_eq!(m.x + m.w + SPAZIO, c.x);
         assert_eq!(parte(600, (c.x + 5) as f64, 10.0), Parte::Chiudi);
         assert_eq!(parte(600, (f.x + 5) as f64, 10.0), Parte::Fluttua);
         assert_eq!(parte(600, 30.0, 10.0), Parte::Titolo);
@@ -459,7 +484,7 @@ mod test {
 
     #[test]
     fn disegno_senza_carattere() {
-        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100 };
+        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100 };
         let px = disegna(&a, &Tema::default(), None);
         assert_eq!(px.len(), 400 * BARRA as usize * 4);
         // l'angolo in alto a sinistra è tagliato (trasparente); subito dopo lo
@@ -472,7 +497,7 @@ mod test {
 
     #[test]
     fn disegno_strettissimo() {
-        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, bersaglio: true, catturata: true, ambiente: None, gruppo: false, scala_c: 100 };
+        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, massimizzata: true, bersaglio: true, catturata: true, ambiente: None, gruppo: false, scala_c: 100 };
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 20 * BARRA as usize * 4);
     }
 
@@ -490,7 +515,7 @@ mod test {
 
     #[test]
     fn disegno_in_scala() {
-        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 125 };
+        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 125 };
         assert_eq!(a.misura_px(), (500, 33));
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 500 * 33 * 4);
     }
