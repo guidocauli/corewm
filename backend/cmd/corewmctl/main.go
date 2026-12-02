@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"syscall"
@@ -595,6 +596,59 @@ func esegui(cmd string, args []string) error {
 			return err
 		}
 		return comp.Comando("expose", nil)
+
+	case "dpms":
+		// riposo dei monitor: off, on, toggle, status (tutti o uno)
+		if err := richiediION(); err != nil {
+			return err
+		}
+		modo, uscita := "status", ""
+		if len(args) > 0 {
+			modo = args[0]
+		}
+		if len(args) > 1 {
+			uscita = args[1]
+		}
+		var r struct {
+			Acceso map[string]bool `json:"acceso"`
+		}
+		if err := comp.Chiedi(map[string]any{"cmd": "dpms", "mode": modo, "output": uscita}, &r); err != nil {
+			return err
+		}
+		if jsonOut {
+			return stampaJSON(r.Acceso)
+		}
+		nomi := make([]string, 0, len(r.Acceso))
+		for n := range r.Acceso {
+			nomi = append(nomi, n)
+		}
+		sort.Strings(nomi)
+		for _, n := range nomi {
+			stato := "on"
+			if !r.Acceso[n] {
+				stato = "off"
+			}
+			fmt.Printf("%s\t%s\n", n, stato)
+		}
+		return nil
+
+	case "power":
+		if err := richiediION(); err != nil {
+			return err
+		}
+		var r map[string]any
+		if err := comp.Chiedi(map[string]any{"cmd": "power"}, &r); err != nil {
+			return err
+		}
+		delete(r, "ok")
+		return stampaJSON(r)
+
+	case "battery-notify":
+		// usato da ION: avviso di batteria bassa o critica, con i testi tradotti
+		if err := almeno(args, 2, "battery-notify low|critical PERCENTO"); err != nil {
+			return err
+		}
+		return avvisoBatteria(args[0], args[1])
 
 	case "exit":
 		if err := richiediION(); err != nil {

@@ -32,6 +32,7 @@ FloatingWindow {
         { id: "schermi",  chiave: "ui.sez_schermi" },
         { id: "spazi",    chiave: "ui.sez_spazi" },
         { id: "input",    chiave: "ui.sez_input" },
+        { id: "alimentazione", chiave: "ui.sez_alimentazione" },
         { id: "scorciatoie", chiave: "ui.sez_scorciatoie" },
         { id: "predefinite", chiave: "ui.sez_predefinite" },
         { id: "notifiche", chiave: "ui.sez_notifiche" },
@@ -42,7 +43,7 @@ FloatingWindow {
     // sezioni in file a parte
     readonly property var fileSezioni: ({ ssh: "ImpSsh.qml", schermi: "ImpSchermi.qml", spazi: "ImpSpazi.qml", input: "ImpInput.qml",
         scorciatoie: "ImpScorciatoie.qml", predefinite: "ImpPredefinite.qml", notifiche: "ImpNotifiche.qml",
-        scenari: "ImpScenari.qml" })
+        scenari: "ImpScenari.qml", alimentazione: "ImpAlimentazione.qml" })
 
     function chiudi() { Core.impostazioniAperte = false }
 
@@ -221,12 +222,6 @@ FloatingWindow {
                     width: colGen.width
                     chiave: "margine"; etichetta: "ui.opt_margine"; aiuto: "ui.opt_margine_aiuto"; predefinito: "0"
                     minimo: 0; massimo: 200; passo: 2; unita: " px"
-                }
-                Cursore {
-                    width: colGen.width
-                    chiave: "blocco_dopo"; etichetta: "ui.opt_blocco_dopo"; aiuto: "ui.opt_blocco_dopo_aiuto"; predefinito: "10"
-                    minimo: 0; massimo: 120; passo: 1; unita: " min"
-                    nomi: ({ "0": "ui.blocco_mai" })
                 }
                 Scelta {
                     width: colGen.width

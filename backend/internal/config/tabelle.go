@@ -17,7 +17,7 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "colori_tema", "regole", "servizi", "tunnel", "snippet"}
+var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "colori_tema", "regole", "servizi", "alimentazione", "tunnel", "snippet"}
 
 // LivelliNotifiche sono i livelli (come le priorità di syslog) a cui si può
 // dare un colore del titolo.
@@ -263,6 +263,11 @@ func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
 			return "", "", err
 		}
 		return chiave, valore, nil
+	case "alimentazione":
+		if err := ValidaAlimentazione(chiave, valore); err != nil {
+			return "", "", err
+		}
+		return chiave, valore, nil
 	case "regole":
 		if chiave == "" || strings.ContainsAny(chiave, " \n\"=") {
 			return "", "", fmt.Errorf("regole: l'id dell'app o il titolo (con * e ?)")
@@ -449,6 +454,8 @@ func (g *Generale) tabella(nome string) *map[string]string {
 		return &g.Regole
 	case "servizi":
 		return &g.Servizi
+	case "alimentazione":
+		return &g.Alimentazione
 	case "tunnel":
 		return &g.Tunnel
 	case "snippet":
@@ -483,6 +490,8 @@ func (l *locale) tabella(nome string) *map[string]string {
 		return &l.Regole
 	case "servizi":
 		return &l.Servizi
+	case "alimentazione":
+		return &l.Alimentazione
 	case "tunnel":
 		return &l.Tunnel
 	case "snippet":
@@ -664,6 +673,56 @@ func ValidaServizio(chiave, valore string) error {
 		return fmt.Errorf("servizi: host_controllo, non_disturbare, livello_minimo, registrazioni o sessione")
 	}
 	return nil
+}
+
+// AzioniInattivita, AzioniCritiche, AzioniCoperchio: valori delle azioni di [alimentazione].
+var (
+	AzioniInattivita = []string{"sospendi", "iberna", "ibrida", "spegni"}
+	AzioniCritiche   = []string{"nessuna", "sospendi", "iberna", "ibrida", "spegni"}
+	AzioniCoperchio  = []string{"default", "nessuna", "blocca", "spegni_schermo", "sospendi", "iberna", "ibrida", "spegni"}
+)
+
+// ValidaAlimentazione controlla una voce di [alimentazione]:
+//   - attenua, spegni_schermo, sospendi: minuti di inattività (0 = mai, fino a 1440);
+//     con _batteria i minuti a batteria (-1 = come con l'alimentatore)
+//   - azione_inattivita: sospendi, iberna, ibrida, spegni
+//   - batteria_bassa, batteria_critica: percentuali (0 = spento); azione_critica
+//   - coperchio, coperchio_alimentato: default (logind) o un'azione; per
+//     coperchio_alimentato anche eredita (come a batteria)
+func ValidaAlimentazione(chiave, valore string) error {
+	valore = strings.TrimSpace(valore)
+	tra := func(min, max int) error {
+		n, err := strconv.Atoi(valore)
+		if err != nil || n < min || n > max {
+			return fmt.Errorf("alimentazione.%s: un numero da %d a %d", chiave, min, max)
+		}
+		return nil
+	}
+	in := func(validi ...string) error {
+		for _, v := range validi {
+			if v == valore {
+				return nil
+			}
+		}
+		return fmt.Errorf("alimentazione.%s: %s", chiave, strings.Join(validi, ", "))
+	}
+	switch chiave {
+	case "attenua", "spegni_schermo", "sospendi":
+		return tra(0, 1440)
+	case "attenua_batteria", "spegni_schermo_batteria", "sospendi_batteria":
+		return tra(-1, 1440)
+	case "batteria_bassa", "batteria_critica":
+		return tra(0, 100)
+	case "azione_inattivita":
+		return in(AzioniInattivita...)
+	case "azione_critica":
+		return in(AzioniCritiche...)
+	case "coperchio":
+		return in(AzioniCoperchio...)
+	case "coperchio_alimentato":
+		return in(append([]string{"eredita"}, AzioniCoperchio...)...)
+	}
+	return fmt.Errorf("alimentazione: attenua, spegni_schermo, sospendi (anche _batteria), azione_inattivita, batteria_bassa, batteria_critica, azione_critica, coperchio o coperchio_alimentato")
 }
 
 // ValidaTunnel controlla una voce di [tunnel]: "HOST|L|8006:localhost:8006".

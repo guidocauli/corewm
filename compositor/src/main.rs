@@ -7,9 +7,11 @@ mod animazioni;
 mod esposizione;
 mod impostazioni_input;
 mod nido;
+mod potenza_wlr;
 mod ambienti;
 mod colonne;
 mod decor;
+mod alimentazione;
 mod elenco_wlr;
 mod handlers;
 mod input;
@@ -197,6 +199,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 dati.ricarica_config();
                 dati.ambienti.svuota();
             }
+            dati.passo_alimentazione();
             smithay::reexports::calloop::timer::TimeoutAction::ToDuration(std::time::Duration::from_secs(1))
         },
     )?;

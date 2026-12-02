@@ -290,6 +290,12 @@ pub struct CoreWm {
 
     pub prossimo_id: u64,
     pub elenco_wlr: crate::elenco_wlr::ElencoWlr,
+    /// Inattività, batteria, coperchio, monitor a riposo.
+    pub alimentazione: crate::alimentazione::Alimentazione,
+    /// Oggetti wlr-output-power-management, con il nome del monitor.
+    pub potenze_wlr: Vec<(smithay::reexports::wayland_protocols_wlr::output_power_management::v1::server::zwlr_output_power_v1::ZwlrOutputPowerV1, String)>,
+    /// Velo nero dell'attenuazione e dei monitor a riposo (annidato).
+    pub velo_attenua: smithay::backend::renderer::element::solid::SolidColorBuffer,
     /// Copie di schermo (wlr-screencopy) in attesa del prossimo disegno.
     pub copie: Vec<crate::screencopy::Copia>,
     /// Ambienti degli host nei titoli (contorno ed etichetta della barra).
@@ -427,6 +433,7 @@ impl CoreWm {
         let presentation_state = PresentationState::new::<Self>(&dh, 1 /* CLOCK_MONOTONIC */);
 
         let elenco_wlr = crate::elenco_wlr::ElencoWlr::new(&dh);
+        crate::potenza_wlr::crea_globale(&dh);
         crate::screencopy::crea_globale(&dh);
         crate::uscite::crea_globale(&dh);
         // il blocco dello schermo è per i programmi dell'utente, non per quelli in sandbox
@@ -518,6 +525,9 @@ impl CoreWm {
             fuoco_livello: None,
             prossimo_id: 1,
             elenco_wlr,
+            alimentazione: Default::default(),
+            potenze_wlr: Vec::new(),
+            velo_attenua: Default::default(),
             copie: Vec::new(),
             ambienti: Default::default(),
             uscite: Default::default(),
@@ -2631,15 +2641,18 @@ impl CoreWm {
             }
             self.disponi();
         }
-        if self.sessione {
-            let mut blocco = config["blocco"].as_str().unwrap_or("swaylock").to_string();
-            // blocco integrato: lo fa la shell (che ripiega su swaylock se non può)
-            if blocco == "corewm" {
-                blocco = "\"${COREWM_CTL:-corewmctl}\" shell-call lock lock".to_string();
-            }
-            let minuti = config["blocco_dopo"].as_i64().unwrap_or(10);
-            self.aggiorna_swayidle(&blocco, minuti);
+        let mut blocco = config["blocco"].as_str().unwrap_or("swaylock").to_string();
+        // blocco integrato: lo fa la shell (che ripiega su swaylock se non può)
+        if blocco == "corewm" {
+            blocco = "\"${COREWM_CTL:-corewmctl}\" shell-call lock lock".to_string();
         }
+        if self.sessione {
+            // i tempi li conta ION (alimentazione.rs); swayidle blocca prima della sospensione
+            self.aggiorna_swayidle(&blocco, 0);
+        }
+        self.alimentazione.comando_blocco = blocco;
+        self.alimentazione.regole = crate::alimentazione::Regole::da_config(&config);
+        self.aggiorna_inibitore_coperchio();
         let mut c = crate::tasti::analizza(&scelto).or_else(|| crate::tasti::analizza("Super"));
         if self.annidato {
             let al_posto = match self.modificatore {

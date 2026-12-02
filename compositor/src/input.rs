@@ -261,9 +261,19 @@ fn radice(s: &WlSurface) -> WlSurface {
 
 impl CoreWm {
     pub fn gestisci_input<I: InputBackend>(&mut self, evento: InputEvent<I>) {
-        // ogni evento d'ingresso è attività (per swayidle e simili)
-        self.idle.notify_activity(&self.seat);
+        // ogni evento d'ingresso è attività (per swayidle e simili), tranne
+        // gli interruttori (coperchio, modalità tablet)
+        if !matches!(evento, InputEvent::SwitchToggle { .. }) {
+            self.idle.notify_activity(&self.seat);
+            self.attivita();
+        }
         match evento {
+            InputEvent::SwitchToggle { event } => {
+                use smithay::backend::input::{Switch, SwitchState, SwitchToggleEvent};
+                if event.switch() == Some(Switch::Lid) {
+                    self.coperchio(event.state() == SwitchState::On);
+                }
+            }
             InputEvent::Keyboard { event, .. } => {
                 let serial = SERIAL_COUNTER.next_serial();
                 let tempo = Event::time_msec(&event);

@@ -70,6 +70,8 @@ struct Schermo {
     modi_drm: Vec<smithay::reexports::drm::control::Mode>,
     /// Spento dalla configurazione dei monitor: niente disegno, CRTC spento.
     spento: bool,
+    /// A riposo (DPMS): CRTC spento, ma il monitor resta nella disposizione.
+    riposo: bool,
     /// Livelli della shell (nome, ingombro) all'ultimo fotogramma: quando un
     /// pannello compare o sparisce si ridisegna tutto lo schermo per qualche
     /// fotogramma, così nessuna zona resta indietro.
@@ -451,12 +453,15 @@ fn riprendi(dati: &mut Dati) {
                 s.drm.reset_buffers();
                 s.ombra = None;
                 s.pieni = 3;
+                // il ritorno sulla console è attività: i monitor si risvegliano
+                s.riposo = false;
             }
             t.schermi.keys().copied().collect()
         }
         _ => return,
     };
     scansiona(dati);
+    dati.attivita();
     for o in dati.uscite_note.clone() {
         layer_map_for_output(&o).arrange();
     }
@@ -603,6 +608,7 @@ fn scansiona(dati: &mut Dati) {
                         ombra: None,
                         modi_drm: info.modes().to_vec(),
                         spento,
+                        riposo: false,
                         firma_livelli: Vec::new(),
                         pieni: 2,
                         accodato: None,
@@ -864,6 +870,34 @@ pub fn accendi(dati: &mut Dati, o: &Output, acceso: bool) {
     }
 }
 
+/// Mette a riposo (DPMS) o risveglia un monitor: il CRTC si spegne, ma
+/// il monitor resta nella disposizione con le sue finestre.
+pub fn riposo(dati: &mut Dati, o: &Output, a_riposo: bool) {
+    let st = &mut *dati;
+    let Some(t) = st.tty.as_mut() else { return };
+    let attivo = t.attivo;
+    let Some((crtc, s)) = t.schermi.iter_mut().find(|(_, s)| &s.output == o) else { return };
+    let crtc = *crtc;
+    if s.riposo == a_riposo {
+        return;
+    }
+    s.riposo = a_riposo;
+    if s.spento || !attivo {
+        return;
+    }
+    if a_riposo {
+        if let Err(e) = s.drm.with_compositor(|c| c.clear()) {
+            tracing::warn!("riposo di {}: {e}", o.name());
+        }
+    } else {
+        s.drm.reset_buffers();
+        s.ombra = None;
+        s.in_volo = false;
+        s.pieni = 3;
+        disegna(dati, crtc);
+    }
+}
+
 fn scegli_crtc(
     drm: &DrmDevice,
     info: &connector::Info,
@@ -889,7 +923,7 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
     if t.attivo {
         if let Some(s) = t.schermi.get_mut(&crtc) {
             s.programmato = false;
-            if !s.in_volo && !s.spento {
+            if !s.in_volo && !s.spento && !s.riposo {
                 let output = s.output.clone();
                 let firma: Vec<_> = {
                     let mappa = layer_map_for_output(&output);

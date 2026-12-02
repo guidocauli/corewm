@@ -19,3 +19,19 @@ preferiti = ["foot", "firefox", "corewm-file", "org.gnome.TextEditor"]
 # chiama una finestra: corewmctl finestre. Dialoghi, splash a misura fissa e
 # finestre con un genitore sono già fluttuanti da sé.
 # fluttuanti = ["pavucontrol", "*Picture-in-Picture*"]
+
+# Alimentazione (minuti; 0 = mai). Le voci _batteria valgono a batteria
+# (-1 = come con l'alimentatore). Anche da Impostazioni → Alimentazione.
+# blocco_dopo = 10
+# [alimentazione]
+# attenua = 9
+# spegni_schermo = 15
+# spegni_schermo_batteria = 5
+# sospendi = 0
+# sospendi_batteria = 20
+# azione_inattivita = "sospendi"    # sospendi, iberna, ibrida, spegni
+# batteria_bassa = 10               # percentuale per la notifica
+# batteria_critica = 5              # percentuale per azione_critica
+# azione_critica = "sospendi"       # nessuna, sospendi, iberna, ibrida, spegni
+# coperchio = "default"             # default (logind), nessuna, blocca, spegni_schermo, sospendi, iberna, ibrida, spegni
+# coperchio_alimentato = "eredita"

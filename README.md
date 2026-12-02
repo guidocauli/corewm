@@ -186,6 +186,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Finestre | Due disposizioni per spazio: colonne su una striscia che scorre, come Niri (predefinita), oppure principale + pila; fessure costanti e nodi esagonali alle giunzioni. Barra del titolo Next disegnata da ION: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: tessera ↔ fluttuante. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. I dialoghi e le finestre a misura fissa nascono fluttuanti |
 | Ambienti | Il contorno della finestra prende il colore dell'ambiente dell'host (produzione, test, manutenzione) e la barra ne mostra il nome |
 | Sessione | Menu per bloccare, uscire, sospendere, riavviare e spegnere (`Super+Shift+Esc`) |
+| Alimentazione | Attenuazione, blocco, standby dei monitor (DPMS) e azione di sistema per inattività, con tempi propri a batteria; soglie di batteria bassa e critica; azione alla chiusura del coperchio (Impostazioni → Alimentazione, `[alimentazione]`, `corewmctl dpms`) |
 | Temi | Next, Next chiaro, Ambra, Alto contrasto; temi propri in `~/.config/corewm/temi/`; colori primario e secondario scelti dall'utente con qualunque tema. Ogni tema è chiaro o scuro (dichiarato con `schema`, altrimenti riconosciuto dalla luminosità del fondo); cambiando tema la preferenza passa alle app GTK, Qt e al portale |
 | Lingue | Tutti i testi sono a chiavi: italiano e inglese inclusi, altre lingue in `~/.config/corewm/lang/<codice>.toml` |
 
@@ -211,7 +212,7 @@ Uso delle dipendenze facoltative:
 | --- | --- |
 | `foot` | Terminale predefinito e linguetta Terminale |
 | `wl-clipboard`, `cliphist` | Appunti e cronologia degli appunti |
-| `swaylock`, `swayidle` | Blocco dello schermo (senza il blocco integrato) e inattività |
+| `swaylock`, `swayidle` | Blocco dello schermo (senza il blocco integrato), blocco prima della sospensione |
 | `grim` | Screenshot, miniature, contagocce del selettore di colore |
 | `wf-recorder` | Registrazione dello schermo |
 | `zbar`, `qrencode` | Lettura e generazione dei codici QR |
@@ -221,7 +222,7 @@ Uso delle dipendenze facoltative:
 | `sshfs`, `acl`, `glib2`, `poppler` | Core:File: host via sshfs, ACL, cestino (gio), anteprima dei PDF |
 | `udisks2`, `util-linux` | Core:File, Dischi: monta, smonta ed espelli senza root (udisksctl); dischi e partizioni (lsblk) |
 | `iputils` | Ping e stato degli host |
-| `libnotify` | Notifiche di errore di `corewmctl` fuori dalla sessione |
+| `libnotify` | Notifiche della batteria e di errore di `corewmctl` |
 | `xwayland-satellite` | App X11 |
 | `xdg-desktop-portal-wlr`, `xdg-desktop-portal-gtk` | Condivisione dello schermo, selettori di file, schema chiaro/scuro alle app |
 | `wlr-randr` | Configurazione dei monitor |
@@ -532,7 +533,7 @@ Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempr
 
 **Schermo intero e massimizzazione.** Su richiesta dell'app o con `Mod+F` / `Mod+M`. Lo schermo intero copre anche la barra della shell; una nuova finestra o il fuoco a un'altra lo tolgono.
 
-**Blocco e inattività.** ION supporta `ext-session-lock` (swaylock): da bloccato si vede e riceve input solo lo sblocco, e se il programma di blocco cade la sessione resta bloccata. In sessione avvia `swayidle`, che blocca dopo i minuti di `blocco_dopo` (Impostazioni → Generale, 0 = solo prima della sospensione) con il comando di `blocco`. Video e presentazioni possono impedire l'inattività (idle-inhibit).
+**Blocco, inattività e alimentazione.** ION supporta `ext-session-lock` (swaylock): da bloccato si vede e riceve input solo lo sblocco, e se il programma di blocco cade la sessione resta bloccata. ION conta l'inattività e, con i tempi di `[alimentazione]` e `blocco_dopo` (Impostazioni → Alimentazione), attenua lo schermo, blocca la sessione con il comando di `blocco`, mette i monitor in standby (DPMS: segnale spento, finestre invariate) ed esegue un'azione di sistema (sospensione, ibernazione, sospensione ibrida, spegnimento) con tempi propri a batteria. Il primo input risveglia i monitor. Video e presentazioni sospendono il conteggio (idle-inhibit). Batteria: notifica sotto `batteria_bassa`, azione sotto `batteria_critica`. Coperchio: di default lo gestisce logind; con un'azione propria (blocco, standby, sospensione…) ION prende l'inibitore `handle-lid-switch` e, con monitor esterni attivi, mette in standby solo il pannello interno. `swayidle` blocca prima della sospensione. Da riga di comando: `corewmctl dpms off|on|toggle|status [MONITOR]`, `corewmctl power`; i client possono usare `wlr-output-power-management` (wlopm, swayidle).
 
 **Console remote e VM.** RDP, VNC e virt-viewer possono catturare la tastiera: tutti i tasti vanno alla macchina remota e la barra della finestra diventa magenta con la scritta TASTIERA. Restano sempre a ION `Ctrl+Alt+F1…F12` e **`Mod+Esc`**, che rilascia la tastiera e il mouse bloccato (premuto di nuovo riprende la cattura). Le VM e i giochi possono bloccare o confinare il puntatore e ricevere il movimento relativo.
 

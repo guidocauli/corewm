@@ -462,6 +462,51 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             st.alterna_esposizione();
             ok
         }
+        "dpms" => {
+            // riposo dei monitor: off, on, toggle o status; "output" = un monitor solo
+            let scelti: Vec<smithay::output::Output> = match r["output"].as_str().filter(|n| !n.is_empty() && *n != "*") {
+                Some(n) => st.uscite_note.iter().filter(|o| o.name() == n).cloned().collect(),
+                None => st.uscite_note.clone(),
+            };
+            if scelti.is_empty() {
+                return errore("monitor sconosciuto");
+            }
+            let modo = r["mode"].as_str().unwrap_or("status");
+            for o in &scelti {
+                let riposo = match modo {
+                    "off" | "spegni" => Some(true),
+                    "on" | "accendi" => Some(false),
+                    "toggle" | "alterna" => Some(!st.a_riposo(o)),
+                    "status" | "stato" => None,
+                    _ => return errore("modo: off, on, toggle o status"),
+                };
+                match riposo {
+                    Some(true) => {
+                        st.imposta_riposo(o, true);
+                        st.alimentazione.tregua = Some(std::time::Instant::now() + std::time::Duration::from_millis(1500));
+                    }
+                    Some(false) => {
+                        st.imposta_riposo(o, false);
+                        st.attivita();
+                    }
+                    None => {}
+                }
+            }
+            let stato: serde_json::Map<String, Value> = st.uscite_note.iter().map(|o| (o.name(), json!(!st.a_riposo(o)))).collect();
+            json!({ "ok": true, "acceso": stato })
+        }
+        "power" => {
+            let b = st.alimentazione.batteria;
+            json!({
+                "ok": true,
+                "inattivo_s": st.secondi_inattivo(),
+                "inibito": !st.inibitori.is_empty(),
+                "attenuato": st.alimentazione.attenuato_da.is_some(),
+                "a_riposo": st.alimentazione.riposo.iter().cloned().collect::<Vec<_>>(),
+                "coperchio_chiuso": st.alimentazione.coperchio_chiuso,
+                "batteria": b.map(|b| json!({ "percento": b.percento, "a_batteria": b.a_batteria })),
+            })
+        }
         "outputs" => json!({ "ok": true, "monitor": monitor(st) }),
         "output-set" => {
             let Some(l) = r["outputs"].as_array() else { return errore("manca l'elenco outputs") };

@@ -125,9 +125,25 @@ where
     let mut v = Vec::new();
     // uno specchio disegna la sua sorgente, alla propria scala
     let scala = Scale::from(o.current_scale().fractional_scale());
+    let a_riposo = st.a_riposo(o);
     let sorgente = st.sorgente_specchio(o);
     let o = sorgente.as_ref().unwrap_or(o);
     let geo_o = st.space.output_geometry(o).unwrap_or_default();
+
+    // monitor a riposo (annidato: su DRM il CRTC è spento) e attenuazione
+    // per inattività: un velo nero sopra tutto, cursore compreso
+    let opacita = if a_riposo {
+        Some(1.0)
+    } else {
+        st.alimentazione.attenuato_da.map(|da| crate::alimentazione::opacita_velo(da, std::time::Instant::now()))
+    };
+    if let Some(a) = opacita {
+        st.velo_attenua.update((geo_o.size.w.max(1), geo_o.size.h.max(1)), [0.0, 0.0, 0.0, a]);
+        v.push(Elemento::Tinta(SolidColorRenderElement::from_buffer(&st.velo_attenua, (0, 0), scala, 1.0, Kind::Unspecified)));
+        if a_riposo {
+            return v;
+        }
+    }
 
     if con_cursore {
         cursore(r, st, o, scala, &mut v);
