@@ -988,13 +988,16 @@ impl CoreWm {
         for o in self.uscite() {
             let Some(n) = self.spazi_attivi.get(&o.name()).copied() else { continue };
             let area = self.area_di(&o);
+            let colonne = self.disposizione_di(n) == Disposizione::Colonne;
             let affiancate: Vec<usize> =
                 (0..self.finestre.len())
                     // le massimizzate non occupano una tessera: le altre restano
                     // disposte sotto di loro come se non ci fossero
                     .filter(|&i| {
                         let f = &self.finestre[i];
-                        !f.fluttuante && !f.minimizzata && !f.massimizzata && f.spazio == n
+                        // a colonne una massimizzata è una colonna piena della
+                        // striscia (scorre con le altre, come in Niri)
+                        !f.fluttuante && !f.minimizzata && (!f.massimizzata || colonne) && f.spazio == n
                     })
                     .collect();
             for &i in &affiancate {
@@ -1029,9 +1032,16 @@ impl CoreWm {
         // spazi con finestre massimizzate: la tessera con il fuoco va sopra
         // di loro, altrimenti resterebbe nascosta (Mod+frecce, task manager)
         let attiva_ora = self.attiva();
-        let con_massimizzate: Vec<u32> = self.finestre.iter().filter(|f| f.massimizzata && !f.minimizzata).map(|f| f.spazio).collect();
+        let con_massimizzate: Vec<u32> = self
+            .finestre
+            .iter()
+            .filter(|f| f.massimizzata && !f.minimizzata && (f.fluttuante || self.disposizione_di(f.spazio) != Disposizione::Colonne))
+            .map(|f| f.spazio)
+            .collect();
         for i in 0..self.finestre.len() {
-            let fuori = self.finestre[i].fuori_vista && !self.finestre[i].fluttuante && !self.finestre[i].massimizzata && !self.finestre[i].schermo_intero;
+            // fuori dalla vista della striscia (a colonne anche una massimizzata)
+            let sopra_striscia = self.finestre[i].massimizzata && self.disposizione_di(self.finestre[i].spazio) != Disposizione::Colonne;
+            let fuori = self.finestre[i].fuori_vista && !self.finestre[i].fluttuante && !sopra_striscia && !self.finestre[i].schermo_intero;
             if !self.visibile(self.finestre[i].spazio) || self.finestre[i].minimizzata || fuori {
                 let w = self.finestre[i].window.clone();
                 self.space.unmap_elem(&w);
@@ -1059,7 +1069,7 @@ impl CoreWm {
                 if self.finestre[i].schermo_intero {
                     let g = self.space.output_geometry(&o).unwrap_or_default();
                     self.finestre[i].tessera = Rett::new(g.loc.x, g.loc.y, g.size.w, g.size.h);
-                } else if self.finestre[i].massimizzata {
+                } else if self.finestre[i].massimizzata && (self.finestre[i].fluttuante || self.disposizione_di(self.finestre[i].spazio) != Disposizione::Colonne) {
                     let a = self.area_di(&o);
                     let s = self.fessura();
                     self.finestre[i].tessera = Rett::new(a.x + s, a.y + s, a.w - 2 * s, a.h - 2 * s);
@@ -1109,7 +1119,10 @@ impl CoreWm {
                 Z_SOPRA_INTERO
             } else if f.schermo_intero {
                 Z_SCHERMO_INTERO
-            } else if f.fluttuante || f.massimizzata || (attiva_ora.as_ref() == Some(&f.window) && con_massimizzate.contains(&f.spazio)) {
+            } else if f.fluttuante
+                || (f.massimizzata && self.disposizione_di(f.spazio) != Disposizione::Colonne)
+                || (attiva_ora.as_ref() == Some(&f.window) && con_massimizzate.contains(&f.spazio))
+            {
                 Z_FLUTTUANTI
             } else {
                 Z_TESSERE
@@ -1130,7 +1143,7 @@ impl CoreWm {
         if let Some(w) = attiva_ora.clone() {
             let in_cima = self
                 .finestra(&w)
-                .map(|f| f.fluttuante || f.massimizzata || con_massimizzate.contains(&f.spazio))
+                .map(|f| f.fluttuante || con_massimizzate.contains(&f.spazio))
                 .unwrap_or(false);
             if in_cima && self.space.elements().any(|e| e == &w) {
                 self.space.raise_element(&w, false);
@@ -1352,7 +1365,8 @@ impl CoreWm {
         // con finestre massimizzate le colonne non bastano (le massimizzate
         // non ci stanno): si passa per tutte le finestre dello spazio
         let attivo = self.spazio_attivo();
-        if self.finestre.iter().any(|f| f.spazio == attivo && f.massimizzata && !f.minimizzata) {
+        let a_colonne = self.disposizione_di(attivo) == Disposizione::Colonne;
+        if self.finestre.iter().any(|f| f.spazio == attivo && f.massimizzata && !f.minimizzata && (f.fluttuante || !a_colonne)) {
             self.fuoco_vicino(if dx != 0 { dx } else { dy });
             return;
         }
@@ -1591,6 +1605,22 @@ impl CoreWm {
             return;
         }
         f.massimizzata = si;
+        // a colonne la finestra diventa (o smette di essere) una colonna
+        // piena della striscia, da sola nella sua colonna
+        let (id, n, tessera) = (f.id, f.spazio, !f.fluttuante && !f.schermo_intero);
+        if tessera && self.disposizione_di(n) == Disposizione::Colonne {
+            if let Some(s) = self.strisce.get_mut(&n) {
+                if si {
+                    s.estrai(id);
+                }
+                if let Some(k) = s.colonna_di(id) {
+                    s.colonne[k].piena = si;
+                    if si {
+                        s.attiva = k;
+                    }
+                }
+            }
+        }
         self.disponi();
         if si {
             self.dai_fuoco(Some(w.clone()));
@@ -1671,8 +1701,13 @@ impl CoreWm {
                 .map(|f| (f.fluttuante || f.massimizzata, f.spazio, !f.fluttuante && !f.massimizzata && !f.schermo_intero))
                 .unwrap_or((false, 0, false));
             // con finestre massimizzate nello spazio anche una tessera va in cima
-            let sopra_massimizzate =
-                affiancata && self.finestre.iter().any(|g| g.spazio == spazio && g.massimizzata && !g.minimizzata && &g.window != w);
+            // (a colonne le massimizzate sono colonne della striscia: niente da fare)
+            let a_colonne = self.disposizione_di(spazio) == Disposizione::Colonne;
+            let sopra_massimizzate = affiancata
+                && self
+                    .finestre
+                    .iter()
+                    .any(|g| g.spazio == spazio && g.massimizzata && !g.minimizzata && &g.window != w && (g.fluttuante || !a_colonne));
             if sopra_massimizzate {
                 w.override_z_index(Z_FLUTTUANTI);
                 // le altre tessere tornano al loro piano
