@@ -54,6 +54,14 @@ Scenarios, themes and languages
   lang-set CODE                 choose the language
   texts [LANG]                  interface strings (for the shell)
 
+Monitors
+  outputs                       connected monitors: mode, position, scale, mirror, primary
+  output-set NAME KEY=VALUE     attivo=on|off modo=2560x1440@60 pos=X,Y scala=1.25
+                                rotazione=normal|90|180|270|flipped… specchio=NAME|nessuno
+  output-primary [NAME]         primary monitor (without NAME: automatic)
+  output-new SIDE               where new monitors go: destra, sinistra, sopra, sotto, duplica
+  output-arrange [verticale]    put the active monitors side by side without gaps
+
 Other
   config                        show the general configuration
   config-get KEY                show a setting's value (e.g. icone, file.vista)
@@ -686,3 +694,44 @@ fonte_regex_esempio = "ERROR|CRIT (optional)"
 fonte_aiuto_tabella = "Journal: highest priority and systemd unit (reading the journal needs the systemd-journal, adm or wheel group). Command: each new output line is a notification, a line starting with ! is critical. Log file: added lines matching the regular expression. ntfy: messages of a topic (priority 5 = critical). Row changes are saved at once; the bottom row adds a source."
 ogni_minuto = "every minute"
 ogni_ora = "every hour"
+sez_schermi = "DISPLAYS"
+schermi_titolo = "DISPLAYS"
+schermi_aiuto = "Drag the monitors on the map: they snap to the nearest edge of another. In the table choose whether each one extends the screen, mirrors another monitor or is off, and its resolution, scale and rotation. Choices are kept in monitor.toml and come back when the monitor is reconnected."
+schermi_annidato = "Core:WM runs in a window: its resolution follows the host window and it cannot be turned off or mirrored."
+schermi_conferma = "New configuration for %s. If the screen looks wrong, the previous one comes back in %s s."
+schermi_mantieni = "Keep"
+schermi_nessuno = "No monitors."
+schermi_affianca_o = "Arrange horizontally"
+schermi_affianca_v = "Arrange vertically"
+schermi_rileggi = "Reload"
+schermi_regole = "RULES"
+schermi_principale_scelta = "Primary monitor"
+schermi_principale_aiuto = "The primary gets workspace 1 and the focus at start, and takes the focus back when the monitor that had it is disconnected. Automatic: the leftmost one."
+schermi_automatico = "Automatic"
+schermi_nuovi = "Monitors connected for the first time"
+schermi_nuovi_aiuto = "Where a monitor Core:WM has never seen goes; known ones come back as you left them."
+schermi_nuovi_destra = "Right of the others"
+schermi_nuovi_sinistra = "Left of the others"
+schermi_nuovi_sopra = "Above the others"
+schermi_nuovi_sotto = "Below the others"
+schermi_nuovi_duplica = "Mirror the primary"
+schermi_ripiego = "Automatic fallback: when a monitor is disconnected its windows stay in their workspaces, reachable from the other monitors; if it was the primary the leftmost one takes over; a mirror whose source disappears extends the screen again; if a remembered position would cover another monitor, the new one goes next to it; and at least one monitor is always on."
+schermo_nome = "Monitor"
+schermo_uso = "Use"
+schermo_risoluzione = "Resolution"
+schermo_scala = "Scale"
+schermo_rotazione = "Rotation"
+schermo_principale = "Primary"
+schermo_rendi_principale = "Make primary"
+schermo_preferito = "recommended"
+schermo_esteso = "Extended"
+schermo_duplica = "Mirror of %s"
+schermo_spento = "Off"
+rotazione_normal = "Normal"
+rotazione_90 = "90°"
+rotazione_180 = "180°"
+rotazione_270 = "270°"
+rotazione_flipped = "Flipped"
+rotazione_flipped_90 = "Flipped, 90°"
+rotazione_flipped_180 = "Flipped, 180°"
+rotazione_flipped_270 = "Flipped, 270°"

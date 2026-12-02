@@ -1,0 +1,461 @@
+// Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+// Impostazioni → Schermi: i monitor collegati. In alto la mappa, dove si
+// trascinano (si agganciano ai bordi degli altri); sotto la tabella con uso
+// (esteso, duplica un altro, spento), risoluzione, scala, rotazione e monitor
+// principale; in fondo dove vanno i monitor nuovi e l'affiancamento.
+// Le scelte vanno in ~/.config/corewm/monitor.toml (le applica ION).
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Flickable {
+    id: imp
+    contentHeight: col.implicitHeight
+    clip: true
+
+    property var stato: null
+    readonly property var elenco: stato ? stato.elenco : []
+    readonly property var attivi: elenco.filter(m => m.attivo && !m.specchio)
+    property string scelto: ""
+    // prova di una modifica rischiosa (risoluzione, scala, rotazione, uso):
+    // { nome, prima: {…}, secondi }
+    property var prova: null
+
+    function monitor(n) { return elenco.find(m => m.nome === n) || null }
+    function ricarica() { procElenco.running = false; procElenco.running = true }
+    function esegui(argv) {
+        procCmd.command = [Core.ctl, "--json"].concat(argv)
+        procCmd.running = false
+        procCmd.running = true
+    }
+    // una modifica a un monitor; con conferma si torna indietro da soli
+    function applica(nome, campi, conConferma) {
+        const m = monitor(nome)
+        if (conConferma && m)
+            prova = { nome: nome, secondi: 15,
+                      prima: { attivo: m.attivo, specchio: m.specchio || "", modo: m.modo || "", scala: m.scala, rotazione: m.rotazione } }
+        esegui(["output-apply", JSON.stringify([Object.assign({ nome: nome }, campi)])])
+    }
+    function ripristina() {
+        if (!prova) return
+        const p = prova
+        prova = null
+        const c = { nome: p.nome, attivo: p.prima.attivo, specchio: p.prima.specchio, rotazione: p.prima.rotazione }
+        if (p.prima.modo) c.modo = p.prima.modo
+        if (!p.prima.specchio) c.scala = p.prima.scala
+        esegui(["output-apply", JSON.stringify([c])])
+    }
+
+    Process {
+        id: procElenco
+        command: [Core.ctl, "--json", "outputs"]
+        running: true
+        stdout: StdioCollector { onStreamFinished: { try { imp.stato = JSON.parse(text) } catch (e) {} } }
+    }
+    Process {
+        id: procCmd
+        stdout: StdioCollector { onStreamFinished: { try { if (text) imp.stato = JSON.parse(text) } catch (e) {} } }
+        stderr: StdioCollector {
+            onStreamFinished: if (text) {
+                Core.errore = text.trim().replace(/^corewmctl:\s*/, "")
+                imp.prova = null
+                imp.ricarica()
+            }
+        }
+    }
+    // i monitor cambiano da soli (collegati, scollegati): si rilegge spesso
+    Timer {
+        interval: 2500; repeat: true
+        running: imp.visible && !mappa.trascinando
+        onTriggered: imp.ricarica()
+    }
+    Timer {
+        interval: 1000; repeat: true
+        running: imp.prova !== null
+        onTriggered: {
+            if (!imp.prova) return
+            if (imp.prova.secondi <= 1) imp.ripristina()
+            else imp.prova = Object.assign({}, imp.prova, { secondi: imp.prova.secondi - 1 })
+        }
+    }
+
+    // --- formati ---
+    function nomeModo(s) {
+        if (!s) return "—"
+        const m = /^(\d+)x(\d+)@(\d+)$/.exec(s)
+        if (!m) return s
+        const hz = Number(m[3]) / 1000
+        return m[1] + "×" + m[2] + (hz > 0 ? " · " + (Math.round(hz * 100) / 100) : "")
+    }
+    function vociModi(m) {
+        const visti = {}
+        const l = []
+        for (const s of m.modi || []) {
+            if (visti[s]) continue
+            visti[s] = true
+            l.push({ id: s, testo: nomeModo(s), dettaglio: "Hz" + (s === m.preferito ? " · " + Core.tr("ui.schermo_preferito") : "") })
+        }
+        const px = s => { const x = /^(\d+)x(\d+)@(\d+)$/.exec(s); return x ? [Number(x[1]) * Number(x[2]), Number(x[3])] : [0, 0] }
+        l.sort((a, b) => { const p = px(a.id), q = px(b.id); return q[0] - p[0] || q[1] - p[1] })
+        return l
+    }
+    readonly property var scale: [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+    function vociScala(m) {
+        const l = scale.map(s => ({ id: String(s), testo: Math.round(s * 100) + "%" }))
+        const att = String(Math.round(m.scala * 1000) / 1000)
+        if (!m.specchio && !l.some(x => Number(x.id) === Number(att))) l.push({ id: att, testo: Math.round(m.scala * 100) + "%" })
+        return l
+    }
+    readonly property var rotazioni: ["normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270"]
+        .map(r => ({ id: r, testo: Core.tr("ui.rotazione_" + r.replace("-", "_")) }))
+    function vociUso(m) {
+        const l = [{ id: "esteso", testo: Core.tr("ui.schermo_esteso"), icona: "video-display" }]
+        for (const x of elenco)
+            if (x.nome !== m.nome && !x.specchio && x.attivo)
+                l.push({ id: "specchio:" + x.nome, testo: Core.tr("ui.schermo_duplica", x.nome), icona: "video-display" })
+        l.push({ id: "spento", testo: Core.tr("ui.schermo_spento") })
+        return l
+    }
+    function uso(m) { return !m.attivo ? "spento" : (m.specchio ? "specchio:" + m.specchio : "esteso") }
+
+    // --- aggancio ai bordi: la posizione libera più vicina accanto a un altro monitor
+    function aggancia(nome, x, y) {
+        const m = monitor(nome)
+        const w = m.logica[0], h = m.logica[1]
+        const altri = attivi.filter(o => o.nome !== nome)
+        if (altri.length === 0) return [0, 0]
+        const sovrapposto = (px, py) => altri.some(o => px < o.posizione[0] + o.logica[0] && px + w > o.posizione[0]
+                                                    && py < o.posizione[1] + o.logica[1] && py + h > o.posizione[1])
+        const cand = []
+        for (const o of altri) {
+            const ox = o.posizione[0], oy = o.posizione[1], ow = o.logica[0], oh = o.logica[1]
+            // lungo il bordo: allineato a un lato se ci si è vicini, altrimenti dove lasciato
+            const vicino = (v, l, d) => l.reduce((a, c) => Math.abs(c - v) < d && Math.abs(c - v) < Math.abs(a - v) ? c : a, v)
+            const ys = [oy, oy + oh - h, vicino(Math.max(oy - h + 1, Math.min(y, oy + oh - 1)), [oy, oy + oh - h, oy + (oh - h) / 2], h * 0.15)]
+            const xs = [ox, ox + ow - w, vicino(Math.max(ox - w + 1, Math.min(x, ox + ow - 1)), [ox, ox + ow - w, ox + (ow - w) / 2], w * 0.15)]
+            for (const yy of ys) { cand.push([ox + ow, yy]); cand.push([ox - w, yy]) }
+            for (const xx of xs) { cand.push([xx, oy + oh]); cand.push([xx, oy - h]) }
+        }
+        let meglio = null, d = Infinity
+        for (const c of cand) {
+            if (sovrapposto(c[0], c[1])) continue
+            const dd = Math.hypot(c[0] - x, c[1] - y)
+            if (dd < d) { d = dd; meglio = [Math.round(c[0]), Math.round(c[1])] }
+        }
+        return meglio || [m.posizione[0], m.posizione[1]]
+    }
+    // posiziona un monitor e riporta tutti ad avere l'angolo in alto a sinistra in 0,0
+    function sposta(nome, pos) {
+        const nuove = {}
+        for (const o of attivi) nuove[o.nome] = o.nome === nome ? pos : o.posizione
+        let mx = Infinity, my = Infinity
+        for (const k in nuove) { mx = Math.min(mx, nuove[k][0]); my = Math.min(my, nuove[k][1]) }
+        const l = []
+        for (const k in nuove) {
+            const p = [nuove[k][0] - mx, nuove[k][1] - my]
+            const o = monitor(k)
+            if (p[0] !== o.posizione[0] || p[1] !== o.posizione[1]) l.push({ nome: k, posizione: p })
+        }
+        if (l.length) esegui(["output-apply", JSON.stringify(l)])
+    }
+
+    Column {
+        id: col
+        width: parent.width
+        spacing: 14
+
+        Titoletto { width: col.width; testo: "ui.schermi_titolo" }
+        Text {
+            width: col.width; wrapMode: Text.Wrap
+            text: Core.tr("ui.schermi_aiuto")
+            color: Core.c.testoTenue
+            font.family: Core.fontTitoli; font.pixelSize: 11
+        }
+        Text {
+            visible: !!imp.stato && imp.stato.annidato
+            width: col.width; wrapMode: Text.Wrap
+            text: Core.tr("ui.schermi_annidato")
+            color: Core.c.manutenzione
+            font.family: Core.fontMono; font.pixelSize: 11
+        }
+
+        // --- conferma di una modifica rischiosa ---
+        Smussato {
+            visible: imp.prova !== null
+            width: col.width; height: 52; smusso: 7
+            riempimento: Core.alfa(Core.c.manutenzione, 0.12)
+            linea: Core.c.manutenzione
+            Text {
+                x: 14; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - bottoniProva.width - 40
+                wrapMode: Text.Wrap
+                text: imp.prova ? Core.tr("ui.schermi_conferma", imp.prova.nome, imp.prova.secondi) : ""
+                color: Core.c.testo
+                font.family: Core.fontTitoli; font.pixelSize: 12
+            }
+            Row {
+                id: bottoniProva
+                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                spacing: 8
+                Pulsante { implicitHeight: 32; dimensione: 12; accento: true; testo: Core.tr("ui.schermi_mantieni"); onPremuto: imp.prova = null }
+                Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.ripristina"); onPremuto: imp.ripristina() }
+            }
+        }
+
+        // --- mappa dei monitor ---
+        Rectangle {
+            id: mappa
+            width: col.width; height: 240
+            color: Core.alfa(Core.c.fondo, 0.6)
+            border.width: 1; border.color: Core.c.lineaInattiva
+            property bool trascinando: false
+            // area occupata dai monitor accesi, in coordinate logiche
+            readonly property var box: {
+                const l = imp.attivi
+                if (l.length === 0) return { x: 0, y: 0, w: 1920, h: 1080 }
+                let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+                for (const m of l) {
+                    x0 = Math.min(x0, m.posizione[0]); y0 = Math.min(y0, m.posizione[1])
+                    x1 = Math.max(x1, m.posizione[0] + m.logica[0]); y1 = Math.max(y1, m.posizione[1] + m.logica[1])
+                }
+                return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+            }
+            // con un po' di margine per trascinare oltre i bordi
+            readonly property real f: Math.min((width - 40) / (box.w * 1.6), (height - 40) / (box.h * 1.6))
+            readonly property real ox: (width - box.w * f) / 2
+            readonly property real oy: (height - box.h * f) / 2
+            Text {
+                visible: imp.elenco.length === 0
+                anchors.centerIn: parent
+                text: Core.tr("ui.schermi_nessuno")
+                color: Core.c.testoTenue
+                font.family: Core.fontMono; font.pixelSize: 12
+            }
+            Repeater {
+                model: imp.elenco.filter(m => m.attivo)
+                Rectangle {
+                    id: rm
+                    required property var modelData
+                    readonly property bool specchio: !!modelData.specchio
+                    readonly property var base: specchio ? (imp.monitor(modelData.specchio) || modelData) : modelData
+                    readonly property bool principale: imp.stato && imp.stato.primario === modelData.nome
+                    // gli specchi stanno sopra la sorgente, un po' spostati
+                    x: mappa.ox + (base.posizione[0] - mappa.box.x) * mappa.f + (specchio ? 10 : 0)
+                    y: mappa.oy + (base.posizione[1] - mappa.box.y) * mappa.f + (specchio ? 10 : 0)
+                    width: Math.max(30, base.logica[0] * mappa.f)
+                    height: Math.max(20, base.logica[1] * mappa.f)
+                    z: area.drag.active ? 10 : (specchio ? 2 : 1)
+                    color: imp.scelto === modelData.nome ? Core.alfa(Core.c.accento, 0.3) : Core.alfa(specchio ? Core.c.manutenzione : Core.c.superficie, specchio ? 0.12 : 0.95)
+                    border.width: principale || imp.scelto === modelData.nome ? 2 : 1
+                    border.color: principale ? Core.c.accento : (specchio ? Core.c.manutenzione : Core.c.lineaInattiva)
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 2
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: (rm.principale ? "★ " : "") + rm.modelData.nome
+                            color: Core.c.testo
+                            font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: rm.specchio ? "= " + rm.modelData.specchio
+                                  : rm.modelData.logica[0] + "×" + rm.modelData.logica[1] + (rm.modelData.spazio ? "  ·  " + rm.modelData.spazio : "")
+                            color: rm.specchio ? Core.c.manutenzione : Core.c.testoTenue
+                            font.family: Core.fontMono; font.pixelSize: 10
+                        }
+                    }
+                    MouseArea {
+                        id: area
+                        anchors.fill: parent
+                        cursorShape: rm.specchio ? Qt.PointingHandCursor : Qt.OpenHandCursor
+                        drag.target: rm.specchio ? null : rm
+                        preventStealing: true
+                        onPressed: imp.scelto = rm.modelData.nome
+                        onPositionChanged: if (drag.active) mappa.trascinando = true
+                        onReleased: {
+                            if (!mappa.trascinando) return
+                            mappa.trascinando = false
+                            // dalla mappa alle coordinate logiche, poi aggancio
+                            const lx = Math.round((rm.x - mappa.ox) / mappa.f + mappa.box.x)
+                            const ly = Math.round((rm.y - mappa.oy) / mappa.f + mappa.box.y)
+                            imp.sposta(rm.modelData.nome, imp.aggancia(rm.modelData.nome, lx, ly))
+                        }
+                    }
+                }
+            }
+        }
+
+        Row {
+            spacing: 8
+            Pulsante { implicitHeight: 30; dimensione: 11; testo: Core.tr("ui.schermi_affianca_o"); onPremuto: imp.esegui(["output-arrange"]) }
+            Pulsante { implicitHeight: 30; dimensione: 11; testo: Core.tr("ui.schermi_affianca_v"); onPremuto: imp.esegui(["output-arrange", "verticale"]) }
+            Pulsante { implicitHeight: 30; dimensione: 11; testo: Core.tr("ui.schermi_rileggi"); onPremuto: imp.ricarica() }
+        }
+
+        // --- tabella dei monitor ---
+        readonly property real cNome: 150
+        readonly property real cPrinc: 120
+        readonly property real cResto: (col.width - cNome - cPrinc - 5 * 8) / 4
+        Row {
+            spacing: 8
+            Repeater {
+                model: [[col.cNome, "ui.schermo_nome"], [col.cResto, "ui.schermo_uso"], [col.cResto, "ui.schermo_risoluzione"],
+                        [col.cResto, "ui.schermo_scala"], [col.cResto, "ui.schermo_rotazione"], [col.cPrinc, "ui.schermo_principale"]]
+                Text {
+                    required property var modelData
+                    width: modelData[0]
+                    elide: Text.ElideRight
+                    text: Core.tr(modelData[1]).toUpperCase()
+                    color: Core.c.testoTenue
+                    font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                }
+            }
+        }
+        Rectangle { width: col.width; height: 1; color: Core.alfa(Core.c.accento, 0.4) }
+        Column {
+            width: col.width
+            Repeater {
+                model: imp.elenco
+                Rectangle {
+                    id: riga
+                    required property var modelData
+                    required property int index
+                    readonly property bool principale: imp.stato && imp.stato.primario === modelData.nome
+                    width: col.width
+                    height: celle.height + 10
+                    color: imp.scelto === modelData.nome ? Core.alfa(Core.c.accento, 0.08)
+                         : (index % 2 ? Core.alfa(Core.c.testo, 0.03) : "transparent")
+                    MouseArea { anchors.fill: parent; onClicked: imp.scelto = riga.modelData.nome }
+                    Row {
+                        id: celle
+                        y: 5
+                        spacing: 8
+                        Column {
+                            width: col.cNome
+                            topPadding: 3
+                            Text {
+                                width: parent.width; elide: Text.ElideRight
+                                text: (riga.principale ? "★ " : "") + riga.modelData.nome
+                                color: riga.modelData.attivo ? Core.c.accento : Core.c.testoTenue
+                                font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                            }
+                            Text {
+                                width: parent.width; elide: Text.ElideRight
+                                text: riga.modelData.descrizione || ""
+                                color: Core.c.testoTenue
+                                font.family: Core.fontMono; font.pixelSize: 9
+                            }
+                        }
+                        Tendina {
+                            width: col.cResto
+                            larghezzaElenco: 230
+                            latoIcona: 0
+                            voci: imp.vociUso(riga.modelData)
+                            valore: imp.uso(riga.modelData)
+                            onScelto: v => {
+                                if (v === imp.uso(riga.modelData)) return
+                                if (v === "spento") imp.applica(riga.modelData.nome, { attivo: false }, true)
+                                else if (v === "esteso") imp.applica(riga.modelData.nome, { attivo: true, specchio: "" }, true)
+                                else imp.applica(riga.modelData.nome, { attivo: true, specchio: v.slice(9) }, true)
+                            }
+                        }
+                        Tendina {
+                            width: col.cResto
+                            larghezzaElenco: 230
+                            latoIcona: 0
+                            voci: imp.vociModi(riga.modelData)
+                            valore: riga.modelData.modo || ""
+                            onScelto: v => { if (v !== riga.modelData.modo) imp.applica(riga.modelData.nome, { modo: v }, true) }
+                        }
+                        Tendina {
+                            width: col.cResto
+                            larghezzaElenco: 230
+                            latoIcona: 0
+                            opacity: riga.modelData.specchio ? 0.5 : 1
+                            voci: imp.vociScala(riga.modelData)
+                            valore: String(Math.round(riga.modelData.scala * 1000) / 1000)
+                            vuoto: Math.round(riga.modelData.scala * 100) + "%"
+                            onScelto: v => { if (!riga.modelData.specchio) imp.applica(riga.modelData.nome, { scala: Number(v) }, true) }
+                        }
+                        Tendina {
+                            width: col.cResto
+                            larghezzaElenco: 230
+                            latoIcona: 0
+                            voci: imp.rotazioni
+                            valore: riga.modelData.rotazione
+                            onScelto: v => { if (v !== riga.modelData.rotazione) imp.applica(riga.modelData.nome, { rotazione: v }, true) }
+                        }
+                        Pulsante {
+                            implicitWidth: col.cPrinc; implicitHeight: 32; y: 1
+                            dimensione: 11
+                            enabled: riga.modelData.attivo && !riga.modelData.specchio
+                            opacity: enabled ? 1 : 0.4
+                            accento: riga.principale
+                            testo: riga.principale ? "★ " + Core.tr("ui.schermo_principale") : Core.tr("ui.schermo_rendi_principale")
+                            onPremuto: imp.esegui(["output-primary", riga.modelData.nome])
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- scelte generali ---
+        Titoletto { width: col.width; testo: "ui.schermi_regole" }
+        Row {
+            spacing: 16
+            Column {
+                spacing: 6
+                width: (col.width - 16) / 2
+                Text {
+                    text: Core.tr("ui.schermi_principale_scelta").toUpperCase()
+                    color: Core.c.testoTenue
+                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                }
+                Tendina {
+                    width: parent.width
+                    latoIcona: 16
+                    voci: [{ id: "", testo: Core.tr("ui.schermi_automatico") }]
+                        .concat(imp.elenco.map(m => ({ id: m.nome, testo: m.nome, dettaglio: m.attivo ? "" : Core.tr("ui.schermo_spento"), icona: "video-display" })))
+                    valore: imp.stato && imp.stato.primario_scelto ? imp.stato.primario_scelto : ""
+                    onScelto: v => imp.esegui(["output-primary"].concat(v ? [v] : []))
+                }
+                Text {
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: Core.tr("ui.schermi_principale_aiuto")
+                    color: Core.c.testoTenue
+                    font.family: Core.fontTitoli; font.pixelSize: 11
+                }
+            }
+            Column {
+                spacing: 6
+                width: (col.width - 16) / 2
+                Text {
+                    text: Core.tr("ui.schermi_nuovi").toUpperCase()
+                    color: Core.c.testoTenue
+                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                }
+                Tendina {
+                    width: parent.width
+                    latoIcona: 0
+                    voci: ["destra", "sinistra", "sopra", "sotto", "duplica"].map(x => ({ id: x, testo: Core.tr("ui.schermi_nuovi_" + x) }))
+                    valore: imp.stato ? imp.stato.nuovi : "destra"
+                    onScelto: v => imp.esegui(["output-new", v])
+                }
+                Text {
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: Core.tr("ui.schermi_nuovi_aiuto")
+                    color: Core.c.testoTenue
+                    font.family: Core.fontTitoli; font.pixelSize: 11
+                }
+            }
+        }
+        Text {
+            width: col.width; wrapMode: Text.Wrap
+            text: Core.tr("ui.schermi_ripiego")
+            color: Core.c.testoTenue
+            font.family: Core.fontTitoli; font.pixelSize: 11
+        }
+        Item { width: 1; height: 10 }
+    }
+}

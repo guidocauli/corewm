@@ -388,6 +388,9 @@ func esegui(cmd string, args []string) error {
 	case "notes", "note-new", "note-del":
 		return comandoNote(cmd, args)
 
+	case "outputs", "output-set", "output-apply", "output-primary", "output-new", "output-arrange":
+		return comandoMonitor(cmd, args)
+
 	case "task-rect":
 		// dalla barra: dov'è il tasto di una finestra che compare (app uscita x y l a)
 		if len(args) != 6 {

@@ -123,7 +123,10 @@ where
     R::TextureId: Clone + Send + 'static,
 {
     let mut v = Vec::new();
+    // uno specchio disegna la sua sorgente, alla propria scala
     let scala = Scale::from(o.current_scale().fractional_scale());
+    let sorgente = st.sorgente_specchio(o);
+    let o = sorgente.as_ref().unwrap_or(o);
     let geo_o = st.space.output_geometry(o).unwrap_or_default();
 
     if con_cursore {

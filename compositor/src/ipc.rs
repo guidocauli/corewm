@@ -24,6 +24,13 @@
 //   {"cmd":"nest"}                      nido degli spazi (apre o chiude)
 //   {"cmd":"expose"}                    vista delle finestre dello spazio (Super+Tab)
 //   {"cmd":"lock"}                      sessione bloccata? superfici di sblocco vive
+//   {"cmd":"outputs"}                   monitor: modi, posizione, scala, specchio, principale
+//   {"cmd":"output-set","outputs":[{"nome":"DP-1","attivo":true,"modo":"2560x1440@59951",
+//          "posizione":[0,0],"scala":1.25,"rotazione":"normal","specchio":""}]}
+//                                      applica e ricorda (specchio "" smette di duplicare)
+//   {"cmd":"output-primary","nome":"DP-1"}   monitor principale ("" = automatico)
+//   {"cmd":"output-new","lato":"destra"}     dove vanno i monitor nuovi (o "duplica")
+//   {"cmd":"output-arrange","verticale":false}  affianca i monitor senza spazi
 //   {"cmd":"version"}
 //   {"cmd":"subscribe"}                 da qui in poi una riga a ogni cambio:
 //                                       {"evento":"stato","spazi":[…],"finestre":[…]}
@@ -199,6 +206,73 @@ fn finestra_da(st: &CoreWm, r: &Value) -> Option<smithay::desktop::Window> {
     st.attiva()
 }
 
+/// I monitor noti, per le Impostazioni e corewmctl.
+fn monitor(st: &CoreWm) -> Value {
+    let primario = st.primario().map(|o| o.name());
+    let descr = st.descrivi_uscite();
+    json!({
+        "primario": primario,
+        "primario_scelto": st.monitor_generale.primario,
+        "nuovi": st.monitor_generale.nuovi.nome(),
+        "annidato": st.tty.is_none(),
+        "elenco": descr.iter().map(|d| {
+            let (lw, lh) = st.uscite_note.iter().find(|o| o.name() == d.nome).map(|o| st.misura_logica(o)).unwrap_or((0, 0));
+            json!({
+                "nome": d.nome,
+                "descrizione": d.descrizione,
+                "marca": d.marca,
+                "modello": d.modello,
+                "mm": [d.mm.0, d.mm.1],
+                "attivo": d.attivo,
+                "specchio": st.specchi.get(&d.nome),
+                "modo": d.corrente.map(|m| format!("{}x{}@{}", m.size.w, m.size.h, m.refresh)),
+                "preferito": d.preferito.map(|m| format!("{}x{}@{}", m.size.w, m.size.h, m.refresh)),
+                "modi": d.modi.iter().map(|m| format!("{}x{}@{}", m.size.w, m.size.h, m.refresh)).collect::<Vec<_>>(),
+                "posizione": [d.posizione.0, d.posizione.1],
+                "logica": [lw, lh],
+                "scala": d.scala,
+                "rotazione": crate::uscite::trasf_nome(d.rotazione),
+                "spazio": st.spazi_attivi.get(&d.nome),
+            })
+        }).collect::<Vec<_>>(),
+    })
+}
+
+/// Un monitor da configurare, dal JSON di output-set.
+fn cambio_da(x: &Value) -> Result<crate::uscite::Cambio, String> {
+    let nome = x["nome"].as_str().filter(|s| !s.is_empty()).ok_or("monitor senza nome")?.to_string();
+    let modo = match x["modo"].as_str().filter(|s| !s.is_empty()) {
+        None => None,
+        Some(m) => {
+            let (dim, f) = m.split_once('@').unwrap_or((m, "0"));
+            let (w, h) = dim.split_once('x').ok_or(format!("modo non valido: {m}"))?;
+            Some((
+                w.parse().map_err(|_| format!("modo non valido: {m}"))?,
+                h.parse().map_err(|_| format!("modo non valido: {m}"))?,
+                f.parse().map_err(|_| format!("modo non valido: {m}"))?,
+            ))
+        }
+    };
+    let posizione = x["posizione"].as_array().and_then(|a| Some((a.first()?.as_f64()? as i32, a.get(1)?.as_f64()? as i32)));
+    let scala = x["scala"].as_f64().filter(|s| (0.25..=8.0).contains(s));
+    if x["scala"].is_number() && scala.is_none() {
+        return Err("scala fuori misura (0.25–8)".into());
+    }
+    let rotazione = match x["rotazione"].as_str() {
+        None => None,
+        Some(r) => Some(crate::uscite::trasf_da_nome(r).ok_or(format!("rotazione non valida: {r}"))?),
+    };
+    Ok(crate::uscite::Cambio {
+        nome,
+        attivo: x["attivo"].as_bool().unwrap_or(true),
+        modo,
+        posizione,
+        rotazione,
+        scala,
+        specchio: x["specchio"].as_str().map(|s| s.to_string()),
+    })
+}
+
 /// I nomi italiani dei comandi (fino alla 0.6) restano accettati.
 fn nome_comando(c: &str) -> &str {
     match c {
@@ -323,6 +397,43 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
         "expose" => {
             st.alterna_esposizione();
             ok
+        }
+        "outputs" => json!({ "ok": true, "monitor": monitor(st) }),
+        "output-set" => {
+            let Some(l) = r["outputs"].as_array() else { return errore("manca l'elenco outputs") };
+            let mut cambi = Vec::new();
+            for x in l {
+                match cambio_da(x) {
+                    Ok(c) => cambi.push(c),
+                    Err(e) => return errore(&e),
+                }
+            }
+            if st.applica_uscite(&cambi, false, true) {
+                st.aggiorna_elenchi();
+                json!({ "ok": true, "monitor": monitor(st) })
+            } else {
+                errore("configurazione dei monitor non applicabile (modo assente, specchio non valido o nessun monitor acceso)")
+            }
+        }
+        "output-primary" => {
+            let n = r["nome"].as_str().unwrap_or("").trim().to_string();
+            if !n.is_empty() && !st.uscite_note.iter().any(|o| o.name() == n) {
+                return errore("monitor sconosciuto");
+            }
+            st.imposta_primario(if n.is_empty() { None } else { Some(n) });
+            json!({ "ok": true, "monitor": monitor(st) })
+        }
+        "output-new" => match crate::uscite::Nuovi::da_nome(r["lato"].as_str().unwrap_or("")) {
+            Some(n) => {
+                st.imposta_nuovi(n);
+                ok
+            }
+            None => errore("lato: destra, sinistra, sopra, sotto o duplica"),
+        },
+        "output-arrange" => {
+            st.affianca_uscite(r["verticale"].as_bool().unwrap_or(false));
+            st.aggiorna_elenchi();
+            json!({ "ok": true, "monitor": monitor(st) })
         }
         "exit" => {
             st.loop_signal.stop();

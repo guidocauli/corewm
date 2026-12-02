@@ -16,6 +16,7 @@ Column {
     property bool aperta: false
     property int latoIcona: 20
     property int massimo: 280            // altezza massima dell'elenco aperto
+    property int larghezzaElenco: 0      // l'elenco aperto può essere più largo
     signal scelto(string scelta)
     spacing: 2
 
@@ -79,7 +80,7 @@ Column {
     // --- l'elenco ---
     Smussato {
         visible: t.aperta
-        width: t.width
+        width: Math.max(t.width, t.larghezzaElenco)
         height: visible ? Math.min(t.massimo, (t.voci.length > 12 ? 36 : 0) + Math.max(1, t.filtrate.length) * 32 + 10) : 0
         smusso: 6
         riempimento: Core.c.fondo

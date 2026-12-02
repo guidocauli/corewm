@@ -6,6 +6,14 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## In sviluppo (dopo la 0.8.0)
+
+- **Schermi** (Impostazioni → Schermi, `corewmctl outputs`): mappa dei monitor da trascinare con aggancio ai bordi degli altri; tabella con uso di ogni monitor (estende lo schermo, **duplica** un altro, spento), risoluzione, scala e rotazione; **monitor principale** (spazio 1 e fuoco all'avvio, automatico: il più a sinistra); affiancamento orizzontale o verticale senza spazi; dove vanno i monitor nuovi (a destra, sinistra, sopra, sotto degli altri o in duplicato del principale). Le modifiche rischiose (risoluzione, scala, rotazione, uso) tornano indietro da sole dopo 15 secondi se non le confermi.
+  - **Ripiego automatico**: uno specchio la cui sorgente sparisce torna a estendere lo schermo; i monitor che si sovrappongono (posizione ricordata vecchia, cambio di risoluzione) vanno accanto agli altri; il fuoco passa al principale quando si scollega il suo monitor; c'è sempre almeno un monitor acceso.
+  - Tutto resta in `monitor.toml` (`primario`, `nuovi`, `specchio` per monitor). Da terminale: `corewmctl output-set NOME modo=2560x1440@60 pos=X,Y scala=1.25 rotazione=90 specchio=NOME|nessuno attivo=on|off`, `output-primary`, `output-new`, `output-arrange`.
+- Impostazioni da **elenchi a tendina con le icone** delle app: app predefinite (anche terminale, monitor di sistema e file manager, tolti dalla sezione Generale), spazi di lavoro e fonti di notifiche **in tabella**; la barra si compone **trascinando** componenti e lanciatori, con aggancio alla posizione.
+- L'anello si apre senza spicchi aperti.
+
 ## Novità della 0.8.0
 
 - **Core:File**, il file manager di Core:WM (`corewm-file [CARTELLA | HOST:/CARTELLA]`, voce «Core:File» tra le app, gestore di `inode/directory`): un'app a sé, una finestra normale in tiling, con lo stile e i colori del tema di Core:WM e il tema di icone di sistema.
@@ -339,6 +347,10 @@ corewmctl ssh-import                  # host da ~/.ssh/config
 corewmctl notes                       # note (note-new, note-del)
 corewmctl defaults                    # app predefinite (default-set CATEGORIA APP)
 corewmctl nest                        # nido degli spazi
+corewmctl outputs                     # monitor: modo, posizione, scala, specchio, principale
+corewmctl output-set HDMI-A-1 specchio=DP-1   # duplica DP-1 (specchio=nessuno per smettere)
+corewmctl output-primary DP-1         # monitor principale
+corewmctl output-arrange              # affianca i monitor senza spazi
 corewmctl scenario "Controllo cluster"
 corewmctl theme-set ambra
 corewmctl scheme light                # passa al tema chiaro gemello

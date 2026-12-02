@@ -18,7 +18,7 @@ use smithay::{
             Display, DisplayHandle, Resource,
         },
     },
-    utils::{Logical, Point, Size, SERIAL_COUNTER},
+    utils::{Logical, Point, Size, Transform, SERIAL_COUNTER},
     wayland::{
         compositor::{with_states, CompositorClientState, CompositorState},
         cursor_shape::CursorShapeManagerState,
@@ -277,6 +277,11 @@ pub struct CoreWm {
     pub uscite: crate::uscite::StatoUscite,
     /// Tutti i monitor collegati, anche quelli spenti (fuori dallo spazio).
     pub uscite_note: Vec<Output>,
+    /// Monitor che duplicano un altro: specchio → sorgente. Non stanno nello
+    /// spazio (niente spazi di lavoro, niente puntatore): mostrano la sorgente.
+    pub specchi: std::collections::HashMap<String, String>,
+    /// Scelte generali sui monitor (principale, dove vanno i nuovi).
+    pub monitor_generale: crate::uscite::Generale,
     /// Immagini dei nodi alle giunzioni, per lato, stato e colori.
     pub nodi: std::collections::HashMap<(usize, i32, bool, crate::tema::Colore, crate::tema::Colore), MemoryRenderBuffer>,
     /// Cursore chiesto dai client; da TTY lo disegna Core:WM.
@@ -481,6 +486,8 @@ impl CoreWm {
             ambienti: Default::default(),
             uscite: Default::default(),
             uscite_note: Vec::new(),
+            specchi: Default::default(),
+            monitor_generale: crate::uscite::generale(),
             nodi: Default::default(),
             cursore: smithay::input::pointer::CursorImageStatus::default_named(),
             cursore_buf: None,
@@ -618,7 +625,11 @@ impl CoreWm {
 
     /// Ogni uscita mostra uno spazio: alle nuove si dà il primo libero.
     fn assegna_spazi(&mut self) {
-        let nomi: Vec<String> = self.space.outputs().map(|o| o.name()).collect();
+        // il monitor principale per primo: prende lo spazio 1 e il fuoco
+        let mut nomi: Vec<String> = self.space.outputs().map(|o| o.name()).collect();
+        if let Some(p) = self.primario().map(|o| o.name()) {
+            nomi.sort_by_key(|n| *n != p);
+        }
         self.spazi_attivi.retain(|n, _| nomi.contains(n));
         for n in nomi {
             if !self.spazi_attivi.contains_key(&n) {
@@ -630,8 +641,185 @@ impl CoreWm {
             }
         }
         if self.uscita_attiva.as_ref().map(|n| !self.spazi_attivi.contains_key(n)).unwrap_or(true) {
-            self.uscita_attiva = self.space.outputs().next().map(|o| o.name());
+            self.uscita_attiva = self.primario().map(|o| o.name());
         }
+    }
+
+    // ------------------------------------------------------------ monitor
+
+    /// Il monitor principale: quello scelto se è acceso, altrimenti il più a
+    /// sinistra (in alto) tra quelli accesi.
+    pub fn primario(&self) -> Option<Output> {
+        let scelto = self.monitor_generale.primario.as_deref();
+        self.space.outputs().find(|o| Some(o.name().as_str()) == scelto).cloned().or_else(|| {
+            self.space
+                .outputs()
+                .min_by_key(|o| {
+                    let l = o.current_location();
+                    (l.x, l.y)
+                })
+                .cloned()
+        })
+    }
+
+    /// Il monitor duplicato da questo (se è uno specchio).
+    pub fn sorgente_specchio(&self, o: &Output) -> Option<Output> {
+        let s = self.specchi.get(&o.name())?;
+        self.space.outputs().find(|x| &x.name() == s).cloned()
+    }
+
+    /// Lo specchio mostra la sorgente intera: stessa posizione, e una scala
+    /// che fa entrare la sua area logica nei pixel dello specchio.
+    pub fn adatta_specchio(&self, specchio: &Output, sorgente: &Output) {
+        let Some(geo) = self.space.output_geometry(sorgente) else { return };
+        let Some(m) = specchio.current_mode() else { return };
+        let (mut w, mut h) = (m.size.w as f64, m.size.h as f64);
+        if matches!(specchio.current_transform(), Transform::_90 | Transform::_270 | Transform::Flipped90 | Transform::Flipped270) {
+            std::mem::swap(&mut w, &mut h);
+        }
+        let scala = (w / geo.size.w.max(1) as f64).min(h / geo.size.h.max(1) as f64).clamp(0.1, 8.0);
+        specchio.change_current_state(None, None, Some(smithay::output::Scale::Fractional(scala)), Some(geo.loc));
+    }
+
+    /// Mette a posto i monitor dopo un collegamento, uno scollegamento o un
+    /// cambio: specchi senza sorgente tornano monitor normali (a destra),
+    /// le scale degli specchi seguono le sorgenti, il principale perduto
+    /// passa a un altro, e un monitor resta sempre acceso.
+    pub fn ripara_uscite(&mut self) {
+        let note: Vec<String> = self.uscite_note.iter().map(|o| o.name()).collect();
+        self.specchi.retain(|s, _| note.contains(s));
+        let orfani: Vec<String> = self
+            .specchi
+            .iter()
+            .filter(|(s, src)| *s == *src || !self.space.outputs().any(|o| &o.name() == *src) || self.specchi.contains_key(*src))
+            .map(|(s, _)| s.clone())
+            .collect();
+        for nome in orfani {
+            self.specchi.remove(&nome);
+            if let Some(o) = self.uscite_note.iter().find(|o| o.name() == nome).cloned() {
+                tracing::info!("monitor {nome}: la sorgente dello specchio non c'è più, torna a estendere lo schermo");
+                let pos = self.posto_libero(&o, crate::uscite::Nuovi::Destra);
+                o.change_current_state(None, None, Some(smithay::output::Scale::Fractional(self.scala_per(&o))), Some(pos.into()));
+                self.space.map_output(&o, pos);
+            }
+        }
+        // due monitor sovrapposti (cambio di risoluzione, posizione ricordata
+        // vecchia): dal principale in poi, chi copre un altro va accanto
+        let mut ordine: Vec<Output> = self.space.outputs().cloned().collect();
+        let p = self.primario().map(|o| o.name());
+        ordine.sort_by_key(|o| {
+            let l = o.current_location();
+            (Some(o.name()) != p, l.x, l.y)
+        });
+        let mut messi: Vec<smithay::utils::Rectangle<i32, Logical>> = Vec::new();
+        for o in ordine {
+            let (w, h) = self.misura_logica(&o);
+            let mut r = smithay::utils::Rectangle::<i32, Logical>::new(o.current_location(), (w, h).into());
+            if messi.iter().any(|g| g.overlaps(r)) {
+                let x = messi.iter().map(|g| g.loc.x + g.size.w).max().unwrap_or(0);
+                let y = messi.iter().map(|g| g.loc.y).min().unwrap_or(0);
+                tracing::info!("monitor {} sovrapposto a un altro: va a {x},{y}", o.name());
+                r.loc = (x, y).into();
+                o.change_current_state(None, None, None, Some(r.loc));
+                self.space.map_output(&o, r.loc);
+            }
+            messi.push(r);
+        }
+        // mai senza un monitor nello spazio
+        if self.space.outputs().next().is_none() {
+            if let Some(o) = self.uscite_note.first().cloned() {
+                tracing::warn!("nessun monitor attivo: uso {}", o.name());
+                self.specchi.remove(&o.name());
+                self.space.map_output(&o, (0, 0));
+                crate::tty::accendi(self, &o, true);
+            }
+        }
+        for (s, src) in self.specchi.clone() {
+            let (Some(o), Some(sorg)) = (
+                self.uscite_note.iter().find(|o| o.name() == s).cloned(),
+                self.space.outputs().find(|o| o.name() == src).cloned(),
+            ) else {
+                continue;
+            };
+            self.adatta_specchio(&o, &sorg);
+        }
+        for o in self.uscite_note.clone() {
+            layer_map_for_output(&o).arrange();
+        }
+        self.disponi();
+    }
+
+    /// Dove mettere un monitor che si aggiunge agli altri: accanto al blocco
+    /// dei monitor accesi, dal lato scelto.
+    pub fn posto_libero(&self, o: &Output, lato: crate::uscite::Nuovi) -> (i32, i32) {
+        use crate::uscite::Nuovi;
+        let geos: Vec<_> = self.space.outputs().filter(|x| *x != o).filter_map(|x| self.space.output_geometry(x)).collect();
+        if geos.is_empty() {
+            return (0, 0);
+        }
+        let (w, h) = self.misura_logica(o);
+        let min_x = geos.iter().map(|g| g.loc.x).min().unwrap_or(0);
+        let max_x = geos.iter().map(|g| g.loc.x + g.size.w).max().unwrap_or(0);
+        let min_y = geos.iter().map(|g| g.loc.y).min().unwrap_or(0);
+        let max_y = geos.iter().map(|g| g.loc.y + g.size.h).max().unwrap_or(0);
+        match lato {
+            Nuovi::Sinistra => (min_x - w, min_y),
+            Nuovi::Sopra => (min_x, min_y - h),
+            Nuovi::Sotto => (min_x, max_y),
+            _ => (max_x, min_y),
+        }
+    }
+
+    /// Misura logica di un monitor (modo, rotazione e scala).
+    pub fn misura_logica(&self, o: &Output) -> (i32, i32) {
+        let Some(m) = o.current_mode() else { return (1920, 1080) };
+        let s = o.current_scale().fractional_scale().max(0.1);
+        let (mut w, mut h) = (m.size.w, m.size.h);
+        if matches!(o.current_transform(), Transform::_90 | Transform::_270 | Transform::Flipped90 | Transform::Flipped270) {
+            std::mem::swap(&mut w, &mut h);
+        }
+        ((w as f64 / s).round() as i32, (h as f64 / s).round() as i32)
+    }
+
+    /// Una posizione che si sovrappone a un altro monitor acceso non va bene.
+    pub fn si_sovrappone(&self, o: &Output, pos: (i32, i32)) -> bool {
+        let (w, h) = self.misura_logica(o);
+        let r = smithay::utils::Rectangle::<i32, Logical>::new(pos.into(), (w, h).into());
+        self.space.outputs().filter(|x| *x != o).filter_map(|x| self.space.output_geometry(x)).any(|g| g.overlaps(r))
+    }
+
+    /// Affianca i monitor accesi (non specchi) dal principale in poi, in
+    /// orizzontale o in verticale, senza spazi tra loro.
+    pub fn affianca_uscite(&mut self, verticale: bool) {
+        let mut v: Vec<Output> = self.space.outputs().cloned().collect();
+        let p = self.primario().map(|o| o.name());
+        v.sort_by_key(|o| {
+            let l = o.current_location();
+            (Some(o.name()) != p, if verticale { (l.y, l.x) } else { (l.x, l.y) })
+        });
+        let mut c = 0;
+        let cambi: Vec<crate::uscite::Cambio> = v
+            .iter()
+            .map(|o| {
+                let (w, h) = self.misura_logica(o);
+                let pos = if verticale { (0, c) } else { (c, 0) };
+                c += if verticale { h } else { w };
+                crate::uscite::Cambio { nome: o.name(), attivo: true, posizione: Some(pos), ..Default::default() }
+            })
+            .collect();
+        self.applica_uscite(&cambi, false, true);
+    }
+
+    /// Cambia il monitor principale (e lo ricorda).
+    pub fn imposta_primario(&mut self, nome: Option<String>) {
+        self.monitor_generale.primario = nome;
+        crate::uscite::salva_generale(&self.monitor_generale);
+        self.aggiorna_elenchi();
+    }
+
+    pub fn imposta_nuovi(&mut self, n: crate::uscite::Nuovi) {
+        self.monitor_generale.nuovi = n;
+        crate::uscite::salva_generale(&self.monitor_generale);
     }
 
     pub fn spazio_attivo(&self) -> u32 {
@@ -2076,7 +2264,7 @@ impl CoreWm {
     pub fn descrivi_uscite(&self) -> Vec<crate::uscite::Descrizione> {
         self.uscite_note
             .iter()
-            .map(|o| crate::uscite::Descrizione::di(o, self.space.outputs().any(|x| x == o)))
+            .map(|o| crate::uscite::Descrizione::di(o, self.space.outputs().any(|x| x == o) || self.specchi.contains_key(&o.name())))
             .collect()
     }
 
@@ -2084,17 +2272,29 @@ impl CoreWm {
     /// citati restano come sono. Falso se qualcosa non si può fare.
     pub fn applica_uscite(&mut self, cambi: &[crate::uscite::Cambio], prova: bool, salva: bool) -> bool {
         use crate::uscite::scegli_modo;
-        let annidato = self.tty.is_none();
+        // annidato la finestra ospite ("winit") ha misura e rotazione sue;
+        // i monitor virtuali di prova si configurano come quelli veri
+        let annidato_tutto = self.tty.is_none();
         for c in cambi {
             let Some(o) = self.uscite_note.iter().find(|o| o.name() == c.nome).cloned() else {
                 return false;
             };
+            let annidato = annidato_tutto && o.name() == "winit";
             if !c.attivo {
                 // annidato c'è una sola finestra-monitor: non si spegne
                 if annidato {
                     return false;
                 }
                 continue;
+            }
+            // uno specchio copia un altro monitor noto (non sé stesso)
+            if let Some(src) = c.specchio.as_deref().filter(|s| !s.is_empty()) {
+                if annidato || src == c.nome || !self.uscite_note.iter().any(|o| o.name() == src) {
+                    return false;
+                }
+                if cambi.iter().any(|x| x.nome == src && (!x.attivo || x.specchio.as_deref().is_some_and(|s| !s.is_empty()))) {
+                    return false;
+                }
             }
             if let Some(m) = c.modo {
                 let Some(m) = scegli_modo(&o.modes(), m) else { return false };
@@ -2107,11 +2307,18 @@ impl CoreWm {
                 return false;
             }
         }
+        // quanti monitor estendono lo schermo dopo il cambio (gli specchi no)
         let accesi = self
             .uscite_note
             .iter()
             .filter(|o| match cambi.iter().find(|c| c.nome == o.name()) {
-                Some(c) => c.attivo,
+                Some(c) => {
+                    c.attivo
+                        && match c.specchio.as_deref() {
+                            Some(s) => s.is_empty(),
+                            None => !self.specchi.contains_key(&o.name()),
+                        }
+                }
                 None => self.space.outputs().any(|x| x == *o),
             })
             .count();
@@ -2124,37 +2331,66 @@ impl CoreWm {
         for c in cambi {
             let Some(o) = self.uscite_note.iter().find(|o| o.name() == c.nome).cloned() else { continue };
             let era_acceso = self.space.outputs().any(|x| x == &o);
+            let era_specchio = self.specchi.contains_key(&c.nome);
             if !c.attivo {
+                self.specchi.remove(&c.nome);
                 if era_acceso {
                     self.space.unmap_output(&o);
-                    crate::tty::accendi(self, &o, false);
                 }
+                crate::tty::accendi(self, &o, false);
                 continue;
             }
             if let Some(m) = c.modo.and_then(|m| scegli_modo(&o.modes(), m)) {
-                if Some(m) != o.current_mode() && !annidato && !crate::tty::cambia_modo(self, &o, m) {
-                    return false;
+                if Some(m) != o.current_mode() {
+                    if annidato_tutto {
+                        // monitor virtuale di prova: niente DRM
+                        if o.name() != "winit" {
+                            o.change_current_state(Some(m), None, None, None);
+                        }
+                    } else if !crate::tty::cambia_modo(self, &o, m) {
+                        return false;
+                    }
                 }
             }
+            // duplica un altro monitor: fuori dallo spazio, la scala la decide la sorgente
+            let diventa_specchio = match c.specchio.as_deref() {
+                Some(s) => !s.is_empty(),
+                None => era_specchio,
+            };
+            if diventa_specchio {
+                if let Some(s) = c.specchio.as_deref().filter(|s| !s.is_empty()) {
+                    self.specchi.insert(c.nome.clone(), s.to_string());
+                }
+                if era_acceso {
+                    self.space.unmap_output(&o);
+                }
+                if c.rotazione.is_some() {
+                    o.change_current_state(None, c.rotazione, None, None);
+                }
+                crate::tty::accendi(self, &o, true);
+                continue;
+            }
+            self.specchi.remove(&c.nome);
             // un monitor riacceso senza posizione va a destra degli altri
+            // da specchio torna con la sua scala
+            let scala = c.scala.or_else(|| era_specchio.then(|| self.scala_per(&o)));
+            if let Some(s) = scala {
+                o.change_current_state(None, None, Some(smithay::output::Scale::Fractional(s)), None);
+            }
             let pos = c.posizione.map(Point::from).unwrap_or_else(|| {
                 if era_acceso {
                     o.current_location()
                 } else {
-                    let x = self.space.outputs().filter_map(|x| self.space.output_geometry(x)).map(|g| g.loc.x + g.size.w).max().unwrap_or(0);
-                    Point::from((x, 0))
+                    Point::from(self.posto_libero(&o, crate::uscite::Nuovi::Destra))
                 }
             });
-            o.change_current_state(None, c.rotazione, c.scala.map(smithay::output::Scale::Fractional), Some(pos));
+            o.change_current_state(None, c.rotazione, None, Some(pos));
             self.space.map_output(&o, pos);
             if !era_acceso {
                 crate::tty::accendi(self, &o, true);
             }
         }
-        for o in self.space.outputs().cloned().collect::<Vec<_>>() {
-            layer_map_for_output(&o).arrange();
-        }
-        self.disponi();
+        self.ripara_uscite();
         if salva {
             let attuali: Vec<crate::uscite::Cambio> = cambi
                 .iter()
@@ -2162,13 +2398,16 @@ impl CoreWm {
                 .map(|o| {
                     let acceso = self.space.outputs().any(|x| x == o);
                     let m = o.current_mode();
+                    let specchio = self.specchi.get(&o.name()).cloned();
                     crate::uscite::Cambio {
                         nome: o.name(),
-                        attivo: acceso,
+                        attivo: acceso || specchio.is_some(),
+                        specchio,
                         modo: m.map(|m| (m.size.w, m.size.h, m.refresh)),
                         posizione: Some((o.current_location().x, o.current_location().y)),
                         rotazione: Some(o.current_transform()),
-                        scala: Some(o.current_scale().fractional_scale()),
+                        // la scala di uno specchio la decide la sorgente: non si ricorda
+                        scala: if self.specchi.contains_key(&o.name()) { None } else { Some(o.current_scale().fractional_scale()) },
                     }
                 })
                 .collect();

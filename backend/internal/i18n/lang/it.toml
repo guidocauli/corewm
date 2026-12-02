@@ -54,6 +54,14 @@ Scenari, temi e lingue
   lang-set CODICE               sceglie la lingua
   texts [LINGUA]                testi dell'interfaccia (per la shell)
 
+Monitor
+  outputs                       monitor collegati: modo, posizione, scala, specchio, principale
+  output-set NOME CHIAVE=VALORE attivo=on|off modo=2560x1440@60 pos=X,Y scala=1.25
+                                rotazione=normal|90|180|270|flipped… specchio=NOME|nessuno
+  output-primary [NOME]         monitor principale (senza NOME: automatico)
+  output-new LATO               dove vanno i monitor nuovi: destra, sinistra, sopra, sotto, duplica
+  output-arrange [verticale]    affianca i monitor accesi senza spazi tra loro
+
 Altro
   config                        mostra la configurazione generale
   config-get CHIAVE             mostra il valore di un'impostazione (es. icone, file.vista)
@@ -687,3 +695,44 @@ fonte_regex_esempio = "ERROR|CRIT (facoltativa)"
 fonte_aiuto_tabella = "Journal: priorità massima e unità di systemd (le righe del journal servono il gruppo systemd-journal, adm o wheel). Comando: ogni riga nuova dell'uscita è una notifica, una riga che comincia con ! è critica. File di log: righe aggiunte che corrispondono all'espressione regolare. ntfy: messaggi di un argomento (priorità 5 = critica). Le modifiche alle righe si salvano subito; la riga in fondo aggiunge una fonte."
 ogni_minuto = "ogni minuto"
 ogni_ora = "ogni ora"
+sez_schermi = "SCHERMI"
+schermi_titolo = "SCHERMI"
+schermi_aiuto = "Trascina i monitor sulla mappa: si agganciano al bordo dell'altro più vicino. Nella tabella scegli se ognuno estende lo schermo, duplica un altro monitor o è spento, e risoluzione, scala e rotazione. Le scelte restano in monitor.toml e tornano quando il monitor si ricollega."
+schermi_annidato = "Core:WM gira in una finestra: la sua risoluzione segue la finestra ospite e non si può spegnere né duplicare."
+schermi_conferma = "Nuova configurazione di %s. Se lo schermo non si vede bene, si torna a quella di prima tra %s s."
+schermi_mantieni = "Mantieni"
+schermi_nessuno = "Nessun monitor."
+schermi_affianca_o = "Affianca in orizzontale"
+schermi_affianca_v = "Affianca in verticale"
+schermi_rileggi = "Rileggi"
+schermi_regole = "REGOLE"
+schermi_principale_scelta = "Monitor principale"
+schermi_principale_aiuto = "Il principale ha lo spazio 1 e il fuoco all'avvio, e lo riprende quando si scollega il monitor che lo aveva. Automatico: quello più a sinistra."
+schermi_automatico = "Automatico"
+schermi_nuovi = "Monitor collegati per la prima volta"
+schermi_nuovi_aiuto = "Dove va un monitor che Core:WM non ha mai visto; quelli già visti tornano come li avevi lasciati."
+schermi_nuovi_destra = "A destra degli altri"
+schermi_nuovi_sinistra = "A sinistra degli altri"
+schermi_nuovi_sopra = "Sopra gli altri"
+schermi_nuovi_sotto = "Sotto gli altri"
+schermi_nuovi_duplica = "Duplica il principale"
+schermi_ripiego = "Ripiego automatico: se si scollega un monitor le sue finestre restano nei loro spazi, raggiungibili dagli altri monitor; se era il principale ne fa le veci il più a sinistra; uno specchio la cui sorgente sparisce torna a estendere lo schermo; se una posizione ricordata coprirebbe un altro monitor, il nuovo va accanto; e c'è sempre almeno un monitor acceso."
+schermo_nome = "Monitor"
+schermo_uso = "Uso"
+schermo_risoluzione = "Risoluzione"
+schermo_scala = "Scala"
+schermo_rotazione = "Rotazione"
+schermo_principale = "Principale"
+schermo_rendi_principale = "Rendi principale"
+schermo_preferito = "consigliata"
+schermo_esteso = "Esteso"
+schermo_duplica = "Duplica %s"
+schermo_spento = "Spento"
+rotazione_normal = "Normale"
+rotazione_90 = "90°"
+rotazione_180 = "180°"
+rotazione_270 = "270°"
+rotazione_flipped = "Specchiata"
+rotazione_flipped_90 = "Specchiata, 90°"
+rotazione_flipped_180 = "Specchiata, 180°"
+rotazione_flipped_270 = "Specchiata, 270°"

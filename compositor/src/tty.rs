@@ -400,13 +400,15 @@ fn scansiona(dati: &mut Dati) {
     for c in via {
         if let Some(s) = t.schermi.remove(&c) {
             tracing::info!("monitor scollegato: {}", s.output.name());
+            st.specchi.remove(&s.output.name());
             st.space.unmap_output(&s.output);
             st.uscite_note.retain(|o| o != &s.output);
             dh.remove_global::<CoreWm>(s.globale);
         }
     }
 
-    // nuovi
+    // nuovi (gli specchi si sistemano alla fine, quando ci sono le sorgenti)
+    let mut specchi_voluti: Vec<(Output, String)> = Vec::new();
     for info in connessi {
         if t.schermi.values().any(|s| s.connettore == info.handle()) {
             continue;
@@ -443,29 +445,41 @@ fn scansiona(dati: &mut Dati) {
             },
         );
         let modo_wl = ModoWl::from(modo);
-        // i monitor si affiancano da sinistra a destra
-        let x = st
-            .space
-            .outputs()
-            .filter_map(|o| st.space.output_geometry(o))
-            .map(|g| g.loc.x + g.size.w)
-            .max()
-            .unwrap_or(0);
         for m in &modi_wl {
             output.add_mode(*m);
         }
-        let pos = ricordata.as_ref().and_then(|r| r.posizione).unwrap_or((x, 0));
         output.change_current_state(
             Some(modo_wl),
             Some(ricordata.as_ref().and_then(|r| r.rotazione).unwrap_or(Transform::Normal)),
             ricordata.as_ref().and_then(|r| r.scala).map(smithay::output::Scale::Fractional),
-            Some(pos.into()),
+            None,
         );
         output.set_preferred(ModoWl::from(preferito));
         // scala: monitor.toml, corewm.toml o dai DPI (millimetri dell'EDID)
         let scala = st.scala_per(&output);
         tracing::info!("monitor {nome}: {mm_l}×{mm_a} mm, scala {scala}");
         output.change_current_state(None, None, Some(smithay::output::Scale::Fractional(scala)), None);
+        // posizione: quella ricordata, se non copre un altro monitor;
+        // altrimenti accanto agli altri, dal lato scelto per i nuovi
+        let lato = match st.monitor_generale.nuovi {
+            crate::uscite::Nuovi::Duplica => crate::uscite::Nuovi::Destra,
+            l => l,
+        };
+        let pos = match ricordata.as_ref().and_then(|r| r.posizione) {
+            Some(p) if !st.si_sovrappone(&output, p) => p,
+            Some(_) => st.posto_libero(&output, crate::uscite::Nuovi::Destra),
+            None => st.posto_libero(&output, lato),
+        };
+        output.change_current_state(None, None, None, Some(pos.into()));
+        match ricordata.as_ref().and_then(|r| r.specchio.clone()).filter(|s| !s.is_empty()) {
+            Some(src) => specchi_voluti.push((output.clone(), src)),
+            None if ricordata.is_none() && st.monitor_generale.nuovi == crate::uscite::Nuovi::Duplica => {
+                if let Some(p) = st.primario() {
+                    specchi_voluti.push((output.clone(), p.name()));
+                }
+            }
+            None => {}
+        }
         let globale = output.create_global::<CoreWm>(&dh);
         st.space.map_output(&output, pos);
 
@@ -520,10 +534,16 @@ fn scansiona(dati: &mut Dati) {
     }
     let crtc: Vec<crtc::Handle> = t.schermi.keys().copied().collect();
     st.tty = Some(t);
-    for o in st.space.outputs().cloned().collect::<Vec<_>>() {
-        layer_map_for_output(&o).arrange();
+    // specchi: ora che le sorgenti sono nello spazio
+    for (o, src) in specchi_voluti {
+        if o.name() != src && st.space.outputs().any(|x| x.name() == src) && !st.specchi.contains_key(&src) {
+            tracing::info!("monitor {} duplica {src}", o.name());
+            st.space.unmap_output(&o);
+            st.specchi.insert(o.name(), src);
+        }
     }
-    st.disponi();
+    // specchi orfani, principale perduto, nessun monitor acceso: si ripara
+    st.ripara_uscite();
     for c in crtc {
         disegna(dati, c);
     }

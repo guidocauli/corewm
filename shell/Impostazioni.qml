@@ -33,6 +33,7 @@ PanelWindow {
         { id: "aspetto",  chiave: "ui.sez_aspetto" },
         { id: "app",      chiave: "ui.sez_app" },
         { id: "barra",    chiave: "ui.sez_barra" },
+        { id: "schermi",  chiave: "ui.sez_schermi" },
         { id: "spazi",    chiave: "ui.sez_spazi" },
         { id: "input",    chiave: "ui.sez_input" },
         { id: "scorciatoie", chiave: "ui.sez_scorciatoie" },
@@ -42,7 +43,7 @@ PanelWindow {
         { id: "ssh",      chiave: "ui.sez_ssh" }
     ]
     // sezioni in file a parte
-    readonly property var fileSezioni: ({ ssh: "ImpSsh.qml", spazi: "ImpSpazi.qml", input: "ImpInput.qml",
+    readonly property var fileSezioni: ({ ssh: "ImpSsh.qml", schermi: "ImpSchermi.qml", spazi: "ImpSpazi.qml", input: "ImpInput.qml",
         scorciatoie: "ImpScorciatoie.qml", predefinite: "ImpPredefinite.qml", notifiche: "ImpNotifiche.qml" })
 
     function chiudi() { Core.impostazioniAperte = false }

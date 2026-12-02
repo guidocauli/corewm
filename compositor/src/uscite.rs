@@ -37,6 +37,50 @@ pub struct Cambio {
     pub posizione: Option<(i32, i32)>,
     pub rotazione: Option<Transform>,
     pub scala: Option<f64>,
+    /// Duplica un altro monitor: Some("DP-1") lo copia, Some("") smette,
+    /// None lascia com'è.
+    pub specchio: Option<String>,
+}
+
+/// Dove va un monitor collegato per la prima volta (senza configurazione).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Nuovi {
+    #[default]
+    Destra,
+    Sinistra,
+    Sopra,
+    Sotto,
+    Duplica,
+}
+
+impl Nuovi {
+    pub fn nome(self) -> &'static str {
+        match self {
+            Nuovi::Destra => "destra",
+            Nuovi::Sinistra => "sinistra",
+            Nuovi::Sopra => "sopra",
+            Nuovi::Sotto => "sotto",
+            Nuovi::Duplica => "duplica",
+        }
+    }
+    pub fn da_nome(s: &str) -> Option<Nuovi> {
+        Some(match s {
+            "destra" | "right" => Nuovi::Destra,
+            "sinistra" | "left" => Nuovi::Sinistra,
+            "sopra" | "above" => Nuovi::Sopra,
+            "sotto" | "below" => Nuovi::Sotto,
+            "duplica" | "mirror" => Nuovi::Duplica,
+            _ => return None,
+        })
+    }
+}
+
+/// Scelte generali sui monitor, in testa a monitor.toml.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Generale {
+    /// Monitor principale: lo spazio 1, il fuoco all'avvio, le notifiche.
+    pub primario: Option<String>,
+    pub nuovi: Nuovi,
 }
 
 /// Fotografia di un monitor da mandare ai client.
@@ -134,7 +178,7 @@ pub fn trasf_nome(t: Transform) -> &'static str {
     }
 }
 
-fn trasf_da_nome(s: &str) -> Option<Transform> {
+pub fn trasf_da_nome(s: &str) -> Option<Transform> {
     ["normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270"]
         .iter()
         .position(|n| *n == s)
@@ -477,18 +521,43 @@ pub fn leggi(testo: &str) -> Vec<Cambio> {
             }
             "scala" => c.scala = val.parse().ok().filter(|s: &f64| (0.25..=8.0).contains(s)),
             "rotazione" => c.rotazione = trasf_da_nome(val),
+            "specchio" => c.specchio = Some(val.to_string()),
             _ => {}
         }
     }
     v
 }
 
-pub fn scrivi(cambi: &[Cambio]) -> String {
+/// Le scelte generali: le righe prima della prima sezione.
+pub fn leggi_generale(testo: &str) -> Generale {
+    let mut g = Generale::default();
+    for riga in testo.lines() {
+        let riga = riga.trim();
+        if riga.starts_with('[') {
+            break;
+        }
+        let Some((k, val)) = riga.split_once('=') else { continue };
+        let val = val.trim().trim_matches('"');
+        match k.trim() {
+            "primario" if !val.is_empty() => g.primario = Some(val.to_string()),
+            "nuovi" => g.nuovi = Nuovi::da_nome(val).unwrap_or_default(),
+            _ => {}
+        }
+    }
+    g
+}
+
+pub fn scrivi(cambi: &[Cambio], g: &Generale) -> String {
     let mut s = String::from(
         "# Core:WM — monitor, scritto da ION quando cambi la configurazione\n\
-         # (wlr-randr, wdisplays, kanshi…). Guido Cauli <guido.cauli@gmail.com>\n\
-         # modo = LARGHEZZAxALTEZZA@mHz, posizione = X,Y, rotazione = normal|90|180|270|flipped…\n",
+         # (Impostazioni → Schermi, wlr-randr, wdisplays, kanshi…). Guido Cauli <guido.cauli@gmail.com>\n\
+         # modo = LARGHEZZAxALTEZZA@mHz, posizione = X,Y, rotazione = normal|90|180|270|flipped…,\n\
+         # specchio = NOME (duplica quel monitor); primario = NOME; nuovi = destra|sinistra|sopra|sotto|duplica\n\n",
     );
+    if let Some(p) = &g.primario {
+        s.push_str(&format!("primario = \"{p}\"\n"));
+    }
+    s.push_str(&format!("nuovi = \"{}\"\n", g.nuovi.nome()));
     for c in cambi {
         s.push_str(&format!("\n[{}]\nattivo = {}\n", c.nome, c.attivo));
         if let Some((w, h, f)) = c.modo {
@@ -503,8 +572,33 @@ pub fn scrivi(cambi: &[Cambio]) -> String {
         if let Some(t) = c.rotazione {
             s.push_str(&format!("rotazione = \"{}\"\n", trasf_nome(t)));
         }
+        if let Some(sp) = c.specchio.as_deref().filter(|x| !x.is_empty()) {
+            s.push_str(&format!("specchio = \"{sp}\"\n"));
+        }
     }
     s
+}
+
+/// Le scelte generali attuali (di serie se monitor.toml non c'è).
+pub fn generale() -> Generale {
+    std::fs::read_to_string(file_monitor()).map(|t| leggi_generale(&t)).unwrap_or_default()
+}
+
+/// Salva le scelte generali lasciando i monitor come sono.
+pub fn salva_generale(g: &Generale) {
+    let p = file_monitor();
+    let tutti = std::fs::read_to_string(&p).map(|t| leggi(&t)).unwrap_or_default();
+    scrivi_file(&p, &scrivi(&tutti, g));
+}
+
+fn scrivi_file(p: &std::path::Path, testo: &str) {
+    if let Some(d) = p.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    let tmp = p.with_extension("toml.nuovo");
+    if std::fs::write(&tmp, testo).and_then(|_| std::fs::rename(&tmp, p)).is_err() {
+        tracing::warn!("impossibile scrivere {}", p.display());
+    }
 }
 
 /// Configurazione ricordata per un monitor.
@@ -517,17 +611,16 @@ pub fn ricordata(nome: &str) -> Option<Cambio> {
 /// gli altri (scollegati) come sono.
 pub fn ricorda(attuali: &[Cambio]) {
     let p = file_monitor();
-    let mut tutti = std::fs::read_to_string(&p).map(|t| leggi(&t)).unwrap_or_default();
+    let testo = std::fs::read_to_string(&p).unwrap_or_default();
+    let mut tutti = leggi(&testo);
+    let g = leggi_generale(&testo);
     for c in attuali {
         match tutti.iter_mut().find(|x| x.nome == c.nome) {
             Some(x) => *x = c.clone(),
             None => tutti.push(c.clone()),
         }
     }
-    let tmp = p.with_extension("toml.nuovo");
-    if std::fs::write(&tmp, scrivi(&tutti)).and_then(|_| std::fs::rename(&tmp, &p)).is_err() {
-        tracing::warn!("impossibile scrivere {}", p.display());
-    }
+    scrivi_file(&p, &scrivi(&tutti, &g));
 }
 
 /// Il modo dell'elenco più vicino a quello chiesto (stessa misura; frequenza
@@ -554,10 +647,16 @@ mod test {
                 posizione: Some((0, 0)),
                 rotazione: Some(Transform::Normal),
                 scala: Some(1.25),
+                specchio: None,
             },
             Cambio { nome: "HDMI-A-1".into(), attivo: false, ..Default::default() },
+            Cambio { nome: "HDMI-A-2".into(), attivo: true, specchio: Some("DP-1".into()), ..Default::default() },
         ];
-        assert_eq!(leggi(&scrivi(&c)), c);
+        let g = Generale { primario: Some("DP-1".into()), nuovi: Nuovi::Duplica };
+        let testo = scrivi(&c, &g);
+        assert_eq!(leggi(&testo), c);
+        assert_eq!(leggi_generale(&testo), g);
+        assert_eq!(leggi_generale("[A]\nprimario = \"B\"\n"), Generale::default());
         assert!(leggi("[X]\nscala = 99\nrotazione = \"storto\"\n")[0].scala.is_none());
     }
 
