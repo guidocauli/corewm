@@ -6,6 +6,13 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## Novità della 0.9.9
+
+- **Una riga di finestre per monitor**: lo spazio di lavoro è lo stesso su tutti i monitor e ognuno ha la sua riga di finestre; cambiando spazio cambiano tutti insieme (`[spazi] monitor = "righe"`, di serie; `"separati"` per uno spazio indipendente per monitor).
+- **Massimizzate trascinabili**: in tiling si agganciano alle altre finestre anche da massimizzate, verso un altro monitor e, nel nido, sulle miniature di un altro spazio.
+- **Colore del titolo delle notifiche per livello** (`[colori_notifiche]`): di serie errori rossi e avvisi gialli.
+- Il contorno delle finestre racchiude anche la barra del titolo; miniature del nido giuste anche per gli spazi nascosti; tema di icone CoreHack Neon v2.
+
 ## Novità della 0.9.8
 
 - **Finestre massimizzate a colonne**: una massimizzata è una colonna larga quanto lo schermo e scorre con le altre (Super+frecce, Super+rotella, tre dita), come in Niri; nella disposizione principale + pila copre lo spazio come prima.
