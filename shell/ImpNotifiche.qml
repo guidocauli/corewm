@@ -1,59 +1,271 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
-// Impostazioni → Notifiche: fonti oltre al servizio D-Bus delle app. Ogni
-// fonte va in [notifiche] di corewm.toml come "tipo|parametri".
+// Impostazioni → Notifiche: fonti oltre al servizio D-Bus delle app, in una
+// tabella (una riga per fonte, l'ultima per aggiungerne una). Tipo, priorità,
+// intervallo e unità di systemd si scelgono da elenchi. Ogni fonte va in
+// [notifiche] di corewm.toml come "tipo|parametri".
 import QtQuick
+import Quickshell
+import Quickshell.Io
 
 Flickable {
     id: imp
     contentHeight: col.implicitHeight
     clip: true
 
-    property string tipo: "journal"
     readonly property var fonti: {
         const m = Core.config.notifiche || {}
-        return Object.keys(m).sort().map(k => ({ nome: k, valore: m[k], parti: m[k].split("|") }))
+        return Object.keys(m).sort().map(k => {
+            const p = String(m[k]).split("|")
+            return { nome: k, tipo: p[0], p1: p[1] || "", p2: p.slice(2).join("|") }
+        })
     }
     readonly property var tipi: [
-        { id: "journal", testo: "ui.fonte_journal" },
-        { id: "comando", testo: "ui.fonte_comando" },
-        { id: "file",    testo: "ui.fonte_file" },
-        { id: "ntfy",    testo: "ui.fonte_ntfy" }
+        { id: "journal", testo: Core.tr("ui.fonte_journal"), icona: "utilities-system-monitor" },
+        { id: "comando", testo: Core.tr("ui.fonte_comando"), icona: "utilities-terminal" },
+        { id: "file",    testo: Core.tr("ui.fonte_file"), icona: "text-x-generic" },
+        { id: "ntfy",    testo: Core.tr("ui.fonte_ntfy"), icona: "network-wireless" }
     ]
-    function descrivi(f) {
-        const p = f.parti
-        switch (p[0]) {
-        case "journal": return Core.tr("ui.fonte_desc_journal", p[1], p[2] || Core.tr("ui.fonte_tutte_unita"))
-        case "comando": return Core.tr("ui.fonte_desc_comando", p[1], p.slice(2).join("|"))
-        case "file":    return Core.tr("ui.fonte_desc_file", p[1], p.slice(2).join("|") || "*")
-        case "ntfy":    return Core.tr("ui.fonte_desc_ntfy", p[1])
-        }
-        return f.valore
+    readonly property var priorita: ["emerg", "alert", "crit", "err", "warning", "notice", "info"]
+        .map(p => ({ id: p, testo: Core.tr("ui.prio_" + p), dettaglio: p }))
+    readonly property var intervalli: [30, 60, 300, 900, 1800, 3600, 21600, 86400]
+        .map(s => ({ id: String(s), testo: imp.durata(s) }))
+    function durata(s) {
+        s = Number(s)
+        if (s === 3600) return Core.tr("ui.ogni_ora")
+        if (s === 60) return Core.tr("ui.ogni_minuto")
+        if (s >= 3600 && s % 3600 === 0) return Core.tr("ui.ogni_ore", s / 3600)
+        if (s >= 60 && s % 60 === 0) return Core.tr("ui.ogni_minuti", s / 60)
+        return Core.tr("ui.ogni_secondi", s)
     }
-    function aggiungi() {
-        const nome = nomeFonte.testo.trim()
-        if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(nome)) { nomeFonte.errore = true; return }
-        const a = par1.testo.trim(), b = par2.testo.trim()
-        let v = ""
-        switch (tipo) {
-        case "journal": v = "journal|" + (a || "err") + (b ? "|" + b : ""); break
-        case "comando":
-            if (!b) { par2.errore = true; return }
-            v = "comando|" + (a || "300") + "|" + b; break
-        case "file":
-            if (!a) { par1.errore = true; return }
-            v = "file|" + a + (b ? "|" + b : ""); break
-        case "ntfy":
-            if (!/^https?:\/\//.test(a)) { par1.errore = true; return }
-            v = "ntfy|" + a; break
+    // unità di systemd per il journal (servizi, timer, socket)
+    property var unita: []
+    Process {
+        running: true
+        command: ["systemctl", "list-units", "--all", "--no-legend", "--plain", "--type=service,timer,socket"]
+        stdout: StdioCollector {
+            onStreamFinished: imp.unita = text.split("\n").map(r => r.trim().split(/\s+/)[0]).filter(u => u && u.indexOf(".") > 0).sort()
         }
-        Core.salvaConfig("notifiche." + nome, v)
-        nomeFonte.testo = ""; par1.testo = ""; par2.testo = ""
+    }
+    readonly property var vociUnita: [{ id: "", testo: Core.tr("ui.fonte_tutte_unita") }].concat(imp.unita.map(u => ({ id: u, testo: u })))
+
+    // valore salvato di una fonte; "" se mancano dati
+    function codifica(tipo, p1, p2) {
+        p1 = String(p1).trim(); p2 = String(p2).trim()
+        switch (tipo) {
+        case "journal": return "journal|" + (p1 || "err") + (p2 ? "|" + p2 : "")
+        case "comando": return p2 ? "comando|" + (p1 || "300") + "|" + p2 : ""
+        case "file": return p1 ? "file|" + p1 + (p2 ? "|" + p2 : "") : ""
+        case "ntfy": return /^https?:\/\//.test(p1) ? "ntfy|" + p1 : ""
+        }
+        return ""
+    }
+    // tipo cambiato: parametri di serie del nuovo tipo
+    function diSerie(tipo) {
+        switch (tipo) {
+        case "journal": return { p1: "err", p2: "" }
+        case "comando": return { p1: "300", p2: "" }
+        }
+        return { p1: "", p2: "" }
+    }
+
+    // larghezze delle colonne
+    readonly property real cNome: 118
+    readonly property real cTipo: 138
+    readonly property real cP1: Math.max(150, (col.width - cNome - cTipo - cAzioni - 4 * 8) * 0.45)
+    readonly property real cAzioni: 84
+    readonly property real cP2: Math.max(110, col.width - cNome - cTipo - cP1 - cAzioni - 4 * 8)
+
+    // campo di testo in una cella: si conferma con Invio o lasciandolo
+    component Cella: Smussato {
+        id: cella
+        property alias testo: inp.text
+        property string suggerimento: ""
+        property bool errore: false
+        property bool mono: true
+        signal finito()
+        height: 34; smusso: 6
+        riempimento: Core.c.superficie
+        linea: errore ? Core.c.critico : (inp.activeFocus ? Core.c.accento : Core.c.lineaInattiva)
+        TextInput {
+            id: inp
+            anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+            verticalAlignment: TextInput.AlignVCenter
+            color: Core.c.testo
+            selectionColor: Core.alfa(Core.c.accento, 0.4)
+            font.family: cella.mono ? Core.fontMono : Core.fontTitoli; font.pixelSize: 12
+            selectByMouse: true
+            clip: true
+            onTextChanged: cella.errore = false
+            Keys.onReturnPressed: cella.finito()
+            Keys.onEnterPressed: cella.finito()
+            onActiveFocusChanged: if (!activeFocus) cella.finito()
+            Text {
+                visible: !parent.text && !parent.activeFocus
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width; elide: Text.ElideRight
+                text: cella.suggerimento
+                color: Core.c.testoTenue
+                font: parent.font
+            }
+        }
+    }
+
+    // una riga della tabella: una fonte esistente o quella nuova
+    component Riga: Rectangle {
+        id: riga
+        property bool nuova: false
+        property string nome: ""
+        property string tipo: "journal"
+        property string p1: "err"
+        property string p2: ""
+        property int indice: 0
+        width: col.width
+        height: celle.height + 10
+        color: nuova ? Core.alfa(Core.c.accento, 0.05) : (indice % 2 ? Core.alfa(Core.c.testo, 0.03) : "transparent")
+        // salva subito le righe esistenti; la nuova aspetta "Aggiungi"
+        function salva() {
+            if (nuova) return
+            const v = imp.codifica(tipo, p1, p2)
+            if (v) Core.salvaConfig("notifiche." + nome, v)
+        }
+        function aggiungi() {
+            const n = campoNome.testo.trim()
+            if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(n) || imp.fonti.some(f => f.nome === n)) { campoNome.errore = true; return }
+            const v = imp.codifica(tipo, p1, p2)
+            if (!v) {
+                if (tipo === "comando") cP2.errore = true
+                else cP1.errore = true
+                return
+            }
+            Core.salvaConfig("notifiche." + n, v)
+            campoNome.testo = ""; const s = imp.diSerie(tipo); p1 = s.p1; p2 = s.p2
+        }
+        Row {
+            id: celle
+            y: 5
+            spacing: 8
+            // nome
+            Item {
+                width: imp.cNome; height: 34
+                Text {
+                    visible: !riga.nuova
+                    anchors { left: parent.left; leftMargin: 4; right: parent.right; verticalCenter: parent.verticalCenter }
+                    elide: Text.ElideRight
+                    text: riga.nome
+                    color: Core.c.accento
+                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                }
+                Cella {
+                    id: campoNome
+                    visible: riga.nuova
+                    width: parent.width
+                    suggerimento: Core.tr("ui.fonte_nome_esempio")
+                    onFinito: {}
+                }
+            }
+            // tipo
+            Tendina {
+                width: imp.cTipo
+                voci: imp.tipi
+                valore: riga.tipo
+                onScelto: v => {
+                    if (v === riga.tipo) return
+                    riga.tipo = v
+                    const s = imp.diSerie(v); riga.p1 = s.p1; riga.p2 = s.p2
+                    riga.salva()
+                }
+            }
+            // priorità, intervallo, file o URL
+            Item {
+                width: imp.cP1; height: Math.max(34, p1Lista.height)
+                Tendina {
+                    id: p1Lista
+                    visible: riga.tipo === "journal" || riga.tipo === "comando"
+                    width: parent.width
+                    latoIcona: 0
+                    voci: {
+                        if (riga.tipo === "journal") return imp.priorita
+                        const l = imp.intervalli.slice()
+                        if (riga.p1 && !l.some(x => x.id === riga.p1)) l.push({ id: riga.p1, testo: imp.durata(riga.p1) })
+                        return l
+                    }
+                    valore: riga.p1
+                    onScelto: v => { riga.p1 = v; riga.salva() }
+                }
+                Row {
+                    visible: riga.tipo === "file" || riga.tipo === "ntfy"
+                    spacing: 4
+                    Cella {
+                        id: cP1
+                        width: imp.cP1 - (riga.tipo === "file" ? 38 : 0)
+                        testo: riga.p1
+                        suggerimento: riga.tipo === "file" ? "/var/log/…" : "https://ntfy.sh/…"
+                        onFinito: if (testo.trim() !== riga.p1) { riga.p1 = testo.trim(); riga.salva() }
+                    }
+                    Pulsante {
+                        visible: riga.tipo === "file"
+                        implicitWidth: 34; implicitHeight: 34
+                        testo: "…"
+                        onPremuto: sceltaFile.apri(riga.p1 ? riga.p1.replace(/\/[^\/]*$/, "") : "/var/log", Core.tr("ui.fonte_scegli_file"),
+                                                   p => { riga.p1 = p; cP1.testo = p; riga.salva() }, n => true)
+                    }
+                }
+            }
+            // unità, comando o espressione regolare
+            Item {
+                width: imp.cP2; height: Math.max(34, unitaLista.height)
+                Tendina {
+                    id: unitaLista
+                    visible: riga.tipo === "journal"
+                    width: parent.width
+                    latoIcona: 0
+                    voci: {
+                        const l = imp.vociUnita
+                        return riga.p2 && !l.some(x => x.id === riga.p2) ? l.concat([{ id: riga.p2, testo: riga.p2 }]) : l
+                    }
+                    valore: riga.p2
+                    onScelto: v => { riga.p2 = v; riga.salva() }
+                }
+                Cella {
+                    id: cP2
+                    visible: riga.tipo === "comando" || riga.tipo === "file"
+                    width: parent.width
+                    testo: riga.p2
+                    suggerimento: riga.tipo === "comando" ? Core.tr("ui.fonte_comando_esempio") : Core.tr("ui.fonte_regex_esempio")
+                    onFinito: if (testo.trim() !== riga.p2) { riga.p2 = testo.trim(); riga.salva() }
+                }
+                Text {
+                    visible: riga.tipo === "ntfy"
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: 4
+                    text: "—"
+                    color: Core.c.testoTenue
+                }
+            }
+            // azioni
+            Pulsante {
+                visible: !riga.nuova
+                implicitWidth: imp.cAzioni; implicitHeight: 32; y: 1
+                dimensione: 11
+                colore: Core.c.critico
+                testo: Core.tr("ui.togli")
+                onPremuto: Core.salvaConfig("notifiche." + riga.nome, "")
+            }
+            Pulsante {
+                visible: riga.nuova
+                implicitWidth: imp.cAzioni; implicitHeight: 32; y: 1
+                dimensione: 11
+                accento: true
+                testo: Core.tr("ui.fonte_aggiungi")
+                onPremuto: riga.aggiungi()
+            }
+        }
     }
 
     Column {
         id: col
         width: parent.width
-        spacing: 14
+        spacing: 10
 
         Titoletto { width: col.width; testo: "ui.fonti_titolo" }
         Text {
@@ -62,6 +274,23 @@ Flickable {
             color: Core.c.testoTenue
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
+        // intestazione
+        Row {
+            spacing: 8
+            Repeater {
+                model: [[imp.cNome, "ui.fonte_nome"], [imp.cTipo, "ui.fonte_tipo"], [imp.cP1, "ui.fonte_col_p1"],
+                        [imp.cP2, "ui.fonte_col_p2"], [imp.cAzioni, ""]]
+                Text {
+                    required property var modelData
+                    width: modelData[0]
+                    elide: Text.ElideRight
+                    text: modelData[1] ? Core.tr(modelData[1]).toUpperCase() : ""
+                    color: Core.c.testoTenue
+                    font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                }
+            }
+        }
+        Rectangle { width: col.width; height: 1; color: Core.alfa(Core.c.accento, 0.4) }
         Text {
             visible: imp.fonti.length === 0
             text: Core.tr("ui.fonti_nessuna")
@@ -70,74 +299,24 @@ Flickable {
         }
         Repeater {
             model: imp.fonti
-            Smussato {
-                id: sf
+            Riga {
                 required property var modelData
-                width: col.width; height: 54; smusso: 7
-                riempimento: Core.c.superficie
-                linea: Core.c.lineaInattiva
-                Column {
-                    x: 12; anchors.verticalCenter: parent.verticalCenter
-                    width: sf.width - togli.width - 36
-                    spacing: 3
-                    Text {
-                        text: sf.modelData.nome + "  ·  " + sf.modelData.parti[0]
-                        color: Core.c.accento
-                        font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 1
-                    }
-                    Text {
-                        width: parent.width; elide: Text.ElideRight
-                        text: imp.descrivi(sf.modelData)
-                        color: Core.c.testoTenue
-                        font.family: Core.fontMono; font.pixelSize: 11
-                    }
-                }
-                Pulsante {
-                    id: togli
-                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    implicitHeight: 26; dimensione: 12
-                    colore: Core.c.critico
-                    testo: Core.tr("ui.togli")
-                    onPremuto: Core.salvaConfig("notifiche." + sf.modelData.nome, "")
-                }
+                required property int index
+                indice: index
+                nome: modelData.nome
+                tipo: modelData.tipo
+                p1: modelData.p1
+                p2: modelData.p2
             }
         }
-
-        Titoletto { width: col.width; testo: "ui.fonte_nuova" }
-        Flow {
-            width: col.width
-            spacing: 8
-            Repeater {
-                model: imp.tipi
-                Pulsante {
-                    required property var modelData
-                    testo: Core.tr(modelData.testo)
-                    accento: imp.tipo === modelData.id
-                    onPremuto: { imp.tipo = modelData.id; par1.errore = false; par2.errore = false }
-                }
-            }
-        }
+        Rectangle { width: col.width; height: 1; color: Core.c.lineaInattiva }
+        Riga { nuova: true }
         Text {
             width: col.width; wrapMode: Text.Wrap
-            text: Core.tr("ui.fonte_aiuto_" + imp.tipo)
+            text: Core.tr("ui.fonte_aiuto_tabella")
             color: Core.c.testoTenue
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
-        CampoTesto { id: nomeFonte; width: col.width; etichetta: Core.tr("ui.fonte_nome"); onInvio: imp.aggiungi() }
-        CampoTesto {
-            id: par1
-            width: col.width
-            etichetta: Core.tr("ui.fonte_p1_" + imp.tipo)
-            onInvio: imp.aggiungi()
-        }
-        CampoTesto {
-            id: par2
-            visible: imp.tipo !== "ntfy"
-            width: col.width
-            etichetta: Core.tr("ui.fonte_p2_" + imp.tipo)
-            onInvio: imp.aggiungi()
-        }
-        Pulsante { accento: true; testo: Core.tr("ui.fonte_aggiungi"); onPremuto: imp.aggiungi() }
         Item { width: 1; height: 10 }
     }
 }

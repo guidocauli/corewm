@@ -31,44 +31,91 @@ Flickable {
     Json { id: procAltro; fatto: d => imp.altro = d }
     Component.onCompleted: procElenco.avvia()
 
+    // una categoria: titolo e tendina delle app che aprono i suoi tipi
     component Scegli: Column {
         id: sc
         property var voce: null
         property string titolo: ""
         spacing: 6
-        Row {
-            spacing: 10
-            Text {
-                text: sc.titolo
-                color: Core.c.testoTenue
-                font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
-            }
-            Text {
-                text: sc.voce && sc.voce.attuale ? "→ " + (sc.voce.nome || sc.voce.attuale) : "→ " + Core.tr("ui.mime_nessuna")
-                color: sc.voce && sc.voce.attuale ? Core.c.accento : Core.c.testoTenue
-                font.family: Core.fontMono; font.pixelSize: 12
+        Text {
+            text: sc.titolo
+            color: Core.c.testoTenue
+            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+        }
+        Tendina {
+            width: Math.min(sc.width, 520)
+            valore: sc.voce && sc.voce.attuale ? sc.voce.attuale.replace(/\.desktop$/, "") : ""
+            vuoto: sc.voce && sc.voce.candidate.length === 0 ? Core.tr("ui.mime_nessuna_app") : Core.tr("ui.mime_nessuna")
+            voci: !sc.voce ? [] : sc.voce.candidate.map(a => {
+                const id = a.id.replace(/\.desktop$/, "")
+                const e = Core.app(id)
+                return { id: id, testo: a.nome, icona: (e ? Core.iconaApp(e) : "") || a.icona || "" }
+            })
+            onScelto: v => procImposta.avvia([Core.ctl, "--json", "default-set", sc.voce.id, v])
+        }
+    }
+
+    // --- programmi di Core:WM (terminale, monitor, file manager) -------------
+    // comando di un .desktop, senza i codici di campo (%u, %F…)
+    function comandoDi(e) {
+        const c = (e.command && e.command.length ? e.command : String(e.execString || "").split(/\s+/))
+            .filter(a => a && !/^%[a-zA-Z]$/.test(a))
+        return c.join(" ")
+    }
+    // le app di una categoria freedesktop, come voci di tendina (comando → nome)
+    function programmi(categorie, terminale, attuale) {
+        const visti = {}
+        const l = []
+        for (const e of DesktopEntries.applications.values) {
+            if (e.noDisplay || !e.categories || !categorie.some(c => e.categories.indexOf(c) >= 0)) continue
+            if (terminale !== undefined && !!e.runInTerminal !== terminale) continue
+            const cmd = comandoDi(e)
+            if (!cmd || visti[cmd]) continue
+            visti[cmd] = true
+            l.push({ id: cmd, testo: e.name, icona: Core.iconaApp(e), dettaglio: cmd })
+        }
+        l.sort((a, b) => a.testo.localeCompare(b.testo))
+        if (attuale && !visti[attuale]) l.unshift({ id: attuale, testo: attuale, dettaglio: Core.tr("ui.comando_personale") })
+        l.push({ id: "\u0001altro", testo: Core.tr("ui.altro_comando") })
+        return l
+    }
+    component Programma: Column {
+        id: pr
+        property string chiave: ""
+        property string etichetta: ""
+        property string aiuto: ""
+        property var categorie: []
+        property var terminale: undefined
+        property bool altro: false
+        readonly property string attuale: { const v = Core.config[chiave]; return v ? String(v) : "" }
+        spacing: 6
+        Text {
+            text: Core.tr(pr.etichetta).toUpperCase()
+            color: Core.c.testoTenue
+            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+        }
+        Tendina {
+            width: Math.min(pr.width, 520)
+            voci: imp.programmi(pr.categorie, pr.terminale, pr.attuale)
+            valore: pr.attuale
+            onScelto: v => {
+                if (v === "\u0001altro") { pr.altro = true; return }
+                pr.altro = false
+                Core.salvaConfig(pr.chiave, v)
             }
         }
-        Flow {
-            width: sc.width
-            spacing: 6
-            Repeater {
-                model: sc.voce ? sc.voce.candidate : []
-                Pulsante {
-                    required property var modelData
-                    readonly property string id: modelData.id.replace(/\.desktop$/, "")
-                    implicitHeight: 30; dimensione: 12
-                    testo: modelData.nome
-                    accento: sc.voce.attuale === id
-                    onPremuto: procImposta.avvia([Core.ctl, "--json", "default-set", sc.voce.id, id])
-                }
-            }
-            Text {
-                visible: sc.voce && sc.voce.candidate.length === 0
-                text: Core.tr("ui.mime_nessuna_app")
-                color: Core.c.testoTenue
-                font.family: Core.fontMono; font.pixelSize: 11
-            }
+        CampoConfig {
+            visible: pr.altro
+            width: Math.min(pr.width, 720)
+            chiave: pr.chiave
+            etichetta: Core.tr("ui.comando")
+            vuotoAmmesso: false
+        }
+        Text {
+            width: pr.width; wrapMode: Text.Wrap
+            text: Core.tr(pr.aiuto)
+            color: Core.c.testoTenue
+            font.family: Core.fontTitoli; font.pixelSize: 11
         }
     }
 
@@ -76,6 +123,11 @@ Flickable {
         id: col
         width: parent.width
         spacing: 16
+
+        Titoletto { width: col.width; testo: "ui.programmi_corewm" }
+        Programma { width: col.width; chiave: "terminale"; etichetta: "ui.opt_terminale"; aiuto: "ui.opt_terminale_aiuto"; categorie: ["TerminalEmulator"] }
+        Programma { width: col.width; chiave: "monitor"; etichetta: "ui.opt_monitor"; aiuto: "ui.opt_monitor_aiuto"; categorie: ["Monitor"]; terminale: true }
+        Programma { width: col.width; chiave: "file_manager"; etichetta: "ui.opt_file_manager"; aiuto: "ui.opt_file_manager_aiuto"; categorie: ["FileManager"] }
 
         Titoletto { width: col.width; testo: "ui.mime_titolo" }
         Text {

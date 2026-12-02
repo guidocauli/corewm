@@ -147,11 +147,7 @@ PanelWindow {
     }
 
     // selettore di file (chiavi SSH…), sopra tutta la finestra
-    SceltaFile {
-        id: sceltaFile
-        // solo le chiavi private (i .pub e i file di configurazione restano grigi)
-        filtro: n => !/\.pub$/.test(n) && ["config", "known_hosts", "known_hosts.old", "authorized_keys", "environment"].indexOf(n) < 0
-    }
+    SceltaFile { id: sceltaFile }
 
     // ============================================================ GENERALE
     Component {
@@ -228,9 +224,6 @@ PanelWindow {
                 }
                 Repeater {
                     model: [
-                        { chiave: "terminale",    etichetta: "ui.opt_terminale",    aiuto: "ui.opt_terminale_aiuto" },
-                        { chiave: "monitor",      etichetta: "ui.opt_monitor",      aiuto: "ui.opt_monitor_aiuto" },
-                        { chiave: "file_manager", etichetta: "ui.opt_file_manager", aiuto: "ui.opt_file_manager_aiuto" },
                         { chiave: "blocco",       etichetta: "ui.opt_blocco",       aiuto: "ui.opt_blocco_aiuto" },
                         { chiave: "blocco_dopo",  etichetta: "ui.opt_blocco_dopo",  aiuto: "ui.opt_blocco_dopo_aiuto" },
                         { chiave: "tasto_anello", etichetta: "ui.opt_tasto_anello", aiuto: "ui.opt_tasto_anello_aiuto" }
@@ -441,8 +434,15 @@ PanelWindow {
                         required property int index
                         width: ListView.view.width; height: 38
                         color: Core.c.superficie
+                        Icona {
+                            id: iconaScelta
+                            x: 10; anchors.verticalCenter: parent.verticalCenter
+                            lato: 24
+                            readonly property var e: Core.app(sc.modelData)
+                            source: e ? Core.iconaApp(e) : ""
+                        }
                         Column {
-                            anchors { left: parent.left; leftMargin: 10; right: comandi.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                            anchors { left: parent.left; leftMargin: 44; right: comandi.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             Text {
                                 width: parent.width
                                 elide: Text.ElideRight
@@ -507,8 +507,13 @@ PanelWindow {
                         required property var modelData
                         width: ListView.view.width; height: 34
                         color: areaInst.containsMouse ? Core.alfa(Core.c.accento, 0.12) : "transparent"
+                        Icona {
+                            x: 10; anchors.verticalCenter: parent.verticalCenter
+                            lato: 22
+                            source: Core.iconaApp(inst.modelData)
+                        }
                         Text {
-                            anchors { left: parent.left; leftMargin: 10; right: piu.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                            anchors { left: parent.left; leftMargin: 42; right: piu.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             elide: Text.ElideRight
                             text: inst.modelData.name
                             color: Core.c.testo
@@ -559,6 +564,93 @@ PanelWindow {
                 salva("lanciatori", l)
             }
 
+            // --- trascinamento con aggancio ---------------------------------
+            // dati: { tipo: "comp" | "lanc", valore, testo, icona }
+            // mira: dove andrebbe lasciato ({ zona, indice }), per la linea di aggancio
+            property bool trascinando: false
+            property var dati: null
+            property var mira: null
+            function inizia(d, chi, x, y) { dati = d; trascinando = true; muovi(chi, x, y) }
+            function muovi(chi, x, y) {
+                const p = chi.mapToItem(sb, x, y)
+                fantasma.x = p.x - fantasma.width / 2
+                fantasma.y = p.y - fantasma.height / 2
+            }
+            function finisci() {
+                if (!trascinando) return
+                fantasma.Drag.drop()
+                trascinando = false
+                dati = null
+                mira = null
+            }
+            // un componente nella zona, alla posizione indice
+            function metti(c, zona, indice) {
+                const da = zone.find(z => b[z].indexOf(c) >= 0)
+                let l = b[zona].slice()
+                const prima = l.indexOf(c)
+                if (prima >= 0) { l.splice(prima, 1); if (prima < indice) indice-- }
+                l.splice(Math.max(0, Math.min(indice, l.length)), 0, c)
+                if (da === zona && JSON.stringify(l) === JSON.stringify(b[zona])) return
+                salva(zona, l)     // corewmctl lo toglie dalla zona di prima
+            }
+            function metteL(id, indice) {
+                const l = b.lanciatori.slice()
+                const prima = l.indexOf(id)
+                if (prima < 0) return
+                l.splice(prima, 1)
+                if (prima < indice) indice--
+                l.splice(Math.max(0, Math.min(indice, l.length)), 0, id)
+                if (JSON.stringify(l) !== JSON.stringify(b.lanciatori)) salva("lanciatori", l)
+            }
+            // l'elemento che segue il puntatore
+            Rectangle {
+                id: fantasma
+                z: 100
+                visible: sb.trascinando
+                width: 180; height: 32
+                color: Core.alfa(Core.c.accento, 0.85)
+                Drag.active: sb.trascinando
+                Drag.keys: sb.dati ? [sb.dati.tipo] : []
+                Drag.hotSpot.x: width / 2
+                Drag.hotSpot.y: height / 2
+                Icona {
+                    id: iconaFantasma
+                    x: 8; anchors.verticalCenter: parent.verticalCenter
+                    lato: 18
+                    source: sb.dati && sb.dati.icona ? sb.dati.icona : ""
+                }
+                Text {
+                    anchors { left: parent.left; leftMargin: iconaFantasma.visible ? 32 : 10; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    elide: Text.ElideRight
+                    text: sb.dati ? sb.dati.testo : ""
+                    color: Core.c.fondo
+                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                }
+            }
+            // maniglia: tenendo premuto e muovendo si trascina l'elemento
+            component Maniglia: MouseArea {
+                id: man
+                property var dati: null
+                anchors.fill: parent
+                preventStealing: true
+                cursorShape: sb.trascinando ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                property point da
+                onPressed: m => da = Qt.point(m.x, m.y)
+                onPositionChanged: m => {
+                    if (!pressed) return
+                    if (!sb.trascinando && Math.abs(m.x - da.x) + Math.abs(m.y - da.y) > 6) sb.inizia(man.dati, man, m.x, m.y)
+                    if (sb.trascinando) sb.muovi(man, m.x, m.y)
+                }
+                onReleased: sb.finisci()
+                onCanceled: { sb.trascinando = false; sb.dati = null; sb.mira = null }
+            }
+            // linea di aggancio
+            component Aggancio: Rectangle {
+                width: parent.width; height: 3
+                color: Core.c.accento
+                z: 5
+            }
+
             Flickable {
                 anchors.fill: parent
                 contentHeight: colBarra.implicitHeight
@@ -581,9 +673,28 @@ PanelWindow {
                         spacing: 12
                         Repeater {
                             model: sb.zone
+                            Item {
+                                id: zonaBox
+                                required property var modelData
+                                width: sb.colonna
+                                height: Math.max(zonaCol.implicitHeight + 10, 90)
+                                // lasciato nel vuoto della zona: in fondo
+                                DropArea {
+                                    id: dropZona
+                                    anchors.fill: parent
+                                    keys: ["comp"]
+                                    onEntered: sb.mira = { zona: zonaBox.modelData, indice: sb.b[zonaBox.modelData].length }
+                                    onDropped: sb.metti(sb.dati.valore, zonaBox.modelData, sb.b[zonaBox.modelData].length)
+                                }
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: dropZona.containsDrag ? Core.alfa(Core.c.accento, 0.06) : "transparent"
+                                    border.width: sb.trascinando && sb.dati && sb.dati.tipo === "comp" ? 1 : 0
+                                    border.color: dropZona.containsDrag ? Core.c.accento : Core.c.lineaInattiva
+                                }
                             Column {
                                 id: zonaCol
-                                required property var modelData
+                                readonly property string modelData: zonaBox.modelData
                                 width: sb.colonna
                                 spacing: 4
                                 Text {
@@ -600,8 +711,34 @@ PanelWindow {
                                         width: zonaCol.width; height: 34
                                         color: Core.c.superficie
                                         border.width: 1; border.color: Core.c.lineaInattiva
+                                        opacity: sb.trascinando && sb.dati && sb.dati.valore === comp.modelData ? 0.35 : 1
+                                        Maniglia { dati: ({ tipo: "comp", valore: comp.modelData, testo: Core.tr("ui.comp_" + comp.modelData) }) }
+                                        DropArea {
+                                            anchors.fill: parent
+                                            keys: ["comp"]
+                                            function posto(d) { return comp.index + (d.y > height / 2 ? 1 : 0) }
+                                            onEntered: d => sb.mira = { zona: zonaCol.modelData, indice: posto(d) }
+                                            onPositionChanged: d => sb.mira = { zona: zonaCol.modelData, indice: posto(d) }
+                                            onDropped: d => sb.metti(sb.dati.valore, zonaCol.modelData, posto(d))
+                                        }
+                                        Aggancio {
+                                            y: -4
+                                            visible: sb.trascinando && sb.mira && sb.mira.zona === zonaCol.modelData && sb.mira.indice === comp.index
+                                        }
+                                        Aggancio {
+                                            y: parent.height + 1
+                                            visible: sb.trascinando && sb.mira && sb.mira.zona === zonaCol.modelData && sb.mira.indice === comp.index + 1
+                                                     && comp.index === sb.b[zonaCol.modelData].length - 1
+                                        }
                                         Text {
-                                            anchors { left: parent.left; leftMargin: 8; right: comandiZ.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                                            x: 6
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: "⋮⋮"
+                                            color: Core.c.testoTenue
+                                            font.pixelSize: 11
+                                        }
+                                        Text {
+                                            anchors { left: parent.left; leftMargin: 22; right: comandiZ.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
                                             elide: Text.ElideRight
                                             text: Core.tr("ui.comp_" + comp.modelData)
                                             color: Core.c.testo
@@ -636,41 +773,63 @@ PanelWindow {
                                     font.family: Core.fontMono; font.pixelSize: 11
                                 }
                             }
+                            }
                         }
                     }
 
                     // componenti tolti: si rimettono in una zona
-                    Column {
-                        visible: sb.assenti.length > 0
+                    Item {
+                        visible: sb.assenti.length > 0 || (sb.trascinando && sb.dati && sb.dati.tipo === "comp")
                         width: parent.width
-                        spacing: 4
-                        Text {
-                            text: Core.tr("ui.barra_assenti")
-                            color: Core.c.testoTenue
-                            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                        height: Math.max(48, colAssenti.implicitHeight + 8)
+                        // lasciato qui un componente si toglie dalla barra
+                        DropArea {
+                            id: dropAssenti
+                            anchors.fill: parent
+                            keys: ["comp"]
+                            onDropped: sb.togli(sb.dati.valore)
+                            Rectangle {
+                                anchors.fill: parent
+                                color: dropAssenti.containsDrag ? Core.alfa(Core.c.critico, 0.1) : "transparent"
+                                border.width: sb.trascinando && sb.dati && sb.dati.tipo === "comp" ? 1 : 0
+                                border.color: dropAssenti.containsDrag ? Core.c.critico : Core.c.lineaInattiva
+                            }
                         }
-                        Flow {
-                            width: parent.width; spacing: 6
-                            Repeater {
-                                model: sb.assenti
-                                Row {
-                                    id: assente
-                                    required property var modelData
-                                    spacing: 2
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        rightPadding: 4
-                                        text: Core.tr("ui.comp_" + assente.modelData)
-                                        color: Core.c.testo
-                                        font.family: Core.fontTitoli; font.pixelSize: 13
-                                    }
-                                    Repeater {
-                                        model: sb.zone
-                                        Pulsante {
-                                            required property var modelData
-                                            implicitHeight: 22; dimensione: 10
-                                            testo: "+ " + Core.tr("ui.zona_" + modelData)
-                                            onPremuto: sb.inZona(assente.modelData, modelData)
+                    Column {
+                            id: colAssenti
+                            y: 4
+                            width: parent.width
+                            spacing: 4
+                            Text {
+                                text: Core.tr("ui.barra_assenti")
+                                color: Core.c.testoTenue
+                                font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                            }
+                            Flow {
+                                width: parent.width; spacing: 6
+                                Repeater {
+                                    model: sb.assenti
+                                    Row {
+                                        id: assente
+                                        required property var modelData
+                                        spacing: 2
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            rightPadding: 4
+                                            leftPadding: 4
+                                            Maniglia { dati: ({ tipo: "comp", valore: assente.modelData, testo: Core.tr("ui.comp_" + assente.modelData) }) }
+                                            text: Core.tr("ui.comp_" + assente.modelData)
+                                            color: Core.c.testo
+                                            font.family: Core.fontTitoli; font.pixelSize: 13
+                                        }
+                                        Repeater {
+                                            model: sb.zone
+                                            Pulsante {
+                                                required property var modelData
+                                                implicitHeight: 22; dimensione: 10
+                                                testo: "+ " + Core.tr("ui.zona_" + modelData)
+                                                onPremuto: sb.inZona(assente.modelData, modelData)
+                                            }
                                         }
                                     }
                                 }
@@ -705,6 +864,25 @@ PanelWindow {
                                     readonly property var e: Core.app(modelData)
                                     width: parent.width; height: 34
                                     color: Core.c.superficie
+                                    opacity: sb.trascinando && sb.dati && sb.dati.valore === lanc.modelData ? 0.35 : 1
+                                    Maniglia { dati: ({ tipo: "lanc", valore: lanc.modelData, testo: lanc.e ? lanc.e.name : lanc.modelData, icona: Core.iconaApp(lanc.e) }) }
+                                    DropArea {
+                                        anchors.fill: parent
+                                        keys: ["lanc"]
+                                        function posto(d) { return lanc.index + (d.y > height / 2 ? 1 : 0) }
+                                        onEntered: d => sb.mira = { zona: "lanciatori", indice: posto(d) }
+                                        onPositionChanged: d => sb.mira = { zona: "lanciatori", indice: posto(d) }
+                                        onDropped: d => sb.metteL(sb.dati.valore, posto(d))
+                                    }
+                                    Aggancio {
+                                        y: -4
+                                        visible: sb.trascinando && sb.mira && sb.mira.zona === "lanciatori" && sb.mira.indice === lanc.index
+                                    }
+                                    Aggancio {
+                                        y: parent.height + 1
+                                        visible: sb.trascinando && sb.mira && sb.mira.zona === "lanciatori" && sb.mira.indice === lanc.index + 1
+                                                 && lanc.index === sb.b.lanciatori.length - 1
+                                    }
                                     Icona {
                                         x: 8; anchors.verticalCenter: parent.verticalCenter
                                         lato: 20

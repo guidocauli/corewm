@@ -175,7 +175,9 @@ Flickable {
         CampoConfig { width: col.width; chiave: "ssh.chiave"; etichetta: Core.tr("ui.ssh_opt_chiave"); aiuto: Core.tr("ui.ssh_opt_chiave_aiuto") }
         Pulsante {
             testo: Core.tr("ui.file_sfoglia")
-            onPremuto: sceltaFile.apri("~/.ssh", Core.tr("ui.ssh_scegli_chiave"), p => Core.salvaConfig("ssh.chiave", p))
+            onPremuto: sceltaFile.apri("~/.ssh", Core.tr("ui.ssh_scegli_chiave"), p => Core.salvaConfig("ssh.chiave", p),
+                                           // solo le chiavi private (i .pub e i file di configurazione restano grigi)
+                                           n => !/\.pub$/.test(n) && ["config", "known_hosts", "known_hosts.old", "authorized_keys", "environment"].indexOf(n) < 0)
         }
         CampoConfig { width: col.width; chiave: "ssh.salto"; etichetta: Core.tr("ui.ssh_opt_salto"); aiuto: Core.tr("ui.ssh_opt_salto_aiuto") }
         CampoConfig { width: col.width; chiave: "ssh.keepalive"; etichetta: Core.tr("ui.ssh_opt_keepalive"); aiuto: Core.tr("ui.ssh_opt_keepalive_aiuto") }

@@ -21,8 +21,10 @@ Item {
     property var alScelto: null
 
     readonly property string home: Quickshell.env("HOME") || "/"
-    function apri(cartella, titolo, fatto) {
+    // filtro facoltativo: quali file evidenziare (se manca resta quello di prima)
+    function apri(cartella, titolo, fatto, filtroNomi) {
         alScelto = fatto || null
+        if (filtroNomi) filtro = filtroNomi
         sf.titolo = titolo || ""
         let c = cartella || home
         if (c.indexOf("~") === 0) c = home + c.slice(1)

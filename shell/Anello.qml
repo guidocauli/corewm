@@ -34,7 +34,10 @@ PanelWindow {
         { id: "impostazioni", chiave: "ui.spicchio_impostazioni", tasto: "Q" }
     ]
     readonly property var tasti: ({ W: 0, E: 1, D: 2, S: 3, A: 4, Q: 5 })
-    property int scelto: 0
+    // -1: nessuno spicchio aperto (così si parte all'apertura)
+    property int scelto: -1
+    readonly property bool vuoto: scelto < 0 && !ricerca.text.trim()
+    property var puntoApertura: null
 
     readonly property real raggioEst: 160
     readonly property real raggioInt: 72
@@ -145,6 +148,7 @@ PanelWindow {
         if (q) {
             return app(q, 5).concat(host(q, 4), documenti(q, 3), scenari(q, 2)).slice(0, 10)
         }
+        if (scelto < 0) return []
         const g = function (b) { return (b / 1073741824).toFixed(1) + " GB" }
         switch (spicchi[scelto].id) {
         case "app": return app("", 8)
@@ -195,7 +199,7 @@ PanelWindow {
     }
 
     onApertoChanged: if (aperto) {
-        Core.risincronizza(); Core.rileggiIcone(); ricerca.text = ""; elenco.currentIndex = 0; Qt.callLater(() => ricerca.forceActiveFocus()) }
+        Core.risincronizza(); Core.rileggiIcone(); ricerca.text = ""; anello.scelto = -1; anello.puntoApertura = null; elenco.currentIndex = 0; Qt.callLater(() => ricerca.forceActiveFocus()) }
 
     // clic fuori: chiude
     MouseArea {
@@ -322,6 +326,11 @@ PanelWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 onPositionChanged: mouse => {
+                    // all'apertura il puntatore può già stare su uno spicchio:
+                    // si apre solo quando lo si muove davvero
+                    if (!anello.puntoApertura) { anello.puntoApertura = Qt.point(mouse.x, mouse.y); return }
+                    if (Math.abs(mouse.x - anello.puntoApertura.x) + Math.abs(mouse.y - anello.puntoApertura.y) < 6) return
+                    anello.puntoApertura = Qt.point(-100000, -100000)   // mosso: d'ora in poi segue
                     const i = anello.spicchioDa(mouse.x, mouse.y)
                     if (i >= 0 && i !== anello.scelto) { anello.scelto = i; elenco.currentIndex = 0 }
                 }
@@ -351,6 +360,7 @@ PanelWindow {
             spacing: 6
             clip: true
             interactive: contentHeight > height
+            visible: !anello.vuoto
             model: anello.aperto ? anello.righe() : []
             highlightMoveDuration: Core.anim
 
@@ -452,9 +462,9 @@ PanelWindow {
             }
         }
         Text {
-            visible: elenco.count === 0
+            visible: elenco.count === 0 && !anello.vuoto
             x: elenco.x; y: elenco.y + 16
-            text: ricerca.text ? Core.tr("ui.nessun_risultato")
+            text: ricerca.text || anello.scelto < 0 ? Core.tr("ui.nessun_risultato")
                  : anello.spicchi[anello.scelto].id === "scenari" ? Core.tr("ui.scenari_vuoto")
                  : anello.spicchi[anello.scelto].id === "host" ? Core.tr("ui.host_vuoto")
                  : anello.spicchi[anello.scelto].id === "file" ? Core.tr("ui.documenti_vuoto")
