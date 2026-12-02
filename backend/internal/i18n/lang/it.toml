@@ -21,6 +21,8 @@ Host
   ssh NOME                      apre un terminale con ssh verso l'host
   focus                         host della finestra attiva
   host-del NOME [--local]       toglie un host aggiunto da Core:WM
+  hosts-status [--watch S]      se gli host rispondono (porta ssh, poi ping); con
+                                --watch ripete ogni S secondi
   multi BERSAGLI -- COMANDO     esegue il comando su più host in parallelo (ssh):
                                 nomi (anche con *), gruppo:NOME, ambiente:NOME, tutti;
                                 --parallel N (8), --timeout S (60); con --json una
@@ -192,6 +194,8 @@ ssh_err_chiave_host = "La chiave dell'host non è quella che conosci: se l'host 
 ssh_err_file_chiave = "Il file della chiave non esiste: sceglilo di nuovo nelle opzioni dell'host o in Impostazioni → SSH."
 ssh_err_riprova = "Riprova"
 task_sposta = "Invia allo spazio di lavoro"
+stato_giu = "%s non risponde"
+stato_su = "%s risponde di nuovo"
 multi_titolo = "Comando su più host"
 multi_bersagli = "Host"
 multi_bersagli_aiuto = "Nomi separati da virgole (anche con * e ?), gruppo:NOME, ambiente:NOME o tutti; i pulsanti aggiungono e tolgono."

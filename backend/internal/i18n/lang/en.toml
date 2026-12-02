@@ -21,6 +21,8 @@ Hosts
   ssh NAME                      open a terminal with ssh to the host
   focus                         host of the focused window
   host-del NAME [--local]       remove a host added by Core:WM
+  hosts-status [--watch S]      whether hosts answer (ssh port, then ping); with
+                                --watch repeat every S seconds
   multi TARGETS -- COMMAND      run the command on several hosts in parallel (ssh):
                                 names (also with *), gruppo:NAME, ambiente:NAME, tutti;
                                 --parallel N (8), --timeout S (60); with --json one
@@ -191,6 +193,8 @@ ssh_err_chiave_host = "The host key is not the one you know: if the host was rei
 ssh_err_file_chiave = "The key file does not exist: choose it again in the host options or in Settings → SSH."
 ssh_err_riprova = "Retry"
 task_sposta = "Send to workspace"
+stato_giu = "%s is not answering"
+stato_su = "%s is answering again"
 multi_titolo = "Command on several hosts"
 multi_bersagli = "Hosts"
 multi_bersagli_aiuto = "Names separated by commas (also with * and ?), gruppo:NAME, ambiente:NAME or tutti; the buttons add and remove."

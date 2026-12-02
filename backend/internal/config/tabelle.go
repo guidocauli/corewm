@@ -16,7 +16,7 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "regole"}
+var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "regole", "servizi"}
 
 // LivelliNotifiche sono i livelli (come le priorità di syslog) a cui si può
 // dare un colore del titolo.
@@ -244,6 +244,11 @@ func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
 			return chiave, valore, nil
 		}
 		return "", "", fmt.Errorf("istanze.%s: chiudi, separato o chiedi", chiave)
+	case "servizi":
+		if err := ValidaServizio(chiave, valore); err != nil {
+			return "", "", err
+		}
+		return chiave, valore, nil
 	case "regole":
 		if chiave == "" || strings.ContainsAny(chiave, " \n\"=") {
 			return "", "", fmt.Errorf("regole: l'id dell'app o il titolo (con * e ?)")
@@ -380,6 +385,8 @@ func (g *Generale) tabella(nome string) *map[string]string {
 		return &g.ColoriNotifiche
 	case "regole":
 		return &g.Regole
+	case "servizi":
+		return &g.Servizi
 	}
 	return nil
 }
@@ -406,6 +413,8 @@ func (l *locale) tabella(nome string) *map[string]string {
 		return &l.ColoriNotifiche
 	case "regole":
 		return &l.Regole
+	case "servizi":
+		return &l.Servizi
 	}
 	return nil
 }
@@ -537,6 +546,50 @@ func ValidaRegola(v string) error {
 	}
 	if voci == 0 {
 		return fmt.Errorf("almeno una voce: spazio, monitor, fluttuante, tessera, larghezza, massimizzata")
+	}
+	return nil
+}
+
+var orario = regexp.MustCompile(`^([01]?\d|2[0-3]):[0-5]\d$`)
+
+// ValidaServizio controlla una voce di [servizi]:
+//   - host_controllo: secondi tra due controlli degli host (0 = spento, 15…3600)
+//   - non_disturbare: "22:00-07:00" (fascia di ogni giorno) o "" / "spento"
+//   - livello_minimo: livello sotto cui le notifiche delle fonti non si mostrano
+//   - registrazioni: cartella delle registrazioni dello schermo
+//   - sessione: "ripristina" o "spento" (riapertura delle finestre al login)
+func ValidaServizio(chiave, valore string) error {
+	switch chiave {
+	case "host_controllo":
+		n, err := strconv.Atoi(valore)
+		if err != nil || (n != 0 && (n < 15 || n > 3600)) {
+			return fmt.Errorf("servizi.host_controllo: secondi da 15 a 3600, o 0 per spento")
+		}
+	case "non_disturbare":
+		if valore == "spento" || valore == "sempre" {
+			return nil
+		}
+		da, a, ok := strings.Cut(valore, "-")
+		if !ok || !orario.MatchString(strings.TrimSpace(da)) || !orario.MatchString(strings.TrimSpace(a)) {
+			return fmt.Errorf("servizi.non_disturbare: HH:MM-HH:MM (es. 22:00-07:00), sempre o spento")
+		}
+	case "livello_minimo":
+		for _, l := range LivelliNotifiche {
+			if l == valore {
+				return nil
+			}
+		}
+		return fmt.Errorf("servizi.livello_minimo: %s", strings.Join(LivelliNotifiche, ", "))
+	case "registrazioni":
+		if !strings.HasPrefix(valore, "/") && !strings.HasPrefix(valore, "~/") {
+			return fmt.Errorf("servizi.registrazioni: un percorso assoluto (o ~/…)")
+		}
+	case "sessione":
+		if valore != "ripristina" && valore != "spento" {
+			return fmt.Errorf("servizi.sessione: ripristina o spento")
+		}
+	default:
+		return fmt.Errorf("servizi: host_controllo, non_disturbare, livello_minimo, registrazioni o sessione")
 	}
 	return nil
 }

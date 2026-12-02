@@ -18,6 +18,7 @@ import (
 	"corewm/internal/config"
 	"corewm/internal/hosts"
 	"corewm/internal/multi"
+	"corewm/internal/stato"
 )
 
 func comandoMulti(dir string, args []string) error {
@@ -120,4 +121,61 @@ func nomi(l []hosts.Host) []string {
 		out[i] = h.Nome
 	}
 	return out
+}
+
+// hosts-status [--watch S]: se gli host rispondono (ssh, poi ping). Con
+// --watch ripete ogni S secondi e scrive un JSON per riga con tutti gli stati.
+func comandoStatoHost(dir string, args []string) error {
+	ogni := 0
+	for i := 0; i < len(args); i++ {
+		if args[i] == "--watch" && i+1 < len(args) {
+			n, err := strconv.Atoi(args[i+1])
+			if err != nil || n < 15 || n > 3600 {
+				return errors.New("--watch da 15 a 3600 secondi")
+			}
+			ogni = n
+			i++
+		}
+	}
+	g, err := config.Carica()
+	if err != nil {
+		return err
+	}
+	portaSerie, _ := strconv.Atoi(g.SSH["porta"])
+	giro := func() ([]stato.Stato, error) {
+		inv, err := hosts.Carica(dir)
+		if err != nil {
+			return nil, err
+		}
+		var elenco []hosts.Host
+		for _, h := range inv.Elenco() {
+			if h.Noto {
+				elenco = append(elenco, h)
+			}
+		}
+		return stato.Predefinita.Tutti(context.Background(), elenco, portaSerie), nil
+	}
+	if ogni == 0 {
+		r, err := giro()
+		if err != nil {
+			return err
+		}
+		if jsonOut {
+			return stampaJSON(r)
+		}
+		for _, s := range r {
+			fmt.Printf("%-20s %-13s %d ms\n", s.Host, s.Stato, s.Ms)
+		}
+		return nil
+	}
+	enc := json.NewEncoder(os.Stdout)
+	for {
+		r, err := giro()
+		if err == nil {
+			if enc.Encode(r) != nil {
+				return nil // la shell ha chiuso
+			}
+		}
+		time.Sleep(time.Duration(ogni) * time.Second)
+	}
 }

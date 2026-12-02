@@ -100,6 +100,9 @@ type Generale struct {
 	// Regole: app_id (o titolo, con * e ?) → "spazio=3, monitor=DP-1,
 	// fluttuante|tessera, larghezza=0.5, massimizzata"
 	Regole map[string]string `toml:"regole" json:"regole"`
+	// Servizi: controllo degli host, non disturbare, livello minimo delle
+	// notifiche, cartella delle registrazioni (vedi ValidaServizio).
+	Servizi map[string]string `toml:"servizi" json:"servizi"`
 }
 
 // Barra descrive la barra in basso: quali componenti, in che zona e in che
@@ -209,10 +212,11 @@ type locale struct {
 	Istanze          map[string]string `toml:"istanze,omitempty"`
 	ColoriNotifiche  map[string]string `toml:"colori_notifiche,omitempty"`
 	Regole           map[string]string `toml:"regole,omitempty"`
+	Servizi          map[string]string `toml:"servizi,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "regole.APP"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "regole.APP", "servizi.CHIAVE"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.

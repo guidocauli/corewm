@@ -625,6 +625,54 @@ Singleton {
     property var esterne: []
     property int prossimaEsterna: 1
     function togliEsterna(id) { esterne = esterne.filter(n => n.id !== id) }
+    // { fonte, tipo, titolo, testo, urgenza, livello, ora }
+    function aggiungiEsterna(n) {
+        n.id = prossimaEsterna++
+        if (!n.ora) n.ora = new Date().toISOString()
+        // la stessa riga della stessa fonte (fonte ripartita) non si ripete
+        const prima = esterne.filter(x => !(x.fonte === n.fonte && x.testo === n.testo))
+        const l = prima.concat([n])
+        esterne = l.length > 200 ? l.slice(l.length - 200) : l
+    }
+
+    // --- stato degli host ([servizi] host_controllo, secondi; 0 spento) ------
+    // { nome: { stato: "su"|"ping"|"giu"|"manutenzione", ms } }
+    property var statoHost: ({})
+    readonly property int ogniControllo: {
+        const v = (config.servizi || {}).host_controllo
+        return v === undefined || v === "" ? 60 : Number(v)
+    }
+    function coloreStato(nome) {
+        const s = (statoHost[nome] || {}).stato
+        return s === "su" ? "#39ff88" : s === "ping" ? "#ffd23f" : s === "giu" ? "#ff3b3b" : "transparent"
+    }
+    Process {
+        id: procStato
+        command: [root.ctl, "--json", "hosts-status", "--watch", String(Math.max(15, root.ogniControllo))]
+        running: root.ogniControllo > 0
+        stdout: SplitParser {
+            onRead: riga => {
+                let l
+                try { l = JSON.parse(riga) } catch (e) { return }
+                const nuovo = {}
+                for (const s of l) {
+                    nuovo[s.host] = s
+                    const prima = root.statoHost[s.host]
+                    // un cambio (non al primo giro): una notifica
+                    if (!prima || prima.stato === s.stato || s.stato === "manutenzione" || prima.stato === "manutenzione") continue
+                    if (s.stato === "giu")
+                        root.aggiungiEsterna({ fonte: "host", tipo: "stato", titolo: s.host, testo: root.tr("ui.stato_giu", s.host), urgenza: "critica", livello: "err" })
+                    else if (prima.stato === "giu")
+                        root.aggiungiEsterna({ fonte: "host", tipo: "stato", titolo: s.host, testo: root.tr("ui.stato_su", s.host), urgenza: "normale", livello: "notice" })
+                }
+                root.statoHost = nuovo
+            }
+        }
+        onExited: if (root.ogniControllo > 0) riavvioStato.start()
+    }
+    Timer { id: riavvioStato; interval: 10000; onTriggered: procStato.running = root.ogniControllo > 0 }
+    // intervallo cambiato nelle Impostazioni: si riparte con quello nuovo
+    onOgniControlloChanged: { procStato.running = false; if (ogniControllo > 0) riavvioStato.restart(); else statoHost = ({}) }
     function svuotaNotifiche() {
         esterne = []
         const v = server.trackedNotifications.values.slice()
@@ -638,11 +686,7 @@ Singleton {
             onRead: riga => {
                 let n
                 try { n = JSON.parse(riga) } catch (e) { return }
-                n.id = root.prossimaEsterna++
-                // la stessa riga della stessa fonte (fonte ripartita) non si ripete
-                const prima = root.esterne.filter(x => !(x.fonte === n.fonte && x.testo === n.testo))
-                const l = prima.concat([n])
-                root.esterne = l.length > 200 ? l.slice(l.length - 200) : l
+                root.aggiungiEsterna(n)
             }
         }
         onExited: riavvioFonti.start()

@@ -106,6 +106,14 @@ Item {
                         width: 16; height: 14
                         anchors.verticalCenter: parent.verticalCenter
                         riempimento: Core.coloreHost(voce.modelData.host)
+                        // stato dal controllo periodico: verde ssh, giallo solo ping, rosso giù
+                        Rectangle {
+                            visible: Core.coloreStato(voce.modelData.host ? voce.modelData.host.nome : "") !== "transparent"
+                            width: 7; height: 7; radius: 3.5
+                            anchors { right: parent.right; bottom: parent.bottom; rightMargin: -3; bottomMargin: -3 }
+                            color: Core.coloreStato(voce.modelData.host ? voce.modelData.host.nome : "")
+                            border.width: 1; border.color: Core.c.fondo
+                        }
                     }
                     Text {
                         width: 150; elide: Text.ElideRight
