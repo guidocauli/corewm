@@ -835,6 +835,20 @@ Singleton {
         alRisultato: function (d) { if (d && d.nome) root.apriOpzioni(d) }
     }
 
+    // --- sessione: le finestre si ricordano ogni 5 minuti e prima di uscire;
+    // al login ION le riapre se [servizi] sessione = "ripristina" ----------
+    Timer { interval: 300000; running: true; repeat: true; onTriggered: Quickshell.execDetached([root.ctl, "session-save"]) }
+    function dopoSalvataggio(argv) {
+        procSessione.poi = argv
+        procSessione.running = true
+    }
+    Process {
+        id: procSessione
+        property var poi: []
+        command: [root.ctl, "session-save"]
+        onExited: if (poi.length) Quickshell.execDetached(poi)
+    }
+
     // scenario dallo stato attuale (corewmctl scenario-save), poi si rilegge
     function salvaScenario(nome) { procSalvaScenario.command = [ctl, "--json", "scenario-save", nome]; procSalvaScenario.avvia() }
     Chiamata {

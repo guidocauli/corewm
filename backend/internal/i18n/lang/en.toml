@@ -57,6 +57,8 @@ System
 Scenarios, themes and languages
   scenarios                     list scenarios
   scenario NAME                 open a scenario
+  session-save                  remember the session's windows (the shell does it by itself)
+  session-restore [--force]     reopen them at login, with [servizi] sessione = "ripristina"
   scenario-save NAME [DESCR]    save the open windows (workspaces, monitors, ssh sessions)
                                 as a scenario in scenari.toml
   themes                        list themes
@@ -224,6 +226,11 @@ scenario_nome = "scenario name"
 scenario_salva_come = "Save as scenario: %s"
 scenario_salva_dettaglio = "current state"
 scenario_salvato = "Scenario saved with %d windows (scenari.toml)"
+opt_sessione = "SESSION WINDOWS"
+opt_sessione_aiuto = "Restore: at login the windows of the last session reopen (apps, ssh sessions, workspaces and monitors), remembered every 5 minutes and before leaving."
+opt_sessione_ripristina = "Restore"
+opt_host_controllo = "HOST CHECK"
+opt_host_controllo_aiuto = "How often hosts are checked (ssh port, then ping): a dot in the Host tab and a notification when one goes down or comes back."
 multi_titolo = "Command on several hosts"
 multi_bersagli = "Hosts"
 multi_bersagli_aiuto = "Names separated by commas (also with * and ?), gruppo:NAME, ambiente:NAME or tutti; the buttons add and remove."

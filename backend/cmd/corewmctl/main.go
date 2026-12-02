@@ -295,6 +295,8 @@ func esegui(cmd string, args []string) error {
 		return comandoTunnel(dir, args)
 	case "snippet":
 		return comandoSnippet(dir, args)
+	case "session-save", "session-restore":
+		return comandoSessione(cmd, args)
 
 	case "ssh", "ssh-failed", "sftp", "ssh-copy-id", "ping", "ssh-keys", "ssh-key-new", "ssh-key-add", "ssh-agent", "ssh-agent-env", "ssh-import":
 		return comandoSSH(dir, cmd, args)

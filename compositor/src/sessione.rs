@@ -123,6 +123,8 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
     // che D-Bus e systemd hanno ricevuto l'ambiente; COREWM_AUTOSTART=0 lo salta
     if std::env::var("COREWM_AUTOSTART").as_deref() != Ok("0") {
         st.esegui("sleep 1; \"${COREWM_CTL:-corewmctl}\" autostart");
+        // le finestre dell'ultima sessione ([servizi] sessione = "ripristina")
+        st.esegui("sleep 3; \"${COREWM_CTL:-corewmctl}\" session-restore");
     }
 
     // la shell parte ora con il tema di icone già letto

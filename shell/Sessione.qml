@@ -43,10 +43,11 @@ PanelWindow {
         chiudi()
         if (id === "blocca") Core.blocca()
         else if (id === "cambia") Core.cambiaUtente()
-        else if (id === "esci") Core.esegui(["exit"])
+        // prima di uscire, riavviare o spegnere si ricordano le finestre
+        else if (id === "esci") Core.dopoSalvataggio([Core.ctl, "exit"])
         else if (id === "sospendi") Quickshell.execDetached(["systemctl", "suspend"])
-        else if (id === "riavvia") Quickshell.execDetached(["systemctl", "reboot"])
-        else if (id === "spegni") Quickshell.execDetached(["systemctl", "poweroff"])
+        else if (id === "riavvia") Core.dopoSalvataggio(["systemctl", "reboot"])
+        else if (id === "spegni") Core.dopoSalvataggio(["systemctl", "poweroff"])
     }
     onApertoChanged: if (aperto) { scelta = Math.max(0, voci.findIndex(v => v.id === "esci")); Qt.callLater(() => tastiera.forceActiveFocus()); Core.risincronizza() }
 

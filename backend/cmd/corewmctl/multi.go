@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -331,4 +332,86 @@ func comandoPerRiaprire(f scenari.Finestra) string {
 		return p
 	}
 	return ""
+}
+
+// fileSessione: dove si ricordano le finestre della sessione.
+func fileSessione() string {
+	d := os.Getenv("XDG_STATE_HOME")
+	if d == "" {
+		h, _ := os.UserHomeDir()
+		d = filepath.Join(h, ".local", "state")
+	}
+	return filepath.Join(d, "corewm", "sessione.toml")
+}
+
+// session-save | session-restore [--force]: le finestre della sessione si
+// ricordano (la shell lo fa ogni tanto e all'uscita) e si riaprono al login
+// se [servizi] sessione = "ripristina" (--force lo fa comunque).
+func comandoSessione(cmd string, args []string) error {
+	if err := richiediION(); err != nil {
+		return err
+	}
+	switch cmd {
+	case "session-save":
+		s, err := scenarioDaFinestre("sessione", time.Now().Format(time.RFC3339))
+		if err != nil {
+			return err
+		}
+		if len(s.Passi) == 0 {
+			return nil // niente da ricordare: si tiene la sessione precedente
+		}
+		if err := os.MkdirAll(filepath.Dir(fileSessione()), 0o700); err != nil {
+			return err
+		}
+		os.Remove(fileSessione())
+		return scenari.Salva(fileSessione(), s)
+	case "session-restore":
+		g, err := config.Carica()
+		if err != nil {
+			return err
+		}
+		forza := len(args) > 0 && args[0] == "--force"
+		if g.Servizi["sessione"] != "ripristina" && !forza {
+			return nil
+		}
+		l, err := scenari.Carica(fileSessione())
+		if err != nil || len(l) == 0 {
+			return err
+		}
+		// le app già aperte (avvio automatico) non si raddoppiano; le sessioni
+		// ssh sì, una per finestra salvata
+		aperte := map[string]int{}
+		if f, err := comp.Finestre(); err == nil {
+			for _, x := range f {
+				aperte[x.App]++
+			}
+		}
+		for _, p := range l[0].Passi {
+			if p.App != "" && aperte[p.App] > 0 && !strings.HasPrefix(p.Exec, "corewmctl ssh ") && !terminali[strings.ToLower(p.App)] {
+				aperte[p.App]--
+				continue
+			}
+			regola := p.Posto
+			if p.Workspace != "" {
+				regola = strings.TrimPrefix(strings.Join([]string{"spazio=" + p.Workspace, regola}, ", "), ", ")
+				regola = strings.TrimSuffix(regola, ", ")
+			}
+			if p.App != "" && regola != "" {
+				comp.Comando("place", map[string]any{"app": p.App, "rule": regola, "timeout": 30})
+			}
+			if err := comp.Comando("exec", map[string]any{"command": p.Exec}); err != nil {
+				return err
+			}
+			time.Sleep(400 * time.Millisecond)
+		}
+	}
+	return nil
+}
+
+// terminali: di questi se ne aprono quanti erano (non si raddoppiano le app
+// a finestra unica, aperte magari dall'avvio automatico).
+var terminali = map[string]bool{
+	"foot": true, "footclient": true, "kitty": true, "alacritty": true, "org.wezfurlong.wezterm": true,
+	"xterm": true, "org.kde.konsole": true, "konsole": true, "org.gnome.terminal": true, "gnome-terminal-server": true,
+	"org.gnome.ptyxis": true, "com.mitchellh.ghostty": true, "ghostty": true, "xfce4-terminal": true, "terminator": true,
 }

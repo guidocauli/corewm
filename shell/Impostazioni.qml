@@ -225,6 +225,17 @@ FloatingWindow {
                     minimo: 0; massimo: 120; passo: 1; unita: " min"
                     nomi: ({ "0": "ui.blocco_mai" })
                 }
+                Scelta {
+                    width: colGen.width
+                    chiave: "servizi.sessione"; etichetta: "ui.opt_sessione"; aiuto: "ui.opt_sessione_aiuto"; predefinito: "spento"
+                    valori: [{ id: "ripristina", testo: "ui.opt_sessione_ripristina" }, { id: "spento", testo: "ui.disattivo" }]
+                }
+                Cursore {
+                    width: colGen.width
+                    chiave: "servizi.host_controllo"; etichetta: "ui.opt_host_controllo"; aiuto: "ui.opt_host_controllo_aiuto"; predefinito: "60"
+                    minimo: 0; massimo: 600; passo: 15; unita: " s"
+                    nomi: ({ "0": "ui.disattivo" })
+                }
                 Repeater {
                     model: [
                         { chiave: "blocco",       etichetta: "ui.opt_blocco",       aiuto: "ui.opt_blocco_aiuto" },
