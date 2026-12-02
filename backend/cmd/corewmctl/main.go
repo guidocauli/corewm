@@ -36,7 +36,7 @@ import (
 	"corewm/internal/temi"
 )
 
-const versione = "0.9.0"
+const versione = "0.9.1"
 
 const crediti = "Guido Cauli <guido.cauli@gmail.com>"
 
