@@ -184,7 +184,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Finestre | Due disposizioni per spazio: colonne su una striscia che scorre, come Niri (predefinita), oppure principale + pila; fessure costanti e nodi esagonali alle giunzioni. Barra del titolo Next disegnata da ION: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: tessera ↔ fluttuante. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. I dialoghi e le finestre a misura fissa nascono fluttuanti |
 | Ambienti | Il contorno della finestra prende il colore dell'ambiente dell'host (produzione, test, manutenzione) e la barra ne mostra il nome |
 | Sessione | Menu per bloccare, uscire, sospendere, riavviare e spegnere (`Super+Shift+Esc`) |
-| Temi | Next, Next chiaro, Ambra, Alto contrasto; temi propri in `~/.config/corewm/temi/`. Ogni tema è chiaro o scuro (dichiarato con `schema`, altrimenti riconosciuto dalla luminosità del fondo); cambiando tema la preferenza passa alle app GTK, Qt e al portale |
+| Temi | Next, Next chiaro, Ambra, Alto contrasto; temi propri in `~/.config/corewm/temi/`; colori primario e secondario scelti dall'utente con qualunque tema. Ogni tema è chiaro o scuro (dichiarato con `schema`, altrimenti riconosciuto dalla luminosità del fondo); cambiando tema la preferenza passa alle app GTK, Qt e al portale |
 | Lingue | Tutti i testi sono a chiavi: italiano e inglese inclusi, altre lingue in `~/.config/corewm/lang/<codice>.toml` |
 
 ## Dipendenze
@@ -547,6 +547,17 @@ gemello = "chiaro"    # tema usato da "corewmctl scheme light"
 ```
 
 `corewmctl scheme` mostra tema, schema e preferenza del sistema; `corewmctl scheme light|dark` sceglie il tema giusto (l'attuale, il gemello o uno di serie). Nelle Impostazioni, sezione Aspetto, ci sono i pulsanti Scuro e Chiaro. A ogni cambio Core:WM imposta `color-scheme` con gsettings: lo seguono il portale xdg-desktop-portal, le app GTK4/libadwaita, Firefox, Chromium e le app Qt recenti. Il tema GTK3 viene allineato solo se è Adwaita.
+
+**Colori primario e secondario.** Un tema può dare solo i due colori principali: Core:WM ricava dal primario accento, linee, pannelli e testo, e dal secondario i colori critico e di produzione, sul fondo del tema. I colori scritti nel tema vincono.
+
+```toml
+nome = "verde"
+[colori]
+primario = "#39ff88"
+secondario = "#ffb000"
+```
+
+Per cambiarli con qualunque tema, senza scrivere un file: Impostazioni → Aspetto → Colori del tema, oppure `colore_primario` e `colore_secondario` in `corewm.toml` (`corewmctl config-set colore_primario "#39ff88"`; senza valore si torna a quelli del tema). Shell, decorazioni di ION e app GTK li prendono subito.
 
 **Adwaita.** Con `adwaita = true` (predefinito) Core:WM scrive `~/.config/gtk-4.0/corewm.css` e `~/.config/gtk-3.0/corewm.css` con i colori del tema (variabili CSS di libadwaita 1.6+, colori con nome per le versioni precedenti e per GTK3) e aggiunge in cima a `gtk.css` una sola riga `@import url("corewm.css"); /* Core:WM */`: il resto di `gtk.css` resta dell'utente e le sue regole vincono. Imposta anche `accent-color` (GNOME 47+) sull'accento GNOME più vicino a quello del tema. I file si riscrivono a ogni cambio di tema e all'avvio della sessione (`corewmctl appearance` per farlo a mano); le app già aperte prendono i colori alla riapertura. Con `adwaita = false` (o il pulsante in Impostazioni) la riga e i file vengono tolti.
 

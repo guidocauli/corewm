@@ -874,7 +874,8 @@ Singleton {
     }
     Chiamata {
         id: procConfigSet
-        alRisultato: function (d) { root.config = d; root.errore = "" }
+        // i colori del tema stanno nella configurazione: si rilegge anche il tema
+        alRisultato: function (d) { root.config = d; root.errore = ""; procTema.avvia() }
     }
     Chiamata {
         id: procHostDel

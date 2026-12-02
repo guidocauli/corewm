@@ -36,6 +36,12 @@ type Tema struct {
 	// Gemello: il tema da usare passando allo schema opposto.
 	Gemello string `toml:"gemello" json:"gemello"`
 	Colori  struct {
+		// Primario e Secondario: da questi due (e dal fondo) si ricava il
+		// resto della tavolozza; i colori scritti esplicitamente nel tema
+		// vincono. Primario: accento, test, linee e pannelli; secondario:
+		// critico e produzione.
+		Primario      string `toml:"primario" json:"primario"`
+		Secondario    string `toml:"secondario" json:"secondario"`
 		Fondo         string `toml:"fondo" json:"fondo"`
 		Superficie    string `toml:"superficie" json:"superficie"`
 		Pannello      string `toml:"pannello" json:"pannello"`
@@ -110,8 +116,10 @@ func Carica(dirUtente, nome string) (Tema, error) {
 	}
 	// schema e gemello non si ereditano da "next": vanno dichiarati o riconosciuti
 	t.Schema, t.Gemello = "", ""
+	// i colori primario e secondario vengono solo dal tema scelto
+	t.Colori.Primario, t.Colori.Secondario = "", ""
 	if b, err := os.ReadFile(filepath.Join(dirUtente, nome+".toml")); err == nil {
-		_, err = toml.Decode(string(b), &t)
+		md, err := toml.Decode(string(b), &t)
 		if err != nil {
 			return t, fmt.Errorf("tema %s: %w", nome, err)
 		}
@@ -119,6 +127,7 @@ func Carica(dirUtente, nome string) (Tema, error) {
 			t.Nome = nome
 		}
 		t.Schema = Riconosci(t)
+		derivaDalFile(&t, md)
 		return t, nil
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return t, err
@@ -127,9 +136,105 @@ func Carica(dirUtente, nome string) (Tema, error) {
 	if err != nil {
 		return t, i18n.E("temi.non_trovato", nome)
 	}
-	_, err = toml.Decode(string(b), &t)
+	md, err := toml.Decode(string(b), &t)
 	t.Schema = Riconosci(t)
+	derivaDalFile(&t, md)
 	return t, err
+}
+
+// derivaDalFile: un tema che dichiara primario o secondario ricava da loro
+// i colori che non scrive esplicitamente.
+func derivaDalFile(t *Tema, md toml.MetaData) {
+	if t.Colori.Primario == "" && t.Colori.Secondario == "" {
+		return
+	}
+	deriva(t, t.Colori.Primario, t.Colori.Secondario, func(k string) bool { return md.IsDefined("colori", k) })
+}
+
+// Personalizza applica i colori primario e secondario scelti dall'utente
+// (impostazioni colore_primario e colore_secondario) a qualunque tema: tutti
+// i colori che ne dipendono si ricalcolano. Vuoti = quelli del tema.
+func Personalizza(t *Tema, primario, secondario string) {
+	if !ColoreValido(primario) {
+		primario = ""
+	}
+	if !ColoreValido(secondario) {
+		secondario = ""
+	}
+	if primario == "" && secondario == "" {
+		return
+	}
+	deriva(t, primario, secondario, func(string) bool { return false })
+	if primario != "" {
+		t.Colori.Primario = primario
+	}
+	if secondario != "" {
+		t.Colori.Secondario = secondario
+	}
+}
+
+// ColoreValido: "#rrggbb".
+func ColoreValido(s string) bool {
+	_, ok := rgb(s)
+	return ok
+}
+
+func rgb(s string) ([3]float64, bool) {
+	s = strings.TrimSpace(s)
+	if len(s) != 7 || s[0] != '#' {
+		return [3]float64{}, false
+	}
+	v, err := strconv.ParseUint(s[1:], 16, 32)
+	if err != nil {
+		return [3]float64{}, false
+	}
+	return [3]float64{float64(v >> 16 & 0xff), float64(v >> 8 & 0xff), float64(v & 0xff)}, true
+}
+
+// mescola: a verso b per la frazione f (0 = a, 1 = b).
+func mescola(a, b string, f float64) string {
+	x, ok1 := rgb(a)
+	y, ok2 := rgb(b)
+	if !ok1 || !ok2 {
+		return a
+	}
+	var o [3]int
+	for i := range o {
+		o[i] = int(math.Round(x[i] + (y[i]-x[i])*f))
+	}
+	return fmt.Sprintf("#%02x%02x%02x", o[0], o[1], o[2])
+}
+
+// deriva calcola la tavolozza da primario e secondario sul fondo del tema.
+// tieni(chiave) = true lascia com'è un colore scritto nel tema.
+func deriva(t *Tema, primario, secondario string, tieni func(string) bool) {
+	c := &t.Colori
+	metti := func(chiave string, dove *string, valore string) {
+		if !tieni(chiave) {
+			*dove = valore
+		}
+	}
+	chiaro := Riconosci(*t) == Chiaro
+	if ColoreValido(primario) {
+		metti("accento", &c.Accento, primario)
+		metti("test", &c.Test, primario)
+		if chiaro {
+			metti("superficie", &c.Superficie, mescola(c.Fondo, "#ffffff", 0.5))
+			metti("pannello", &c.Pannello, mescola(c.Fondo, primario, 0.10))
+			metti("linea_inattiva", &c.LineaInattiva, mescola(c.Fondo, primario, 0.38))
+			metti("testo", &c.Testo, mescola("#050a10", primario, 0.12))
+		} else {
+			metti("superficie", &c.Superficie, mescola(c.Fondo, primario, 0.03))
+			metti("pannello", &c.Pannello, mescola(c.Fondo, primario, 0.15))
+			metti("linea_inattiva", &c.LineaInattiva, mescola(mescola(c.Fondo, primario, 0.12), "#8090a0", 0.12))
+			metti("testo", &c.Testo, mescola("#ffffff", primario, 0.15))
+		}
+		metti("testo_tenue", &c.TestoTenue, mescola(c.Testo, c.Fondo, 0.42))
+	}
+	if ColoreValido(secondario) {
+		metti("critico", &c.Critico, secondario)
+		metti("produzione", &c.Produzione, secondario)
+	}
 }
 
 const (

@@ -74,3 +74,63 @@ func TestPerSchema(t *testing.T) {
 		t.Fatalf("ripiego scuro: %q", n)
 	}
 }
+
+func TestPrimarioSecondarioNelTema(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "verde.toml"), []byte(`nome = "verde"
+titolo = "Verde"
+[colori]
+primario = "#39ff88"
+secondario = "#ffb000"
+pannello = "#102010"
+`), 0o644)
+	tm, err := Carica(dir, "verde")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := tm.Colori
+	if c.Accento != "#39ff88" || c.Test != "#39ff88" || c.Critico != "#ffb000" || c.Produzione != "#ffb000" {
+		t.Fatalf("primario e secondario non applicati: %+v", c)
+	}
+	if c.Pannello != "#102010" {
+		t.Fatalf("il colore scritto nel tema deve vincere: %s", c.Pannello)
+	}
+	// ricavati dal primario sul fondo di Next: verdastri, non i ciano di Next
+	if c.LineaInattiva == "#1f3242" || c.Testo == "#d8f6ff" {
+		t.Fatalf("colori non ricavati: %+v", c)
+	}
+	if c.Manutenzione != "#ffb020" {
+		t.Fatalf("manutenzione non dipende dai colori principali: %s", c.Manutenzione)
+	}
+	// un tema senza primario resta com'è
+	n, _ := Carica(dir, "next")
+	if n.Colori.Accento != "#19f0ff" || n.Colori.Pannello != "#0f2a36" || n.Colori.Primario != "" {
+		t.Fatalf("next cambiato: %+v", n.Colori)
+	}
+}
+
+func TestPersonalizza(t *testing.T) {
+	dir := t.TempDir()
+	for _, nome := range []string{"next", "chiaro"} {
+		tm, _ := Carica(dir, nome)
+		prima := tm.Colori
+		Personalizza(&tm, "#ff5a1f", "")
+		c := tm.Colori
+		if c.Accento != "#ff5a1f" || c.Primario != "#ff5a1f" || c.Critico != prima.Critico {
+			t.Fatalf("%s: %+v", nome, c)
+		}
+		if c.Pannello == prima.Pannello || c.Fondo != prima.Fondo {
+			t.Fatalf("%s: pannello da ricalcolare, fondo da lasciare: %+v", nome, c)
+		}
+		// lo schema non cambia: il testo resta leggibile sul fondo
+		if (Luminanza(c.Testo) > Luminanza(c.Fondo)) != (nome == "next") {
+			t.Fatalf("%s: testo %s su fondo %s", nome, c.Testo, c.Fondo)
+		}
+	}
+	tm, _ := Carica(dir, "next")
+	prima := tm.Colori
+	Personalizza(&tm, "rosso", "#12345")
+	if tm.Colori != prima {
+		t.Fatal("colori non validi applicati")
+	}
+}

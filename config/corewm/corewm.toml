@@ -7,6 +7,8 @@ file_manager = "corewm-file"
 blocco = "swaylock"
 disposizione = "colonne"     # colonne (come Niri) o pila (principale + pila); Mod+T cambia
 tema = "next"               # next, ambra, contrasto o un tema in temi/<nome>.toml
+# colore_primario = "#39ff88"   # colori principali con qualunque tema: il resto
+# colore_secondario = "#ffb000" # della tavolozza si ricava da loro
 # lingua = "it"             # vuoto = dalla variabile LANG
 
 # App preferite nello spicchio App (nome del file .desktop senza estensione)

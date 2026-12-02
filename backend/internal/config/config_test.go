@@ -226,3 +226,23 @@ func TestValidaFontiNuove(t *testing.T) {
 		t.Errorf("parametri imap: %+v", f)
 	}
 }
+
+func TestColoriDelTema(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	os.MkdirAll(filepath.Join(dir, "corewm"), 0o755)
+	if err := Imposta("colore_primario", "#39FF88"); err != nil {
+		t.Fatal(err)
+	}
+	if Imposta("colore_secondario", "verde") == nil || Imposta("colore_secondario", "#12345") == nil {
+		t.Fatal("colori non validi accettati")
+	}
+	g, _ := Carica()
+	if g.ColorePrimario != "#39ff88" || g.ColoreSecondario != "" {
+		t.Fatalf("%q %q", g.ColorePrimario, g.ColoreSecondario)
+	}
+	_ = Imposta("colore_primario", "")
+	if g, _ = Carica(); g.ColorePrimario != "" {
+		t.Fatal("ripristino non riuscito")
+	}
+}

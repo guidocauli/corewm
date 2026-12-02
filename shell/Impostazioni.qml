@@ -381,6 +381,92 @@ FloatingWindow {
                     }
                 }
                 Item { width: 1; height: 10 }
+                // colori principali, validi con qualunque tema: il resto della
+                // tavolozza (pannelli, linee, testo) si ricava da loro
+                Text {
+                    text: Core.tr("ui.opt_colori_tema")
+                    color: Core.c.testoTenue
+                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                }
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap
+                    text: Core.tr("ui.opt_colori_tema_aiuto")
+                    color: Core.c.testoTenue
+                    font.family: Core.fontMono; font.pixelSize: 11
+                }
+                Repeater {
+                    model: [{ chiave: "colore_primario", titolo: "ui.colore_primario", del_tema: "accento" },
+                            { chiave: "colore_secondario", titolo: "ui.colore_secondario", del_tema: "critico" }]
+                    Column {
+                        id: sceltaColore
+                        required property var modelData
+                        readonly property string scelto: Core.valoreConfig(modelData.chiave) || ""
+                        width: colAsp.width
+                        spacing: 6
+                        function applica(v) {
+                            v = String(v).trim().toLowerCase()
+                            if (v && !/^#[0-9a-f]{6}$/.test(v)) { campoColore.errore = true; return }
+                            campoColore.errore = false
+                            Core.salvaConfig(modelData.chiave, v)
+                        }
+                        Row {
+                            spacing: 10
+                            Hex {
+                                width: 26; height: 22
+                                anchors.verticalCenter: parent.verticalCenter
+                                riempimento: Core.tema.colori ? Core.tema.colori[sceltaColore.modelData.del_tema] : Core.c.accento
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Core.tr(sceltaColore.modelData.titolo) + "  ·  "
+                                      + (sceltaColore.scelto ? sceltaColore.scelto : Core.tr("ui.colore_del_tema"))
+                                color: Core.c.testo
+                                font.family: Core.fontMono; font.pixelSize: 13
+                            }
+                        }
+                        Flow {
+                            width: parent.width
+                            spacing: 6
+                            Repeater {
+                                model: ["#19f0ff", "#ff2bd6", "#39ff88", "#ffb000", "#ff5a1f", "#a46bff", "#2a7bff", "#ff3355"]
+                                Item {
+                                    required property var modelData
+                                    width: 30; height: 26
+                                    // il colore scelto ha un contorno
+                                    Hex {
+                                        anchors.fill: parent
+                                        riempimento: parent.modelData
+                                        tratto: sceltaColore.scelto === parent.modelData ? Core.c.testo : "transparent"
+                                        spessore: 2
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: sceltaColore.applica(parent.modelData)
+                                    }
+                                }
+                            }
+                            CampoTesto {
+                                id: campoColore
+                                width: 120
+                                testo: sceltaColore.scelto
+                                onInvio: sceltaColore.applica(testo)
+                            }
+                            Pulsante {
+                                implicitHeight: 30; dimensione: 11
+                                testo: Core.tr("ui.applica")
+                                onPremuto: sceltaColore.applica(campoColore.testo)
+                            }
+                            Pulsante {
+                                implicitHeight: 30; dimensione: 11
+                                visible: sceltaColore.scelto !== ""
+                                testo: Core.tr("ui.colore_del_tema")
+                                onPremuto: sceltaColore.applica("")
+                            }
+                        }
+                    }
+                }
+                Item { width: 1; height: 10 }
                 Text {
                     text: Core.tr("ui.opt_lingua")
                     color: Core.c.testoTenue

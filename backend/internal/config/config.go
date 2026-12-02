@@ -73,6 +73,11 @@ type Generale struct {
 	// Icone: tema di icone per la shell e per le app (gsettings, GTK3);
 	// vuoto = si lascia quello del sistema.
 	Icone string `toml:"icone" json:"icone"`
+	// ColorePrimario e ColoreSecondario ("#rrggbb"): i colori principali del
+	// tema, qualunque tema sia scelto; il resto della tavolozza si ricava da
+	// loro. Vuoti = quelli del tema.
+	ColorePrimario   string `toml:"colore_primario" json:"colore_primario"`
+	ColoreSecondario string `toml:"colore_secondario" json:"colore_secondario"`
 	// Animazioni delle finestre: "spente", "veloci", "normali", "lente" o ms.
 	Animazioni string `toml:"-" json:"animazioni"`
 	// Barra: componenti della barra in basso, nelle tre zone, e lanciatori.
@@ -203,6 +208,8 @@ type locale struct {
 	RaggruppaTask    *string           `toml:"raggruppa_task,omitempty"`
 	Barra            *Barra            `toml:"barra,omitempty"`
 	Icone            *string           `toml:"icone,omitempty"`
+	ColorePrimario   *string           `toml:"colore_primario,omitempty"`
+	ColoreSecondario *string           `toml:"colore_secondario,omitempty"`
 	Animazioni       *string           `toml:"animazioni,omitempty"`
 	Fessura          *string           `toml:"fessura,omitempty"`
 	Margine          *string           `toml:"margine,omitempty"`
@@ -223,7 +230,7 @@ type locale struct {
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "regole.APP", "servizi.CHIAVE", "tunnel.NOME", "snippet.NOME"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "colore_primario", "colore_secondario", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "regole.APP", "servizi.CHIAVE", "tunnel.NOME", "snippet.NOME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -279,6 +286,12 @@ func Carica() (Generale, error) {
 	}
 	if letto.Icone != "" {
 		g.Icone = letto.Icone
+	}
+	if letto.ColorePrimario != "" {
+		g.ColorePrimario = letto.ColorePrimario
+	}
+	if letto.ColoreSecondario != "" {
+		g.ColoreSecondario = letto.ColoreSecondario
 	}
 	if letto.RaggruppaTask != "" {
 		g.RaggruppaTask = letto.RaggruppaTask
@@ -372,6 +385,12 @@ func Carica() (Generale, error) {
 	}
 	if loc.Icone != nil {
 		g.Icone = *loc.Icone
+	}
+	if loc.ColorePrimario != nil {
+		g.ColorePrimario = *loc.ColorePrimario
+	}
+	if loc.ColoreSecondario != nil {
+		g.ColoreSecondario = *loc.ColoreSecondario
 	}
 	if loc.Animazioni != nil {
 		g.Animazioni = *loc.Animazioni
@@ -530,6 +549,19 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 			s = &vuoto
 		}
 		l.Icone = s
+	case "colore_primario", "colore_secondario":
+		if s != nil {
+			v := strings.ToLower(*s)
+			if !coloreEsadecimale(v) {
+				return fmt.Errorf("%s: un colore #rrggbb, non %q", chiave, *s)
+			}
+			s = &v
+		}
+		if chiave == "colore_primario" {
+			l.ColorePrimario = s
+		} else {
+			l.ColoreSecondario = s
+		}
 	case "raggruppa_task":
 		if s != nil && *s != "auto" && *s != "sempre" && *s != "mai" {
 			return fmt.Errorf("raggruppa_task: auto, sempre o mai, non %q", *s)
@@ -835,4 +867,17 @@ func MargineValido(v string) (int, error) {
 		return 0, fmt.Errorf("margine: pixel da 0 a 200, non %q", v)
 	}
 	return n, nil
+}
+
+// coloreEsadecimale: "#rrggbb".
+func coloreEsadecimale(s string) bool {
+	if len(s) != 7 || s[0] != '#' {
+		return false
+	}
+	for _, r := range s[1:] {
+		if !strings.ContainsRune("0123456789abcdef", r) {
+			return false
+		}
+	}
+	return true
 }

@@ -271,8 +271,12 @@ func esegui(cmd string, args []string) error {
 		if err != nil {
 			return err
 		}
-		if args[0] == "adwaita" || args[0] == "icone" {
-			if t, err := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema)); err == nil {
+		// colori del tema: ION rilegge il tema quando il file "tema" cambia
+		if args[0] == "colore_primario" || args[0] == "colore_secondario" {
+			_ = temi.ImpostaAttivo(dir, config.Path("temi"), temi.Attivo(dir, g.Tema))
+		}
+		if args[0] == "adwaita" || args[0] == "icone" || args[0] == "colore_primario" || args[0] == "colore_secondario" {
+			if t, err := caricaTema(g, temi.Attivo(dir, g.Tema)); err == nil {
 				armonizza(t)
 			}
 		}
@@ -281,7 +285,7 @@ func esegui(cmd string, args []string) error {
 	case "appearance":
 		// porta schema e colori del tema attivo alle app (portale, GTK, libadwaita)
 		g, _ := config.Carica()
-		t, err := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema))
+		t, err := caricaTema(g, temi.Attivo(dir, g.Tema))
 		if err != nil {
 			return err
 		}
@@ -739,7 +743,7 @@ func esegui(cmd string, args []string) error {
 		}
 		// prima delle app: trovano già schema e colori del tema
 		g, _ := config.Carica()
-		if t, err := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema)); err == nil {
+		if t, err := caricaTema(g, temi.Attivo(dir, g.Tema)); err == nil {
 			armonizza(t)
 		}
 		for _, v := range voci {
@@ -831,7 +835,7 @@ func esegui(cmd string, args []string) error {
 		if len(args) > 0 {
 			nome = args[0]
 		}
-		t, err := temi.Carica(config.Path("temi"), nome)
+		t, err := caricaTema(g, nome)
 		if err != nil {
 			return err
 		}
@@ -844,7 +848,8 @@ func esegui(cmd string, args []string) error {
 		if err := temi.ImpostaAttivo(dir, config.Path("temi"), args[0]); err != nil {
 			return err
 		}
-		t, err := temi.Carica(config.Path("temi"), args[0])
+		g, _ := config.Carica()
+		t, err := caricaTema(g, args[0])
 		if err != nil {
 			return err
 		}
@@ -854,7 +859,7 @@ func esegui(cmd string, args []string) error {
 
 	case "scheme":
 		g, _ := config.Carica()
-		t, err := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema))
+		t, err := caricaTema(g, temi.Attivo(dir, g.Tema))
 		if err != nil {
 			return err
 		}
@@ -866,7 +871,7 @@ func esegui(cmd string, args []string) error {
 			if err := temi.ImpostaAttivo(dir, config.Path("temi"), nome); err != nil {
 				return err
 			}
-			if t, err = temi.Carica(config.Path("temi"), nome); err != nil {
+			if t, err = caricaTema(g, nome); err != nil {
 				return err
 			}
 			armonizza(t)
@@ -998,6 +1003,15 @@ func staccatoIn(dir, nome string, args ...string) error {
 // armonizza porta il tema alle app: schema chiaro/scuro (portale, GTK) e,
 // se adwaita è attivo in corewm.toml, i colori per GTK3/GTK4/libadwaita.
 // Gli errori si segnalano ma non fermano il comando.
+// caricaTema: il tema con i colori primario e secondario dell'utente.
+func caricaTema(g config.Generale, nome string) (temi.Tema, error) {
+	t, err := temi.Carica(config.Path("temi"), nome)
+	if err == nil {
+		temi.Personalizza(&t, g.ColorePrimario, g.ColoreSecondario)
+	}
+	return t, err
+}
+
 func armonizza(t temi.Tema) []string {
 	fatti, err := aspetto.Applica(t.Schema)
 	if err != nil {
@@ -1036,7 +1050,7 @@ type Ambiente struct {
 func ambienteDi(dir string, inv *hosts.Inventario, nome string) Ambiente {
 	h := inv.Risolvi(nome)
 	g, _ := config.Carica()
-	t, _ := temi.Carica(config.Path("temi"), temi.Attivo(dir, g.Tema))
+	t, _ := caricaTema(g, temi.Attivo(dir, g.Tema))
 	a := Ambiente{Host: nome, Stato: h.Stato, Tipo: h.Tipo, Colore: h.Colore, Fondo: t.Colori.Fondo}
 	if a.Colore == "" {
 		switch h.Stato {
