@@ -30,6 +30,7 @@ PanelWindow {
     // comandi di sistema: systemd/logind, come in ogni sessione Wayland
     readonly property var voci: [
         { id: "blocca",    chiave: "ui.sessione_blocca",    pericolo: false },
+        ...(Core.cambioUtente.possibile ? [{ id: "cambia", chiave: "ui.sessione_cambia_utente", pericolo: false }] : []),
         { id: "esci",      chiave: "ui.sessione_esci",      pericolo: true },
         { id: "sospendi",  chiave: "ui.sessione_sospendi",  pericolo: false },
         { id: "riavvia",   chiave: "ui.sessione_riavvia",   pericolo: true },
@@ -41,12 +42,13 @@ PanelWindow {
     function esegui(id) {
         chiudi()
         if (id === "blocca") Core.blocca()
+        else if (id === "cambia") Core.cambiaUtente()
         else if (id === "esci") Core.esegui(["exit"])
         else if (id === "sospendi") Quickshell.execDetached(["systemctl", "suspend"])
         else if (id === "riavvia") Quickshell.execDetached(["systemctl", "reboot"])
         else if (id === "spegni") Quickshell.execDetached(["systemctl", "poweroff"])
     }
-    onApertoChanged: if (aperto) { scelta = 1; Qt.callLater(() => tastiera.forceActiveFocus()); Core.risincronizza() }
+    onApertoChanged: if (aperto) { scelta = Math.max(0, voci.findIndex(v => v.id === "esci")); Qt.callLater(() => tastiera.forceActiveFocus()); Core.risincronizza() }
 
     MouseArea { anchors.fill: parent; onClicked: sessione.chiudi() }
 

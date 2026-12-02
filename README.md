@@ -177,6 +177,7 @@ sudo make install-sessione     # corewm-ion e corewm-session in /usr/local/bin,
 
 - **GDM, SDDM, LightDM**: nella schermata di accesso si sceglie la sessione **Core:WM** (KDM non esiste più: al suo posto c'è SDDM, che legge la stessa cartella).
 - **greetd** (tuigreet, gtkgreet): `command = "corewm-session"`.
+- **Cambio utente**: nel menu di fine sessione (Super+Shift+Esc) c'è «Cambia utente» con LightDM, SDDM e GDM: la sessione si blocca e si torna alla schermata di accesso, dove può entrare un altro utente; la sessione resta aperta e si ritrova sbloccandola. Con greetd, ly o dalla console la voce non compare (non c'è un greeter a cui tornare: si accede da un'altra console). Da terminale: `corewmctl switch-user --lock` (`--check` dice se si può).
 - **Console**: si accede su una TTY e si scrive `corewm-session`; per partire in automatico sulla tty1 si aggiunge al profilo della shell `[ "$(tty)" = /dev/tty1 ] && exec corewm-session`.
 
 `corewm-session` imposta l'ambiente Wayland (`XDG_CURRENT_DESKTOP=CoreWM`, Firefox, Qt, SDL, Electron, Java), prende la tastiera da `localectl`, legge le variabili da `~/.config/corewm/ambiente`, apre un bus D-Bus se manca e avvia `corewm-ion --sessione`. In modalità sessione il compositore avvia la shell e la riavvia se cade, esegue i comandi di `~/.config/corewm/avvio` (uno per riga) e passa l'ambiente a D-Bus e a systemd, così i portali (`corewm-portals.conf`, backend GTK) trovano il display. Il registro è in `~/.local/state/corewm/sessione.log`.

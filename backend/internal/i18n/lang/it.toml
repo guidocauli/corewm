@@ -31,6 +31,8 @@ Sistema
   autostart [--list]            avvia le app di ~/.config/autostart e /etc/xdg/autostart
   scratch                       mostra o apre il terminale rapido
   exit                          chiude la sessione di ION (senza conferma)
+  switch-user [--check]         torna alla schermata di accesso (LightDM, SDDM, GDM)
+                                lasciando aperta questa sessione
   workspaces [--follow]         spazi di lavoro di ION (JSON)
   go N / move N                 va allo spazio N / ci porta la finestra attiva
   environment NOME...           colore ed etichetta dell'ambiente degli host
@@ -392,6 +394,7 @@ polkit_autorizza = "AUTORIZZA"
 sessione_titolo = "Sessione"
 sessione_domanda = "Uscendo, riavviando o spegnendo, le finestre aperte verranno chiuse."
 sessione_blocca = "Blocca"
+sessione_cambia_utente = "Cambia utente"
 sessione_esci = "Esci"
 sessione_sospendi = "Sospendi"
 sessione_riavvia = "Riavvia"

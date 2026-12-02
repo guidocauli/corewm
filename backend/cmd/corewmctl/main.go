@@ -9,6 +9,7 @@ package main
 
 import (
 	"context"
+	"corewm/internal/cambio"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -105,7 +106,7 @@ var aliasItaliani = map[string]string{
 	"apri":    "open", "esci": "exit", "finestre": "windows", "spazi": "workspaces",
 	"vai": "go", "sposta": "move", "ambiente": "environment", "lingua-set": "lang-set",
 	"scenari": "scenarios", "lingue": "langs", "testi": "texts", "temi": "themes",
-	"temi-tutti": "themes-all", "note": "notes", "fonti-notifiche": "notify-sources", "nido": "nest", "predefinite": "defaults", "predefinita": "default-get", "predefinita-set": "default-set", "nota-nuova": "note-new", "nota-elimina": "note-del", "ponte-dbus": "dbus-bridge", "tema": "theme", "tema-set": "theme-set", "schema": "scheme",
+	"temi-tutti": "themes-all", "note": "notes", "fonti-notifiche": "notify-sources", "nido": "nest", "cambia-utente": "switch-user", "predefinite": "defaults", "predefinita": "default-get", "predefinita-set": "default-set", "nota-nuova": "note-new", "nota-elimina": "note-del", "ponte-dbus": "dbus-bridge", "tema": "theme", "tema-set": "theme-set", "schema": "scheme",
 }
 
 // schemaDa accetta light/dark oltre a chiaro/scuro.
@@ -429,6 +430,55 @@ func esegui(cmd string, args []string) error {
 			return err
 		}
 		return comp.Comando(args[0], map[string]any{"id": id})
+
+	case "switch-user":
+		// torna alla schermata di accesso (LightDM, SDDM, GDM); --check dice solo se si può
+		if len(args) > 0 && args[0] == "--check" {
+			st := cambio.Rileva()
+			if jsonOut {
+				return stampaJSON(st)
+			}
+			if st.Possibile {
+				fmt.Printf("cambio utente: sì (%s, %s)\n", st.Gestore, st.Modo)
+			} else {
+				fmt.Printf("cambio utente: no — %s\n", st.Motivo)
+			}
+			return nil
+		}
+		// la sessione che resta aperta dev'essere bloccata: con ION si aspetta
+		// il blocco (lo chiede la shell, o --lock qui); --no-lock lo salta
+		// se il login manager non lo permette non si blocca nulla
+		if st := cambio.Rileva(); !st.Possibile {
+			return errors.New(st.Motivo)
+		}
+		blocca, salta := false, false
+		for _, a := range args {
+			blocca = blocca || a == "--lock"
+			salta = salta || a == "--no-lock"
+		}
+		if !salta && comp.Attivo() {
+			if blocca {
+				g, _ := config.Carica()
+				if g.Blocco != "" {
+					_ = exec.Command("sh", "-c", g.Blocco).Start()
+				}
+			}
+			bloccata := false
+			for i := 0; i < 40 && !bloccata; i++ {
+				var st struct {
+					Bloccato bool `json:"bloccato"`
+				}
+				if comp.Chiedi(map[string]any{"cmd": "lock"}, &st) == nil && st.Bloccato {
+					bloccata = true
+					break
+				}
+				time.Sleep(150 * time.Millisecond)
+			}
+			if !bloccata {
+				return errors.New("la sessione non si è bloccata: cambio utente annullato")
+			}
+		}
+		return cambio.Cambia()
 
 	case "nest":
 		// nido degli spazi di lavoro (come Super+Shift+Tab)

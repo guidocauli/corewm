@@ -31,6 +31,8 @@ System
   autostart [--list]            start the apps in ~/.config/autostart and /etc/xdg/autostart
   scratch                       show or open the quick terminal
   exit                          close the ION session (no confirmation)
+  switch-user [--check]         go back to the login screen (LightDM, SDDM, GDM)
+                                leaving this session open
   workspaces [--follow]         ION workspaces (JSON)
   go N / move N                 go to workspace N / move the focused window there
   environment NAME...           environment colour and label of hosts
@@ -391,6 +393,7 @@ polkit_autorizza = "AUTHORIZE"
 sessione_titolo = "Session"
 sessione_domanda = "Logging out, restarting or shutting down will close the open windows."
 sessione_blocca = "Lock"
+sessione_cambia_utente = "Switch user"
 sessione_esci = "Log out"
 sessione_sospendi = "Suspend"
 sessione_riavvia = "Restart"

@@ -360,6 +360,24 @@ Singleton {
     }
     function blocca() { Quickshell.execDetached(["sh", "-c", config.blocco]) }
 
+    // --- cambio utente: si blocca la sessione e si torna al login manager ----
+    // (LightDM, SDDM, GDM; con greetd o dalla console non c'è)
+    property var cambioUtente: ({ possibile: false })
+    Process {
+        id: procCambioCheck
+        command: [root.ctl, "--json", "switch-user", "--check"]
+        running: true
+        stdout: StdioCollector { onStreamFinished: { try { root.cambioUtente = JSON.parse(text) } catch (e) {} } }
+    }
+    // corewmctl blocca la sessione, aspetta che ION la dia per bloccata e
+    // solo allora passa alla schermata di accesso
+    function cambiaUtente() { procCambio.running = false; procCambio.running = true }
+    Process {
+        id: procCambio
+        command: [root.ctl, "switch-user", "--lock"]
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) root.errore = text.trim().replace(/^corewmctl:\s*/, "") }
+    }
+
     // Salva campi di un host: { scopo: "…", manutenzione: "on" }
     function salvaHost(nome, campi) {
         const argv = [ctl, "--json", "host-set", nome]
