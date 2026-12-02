@@ -407,16 +407,32 @@ fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
         let (sm, ra) = (decor::SMUSSO, decor::RAGGIO);
         let alto = true;
         let (tl, tr) = if alto { (sm, ra) } else { (0, 0) };
-        let mut lati = vec![
-            Rett::new(corpo.x, corpo.y + tl, sp, corpo.h - tl - ra),
-            Rett::new(corpo.x + corpo.w - sp, corpo.y + tr, sp, corpo.h - tr - sm),
-            Rett::new(corpo.x + ra, corpo.y + corpo.h - sp, corpo.w - ra - sm, sp),
-        ];
-        if alto {
-            lati.push(Rett::new(corpo.x + sm, corpo.y, corpo.w - sm - ra, sp));
+        // gradiente (gradiente_finestre): chiaro in alto, scuro in basso; i lati
+        // verticali sono divisi in strisce dal chiaro allo scuro
+        let (c_alto, c_basso) = if st.gradiente == 0 { (colore, colore) } else { decor::estremi(colore, st.gradiente) };
+        let strisce: i32 = if st.gradiente == 0 { 1 } else { 12 };
+        let (y_alto, y_basso) = (corpo.y as f32, (corpo.y + corpo.h).max(corpo.y + 1) as f32);
+        let tinta_a = |y: f32| decor::mescola(c_alto, c_basso, (y - y_alto) / (y_basso - y_alto));
+        let mut lati: Vec<(Rett, crate::tema::Colore)> = Vec::new();
+        for (x, y0, h) in [(corpo.x, corpo.y + tl, corpo.h - tl - ra), (corpo.x + corpo.w - sp, corpo.y + tr, corpo.h - tr - sm)] {
+            let h = h.max(1);
+            for n in 0..strisce {
+                let a = y0 + h * n / strisce;
+                let b = y0 + h * (n + 1) / strisce;
+                if b > a {
+                    lati.push((Rett::new(x, a, sp, b - a), tinta_a((a + b) as f32 / 2.0)));
+                }
+            }
         }
-        for (k, l) in lati.iter().enumerate() {
-            f.bordi[k].update((l.w.max(1), l.h.max(1)), colore.f32());
+        lati.push((Rett::new(corpo.x + ra, corpo.y + corpo.h - sp, corpo.w - ra - sm, sp), c_basso));
+        if alto {
+            lati.push((Rett::new(corpo.x + sm, corpo.y, corpo.w - sm - ra, sp), c_alto));
+        }
+        if f.bordi.len() < lati.len() {
+            f.bordi.resize_with(lati.len(), smithay::backend::renderer::element::solid::SolidColorBuffer::default);
+        }
+        for (k, (l, tinta)) in lati.iter().enumerate() {
+            f.bordi[k].update((l.w.max(1), l.h.max(1)), tinta.f32());
             let e = SolidColorRenderElement::from_buffer(&f.bordi[k], rel(l.x, l.y).to_physical_precise_round(scala), scala, alfa, Kind::Unspecified);
             if let Some(e) = smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, c.schermo) {
                 v.push(Elemento::RitaglioTinta(e));
@@ -433,6 +449,8 @@ fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
             angoli.push((decor::Angolo::AltoDestra, corpo.x + corpo.w - ra, corpo.y));
         }
         for (k, (ang, ax, ay)) in angoli.into_iter().enumerate() {
+            // angoli in alto del colore chiaro, in basso dello scuro
+            let colore = if matches!(ang, decor::Angolo::AltoSinistra | decor::Angolo::AltoDestra) { c_alto } else { c_basso };
             let chiave = (ang, colore, sp, scala_c);
             if f.angoli.len() <= k {
                 f.angoli.resize_with(k + 1, || None);

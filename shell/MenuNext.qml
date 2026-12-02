@@ -51,6 +51,7 @@ PopupWindow {
 
     Smussato {
         anchors.fill: parent
+        sfumato: true
         riempimento: Core.c.fondo
         linea: Core.c.accento
         Column {

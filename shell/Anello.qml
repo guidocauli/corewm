@@ -351,12 +351,20 @@ PanelWindow {
             Repeater {
                 model: 6
                 Shape {
+                    id: formaSpicchio
                     required property int index
                     anchors.fill: parent
                     // antialiasing senza framebuffer MSAA: leggero anche senza GPU
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
-                        fillColor: Core.forza(index === anello.scelto ? Core.c.accento : Core.c.pannello)
+                        id: pathSpicchio
+                        readonly property color pieno: Core.forza(formaSpicchio.index === anello.scelto ? Core.c.accento : Core.c.pannello)
+                        // gradiente chiaro-scuro su tutto l'esagono: luce dall'alto
+                        fillGradient: LinearGradient {
+                            x1: 0; y1: 0; x2: 0; y2: formaSpicchio.height
+                            GradientStop { position: 0; color: Core.piuChiaro(pathSpicchio.pieno) }
+                            GradientStop { position: 1; color: Core.piuScuro(pathSpicchio.pieno) }
+                        }
                         strokeColor: Core.forza(Core.c.fondo)
                         strokeWidth: Core.forme.fessura - 1
                         joinStyle: ShapePath.MiterJoin
@@ -510,7 +518,13 @@ PanelWindow {
                     // antialiasing senza framebuffer MSAA: leggero anche senza GPU
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
-                        fillColor: Core.forza(riga.attiva ? Core.c.accento : Core.c.pannello)
+                        id: pathRiga
+                        readonly property color pieno: Core.forza(riga.attiva ? Core.c.accento : Core.c.pannello)
+                        fillGradient: LinearGradient {
+                            x1: 0; y1: 0; x2: 0; y2: riga.height
+                            GradientStop { position: 0; color: Core.piuChiaro(pathRiga.pieno) }
+                            GradientStop { position: 1; color: Core.piuScuro(pathRiga.pieno) }
+                        }
                         strokeColor: "transparent"
                         // punta verso l'esterno: a sinistra per le righe del lato sinistro
                         PathPolyline {
@@ -636,6 +650,7 @@ PanelWindow {
                 width: barraDock.lato; height: barraDock.height
                 Smussato {
                     id: tessera
+                    sfumato: true
                     width: barraDock.lato; height: barraDock.lato
                     anchors.verticalCenter: parent.verticalCenter
                     smusso: 9

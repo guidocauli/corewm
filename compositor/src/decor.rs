@@ -98,6 +98,21 @@ fn colora(c: Colore, alfa: f32) -> Paint<'static> {
     p
 }
 
+/// I due estremi del gradiente di un colore: più chiaro (in alto) e più
+/// scuro (in basso), secondo l'intensità in percentuale (0 = il colore).
+pub fn estremi(c: Colore, intensita: u16) -> (Colore, Colore) {
+    let k = intensita.min(300) as f32 / 100.0;
+    let chiaro = |v: u8| (v as f32 + (255.0 - v as f32) * (0.14 * k).min(0.9)).round().min(255.0) as u8;
+    let scuro = |v: u8| (v as f32 * (1.0 - (0.20 * k).min(0.9))).round() as u8;
+    (Colore(chiaro(c.0), chiaro(c.1), chiaro(c.2)), Colore(scuro(c.0), scuro(c.1), scuro(c.2)))
+}
+
+/// Un colore tra a e b (t da 0 a 1).
+pub fn mescola(a: Colore, b: Colore, t: f32) -> Colore {
+    let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t.clamp(0.0, 1.0)).round() as u8;
+    Colore(m(a.0, b.0), m(a.1, b.1), m(a.2, b.2))
+}
+
 /// Leggero gradiente verticale dello stesso colore: più chiaro in alto, più
 /// scuro in basso (y0..y1 in coordinate logiche della barra); intensità in
 /// percentuale (0 = colore pieno).
@@ -105,11 +120,7 @@ fn sfumato(c: Colore, alfa: f32, y0: f32, y1: f32, intensita: u16) -> Paint<'sta
     if intensita == 0 {
         return colora(c, alfa);
     }
-    let k = intensita.min(300) as f32 / 100.0;
-    let chiaro = |v: u8| (v as f32 + (255.0 - v as f32) * (0.14 * k).min(0.9)).round().min(255.0) as u8;
-    let scuro = |v: u8| (v as f32 * (1.0 - (0.20 * k).min(0.9))).round() as u8;
-    let alto = Colore(chiaro(c.0), chiaro(c.1), chiaro(c.2));
-    let basso = Colore(scuro(c.0), scuro(c.1), scuro(c.2));
+    let (alto, basso) = estremi(c, intensita);
     let mut p = colora(c, alfa);
     if let Some(g) = tiny_skia::LinearGradient::new(
         tiny_skia::Point::from_xy(0.0, y0),

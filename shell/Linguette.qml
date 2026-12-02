@@ -61,9 +61,16 @@ PanelWindow {
                     // antialiasing senza framebuffer MSAA: leggero anche senza GPU
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
-                        fillColor: Core.forza(voce.aperta ? Core.c.accento
+                        id: pathLinguetta
+                        readonly property color pieno: Core.forza(voce.aperta ? Core.c.accento
                                  : (voce.contatore > 0 && Core.critiche > 0 ? Core.c.critico
                                  : (area.containsMouse ? Core.alfa(Core.c.accento, 0.3) : Core.c.pannello)))
+                        // gradiente chiaro-scuro lungo la linguetta
+                        fillGradient: LinearGradient {
+                            x1: 0; y1: 0; x2: 0; y2: voce.height
+                            GradientStop { position: 0; color: Core.piuChiaro(pathLinguetta.pieno) }
+                            GradientStop { position: 1; color: Core.piuScuro(pathLinguetta.pieno) }
+                        }
                         strokeColor: "transparent"
                         // trapezio con il lato lungo verso lo schermo
                         PathPolyline {

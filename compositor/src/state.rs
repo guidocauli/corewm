@@ -93,7 +93,8 @@ pub struct Finestra {
     /// Primo commit con un buffer già visto: si decide se è un dialogo.
     pub verificata: bool,
     pub deco: Option<(decor::Aspetto, MemoryRenderBuffer)>,
-    pub bordi: [SolidColorBuffer; 4],
+    /// Tratti del contorno (i lati verticali sono a strisce per il gradiente).
+    pub bordi: Vec<SolidColorBuffer>,
     pub elenco: Option<ForeignToplevelHandle>,
     /// Copre tutto il monitor, senza barra né bordi (video, presentazioni).
     pub schermo_intero: bool,

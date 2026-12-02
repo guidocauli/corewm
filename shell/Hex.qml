@@ -12,7 +12,14 @@ Shape {
     preferredRendererType: Shape.CurveRenderer
 
     ShapePath {
-        fillColor: Core.forza(hex.riempimento)
+        id: forma
+        readonly property color pieno: Core.forza(hex.riempimento)
+        // gradiente chiaro-scuro come i pulsanti (gradiente_pulsanti)
+        fillGradient: LinearGradient {
+            x1: 0; y1: 0; x2: 0; y2: hex.height
+            GradientStop { position: 0; color: Core.piuChiaro(forma.pieno, Core.gradientePulsanti) }
+            GradientStop { position: 1; color: Core.piuScuro(forma.pieno, Core.gradientePulsanti) }
+        }
         strokeColor: Core.forza(hex.tratto)
         strokeWidth: hex.spessore
         joinStyle: ShapePath.MiterJoin

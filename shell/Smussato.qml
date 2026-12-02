@@ -9,6 +9,8 @@ Item {
     property color linea: Core.c.lineaInattiva
     property real spessore: Core.forme.linea
     property real smusso: Core.forme.smusso
+    // gradiente chiaro-scuro del riempimento (tessere del dock, menu)
+    property bool sfumato: false
     default property alias contenuto: interno.data
 
     // Il renderer a curve di Qt non disegna in modo affidabile le forme molto
@@ -19,7 +21,12 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             id: sp
-            fillColor: Core.forza(pannello.riempimento)
+            readonly property color pieno: Core.forza(pannello.riempimento)
+            fillGradient: LinearGradient {
+                x1: 0; y1: 0; x2: 0; y2: pannello.height
+                GradientStop { position: 0; color: pannello.sfumato ? Core.piuChiaro(sp.pieno) : sp.pieno }
+                GradientStop { position: 1; color: pannello.sfumato ? Core.piuScuro(sp.pieno) : sp.pieno }
+            }
             strokeColor: Core.forza(pannello.linea)
             strokeWidth: pannello.spessore
             joinStyle: ShapePath.MiterJoin
