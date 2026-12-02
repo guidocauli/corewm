@@ -48,6 +48,11 @@ ShellRoot {
     }
 
     // agente polkit della shell; senza il modulo di Quickshell se ne avvia uno esterno
+    // blocco integrato (serve il modulo PAM di Quickshell)
+    Loader {
+        source: "Blocco.qml"
+        onStatusChanged: Core.bloccoIntegrato = status === Loader.Ready
+    }
     Loader {
         id: polkit
         source: "Polkit.qml"
@@ -91,6 +96,10 @@ ShellRoot {
         function toggle(name: string): void { Core.alternaLinguetta(name) }
         // clic su una finestra (da ION): si chiude la linguetta non fissata
         function close(): void { if (!Core.linguettaFissa) Core.linguetta = "" }
+    }
+    IpcHandler {
+        target: "lock"
+        function lock(): void { Core.blocca() }
     }
     IpcHandler {
         target: "notifications"

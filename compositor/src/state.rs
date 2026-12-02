@@ -2588,7 +2588,11 @@ impl CoreWm {
             self.disponi();
         }
         if self.sessione {
-            let blocco = config["blocco"].as_str().unwrap_or("swaylock").to_string();
+            let mut blocco = config["blocco"].as_str().unwrap_or("swaylock").to_string();
+            // blocco integrato: lo fa la shell (che ripiega su swaylock se non può)
+            if blocco == "corewm" {
+                blocco = "\"${COREWM_CTL:-corewmctl}\" shell-call lock lock".to_string();
+            }
             let minuti = config["blocco_dopo"].as_i64().unwrap_or(10);
             self.aggiorna_swayidle(&blocco, minuti);
         }

@@ -443,7 +443,28 @@ Singleton {
             "$(command -v lxqt-policykit-agent) $(command -v lxpolkit); do " +
             "[ -x \"$a\" ] && exec \"$a\"; done"])
     }
-    function blocca() { Quickshell.execDetached(["sh", "-c", config.blocco]) }
+    // blocco = "corewm": la schermata della shell (Blocco.qml, se Quickshell ha
+    // PAM); altrimenti il comando (swaylock…)
+    property bool bloccoAttivo: false
+    property bool bloccoIntegrato: false
+    property string filePam: "login"
+    property string nomeMacchina: ""
+    property string utente: Quickshell.env("USER") || ""
+    Process {
+        running: true
+        command: ["sh", "-c", "test -e /etc/pam.d/swaylock && echo swaylock || echo login; cat /proc/sys/kernel/hostname; id -un"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.trim().split("\n")
+                root.filePam = l[0] || "login"; root.nomeMacchina = l[1] || ""
+                if (!root.utente) root.utente = l[2] || ""
+            }
+        }
+    }
+    function blocca() {
+        if ((config.blocco === "corewm" || config.blocco === "") && bloccoIntegrato) bloccoAttivo = true
+        else Quickshell.execDetached(["sh", "-c", config.blocco === "corewm" ? "swaylock" : config.blocco])
+    }
 
     // --- cambio utente: si blocca la sessione e si torna al login manager ----
     // (LightDM, SDDM, GDM; con greetd o dalla console non c'è)
