@@ -1017,8 +1017,19 @@ impl CoreWm {
                     let pesi: HashMap<u64, f64> = affiancate.iter().map(|&i| (self.finestre[i].id, self.finestre[i].peso)).collect();
                     let fessura = self.fessura();
                     let larghezza_nuova = self.larghezza_colonne;
+                    let massime: Vec<u64> = affiancate.iter().filter(|&&i| self.finestre[i].massimizzata).map(|&i| self.finestre[i].id).collect();
                     let s = self.strisce.entry(n).or_default();
                     s.allinea_con(&ids, fuoco, larghezza_nuova);
+                    // le massimizzate sono colonne piene, da sole (anche se lo
+                    // erano già prima di passare dalla pila alle colonne)
+                    for id in massime {
+                        if s.colonna_di(id).map(|k| s.colonne[k].finestre.len() > 1).unwrap_or(false) {
+                            s.estrai(id);
+                        }
+                        if let Some(k) = s.colonna_di(id) {
+                            s.colonne[k].piena = true;
+                        }
+                    }
                     let rett = s.disponi(area, fessura, &|id| pesi.get(&id).copied().unwrap_or(1.0));
                     for (id, r, visibile) in rett {
                         if let Some(f) = self.finestre.iter_mut().find(|f| f.id == id) {
@@ -1784,6 +1795,13 @@ impl CoreWm {
 
     /// Scambia due finestre nel tiling (trascinamento di una barra su un'altra).
     pub fn scambia(&mut self, a: &Window, b: &Window) {
+        // a colonne una massimizzata è una colonna piena: scambiandola, la
+        // colonna resterebbe piena con l'altra finestra; torna normale prima
+        for w in [a, b] {
+            if self.finestra(w).map(|f| f.massimizzata && !f.fluttuante).unwrap_or(false) {
+                self.imposta_massimizzata(w, false);
+            }
+        }
         if let (Some(i), Some(j)) = (self.indice(a), self.indice(b)) {
             // se le tessere stanno su monitor diversi, si scambiano anche gli spazi
             let (si, sj) = (self.finestre[i].spazio, self.finestre[j].spazio);
