@@ -195,15 +195,37 @@ L'installatore controlla e installa tutto. A mano:
 
 ```
 Arch:    sudo pacman -S --needed go rust make pkgconf seatd libinput mesa pixman libxkbcommon systemd-libs wayland fontconfig
-         sudo pacman -S --needed foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr dbus glib2 dconf openssh sshfs acl poppler wf-recorder zbar qrencode
+         sudo pacman -S --needed foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr dbus glib2 dconf openssh sshfs acl poppler wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify
          paru -S quickshell        # dall'AUR (o quickshell-git)
 Debian:  sudo apt install golang cargo make pkg-config libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libpixman-1-dev libxkbcommon-dev libudev-dev libwayland-dev fontconfig
-         sudo apt install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon libglib2.0-bin dconf-cli openssh-client sshfs acl poppler-utils wf-recorder zbar-tools qrencode
+         sudo apt install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon libglib2.0-bin dconf-cli openssh-client sshfs acl poppler-utils wf-recorder zbar-tools qrencode udisks2 util-linux iputils-ping xdg-user-dirs libnotify-bin
 Fedora:  sudo dnf install golang cargo make pkgconf-pkg-config libseat-devel libinput-devel mesa-libgbm-devel mesa-libEGL-devel libdrm-devel pixman-devel libxkbcommon-devel systemd-devel wayland-devel fontconfig
-         sudo dnf install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients fuse-sshfs acl poppler-utils wf-recorder zbar qrencode
+         sudo dnf install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients fuse-sshfs acl poppler-utils wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify
 ```
 
 Quickshell è nell'AUR su Arch, nei repository di Debian testing, in COPR su Fedora; altrove va compilato dal sorgente. `swaylock` e `swayidle` sono programmi a sé (blocco e inattività), non richiedono Sway. Per le app X11 serve `xwayland-satellite`. Serve Rust 1.80 o più recente: se quello della distribuzione è vecchio, usa rustup.
+
+Uso delle dipendenze facoltative:
+
+| Pacchetto | Uso |
+| --- | --- |
+| `foot` | Terminale predefinito e linguetta Terminale |
+| `wl-clipboard`, `cliphist` | Appunti e cronologia degli appunti |
+| `swaylock`, `swayidle` | Blocco dello schermo (senza il blocco integrato) e inattività |
+| `grim` | Screenshot, miniature, contagocce del selettore di colore |
+| `wf-recorder` | Registrazione dello schermo |
+| `zbar`, `qrencode` | Lettura e generazione dei codici QR |
+| `xdg-utils`, `xdg-user-dirs` | Apertura di file e host http/https/ftp con l'app predefinita; cartelle Documenti, Video |
+| `btop` | Monitor delle risorse (spicchio Sistema) |
+| `openssh` | Host ssh/sftp, agente, chiavi, `ssh-copy-id` |
+| `sshfs`, `acl`, `glib2`, `poppler` | Core:File: host via sshfs, ACL, cestino (gio), anteprima dei PDF |
+| `udisks2`, `util-linux` | Core:File, Dischi: monta, smonta ed espelli senza root (udisksctl); dischi e partizioni (lsblk) |
+| `iputils` | Ping e stato degli host |
+| `libnotify` | Notifiche di errore di `corewmctl` fuori dalla sessione |
+| `xwayland-satellite` | App X11 |
+| `xdg-desktop-portal-wlr`, `xdg-desktop-portal-gtk` | Condivisione dello schermo, selettori di file, schema chiaro/scuro alle app |
+| `wlr-randr` | Configurazione dei monitor |
+| `dbus`, `dconf` | Bus D-Bus per sessione, impostazioni GTK/GNOME |
 
 Il carattere predefinito è **CoreHack Mono**, incluso nel pacchetto: `make install` lo copia in `~/.local/share/fonts/corewm/`. Core:WM fa da servizio notifiche: non servono mako o dunst.
 

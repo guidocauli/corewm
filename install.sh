@@ -176,6 +176,11 @@ pdftoppm|poppler|poppler-utils|poppler-utils|0
 wf-recorder|wf-recorder|wf-recorder|wf-recorder|0
 zbarimg|zbar|zbar-tools|zbar|0
 qrencode|qrencode|qrencode|qrencode|0
+udisksctl|udisks2|udisks2|udisks2|0
+lsblk|util-linux|util-linux|util-linux|0
+ping|iputils|iputils-ping|iputils|0
+xdg-user-dir|xdg-user-dirs|xdg-user-dirs|xdg-user-dirs|0
+notify-send|libnotify|libnotify-bin|libnotify|0
 "
 # ION si compila da sorgente ("pc:" = libreria controllata con pkg-config)
 DIPENDENZE+="
