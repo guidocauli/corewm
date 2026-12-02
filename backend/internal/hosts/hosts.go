@@ -195,10 +195,9 @@ func PortaDi(protocollo string) int {
 // ("https://wiki.lan/pagina") dà il protocollo e si apre così com'è.
 func completa(h *Host) {
 	h.Protocollo = strings.ToLower(strings.TrimSpace(h.Protocollo))
-	if u, err := url.Parse(h.Indirizzo); err == nil && u.Scheme != "" && u.Host != "" {
-		if protocolloValido(strings.ToLower(u.Scheme)) {
-			h.Protocollo = strings.ToLower(u.Scheme)
-		}
+	// solo gli schemi gestiti: "rdp://…" resta un indirizzo qualsiasi
+	if u, err := url.Parse(h.Indirizzo); err == nil && u.Host != "" && protocolloValido(strings.ToLower(u.Scheme)) {
+		h.Protocollo = strings.ToLower(u.Scheme)
 		h.URL = h.Indirizzo
 		return
 	}
@@ -212,8 +211,9 @@ func completa(h *Host) {
 	if dest == "" {
 		dest = h.Nome
 	}
-	if strings.Contains(dest, ":") && !strings.HasPrefix(dest, "[") {
-		dest = "[" + dest + "]" // IPv6
+	// IPv6 tra parentesi; "nome:porta" scritto nell'indirizzo resta com'è
+	if strings.Count(dest, ":") > 1 && !strings.HasPrefix(dest, "[") {
+		dest = "[" + dest + "]"
 	}
 	if h.Porta != 0 && h.Porta != PortaDi(h.Protocollo) {
 		dest += ":" + strconv.Itoa(h.Porta)
@@ -232,13 +232,14 @@ func (h Host) Destinazione() (string, int) {
 		dest = h.Nome
 	}
 	porta := h.Porta
-	if u, err := url.Parse(h.Indirizzo); err == nil && u.Scheme != "" && u.Host != "" {
+	if u, err := url.Parse(h.Indirizzo); err == nil && u.Host != "" && protocolloValido(strings.ToLower(u.Scheme)) {
 		dest = u.Hostname()
 		if p, err := strconv.Atoi(u.Port()); err == nil {
 			porta = p
 		}
 	}
-	if porta == 0 && h.Protocollo != "" && h.Protocollo != "ssh" {
+	// ssh e sftp: porta 0 = quella di serie di SSH (Impostazioni → SSH)
+	if porta == 0 && h.Protocollo != "" && h.Protocollo != "ssh" && h.Protocollo != "sftp" {
 		porta = PortaDi(h.Protocollo)
 	}
 	return dest, porta

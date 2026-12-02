@@ -518,12 +518,16 @@ PanelWindow {
                     }
                 }
                 Repeater {
-                    // ricezione nel colore primario, invio nel secondario
-                    model: [{ bps: Core.risorse.rx_bps, colore: Core.c.accento, chiave: "ui.sugg_rete_in" },
-                            { bps: Core.risorse.tx_bps, colore: Core.c.critico, chiave: "ui.sugg_rete_out" }]
+                    // ricezione nel colore primario, invio nel secondario; il
+                    // modello resta fisso (i valori cambiano ogni secondo: le
+                    // barre non si ricreano e il suggerimento non sparisce)
+                    model: 2
                     Item {
                         id: colonnaRete
-                        required property var modelData
+                        required property int index
+                        readonly property var modelData: index === 0
+                            ? { bps: Core.risorse.rx_bps, colore: Core.c.accento, chiave: "ui.sugg_rete_in" }
+                            : { bps: Core.risorse.tx_bps, colore: Core.c.critico, chiave: "ui.sugg_rete_out" }
                         anchors.verticalCenter: parent.verticalCenter
                         width: 5; height: 18
                         Rectangle {

@@ -193,3 +193,26 @@ func TestProtocolli(t *testing.T) {
 		t.Fatal("protocollo non salvato")
 	}
 }
+
+func TestProtocolliCasiLimite(t *testing.T) {
+	inv, _ := Carica(t.TempDir())
+	_ = inv.Imposta("graf", "indirizzo", "grafana.lan:3000")
+	_ = inv.Imposta("graf", "protocollo", "http")
+	if h := inv.Risolvi("graf"); h.URL != "http://grafana.lan:3000/" {
+		t.Fatalf("nome:porta: %s", h.URL)
+	}
+	_ = inv.Imposta("v6", "indirizzo", "fe80::1")
+	_ = inv.Imposta("v6", "protocollo", "https")
+	if h := inv.Risolvi("v6"); h.URL != "https://[fe80::1]/" {
+		t.Fatalf("IPv6: %s", h.URL)
+	}
+	_ = inv.Imposta("rdp", "indirizzo", "rdp://win.lan")
+	if h := inv.Risolvi("rdp"); h.Protocollo != "ssh" || h.URL != "" {
+		t.Fatalf("schema non gestito: %+v", h)
+	}
+	_ = inv.Imposta("file", "indirizzo", "10.0.0.9")
+	_ = inv.Imposta("file", "protocollo", "sftp")
+	if _, p := inv.Risolvi("file").Destinazione(); p != 0 {
+		t.Fatalf("sftp: porta di serie di SSH, non %d", p)
+	}
+}

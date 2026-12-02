@@ -82,9 +82,13 @@ PanelWindow {
     // tiene visibile la tessera scelta
     property var posizioni: ({})
     function mostra(i) {
+        // la mappa può avere elementi di un elenco precedente (filtro cambiato)
         const it = posizioni[i]
-        if (!it) return
-        const y = it.mapToItem(griglia, 0, 0).y
+        let y = 0
+        try {
+            if (!it || it.n !== i) return
+            y = it.mapToItem(griglia, 0, 0).y
+        } catch (e) { return }
         if (y < vista.contentY) vista.contentY = Math.max(0, y - 40)
         else if (y + it.height > vista.contentY + vista.height) vista.contentY = y + it.height - vista.height + 20
     }
@@ -265,26 +269,36 @@ PanelWindow {
                                     cursorShape: Qt.PointingHandCursor
                                     onEntered: lan.indice = voce.n
                                     onClicked: mouse => {
-                                        if (mouse.button === Qt.RightButton) { if (azioni.voci.length) azioni.alterna() }
+                                        if (mouse.button === Qt.RightButton) lan.mostraAzioni(voce, voce.modelData)
                                         else lan.lancia(voce.modelData)
                                     }
                                 }
-                                // clic destro: le azioni del .desktop ([Desktop Action …])
-                                MenuNext {
-                                    id: azioni
-                                    sopra: voce
-                                    titolo: voce.modelData.name
-                                    voci: (voce.modelData.actions || []).map(a => ({
-                                        testo: a.name,
-                                        azione: () => { Core.lanciatoreAperto = false; Core.lanciaApp(voce.modelData, a.id) }
-                                    }))
-                                }
+
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    // clic destro: le azioni del .desktop ([Desktop Action …]); un menu solo
+    // per tutte le tessere
+    property var appAzioni: null
+    function mostraAzioni(tessera, e) {
+        if (!e || !e.actions || e.actions.length === 0) return
+        azioni.chiudi()
+        appAzioni = e
+        azioni.sopra = tessera
+        azioni.apri()
+    }
+    MenuNext {
+        id: azioni
+        titolo: lan.appAzioni ? lan.appAzioni.name : ""
+        voci: lan.appAzioni ? (lan.appAzioni.actions || []).map(a => ({
+            testo: a.name,
+            azione: () => { const e = lan.appAzioni; Core.lanciatoreAperto = false; Core.lanciaApp(e, a.id) }
+        })) : []
     }
 
     // descrizione dell'app scelta

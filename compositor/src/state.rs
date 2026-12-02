@@ -2063,6 +2063,10 @@ impl CoreWm {
             let f = self.finestra(&b)?;
             return Some((b.clone(), crate::nido::zona(f.tessera, p.x, p.y)));
         }
+        // lasciata sopra il suo stesso posto: resta dov'è
+        if self.finestra(w).map(|f| f.tessera.contiene(p.x, p.y)).unwrap_or(false) {
+            return None;
+        }
         // nella fessura tra due tessere (o appena fuori da una): la più
         // vicina, dal lato del puntatore; così si lascia "in mezzo" a due.
         // Più lontano, nello spazio vuoto: accanto alla più vicina.
