@@ -608,6 +608,8 @@ Singleton {
     // --- notifiche (servizio freedesktop) ----------------------------------
     property alias notifiche: server.trackedNotifications
     readonly property int critiche: {
+        // non disturbare: l'allarme della barra tace (le notifiche restano)
+        if (nonDisturbare) return 0
         let n = 0
         const v = server.trackedNotifications.values
         for (let i = 0; i < v.length; i++)
@@ -625,8 +627,30 @@ Singleton {
     property var esterne: []
     property int prossimaEsterna: 1
     function togliEsterna(id) { esterne = esterne.filter(n => n.id !== id) }
+    readonly property var livelli: ["emerg", "alert", "crit", "err", "warning", "notice", "info", "debug"]
+
+    // --- non disturbare ([servizi] non_disturbare: "22:00-07:00", "sempre") --
+    // il pulsante del pannello lo forza acceso o spento fino al prossimo clic
+    property var dndForzato: null
+    property date adesso: new Date()
+    Timer { interval: 30000; running: true; repeat: true; onTriggered: root.adesso = new Date() }
+    readonly property bool dndOrario: {
+        const v = (config.servizi || {}).non_disturbare || ""
+        if (v === "sempre") return true
+        const m = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(v.replace(/\s/g, ""))
+        if (!m) return false
+        const ora = adesso.getHours() * 60 + adesso.getMinutes()
+        const da = +m[1] * 60 + +m[2], a = +m[3] * 60 + +m[4]
+        return da <= a ? (ora >= da && ora < a) : (ora >= da || ora < a)
+    }
+    readonly property bool nonDisturbare: dndForzato === null ? dndOrario : dndForzato
+    function alternaNonDisturbare() { dndForzato = !nonDisturbare }
+
     // { fonte, tipo, titolo, testo, urgenza, livello, ora }
     function aggiungiEsterna(n) {
+        // sotto il livello minimo ([servizi] livello_minimo) non si mostra
+        const min = livelli.indexOf((config.servizi || {}).livello_minimo || "")
+        if (min >= 0 && n.livello && livelli.indexOf(n.livello) > min) return
         n.id = prossimaEsterna++
         if (!n.ora) n.ora = new Date().toISOString()
         // la stessa riga della stessa fonte (fonte ripartita) non si ripete
@@ -880,4 +904,23 @@ Singleton {
     }
 
     Component.onCompleted: ricarica()
+
+    // --- prova della shell (tests/shell.sh, COREWM_PROVA_SHELL=1): si aprono
+    // una dopo l'altra le parti caricate a richiesta, così i loro errori QML
+    // finiscono nel registro ----------------------------------------------
+    readonly property var passiProva: [
+        () => { linguetta = "notifiche" }, () => { linguetta = "appunti" }, () => { linguetta = "host" }, () => { linguetta = "note" },
+        () => { linguetta = ""; apriAnello() }, () => { cercaNellAnello("2+2") }, () => { cercaNellAnello("!") }, () => { chiudiAnello() },
+        () => { apriImpostazioni("generale") }, () => { sezione = "aspetto" }, () => { sezione = "app" }, () => { sezione = "barra" },
+        () => { sezione = "schermi" }, () => { sezione = "spazi" }, () => { sezione = "input" }, () => { sezione = "scorciatoie" },
+        () => { sezione = "predefinite" }, () => { sezione = "notifiche" }, () => { sezione = "host" }, () => { sezione = "ssh" },
+        () => { impostazioniAperte = false; apriMulti("tutti", "") }, () => { multiAperto = false; sessioneAperta = true },
+        () => { sessioneAperta = false; console.log("corewm: prova della shell finita") }
+    ]
+    property int passoProva: 0
+    Timer {
+        interval: 400; repeat: true
+        running: Quickshell.env("COREWM_PROVA_SHELL") === "1" && root.passoProva < root.passiProva.length
+        onTriggered: { try { root.passiProva[root.passoProva]() } catch (e) { console.warn("corewm: prova:", e) } root.passoProva++ }
+    }
 }

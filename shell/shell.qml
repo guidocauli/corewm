@@ -93,6 +93,15 @@ ShellRoot {
         function close(): void { if (!Core.linguettaFissa) Core.linguetta = "" }
     }
     IpcHandler {
+        target: "notifications"
+        // una notifica nel pannello da uno script: level come syslog (err, warning…)
+        function add(source: string, title: string, text: string, level: string): void {
+            Core.aggiungiEsterna({ fonte: source || "ipc", tipo: "script", titolo: title, testo: text,
+                                   urgenza: ["emerg", "alert", "crit"].indexOf(level) >= 0 ? "critica" : "normale", livello: level })
+        }
+        function dnd(on: bool): void { Core.dndForzato = on }
+    }
+    IpcHandler {
         target: "multi"
         // targets: "gruppo:cluster-pve", "pve-*, web-test", "tutti" (vuoto: da scegliere)
         function open(targets: string): void { Core.apriMulti(targets, "") }

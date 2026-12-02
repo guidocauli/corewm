@@ -318,6 +318,22 @@ Flickable {
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
 
+        // non disturbare e livello minimo ([servizi])
+        Item { width: 1; height: 6 }
+        Titoletto { width: col.width; testo: "ui.non_disturbare_titolo" }
+        CampoConfig {
+            width: col.width
+            chiave: "servizi.non_disturbare"
+            etichetta: Core.tr("ui.non_disturbare_orario")
+            aiuto: Core.tr("ui.non_disturbare_aiuto")
+        }
+        Scelta {
+            width: col.width
+            chiave: "servizi.livello_minimo"; etichetta: "ui.livello_minimo"; aiuto: "ui.livello_minimo_aiuto"; predefinito: ""
+            valori: [{ id: "", testo: "ui.livello_tutti" }, { id: "info", testo: "ui.prio_info" }, { id: "notice", testo: "ui.prio_notice" },
+                     { id: "warning", testo: "ui.prio_warning" }, { id: "err", testo: "ui.prio_err" }]
+        }
+
         // colore del titolo per livello ([colori_notifiche])
         Item { width: 1; height: 6 }
         Titoletto { width: col.width; testo: "ui.colori_livelli" }

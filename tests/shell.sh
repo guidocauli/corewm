@@ -8,7 +8,7 @@ set -u
 dir=${1:-$(cd "$(dirname "$0")/../shell" && pwd)}
 QS=${QS:-qs}
 ION=${ION:-$(command -v corewm-ion || echo "$(dirname "$0")/../compositor/target/debug/corewm-ion")}
-DURATA=${DURATA:-8}
+DURATA=${DURATA:-16}
 
 if [ -z "${WAYLAND_DISPLAY:-}" ]; then
     echo "test-shell: serve una sessione Wayland (WAYLAND_DISPLAY) in cui aprire ION annidato" >&2
@@ -22,7 +22,7 @@ ion=""
 trap '[ -n "$ion" ] && kill "$ion" 2>/dev/null; rm -rf "$tmp"' EXIT INT TERM
 q() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }
 # ION avvia la shell al suo interno (con il suo WAYLAND_DISPLAY) e si chiude dopo
-COREWM_AUTOSTART=0 COREWM_CLIPHIST=0 "$ION" -c "QT_QPA_PLATFORM=wayland timeout $DURATA $(q "$QS") -p $(q "$dir") > $(q "$tmp/shell.log") 2>&1; touch $(q "$tmp/fatto")" \
+COREWM_AUTOSTART=0 COREWM_CLIPHIST=0 "$ION" -c "COREWM_PROVA_SHELL=1 QT_QPA_PLATFORM=wayland timeout $DURATA $(q "$QS") -p $(q "$dir") > $(q "$tmp/shell.log") 2>&1; touch $(q "$tmp/fatto")" \
     > "$tmp/ion.log" 2>&1 &
 ion=$!
 i=0
@@ -38,9 +38,10 @@ done
 [ -e "$tmp/fatto" ] || { echo "test-shell: la prova non è finita in tempo" >&2; exit 2; }
 # niente colori nel registro
 sed 's/\x1b\[[0-9;]*m//g' "$tmp/shell.log" > "$tmp/pulito.log"
-if grep -E "Failed to load configuration|caused by|ReferenceError|TypeError|SyntaxError|is not defined|Cannot assign|Unable to assign|set multiple times|Cannot read property|is not a type|Unknown component" "$tmp/pulito.log" \
+if grep -E "Failed to load configuration|caused by|ReferenceError|TypeError|SyntaxError|is not defined|Cannot assign|Unable to assign|set multiple times|Cannot read property|is not a type|Unknown component|Unexpected token|Expected token|is not a function|prova:" "$tmp/pulito.log" \
     | grep -v "Polkit"; then
     echo "test-shell: ERRORI nella shell (sopra)" >&2
     exit 1
 fi
+grep -q "prova della shell finita" "$tmp/pulito.log" || { echo "test-shell: la prova non è arrivata in fondo (DURATA=$DURATA)" >&2; tail -n 15 "$tmp/pulito.log" >&2; exit 1; }
 echo "test-shell: la shell si carica senza errori ($(grep -c . "$tmp/pulito.log") righe di registro)"

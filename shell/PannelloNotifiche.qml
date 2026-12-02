@@ -22,12 +22,32 @@ Item {
                      ora: e[i].ora, ordine: 100000 + e[i].id })
         return l.reverse()
     }
+    // gruppi per app o fonte, dal più recente; con più di 2 voci si chiudono
+    // (si apre con un clic sull'intestazione)
+    property var aperti: ({})
+    readonly property var gruppi: {
+        const g = [], idx = {}
+        for (const v of voci) {
+            const k = v.tipo === "dbus" ? "dbus:" + v.app : "fonte:" + v.app
+            if (idx[k] === undefined) { idx[k] = g.length; g.push({ chiave: k, app: v.app, voci: [] }) }
+            g[idx[k]].voci.push(v)
+        }
+        return g
+    }
+    function alterna(k) { const a = Object.assign({}, aperti); a[k] = !a[k]; aperti = a }
+    function togli(v) { v.tipo === "dbus" ? v.rif.dismiss() : Core.togliEsterna(v.rif.id) }
 
     Row {
         id: testa
         anchors { right: parent.right }
         spacing: 6
-        visible: pannello.voci.length > 0
+        Pulsante {
+            implicitHeight: 24; dimensione: 11
+            accento: Core.nonDisturbare
+            colore: Core.c.manutenzione
+            testo: Core.tr("ui.non_disturbare")
+            onPremuto: Core.alternaNonDisturbare()
+        }
         Pulsante {
             implicitHeight: 24; dimensione: 11
             testo: Core.tr("ui.notifiche_fonti")
@@ -40,63 +60,108 @@ Item {
         }
     }
 
+    Text {
+        id: avvisoDnd
+        visible: Core.nonDisturbare
+        anchors { top: testa.bottom; topMargin: 6; left: parent.left; right: parent.right }
+        wrapMode: Text.Wrap
+        text: Core.tr("ui.non_disturbare_attivo")
+        color: Core.c.manutenzione
+        font.family: Core.fontMono; font.pixelSize: 11
+    }
+
     ListView {
         id: elenco
-        anchors { top: testa.visible ? testa.bottom : parent.top; topMargin: testa.visible ? 8 : 0; bottom: parent.bottom; left: parent.left; right: parent.right }
-        spacing: 8
+        anchors { top: avvisoDnd.visible ? avvisoDnd.bottom : testa.bottom; topMargin: 8; bottom: parent.bottom; left: parent.left; right: parent.right }
+        spacing: 10
         clip: true
-        model: pannello.voci
-        delegate: Smussato {
-            id: voce
+        model: pannello.gruppi
+        delegate: Column {
+            id: gruppo
             required property var modelData
+            readonly property bool chiuso: modelData.voci.length > 2 && !pannello.aperti[modelData.chiave]
             width: elenco.width
-            height: corpo.implicitHeight + 20
-            smusso: 7
-            riempimento: Core.c.superficie
-            linea: modelData.critica ? Core.c.critico : Core.c.lineaInattiva
-
-            Column {
-                id: corpo
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10; rightMargin: 44 }
-                spacing: 4
-                Row {
-                    width: parent.width
-                    Text {
-                        width: parent.width - quando.width
-                        elide: Text.ElideRight
-                        text: (voce.modelData.app || "").toUpperCase()
-                        color: voce.modelData.critica ? Core.c.critico : Core.c.accento
-                        font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 2
-                    }
-                    Text {
-                        id: quando
-                        text: voce.modelData.ora ? Qt.formatTime(new Date(voce.modelData.ora), "hh:mm") : ""
-                        color: Core.c.testoTenue
-                        font.family: Core.fontMono; font.pixelSize: 11
-                    }
-                }
+            spacing: 6
+            // intestazione del gruppo (con più voci): quante, apri/chiudi, togli tutte
+            Item {
+                visible: gruppo.modelData.voci.length > 1
+                width: parent.width; height: 22
                 Text {
-                    width: parent.width; wrapMode: Text.WordWrap
-                    text: voce.modelData.titolo
-                    color: Core.coloreLivello(voce.modelData.livello) || Core.c.testo
-                    font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: (gruppo.chiuso ? "▸ " : "▾ ") + (gruppo.modelData.app || "").toUpperCase() + "  ·  " + gruppo.modelData.voci.length
+                    color: gruppo.modelData.voci.some(v => v.critica) ? Core.c.critico : Core.c.accento
+                    font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 2
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pannello.alterna(gruppo.modelData.chiave) }
                 }
-                Text {
-                    width: parent.width; wrapMode: Text.WrapAnywhere
-                    visible: text !== ""
-                    text: voce.modelData.testo
-                    textFormat: Text.PlainText
-                    maximumLineCount: 8
-                    elide: Text.ElideRight
-                    color: Core.c.testoTenue
-                    font.family: Core.fontMono; font.pixelSize: 12
+                Pulsante {
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    implicitHeight: 18; dimensione: 10
+                    testo: Core.tr("ui.notifiche_togli_gruppo")
+                    onPremuto: { for (const v of gruppo.modelData.voci.slice()) pannello.togli(v) }
                 }
             }
-            Pulsante {
-                anchors { right: parent.right; top: parent.top; margins: 8 }
-                implicitWidth: 28; implicitHeight: 18
-                testo: "×"
-                onPremuto: voce.modelData.tipo === "dbus" ? voce.modelData.rif.dismiss() : Core.togliEsterna(voce.modelData.rif.id)
+            Repeater {
+                model: gruppo.chiuso ? gruppo.modelData.voci.slice(0, 1) : gruppo.modelData.voci
+                delegate: Smussato {
+                    id: voce
+                    required property var modelData
+                    width: gruppo.width
+                    height: corpo.implicitHeight + 20
+                    smusso: 7
+                    riempimento: Core.c.superficie
+                    linea: modelData.critica ? Core.c.critico : Core.c.lineaInattiva
+
+                    Column {
+                        id: corpo
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10; rightMargin: 44 }
+                        spacing: 4
+                        Row {
+                            width: parent.width
+                            Text {
+                                width: parent.width - quando.width
+                                elide: Text.ElideRight
+                                text: (voce.modelData.app || "").toUpperCase()
+                                color: voce.modelData.critica ? Core.c.critico : Core.c.accento
+                                font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 2
+                            }
+                            Text {
+                                id: quando
+                                text: voce.modelData.ora ? Qt.formatTime(new Date(voce.modelData.ora), "hh:mm") : ""
+                                color: Core.c.testoTenue
+                                font.family: Core.fontMono; font.pixelSize: 11
+                            }
+                        }
+                        Text {
+                            width: parent.width; wrapMode: Text.WordWrap
+                            text: voce.modelData.titolo
+                            color: Core.coloreLivello(voce.modelData.livello) || Core.c.testo
+                            font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold
+                        }
+                        Text {
+                            width: parent.width; wrapMode: Text.WrapAnywhere
+                            visible: text !== ""
+                            text: voce.modelData.testo
+                            textFormat: Text.PlainText
+                            maximumLineCount: 8
+                            elide: Text.ElideRight
+                            color: Core.c.testoTenue
+                            font.family: Core.fontMono; font.pixelSize: 12
+                        }
+                    }
+                    Pulsante {
+                        anchors { right: parent.right; top: parent.top; margins: 8 }
+                        implicitWidth: 28; implicitHeight: 18
+                        testo: "×"
+                        onPremuto: pannello.togli(voce.modelData)
+                    }
+                }
+            }
+            Text {
+                visible: gruppo.chiuso
+                text: Core.tr("ui.notifiche_altre", gruppo.modelData.voci.length - 1)
+                color: Core.c.testoTenue
+                font.family: Core.fontMono; font.pixelSize: 11
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pannello.alterna(gruppo.modelData.chiave) }
             }
         }
     }
