@@ -330,6 +330,19 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             "inibito": !st.inibitori.is_empty(),
         }),
         "windows" => json!({ "ok": true, "finestre": finestre(st) }),
+        // posto per la prossima finestra di un'app (ripristino della sessione):
+        // {"cmd":"place","app":"firefox","rule":"spazio=2, monitor=DP-1"}
+        "place" => match (r["app"].as_str(), r["rule"].as_str()) {
+            (Some(app), Some(regola)) if !app.is_empty() => {
+                let secondi = r["timeout"].as_u64().unwrap_or(90).clamp(5, 600);
+                st.posti.push((
+                    crate::state::Regola::da_testo(app, regola),
+                    std::time::Instant::now() + std::time::Duration::from_secs(secondi),
+                ));
+                ok
+            }
+            _ => errore("place: app e rule"),
+        },
         "go" => match numero {
             Some(n) if (1..=crate::state::SPAZI_MAX).contains(&n) => {
                 st.vai(n);

@@ -195,3 +195,16 @@ func TestValidaSfondo(t *testing.T) {
 		t.Error("monitor con spazio accettato")
 	}
 }
+
+func TestValidaRegola(t *testing.T) {
+	for _, v := range []string{"spazio=2", "spazio=3, monitor=DP-1, larghezza=50%", "fluttuante", "tessera, larghezza=0.33", "massimizzata"} {
+		if err := ValidaRegola(v); err != nil {
+			t.Errorf("%q: %v", v, err)
+		}
+	}
+	for _, v := range []string{"", "spazio=0", "spazio=x", "larghezza=2", "volare", "monitor="} {
+		if err := ValidaRegola(v); err == nil {
+			t.Errorf("%q: accettata", v)
+		}
+	}
+}

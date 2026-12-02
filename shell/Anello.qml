@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import "Calcolo.js" as Calcolo
 
 PanelWindow {
 
@@ -165,12 +166,24 @@ PanelWindow {
         ]
     }
 
+    // calcoli e conversioni (2+3, 10.0.0.0/22, 1536 MiB, timestamp, 0xff):
+    // Invio copia il risultato negli appunti
+    function calcoli(testo) {
+        return Calcolo.calcola(testo).map(r => ({
+            titolo: r.titolo, dettaglio: r.dettaglio, valore: -1, colore: "", icona: Core.icona("calcolo"),
+            azione: function () { Quickshell.execDetached(["wl-copy", "--", r.copia]) }
+        }))
+    }
+
     function righe() {
         const testo = ricerca.text.trim()
         const q = testo.toLowerCase()
         if (/^[>$]/.test(testo)) return comandi(testo)
         if (q) {
-            const trovati = app(q, 5).concat(host(q, 4), documenti(q, 3), scenari(q, 2)).slice(0, 10)
+            const calc = calcoli(testo)
+            const trovati = calc.concat(app(q, 5), host(q, 4), documenti(q, 3), scenari(q, 2)).slice(0, 10)
+            // un calcolo riuscito non è un comando da eseguire
+            if (calc.length) return trovati
             return trovati.length ? trovati.concat(comandi(testo)) : comandi(testo)
         }
         if (scelto < 0) return []

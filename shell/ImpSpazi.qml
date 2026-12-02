@@ -155,6 +155,15 @@ Flickable {
             }
         }
         }
+        Titoletto { width: col.width; testo: "ui.regole_titolo" }
+        Text {
+            width: col.width; wrapMode: Text.Wrap
+            text: Core.tr("ui.regole_aiuto")
+            color: Core.c.testoTenue
+            font.family: Core.fontTitoli; font.pixelSize: 11
+        }
+        TabellaRegole { width: col.width; monitor: imp.monitor }
+
         Titoletto { width: col.width; testo: "ui.spazi_monitor" }
         Scelta {
             width: col.width

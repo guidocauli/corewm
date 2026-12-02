@@ -309,6 +309,11 @@ pub struct CoreWm {
     pub tasto_anello: Option<crate::tasti::Combinazione>,
     /// Regole "fluttuanti" di corewm.toml (app_id o titolo, con * e ?).
     pub fluttuanti: Vec<String>,
+    /// [regole]: dove e come si aprono le finestre di un'app.
+    pub regole: Vec<Regola>,
+    /// Posti chiesti una volta (ripristino della sessione): la prima finestra
+    /// che corrisponde li usa, entro la scadenza.
+    pub posti: Vec<(Regola, Instant)>,
     /// decorazioni = "next" in corewm.toml: la barra Next anche alle app
     /// che se ne disegnano una (libadwaita), come prima.
     pub decorazioni_next: bool,
@@ -517,6 +522,8 @@ impl CoreWm {
             cursore_buf: None,
             tasto_anello: None,
             fluttuanti: Vec::new(),
+            regole: Vec::new(),
+            posti: Vec::new(),
             decorazioni_next: false,
             larghezza_colonne: crate::colonne::LARGHEZZA_NUOVA,
             fessura_config: None,
@@ -1418,6 +1425,36 @@ impl CoreWm {
                 f.schermo_intero = false;
             }
         }
+        // regola dell'app (o posto del ripristino della sessione)
+        let ora = Instant::now();
+        self.posti.retain(|(_, scade)| *scade > ora);
+        let regola = if genitore.is_none() {
+            let i = self.posti.iter().position(|(r, _)| corrisponde(&r.modello, &app) || corrisponde(&r.modello, &titolo));
+            i.map(|i| self.posti.remove(i).0)
+                .or_else(|| self.regole.iter().find(|r| corrisponde(&r.modello, &app) || corrisponde(&r.modello, &titolo)).cloned())
+        } else {
+            None
+        };
+        let dialogo = match regola.as_ref().and_then(|r| r.fluttuante) {
+            Some(f) if t.parent().is_none() => f,
+            _ => dialogo,
+        };
+        let riga = regola.as_ref().filter(|r| r.spazio.is_some() || r.monitor.is_some()).map(|r| {
+            let attuale = self.finestra(w).map(|f| f.spazio).unwrap_or(0);
+            let n = r.spazio.unwrap_or(numero(attuale).max(1));
+            let mon = r
+                .monitor
+                .clone()
+                .filter(|m| self.space.outputs().any(|o| &o.name() == m))
+                .or_else(|| self.uscita_di_riga(attuale))
+                .or_else(|| self.uscita_attiva.clone())
+                .unwrap_or_default();
+            if self.spazi_righe {
+                self.riga(n, &mon)
+            } else {
+                n
+            }
+        });
         let csd = self.vuole_csd(w);
         if let Some(f) = self.finestra_mut(w) {
             f.verificata = true;
@@ -1425,15 +1462,36 @@ impl CoreWm {
             if let Some(n) = genitore {
                 f.spazio = n;
             }
+            if let Some(k) = riga {
+                f.spazio = k;
+                if regola.as_ref().map(|r| r.fluttuante.is_some()).unwrap_or(false) {
+                    f.scelta = true;
+                }
+            }
             if dialogo {
                 f.fluttuante = true;
                 let (cw, ch) = f.cornice();
-                let (wd, hd) = ((geo.size.w + cw).clamp(120, area.w.max(120)), (geo.size.h + ch).clamp(80, area.h.max(80)));
+                // le finestre della shell hanno già la misura della tessera del
+                // primo configure: si aprono grandi (con la loro misura minima)
+                let (gw, gh) = if titolo.starts_with("Core:WM — ") {
+                    (((area.w as f64 * 0.7) as i32).min(1100).max(min.w), ((area.h as f64 * 0.85) as i32).min(820).max(min.h))
+                } else {
+                    (geo.size.w, geo.size.h)
+                };
+                let (wd, hd) = ((gw + cw).clamp(120, area.w.max(120)), (gh + ch).clamp(80, area.h.max(80)));
                 f.geo_fluttuante = Some(Rett::new(0, 0, wd, hd).centrato_in(&area));
             }
         }
         self.inizia_comparsa(w);
         self.disponi();
+        if let Some(r) = regola {
+            if let Some(l) = r.larghezza {
+                self.imposta_larghezza_colonna_di(w, l);
+            }
+            if r.massimizzata {
+                self.imposta_massimizzata(w, true);
+            }
+        }
     }
 
     /// Una finestra che non può riempire la tessera (misura fissa, come gli
@@ -2414,6 +2472,11 @@ impl CoreWm {
             self.disposizioni.clear();
             self.disponi();
         }
+        // [regole]: "firefox" = "spazio=2, monitor=DP-1"
+        self.regole = config["regole"]
+            .as_object()
+            .map(|m| m.iter().filter_map(|(k, v)| v.as_str().map(|v| Regola::da_testo(k, v))).collect())
+            .unwrap_or_default();
         self.fluttuanti = config["fluttuanti"]
             .as_array()
             .map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect())
@@ -3015,6 +3078,41 @@ pub fn misura_fissa(min: smithay::utils::Size<i32, Logical>, max: smithay::utils
 }
 
 /// Confronto con * (qualsiasi sequenza) e ? (un carattere), senza maiuscole.
+/// Regola per app ([regole] di corewm.toml, o un posto chiesto una volta
+/// dal ripristino della sessione): dove e come si apre una finestra.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Regola {
+    /// app_id o titolo, con * e ?
+    pub modello: String,
+    pub spazio: Option<u32>,
+    pub monitor: Option<String>,
+    pub fluttuante: Option<bool>,
+    pub larghezza: Option<f64>,
+    pub massimizzata: bool,
+}
+
+impl Regola {
+    /// "spazio=3, monitor=DP-1, fluttuante, larghezza=0.5, massimizzata"
+    pub fn da_testo(modello: &str, testo: &str) -> Regola {
+        let mut r = Regola { modello: modello.to_string(), ..Default::default() };
+        for parte in testo.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+            let (k, v) = parte.split_once('=').map(|(k, v)| (k.trim(), v.trim())).unwrap_or((parte, ""));
+            match k {
+                "spazio" | "workspace" => r.spazio = v.parse().ok().filter(|n| (1..=SPAZI_MAX).contains(n)),
+                "monitor" | "output" => r.monitor = (!v.is_empty()).then(|| v.to_string()),
+                "fluttuante" | "float" => r.fluttuante = Some(v != "false" && v != "no"),
+                "tessera" | "tile" => r.fluttuante = Some(false),
+                "larghezza" | "width" => {
+                    r.larghezza = v.trim_end_matches('%').parse::<f64>().ok().map(|x| if x > 1.0 { x / 100.0 } else { x }).filter(|x| *x > 0.05 && *x <= 1.0)
+                }
+                "massimizzata" | "maximized" => r.massimizzata = v != "false" && v != "no",
+                _ => {}
+            }
+        }
+        r
+    }
+}
+
 pub fn corrisponde(regola: &str, testo: &str) -> bool {
     let r: Vec<char> = regola.to_lowercase().chars().collect();
     let t: Vec<char> = testo.to_lowercase().chars().collect();
@@ -3070,6 +3168,20 @@ impl ClientData for StatoCliente {
 #[cfg(test)]
 mod test_regole {
     use super::*;
+
+    #[test]
+    fn regole_per_app() {
+        let r = Regola::da_testo("firefox", "spazio=2, monitor=DP-1, larghezza=50%, massimizzata");
+        assert_eq!(r.spazio, Some(2));
+        assert_eq!(r.monitor.as_deref(), Some("DP-1"));
+        assert_eq!(r.larghezza, Some(0.5));
+        assert!(r.massimizzata);
+        assert_eq!(r.fluttuante, None);
+        let r = Regola::da_testo("pavu*", "fluttuante");
+        assert_eq!(r.fluttuante, Some(true));
+        let r = Regola::da_testo("x", "tessera, spazio=0, larghezza=0.33");
+        assert_eq!((r.fluttuante, r.spazio, r.larghezza), (Some(false), None, Some(0.33)));
+    }
 
     #[test]
     fn regole_con_asterischi() {

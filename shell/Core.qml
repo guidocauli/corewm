@@ -98,6 +98,8 @@ Singleton {
         "file-documento": ["document-open-recent"],
         "file-manager": ["system-file-manager", "file-manager"],
         "scenario": ["folder-projects"],
+        "calcolo": ["accessories-calculator", "calc"],
+        "comando": ["utilities-terminal"],
         "host": ["network-server"],
         "host-hypervisor": ["computer", "network-server"],
         "host-server": ["network-server"],

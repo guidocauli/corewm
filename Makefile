@@ -70,7 +70,7 @@ install: build
 	else echo "  icone/CoreHack-Neon assente: la shell userà il tema di icone del sistema"; fi
 	rm -rf $(SHELLDIR).nuovo
 	install -d $(SHELLDIR).nuovo
-	install -m644 shell/*.qml $(SHELLDIR).nuovo/
+	install -m644 shell/*.qml shell/*.js $(SHELLDIR).nuovo/
 	install -d $(SHELLDIR).nuovo/icone
 	install -m644 shell/icone/LEGGIMI.md $(SHELLDIR).nuovo/icone/
 	-install -m644 shell/icone/*.svg shell/icone/*.png $(SHELLDIR).nuovo/icone/ 2>/dev/null

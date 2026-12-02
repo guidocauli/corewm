@@ -16,7 +16,7 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche"}
+var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "regole"}
 
 // LivelliNotifiche sono i livelli (come le priorità di syslog) a cui si può
 // dare un colore del titolo.
@@ -244,6 +244,14 @@ func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
 			return chiave, valore, nil
 		}
 		return "", "", fmt.Errorf("istanze.%s: chiudi, separato o chiedi", chiave)
+	case "regole":
+		if chiave == "" || strings.ContainsAny(chiave, " \n\"=") {
+			return "", "", fmt.Errorf("regole: l'id dell'app o il titolo (con * e ?)")
+		}
+		if err := ValidaRegola(valore); err != nil {
+			return "", "", fmt.Errorf("regole.%s: %v", chiave, err)
+		}
+		return chiave, valore, nil
 	case "colori_notifiche":
 		ok := false
 		for _, l := range LivelliNotifiche {
@@ -370,6 +378,8 @@ func (g *Generale) tabella(nome string) *map[string]string {
 		return &g.Istanze
 	case "colori_notifiche":
 		return &g.ColoriNotifiche
+	case "regole":
+		return &g.Regole
 	}
 	return nil
 }
@@ -394,6 +404,8 @@ func (l *locale) tabella(nome string) *map[string]string {
 		return &l.Istanze
 	case "colori_notifiche":
 		return &l.ColoriNotifiche
+	case "regole":
+		return &l.Regole
 	}
 	return nil
 }
@@ -480,6 +492,51 @@ func ValidaSfondo(v string) error {
 			}
 		}
 		return fmt.Errorf("sfondi: modo %s", strings.Join(ModiSfondo, ", "))
+	}
+	return nil
+}
+
+// ValidaRegola controlla una regola di [regole]: voci separate da virgole,
+// spazio=1…99, monitor=NOME, fluttuante, tessera, larghezza=0.1…1 (o 10%…100%),
+// massimizzata.
+func ValidaRegola(v string) error {
+	voci := 0
+	for _, p := range strings.Split(v, ",") {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		voci++
+		k, val, _ := strings.Cut(p, "=")
+		k, val = strings.TrimSpace(k), strings.TrimSpace(val)
+		switch k {
+		case "spazio":
+			n, err := strconv.Atoi(val)
+			if err != nil || n < 1 || n > 99 {
+				return fmt.Errorf("spazio da 1 a 99")
+			}
+		case "monitor":
+			if val == "" || strings.ContainsAny(val, " \n\"") {
+				return fmt.Errorf("monitor=NOME (DP-1, HDMI-A-1…)")
+			}
+		case "fluttuante", "tessera", "massimizzata":
+			if val != "" && val != "true" && val != "false" {
+				return fmt.Errorf("%s senza valore (o true/false)", k)
+			}
+		case "larghezza":
+			f, err := strconv.ParseFloat(strings.TrimSuffix(val, "%"), 64)
+			if strings.HasSuffix(val, "%") || f > 1 {
+				f /= 100
+			}
+			if err != nil || f < 0.1 || f > 1 {
+				return fmt.Errorf("larghezza da 0.1 a 1 (o da 10%% a 100%%)")
+			}
+		default:
+			return fmt.Errorf("voce sconosciuta %q (spazio, monitor, fluttuante, tessera, larghezza, massimizzata)", k)
+		}
+	}
+	if voci == 0 {
+		return fmt.Errorf("almeno una voce: spazio, monitor, fluttuante, tessera, larghezza, massimizzata")
 	}
 	return nil
 }
