@@ -199,6 +199,11 @@ PanelWindow {
         const q = testo.toLowerCase()
         if (/^[>$]/.test(testo)) return comandi(testo)
         if (/^!/.test(testo)) return snippet(q.slice(1).trim(), 10, true)
+        if (/^\+/.test(testo)) {
+            const nome = testo.slice(1).trim()
+            return nome ? [{ titolo: Core.tr("ui.scenario_salva_come", nome), dettaglio: Core.tr("ui.scenario_salva_dettaglio"), valore: -1, colore: "",
+                             icona: Core.icona("scenario"), azione: function () { Core.salvaScenario(nome) } }] : []
+        }
         if (q) {
             const calc = calcoli(testo)
             const trovati = calc.concat(snippet(q, 2, false), app(q, 5), host(q, 4), documenti(q, 3), scenari(q, 2)).slice(0, 10)
@@ -230,7 +235,11 @@ PanelWindow {
             out.push({ titolo: Core.tr("ui.sistema_monitor"), icona: Core.icona("sistema-monitor"), dettaglio: Core.config.monitor, valore: -1, colore: "", azione: mon })
             return out
         }
-        case "scenari": return scenari("", 9)
+        case "scenari":
+            // salvare lo stato attuale: si scrive il nome dopo "+"
+            return [{ titolo: Core.tr("ui.scenario_salva"), dettaglio: "+ " + Core.tr("ui.scenario_nome"), valore: -1, colore: "", icona: Core.icona("scenario"),
+                      resta: true, azione: function () { anello.scelto = -1; ricerca.text = "+ "; ricerca.forceActiveFocus() } }]
+                .concat(scenari("", 8))
         case "impostazioni":
             return [
                 { icona: Core.icona("impostazioni-apri"), titolo: Core.tr("ui.impostazioni_apri"), dettaglio: "Super+,", valore: -1, colore: "",

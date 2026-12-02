@@ -835,6 +835,16 @@ Singleton {
         alRisultato: function (d) { if (d && d.nome) root.apriOpzioni(d) }
     }
 
+    // scenario dallo stato attuale (corewmctl scenario-save), poi si rilegge
+    function salvaScenario(nome) { procSalvaScenario.command = [ctl, "--json", "scenario-save", nome]; procSalvaScenario.avvia() }
+    Chiamata {
+        id: procSalvaScenario
+        alRisultato: function (s) {
+            root.aggiungiEsterna({ fonte: "scenari", tipo: "salvato", titolo: s.nome, testo: root.tr("ui.scenario_salvato", s.passi ? s.passi.length : 0), urgenza: "bassa", livello: "info" })
+            procScenari.avvia()
+        }
+    }
+
     // host della finestra attiva (per gli snippet dall'anello)
     property string hostFinestra: ""
     function aggiornaHostFinestra() { procHostFinestra.avvia() }

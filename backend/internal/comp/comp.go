@@ -43,8 +43,12 @@ type Finestra struct {
 	App        string `json:"app"`
 	Spazio     int    `json:"spazio"`
 	Fluttuante bool   `json:"fluttuante"`
-	Attiva     bool   `json:"attiva"`
-	Urgente    bool   `json:"urgente"`
+	// Monitor della riga della finestra; Massimizzata e Minimizzata come in ION.
+	Monitor      string `json:"monitor,omitempty"`
+	Massimizzata bool   `json:"massimizzata,omitempty"`
+	Minimizzata  bool   `json:"minimizzata,omitempty"`
+	Attiva       bool   `json:"attiva"`
+	Urgente      bool   `json:"urgente"`
 }
 
 // Stato è l'evento mandato a chi segue il compositore.

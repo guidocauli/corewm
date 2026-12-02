@@ -18,6 +18,7 @@ import (
 	"corewm/internal/i18n"
 	"errors"
 	"io/fs"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -30,7 +31,11 @@ type Passo struct {
 	Workspace string `toml:"workspace" json:"workspace"`
 	Exec      string `toml:"exec" json:"exec"`
 	// Layout: campo dei vecchi scenari per Sway, accettato e ignorato.
-	Layout string `toml:"layout" json:"layout"`
+	Layout string `toml:"layout,omitempty" json:"layout,omitempty"`
+	// App e Posto: la prossima finestra di App si apre con le regole di
+	// Posto ("monitor=DP-1, fluttuante, larghezza=0.5, massimizzata").
+	App   string `toml:"app,omitempty" json:"app,omitempty"`
+	Posto string `toml:"posto,omitempty" json:"posto,omitempty"`
 }
 
 // Scenario è un insieme ordinato di passi.
@@ -74,6 +79,8 @@ func Trova(lista []Scenario, nome string) (Scenario, bool) {
 type Azione struct {
 	Spazio  int
 	Comando string
+	App     string
+	Posto   string
 }
 
 // Azioni controlla lo scenario e lo traduce in azioni, una per passo.
@@ -82,7 +89,7 @@ type Azione struct {
 func Azioni(s Scenario) ([]Azione, error) {
 	var out []Azione
 	for i, p := range s.Passi {
-		a := Azione{Comando: strings.TrimSpace(p.Exec)}
+		a := Azione{Comando: strings.TrimSpace(p.Exec), App: strings.TrimSpace(p.App), Posto: strings.TrimSpace(p.Posto)}
 		if w := strings.TrimSpace(p.Workspace); w != "" {
 			n, err := strconv.Atoi(w)
 			if err != nil || n < 1 || n > 99 {
@@ -112,6 +119,16 @@ func Esegui(s Scenario, pausa time.Duration, comando func(string, map[string]any
 			}
 		}
 		if a.Comando != "" {
+			// il posto (monitor, fluttuante…) per la finestra che sta per aprirsi
+			if a.App != "" && a.Posto != "" {
+				regola := a.Posto
+				if a.Spazio != 0 {
+					regola = "spazio=" + strconv.Itoa(a.Spazio) + ", " + regola
+				}
+				if err := comando("place", map[string]any{"app": a.App, "rule": regola}); err != nil {
+					return err
+				}
+			}
 			if err := comando("exec", map[string]any{"command": a.Comando}); err != nil {
 				return err
 			}
@@ -119,4 +136,71 @@ func Esegui(s Scenario, pausa time.Duration, comando func(string, map[string]any
 		}
 	}
 	return nil
+}
+
+// Finestra: quello che serve di una finestra aperta per rifarla.
+type Finestra struct {
+	App, Titolo, Monitor          string
+	Spazio                        int
+	Fluttuante, Massimizzata, Min bool
+}
+
+// DaFinestre fa uno scenario dalle finestre aperte: per ogni finestra il
+// suo spazio, il comando per riaprirla (dato da comando, "" = si salta) e il
+// posto (monitor, fluttuante, massimizzata).
+func DaFinestre(nome, descrizione string, finestre []Finestra, comando func(Finestra) string) Scenario {
+	s := Scenario{Nome: nome, Descrizione: descrizione}
+	for _, f := range finestre {
+		if f.Min {
+			continue
+		}
+		exec := comando(f)
+		if exec == "" {
+			continue
+		}
+		var posto []string
+		if f.Monitor != "" {
+			posto = append(posto, "monitor="+f.Monitor)
+		}
+		if f.Fluttuante {
+			posto = append(posto, "fluttuante")
+		}
+		if f.Massimizzata {
+			posto = append(posto, "massimizzata")
+		}
+		p := Passo{Exec: exec, App: f.App, Posto: strings.Join(posto, ", ")}
+		if f.Spazio > 0 {
+			p.Workspace = strconv.Itoa(f.Spazio)
+		}
+		s.Passi = append(s.Passi, p)
+	}
+	return s
+}
+
+// Salva aggiunge (o sostituisce, per nome) uno scenario in path.
+func Salva(path string, s Scenario) error {
+	var f file
+	if _, err := toml.DecodeFile(path, &f); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	sostituito := false
+	for i := range f.Scenari {
+		if strings.EqualFold(f.Scenari[i].Nome, s.Nome) {
+			f.Scenari[i] = s
+			sostituito = true
+		}
+	}
+	if !sostituito {
+		f.Scenari = append(f.Scenari, s)
+	}
+	var b strings.Builder
+	b.WriteString("# Scenari di Core:WM: spazi di lavoro già disposti (corewmctl scenario NOME).\n")
+	if err := toml.NewEncoder(&b).Encode(f); err != nil {
+		return err
+	}
+	tmp := path + ".nuovo"
+	if err := os.WriteFile(tmp, []byte(b.String()), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
 }

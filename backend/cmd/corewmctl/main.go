@@ -763,6 +763,29 @@ func esegui(cmd string, args []string) error {
 		}
 		return scenari.Esegui(s, 350*time.Millisecond, comp.Comando)
 
+	case "scenario-save":
+		if err := almeno(args, 1, "scenario-save NOME [DESCRIZIONE]"); err != nil {
+			return err
+		}
+		if err := richiediION(); err != nil {
+			return err
+		}
+		s, err := scenarioDaFinestre(args[0], strings.Join(args[1:], " "))
+		if err != nil {
+			return err
+		}
+		if len(s.Passi) == 0 {
+			return errors.New("nessuna finestra da salvare")
+		}
+		if err := scenari.Salva(config.Path("scenari.toml"), s); err != nil {
+			return err
+		}
+		if jsonOut {
+			return stampaJSON(s)
+		}
+		fmt.Printf("scenario %q: %d finestre\n", s.Nome, len(s.Passi))
+		return nil
+
 	case "langs":
 		nomi := map[string]string{}
 		for _, c := range i18n.Disponibili() {

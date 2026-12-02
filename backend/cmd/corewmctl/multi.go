@@ -10,15 +10,19 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"os/signal"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	"corewm/internal/comp"
 	"corewm/internal/config"
+	"corewm/internal/desktop"
 	"corewm/internal/hosts"
 	"corewm/internal/multi"
+	"corewm/internal/scenari"
 	"corewm/internal/ssh"
 	"corewm/internal/stato"
 	"corewm/internal/tunnel"
@@ -295,4 +299,36 @@ func comandoSnippet(dir string, args []string) error {
 	}
 	t := config.TerminaleCon(g.Terminale, args[1], "sh", "-c", cmd+`; exec "${SHELL:-sh}"`)
 	return staccato(t[0], t[1:]...)
+}
+
+// scenarioDaFinestre: lo stato attuale (finestre, spazi, monitor) come
+// scenario. Le sessioni ssh si riaprono con "corewmctl ssh HOST", le app
+// dalla loro voce .desktop; le finestre della shell si saltano.
+func scenarioDaFinestre(nome, descrizione string) (scenari.Scenario, error) {
+	l, err := comp.Finestre()
+	if err != nil {
+		return scenari.Scenario{}, err
+	}
+	var f []scenari.Finestra
+	for _, x := range l {
+		if strings.HasPrefix(x.Titolo, "Core:WM — ") || x.App == "org.quickshell" || x.App == "" {
+			continue
+		}
+		f = append(f, scenari.Finestra{App: x.App, Titolo: x.Titolo, Monitor: x.Monitor, Spazio: x.Spazio,
+			Fluttuante: x.Fluttuante, Massimizzata: x.Massimizzata, Min: x.Minimizzata})
+	}
+	return scenari.DaFinestre(nome, descrizione, f, comandoPerRiaprire), nil
+}
+
+func comandoPerRiaprire(f scenari.Finestra) string {
+	if h := hosts.DaTitolo(f.Titolo); h != "" {
+		return "corewmctl ssh " + h
+	}
+	if v, err := desktop.Trova(f.App); err == nil && v != nil {
+		return "corewmctl launch " + strings.TrimSuffix(v.ID, ".desktop")
+	}
+	if p, err := exec.LookPath(f.App); err == nil {
+		return p
+	}
+	return ""
 }

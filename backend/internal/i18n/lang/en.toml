@@ -57,6 +57,8 @@ System
 Scenarios, themes and languages
   scenarios                     list scenarios
   scenario NAME                 open a scenario
+  scenario-save NAME [DESCR]    save the open windows (workspaces, monitors, ssh sessions)
+                                as a scenario in scenari.toml
   themes                        list themes
   themes-all                    all themes with their colours
   theme [NAME]                  show the active theme or the given one
@@ -217,6 +219,11 @@ snippet_titolo = "SNIPPETS"
 snippet_aiuto = "Recurring commands: in the ring search (with ! in front, only them) Enter runs them in the terminal, on the host of the active window if it is an ssh session; with ! there is also a row to copy them."
 snippet_nessuno = "No snippets."
 snippet_comando = "Command"
+scenario_salva = "Save the current state"
+scenario_nome = "scenario name"
+scenario_salva_come = "Save as scenario: %s"
+scenario_salva_dettaglio = "current state"
+scenario_salvato = "Scenario saved with %d windows (scenari.toml)"
 multi_titolo = "Command on several hosts"
 multi_bersagli = "Hosts"
 multi_bersagli_aiuto = "Names separated by commas (also with * and ?), gruppo:NAME, ambiente:NAME or tutti; the buttons add and remove."

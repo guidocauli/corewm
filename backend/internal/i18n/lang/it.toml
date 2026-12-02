@@ -57,6 +57,8 @@ Sistema
 Scenari, temi e lingue
   scenarios                     elenca gli scenari
   scenario NOME                 apre uno scenario
+  scenario-save NOME [DESCR]    salva le finestre aperte (spazi, monitor, sessioni ssh)
+                                come scenario in scenari.toml
   themes                        elenca i temi
   themes-all                    tutti i temi con i colori
   theme [NOME]                  mostra il tema attivo o quello indicato
@@ -218,6 +220,11 @@ snippet_titolo = "SNIPPET"
 snippet_aiuto = "Comandi ricorrenti: nella ricerca dell'anello (con ! davanti solo loro) Invio li esegue nel terminale, sull'host della finestra attiva se è una sessione ssh; con ! c'è anche la riga per copiarli."
 snippet_nessuno = "Nessuno snippet."
 snippet_comando = "Comando"
+scenario_salva = "Salva lo stato attuale"
+scenario_nome = "nome dello scenario"
+scenario_salva_come = "Salva come scenario: %s"
+scenario_salva_dettaglio = "stato attuale"
+scenario_salvato = "Scenario salvato con %d finestre (scenari.toml)"
 multi_titolo = "Comando su più host"
 multi_bersagli = "Host"
 multi_bersagli_aiuto = "Nomi separati da virgole (anche con * e ?), gruppo:NOME, ambiente:NOME o tutti; i pulsanti aggiungono e tolgono."
