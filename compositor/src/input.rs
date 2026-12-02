@@ -937,6 +937,11 @@ impl CoreWm {
                     }
                 })
                 .unwrap_or(false);
+            // clic su una finestra con una linguetta aperta (che tiene la
+            // tastiera): la linguetta si chiude e la finestra può avere il fuoco
+            if self.cassetto_esclusivo() && matches!(self.sotto(pos), Sotto::Barra(..) | Sotto::Superficie(_, _, None)) {
+                self.esegui(&self.chiamata_shell("tab close"));
+            }
             let bordo = if codice == BTN_SINISTRO { self.bordo_fluttuante(pos) } else { None };
             if let Some((w, bordi)) = bordo {
                 // bordo o angolo di una fluttuante: si ridimensiona da quel lato

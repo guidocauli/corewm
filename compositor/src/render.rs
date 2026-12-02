@@ -209,6 +209,18 @@ where
     let mut nodi_messi = false;
     for w in &altre {
         let tessera = st.indice(w).map(|i| !st.finestre[i].fluttuante).unwrap_or(false);
+        // una tessera sta nella riga del suo monitor: una colonna a metà sul
+        // bordo (scorrimento) non sborda nel monitor accanto
+        let altrove = st
+            .indice(w)
+            .map(|i| {
+                let f = &st.finestre[i];
+                !f.fluttuante && !f.schermo_intero && st.uscita_di_spazio(f.spazio).map(|u| &u != o).unwrap_or(false)
+            })
+            .unwrap_or(false);
+        if altrove {
+            continue;
+        }
         if tessera && !nodi_messi {
             nodi(r, st, o, &c, &mut v);
             nodi_messi = true;
@@ -399,7 +411,7 @@ where
                 let (pw, ph) = decor::angolo_px(ang, scala.x as f32);
                 if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
                     r,
-                    rel(ax, ay).to_f64().to_physical(scala),
+                    rel(ax, ay).to_f64().to_physical(scala).to_i32_round::<i32>().to_f64(),
                     buf,
                     Some(alfa),
                     Some(smithay::utils::Rectangle::from_size((pw as f64, ph as f64).into())),
@@ -416,7 +428,7 @@ where
             let (pw, ph) = k.misura_px();
             if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
                 r,
-                rel(f.tessera.x, f.tessera.y).to_f64().to_physical(scala),
+                rel(f.tessera.x, f.tessera.y).to_f64().to_physical(scala).to_i32_round::<i32>().to_f64(),
                 buf,
                 Some(alfa),
                 // tutto il buffer (in pixel fisici, scala 1)…

@@ -152,7 +152,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | --- | --- |
 | Barra | Pulsante dell'anello, nido d'ape dei 7 spazi di lavoro, tray, task manager, allarme (sei sfere) per le notifiche critiche, risorse, ora |
 | Task manager | Un tassello smussato per finestra con icona, esagono dell'ambiente e nome dell'host o dell'app; ciano la finestra attiva. Clic: porta in primo piano; sulla finestra attiva la riduce nella barra, e un altro clic la ripristina com'era. Clic centrale: chiude. Clic destro: menu con riduci/ripristina, opzioni dell'host, chiudi |
-| Anello (`Super` da solo, modificabile) | Sei spicchi: App, File, Host, Sistema, Scenari, Impostazioni. Ricerca unica su app, documenti, host e scenari |
+| Anello (`Super` da solo, modificabile) | Sei spicchi: App, File, Host, Sistema, Scenari, Impostazioni. Ricerca unica su app, documenti, host e scenari; anche comandi, con la shell dell'utente (`$SHELL`), in sottofondo o nel terminale (`>` davanti per avere solo quelli) |
 | Spazi a nido d'ape | Tasto centrale tenuto: il nido dei 7 spazi con le miniature; `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` le finestre in piccolo, `Super+Shift+Tab` il nido |
 | Core:File | File manager a uno o due pannelli: questa macchina e host via SFTP/sshfs, coda delle copie, cestino, anteprima, ricerca, permessi, ACL e checksum (`corewm-file`) |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
@@ -438,6 +438,7 @@ Core:WM segue le specifiche freedesktop:
 - **Cartelle** (Base Directory): configurazione in `$XDG_CONFIG_HOME/corewm`, registro in `$XDG_STATE_HOME/corewm`, documenti recenti da `$XDG_DATA_HOME/recently-used.xbel`.
 - **App** (Desktop Entry): l'anello elenca le voci di `$XDG_DATA_HOME/applications` e `$XDG_DATA_DIRS/*/applications` (la copia personale vince) e le lancia con `corewmctl launch ID [--action AZIONE] [FILE|URL…]`, che applica i codici di `Exec` (`%f %F %u %U %i %c %k`), `Path`, `TryExec` e `Terminal=true`. Cercando, compaiono anche le azioni delle app.
 - **Avvio automatico** (Autostart): all'inizio della sessione ION esegue `corewmctl autostart`, che avvia le voci di `~/.config/autostart` e `$XDG_CONFIG_DIRS/autostart` (la personale vince a parità di nome) rispettando `Hidden`, `OnlyShowIn`/`NotShowIn` (il desktop è `CoreWM`), `TryExec` e `X-GNOME-Autostart-enabled`. `corewmctl autostart --list` mostra cosa partirebbe; `COREWM_AUTOSTART=0` lo spegne.
+- **Cronologia degli appunti**: nella sessione ION avvia `wl-paste --watch cliphist store` (testo e immagini) se `cliphist` e `wl-clipboard` ci sono; la linguetta Appunti la legge. `COREWM_CLIPHIST=0` lo salta (se lo avvii già altrove).
 - **Desktop corrente**: `XDG_CURRENT_DESKTOP=CoreWM`, `XDG_SESSION_TYPE=wayland`; portali con `corewm-portals.conf`; file e URL con `xdg-open`; terminale predefinito con `terminale = "xdg-terminal-exec"`.
 
 ## ION, il compositore

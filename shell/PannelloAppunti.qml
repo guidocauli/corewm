@@ -105,6 +105,8 @@ Item {
     }
     // cliphist registra la copia un attimo dopo
     Timer { id: attesaRicarica; interval: 400; onTriggered: pannello.ricarica() }
+    // le copie nuove compaiono anche con la linguetta aperta (o fissata)
+    Timer { interval: 2000; running: true; repeat: true; onTriggered: if (!lista.running) pannello.ricarica() }
 
     Column {
         id: testa

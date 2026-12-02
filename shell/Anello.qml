@@ -146,10 +146,32 @@ PanelWindow {
             }))
     }
 
+    // comandi della shell di default ($SHELL): con ">" (o "$") davanti solo
+    // quelli, altrimenti in fondo ai risultati (in cima se non c'è altro)
+    readonly property string shellUtente: Quickshell.env("SHELL") || "/bin/sh"
+    function comandi(testo) {
+        const cmd = testo.replace(/^[>$]\s*/, "").trim()
+        if (!cmd) return []
+        const sh = anello.shellUtente
+        const nome = sh.split("/").pop()
+        return [
+            { titolo: Core.tr("ui.esegui_comando", cmd), dettaglio: nome, valore: -1, colore: "",
+              icona: Core.icona("linguetta-terminale"),
+              azione: function () { Quickshell.execDetached([sh, "-c", cmd]) } },
+            { titolo: Core.tr("ui.esegui_terminale", cmd), dettaglio: Core.config.terminale || "", valore: -1, colore: "",
+              icona: Core.icona("linguetta-terminale"),
+              // il terminale resta aperto con la shell dopo il comando
+              azione: function () { Core.esegui(["term", sh, "-c", cmd + "; exec " + sh]) } }
+        ]
+    }
+
     function righe() {
-        const q = ricerca.text.trim().toLowerCase()
+        const testo = ricerca.text.trim()
+        const q = testo.toLowerCase()
+        if (/^[>$]/.test(testo)) return comandi(testo)
         if (q) {
-            return app(q, 5).concat(host(q, 4), documenti(q, 3), scenari(q, 2)).slice(0, 10)
+            const trovati = app(q, 5).concat(host(q, 4), documenti(q, 3), scenari(q, 2)).slice(0, 10)
+            return trovati.length ? trovati.concat(comandi(testo)) : comandi(testo)
         }
         if (scelto < 0) return []
         const g = function (b) { return (b / 1073741824).toFixed(1) + " GB" }
@@ -202,7 +224,7 @@ PanelWindow {
     }
 
     onApertoChanged: if (aperto) {
-        Core.risincronizza(); Core.rileggiIcone(); ricerca.text = ""; anello.scelto = -1; anello.puntoApertura = null; elenco.currentIndex = 0; Qt.callLater(() => ricerca.forceActiveFocus()) }
+        Core.risincronizza(); Core.rileggiIcone(); ricerca.text = Core.cercaAnello; Core.cercaAnello = ""; anello.scelto = -1; anello.puntoApertura = null; elenco.currentIndex = 0; Qt.callLater(() => ricerca.forceActiveFocus()) }
 
     // clic fuori: chiude
     MouseArea {

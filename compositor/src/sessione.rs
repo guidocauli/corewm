@@ -103,6 +103,15 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
         std::env::set_var("XDG_SESSION_DESKTOP", "corewm");
     }
     importa_ambiente(st);
+    // cronologia della clipboard per la linguetta Appunti: wl-paste registra
+    // ogni copia (testo e immagini) in cliphist; COREWM_CLIPHIST=0 lo salta
+    if std::env::var("COREWM_CLIPHIST").as_deref() != Ok("0") {
+        st.esegui(
+            "command -v cliphist >/dev/null 2>&1 && command -v wl-paste >/dev/null 2>&1 && { \
+             wl-paste --type text --watch cliphist store & \
+             wl-paste --type image --watch cliphist store & }; true",
+        );
+    }
     for c in leggi_avvio() {
         st.esegui(&c);
     }

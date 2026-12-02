@@ -54,7 +54,9 @@ FloatingWindow {
         id: riquadro
         anchors.fill: parent
         riempimento: Core.c.fondo
-        linea: Core.c.accento
+        // il contorno (con la barra del titolo) lo disegna ION: niente cornice doppia
+        linea: "transparent"
+        smusso: 0
         MouseArea { anchors.fill: parent }
 
         // titolo e chiusura sono nella barra della finestra (ION)

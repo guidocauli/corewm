@@ -1338,7 +1338,8 @@ impl CoreWm {
     /// xwayland-satellite, che una barra propria non ce l'hanno.
     pub fn vuole_csd(&self, w: &Window) -> bool {
         let Some(f) = self.finestra(w) else { return false };
-        if self.decorazioni_next {
+        // le finestre della shell (Impostazioni, opzioni) hanno sempre la barra Next
+        if self.decorazioni_next || CoreWm::titolo(w).0.starts_with("Core:WM — ") {
             return false;
         }
         match f.decorazione {
@@ -1996,9 +1997,39 @@ impl CoreWm {
     /// A pila: a sinistra o sopra = prima di lei, a destra o sotto = dopo,
     /// centro = scambio.
     pub fn zona_aggancio(&self, p: Point<f64, Logical>, w: &Window) -> Option<(Window, crate::colonne::Aggancio)> {
-        let b = self.tessera_sotto(p, w)?;
-        let f = self.finestra(&b)?;
-        Some((b.clone(), crate::nido::zona(f.tessera, p.x, p.y)))
+        use crate::colonne::Aggancio;
+        if let Some(b) = self.tessera_sotto(p, w) {
+            let f = self.finestra(&b)?;
+            return Some((b.clone(), crate::nido::zona(f.tessera, p.x, p.y)));
+        }
+        // nella fessura tra due tessere (o appena fuori da una): la più
+        // vicina, dal lato del puntatore; così si lascia "in mezzo" a due
+        let m = (self.fessura() + 12) as f64;
+        let qui = self.uscita_in(p).map(|o| o.name());
+        let (b, t) = self
+            .finestre
+            .iter()
+            .filter(|f| !f.fluttuante && !f.minimizzata && &f.window != w && self.visibile(f.spazio) && !f.fuori_vista)
+            .filter(|f| qui.is_none() || self.uscita_di_spazio(f.spazio).map(|o| o.name()) == qui)
+            .map(|f| {
+                let t = f.tessera;
+                let dx = (t.x as f64 - p.x).max(p.x - (t.x + t.w) as f64).max(0.0);
+                let dy = (t.y as f64 - p.y).max(p.y - (t.y + t.h) as f64).max(0.0);
+                (f, dx.max(dy))
+            })
+            .filter(|(_, d)| *d <= m)
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(f, _)| (f.window.clone(), f.tessera))?;
+        let z = if p.x < t.x as f64 {
+            Aggancio::Sinistra
+        } else if p.x > (t.x + t.w) as f64 {
+            Aggancio::Destra
+        } else if p.y < t.y as f64 {
+            Aggancio::Sopra
+        } else {
+            Aggancio::Sotto
+        };
+        Some((b, z))
     }
 
     /// Lo spazio di un altro monitor sotto il punto, se lì non c'è una
@@ -2242,6 +2273,22 @@ impl CoreWm {
 
     /// Dopo un commit di livello: chi chiede la tastiera in esclusiva la ottiene,
     /// chi la rilascia la restituisce alla finestra attiva.
+    /// La tastiera è di una linguetta della shell aperta in esclusiva.
+    pub fn cassetto_esclusivo(&self) -> bool {
+        let Some(f) = &self.fuoco_livello else { return false };
+        self.uscite().iter().any(|o| {
+            let mappa = layer_map_for_output(o);
+            mappa
+                .layer_for_surface(f, WindowSurfaceType::TOPLEVEL)
+                .map(|l| {
+                    l.namespace() == "corewm-cassetto"
+                        && with_states(l.wl_surface(), |s| s.cached_state.get::<LayerSurfaceCachedState>().current().keyboard_interactivity)
+                            == KeyboardInteractivity::Exclusive
+                })
+                .unwrap_or(false)
+        })
+    }
+
     pub fn controlla_tastiera_livelli(&mut self) {
         if self.blocco.is_some() {
             return;

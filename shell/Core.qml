@@ -248,6 +248,9 @@ Singleton {
     property var nomiLingue: ({})
 
     function apriAnello() { aggiorna(); anelloAperto = true }
+    // testo già scritto nella ricerca all'apertura (ring search, "> comando")
+    property string cercaAnello: ""
+    function cercaNellAnello(t) { cercaAnello = t; if (anelloAperto) anelloAperto = false; Qt.callLater(apriAnello) }
     function chiudiAnello() { anelloAperto = false }
     function alternaAnello() { anelloAperto ? chiudiAnello() : apriAnello() }
 
@@ -265,6 +268,8 @@ Singleton {
 
     function apriImpostazioni(sez) {
         sez = nomiSezioni[sez] || sez
+        // aperte da una linguetta: la linguetta (che tiene la tastiera) si chiude
+        if (!linguettaFissa) linguetta = ""
         if (sez) sezione = sez
         errore = ""
         procTemiTutti.avvia()
@@ -308,6 +313,7 @@ Singleton {
 
     function apriOpzioni(h) {
         hostOpzioni = h
+        if (!linguettaFissa) linguetta = ""
         // la finestra compare al giro successivo, a stato già caricato
         Qt.callLater(function () { root.opzioniAperte = true })
     }

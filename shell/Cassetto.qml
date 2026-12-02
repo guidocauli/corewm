@@ -24,7 +24,10 @@ PanelWindow {
     color: cassetto.aperto ? "transparent" : "transparent"
     // sopra le barre del titolo delle finestre (livello Top)
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: !cassetto.aperto ? WlrKeyboardFocus.None : (Core.linguettaFissa ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
+    // fissata, o con Impostazioni e opzioni aperte, la tastiera la prende solo
+    // con un clic: le finestre restano utilizzabili
+    WlrLayershell.keyboardFocus: !cassetto.aperto ? WlrKeyboardFocus.None
+        : ((Core.linguettaFissa || Core.impostazioniAperte || Core.opzioniAperte) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
     WlrLayershell.namespace: "corewm-cassetto"
     mask: Region { width: cassetto.aperto ? cassetto.width : 0; height: cassetto.aperto ? cassetto.height : 0 }
     Binding { target: cassetto.contentItem; property: "visible"; value: cassetto.aperto }

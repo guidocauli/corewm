@@ -64,6 +64,8 @@ ShellRoot {
         function toggle(): void { Core.alternaAnello() }
         function open(): void { Core.apriAnello() }
         function close(): void { Core.chiudiAnello() }
+        // apre l'anello con il testo già nella ricerca ("> comando" per la shell)
+        function search(text: string): void { Core.cercaNellAnello(text) }
     }
     IpcHandler {
         target: "workspaces"
@@ -86,6 +88,8 @@ ShellRoot {
         target: "tab"
         // name: terminal notifications clipboard hosts notes
         function toggle(name: string): void { Core.alternaLinguetta(name) }
+        // clic su una finestra (da ION): si chiude la linguetta non fissata
+        function close(): void { if (!Core.linguettaFissa) Core.linguetta = "" }
     }
     IpcHandler {
         target: "settings"
