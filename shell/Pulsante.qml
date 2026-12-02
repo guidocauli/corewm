@@ -35,8 +35,8 @@ Item {
             // leggero gradiente dello stesso colore, come i pulsanti delle finestre
             fillGradient: LinearGradient {
                 x1: 0; y1: 0; x2: 0; y2: pulsante.height
-                GradientStop { position: 0; color: Qt.lighter(forma.pieno, 1.14) }
-                GradientStop { position: 1; color: Qt.darker(forma.pieno, 1.25) }
+                GradientStop { position: 0; color: Core.piuChiaro(forma.pieno) }
+                GradientStop { position: 1; color: Core.piuScuro(forma.pieno) }
             }
             strokeColor: pulsante.contorno ? Core.forza(pulsante.colore) : "transparent"
             strokeWidth: 1

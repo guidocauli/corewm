@@ -331,6 +331,8 @@ pub struct CoreWm {
     pub scala_letta: bool,
     /// Tema di icone della shell (QS_ICON_THEME); vuoto = quello del sistema.
     pub tema_icone: String,
+    /// Intensità del gradiente delle decorazioni in % (corewm.toml gradiente).
+    pub gradiente: u16,
     /// Durata delle animazioni delle finestre in ms (0 = spente).
     pub anim_ms: u32,
     /// Chiusure animate in attesa: finestra, inizio, richiesta già inviata.
@@ -533,6 +535,7 @@ impl CoreWm {
             scala_letta: false,
             tema_icone: "CoreHack-Neon".into(),
             anim_ms: crate::animazioni::NORMALI,
+            gradiente: 100,
             chiusure: Vec::new(),
             esposizione: None,
             esposizione_per_app: false,
@@ -2553,6 +2556,9 @@ impl CoreWm {
             self.disponi();
         }
         self.anim_ms = crate::animazioni::durata_da_config(&config["animazioni"]);
+        // gradiente delle decorazioni: numero o testo ("50", "0" = spento)
+        let g = config["gradiente"].as_i64().or_else(|| config["gradiente"].as_str().and_then(|s| s.trim().trim_end_matches('%').parse().ok()));
+        self.gradiente = g.map(|n| n.clamp(0, 200) as u16).unwrap_or(100);
         if let Some(l) = config["lingua"].as_str().filter(|l| !l.is_empty()) {
             self.lingua = l.to_string();
         }

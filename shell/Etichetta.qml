@@ -24,8 +24,8 @@ Item {
             // leggero gradiente dello stesso colore, come le barre delle finestre
             fillGradient: LinearGradient {
                 x1: 0; y1: 0; x2: 0; y2: etichetta.height
-                GradientStop { position: 0; color: Qt.lighter(Core.forza(etichetta.fondo), 1.14) }
-                GradientStop { position: 1; color: Qt.darker(Core.forza(etichetta.fondo), 1.25) }
+                GradientStop { position: 0; color: Core.piuChiaro(Core.forza(etichetta.fondo)) }
+                GradientStop { position: 1; color: Core.piuScuro(Core.forza(etichetta.fondo)) }
             }
             strokeColor: "transparent"
             PathPolyline {

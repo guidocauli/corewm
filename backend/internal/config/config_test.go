@@ -246,3 +246,29 @@ func TestColoriDelTema(t *testing.T) {
 		t.Fatal("ripristino non riuscito")
 	}
 }
+
+func TestGradiente(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	os.MkdirAll(filepath.Join(dir, "corewm"), 0o755)
+	if g, _ := Carica(); g.Gradiente != 100 {
+		t.Fatalf("di serie: %d", g.Gradiente)
+	}
+	os.WriteFile(filepath.Join(dir, "corewm", "corewm.toml"), []byte("gradiente = 40\n"), 0o644)
+	if g, _ := Carica(); g.Gradiente != 40 {
+		t.Fatalf("dal file: %d", g.Gradiente)
+	}
+	if err := Imposta("gradiente", "spento"); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ := Carica(); g.Gradiente != 0 {
+		t.Fatalf("spento: %d", g.Gradiente)
+	}
+	if Imposta("gradiente", "300") == nil || Imposta("gradiente", "tanto") == nil {
+		t.Fatal("valori sbagliati accettati")
+	}
+	_ = Imposta("gradiente", "")
+	if g, _ := Carica(); g.Gradiente != 40 {
+		t.Fatalf("ripristino al file: %d", g.Gradiente)
+	}
+}

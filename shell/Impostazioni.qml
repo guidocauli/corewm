@@ -507,6 +507,18 @@ FloatingWindow {
                     }
                 }
                 Item { width: 1; height: 10 }
+                // gradiente chiaro-scuro di decorazioni, etichette e pulsanti
+                Cursore {
+                    width: colAsp.width
+                    chiave: "gradiente"
+                    etichetta: Core.tr("ui.opt_gradiente")
+                    aiuto: Core.tr("ui.opt_gradiente_aiuto")
+                    predefinito: "100"
+                    minimo: 0; massimo: 200; passo: 10
+                    unita: "%"
+                    nomi: ({ "0": "ui.gradiente_spento" })
+                }
+                Item { width: 1; height: 10 }
                 Text {
                     text: Core.tr("ui.opt_lingua")
                     color: Core.c.testoTenue

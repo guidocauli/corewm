@@ -82,6 +82,9 @@ type Generale struct {
 	Animazioni string `toml:"-" json:"animazioni"`
 	// Barra: componenti della barra in basso, nelle tre zone, e lanciatori.
 	Barra Barra `toml:"barra" json:"barra"`
+	// Gradiente: intensità del gradiente chiaro-scuro di decorazioni,
+	// etichette e pulsanti, in percentuale (0 = spento, 100 = di serie, 200).
+	Gradiente int `toml:"-" json:"gradiente"`
 	// Fessura: distanza tra le finestre in tessera, "tema" o pixel (0…64).
 	Fessura string `toml:"-" json:"fessura"`
 	// Margine: distanza delle tessere dai bordi dello schermo, pixel (0…200).
@@ -187,6 +190,7 @@ func Predefiniti() Generale {
 		Icone:            "CoreHack-Neon",
 		Animazioni:       "normali",
 		Fessura:          "tema",
+		Gradiente:        100,
 	}
 }
 
@@ -212,6 +216,7 @@ type locale struct {
 	ColoreSecondario *string           `toml:"colore_secondario,omitempty"`
 	Animazioni       *string           `toml:"animazioni,omitempty"`
 	Fessura          *string           `toml:"fessura,omitempty"`
+	Gradiente        *string           `toml:"gradiente,omitempty"`
 	Margine          *string           `toml:"margine,omitempty"`
 	NoteDir          *string           `toml:"note_dir,omitempty"`
 	Input            map[string]string `toml:"input,omitempty"`
@@ -230,7 +235,7 @@ type locale struct {
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "colore_primario", "colore_secondario", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "regole.APP", "servizi.CHIAVE", "tunnel.NOME", "snippet.NOME"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "colore_primario", "colore_secondario", "gradiente", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "regole.APP", "servizi.CHIAVE", "tunnel.NOME", "snippet.NOME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -247,6 +252,7 @@ func Carica() (Generale, error) {
 		LarghezzaColonne any   `toml:"larghezza_colonne"`
 		Animazioni       any   `toml:"animazioni"`
 		Fessura          any   `toml:"fessura"`
+		Gradiente        any   `toml:"gradiente"`
 		Margine          any   `toml:"margine"`
 	}
 	if _, err := toml.DecodeFile(Path("corewm.toml"), &interruttori); err == nil {
@@ -262,6 +268,11 @@ func Carica() (Generale, error) {
 		}
 		if v := testoDi(interruttori.Animazioni); v != "" {
 			g.Animazioni = v
+		}
+		if v := testoDi(interruttori.Gradiente); v != "" {
+			if n, err := GradienteValido(v); err == nil {
+				g.Gradiente = n
+			}
 		}
 		if v := testoDi(interruttori.Fessura); v != "" {
 			g.Fessura = v
@@ -397,6 +408,11 @@ func Carica() (Generale, error) {
 	}
 	if _, err := AnimazioniValide(g.Animazioni); err != nil {
 		g.Animazioni = "normali"
+	}
+	if loc.Gradiente != nil {
+		if n, err := GradienteValido(*loc.Gradiente); err == nil {
+			g.Gradiente = n
+		}
 	}
 	if loc.Fessura != nil {
 		g.Fessura = *loc.Fessura
@@ -562,6 +578,16 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 		} else {
 			l.ColoreSecondario = s
 		}
+	case "gradiente":
+		if s != nil {
+			n, err := GradienteValido(*s)
+			if err != nil {
+				return err
+			}
+			v := strconv.Itoa(n)
+			s = &v
+		}
+		l.Gradiente = s
 	case "raggruppa_task":
 		if s != nil && *s != "auto" && *s != "sempre" && *s != "mai" {
 			return fmt.Errorf("raggruppa_task: auto, sempre o mai, non %q", *s)
@@ -841,6 +867,22 @@ func AnimazioniValide(v string) (string, error) {
 		return "", fmt.Errorf("animazioni: spente, veloci, normali, lente o millisecondi (0…2000), non %q", v)
 	}
 	return strconv.Itoa(n), nil
+}
+
+// GradienteValido: percentuale da 0 (spento) a 200; "spento"/"no" = 0.
+func GradienteValido(v string) (int, error) {
+	t := strings.ToLower(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v), "%")))
+	switch t {
+	case "spento", "off", "no", "false":
+		return 0, nil
+	case "", "si", "sì", "on", "true":
+		return 100, nil
+	}
+	n, err := strconv.Atoi(t)
+	if err != nil || n < 0 || n > 200 {
+		return 0, fmt.Errorf("gradiente: percentuale da 0 (spento) a 200, non %q", v)
+	}
+	return n, nil
 }
 
 // FessuraValida: "tema" (quella del tema) o pixel da 0 a 64.

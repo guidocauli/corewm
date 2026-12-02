@@ -9,6 +9,7 @@ disposizione = "colonne"     # colonne (come Niri) o pila (principale + pila); M
 tema = "next"               # next, ambra, contrasto o un tema in temi/<nome>.toml
 # colore_primario = "#39ff88"   # colori principali con qualunque tema: il resto
 # colore_secondario = "#ffb000" # della tavolozza si ricava da loro
+# gradiente = 100              # sfumatura di barre e pulsanti: 0 spenta … 200
 # lingua = "it"             # vuoto = dalla variabile LANG
 
 # App preferite nello spicchio App (nome del file .desktop senza estensione)

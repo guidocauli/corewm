@@ -73,6 +73,9 @@ pub struct Aspetto {
     /// Scala del monitor × 100 (125 = 1,25): la barra si disegna in pixel
     /// fisici, nitida anche con le scale frazionarie.
     pub scala_c: u32,
+    /// Intensità del gradiente chiaro-scuro in percentuale (0 = colori pieni,
+    /// 100 = di serie, 200 = il doppio).
+    pub gradiente: u16,
 }
 
 impl Aspetto {
@@ -95,10 +98,15 @@ fn colora(c: Colore, alfa: f32) -> Paint<'static> {
 }
 
 /// Leggero gradiente verticale dello stesso colore: più chiaro in alto, più
-/// scuro in basso (y0..y1 in coordinate logiche della barra).
-fn sfumato(c: Colore, alfa: f32, y0: f32, y1: f32) -> Paint<'static> {
-    let chiaro = |v: u8| (v as f32 + (255.0 - v as f32) * 0.14).round().min(255.0) as u8;
-    let scuro = |v: u8| (v as f32 * 0.80).round() as u8;
+/// scuro in basso (y0..y1 in coordinate logiche della barra); intensità in
+/// percentuale (0 = colore pieno).
+fn sfumato(c: Colore, alfa: f32, y0: f32, y1: f32, intensita: u16) -> Paint<'static> {
+    if intensita == 0 {
+        return colora(c, alfa);
+    }
+    let k = intensita.min(300) as f32 / 100.0;
+    let chiaro = |v: u8| (v as f32 + (255.0 - v as f32) * (0.14 * k).min(0.9)).round().min(255.0) as u8;
+    let scuro = |v: u8| (v as f32 * (1.0 - (0.20 * k).min(0.9))).round() as u8;
     let alto = Colore(chiaro(c.0), chiaro(c.1), chiaro(c.2));
     let basso = Colore(scuro(c.0), scuro(c.1), scuro(c.2));
     let mut p = colora(c, alfa);
@@ -203,7 +211,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     sagoma.line_to(0.0, c);
     sagoma.close();
     if let Some(p) = sagoma.finish() {
-        pix.fill_path(&p, &sfumato(tema.superficie, 1.0, 0.0, h as f32), FillRule::Winding, t, None);
+        pix.fill_path(&p, &sfumato(tema.superficie, 1.0, 0.0, h as f32, a.gradiente), FillRule::Winding, t, None);
     }
     let (fluttua, minimizza, massimizza, chiudi) = pulsanti(w);
 
@@ -250,7 +258,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     pb.line_to(0.0, (h - 1) as f32);
     pb.line_to(0.0, c);
     pb.close();
-    pix.fill_path(&pb.finish().unwrap(), &sfumato(fondo_etichetta, 1.0, 0.0, (h - 1) as f32), FillRule::Winding, t, None);
+    pix.fill_path(&pb.finish().unwrap(), &sfumato(fondo_etichetta, 1.0, 0.0, (h - 1) as f32, a.gradiente), FillRule::Winding, t, None);
     if let Some(f) = carattere {
         let sf = f.as_scaled(PxScale::from(px));
         let linea_base = ((h - 1) as f32 + sf.ascent() + sf.descent()) / 2.0;
@@ -291,7 +299,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     ] {
         let p = smussato(r.x as f32 + 0.5, r.y as f32 + 0.5, (r.w - 1) as f32, (r.h - 1) as f32);
         let fondo = if pieno { colore } else { tema.pannello };
-        pix.fill_path(&p, &sfumato(fondo, 1.0, r.y as f32, (r.y + r.h) as f32), FillRule::Winding, t, None);
+        pix.fill_path(&p, &sfumato(fondo, 1.0, r.y as f32, (r.y + r.h) as f32, a.gradiente), FillRule::Winding, t, None);
         pix.stroke_path(&p, &colora(colore, 0.9), &tratto, t, None);
         let (cx, cy) = (r.x as f32 + r.w as f32 / 2.0, r.y as f32 + r.h as f32 / 2.0);
         let icona = if pieno { tema.fondo } else { colore };
@@ -525,7 +533,7 @@ mod test {
 
     #[test]
     fn disegno_senza_carattere() {
-        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100 };
+        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100, gradiente: 100 };
         let px = disegna(&a, &Tema::default(), None);
         assert_eq!(px.len(), 400 * BARRA as usize * 4);
         // l'angolo in alto a sinistra è tagliato (trasparente); subito dopo lo
@@ -547,8 +555,22 @@ mod test {
     }
 
     #[test]
+    fn gradiente_spento() {
+        // gradiente 0: l'etichetta ha lo stesso colore in alto e in basso
+        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100, gradiente: 0 };
+        let px = disegna(&a, &Tema::default(), None);
+        let t = Tema::default();
+        let pixel = |y: usize| {
+            let i = (y * 400 + SMUSSO as usize + 2) * 4;
+            [px[i], px[i + 1], px[i + 2]]
+        };
+        assert_eq!(pixel(2), [t.accento.0, t.accento.1, t.accento.2]);
+        assert_eq!(pixel(BARRA as usize - 3), pixel(2));
+    }
+
+    #[test]
     fn disegno_strettissimo() {
-        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, massimizzata: true, bersaglio: true, catturata: true, ambiente: None, gruppo: false, scala_c: 100 };
+        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, massimizzata: true, bersaglio: true, catturata: true, ambiente: None, gruppo: false, scala_c: 100, gradiente: 100 };
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 20 * BARRA as usize * 4);
     }
 
@@ -566,7 +588,7 @@ mod test {
 
     #[test]
     fn disegno_in_scala() {
-        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 125 };
+        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 125, gradiente: 100 };
         assert_eq!(a.misura_px(), (500, 33));
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 500 * 33 * 4);
     }

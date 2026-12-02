@@ -233,6 +233,11 @@ Singleton {
     // alcuni driver, sparire.
     property var schermoUI: null
 
+    // intensità del gradiente chiaro-scuro (corewm.toml gradiente: 0 = spento, 100 = di serie)
+    readonly property real gradiente: (config.gradiente === undefined || config.gradiente === null ? 100 : Number(config.gradiente)) / 100
+    function piuChiaro(c) { return Qt.lighter(c, 1 + 0.14 * gradiente) }
+    function piuScuro(c) { return Qt.darker(c, 1 + 0.25 * gradiente) }
+
     // pagine delle Impostazioni in scorrimento: i cursori lasciano passare la
     // rotella finché lo scorrimento non si ferma (non si cambiano valori per sbaglio)
     property real scorrimentoPagina: 0
