@@ -94,6 +94,29 @@ fn colora(c: Colore, alfa: f32) -> Paint<'static> {
     p
 }
 
+/// Leggero gradiente verticale dello stesso colore: più chiaro in alto, più
+/// scuro in basso (y0..y1 in coordinate logiche della barra).
+fn sfumato(c: Colore, alfa: f32, y0: f32, y1: f32) -> Paint<'static> {
+    let chiaro = |v: u8| (v as f32 + (255.0 - v as f32) * 0.14).round().min(255.0) as u8;
+    let scuro = |v: u8| (v as f32 * 0.80).round() as u8;
+    let alto = Colore(chiaro(c.0), chiaro(c.1), chiaro(c.2));
+    let basso = Colore(scuro(c.0), scuro(c.1), scuro(c.2));
+    let mut p = colora(c, alfa);
+    if let Some(g) = tiny_skia::LinearGradient::new(
+        tiny_skia::Point::from_xy(0.0, y0),
+        tiny_skia::Point::from_xy(0.0, y1.max(y0 + 1.0)),
+        vec![
+            tiny_skia::GradientStop::new(0.0, alto.skia(alfa)),
+            tiny_skia::GradientStop::new(1.0, basso.skia(alfa)),
+        ],
+        tiny_skia::SpreadMode::Pad,
+        Transform::identity(),
+    ) {
+        p.shader = g;
+    }
+    p
+}
+
 fn smussato(x: f32, y: f32, w: f32, h: f32) -> tiny_skia::Path {
     // angoli tagliati in alto a destra e in basso a sinistra, come i pulsanti di Next
     let t = (h / 3.0).clamp(3.0, 9.0);
@@ -180,7 +203,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     sagoma.line_to(0.0, c);
     sagoma.close();
     if let Some(p) = sagoma.finish() {
-        pix.fill_path(&p, &colora(tema.superficie, 1.0), FillRule::Winding, t, None);
+        pix.fill_path(&p, &sfumato(tema.superficie, 1.0, 0.0, h as f32), FillRule::Winding, t, None);
     }
     let (fluttua, minimizza, massimizza, chiudi) = pulsanti(w);
 
@@ -227,7 +250,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     pb.line_to(0.0, (h - 1) as f32);
     pb.line_to(0.0, c);
     pb.close();
-    pix.fill_path(&pb.finish().unwrap(), &colora(fondo_etichetta, 1.0), FillRule::Winding, t, None);
+    pix.fill_path(&pb.finish().unwrap(), &sfumato(fondo_etichetta, 1.0, 0.0, (h - 1) as f32), FillRule::Winding, t, None);
     if let Some(f) = carattere {
         let sf = f.as_scaled(PxScale::from(px));
         let linea_base = ((h - 1) as f32 + sf.ascent() + sf.descent()) / 2.0;
@@ -268,7 +291,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     ] {
         let p = smussato(r.x as f32 + 0.5, r.y as f32 + 0.5, (r.w - 1) as f32, (r.h - 1) as f32);
         let fondo = if pieno { colore } else { tema.pannello };
-        pix.fill_path(&p, &colora(fondo, 1.0), FillRule::Winding, t, None);
+        pix.fill_path(&p, &sfumato(fondo, 1.0, r.y as f32, (r.y + r.h) as f32), FillRule::Winding, t, None);
         pix.stroke_path(&p, &colora(colore, 0.9), &tratto, t, None);
         let (cx, cy) = (r.x as f32 + r.w as f32 / 2.0, r.y as f32 + r.h as f32 / 2.0);
         let icona = if pieno { tema.fondo } else { colore };
@@ -506,11 +529,21 @@ mod test {
         let px = disegna(&a, &Tema::default(), None);
         assert_eq!(px.len(), 400 * BARRA as usize * 4);
         // l'angolo in alto a sinistra è tagliato (trasparente); subito dopo lo
-        // smusso c'è l'etichetta attiva: colore accento
+        // smusso c'è l'etichetta attiva: accento sfumato, più chiaro in alto e
+        // più scuro in basso
         let t = Tema::default();
         assert_eq!(px[3], 0);
-        let i = ((2 * 400 + SMUSSO as usize + 2) * 4) as usize;
-        assert_eq!(&px[i..i + 4], &[t.accento.0, t.accento.1, t.accento.2, 255]);
+        let pixel = |y: usize| {
+            let i = (y * 400 + SMUSSO as usize + 2) * 4;
+            [px[i] as i32, px[i + 1] as i32, px[i + 2] as i32, px[i + 3] as i32]
+        };
+        let (alto, basso) = (pixel(2), pixel(BARRA as usize - 3));
+        assert_eq!((alto[3], basso[3]), (255, 255));
+        let lum = |p: [i32; 4]| p[0] + p[1] + p[2];
+        let accento = t.accento.0 as i32 + t.accento.1 as i32 + t.accento.2 as i32;
+        assert!(lum(alto) >= accento && lum(basso) < accento, "{alto:?} {basso:?}");
+        // stessa tinta: il canale più forte resta quello dell'accento
+        assert!(basso[2] >= basso[0]);
     }
 
     #[test]

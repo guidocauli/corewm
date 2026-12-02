@@ -21,7 +21,15 @@ PopupWindow {
     anchor.gravity: aSinistra ? Edges.Left : Edges.Top
     anchor.margins.top: aSinistra ? 0 : -6
     anchor.margins.left: aSinistra ? -6 : 0
-    implicitWidth: larghezza
+    // larga quanto la voce più lunga (mai meno di larghezza): niente testo tagliato
+    implicitWidth: {
+        let m = 0
+        for (const v of voci) if (v && !v.separatore) m = Math.max(m, misura.advanceWidth("✓ " + (v.testo || "")))
+        if (titolo) m = Math.max(m, misuraTitolo.advanceWidth(titolo) + 2 * titolo.length)
+        return Math.max(larghezza, Math.min(560, Math.ceil(m) + 48))
+    }
+    FontMetrics { id: misura; font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold }
+    FontMetrics { id: misuraTitolo; font.family: Core.fontTitoli; font.pixelSize: 11 }
     implicitHeight: colonna.implicitHeight + 12
     color: "transparent"
 

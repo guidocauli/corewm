@@ -21,7 +21,12 @@ Item {
         // antialiasing senza framebuffer MSAA: leggero anche senza GPU
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: Core.forza(etichetta.fondo)
+            // leggero gradiente dello stesso colore, come le barre delle finestre
+            fillGradient: LinearGradient {
+                x1: 0; y1: 0; x2: 0; y2: etichetta.height
+                GradientStop { position: 0; color: Qt.lighter(Core.forza(etichetta.fondo), 1.14) }
+                GradientStop { position: 1; color: Qt.darker(Core.forza(etichetta.fondo), 1.25) }
+            }
             strokeColor: "transparent"
             PathPolyline {
                 path: [Qt.point(etichetta.taglio, 0), Qt.point(etichetta.width, 0),

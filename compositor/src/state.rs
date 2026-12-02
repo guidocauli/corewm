@@ -2061,10 +2061,11 @@ impl CoreWm {
             return Some((b.clone(), crate::nido::zona(f.tessera, p.x, p.y)));
         }
         // nella fessura tra due tessere (o appena fuori da una): la più
-        // vicina, dal lato del puntatore; così si lascia "in mezzo" a due
+        // vicina, dal lato del puntatore; così si lascia "in mezzo" a due.
+        // Più lontano, nello spazio vuoto: accanto alla più vicina.
         let m = (self.fessura() + 12) as f64;
         let qui = self.uscita_in(p).map(|o| o.name());
-        let (b, t) = self
+        let (b, t, d) = self
             .finestre
             .iter()
             .filter(|f| !f.fluttuante && !f.minimizzata && &f.window != w && self.visibile(f.spazio) && !f.fuori_vista)
@@ -2075,9 +2076,14 @@ impl CoreWm {
                 let dy = (t.y as f64 - p.y).max(p.y - (t.y + t.h) as f64).max(0.0);
                 (f, dx.max(dy))
             })
-            .filter(|(_, d)| *d <= m)
             .min_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|(f, _)| (f.window.clone(), f.tessera))?;
+            .map(|(f, d)| (f.window.clone(), f.tessera, d))?;
+        // lontano da tutte (spazio vuoto): di lato alla più vicina, mai sopra
+        // un'altra; il lato è quello del puntatore rispetto al suo centro
+        if d > m {
+            let z = if p.x < (t.x + t.w / 2) as f64 { Aggancio::Sinistra } else { Aggancio::Destra };
+            return Some((b, z));
+        }
         let z = if p.x < t.x as f64 {
             Aggancio::Sinistra
         } else if p.x > (t.x + t.w) as f64 {

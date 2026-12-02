@@ -90,18 +90,29 @@ PanelWindow {
                         source: voce.icona
                     }
                 }
+                // il nome sta nello spazio libero tra contatore e icona: se non
+                // ci entra si rimpicciolisce invece di finire sotto di loro
+                readonly property real sopraUsato: voce.contatore > 0 && !iconaL.visible ? 35 : 8
+                readonly property real sottoUsato: iconaL.visible ? (voce.contatore > 0 ? 48 : 38) : 6
                 Text {
                     anchors.centerIn: parent
-                    anchors.verticalCenterOffset: (voce.contatore > 0 ? 12 : 0) - (iconaL.visible ? 12 : 0)
+                    anchors.verticalCenterOffset: (voce.sopraUsato - voce.sottoUsato) / 2
+                    width: Math.max(10, voce.height - voce.sopraUsato - voce.sottoUsato)
+                    horizontalAlignment: Text.AlignHCenter
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 7
                     rotation: -90
                     text: Core.tr(voce.modelData.chiave)
                     color: voce.aperta || (voce.contatore > 0 && Core.critiche > 0) ? Core.c.fondo : Core.c.accento
                     font.family: Core.fontTitoli; font.pixelSize: striscia.alta < 115 ? 11 : 13; font.weight: Font.Bold
-                    font.letterSpacing: striscia.alta < 115 ? 1 : 2
+                    font.letterSpacing: striscia.alta < 115 || voce.contatore > 0 ? 1 : 2
                 }
+                // contatore: sull'angolo dell'icona (o in alto senza icona), così
+                // il nome della linguetta ha tutto lo spazio
                 Hex {
                     visible: voce.contatore > 0
-                    anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 12 }
+                    x: iconaL.visible ? iconaL.x + iconaL.width - 14 : (parent.width - width) / 2
+                    y: iconaL.visible ? iconaL.y - 10 : 12
                     width: 22; height: 19
                     riempimento: Core.c.critico
                     Text {

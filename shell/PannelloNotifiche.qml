@@ -37,11 +37,14 @@ Item {
     function alterna(k) { const a = Object.assign({}, aperti); a[k] = !a[k]; aperti = a }
     function togli(v) { v.tipo === "dbus" ? v.rif.dismiss() : Core.togliEsterna(v.rif.id) }
 
+    // i tre pulsanti si dividono la larghezza: mai fuori dal pannello
     Row {
         id: testa
-        anchors { right: parent.right }
+        anchors { left: parent.left; right: parent.right }
         spacing: 6
+        readonly property real terzo: (width - 2 * spacing) / 3
         Pulsante {
+            width: testa.terzo
             implicitHeight: 24; dimensione: 11
             accento: Core.nonDisturbare
             colore: Core.c.manutenzione
@@ -49,11 +52,13 @@ Item {
             onPremuto: Core.alternaNonDisturbare()
         }
         Pulsante {
+            width: testa.terzo
             implicitHeight: 24; dimensione: 11
             testo: Core.tr("ui.notifiche_fonti")
             onPremuto: Core.apriImpostazioni("notifiche")
         }
         Pulsante {
+            width: testa.terzo
             implicitHeight: 24; dimensione: 11
             testo: Core.tr("ui.notifiche_svuota")
             onPremuto: Core.svuotaNotifiche()

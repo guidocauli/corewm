@@ -216,9 +216,15 @@ PanelWindow {
         switch (spicchi[scelto].id) {
         case "app": return app("", 8)
         case "file":
+            // sottomenu dei file recenti: la prima riga torna indietro
+            if (sottomenu === "recenti")
+                return [{ titolo: "‹ " + Core.tr("ui.indietro"), dettaglio: Core.tr("ui.file_recenti"), valore: -1, colore: "", icona: "",
+                          resta: true, azione: function () { anello.esciSottomenu() } }].concat(documenti("", 12))
             // il file manager per primo: la prima riga è la più vicina all'esagono
             return [{ titolo: Core.tr("ui.file_manager"), dettaglio: "", valore: -1, colore: "", icona: Core.icona("file-manager"),
-                      azione: function () { Core.apriFileManager() } }].concat(documenti("", 7))
+                      azione: function () { Core.apriFileManager() } },
+                    { titolo: Core.tr("ui.file_recenti") + "  ›", dettaglio: Core.tr("ui.file_recenti_quanti", Core.recenti.length), valore: -1, colore: "",
+                      icona: Core.icona("file-documento"), resta: true, azione: function () { anello.entraSottomenu("recenti") } }]
         case "host": return host("", 9)
         case "sistema": {
             const ris = Core.risorse
@@ -284,7 +290,7 @@ PanelWindow {
 
     onApertoChanged: if (aperto) {
         Core.aggiornaHostFinestra();
-        Core.risincronizza(); Core.rileggiIcone(); ricerca.text = Core.cercaAnello; Core.cercaAnello = ""; anello.scelto = -1; anello.puntoApertura = null; elenco.currentIndex = 0; Qt.callLater(() => ricerca.forceActiveFocus()) }
+        Core.risincronizza(); Core.rileggiIcone(); ricerca.text = Core.cercaAnello; Core.cercaAnello = ""; anello.scelto = -1; anello.sottomenu = ""; dissolvenza.stop(); elenco.opacity = 1; anello.puntoApertura = null; elenco.currentIndex = 0; Qt.callLater(() => ricerca.forceActiveFocus()) }
 
     // clic fuori: chiude
     MouseArea {
@@ -296,7 +302,29 @@ PanelWindow {
     // spicchio scelto (a destra quando si cerca), la ricerca è in basso.
     readonly property real cx: width / 2
     readonly property real cy: height / 2 - 40
-    readonly property real largElenco: 340
+    // larga quanto serve alla riga più lunga (titolo in grassetto 16 px), entro un limite
+    readonly property real largElenco: {
+        let m = 0
+        for (const r of (elenco.model || [])) if (!r.risorse) m = Math.max(m, misuraTitolo.advanceWidth(r.titolo || ""))
+        return Math.max(340, Math.min(Math.max(340, width / 2 - raggioEst - distacco - 20), Math.ceil(m) + 100))
+    }
+    FontMetrics { id: misuraTitolo; font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold }
+    // sottomenu aperto nello spicchio ("recenti" in File); "" nessuno
+    property string sottomenu: ""
+    // dissolvenza delle righe: cambiando spicchio compaiono piano; entrando o
+    // uscendo da un sottomenu le vecchie svaniscono prima che compaiano le nuove
+    onSceltoChanged: { sottomenu = ""; dissolvenza.stop(); comparsa.restart() }
+    function cambiaElenco(f) { dissolvenza.dopo = f; dissolvenza.restart() }
+    function entraSottomenu(n) { cambiaElenco(function () { anello.sottomenu = n; elenco.currentIndex = 0 }) }
+    function esciSottomenu() { cambiaElenco(function () { anello.sottomenu = ""; elenco.currentIndex = 0 }) }
+    NumberAnimation { id: comparsa; target: elenco; property: "opacity"; from: 0; to: 1; duration: 160; easing.type: Easing.OutCubic }
+    SequentialAnimation {
+        id: dissolvenza
+        property var dopo: null
+        NumberAnimation { target: elenco; property: "opacity"; to: 0; duration: 110; easing.type: Easing.InCubic }
+        ScriptAction { script: { const f = dissolvenza.dopo; dissolvenza.dopo = null; if (f) f() } }
+        NumberAnimation { target: elenco; property: "opacity"; to: 1; duration: 160; easing.type: Easing.OutCubic }
+    }
     readonly property real distacco: 26
     readonly property real cimaRicerca: height - 130
     readonly property int lato: ricerca.text ? -1 : scelto
@@ -597,27 +625,24 @@ PanelWindow {
                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter
                               leftMargin: (anello.specchio ? 24 : 16) + (iconaRiga.visible ? 38 : 0)
                               rightMargin: anello.specchio ? 12 : 28 }
-                    spacing: 4
-                    Item {
-                        width: parent.width; height: titolo.height
-                        Text {
-                            id: titolo
-                            width: parent.width - dettaglio.width - 8
-                            elide: Text.ElideRight
-                            text: riga.modelData.titolo
-                            color: riga.attiva ? Core.c.fondo : (riga.modelData.pericolo ? Core.c.critico : Core.c.testo)
-                            font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold
-                        }
-                        Text {
-                            id: dettaglio
-                            anchors.right: parent.right
-                            anchors.verticalCenter: titolo.verticalCenter
-                            width: Math.min(implicitWidth, 150)
-                            elide: Text.ElideLeft
-                            text: riga.modelData.dettaglio
-                            color: riga.attiva ? Core.c.fondo : Core.c.testoTenue
-                            font.family: Core.fontMono; font.pixelSize: 11
-                        }
+                    spacing: 2
+                    // titolo su tutta la larghezza, il dettaglio sotto: niente testo tagliato
+                    Text {
+                        id: titolo
+                        width: parent.width
+                        elide: Text.ElideRight
+                        text: riga.modelData.titolo
+                        color: riga.attiva ? Core.c.fondo : (riga.modelData.pericolo ? Core.c.critico : Core.c.testo)
+                        font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold
+                    }
+                    Text {
+                        id: dettaglio
+                        visible: text !== ""
+                        width: parent.width
+                        elide: Text.ElideMiddle
+                        text: riga.modelData.dettaglio || ""
+                        color: riga.attiva ? Core.c.fondo : Core.c.testoTenue
+                        font.family: Core.fontMono; font.pixelSize: 11
                     }
                     Rectangle {
                         visible: riga.modelData.valore >= 0
@@ -703,7 +728,12 @@ PanelWindow {
                     const mod = event.modifiers & Qt.ControlModifier
                     const lettera = event.text ? event.text.toUpperCase() : ""
                     if (event.key === Qt.Key_Escape) {
-                        if (ricerca.text) ricerca.text = ""; else Core.chiudiAnello()
+                        if (ricerca.text) ricerca.text = ""
+                        else if (anello.sottomenu) anello.esciSottomenu()
+                        else Core.chiudiAnello()
+                        event.accepted = true
+                    } else if (event.key === Qt.Key_Left && anello.sottomenu && !ricerca.text) {
+                        anello.esciSottomenu()
                         event.accepted = true
                     } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                         const passo = (event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier)) ? 5 : 1

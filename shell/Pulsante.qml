@@ -17,9 +17,11 @@ Item {
     property int dimensione: 15
     signal premuto()
     implicitHeight: 34
-    implicitWidth: misura.advanceWidth + 2 * misura.text.length + 44
+    // misura del testo alla sua dimensione vera (prima era sempre 15 px: i
+    // pulsanti piccoli venivano troppo larghi e uscivano dai pannelli)
+    implicitWidth: Math.ceil(misura.advanceWidth + t.font.letterSpacing * misura.text.length) + (dimensione >= 14 ? 44 : 30)
 
-    TextMetrics { id: misura; font.family: t.font.family; font.pixelSize: 15; font.weight: Font.Bold; text: t.text }
+    TextMetrics { id: misura; font.family: t.font.family; font.pixelSize: pulsante.dimensione; font.weight: Font.Bold; text: t.text }
     activeFocusOnTab: true
 
     Shape {
@@ -27,8 +29,15 @@ Item {
         // antialiasing senza framebuffer MSAA: leggero anche senza GPU
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: Core.forza(pulsante.accento ? pulsante.colore
+            id: forma
+            readonly property color pieno: Core.forza(pulsante.accento ? pulsante.colore
                      : (area.containsMouse || pulsante.activeFocus ? Core.alfa(pulsante.colore, 0.25) : Core.c.pannello))
+            // leggero gradiente dello stesso colore, come i pulsanti delle finestre
+            fillGradient: LinearGradient {
+                x1: 0; y1: 0; x2: 0; y2: pulsante.height
+                GradientStop { position: 0; color: Qt.lighter(forma.pieno, 1.14) }
+                GradientStop { position: 1; color: Qt.darker(forma.pieno, 1.25) }
+            }
             strokeColor: pulsante.contorno ? Core.forza(pulsante.colore) : "transparent"
             strokeWidth: 1
             joinStyle: ShapePath.MiterJoin
