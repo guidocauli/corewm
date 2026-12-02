@@ -6,7 +6,7 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
-## In sviluppo (dopo la 0.7.0)
+## Novità della 0.8.0
 
 - **Core:File**, il file manager di Core:WM (`corewm-file [CARTELLA | HOST:/CARTELLA]`, voce «Core:File» tra le app, gestore di `inode/directory`): un'app a sé, una finestra normale in tiling, con lo stile e i colori del tema di Core:WM e il tema di icone di sistema.
   - Pannello singolo o doppio (`Ctrl+U` o nelle opzioni): ogni pannello ha il suo luogo e la sua cartella, anche due host diversi; `Tab` passa all'altro, `F5`/`F6` copiano o spostano verso l'altro, il tasto centrale apre una cartella nell'altro pannello.
@@ -18,6 +18,10 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
   - Opzioni di visualizzazione come in Thunar (vista a icone, lista o compatta, misura delle icone, ordine, colonne, formato di date e dimensioni, nascosti, miniature, clic singolo o doppio, cestino e conferme), salvate in `[file]` di `corewm.toml`.
   - Motore in `corewmctl fm-serve`. Dipendenze facoltative: `sshfs`, `acl`, `glib2` (gio).
 - `corewmctl config-get CHIAVE`: il valore di un'impostazione, senza JSON.
+- Il **nido degli spazi** sta sopra a tutto (pannelli e menu compresi). Una finestra si porta in un altro spazio premendoci il tasto centrale e trascinandola: la segue un'anteprima, e la si lascia sull'esagono dello spazio; oppure dal menu della barra, «Sposta nello spazio». Lo spostamento con Shift tenuto non c'è più.
+- **SSH**: se una connessione non riesce compare un errore modale con il messaggio di ssh e i suggerimenti; la chiave si sceglie con un selettore di file.
+- Tema scuro: Core:WM sceglie la variante scura dei temi GTK (Arc→Arc-Dark e simili), così anche Thunar, Nemo e le altre app GTK seguono il tema.
+- Il file manager di serie è Core:File (`file_manager = "corewm-file"`); chi ha già un `corewm.toml` tiene il suo.
 
 ## Novità della 0.7.0
 
@@ -163,6 +167,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super+Tab` | Finestre dello spazio in piccolo (Tab/frecce scelgono, Invio o clic aprono, S ordina per app, Esc chiude) |
 | `Super+Shift+Tab` | Nido degli spazi di lavoro (clic, 1–7 o frecce e Invio) |
 | Tasto centrale tenuto | Nido degli spazi: verso uno spazio e rilascia |
+| Tasto centrale trascinato su una finestra | La porta nello spazio su cui la si lascia |
 | Tasto centrale su una finestra e trascina | Porta la finestra nello spazio dove la si lascia |
 | `Super+,` | Impostazioni |
 | `Super+O` | Opzioni dell'host della finestra attiva |
