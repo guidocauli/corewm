@@ -49,9 +49,13 @@ PanelWindow {
             height: 1
             color: Core.c.accento
         }
+        // testata come la barra del titolo delle finestre: l'etichetta segue
+        // lo smusso in alto a sinistra e finisce sopra la linea, senza coprirla
         Etichetta {
             x: 1; y: 1
-            height: 26
+            height: 25
+            taglio: Core.forme.smusso
+            dimensione: 13
             testo: Core.tr(cassetto.titoli[Core.linguetta] || "")
         }
         Row {
@@ -59,12 +63,14 @@ PanelWindow {
             spacing: 3
             Pulsante {
                 implicitHeight: 18; implicitWidth: 34
+                contorno: true
                 accento: Core.linguettaFissa
                 testo: "◆"
                 onPremuto: Core.linguettaFissa = !Core.linguettaFissa
             }
             Pulsante {
                 implicitHeight: 18; implicitWidth: 34
+                contorno: true
                 testo: "»"
                 onPremuto: { Core.linguetta = ""; Core.linguettaFissa = false }
             }

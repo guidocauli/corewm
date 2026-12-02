@@ -9,6 +9,8 @@ Item {
     property alias testo: t.text
     property bool accento: false
     property color colore: Core.c.accento
+    // contorno sottile come i pulsanti delle barre del titolo delle finestre
+    property bool contorno: false
     // dimensione del taglio sugli angoli smussati
     readonly property real taglio: Math.max(3, Math.min(9, height / 3))
     // dimensione del testo; i pulsanti piccoli (icone) la riducono
@@ -27,13 +29,19 @@ Item {
         ShapePath {
             fillColor: Core.forza(pulsante.accento ? pulsante.colore
                      : (area.containsMouse || pulsante.activeFocus ? Core.alfa(pulsante.colore, 0.25) : Core.c.pannello))
-            strokeColor: "transparent"
+            strokeColor: pulsante.contorno ? Core.forza(pulsante.colore) : "transparent"
+            strokeWidth: 1
+            joinStyle: ShapePath.MiterJoin
             PathPolyline {
-                // angoli smussati: in alto a destra e in basso a sinistra
-                path: [Qt.point(0, 0), Qt.point(pulsante.width - pulsante.taglio, 0),
-                       Qt.point(pulsante.width, pulsante.taglio), Qt.point(pulsante.width, pulsante.height),
-                       Qt.point(pulsante.taglio, pulsante.height), Qt.point(0, pulsante.height - pulsante.taglio),
-                       Qt.point(0, 0)]
+                // angoli smussati: in alto a destra e in basso a sinistra; col
+                // contorno la linea sta a mezzo pixel dentro, nitida
+                readonly property real o: pulsante.contorno ? 0.5 : 0
+                readonly property real r: pulsante.width - o
+                readonly property real b: pulsante.height - o
+                path: [Qt.point(o, o), Qt.point(r - pulsante.taglio, o),
+                       Qt.point(r, o + pulsante.taglio), Qt.point(r, b),
+                       Qt.point(o + pulsante.taglio, b), Qt.point(o, b - pulsante.taglio),
+                       Qt.point(o, o)]
             }
         }
     }

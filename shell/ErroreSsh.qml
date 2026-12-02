@@ -50,7 +50,7 @@ PanelWindow {
         linea: Core.c.critico
         MouseArea { anchors.fill: parent }
 
-        Etichetta { x: 1; y: 1; fondo: Core.c.critico; testo: Core.tr("ui.ssh_err_titolo", errore.e.host) }
+        Etichetta { x: 1; y: 1; taglio: Core.forme.smusso; fondo: Core.c.critico; testo: Core.tr("ui.ssh_err_titolo", errore.e.host) }
         Column {
             id: corpo
             x: 20; y: 44

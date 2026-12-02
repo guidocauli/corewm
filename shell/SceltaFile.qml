@@ -75,7 +75,7 @@ Item {
         linea: Core.c.accento
         MouseArea { anchors.fill: parent }
 
-        Etichetta { x: 1; y: 1; testo: sf.titolo || Core.tr("ui.file_scegli") }
+        Etichetta { x: 1; y: 1; taglio: Core.forme.smusso; testo: sf.titolo || Core.tr("ui.file_scegli") }
         Column {
             x: 16; y: 40
             width: parent.width - 32

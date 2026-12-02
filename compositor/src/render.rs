@@ -300,9 +300,36 @@ struct Contesto {
 }
 
 /// Una finestra: bordi, barra del titolo (tranne a schermo intero e per le
-/// app con la barra propria) e superfici.
+/// app con la barra propria) e superfici. Durante un'animazione di misura
+/// (una vicina chiusa: la tessera si allarga) si disegna con la tessera di
+/// questo istante; il contenuto viene ritagliato a quella misura.
 fn disegna_finestra<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, w: &Window, c: &Contesto, v: &mut Vec<Elemento<R>>)
 where
+    R::TextureId: Clone + Send + 'static,
+{
+    let Some(i) = st.indice(w) else { return };
+    let finale = st.finestre[i].tessera;
+    let moto = st.finestre[i].moto.aspetto(finale, st.anim_ms);
+    let animata = (moto.dw != 0 || moto.dh != 0) && !st.finestre[i].schermo_intero;
+    if animata {
+        st.finestre[i].tessera = Rett::new(finale.x, finale.y, (finale.w + moto.dw).max(1), (finale.h + moto.dh).max(1));
+    }
+    disegna_finestra_dentro(r, st, w, c, v, finale.w);
+    if animata {
+        if let Some(j) = st.indice(w) {
+            st.finestre[j].tessera = finale;
+        }
+    }
+}
+
+fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
+    r: &mut R,
+    st: &mut CoreWm,
+    w: &Window,
+    c: &Contesto,
+    v: &mut Vec<Elemento<R>>,
+    larghezza_barra: i32,
+) where
     R::TextureId: Clone + Send + 'static,
 {
     let Some(i) = st.indice(w) else { return };
@@ -311,9 +338,14 @@ where
     let geo_o = c.geo_o;
     let scala = c.scala;
     // animazioni: spostamento e opacità di questo istante
+    // (la misura è già quella dell'istante: qui serve lo spostamento)
     let moto = {
         let f = &st.finestre[i];
-        f.moto.aspetto(f.tessera, st.anim_ms)
+        let mut a = f.moto.aspetto(f.tessera, st.anim_ms);
+        let fin = f.moto.aspetto(Rett::new(f.tessera.x, f.tessera.y, larghezza_barra, f.tessera.h), st.anim_ms);
+        a.dx = fin.dx;
+        a.dy = fin.dy;
+        a
     };
     let rel = |x: i32, y: i32| Point::from((x + moto.dx - geo_o.loc.x, y + moto.dy - geo_o.loc.y));
     let alfa = if c.sorgente.as_ref() == Some(w) { 0.55 } else { 1.0 } * moto.alfa;
@@ -328,7 +360,9 @@ where
 
     if !f.schermo_intero {
         let a = Aspetto {
-            larghezza: f.tessera.w.max(1),
+            // la barra si ridisegna solo alla misura finale: durante
+            // l'animazione la stessa immagine si allarga
+            larghezza: larghezza_barra.max(1),
             titolo,
             attiva: c.attiva.as_ref() == Some(w),
             fluttuante: f.fluttuante,

@@ -63,6 +63,7 @@ PanelWindow {
 
         Etichetta {
             x: 1; y: 1
+            taglio: Core.forme.smusso
             testo: Core.tr("ui.sessione_titolo")
         }
         Text {

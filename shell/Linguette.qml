@@ -138,8 +138,7 @@ PanelWindow {
                         testo: (t.activated ? "▸ " : "") + (t.title || t.appId) + (t.minimized ? " ·" : ""),
                         azione: () => t.activate()
                     })).concat([{ separatore: true },
-                                { testo: "+ " + Core.tr("ui.terminale_nuovo"), azione: () => Core.apriTerminale() },
-                                { testo: Core.tr("ui.terminale_scratch"), azione: () => Core.esegui(["scratch"]) }])
+                                { testo: "+ " + Core.tr("ui.terminale_nuovo"), azione: () => Core.apriTerminale() }])
                 }
             }
         }

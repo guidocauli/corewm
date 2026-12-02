@@ -50,7 +50,7 @@ PanelWindow {
         linea: Core.c.accento
         MouseArea { anchors.fill: parent }
 
-        Etichetta { x: 1; y: 1; testo: Core.tr("ui.istanza_titolo", ist.dove, ist.c ? ist.c.nome : "") }
+        Etichetta { x: 1; y: 1; taglio: Core.forme.smusso; testo: Core.tr("ui.istanza_titolo", ist.dove, ist.c ? ist.c.nome : "") }
         Column {
             id: corpo
             x: 20; y: 44

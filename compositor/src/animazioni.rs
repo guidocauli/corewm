@@ -76,13 +76,17 @@ pub struct Aspetto {
     /// Spostamento da applicare alla posizione finale (pixel logici).
     pub dx: i32,
     pub dy: i32,
+    /// Differenza di misura rispetto a quella finale: chiudendo una tessera
+    /// le vicine si allargano (o si allungano nella colonna) poco a poco.
+    pub dw: i32,
+    pub dh: i32,
     /// Opacità 0…1.
     pub alfa: f32,
 }
 
 impl Moto {
     pub fn aspetto(&self, finale: Rett, durata: u32) -> Aspetto {
-        let mut a = Aspetto { zoom: None, dx: 0, dy: 0, alfa: 1.0 };
+        let mut a = Aspetto { zoom: None, dx: 0, dy: 0, dw: 0, dh: 0, alfa: 1.0 };
         if durata == 0 {
             return a;
         }
@@ -96,6 +100,8 @@ impl Moto {
                 let r = interpola(da, finale, p);
                 a.dx = r.x - finale.x;
                 a.dy = r.y - finale.y;
+                a.dw = r.w - finale.w;
+                a.dh = r.h - finale.h;
             }
         }
         if let Some(t) = self.comparsa {
@@ -128,15 +134,14 @@ impl Moto {
         a
     }
 
-    /// Solo lo spostamento (senza la salita di comparsa e scomparsa): la
-    /// posizione da cui ripartire se la disposizione cambia ancora.
+    /// Solo lo spostamento e la misura (senza la salita di comparsa e
+    /// scomparsa): il rettangolo da cui ripartire se la disposizione cambia ancora.
     pub fn posizione(&self, finale: Rett, durata: u32) -> Rett {
         match self.da {
             Some((da, t)) if durata > 0 => {
                 let p = avanzamento(t, durata);
                 if p < 1.0 {
-                    let r = interpola(da, finale, p);
-                    Rett::new(r.x, r.y, finale.w, finale.h)
+                    interpola(da, finale, p)
                 } else {
                     finale
                 }

@@ -276,7 +276,8 @@ Singleton {
         defaults: "predefinite", notifications: "notifiche" })
     function alternaLinguetta(nome) {
         nome = nomiLinguette[nome] || nome
-        if (nome === "terminale") { esegui(["scratch"]); return }
+        // la linguetta Terminale apre un terminale normale, quello predefinito
+        if (nome === "terminale") { apriTerminale(); return }
         if (linguetta === nome) { linguetta = ""; linguettaFissa = false }
         else { linguetta = nome; if (nome === "host") procHosts.avvia() }
     }
