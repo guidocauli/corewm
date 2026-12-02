@@ -121,9 +121,9 @@ PanelWindow {
                          || contiene(h.gruppo, query) || contiene(h.tipo, query))
             .slice(0, limite)
             .map(h => ({
-                titolo: h.nome, dettaglio: h.indirizzo + (h.tipo ? " · " + h.tipo : ""),
-                valore: -1, colore: Core.coloreHost(h), icona: Core.icona("host-" + (h.tipo || "")) || Core.icona("host"),
-                azione: function () { Core.apriSSH(h) }
+                titolo: h.nome, dettaglio: (h.url || h.indirizzo) + (h.tipo ? " · " + h.tipo : ""),
+                valore: -1, colore: Core.coloreHost(h), icona: Core.iconaHost(h),
+                azione: function () { Core.apriHost(h) }
             }))
     }
 
@@ -216,22 +216,26 @@ PanelWindow {
         switch (spicchi[scelto].id) {
         case "app": return app("", 8)
         case "file":
-            return documenti("", 7).concat([{ titolo: Core.tr("ui.file_manager"), dettaglio: "", valore: -1, colore: "", icona: Core.icona("file-manager"),
-                                              azione: function () { Core.apriFileManager() } }])
+            // il file manager per primo: la prima riga è la più vicina all'esagono
+            return [{ titolo: Core.tr("ui.file_manager"), dettaglio: "", valore: -1, colore: "", icona: Core.icona("file-manager"),
+                      azione: function () { Core.apriFileManager() } }].concat(documenti("", 7))
         case "host": return host("", 9)
         case "sistema": {
             const ris = Core.risorse
             const mon = function () { Core.apriMonitor() }
-            const out = [
-                { titolo: Core.tr("ui.sistema_cpu"), icona: Core.icona("sistema-cpu"), dettaglio: Math.round(ris.cpu) + "%", valore: ris.cpu / 100, colore: "", azione: mon },
-                { titolo: Core.tr("ui.sistema_memoria"), icona: Core.icona("sistema-memoria"), dettaglio: g(ris.mem_usata) + " / " + g(ris.mem_totale),
-                  valore: ris.mem_usata / Math.max(1, ris.mem_totale), colore: "", azione: mon },
-                { titolo: Core.tr("ui.sistema_disco"), icona: Core.icona("sistema-disco"), dettaglio: g(ris.disco_usato) + " / " + g(ris.disco_totale),
-                  valore: ris.disco_usato / Math.max(1, ris.disco_totale), colore: "", azione: mon },
-                { titolo: Core.tr("ui.sistema_carico"), icona: Core.icona("sistema-carico"), dettaglio: ris.carico.toFixed(2), valore: -1, colore: "", azione: mon }
+            // le risorse in una sola riga: icone, valore e barra (il nome nel suggerimento)
+            const pc = function (a, b) { return Math.round(100 * a / Math.max(1, b)) + "%" }
+            const voci = [
+                { nome: Core.tr("ui.sistema_cpu"), icona: Core.icona("sistema-cpu"), dettaglio: Math.round(ris.cpu) + "%", valore: ris.cpu / 100 },
+                { nome: Core.tr("ui.sistema_memoria") + " " + g(ris.mem_usata) + " / " + g(ris.mem_totale), icona: Core.icona("sistema-memoria"),
+                  dettaglio: pc(ris.mem_usata, ris.mem_totale), valore: ris.mem_usata / Math.max(1, ris.mem_totale) },
+                { nome: Core.tr("ui.sistema_disco") + " " + g(ris.disco_usato) + " / " + g(ris.disco_totale), icona: Core.icona("sistema-disco"),
+                  dettaglio: pc(ris.disco_usato, ris.disco_totale), valore: ris.disco_usato / Math.max(1, ris.disco_totale) },
+                { nome: Core.tr("ui.sistema_carico"), icona: Core.icona("sistema-carico"), dettaglio: ris.carico.toFixed(2), valore: -1 }
             ]
             if (ris.batteria >= 0)
-                out.push({ titolo: Core.tr("ui.sistema_batteria"), icona: Core.icona("sistema-batteria"), dettaglio: ris.batteria + "%", valore: ris.batteria / 100, colore: "", azione: mon })
+                voci.push({ nome: Core.tr("ui.sistema_batteria"), icona: Core.icona("sistema-batteria"), dettaglio: ris.batteria + "%", valore: ris.batteria / 100 })
+            const out = [{ risorse: voci, titolo: Core.tr("ui.spicchio_sistema"), dettaglio: "", valore: -1, colore: "", icona: "", azione: mon }]
             out.push({ titolo: Core.tr("ui.sistema_monitor"), icona: Core.icona("sistema-monitor"), dettaglio: Core.config.monitor, valore: -1, colore: "", azione: mon })
             if (Core.registrazione.attiva)
                 out.push({ titolo: Core.tr("ui.registrazione_ferma"), icona: Core.icona("registra"), dettaglio: Core.registrazione.file.split("/").pop(), valore: -1, colore: Core.c.critico,
@@ -444,12 +448,36 @@ PanelWindow {
             visible: !anello.vuoto
             model: anello.aperto ? anello.righe() : []
             highlightMoveDuration: Core.anim
+            boundsBehavior: Flickable.StopAtBounds
+
+            function intera(it) {
+                return it.y >= contentY - 1 && it.y + it.height <= contentY + height + 1
+            }
+            // rotella: una riga per scatto, con un'animazione breve; il touchpad
+            // scorre a pixel. In su e in giù come il contenuto, in entrambi i versi.
+            NumberAnimation { id: scorri; target: elenco; property: "contentY"; duration: 140; easing.type: Easing.OutCubic }
+            WheelHandler {
+                target: null
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: ev => {
+                    if (elenco.contentHeight <= elenco.height) return
+                    const da = scorri.running ? scorri.to : elenco.contentY
+                    const passo = ev.pixelDelta.y !== 0 ? -ev.pixelDelta.y : -ev.angleDelta.y / 120 * 58
+                    const min = elenco.originY, max = elenco.originY + elenco.contentHeight - elenco.height
+                    const a = Math.max(min, Math.min(max, da + passo))
+                    scorri.stop()
+                    if (ev.pixelDelta.y !== 0) elenco.contentY = a
+                    else { scorri.from = elenco.contentY; scorri.to = a; scorri.start() }
+                }
+            }
 
             delegate: Item {
                 id: riga
                 required property var modelData
                 required property int index
                 readonly property bool attiva: ListView.isCurrentItem
+                // riga delle risorse: la cella sotto il puntatore (-1 nessuna)
+                property int cellaSotto: -1
                 width: anello.largElenco; height: 52
 
                 Shape {
@@ -475,9 +503,78 @@ PanelWindow {
                     width: 4; height: parent.height
                     color: riga.modelData.colore || "transparent"
                 }
+                // riga delle risorse dello spicchio Sistema: una cella per risorsa
+                Row {
+                    id: risorse
+                    visible: !!riga.modelData.risorse
+                    readonly property var voci: riga.modelData.risorse || []
+                    anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter
+                              leftMargin: anello.specchio ? 22 : 10; rightMargin: anello.specchio ? 10 : 22 }
+                    spacing: 6
+                    Repeater {
+                        model: risorse.voci
+                        Item {
+                            id: cella
+                            required property var modelData
+                            required property int index
+                            readonly property bool sopra: riga.cellaSotto === index
+                            z: sopra ? 1 : 0
+                            width: (risorse.width - risorse.spacing * (risorse.voci.length - 1)) / Math.max(1, risorse.voci.length)
+                            height: 40
+                            Item {
+                                id: iconaCella
+                                width: 26; height: 26
+                                // fondo scuro sulla riga accesa: le icone neon restano leggibili
+                                Smussato {
+                                    anchors.fill: parent
+                                    visible: riga.attiva
+                                    smusso: 5
+                                    riempimento: Core.c.fondo
+                                    linea: "transparent"
+                                }
+                                Icona { anchors.centerIn: parent; lato: 22; source: cella.modelData.icona || "" }
+                            }
+                            Text {
+                                anchors { left: iconaCella.right; leftMargin: 4; right: parent.right; verticalCenter: iconaCella.verticalCenter }
+                                elide: Text.ElideRight
+                                text: cella.modelData.dettaglio
+                                color: riga.attiva ? Core.c.fondo : Core.c.testo
+                                font.family: Core.fontMono; font.pixelSize: 12; font.weight: Font.Bold
+                            }
+                            Rectangle {
+                                visible: cella.modelData.valore >= 0
+                                y: 32; width: parent.width; height: 4
+                                color: riga.attiva ? Core.alfa(Core.c.fondo, 0.3) : Core.alfa(Core.c.accento, 0.15)
+                                Rectangle {
+                                    width: parent.width * Math.max(0, Math.min(1, cella.modelData.valore))
+                                    height: parent.height
+                                    color: riga.attiva ? Core.c.fondo
+                                         : (cella.modelData.valore > 0.9 ? Core.c.critico : Core.c.accento)
+                                }
+                            }
+                            // il nome della risorsa al passaggio del puntatore
+                            Rectangle {
+                                // dentro la riga (l'elenco taglia quello che esce)
+                                visible: cella.sopra
+                                y: 20
+                                x: Math.max(-cella.x, Math.min(risorse.width - cella.x - width, (parent.width - width) / 2))
+                                width: nomeCella.implicitWidth + 14; height: 20
+                                color: Core.c.fondo
+                                border.width: 1; border.color: Core.c.accento
+                                Text {
+                                    id: nomeCella
+                                    anchors.centerIn: parent
+                                    text: cella.modelData.nome
+                                    color: Core.c.testo
+                                    font.family: Core.fontMono; font.pixelSize: 11
+                                }
+                            }
+                        }
+                    }
+                }
                 Item {
                     id: iconaRiga
-                    visible: !!riga.modelData.icona
+                    visible: !!riga.modelData.icona && !riga.modelData.risorse
                     x: anello.specchio ? 22 : 10
                     anchors.verticalCenter: parent.verticalCenter
                     width: 34; height: 34
@@ -496,6 +593,7 @@ PanelWindow {
                     }
                 }
                 Column {
+                    visible: !riga.modelData.risorse
                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter
                               leftMargin: (anello.specchio ? 24 : 16) + (iconaRiga.visible ? 38 : 0)
                               rightMargin: anello.specchio ? 12 : 28 }
@@ -537,7 +635,19 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onEntered: elenco.currentIndex = riga.index
+                    // solo una riga del tutto visibile diventa quella scelta: una
+                    // riga a metà farebbe saltare l'elenco mentre si scorre
+                    onEntered: if (elenco.intera(riga)) elenco.currentIndex = riga.index
+                    onExited: riga.cellaSotto = -1
+                    onPositionChanged: mouse => {
+                        if (risorse.visible) {
+                            const p = mapToItem(risorse, mouse.x, mouse.y)
+                            const n = risorse.voci.length
+                            const passo = (risorse.width + risorse.spacing) / Math.max(1, n)
+                            riga.cellaSotto = p.x >= 0 && p.x < risorse.width ? Math.min(n - 1, Math.floor(p.x / passo)) : -1
+                        }
+                        if (elenco.currentIndex !== riga.index && !scorri.running && elenco.intera(riga)) elenco.currentIndex = riga.index
+                    }
                     onClicked: anello.attiva(riga.modelData)
                 }
             }

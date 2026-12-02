@@ -16,7 +16,8 @@ l'icona del tema.
 | `impostazioni-apri`, `impostazioni-tema`, `impostazioni-lingua`, `impostazioni-ricarica`, `impostazioni-blocca`, `impostazioni-esci` | righe dello spicchio Impostazioni |
 | `file-documento`, `file-manager` | righe dello spicchio File |
 | `scenario` | righe degli scenari |
-| `host`, `host-<tipo>` (es. `host-hypervisor`, `host-server`) | host nell'anello e nel pannello Host |
+| `host-ssh`, `host-sftp`, `host-ftp`, `host-http`, `host-https` | protocollo dell'host: anello, pannello Host, Impostazioni (di serie in questa cartella) |
+| `host`, `host-<tipo>` (es. `host-hypervisor`, `host-server`) | host senza icona del protocollo |
 | `app-<id>` (es. `app-firefox`, `app-org.codeberg.dnkl.foot`) | quell'app: anello, barra, lanciatori |
 | `categoria-<categoria>` (es. `categoria-WebBrowser`, `categoria-TerminalEmulator`, `categoria-FileManager`, `categoria-TextEditor`) | app di quella categoria `.desktop` senza un'icona `app-` |
 | `linguetta-terminale`, `linguetta-notifiche`, `linguetta-appunti`, `linguetta-host`, `linguetta-note` | linguette sul bordo destro |

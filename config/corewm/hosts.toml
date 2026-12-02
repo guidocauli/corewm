@@ -35,3 +35,16 @@ indirizzo = "10.0.1.1"
 indirizzo = "10.0.9.40"
 tipo = "web"
 gruppo = "servizi"
+
+# protocollo: ssh (di serie), sftp, ftp, http, https. Gli host web si aprono
+# col browser predefinito, ftp e sftp col file manager. Un indirizzo con lo
+# schema sceglie da solo il protocollo e si apre così com'è.
+[host.wiki]
+indirizzo = "https://wiki.example.lan/pagina"
+gruppo = "web"
+
+[host.grafana]
+indirizzo = "10.0.8.30"
+protocollo = "http"
+porta = 3000
+gruppo = "web"

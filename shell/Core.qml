@@ -103,6 +103,11 @@ Singleton {
         "qr": ["view-barcode-qr", "qrcode", "insert-image"],
         "comando": ["utilities-terminal"],
         "host": ["network-server"],
+        "host-ssh": ["utilities-terminal", "network-server"],
+        "host-sftp": ["folder-remote", "folder-network"],
+        "host-ftp": ["folder-remote", "folder-network"],
+        "host-http": ["internet-web-browser", "applications-internet"],
+        "host-https": ["internet-web-browser", "applications-internet"],
         "host-hypervisor": ["computer", "network-server"],
         "host-server": ["network-server"],
         "host-vm": ["computer"],
@@ -362,6 +367,19 @@ Singleton {
         stderr: StdioCollector {
             onStreamFinished: if (text.trim()) root.erroreSsh = { host: procSsh.nome, messaggio: text.trim().replace(/^corewmctl:\s*/, "") }
         }
+    }
+    // apre un host secondo il protocollo: ssh nel terminale, http e https col
+    // browser predefinito, sftp e ftp col file manager (o l'app di quello schema)
+    function apriHost(h) {
+        const p = h.protocollo || "ssh"
+        if (p === "ssh") { apriSSH(h); return }
+        // sftp per nome: Core:File usa le impostazioni SSH di Core:WM
+        if (p === "sftp" && String(h.indirizzo || "").indexOf("://") < 0) { esegui(["sftp", h.nome]); return }
+        if (h.url) esegui(["open", h.url])
+    }
+    // icona del protocollo dell'host (ssh, http, https, ftp, sftp)
+    function iconaHost(h) {
+        return icona("host-" + ((h && h.protocollo) || "ssh")) || icona("host-" + ((h && h.tipo) || "")) || icona("host")
     }
     function apriDocumento(p) { esegui(["open", p]) }
     function apriScenario(s) { esegui(["scenario", s.nome]) }

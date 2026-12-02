@@ -28,6 +28,8 @@ FloatingWindow {
     property string ambiente: ""
     property bool manutenzione: false
     property string tipo: ""
+    // ssh, sftp, ftp, http, https
+    property string protocollo: "ssh"
     property string colore: ""
     property string gruppo: ""
     property bool erroreColore: false
@@ -60,6 +62,7 @@ FloatingWindow {
         ambiente = h.ambiente || ""
         manutenzione = !!h.manutenzione
         tipo = h.tipo || ""
+        protocollo = h.protocollo || "ssh"
         colore = h.colore || ""
         gruppo = h.gruppo || ""
         erroreColore = false
@@ -94,7 +97,9 @@ FloatingWindow {
             tipo: campoTipo.testo.trim(), scopo: campoScopo.testo.trim(), colore: c,
             gruppo: campoGruppo.testo.trim(), note: campoNote.text.trim(),
             indirizzo: campoIndirizzo.testo.trim(), utente: campoUtente.testo.trim(), porta: porta,
-            chiave: campoChiave.testo.trim().replace(/\s+/g, ""), salto: campoSalto.testo.trim().replace(/\s+/g, "")
+            chiave: campoChiave.testo.trim().replace(/\s+/g, ""), salto: campoSalto.testo.trim().replace(/\s+/g, ""),
+            // ssh è quello di serie: si scrive solo se cambia un protocollo diverso
+            protocollo: protocollo === "ssh" && (h.protocollo || "ssh") === "ssh" ? "" : protocollo
         })
         chiudi()
     }
@@ -340,6 +345,19 @@ FloatingWindow {
                 Column {
                     width: contenuto.col; spacing: 6
                     Titolo { text: Core.tr("ui.opz_connessione") }
+                    // protocollo: come si apre l'host (terminale, browser, file manager)
+                    Row {
+                        spacing: 5
+                        Repeater {
+                            model: ["ssh", "sftp", "ftp", "http", "https"]
+                            Gettone {
+                                required property var modelData
+                                testo: modelData.toUpperCase()
+                                accento: opzioni.protocollo === modelData
+                                onPremuto: opzioni.protocollo = modelData
+                            }
+                        }
+                    }
                     Campo { id: campoIndirizzo; width: parent.width; suggerimento: Core.tr("ui.campo_indirizzo") + " (" + (opzioni.h ? opzioni.h.nome : "") + ")"; onInvio: opzioni.salva() }
                     Row {
                         width: parent.width; spacing: 6
@@ -358,7 +376,7 @@ FloatingWindow {
                         }
                     }
                     Campo { id: campoSalto; width: parent.width; suggerimento: Core.tr("ui.campo_salto"); onInvio: opzioni.salva() }
-                    Aiuto { text: Core.tr("ui.opz_connessione_aiuto") }
+                    Aiuto { text: Core.tr(opzioni.protocollo === "ssh" || opzioni.protocollo === "sftp" ? "ui.opz_connessione_aiuto" : "ui.opz_connessione_web_aiuto") }
                 }
 
                 // --- scopo ---

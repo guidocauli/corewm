@@ -983,6 +983,7 @@ FloatingWindow {
         Item {
             id: sh
             property string ambiente: ""
+            property string protocollo: "ssh"
 
             function aggiungi() {
                 const nome = nomeNuovo.testo.trim()
@@ -995,9 +996,11 @@ FloatingWindow {
                 if (indNuovo.testo.trim()) campi.indirizzo = indNuovo.testo.trim()
                 if (utNuovo.testo.trim()) campi.utente = utNuovo.testo.trim()
                 if (sh.ambiente) campi.ambiente = sh.ambiente
+                // un indirizzo con lo schema (https://…) dà già il protocollo
+                if (sh.protocollo !== "ssh" && indNuovo.testo.indexOf("://") < 0) campi.protocollo = sh.protocollo
                 if (Object.keys(campi).length === 0) campi.indirizzo = nome
                 Core.salvaHost(nome, campi)
-                nomeNuovo.testo = ""; indNuovo.testo = ""; utNuovo.testo = ""; sh.ambiente = ""
+                nomeNuovo.testo = ""; indNuovo.testo = ""; utNuovo.testo = ""; sh.ambiente = ""; sh.protocollo = "ssh"
             }
 
             // nuovo host
@@ -1033,6 +1036,25 @@ FloatingWindow {
                     Item { width: 20; height: 1 }
                     Pulsante { testo: Core.tr("ui.aggiungi"); accento: true; onPremuto: sh.aggiungi() }
                 }
+                Row {
+                    spacing: 6
+                    Repeater {
+                        model: ["ssh", "sftp", "ftp", "http", "https"]
+                        Pulsante {
+                            required property var modelData
+                            implicitHeight: 28; dimensione: 12
+                            testo: modelData.toUpperCase()
+                            accento: sh.protocollo === modelData
+                            onPremuto: sh.protocollo = modelData
+                        }
+                    }
+                }
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap
+                    text: Core.tr("ui.host_proto_aiuto")
+                    color: Core.c.testoTenue
+                    font.family: Core.fontMono; font.pixelSize: 11
+                }
             }
 
             Rectangle {
@@ -1058,9 +1080,14 @@ FloatingWindow {
                         width: 16; height: 14
                         riempimento: Core.coloreHost(rh.modelData)
                     }
+                    Icona {
+                        x: 34; anchors.verticalCenter: parent.verticalCenter
+                        lato: 18
+                        source: Core.iconaHost(rh.modelData)
+                    }
                     Column {
-                        x: 36; anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 36 - azioni.width - 16
+                        x: 60; anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 60 - azioni.width - 16
                         Text {
                             width: parent.width; elide: Text.ElideRight
                             text: rh.modelData.nome + "   " + rh.modelData.indirizzo

@@ -47,6 +47,10 @@ func fmServi(dir string) error {
 			}
 			out := []map[string]string{}
 			for _, h := range inv.Elenco() {
+				// Core:File li apre via SFTP: niente host web o ftp
+				if h.Protocollo != "ssh" && h.Protocollo != "sftp" {
+					continue
+				}
 				out = append(out, map[string]string{"nome": h.Nome, "gruppo": h.Gruppo, "indirizzo": h.Indirizzo, "stato": h.Stato, "tipo": h.Tipo})
 			}
 			return out

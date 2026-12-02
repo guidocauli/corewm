@@ -146,3 +146,50 @@ func TestEliminaEOrigine(t *testing.T) {
 		t.Fatal("eliminazione non salvata")
 	}
 }
+
+func TestProtocolli(t *testing.T) {
+	d := prepara(t)
+	inv, err := Carica(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h := inv.Risolvi("ldap01"); h.Protocollo != "ssh" || h.URL != "" {
+		t.Fatalf("ssh di serie: %+v", h)
+	}
+	if err := inv.Imposta("wiki", "indirizzo", "https://wiki.lan:8443/pagina"); err != nil {
+		t.Fatal(err)
+	}
+	h := inv.Risolvi("wiki")
+	if h.Protocollo != "https" || h.URL != "https://wiki.lan:8443/pagina" {
+		t.Fatalf("URL nell'indirizzo: %+v", h)
+	}
+	if dest, p := h.Destinazione(); dest != "wiki.lan" || p != 8443 {
+		t.Fatalf("destinazione: %s %d", dest, p)
+	}
+	if err := inv.Imposta("ftp1", "indirizzo", "10.0.0.5"); err != nil {
+		t.Fatal(err)
+	}
+	if err := inv.Imposta("ftp1", "protocollo", "FTP"); err != nil {
+		t.Fatal(err)
+	}
+	_ = inv.Imposta("ftp1", "utente", "anna")
+	h = inv.Risolvi("ftp1")
+	if h.URL != "ftp://anna@10.0.0.5/" {
+		t.Fatalf("ftp: %+v", h)
+	}
+	if _, p := h.Destinazione(); p != 21 {
+		t.Fatalf("porta ftp: %d", p)
+	}
+	_ = inv.Imposta("ftp1", "porta", "2121")
+	if h = inv.Risolvi("ftp1"); h.URL != "ftp://anna@10.0.0.5:2121/" {
+		t.Fatalf("porta nell'URL: %s", h.URL)
+	}
+	if err := inv.Imposta("ftp1", "protocollo", "gopher"); err == nil {
+		t.Fatal("protocollo non valido accettato")
+	}
+	// rilettura dal file locale
+	inv2, _ := Carica(d)
+	if inv2.Risolvi("ftp1").Protocollo != "ftp" {
+		t.Fatal("protocollo non salvato")
+	}
+}

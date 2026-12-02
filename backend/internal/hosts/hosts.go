@@ -15,10 +15,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -41,6 +43,9 @@ type Campi struct {
 	// di passaggio (ProxyJump), "-" per nessuno anche se c'è quello di serie.
 	Chiave *string `toml:"chiave,omitempty"`
 	Salto  *string `toml:"salto,omitempty"`
+	// Protocollo: ssh (di serie), sftp, ftp, http, https. Gli host web si
+	// aprono col browser predefinito, ftp e sftp col file manager.
+	Protocollo *string `toml:"protocollo,omitempty"`
 }
 
 // Regola applica dei campi a tutti gli host il cui nome corrisponde a Match
@@ -71,6 +76,10 @@ type Host struct {
 	Manutenzione bool   `json:"manutenzione"`
 	Chiave       string `json:"chiave"`
 	Salto        string `json:"salto"`
+	// Protocollo effettivo (ssh se non indicato né dedotto dall'indirizzo) e
+	// URL da aprire per gli host non ssh ("" per ssh).
+	Protocollo string `json:"protocollo"`
+	URL        string `json:"url"`
 	// Stato è l'ambiente effettivo per il colore: "manutenzione" se il flag
 	// è acceso, altrimenti Ambiente.
 	Stato string `json:"stato"`
@@ -152,6 +161,87 @@ func applica(dst *Host, src *Campi) {
 	if src.Salto != nil {
 		dst.Salto = *src.Salto
 	}
+	if src.Protocollo != nil {
+		dst.Protocollo = *src.Protocollo
+	}
+}
+
+// Protocolli accettati nel campo protocollo.
+var Protocolli = []string{"ssh", "sftp", "ftp", "http", "https"}
+
+func protocolloValido(p string) bool {
+	for _, x := range Protocolli {
+		if x == p {
+			return true
+		}
+	}
+	return false
+}
+
+// PortaDi è la porta di serie di un protocollo.
+func PortaDi(protocollo string) int {
+	switch protocollo {
+	case "ftp":
+		return 21
+	case "http":
+		return 80
+	case "https":
+		return 443
+	}
+	return 22
+}
+
+// completa deduce protocollo e URL. Un indirizzo con lo schema
+// ("https://wiki.lan/pagina") dà il protocollo e si apre così com'è.
+func completa(h *Host) {
+	h.Protocollo = strings.ToLower(strings.TrimSpace(h.Protocollo))
+	if u, err := url.Parse(h.Indirizzo); err == nil && u.Scheme != "" && u.Host != "" {
+		if protocolloValido(strings.ToLower(u.Scheme)) {
+			h.Protocollo = strings.ToLower(u.Scheme)
+		}
+		h.URL = h.Indirizzo
+		return
+	}
+	if !protocolloValido(h.Protocollo) {
+		h.Protocollo = "ssh"
+	}
+	if h.Protocollo == "ssh" {
+		return
+	}
+	dest := h.Indirizzo
+	if dest == "" {
+		dest = h.Nome
+	}
+	if strings.Contains(dest, ":") && !strings.HasPrefix(dest, "[") {
+		dest = "[" + dest + "]" // IPv6
+	}
+	if h.Porta != 0 && h.Porta != PortaDi(h.Protocollo) {
+		dest += ":" + strconv.Itoa(h.Porta)
+	}
+	if h.Utente != "" && (h.Protocollo == "ftp" || h.Protocollo == "sftp") {
+		dest = url.PathEscape(h.Utente) + "@" + dest
+	}
+	h.URL = h.Protocollo + "://" + dest + "/"
+}
+
+// Destinazione: nome di rete e porta da controllare (porta 0 = quella di
+// serie di ssh, decisa da chi chiama).
+func (h Host) Destinazione() (string, int) {
+	dest := h.Indirizzo
+	if dest == "" {
+		dest = h.Nome
+	}
+	porta := h.Porta
+	if u, err := url.Parse(h.Indirizzo); err == nil && u.Scheme != "" && u.Host != "" {
+		dest = u.Hostname()
+		if p, err := strconv.Atoi(u.Port()); err == nil {
+			porta = p
+		}
+	}
+	if porta == 0 && h.Protocollo != "" && h.Protocollo != "ssh" {
+		porta = PortaDi(h.Protocollo)
+	}
+	return dest, porta
 }
 
 // corrisponde confronta il nome con un glob; senza distinzione maiuscole.
@@ -220,6 +310,7 @@ func (inv *Inventario) Risolvi(nome string) Host {
 	case inL:
 		h.Origine = "locale"
 	}
+	completa(&h)
 	h.Stato = h.Ambiente
 	if h.Manutenzione {
 		h.Stato = "manutenzione"
@@ -277,7 +368,7 @@ func (inv *Inventario) Elimina(nome string, soloLocale bool) error {
 }
 
 // CampiValidi sono le chiavi accettate da Imposta.
-var CampiValidi = []string{"indirizzo", "utente", "porta", "ambiente", "tipo", "scopo", "colore", "gruppo", "note", "manutenzione", "chiave", "salto"}
+var CampiValidi = []string{"indirizzo", "utente", "porta", "ambiente", "tipo", "scopo", "colore", "gruppo", "note", "manutenzione", "chiave", "salto", "protocollo"}
 
 // Imposta modifica un campo dell'host nel file locale e lo salva.
 // valore vuoto = rimuove l'impostazione locale per quel campo.
@@ -321,6 +412,15 @@ func (inv *Inventario) Imposta(nome, campo, valore string) error {
 		} else {
 			c.Salto = s
 		}
+	case "protocollo":
+		if valore != "" {
+			v := strings.ToLower(valore)
+			if !protocolloValido(v) {
+				return i18n.E("hosts.protocollo_non_valido", valore, strings.Join(Protocolli, ", "))
+			}
+			s = &v
+		}
+		c.Protocollo = s
 	case "porta":
 		if valore == "" {
 			c.Porta = nil

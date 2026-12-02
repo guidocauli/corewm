@@ -48,18 +48,15 @@ var Predefinita = Sonda{
 	},
 }
 
-// Controlla un host: porta ssh (o quella data), poi ping.
+// Controlla un host: porta del protocollo (ssh di serie, o quella data), poi ping.
 func (s Sonda) Controlla(ctx context.Context, h hosts.Host, portaSerie int) Stato {
 	st := Stato{Host: h.Nome, Ora: time.Now().Format(time.RFC3339)}
 	if h.Manutenzione {
 		st.Stato = "manutenzione"
 		return st
 	}
-	dest := h.Indirizzo
-	if dest == "" {
-		dest = h.Nome
-	}
-	porta := h.Porta
+	// host web e ftp: la porta del loro protocollo; un indirizzo URL dà il nome
+	dest, porta := h.Destinazione()
 	if porta == 0 {
 		porta = portaSerie
 	}

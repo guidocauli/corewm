@@ -13,7 +13,7 @@ Item {
         const out = []
         let gruppo = null
         for (const h of Core.hosts) {
-            if (q && !(c(h.nome) || c(h.indirizzo) || c(h.gruppo) || c(h.tipo) || c(h.scopo))) continue
+            if (q && !(c(h.nome) || c(h.indirizzo) || c(h.gruppo) || c(h.tipo) || c(h.scopo) || c(h.protocollo) || c(h.url))) continue
             const g = h.gruppo || ""
             if (g !== gruppo) { out.push({ intestazione: true, testo: g.toUpperCase() || "—" }); gruppo = g }
             out.push({ intestazione: false, host: h })
@@ -44,7 +44,7 @@ Item {
                 font.family: Core.fontMono; font.pixelSize: 14
                 clip: true
                 onTextChanged: pannello.filtro = text
-                Keys.onReturnPressed: if (pannello.scelto) Core.apriSSH(pannello.scelto)
+                Keys.onReturnPressed: if (pannello.scelto) Core.apriHost(pannello.scelto)
                 Keys.onDownPressed: elenco.incrementCurrentIndex()
                 Keys.onUpPressed: elenco.decrementCurrentIndex()
             }
@@ -115,6 +115,12 @@ Item {
                             border.width: 1; border.color: Core.c.fondo
                         }
                     }
+                    // tipo di connessione: ssh, http, https, ftp, sftp
+                    Icona {
+                        lato: 18
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: Core.iconaHost(voce.modelData.host)
+                    }
                     Text {
                         width: 150; elide: Text.ElideRight
                         text: voce.modelData.host ? voce.modelData.host.nome : ""
@@ -124,13 +130,15 @@ Item {
                 }
                 Text {
                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    width: Math.max(0, parent.width - 190)
+                    width: Math.max(0, parent.width - 220)
                     horizontalAlignment: Text.AlignRight
                     elide: Text.ElideLeft
                     // utente@indirizzo:porta, come lo userà ssh (anche con [ssh] di serie)
                     text: {
                         const h = voce.modelData.host
                         if (!h) return ""
+                        // host web, ftp, sftp: l'indirizzo che si aprirà
+                        if (h.protocollo && h.protocollo !== "ssh") return h.url
                         const ssh = Core.config.ssh || {}
                         const u = h.utente || ssh.utente || ""
                         const p = h.porta || Number(ssh.porta || 0)
@@ -147,7 +155,7 @@ Item {
                         pannello.scelto = voce.modelData.host
                         if (mouse.button === Qt.RightButton) Core.apriOpzioni(voce.modelData.host)
                     }
-                    onDoubleClicked: Core.apriSSH(voce.modelData.host)
+                    onDoubleClicked: Core.apriHost(voce.modelData.host)
                 }
             }
         }
@@ -197,8 +205,9 @@ Item {
         Pulsante {
             implicitWidth: piede.largo
             accento: piede.scelto
-            testo: Core.tr("ui.host_ssh")
-            onPremuto: if (pannello.scelto) Core.apriSSH(pannello.scelto)
+            // ssh, o "Apri" per gli host web e di file
+            testo: Core.tr(pannello.scelto && pannello.scelto.protocollo && pannello.scelto.protocollo !== "ssh" ? "ui.host_apri" : "ui.host_ssh")
+            onPremuto: if (pannello.scelto) Core.apriHost(pannello.scelto)
         }
         Pulsante {
             implicitWidth: piede.largo
