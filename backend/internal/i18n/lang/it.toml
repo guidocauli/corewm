@@ -55,6 +55,8 @@ Scenari, temi e lingue
   appearance                    porta schema e colori del tema alle app
                                 (portale, GTK3/GTK4, libadwaita)
   nest                          nido degli spazi di lavoro (Super+Shift+Tab, tasto centrale tenuto)
+  reload [--notify]             ricarica Core:WM dopo un aggiornamento: configurazione,
+                                tema, monitor e shell (Super+Shift+R)
   action NOME                   un'azione di ION come dalle scorciatoie (fuoco-destra,
                                 massimizza, spazio-3…)
   window AZIONE ID              close, float, minimize, restore, maximize, fullscreen,
@@ -235,7 +237,7 @@ sc_personali = "SCORCIATOIE PERSONALI"
 sc_personali_aiuto = "Una combinazione (Super+B, Ctrl+Alt+T…) lancia un comando o un'azione di ION; vince su quelle di serie. Con «-» una scorciatoia di serie si libera e il tasto arriva alle app."
 sc_tasti = "TASTI"
 sc_valore = "COMANDO, AZIONE O -"
-sc_valore_aiuto = "Azioni: azione:terminale, chiudi, fluttua, schermo-intero, massimizza, anello, esposizione, nido, scratch, larghezza, colonna-piena, centra, impila, estrai, disposizione, minimizza, fuoco-sinistra/destra/su/giu, sposta-…, allarga, stringi, piu-alta, piu-bassa, spazio-1…7, manda-1…7, notifiche, appunti, host, note, gruppo, rilascia, riavvia-shell, esci."
+sc_valore_aiuto = "Azioni: azione:terminale, chiudi, fluttua, schermo-intero, massimizza, anello, esposizione, nido, scratch, larghezza, colonna-piena, centra, impila, estrai, disposizione, minimizza, fuoco-sinistra/destra/su/giu, sposta-…, allarga, stringi, piu-alta, piu-bassa, spazio-1…7, manda-1…7, notifiche, appunti, host, note, gruppo, rilascia, riavvia-shell, ricarica, esci."
 sc_liberata = "(liberata: il tasto va all'app)"
 sc_serie = "SCORCIATOIE DI SERIE"
 sc_terminale = "Terminale"
@@ -264,7 +266,7 @@ sc_impostazioni = "Impostazioni"
 sc_gruppo = "Gruppo di input / svuota"
 sc_rilascia = "Rilascia tastiera e puntatore catturati"
 sc_esci = "Fine sessione"
-sc_riavvia_shell = "Riavvia la shell"
+sc_riavvia_shell = "Ricarica Core:WM (configurazione, tema, monitor e shell)"
 mime_titolo = "APP PREDEFINITE"
 mime_aiuto = "Quale app apre ogni tipo di file e di indirizzo. Le scelte vanno in ~/.config/mimeapps.list e valgono per tutte le app (xdg-open, file manager, browser). Si vedono le app che dichiarano di saper aprire quei tipi."
 mime_nessuna = "nessuna scelta"

@@ -38,7 +38,7 @@ import (
 	"corewm/internal/temi"
 )
 
-const versione = "0.9.6"
+const versione = "0.9.7"
 
 const crediti = "Guido Cauli <guido.cauli@gmail.com>"
 
@@ -511,6 +511,38 @@ func esegui(cmd string, args []string) error {
 			}
 		}
 		return cambio.Cambia()
+
+	case "reload":
+		// dopo un aggiornamento: ION rilegge tema, configurazione e monitor e
+		// riavvia la shell con i file nuovi
+		if err := richiediION(); err != nil {
+			return err
+		}
+		var r struct {
+			IONAggiornato bool   `json:"ion_aggiornato"`
+			Versione      string `json:"versione"`
+		}
+		if err := comp.Chiedi(map[string]any{"cmd": "reload"}, &r); err != nil {
+			return err
+		}
+		msg := "Core:WM ricaricato: configurazione, tema, monitor e shell."
+		if r.IONAggiornato {
+			msg = "Core:WM ricaricato. corewm-ion è stato aggiornato: la versione nuova parte quando esci e rientri (in uso la " + r.Versione + ")."
+		}
+		if jsonOut {
+			return stampaJSON(map[string]any{"ion_aggiornato": r.IONAggiornato, "versione": r.Versione, "messaggio": msg})
+		}
+		fmt.Println(msg)
+		// --notify: lo dice anche con una notifica, quando la shell è ripartita
+		for _, a := range args {
+			if a == "--notify" {
+				time.Sleep(3 * time.Second)
+				if n, err := exec.LookPath("notify-send"); err == nil {
+					_ = exec.Command(n, "-a", "Core:WM", "Core:WM", msg).Run()
+				}
+			}
+		}
+		return nil
 
 	case "action":
 		// un'azione di ION, come dalle scorciatoie (fuoco-destra, massimizza…)

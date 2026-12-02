@@ -185,7 +185,7 @@ PanelWindow {
                 { icona: Core.icona("impostazioni-lingua"), titolo: Core.tr("ui.impostazioni_lingua", Core.lingua.toUpperCase()), dettaglio: "", valore: -1, colore: "",
                   resta: true, azione: function () { Core.scegliLingua(Core.prossimo(Core.lingue, Core.lingua)) } },
                 { icona: Core.icona("impostazioni-ricarica"), titolo: Core.tr("ui.impostazioni_ricarica"), dettaglio: "", valore: -1, colore: "",
-                  azione: function () { Quickshell.reload(true) } },
+                  azione: function () { Core.esegui(["reload", "--notify"]) } },
                 { icona: Core.icona("impostazioni-blocca"), titolo: Core.tr("ui.impostazioni_blocca"), dettaglio: Core.config.blocco, valore: -1, colore: "",
                   azione: function () { Core.blocca() } },
                 { icona: Core.icona("impostazioni-esci"), titolo: Core.tr("ui.impostazioni_esci"), dettaglio: "", valore: -1, colore: Core.c.critico, pericolo: true,

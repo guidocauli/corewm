@@ -55,6 +55,8 @@ Scenarios, themes and languages
   appearance                    apply the theme's scheme and colours to apps
                                 (portal, GTK3/GTK4, libadwaita)
   nest                          workspace nest (Super+Shift+Tab, middle button held)
+  reload [--notify]             reload Core:WM after an update: configuration, theme,
+                                monitors and shell (Super+Shift+R)
   action NAME                   an ION action as from the shortcuts (fuoco-destra,
                                 massimizza, spazio-3…)
   window ACTION ID              close, float, minimize, restore, maximize, fullscreen,
@@ -234,7 +236,7 @@ sc_personali = "PERSONAL SHORTCUTS"
 sc_personali_aiuto = "A combination (Super+B, Ctrl+Alt+T…) runs a command or an ION action; it wins over the built-in ones. With «-» a built-in shortcut is freed and the key reaches apps."
 sc_tasti = "KEYS"
 sc_valore = "COMMAND, ACTION OR -"
-sc_valore_aiuto = "Actions: azione:terminale, chiudi, fluttua, schermo-intero, massimizza, anello, esposizione, nido, scratch, larghezza, colonna-piena, centra, impila, estrai, disposizione, minimizza, fuoco-sinistra/destra/su/giu, sposta-…, allarga, stringi, piu-alta, piu-bassa, spazio-1…7, manda-1…7, notifiche, appunti, host, note, gruppo, rilascia, riavvia-shell, esci."
+sc_valore_aiuto = "Actions: azione:terminale, chiudi, fluttua, schermo-intero, massimizza, anello, esposizione, nido, scratch, larghezza, colonna-piena, centra, impila, estrai, disposizione, minimizza, fuoco-sinistra/destra/su/giu, sposta-…, allarga, stringi, piu-alta, piu-bassa, spazio-1…7, manda-1…7, notifiche, appunti, host, note, gruppo, rilascia, riavvia-shell, ricarica, esci."
 sc_liberata = "(freed: the key goes to the app)"
 sc_serie = "BUILT-IN SHORTCUTS"
 sc_terminale = "Terminal"
@@ -263,7 +265,7 @@ sc_impostazioni = "Settings"
 sc_gruppo = "Input group / clear"
 sc_rilascia = "Release captured keyboard and pointer"
 sc_esci = "End session"
-sc_riavvia_shell = "Restart the shell"
+sc_riavvia_shell = "Reload Core:WM (configuration, theme, monitors and shell)"
 mime_titolo = "DEFAULT APPS"
 mime_aiuto = "Which app opens each kind of file and address. Choices go to ~/.config/mimeapps.list and apply to every app (xdg-open, file managers, browsers). Only apps that declare they can open those types are shown."
 mime_nessuna = "no choice"

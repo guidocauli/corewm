@@ -56,6 +56,9 @@ pub enum Azione {
     Shell(&'static str),
     Scratch,
     RiavviaShell,
+    /// Ricarica Core:WM dopo un aggiornamento: configurazione, tema, monitor,
+    /// tasti e shell (riavviata con i file nuovi).
+    Ricarica,
     /// Rilascia (o riprende) tastiera catturata e puntatore bloccato.
     RilasciaCattura,
     /// Cambio di console virtuale (Ctrl+Alt+F1…F12, solo da TTY).
@@ -121,6 +124,7 @@ pub fn azione_da_nome(n: &str) -> Option<Azione> {
         "nido" => Azione::Nido,
         "scratch" => Azione::Scratch,
         "riavvia-shell" => Azione::RiavviaShell,
+        "ricarica" => Azione::Ricarica,
         "rilascia" => Azione::RilasciaCattura,
         "gruppo" => Azione::Gruppo,
         "svuota-gruppo" => Azione::SvuotaGruppo,
@@ -170,7 +174,7 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Some('d') => return nido("workspaces go d", "workspaces move d"),
         Some('o') if !shift => return Some(Azione::Shell("options window")),
         Some(',') if !shift => return Some(Azione::Shell("settings open ''")),
-        Some('r') if shift => return Some(Azione::RiavviaShell),
+        Some('r') if shift => return Some(Azione::Ricarica),
         Some('f') if !shift => return Some(Azione::SchermoIntero),
         Some('m') if !shift => return Some(Azione::Massimizza),
         Some('-') => return Some(if shift { Azione::Altezza(false) } else { Azione::Rapporto(-1) }),
@@ -590,13 +594,9 @@ impl CoreWm {
                 }
             }
             Azione::RilasciaCattura => self.rilascia_cattura(),
-            Azione::RiavviaShell => {
-                // in sessione la riavvia il sorvegliante; altrimenti lo si fa qui
-                if self.sessione {
-                    self.esegui("pkill -x qs; pkill -x quickshell");
-                } else {
-                    self.esegui("pkill -x qs; pkill -x quickshell; sleep 0.8; qs -c corewm");
-                }
+            Azione::RiavviaShell => self.riavvia_la_shell(),
+            Azione::Ricarica => {
+                self.ricarica_tutto();
             }
             Azione::Console(n) => {
                 if let Some(t) = self.tty.as_mut() {
@@ -1145,7 +1145,7 @@ mod test {
         assert_eq!(azione_per(Keysym::Left, true), Some(Azione::Sposta(-1, 0)));
         assert_eq!(azione_per(Keysym::Down, false), Some(Azione::Fuoco(0, 1)));
         assert_eq!(azione_per(Keysym::r, false), Some(Azione::LarghezzaSuccessiva));
-        assert_eq!(azione_per(Keysym::r, true), Some(Azione::RiavviaShell));
+        assert_eq!(azione_per(Keysym::r, true), Some(Azione::Ricarica));
         assert_eq!(azione_per(Keysym::m, true), Some(Azione::ColonnaPiena));
         assert_eq!(azione_per(Keysym::minus, true), Some(Azione::Altezza(false)));
         assert_eq!(azione_per(Keysym::Escape, true), Some(Azione::Esci));

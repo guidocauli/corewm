@@ -6,6 +6,17 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## Novità della 0.9.7
+
+- **Ricarica dopo un aggiornamento** (`Super+Shift+R`, `corewmctl reload`, Anello → Impostazioni → Ricarica): ION rilegge tema, configurazione e monitor e riavvia solo la shell di questa sessione con i file nuovi; se è cambiato anche `corewm-ion`, lo dice (la versione nuova parte al prossimo accesso).
+- **Impostazioni e opzioni degli host** sono finestre normali: si spostano, ridimensionano, riducono e chiudono come le altre.
+- **Cursori a scorrimento** nelle Impostazioni per scala, larghezza delle colonne, fessura, margine, blocco, tastiera, mouse e touchpad.
+- **Pulsante riduci** nella barra del titolo delle finestre.
+- **Appunti**: cronologia con filtro; una voce scelta si vede intera e si modifica prima di copiarla; si elimina o si svuota tutto.
+- **Note**: si aprono in anteprima, con il pulsante Modifica.
+- `corewmctl action NOME` esegue le azioni delle scorciatoie.
+- Correzioni: con più finestre massimizzate Super+frecce mostra sempre la finestra attiva (le massimizzate non occupano più una tessera); la scala generale torna a valere su tutti i monitor (in Schermi «Generale» riporta un monitor alla scala comune); riavviare la shell non chiude più Core:File né le shell di altre console.
+
 ## Novità della 0.9.6
 
 - Correzione: al ritorno dalla sospensione l'interfaccia poteva restare ferma e non ridisegnarsi. ION ora riconosce il risveglio (riprende i monitor, li ricontrolla e ridisegna tutto) e sblocca il disegno di un monitor quando la conferma di un fotogramma non arriva; anche la shell, al risveglio, ridisegna le forme e rilegge i dati.
@@ -237,7 +248,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super+G` / `Super+Shift+G` | Finestra dentro o fuori dal gruppo di input / svuota il gruppo |
 | `Super+Esc` | Rilascia (e riprende) tastiera e mouse catturati da console remote e VM |
 | `Super+Shift+Esc` | Menu di fine sessione: blocca, esci, sospendi, riavvia, spegni (se la shell non risponde, esce subito) |
-| `Super+Shift+R` | Riavvia la shell |
+| `Super+Shift+R` | Ricarica Core:WM dopo un aggiornamento: configurazione, tema, monitor e shell (anche `corewmctl reload` o Anello → Impostazioni → Ricarica) |
 | `Ctrl+Alt+F1…F12` | Cambia console |
 
 Avviato annidato (dentro un'altra sessione, per lo sviluppo) il modificatore è Alt al posto di Super.

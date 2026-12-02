@@ -2016,6 +2016,55 @@ impl CoreWm {
         }
     }
 
+    /// Riavvia la shell di questa sessione (solo la nostra: non quelle di
+    /// altre console né Core:File, che sono anch'essi processi qs). In
+    /// sessione la riavvia il sorvegliante; altrimenti la si rilancia qui.
+    pub fn riavvia_la_shell(&mut self) {
+        let display = self.socket_name.to_string_lossy().to_string();
+        let ferma = match pid_shell(&display) {
+            Some(pid) => format!("kill {pid}"),
+            None => String::from("true"),
+        };
+        if self.sessione {
+            self.esegui(&ferma);
+        } else {
+            self.esegui(&format!("{ferma}; sleep 0.8; qs -c corewm"));
+        }
+    }
+
+    /// Ricarica Core:WM dopo un aggiornamento (make install, pacchetto):
+    /// tema, configurazione (tasti, input, spazi, scala), monitor.toml e la
+    /// shell, riavviata con i file nuovi. ION stesso non si può sostituire
+    /// con la sessione aperta: vero se il suo eseguibile è cambiato (serve
+    /// uscire e rientrare).
+    pub fn ricarica_tutto(&mut self) -> bool {
+        tracing::info!("ricarica di Core:WM");
+        self.ricarica_tema();
+        self.ricarica_config();
+        self.ambienti.svuota();
+        self.nodi.clear();
+        self.ricarica_uscite();
+        self.riavvia_la_shell();
+        let aggiornato = ion_aggiornato();
+        if aggiornato {
+            tracing::warn!("corewm-ion è stato aggiornato: la versione nuova parte al prossimo accesso");
+        }
+        aggiornato
+    }
+
+    /// Riapplica monitor.toml ai monitor collegati (scale, posizioni, modi
+    /// scritti a mano o da un'altra sessione).
+    pub fn ricarica_uscite(&mut self) {
+        let cambi: Vec<crate::uscite::Cambio> =
+            self.uscite_note.iter().filter_map(|o| crate::uscite::ricordata(&o.name())).collect();
+        self.monitor_generale = crate::uscite::generale();
+        if !cambi.is_empty() {
+            self.applica_uscite(&cambi, false, false);
+        }
+        self.applica_scale();
+        self.aggiorna_elenchi();
+    }
+
     /// Legge dalla configurazione il tasto dell'anello.
     pub fn ricarica_config(&mut self) {
         let ctl = std::env::var("COREWM_CTL").unwrap_or_else(|_| "corewmctl".into());
@@ -2758,4 +2807,16 @@ pub fn pid_shell(display: &str) -> Option<u32> {
     }
     // la più recente, se ce n'è più d'una (una shell che si sta riavviando)
     trovati.into_iter().max()
+}
+
+/// L'eseguibile di ION è stato sostituito dopo l'avvio (aggiornamento)?
+pub fn ion_aggiornato() -> bool {
+    static AVVIO: std::sync::OnceLock<Option<std::time::SystemTime>> = std::sync::OnceLock::new();
+    let quando = || std::env::current_exe().ok().and_then(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok());
+    let prima = *AVVIO.get_or_init(quando);
+    // sostituito con install/rename: il collegamento punta a un file cancellato
+    let cancellato = std::fs::read_link("/proc/self/exe").map(|p| p.to_string_lossy().ends_with(" (deleted)")).unwrap_or(false);
+    let ora = std::env::current_exe().ok().map(|p| p.to_string_lossy().trim_end_matches(" (deleted)").to_string())
+        .and_then(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok());
+    cancellato || (prima.is_some() && ora.is_some() && ora != prima)
 }

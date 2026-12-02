@@ -67,7 +67,7 @@ Scorciatoie (Mod = modificatore):
   Mod+Q W E / A S D     spazio vicino nel nido d'ape; con Shift porta la finestra
   Mod+Tab               panoramica      Mod+O  opzioni dell'host
   Mod+,                 impostazioni    Mod+F1…F5  linguette
-  Mod+Shift+R           riavvia la shell
+  Mod+Shift+R           ricarica Core:WM (configurazione, tema, monitor, shell)
   Mod+Shift+Esc         esce
   Ctrl+Alt+F1…F12       cambia console (da TTY)
   Tasto dell'anello     dalla configurazione (tasto_anello, predefinito Super)
@@ -160,6 +160,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::process::exit(1);
     }
     dati.sessione = sessione;
+    // data dell'eseguibile all'avvio: per riconoscere un aggiornamento
+    let _ = state::ion_aggiornato();
     dati.ricarica_config();
     if let Err(e) = ipc::avvia(&event_loop.handle(), &mut dati) {
         tracing::warn!("IPC non disponibile: {e}");

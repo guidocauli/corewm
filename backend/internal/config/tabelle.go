@@ -71,7 +71,7 @@ var ChiaviInput = map[string]string{
 // (valore "azione:NOME"); "-" toglie una scorciatoia di serie.
 var AzioniScorciatoie = []string{
 	"terminale", "chiudi", "fluttua", "schermo-intero", "massimizza", "esci", "anello",
-	"esposizione", "nido", "scratch", "riavvia-shell", "rilascia", "gruppo", "svuota-gruppo",
+	"esposizione", "nido", "scratch", "riavvia-shell", "ricarica", "rilascia", "gruppo", "svuota-gruppo",
 	"larghezza", "colonna-piena", "centra", "impila", "estrai", "disposizione", "minimizza",
 	"fuoco-sinistra", "fuoco-destra", "fuoco-su", "fuoco-giu",
 	"sposta-sinistra", "sposta-destra", "sposta-su", "sposta-giu",

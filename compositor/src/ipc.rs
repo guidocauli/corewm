@@ -25,6 +25,8 @@
 //                                      dov'è nella barra il tasto di una finestra che compare
 //   {"cmd":"nest"}                      nido degli spazi (apre o chiude)
 //   {"cmd":"action","name":"fuoco-destra"}  un'azione delle scorciatoie (vedi [scorciatoie])
+//   {"cmd":"reload"}                    ricarica tema, configurazione, monitor e shell;
+//                                       "ion_aggiornato": serve uscire e rientrare
 //   {"cmd":"expose"}                    vista delle finestre dello spazio (Super+Tab)
 //   {"cmd":"lock"}                      sessione bloccata? superfici di sblocco vive
 //   {"cmd":"outputs"}                   monitor: modi, posizione, scala, specchio, principale
@@ -414,6 +416,10 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             }
             None => errore("azione sconosciuta (vedi le azioni di [scorciatoie])"),
         },
+        "reload" => {
+            let aggiornato = st.ricarica_tutto();
+            json!({ "ok": true, "ion_aggiornato": aggiornato, "versione": env!("CARGO_PKG_VERSION") })
+        }
         "nest" => {
             st.esegui_azione(crate::input::Azione::Nido);
             json!({ "ok": true, "aperto": st.nido.is_some() })
