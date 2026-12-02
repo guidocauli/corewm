@@ -34,6 +34,8 @@ System
   autostart [--list]            start the apps in ~/.config/autostart and /etc/xdg/autostart
   scratch                       show or open the quick terminal
   exit                          close the ION session (no confirmation)
+  shell-call TARGET FUNC…       call this session's shell (qs ipc call), also
+                                with other Core:WM sessions on other consoles
   switch-user [--check]         go back to the login screen (LightDM, SDDM, GDM)
                                 leaving this session open
   workspaces [--follow]         ION workspaces (JSON)

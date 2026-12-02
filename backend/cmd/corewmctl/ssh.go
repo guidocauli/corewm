@@ -6,6 +6,7 @@
 package main
 
 import (
+	"corewm/internal/comp"
 	"errors"
 	"fmt"
 	"os"
@@ -85,7 +86,7 @@ func comandoSSH(dir, cmd string, args []string) error {
 		}
 		msg := strings.TrimSpace(strings.Join(args[1:], " "))
 		if q, err := exec.LookPath("qs"); err == nil {
-			if exec.Command(q, "-c", "corewm", "ipc", "call", "ssh", "failed", args[0], msg).Run() == nil {
+			if exec.Command(q, comp.ArgomentiShell("ssh", "failed", args[0], msg)...).Run() == nil {
 				return nil
 			}
 		}

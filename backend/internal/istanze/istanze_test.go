@@ -30,6 +30,25 @@ func finto(t *testing.T, radice string, pid, ppid int, comm, exe string, env map
 	os.WriteFile(filepath.Join(d, "environ"), []byte(b.String()), 0o644)
 }
 
+func init() { consoleDi = func(string) string { return "" } }
+
+func TestStessaSessione(t *testing.T) {
+	qui := map[string]string{"WAYLAND_DISPLAY": "wayland-1", "XDG_SESSION_ID": "5"}
+	// avviato da systemd --user: senza sessione logind ma sul nostro display
+	if !stessaSessione(map[string]string{"WAYLAND_DISPLAY": "wayland-1"}, qui) {
+		t.Fatal("stesso display: stessa sessione")
+	}
+	if stessaSessione(map[string]string{"WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_ID": "5"}, qui) {
+		t.Fatal("display diverso: sessione diversa")
+	}
+	if !stessaSessione(map[string]string{}, qui) {
+		t.Fatal("senza indizi non si segnala")
+	}
+	if n, _ := Programma([]string{"env", "-u", "GTK_THEME", "firefox"}); n != "firefox" {
+		t.Fatalf("env -u: %q", n)
+	}
+}
+
 func TestProgramma(t *testing.T) {
 	casi := []struct {
 		argv []string
@@ -60,6 +79,8 @@ func TestCerca(t *testing.T) {
 	t.Cleanup(func() { proc = vecchio })
 	t.Setenv("XDG_SESSION_ID", "5")
 	t.Setenv("XDG_VTNR", "3")
+	t.Setenv("WAYLAND_DISPLAY", "")
+	t.Setenv("DISPLAY", "")
 	// firefox nella sessione 2 (tty2), con un figlio; e uno nostro
 	finto(t, radice, 100, 1, "firefox", "/usr/lib/firefox/firefox", map[string]string{"XDG_SESSION_ID": "2", "XDG_VTNR": "2"})
 	finto(t, radice, 101, 100, "Isolated Web Co", "/usr/lib/firefox/firefox", map[string]string{"XDG_SESSION_ID": "2"})
@@ -124,6 +145,8 @@ func TestSoloQuelliAUnaIstanza(t *testing.T) {
 	proc = radice
 	t.Cleanup(func() { proc = vecchio })
 	t.Setenv("XDG_SESSION_ID", "5")
+	t.Setenv("WAYLAND_DISPLAY", "")
+	t.Setenv("DISPLAY", "")
 	// un terminale aperto in un'altra sessione non è un conflitto
 	finto(t, radice, 300, 1, "foot", "/usr/bin/foot", map[string]string{"XDG_SESSION_ID": "2"})
 	if c := Cerca("foot"); c != nil {

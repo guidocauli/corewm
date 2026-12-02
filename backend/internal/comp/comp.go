@@ -14,6 +14,10 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
 	"time"
 )
 
@@ -146,4 +150,61 @@ func Segui(fn func(Stato)) error {
 		}
 	}
 	return s.Err()
+}
+
+// PidShell: la shell (qs -c corewm) di questa sessione, cioè un processo qs
+// o quickshell dell'utente con il nostro WAYLAND_DISPLAY; 0 se non c'è.
+// Con più sessioni Core:WM (più console) "qs ipc" senza --pid parla con la
+// shell più vecchia, cioè con quella di un'altra console.
+func PidShell() int {
+	display := os.Getenv("WAYLAND_DISPLAY")
+	if display == "" {
+		return 0
+	}
+	voci, _ := os.ReadDir("/proc")
+	uid := os.Getuid()
+	migliore := 0
+	for _, v := range voci {
+		pid, err := strconv.Atoi(v.Name())
+		if err != nil {
+			continue
+		}
+		dir := filepath.Join("/proc", v.Name())
+		if st, err := os.Stat(dir); err != nil || int(st.Sys().(*syscall.Stat_t).Uid) != uid {
+			continue
+		}
+		comm, _ := os.ReadFile(filepath.Join(dir, "comm"))
+		switch strings.TrimSpace(string(comm)) {
+		case "qs", "quickshell", ".quickshell-wra":
+		default:
+			continue
+		}
+		cmd, _ := os.ReadFile(filepath.Join(dir, "cmdline"))
+		argv := strings.Split(string(cmd), "\x00")
+		shell, ipc := false, false
+		for _, a := range argv {
+			shell = shell || a == "corewm"
+			ipc = ipc || a == "ipc"
+		}
+		if !shell || ipc {
+			continue
+		}
+		env, _ := os.ReadFile(filepath.Join(dir, "environ"))
+		for _, r := range strings.Split(string(env), "\x00") {
+			if r == "WAYLAND_DISPLAY="+display && pid > migliore {
+				migliore = pid
+			}
+		}
+	}
+	return migliore
+}
+
+// ArgomentiShell: gli argomenti di qs per chiamare la shell di questa
+// sessione (qs ARGOMENTI…).
+func ArgomentiShell(chiamata ...string) []string {
+	a := []string{"-c", "corewm", "ipc"}
+	if pid := PidShell(); pid > 0 {
+		a = append(a, "--pid", strconv.Itoa(pid))
+	}
+	return append(append(a, "call"), chiamata...)
 }

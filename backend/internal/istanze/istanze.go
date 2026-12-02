@@ -74,6 +74,11 @@ func programma(argv []string) (nome string, flatpak bool, indice int) {
 	for i := 0; i < len(argv); i++ {
 		a := argv[i]
 		base := filepath.Base(a)
+		// env -u NOME / env -C CARTELLA: l'opzione ha un argomento
+		if i > 0 && filepath.Base(argv[0]) == "env" && (a == "-u" || a == "-C" || a == "--unset" || a == "--chdir") {
+			i++
+			continue
+		}
 		switch {
 		case base == "env" || strings.Contains(a, "=") && !strings.HasPrefix(a, "-"):
 			continue
@@ -157,6 +162,9 @@ func etichetta() string {
 		return "tty" + vt
 	}
 	if s := os.Getenv("XDG_SESSION_ID"); s != "" {
+		if vt := consoleDi(s); vt != "" {
+			return "tty" + vt
+		}
 		return "sessione" + s
 	}
 	return "corewm"
@@ -180,17 +188,40 @@ func ambiente(pid int) map[string]string {
 	return m
 }
 
-// chiave della sessione: id logind, altrimenti console e display
-func chiave(m map[string]string) string {
-	if s := m["XDG_SESSION_ID"]; s != "" {
-		return "s" + s
+// stessaSessione: due ambienti sono della stessa sessione grafica. Conta
+// prima il display Wayland (i nomi sono unici nella XDG_RUNTIME_DIR
+// dell'utente, condivisa da tutte le sue sessioni), poi la sessione logind,
+// poi il display X11. Un processo senza nessuno dei tre (un servizio senza
+// finestre) non è "altrove": nel dubbio non si segnala nulla.
+func stessaSessione(a, b map[string]string) bool {
+	for _, k := range []string{"WAYLAND_DISPLAY", "XDG_SESSION_ID", "DISPLAY"} {
+		if a[k] != "" && b[k] != "" {
+			return a[k] == b[k]
+		}
 	}
-	return "v" + m["XDG_VTNR"] + "|" + m["WAYLAND_DISPLAY"] + "|" + m["DISPLAY"]
+	return true
+}
+
+// console di una sessione logind (per chi non ha XDG_VTNR nell'ambiente)
+var consoleDi = func(sessione string) string {
+	out, err := exec.Command("loginctl", "show-session", sessione, "-p", "VTNr", "--value").Output()
+	if err != nil {
+		return ""
+	}
+	if v := strings.TrimSpace(string(out)); v != "" && v != "0" {
+		return v
+	}
+	return ""
 }
 
 func descrivi(m map[string]string) string {
 	if vt := m["XDG_VTNR"]; vt != "" {
 		return "tty" + vt
+	}
+	if s := m["XDG_SESSION_ID"]; s != "" {
+		if vt := consoleDi(s); vt != "" {
+			return "tty" + vt
+		}
 	}
 	if s := m["XDG_SESSION_ID"]; s != "" {
 		return "sessione " + s
@@ -199,11 +230,11 @@ func descrivi(m map[string]string) string {
 }
 
 // la nostra sessione, come la vedono i processi
-func nostra() string {
-	return chiave(map[string]string{
+func nostra() map[string]string {
+	return map[string]string{
 		"XDG_SESSION_ID": os.Getenv("XDG_SESSION_ID"), "XDG_VTNR": os.Getenv("XDG_VTNR"),
 		"WAYLAND_DISPLAY": os.Getenv("WAYLAND_DISPLAY"), "DISPLAY": os.Getenv("DISPLAY"),
-	})
+	}
 }
 
 type voceProc struct {
@@ -293,7 +324,7 @@ func Cerca(nome string) *Conflitto {
 			continue // un figlio (schede, renderer): conta il principale
 		}
 		m := ambiente(p.pid)
-		if m == nil || chiave(m) == qui {
+		if m == nil || stessaSessione(m, qui) {
 			continue
 		}
 		fuori = append(fuori, Processo{PID: p.pid, Nome: p.nome, Sessione: descrivi(m)})

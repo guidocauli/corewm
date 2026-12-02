@@ -20,13 +20,16 @@ import (
 	"path/filepath"
 	"strings"
 
+	"corewm/internal/comp"
 	"corewm/internal/fm"
 	"corewm/internal/mime"
 )
 
 // tipoDi: il tipo MIME di un file o di un URL (x-scheme-handler/… per gli URL).
 func tipoDi(arg string) (tipo, bersaglio string) {
-	if u, err := url.Parse(arg); err == nil && u.Scheme != "" && len(u.Scheme) > 1 {
+	// un file che esiste vince sull'aspetto da URL ("note:lunedì.txt")
+	_, esiste := os.Stat(arg)
+	if u, err := url.Parse(arg); esiste != nil && err == nil && u.Scheme != "" && len(u.Scheme) > 1 {
 		if u.Scheme != "file" {
 			return "x-scheme-handler/" + strings.ToLower(u.Scheme), arg
 		}
@@ -90,7 +93,7 @@ func chiediAllaShell(id string, file []string, c *conflittoErr) bool {
 		return false
 	}
 	b, _ := json.Marshal(map[string]any{"id": strings.TrimSuffix(id, ".desktop"), "file": file, "conflitto": c.c})
-	return exec.Command("qs", "-c", "corewm", "ipc", "call", "instance", "ask", string(b)).Run() == nil
+	return exec.Command("qs", comp.ArgomentiShell("instance", "ask", string(b))...).Run() == nil
 }
 
 // apriCon gestisce core-open / corewmctl open FILE|URL [--takeover|--separate|--anyway].

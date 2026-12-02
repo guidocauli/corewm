@@ -79,7 +79,8 @@ install: build
 	rm -rf $(SHELLDIR)
 	mv $(SHELLDIR).nuovo $(SHELLDIR)
 	install -d $(CONFIG)/corewm $(CONFIG)/corewm/temi $(CONFIG)/corewm/lang $(CONFIG)/corewm/icone
-	install -Dm644 desktop/corewm-settings.desktop $(PREFIX)/share/applications/corewm-settings.desktop
+	install -d $(PREFIX)/share/applications
+	sed 's|^Exec=corewmctl|Exec=$(PREFIX)/bin/corewmctl|' desktop/corewm-settings.desktop > $(PREFIX)/share/applications/corewm-settings.desktop
 	# Core:File, il file manager (app a sé, con i componenti della shell)
 	rm -rf $(FILEDIR)
 	install -d $(FILEDIR)

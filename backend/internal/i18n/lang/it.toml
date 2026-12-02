@@ -34,6 +34,8 @@ Sistema
   autostart [--list]            avvia le app di ~/.config/autostart e /etc/xdg/autostart
   scratch                       mostra o apre il terminale rapido
   exit                          chiude la sessione di ION (senza conferma)
+  shell-call BERSAGLIO FUNZ…    chiama la shell di questa sessione (qs ipc call),
+                                anche con altre sessioni Core:WM su altre console
   switch-user [--check]         torna alla schermata di accesso (LightDM, SDDM, GDM)
                                 lasciando aperta questa sessione
   workspaces [--follow]         spazi di lavoro di ION (JSON)

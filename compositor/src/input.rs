@@ -522,7 +522,7 @@ impl CoreWm {
             }
             // menu di fine sessione della shell; se la shell non risponde si esce
             // subito, altrimenti non ci sarebbe modo di chiudere la sessione
-            Azione::Esci => self.esegui("qs -c corewm ipc call session open || \"${COREWM_CTL:-corewmctl}\" exit"),
+            Azione::Esci => self.esegui(&format!("{} || \"${{COREWM_CTL:-corewmctl}}\" exit", self.chiamata_shell("session open"))),
             Azione::SchermoIntero => {
                 if let Some(w) = self.attiva() {
                     let si = !self.finestra(&w).map(|f| f.schermo_intero).unwrap_or(false);
@@ -582,7 +582,7 @@ impl CoreWm {
             },
             Azione::Spazio(n) => self.vai(n),
             Azione::SpostaIn(n) => self.sposta_in(n),
-            Azione::Shell(c) => self.esegui(&format!("qs -c corewm ipc call {c}")),
+            Azione::Shell(c) => self.esegui(&self.chiamata_shell(c)),
             Azione::Scratch => {
                 if !self.alterna_scratch() {
                     let ctl = std::env::var("COREWM_CTL").unwrap_or_else(|_| "corewmctl".into());
@@ -952,7 +952,7 @@ impl CoreWm {
                         if let (Some(id), Some(o)) = (self.finestra(&w).map(|f| f.id), self.uscita_in(pos)) {
                             let geo = self.space.output_geometry(&o).unwrap_or_default();
                             let (x, y) = ((pos.x - geo.loc.x as f64).round() as i32, (pos.y - geo.loc.y as f64).round() as i32);
-                            self.esegui(&format!("qs -c corewm ipc call window menu {id} {} {x} {y}", o.name()));
+                            self.esegui(&self.chiamata_shell(&format!("window menu {id} {} {x} {y}", o.name())));
                         }
                     }
                     if codice == BTN_SINISTRO {

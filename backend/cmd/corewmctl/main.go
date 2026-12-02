@@ -449,6 +449,16 @@ func esegui(cmd string, args []string) error {
 		}
 		return comp.Comando(args[0], map[string]any{"id": id})
 
+	case "shell-call":
+		// chiama la shell di questa sessione (qs ipc call …), anche quando
+		// su altre console girano altre sessioni Core:WM
+		if err := almeno(args, 2, "shell-call BERSAGLIO FUNZIONE [ARGOMENTI…]"); err != nil {
+			return err
+		}
+		c := exec.Command("qs", comp.ArgomentiShell(args...)...)
+		c.Stdout, c.Stderr = os.Stdout, os.Stderr
+		return c.Run()
+
 	case "switch-user":
 		// torna alla schermata di accesso (LightDM, SDDM, GDM); --check dice solo se si può
 		if len(args) > 0 && args[0] == "--check" {

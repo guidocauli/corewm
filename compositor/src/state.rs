@@ -2234,7 +2234,7 @@ impl CoreWm {
 
     /// Apre o chiude l'anello della shell.
     pub fn alterna_anello(&self) {
-        self.esegui("qs -c corewm ipc call ring toggle");
+        self.esegui(&self.chiamata_shell("ring toggle"));
     }
 
     // -------------------------------------------------------- input di gruppo
@@ -2517,6 +2517,17 @@ impl CoreWm {
         self.elenco_wlr.aggiorna(&dh, &info);
     }
 
+    /// Il comando per chiamare la shell di questa sessione:
+    /// "qs -c corewm ipc --pid N call ARGOMENTI". Con più sessioni Core:WM
+    /// (più console) ci sono più shell, e "qs ipc" senza --pid parla con
+    /// la più vecchia, cioè con quella di un'altra console.
+    pub fn chiamata_shell(&self, argomenti: &str) -> String {
+        match pid_shell(&self.socket_name.to_string_lossy()) {
+            Some(pid) => format!("qs -c corewm ipc --pid {pid} call {argomenti}"),
+            None => format!("qs -c corewm ipc call {argomenti}"),
+        }
+    }
+
     pub fn esegui(&self, comando: &str) {
         tracing::info!("avvio: {comando}");
         let r = std::process::Command::new("sh")
@@ -2647,4 +2658,36 @@ pub fn larghezza_da_config(v: &serde_json::Value) -> f64 {
         Some(x) if x > 0.0 && x <= 1.0 => x.max(0.1),
         _ => 1.0,
     }
+}
+
+/// La shell (qs -c corewm) di questo compositore: un processo qs o
+/// quickshell dello stesso utente con WAYLAND_DISPLAY uguale al nostro.
+pub fn pid_shell(display: &str) -> Option<u32> {
+    use std::os::unix::fs::MetadataExt;
+    let uid = std::fs::metadata("/proc/self").ok()?.uid();
+    let mut trovati: Vec<u32> = Vec::new();
+    for v in std::fs::read_dir("/proc").ok()?.flatten() {
+        let Some(pid) = v.file_name().to_str().and_then(|n| n.parse::<u32>().ok()) else { continue };
+        let dir = v.path();
+        if std::fs::metadata(&dir).map(|m| m.uid() != uid).unwrap_or(true) {
+            continue;
+        }
+        let comm = std::fs::read_to_string(dir.join("comm")).unwrap_or_default();
+        if !matches!(comm.trim(), "qs" | "quickshell" | ".quickshell-wra") {
+            continue;
+        }
+        let cmd = std::fs::read(dir.join("cmdline")).unwrap_or_default();
+        let argv: Vec<&[u8]> = cmd.split(|b| *b == 0).collect();
+        // la shell vera ("qs -c corewm"), non un "qs ipc …" di passaggio
+        if argv.iter().any(|a| *a == b"ipc") || !argv.iter().any(|a| *a == b"corewm") {
+            continue;
+        }
+        let env = std::fs::read(dir.join("environ")).unwrap_or_default();
+        let nostro = format!("WAYLAND_DISPLAY={display}");
+        if env.split(|b| *b == 0).any(|r| r == nostro.as_bytes()) {
+            trovati.push(pid);
+        }
+    }
+    // la più recente, se ce n'è più d'una (una shell che si sta riavviando)
+    trovati.into_iter().max()
 }

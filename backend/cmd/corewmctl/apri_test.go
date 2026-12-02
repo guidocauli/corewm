@@ -21,6 +21,14 @@ func TestTipoDi(t *testing.T) {
 	if tp, b := tipoDi("file://" + f); tp != "application/pdf" || b != f {
 		t.Fatalf("file://: %q %q", tp, b)
 	}
+	strano := filepath.Join(d, "note:lunedì.txt")
+	os.WriteFile(strano, []byte("x"), 0o644)
+	vecchia, _ := os.Getwd()
+	os.Chdir(d)
+	defer os.Chdir(vecchia)
+	if tp, b := tipoDi("note:lunedì.txt"); tp != "text/plain" || b != strano {
+		t.Fatalf("file con i due punti: %q %q", tp, b)
+	}
 	if tp, _ := tipoDi(d); tp != "inode/directory" {
 		t.Fatalf("cartella: %q", tp)
 	}
