@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"corewm/internal/config"
 	"corewm/internal/hosts"
 	"corewm/internal/multi"
+	"corewm/internal/ssh"
 	"corewm/internal/stato"
 	"corewm/internal/tunnel"
 )
@@ -239,4 +241,58 @@ func comandoTunnel(dir string, args []string) error {
 		return tunnel.Chiudi(t.Nome)
 	}
 	return errors.New("tunnel up|down|toggle NOME")
+}
+
+// snippet [list] | run NOME [HOST]: i comandi di [snippet]; run li esegue
+// in un terminale, sull'host (ssh -t) se c'è, e il terminale resta aperto.
+func comandoSnippet(dir string, args []string) error {
+	g, err := config.Carica()
+	if err != nil {
+		return err
+	}
+	if len(args) == 0 || args[0] == "list" {
+		type voce struct {
+			Nome    string `json:"nome"`
+			Comando string `json:"comando"`
+		}
+		l := []voce{}
+		for n, c := range g.Snippet {
+			l = append(l, voce{n, c})
+		}
+		sort.Slice(l, func(i, j int) bool { return l[i].Nome < l[j].Nome })
+		if jsonOut {
+			return stampaJSON(l)
+		}
+		for _, v := range l {
+			fmt.Printf("%-20s %s\n", v.Nome, v.Comando)
+		}
+		return nil
+	}
+	if args[0] != "run" || len(args) < 2 {
+		return errors.New("snippet [list] | run NOME [HOST]")
+	}
+	cmd, ok := g.Snippet[args[1]]
+	if !ok {
+		return fmt.Errorf("snippet %q non c'è in [snippet]", args[1])
+	}
+	if len(args) >= 3 && args[2] != "" {
+		inv, err := hosts.Carica(dir)
+		if err != nil {
+			return err
+		}
+		h := inv.Risolvi(args[2])
+		argv := ssh.Argomenti(h, g.SSH)
+		dest := argv[len(argv)-1]
+		argv = append(argv[:len(argv)-1:len(argv)-1], "-t", dest, cmd+`; exec "${SHELL:-sh}" -l`)
+		titolo := h.Nome
+		if u := h.Utente; u != "" {
+			titolo = u + "@" + h.Nome
+		} else if u := g.SSH["utente"]; u != "" {
+			titolo = u + "@" + h.Nome
+		}
+		t := config.TerminaleCon(g.Terminale, titolo, argv...)
+		return staccato(t[0], t[1:]...)
+	}
+	t := config.TerminaleCon(g.Terminale, args[1], "sh", "-c", cmd+`; exec "${SHELL:-sh}"`)
+	return staccato(t[0], t[1:]...)
 }

@@ -26,6 +26,8 @@ Hosts
   tunnel [list|up|down|toggle NAME]
                                 SSH tunnels from [tunnel] (NAME = "HOST|L|8006:localhost:8006",
                                 R for remote, D|1080 for a SOCKS proxy)
+  snippet [list|run NAME [HOST]] recurring commands from [snippet]; run executes them
+                                in the terminal, on the host (ssh -t) if given
   multi TARGETS -- COMMAND      run the command on several hosts in parallel (ssh):
                                 names (also with *), gruppo:NAME, ambiente:NAME, tutti;
                                 --parallel N (8), --timeout S (60); with --json one
@@ -209,6 +211,12 @@ tunnel_spec = "Ports"
 tunnel_locale = "Local (L)"
 tunnel_remoto = "Remote (R)"
 tunnel_socks = "SOCKS (D)"
+snippet_su = "on %s"
+snippet_copia = "Copy: %s"
+snippet_titolo = "SNIPPETS"
+snippet_aiuto = "Recurring commands: in the ring search (with ! in front, only them) Enter runs them in the terminal, on the host of the active window if it is an ssh session; with ! there is also a row to copy them."
+snippet_nessuno = "No snippets."
+snippet_comando = "Command"
 multi_titolo = "Command on several hosts"
 multi_bersagli = "Hosts"
 multi_bersagli_aiuto = "Names separated by commas (also with * and ?), gruppo:NAME, ambiente:NAME or tutti; the buttons add and remove."

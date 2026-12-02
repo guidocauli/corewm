@@ -163,7 +163,12 @@ fn spazi(st: &CoreWm) -> Value {
 }
 
 fn finestre(st: &CoreWm) -> Value {
-    let attiva = st.attiva();
+    // con la tastiera a un livello della shell (anello, linguette) la finestra
+    // attiva resta l'ultima usata nello spazio
+    let attiva = st.attiva().or_else(|| {
+        let id = st.ultima.get(&st.spazio_attivo()).copied()?;
+        st.finestre.iter().find(|f| f.id == id).map(|f| f.window.clone())
+    });
     let catturate = st.catturate();
     Value::Array(
         st.finestre

@@ -105,6 +105,9 @@ type Generale struct {
 	Servizi map[string]string `toml:"servizi" json:"servizi"`
 	// Tunnel: NOME = "HOST|L|8006:localhost:8006" (L, R o D|1080)
 	Tunnel map[string]string `toml:"tunnel" json:"tunnel"`
+	// Snippet: NOME = "comando ricorrente" (dalla ricerca: copia o esegui,
+	// anche sull'host della finestra attiva)
+	Snippet map[string]string `toml:"snippet" json:"snippet"`
 }
 
 // Barra descrive la barra in basso: quali componenti, in che zona e in che
@@ -216,10 +219,11 @@ type locale struct {
 	Regole           map[string]string `toml:"regole,omitempty"`
 	Servizi          map[string]string `toml:"servizi,omitempty"`
 	Tunnel           map[string]string `toml:"tunnel,omitempty"`
+	Snippet          map[string]string `toml:"snippet,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "regole.APP", "servizi.CHIAVE", "tunnel.NOME"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "regole.APP", "servizi.CHIAVE", "tunnel.NOME", "snippet.NOME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.

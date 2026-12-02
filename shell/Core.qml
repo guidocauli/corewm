@@ -835,6 +835,15 @@ Singleton {
         alRisultato: function (d) { if (d && d.nome) root.apriOpzioni(d) }
     }
 
+    // host della finestra attiva (per gli snippet dall'anello)
+    property string hostFinestra: ""
+    function aggiornaHostFinestra() { procHostFinestra.avvia() }
+    Chiamata {
+        id: procHostFinestra
+        command: [root.ctl, "--json", "focus"]
+        alRisultato: function (d) { root.hostFinestra = d && d.nome ? d.nome : "" }
+    }
+
     Chiamata {
         id: procFocus
         command: [root.ctl, "--json", "focus"]

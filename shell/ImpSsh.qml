@@ -203,6 +203,16 @@ Flickable {
         }
         TabellaTunnel { width: col.width }
 
+        // --- snippet ------------------------------------------------------------
+        Titoletto { width: col.width; testo: "ui.snippet_titolo" }
+        Text {
+            width: col.width; wrapMode: Text.Wrap
+            text: Core.tr("ui.snippet_aiuto")
+            color: Core.c.testoTenue
+            font.family: Core.fontTitoli; font.pixelSize: 11
+        }
+        TabellaSnippet { width: col.width }
+
         // --- importazione -----------------------------------------------------
         Titoletto { width: col.width; testo: "ui.ssh_importa_titolo" }
         Text {

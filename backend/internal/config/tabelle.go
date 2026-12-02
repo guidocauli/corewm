@@ -17,7 +17,7 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "regole", "servizi", "tunnel"}
+var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "regole", "servizi", "tunnel", "snippet"}
 
 // LivelliNotifiche sono i livelli (come le priorità di syslog) a cui si può
 // dare un colore del titolo.
@@ -245,6 +245,14 @@ func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
 			return chiave, valore, nil
 		}
 		return "", "", fmt.Errorf("istanze.%s: chiudi, separato o chiedi", chiave)
+	case "snippet":
+		if !nomeLibero.MatchString(chiave) {
+			return "", "", fmt.Errorf("snippet: nome con lettere, cifre, . _ -")
+		}
+		if strings.TrimSpace(valore) == "" || strings.ContainsAny(valore, "\n\r") {
+			return "", "", fmt.Errorf("snippet.%s: un comando su una riga", chiave)
+		}
+		return chiave, valore, nil
 	case "tunnel":
 		if err := ValidaTunnel(chiave, valore); err != nil {
 			return "", "", fmt.Errorf("tunnel.%s: %v", chiave, err)
@@ -395,6 +403,8 @@ func (g *Generale) tabella(nome string) *map[string]string {
 		return &g.Servizi
 	case "tunnel":
 		return &g.Tunnel
+	case "snippet":
+		return &g.Snippet
 	}
 	return nil
 }
@@ -425,6 +435,8 @@ func (l *locale) tabella(nome string) *map[string]string {
 		return &l.Servizi
 	case "tunnel":
 		return &l.Tunnel
+	case "snippet":
+		return &l.Snippet
 	}
 	return nil
 }

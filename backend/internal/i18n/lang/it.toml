@@ -26,6 +26,8 @@ Host
   tunnel [list|up|down|toggle NOME]
                                 tunnel SSH di [tunnel] (NOME = "HOST|L|8006:localhost:8006",
                                 R per remoto, D|1080 per un proxy SOCKS)
+  snippet [list|run NOME [HOST]] comandi ricorrenti di [snippet]; run li esegue nel
+                                terminale, sull'host (ssh -t) se indicato
   multi BERSAGLI -- COMANDO     esegue il comando su più host in parallelo (ssh):
                                 nomi (anche con *), gruppo:NOME, ambiente:NOME, tutti;
                                 --parallel N (8), --timeout S (60); con --json una
@@ -210,6 +212,12 @@ tunnel_spec = "Porte"
 tunnel_locale = "Locale (L)"
 tunnel_remoto = "Remoto (R)"
 tunnel_socks = "SOCKS (D)"
+snippet_su = "su %s"
+snippet_copia = "Copia: %s"
+snippet_titolo = "SNIPPET"
+snippet_aiuto = "Comandi ricorrenti: nella ricerca dell'anello (con ! davanti solo loro) Invio li esegue nel terminale, sull'host della finestra attiva se è una sessione ssh; con ! c'è anche la riga per copiarli."
+snippet_nessuno = "Nessuno snippet."
+snippet_comando = "Comando"
 multi_titolo = "Comando su più host"
 multi_bersagli = "Host"
 multi_bersagli_aiuto = "Nomi separati da virgole (anche con * e ?), gruppo:NOME, ambiente:NOME o tutti; i pulsanti aggiungono e tolgono."

@@ -175,13 +175,33 @@ PanelWindow {
         }))
     }
 
+    // snippet ([snippet]): Invio li esegue sull'host della finestra attiva (o
+    // nel terminale); con "!" davanti solo loro, anche da copiare
+    function snippet(q, limite, completi) {
+        const m = Core.config.snippet || {}
+        const host = Core.hostFinestra
+        const out = []
+        for (const nome of Object.keys(m).sort()) {
+            const cmd = String(m[nome])
+            if (q && !contiene(nome, q) && !contiene(cmd, q)) continue
+            out.push({ titolo: nome, dettaglio: host ? Core.tr("ui.snippet_su", host) : cmd, valore: -1, colore: "", icona: Core.icona("comando"),
+                       azione: function () { Core.esegui(["snippet", "run", nome].concat(host ? [host] : [])) } })
+            if (completi)
+                out.push({ titolo: Core.tr("ui.snippet_copia", nome), dettaglio: cmd, valore: -1, colore: "", icona: Core.icona("linguetta-appunti"),
+                           azione: function () { Quickshell.execDetached(["wl-copy", "--", cmd]) } })
+            if (out.length >= limite) break
+        }
+        return out
+    }
+
     function righe() {
         const testo = ricerca.text.trim()
         const q = testo.toLowerCase()
         if (/^[>$]/.test(testo)) return comandi(testo)
+        if (/^!/.test(testo)) return snippet(q.slice(1).trim(), 10, true)
         if (q) {
             const calc = calcoli(testo)
-            const trovati = calc.concat(app(q, 5), host(q, 4), documenti(q, 3), scenari(q, 2)).slice(0, 10)
+            const trovati = calc.concat(snippet(q, 2, false), app(q, 5), host(q, 4), documenti(q, 3), scenari(q, 2)).slice(0, 10)
             // un calcolo riuscito non è un comando da eseguire
             if (calc.length) return trovati
             return trovati.length ? trovati.concat(comandi(testo)) : comandi(testo)
@@ -237,6 +257,7 @@ PanelWindow {
     }
 
     onApertoChanged: if (aperto) {
+        Core.aggiornaHostFinestra();
         Core.risincronizza(); Core.rileggiIcone(); ricerca.text = Core.cercaAnello; Core.cercaAnello = ""; anello.scelto = -1; anello.puntoApertura = null; elenco.currentIndex = 0; Qt.callLater(() => ricerca.forceActiveFocus()) }
 
     // clic fuori: chiude
