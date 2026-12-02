@@ -246,6 +246,9 @@ pub struct CoreWm {
     pub bersaglio: Option<Window>,
     /// Trascinando una tessera: dove si aggancerebbe rilasciandola.
     pub aggancio: Option<(Window, crate::colonne::Aggancio)>,
+    /// Trascinando una tessera sopra un monitor senza tessere sotto il
+    /// puntatore (spazio vuoto o area libera): lo spazio dove andrebbe.
+    pub aggancio_vuoto: Option<u32>,
     /// Nido degli spazi aperto, e tasto centrale premuto in attesa di sapere
     /// se è un clic (va all'app) o l'apertura del nido.
     pub nido: Option<crate::nido::Nido>,
@@ -470,6 +473,7 @@ impl CoreWm {
             trascina: None,
             bersaglio: None,
             aggancio: None,
+            aggancio_vuoto: None,
             nido: None,
             attesa_nido: None,
             nomi_spazi: HashMap::new(),
@@ -1759,16 +1763,15 @@ impl CoreWm {
         }
     }
 
-    /// Trascinando `w`: la tessera sotto il punto e la zona di aggancio. A
-    /// colonne: bordo sinistro o destro (un quarto) = colonna accanto, sopra o
-    /// sotto = nella sua colonna, centro = scambio. A pila: sempre scambio.
+    /// Trascinando `w`: la tessera sotto il punto e la zona di aggancio, anche
+    /// su un altro monitor. A colonne: bordo sinistro o destro (un quarto) =
+    /// colonna accanto, sopra o sotto = nella sua colonna, centro = scambio.
+    /// A pila: a sinistra o sopra = prima di lei, a destra o sotto = dopo,
+    /// centro = scambio.
     pub fn zona_aggancio(&self, p: Point<f64, Logical>, w: &Window) -> Option<(Window, crate::colonne::Aggancio)> {
         use crate::colonne::Aggancio;
         let b = self.tessera_sotto(p, w)?;
         let f = self.finestra(&b)?;
-        if self.disposizione_di(f.spazio) != Disposizione::Colonne {
-            return Some((b, Aggancio::Scambio));
-        }
         let t = f.tessera;
         let rx = (p.x - t.x as f64) / t.w.max(1) as f64;
         let ry = (p.y - t.y as f64) / t.h.max(1) as f64;
@@ -1786,9 +1789,23 @@ impl CoreWm {
         Some((b, z))
     }
 
+    /// Lo spazio di un altro monitor sotto il punto, se lì non c'è una
+    /// tessera su cui agganciarsi: la tessera trascinata andrebbe lì.
+    pub fn spazio_vuoto_sotto(&self, p: Point<f64, Logical>, w: &Window) -> Option<u32> {
+        let o = self.uscita_in(p)?;
+        let n = self.spazi_attivi.get(&o.name()).copied()?;
+        let da = self.finestra(w)?.spazio;
+        (n != da).then_some(n)
+    }
+
     /// Il riquadro che mostra dove andrà la finestra.
     pub fn rett_aggancio(&self) -> Option<Rett> {
         use crate::colonne::Aggancio;
+        if self.aggancio.is_none() {
+            let n = self.aggancio_vuoto?;
+            let o = self.uscita_di_spazio(n)?;
+            return Some(self.area_di(&o));
+        }
         let (b, z) = self.aggancio.as_ref()?;
         let t = self.finestra(b)?.tessera;
         Some(match z {
@@ -1805,8 +1822,20 @@ impl CoreWm {
         use crate::colonne::Aggancio;
         let (Some(fw), Some(fb)) = (self.finestra(w), self.finestra(b)) else { return };
         let (iw, ib, n_w, n) = (fw.id, fb.id, fw.spazio, fb.spazio);
-        if dove == Aggancio::Scambio || self.disposizione_di(n) != Disposizione::Colonne {
+        if dove == Aggancio::Scambio {
             self.scambia(w, b);
+            return;
+        }
+        if self.disposizione_di(n) != Disposizione::Colonne {
+            // a pila: prima o dopo la tessera bersaglio, nel suo spazio
+            let Some(i) = self.indice(w) else { return };
+            let mut f = self.finestre.remove(i);
+            f.spazio = n;
+            f.massimizzata = false;
+            let j = self.indice(b).map(|j| if matches!(dove, Aggancio::Destra | Aggancio::Sotto) { j + 1 } else { j }).unwrap_or(self.finestre.len());
+            self.finestre.insert(j.min(self.finestre.len()), f);
+            self.disponi();
+            self.dai_fuoco(Some(w.clone()));
             return;
         }
         // larghezza della colonna nuova: quella da cui viene la finestra se ci
@@ -1828,6 +1857,27 @@ impl CoreWm {
             for f in self.finestre.iter_mut().filter(|f| colonna.contains(&f.id)) {
                 f.peso = 1.0;
             }
+        }
+        self.disponi();
+        self.dai_fuoco(Some(w.clone()));
+    }
+
+    /// Rilascio di una tessera su un monitor senza tessere sotto il puntatore:
+    /// va nello spazio di quel monitor (in coda, come colonna nuova a destra).
+    pub fn porta_in_spazio(&mut self, w: &Window, n: u32) {
+        let Some(f) = self.finestra_mut(w) else { return };
+        if f.spazio == n {
+            return;
+        }
+        f.spazio = n;
+        f.massimizzata = false;
+        // in coda all'elenco: ultima nella pila, colonna nuova in fondo
+        if let Some(i) = self.indice(w) {
+            let f = self.finestre.remove(i);
+            self.finestre.push(f);
+        }
+        if let Some(o) = self.uscita_di_spazio(n) {
+            self.uscita_attiva = Some(o.name());
         }
         self.disponi();
         self.dai_fuoco(Some(w.clone()));

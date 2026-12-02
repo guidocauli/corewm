@@ -674,6 +674,7 @@ impl CoreWm {
                     // tessera trascinata: aggancio ai lati, sopra o sotto un'altra
                     self.scorri_trascinando(pos);
                     self.aggancio = self.zona_aggancio(pos, &w);
+                    self.aggancio_vuoto = if self.aggancio.is_none() { self.spazio_vuoto_sotto(pos, &w) } else { None };
                     self.bersaglio = self
                         .aggancio
                         .as_ref()
@@ -1039,10 +1040,14 @@ impl CoreWm {
                 inoltra = false;
                 let affiancata = self.finestra(&t.window).map(|f| !f.fluttuante).unwrap_or(false);
                 let aggancio = self.aggancio.take();
+                let vuoto = self.aggancio_vuoto.take();
                 self.libera_viste();
                 if t.mosso && affiancata && t.modo == ModoTrascina::Sposta {
                     if let Some((b, z)) = aggancio {
                         self.aggancia(&t.window, &b, z);
+                    } else if let Some(n) = vuoto {
+                        // su un altro monitor, dove non c'è una tessera: va nel suo spazio
+                        self.porta_in_spazio(&t.window, n);
                     }
                 }
                 // una fluttuante lasciata su un altro monitor passa al suo spazio

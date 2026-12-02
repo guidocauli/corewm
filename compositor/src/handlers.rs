@@ -241,6 +241,7 @@ impl XdgShellHandler for CoreWm {
         if self.trascina.as_ref().map(|t| t.window == f.window).unwrap_or(false) {
             self.trascina = None;
             self.aggancio = None;
+            self.aggancio_vuoto = None;
             self.libera_viste();
         }
         if self.bersaglio.as_ref() == Some(&f.window) {
@@ -657,6 +658,7 @@ impl smithay::wayland::session_lock::SessionLockHandler for CoreWm {
         self.trascina = None;
         self.bersaglio = None;
         self.aggancio = None;
+        self.aggancio_vuoto = None;
         self.libera_viste();
         self.nido = None;
         self.attesa_nido = None;
