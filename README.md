@@ -6,6 +6,12 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## Novità della 0.9.5
+
+- **Programmi aperti su un'altra console**: se apri da Core:WM un programma a istanza unica (Firefox, Thunderbird, Chromium, Chrome, Brave, VS Code, app Electron, LibreOffice, Telegram…) già aperto in un'altra tua sessione, Core:WM chiede se chiuderlo su quella tty e aprirlo su questa, o aprirlo su questa con un profilo separato; la scelta si può ricordare (`[istanze]`).
+- **core-open**, l'xdg-open di Core:WM: apre file e URL con l'app predefinita passando dallo stesso controllo; nelle sessioni Core:WM `xdg-open` porta a `core-open` (`COREWM_XDG_OPEN=0` lo disattiva).
+- Correzione: con Core:WM su più console, anello, linguette, menu delle finestre e di sessione e gli errori SSH comparivano sulla console sbagliata. Ogni sessione ora parla solo con la sua shell (`corewmctl shell-call` per gli script).
+
 ## Novità della 0.9.4
 
 - **Cambia utente** nel menu di fine sessione con LightDM, SDDM e GDM: la sessione si blocca e si torna alla schermata di accesso; la si ritrova sbloccandola. Il cambio avviene solo dopo che ION ha confermato il blocco. Con greetd, ly o dalla console la voce non compare. Da terminale: `corewmctl switch-user --lock` (`--check` dice se si può).
