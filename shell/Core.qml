@@ -340,7 +340,46 @@ Singleton {
     // anonima"). Senza id si ripiega su Quickshell.
     function lanciaApp(e, azione) {
         if (!e.id) { e.execute(); return }
-        esegui(["launch", e.id].concat(azione ? ["--action", azione] : []))
+        lanciaId(e.id, azione || "", "")
+    }
+    // Lancia un'app; se è aperta in un'altra sessione (un'altra console)
+    // corewmctl lo dice (uscita 3) e si chiede cosa fare (finestra Istanza).
+    // modo: "" (chiedi), "--takeover", "--separate", "--anyway"
+    property var conflittoIstanza: null   // { id, azione, nome, conflitto }
+    function lanciaId(id, azione, modo) {
+        const argv = [ctl, "--json", "launch", id].concat(azione ? ["--action", azione] : []).concat(modo ? [modo] : [])
+        const p = compLancio.createObject(root, { command: argv, idApp: id, azione: azione })
+        p.running = true
+    }
+    Component {
+        id: compLancio
+        Process {
+            id: pl
+            property string idApp: ""
+            property string azione: ""
+            property int fatti: 0
+            // uscita e flussi possono finire in qualunque ordine: si libera alla fine
+            function finito() { if (++fatti === 3) pl.destroy() }
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    if (text.indexOf("conflitto") >= 0) {
+                        try {
+                            const d = JSON.parse(text)
+                            const a = root.app(pl.idApp)
+                            root.conflittoIstanza = { id: pl.idApp, azione: pl.azione, nome: a && a.name ? a.name : pl.idApp, conflitto: d.conflitto }
+                        } catch (e) {}
+                    }
+                    pl.finito()
+                }
+            }
+            stderr: StdioCollector {
+                onStreamFinished: {
+                    if (text.trim()) root.errore = text.trim().replace(/^corewmctl:\s*/, "")
+                    pl.finito()
+                }
+            }
+            onExited: pl.finito()
+        }
     }
 
     // Agente polkit esterno, se la shell non può fare da agente (Quickshell

@@ -42,6 +42,7 @@ ShellRoot {
             Opzioni { screen: ui.modelData }
             Sessione { screen: ui.modelData }
             ErroreSsh { screen: ui.modelData }
+            Istanza { screen: ui.modelData }
         }
     }
 

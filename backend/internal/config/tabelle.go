@@ -16,7 +16,7 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi"}
+var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze"}
 
 // ChiaviFile: opzioni di Core:File (il file manager) con i valori ammessi.
 var ChiaviFile = map[string][]string{
@@ -224,6 +224,15 @@ func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
 			}
 		}
 		return "", "", fmt.Errorf("file.%s: %s", chiave, strings.Join(ammessi, ", "))
+	case "istanze":
+		if !nomeLibero.MatchString(chiave) {
+			return "", "", fmt.Errorf("istanze: l'id dell'app (firefox, org.mozilla.firefox…)")
+		}
+		switch valore {
+		case "chiudi", "separato", "chiedi":
+			return chiave, valore, nil
+		}
+		return "", "", fmt.Errorf("istanze.%s: chiudi, separato o chiedi", chiave)
 	case "sfondi":
 		if chiave != "tutti" && (strings.ContainsAny(chiave, " \n\"") || chiave == "") {
 			return "", "", fmt.Errorf("sfondi: tutti o il nome di un monitor (DP-1, HDMI-A-1…)")
@@ -334,6 +343,8 @@ func (g *Generale) tabella(nome string) *map[string]string {
 		return &g.File
 	case "sfondi":
 		return &g.Sfondi
+	case "istanze":
+		return &g.Istanze
 	}
 	return nil
 }
@@ -354,6 +365,8 @@ func (l *locale) tabella(nome string) *map[string]string {
 		return &l.File
 	case "sfondi":
 		return &l.Sfondi
+	case "istanze":
+		return &l.Istanze
 	}
 	return nil
 }

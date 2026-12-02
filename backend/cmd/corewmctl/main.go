@@ -10,6 +10,7 @@ package main
 import (
 	"context"
 	"corewm/internal/cambio"
+	"corewm/internal/istanze"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -80,6 +81,20 @@ func main() {
 		os.Exit(2)
 	}
 	if err := esegui(resto[0], resto[1:]); err != nil {
+		var c *conflittoErr
+		if errors.As(err, &c) {
+			// l'app è aperta in un'altra sessione: la shell chiede cosa fare
+			if jsonOut {
+				_ = stampaJSON(map[string]any{"conflitto": c.c})
+			} else {
+				fmt.Fprintf(os.Stderr, "corewmctl: %s è già aperto in %s: --takeover lo chiude là e lo apre qui", c.c.Programma, c.c.Processi[0].Sessione)
+				if c.c.Separabile {
+					fmt.Fprint(os.Stderr, ", --separate lo apre qui con un profilo a parte")
+				}
+				fmt.Fprintln(os.Stderr)
+			}
+			os.Exit(3)
+		}
 		fmt.Fprintln(os.Stderr, "corewmctl:", err)
 		os.Exit(1)
 	}
@@ -616,15 +631,23 @@ func esegui(cmd string, args []string) error {
 			return err
 		}
 		id, azione, file := args[0], "", []string{}
+		modo := ""
 		for i := 1; i < len(args); i++ {
 			if args[i] == "--action" && i+1 < len(args) {
 				azione = args[i+1]
 				i++
 				continue
 			}
+			// app aperta in un'altra sessione: --takeover la chiude là,
+			// --separate la apre qui con un profilo a parte, --anyway la
+			// lancia com'è (senza controllo)
+			if args[i] == "--takeover" || args[i] == "--separate" || args[i] == "--anyway" {
+				modo = args[i]
+				continue
+			}
 			file = append(file, args[i])
 		}
-		return lancia(id, azione, file)
+		return lanciaModo(id, azione, file, modo)
 
 	case "autostart":
 		// avvio automatico XDG (~/.config/autostart, /etc/xdg/autostart);
@@ -639,7 +662,7 @@ func esegui(cmd string, args []string) error {
 			armonizza(t)
 		}
 		for _, v := range voci {
-			if err := lanciaVoce(v, "", nil); err != nil {
+			if err := lanciaVoce(v, "", nil, nil); err != nil {
 				fmt.Fprintln(os.Stderr, "corewmctl: autostart:", err)
 			}
 		}
@@ -751,15 +774,75 @@ func esegui(cmd string, args []string) error {
 }
 
 // lancia trova la voce .desktop per ID e la avvia.
-func lancia(id, azione string, file []string) error {
+func lancia(id, azione string, file []string) error { return lanciaModo(id, azione, file, "--anyway") }
+
+// conflittoErr: l'app è aperta in un'altra sessione dello stesso utente.
+type conflittoErr struct{ c *istanze.Conflitto }
+
+func (e *conflittoErr) Error() string {
+	return e.c.Programma + " è già aperto in " + e.c.Processi[0].Sessione
+}
+
+// lanciaModo lancia un'app guardando prima se è aperta in un'altra sessione
+// (un'altra console): modo "" chiede (errore conflittoErr), "--takeover" la
+// chiude là, "--separate" la apre con un profilo a parte, "--anyway" non guarda.
+func lanciaModo(id, azione string, file []string, modo string) error {
 	v, err := desktop.Trova(id)
 	if err != nil {
 		return err
 	}
-	return lanciaVoce(v, azione, file)
+	if modo == "--anyway" {
+		return lanciaVoce(v, azione, file, nil)
+	}
+	g, _ := config.Carica()
+	cmds, err := desktop.Comandi(v, azione, file, func(titolo string, argv ...string) []string {
+		return config.TerminaleCon(g.Terminale, titolo, argv...)
+	})
+	if err != nil || len(cmds) == 0 || v.Terminale {
+		return lanciaVoce(v, azione, file, nil)
+	}
+	nome, flatpak := istanze.Programma(cmds[0])
+	c := istanze.Cerca(nome)
+	if c == nil {
+		return lanciaVoce(v, azione, file, nil)
+	}
+	if flatpak {
+		c.Separabile = false
+	}
+	if modo == "" {
+		// scelta ricordata in [istanze] (app = chiudi | separato)
+		// la chiave è l'id dell'app senza .desktop (come lo salva la shell)
+		scelta := g.Istanze[strings.TrimSuffix(v.ID, ".desktop")]
+		if scelta == "" {
+			scelta = g.Istanze[v.ID]
+		}
+		switch scelta {
+		case "chiudi":
+			modo = "--takeover"
+		case "separato":
+			if c.Separabile {
+				modo = "--separate"
+			}
+		}
+	}
+	switch modo {
+	case "--takeover":
+		if err := istanze.Chiudi(c, 15*time.Second); err != nil {
+			return err
+		}
+		return lanciaVoce(v, azione, file, nil)
+	case "--separate":
+		extra, err := istanze.ArgomentiProfilo(nome)
+		if err != nil || !c.Separabile {
+			return fmt.Errorf("%s non permette un profilo separato", nome)
+		}
+		return lanciaVoce(v, azione, file, extra)
+	}
+	return &conflittoErr{c}
 }
 
-func lanciaVoce(v *desktop.Voce, azione string, file []string) error {
+// extra: argomenti aggiunti dopo il programma (profilo separato).
+func lanciaVoce(v *desktop.Voce, azione string, file []string, extra []string) error {
 	if !v.Installata() {
 		return fmt.Errorf("%s: %s non è installato", v.ID, v.TryExec)
 	}
@@ -772,6 +855,9 @@ func lanciaVoce(v *desktop.Voce, azione string, file []string) error {
 		return err
 	}
 	for _, c := range cmds {
+		if len(extra) > 0 {
+			c = istanze.Inserisci(c, extra)
+		}
 		if err := staccatoIn(v.Percorso, c[0], c[1:]...); err != nil {
 			return err
 		}

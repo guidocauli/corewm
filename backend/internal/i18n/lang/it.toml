@@ -28,6 +28,8 @@ Sistema
   open PERCORSO                 apre un file con l'app predefinita
   term COMANDO...               esegue un comando nel terminale configurato
   launch ID [--action A] [FILE] lancia un'app dal suo .desktop (Exec, Terminal, azioni)
+                                se è aperta in un'altra sessione: --takeover la chiude là,
+                                --separate la apre qui con un profilo a parte
   autostart [--list]            avvia le app di ~/.config/autostart e /etc/xdg/autostart
   scratch                       mostra o apre il terminale rapido
   exit                          chiude la sessione di ION (senza conferma)
@@ -395,6 +397,13 @@ sessione_titolo = "Sessione"
 sessione_domanda = "Uscendo, riavviando o spegnendo, le finestre aperte verranno chiuse."
 sessione_blocca = "Blocca"
 sessione_cambia_utente = "Cambia utente"
+istanza_titolo = "GIÀ APERTO ALTROVE · %s"
+istanza_testo = "%s è già aperto nella tua sessione su %s. Questo programma tiene una sola istanza per profilo, quindi qui non partirebbe (o aprirebbe la finestra sull'altra console)."
+istanza_aiuto = "Puoi chiuderlo nell'altra sessione e aprirlo qui: si chiude con garbo, come dal suo menu, e di solito ripristina finestre e schede."
+istanza_aiuto_separabile = "Puoi chiuderlo nell'altra sessione e aprirlo qui (si chiude con garbo e di solito ripristina finestre e schede), oppure aprirlo qui con un profilo separato per questa console: segnalibri, accessi e impostazioni di quel profilo sono a parte."
+istanza_ricorda = "Ricorda la scelta per questa app"
+istanza_chiudi_la = "Chiudi là e apri qui"
+istanza_separato = "Apri qui con un profilo separato"
 sessione_esci = "Esci"
 sessione_sospendi = "Sospendi"
 sessione_riavvia = "Riavvia"
