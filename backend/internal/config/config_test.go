@@ -177,3 +177,21 @@ func TestBarra(t *testing.T) {
 		t.Fatalf("ripristino: %+v", g.Barra)
 	}
 }
+
+func TestValidaSfondo(t *testing.T) {
+	buoni := []string{"tema", "#112233", "/usr/share/sfondi/a.png", "~/Immagini/b.jpg|affianca", "/x.png|riempi"}
+	cattivi := []string{"", "#12", "relativo.png", "/x.png|storto", "#gggggg"}
+	for _, v := range buoni {
+		if err := ValidaSfondo(v); err != nil {
+			t.Errorf("%q rifiutato: %v", v, err)
+		}
+	}
+	for _, v := range cattivi {
+		if ValidaSfondo(v) == nil {
+			t.Errorf("%q accettato", v)
+		}
+	}
+	if _, _, err := ValidaTabella("sfondi", "DP 1", "#112233"); err == nil {
+		t.Error("monitor con spazio accettato")
+	}
+}

@@ -400,6 +400,129 @@ Flickable {
             }
         }
 
+        // --- sfondi: uno per tutti i monitor e, se serve, uno per ciascuno ---
+        Titoletto { width: col.width; testo: "ui.sfondi" }
+        Text {
+            width: col.width; wrapMode: Text.Wrap
+            text: Core.tr("ui.sfondi_aiuto")
+            color: Core.c.testoTenue
+            font.family: Core.fontTitoli; font.pixelSize: 11
+        }
+        Repeater {
+            model: ["tutti"].concat(imp.elenco.map(m => m.nome))
+            Item {
+                id: rs
+                required property string modelData
+                readonly property bool tutti: modelData === "tutti"
+                readonly property string proprio: (Core.config.sfondi || {})[modelData] || ""
+                // quello che si vede davvero: il proprio o quello per tutti
+                readonly property string voce: proprio || (Core.config.sfondi || {})["tutti"] || ""
+                readonly property bool tinta: voce.indexOf("#") === 0
+                readonly property bool tema: voce === "tema"
+                // senza voce: lo sfondo di serie (la griglia di Core:WM)
+                readonly property string percorso: tinta || tema ? ""
+                    : (voce || Core.sfondoDiSerie).split("|")[0].replace(/^file:\/\//, "")
+                readonly property string modo: voce.indexOf("|") > 0 ? voce.split("|")[1] : "riempi"
+                function salva(v) { Core.salvaConfig("sfondi." + modelData, v) }
+                width: col.width; height: 64
+                Row {
+                    spacing: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    // anteprima
+                    Smussato {
+                        width: 96; height: 54; smusso: 6
+                        riempimento: rs.tinta ? rs.voce : Core.c.fondo
+                        linea: rs.proprio || rs.tutti ? Core.c.accento : Core.c.lineaInattiva
+                        Image {
+                            anchors { fill: parent; margins: 3 }
+                            visible: rs.percorso !== ""
+                            source: rs.percorso ? "file://" + rs.percorso.replace(/^~\//, (Quickshell.env("HOME") || "") + "/") : ""
+                            sourceSize: rs.voce ? Qt.size(192, 108) : undefined
+                            fillMode: rs.voce ? Image.PreserveAspectCrop : Image.Tile
+                            asynchronous: true
+                            clip: true
+                        }
+                    }
+                    Column {
+                        width: Math.max(80, col.width - 96 - 100 - 108 - 96 - 2 * 70 - 6 * 10)
+                        anchors.verticalCenter: parent.verticalCenter
+                        Text {
+                            width: parent.width; elide: Text.ElideRight
+                            text: rs.tutti ? Core.tr("ui.sfondi_tutti") : rs.modelData
+                            color: Core.c.accento
+                            font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                        }
+                        Text {
+                            width: parent.width; elide: Text.ElideRight
+                            text: (!rs.proprio && !rs.tutti ? Core.tr("ui.sfondi_come_tutti") + " · " : "")
+                                + (!rs.voce ? Core.tr("ui.sfondi_serie") : rs.tema ? Core.tr("ui.sfondi_tema")
+                                   : rs.tinta ? rs.voce : rs.percorso.replace(/^.*\//, ""))
+                            color: Core.c.testoTenue
+                            font.family: Core.fontMono; font.pixelSize: 10
+                        }
+                    }
+                    Pulsante {
+                        implicitWidth: 100; implicitHeight: 32
+                        anchors.verticalCenter: parent.verticalCenter
+                        dimensione: 11
+                        testo: Core.tr("ui.sfondi_immagine")
+                        onPremuto: sceltaFile.apri(rs.voce && rs.percorso ? rs.percorso.replace(/\/[^\/]*$/, "") : "~",
+                            Core.tr("ui.sfondi_scegli"),
+                            p => rs.salva(p + "|" + rs.modo),
+                            n => /\.(png|jpe?g|webp|bmp|gif|svg|tiff?|avif|jxl)$/i.test(n))
+                    }
+                    Tendina {
+                        width: 108
+                        anchors.verticalCenter: parent.verticalCenter
+                        latoIcona: 0
+                        enabled: rs.proprio !== "" && rs.percorso !== ""
+                        opacity: enabled ? 1 : 0.4
+                        voci: ["riempi", "adatta", "estendi", "centra", "affianca"].map(x => ({ id: x, testo: Core.tr("ui.sfondi_modo_" + x) }))
+                        valore: rs.modo
+                        onScelto: v => { if (v !== rs.modo) rs.salva(rs.proprio.split("|")[0] + "|" + v) }
+                    }
+                    CampoTesto {
+                        id: colore
+                        width: 96
+                        anchors.verticalCenter: parent.verticalCenter
+                        testo: rs.tinta && rs.proprio ? rs.proprio : ""
+                        input.maximumLength: 7
+                        onInvio: {
+                            const t = testo.trim()
+                            if (/^#?[0-9A-Fa-f]{6}$/.test(t)) rs.salva(t.indexOf("#") === 0 ? t : "#" + t)
+                            else errore = true
+                        }
+                        Text {
+                            parent: colore.input
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: colore.testo === "" && !colore.input.activeFocus
+                            text: "#rrggbb ⏎"
+                            color: Core.c.testoTenue
+                            font.family: Core.fontMono; font.pixelSize: 12
+                        }
+                    }
+                    Pulsante {
+                        implicitWidth: 70; implicitHeight: 32
+                        anchors.verticalCenter: parent.verticalCenter
+                        dimensione: 11
+                        enabled: rs.proprio !== ""
+                        opacity: enabled ? 1 : 0.4
+                        testo: Core.tr("ui.sfondi_togli")
+                        onPremuto: rs.salva("")
+                    }
+                    Pulsante {
+                        implicitWidth: 70; implicitHeight: 32
+                        anchors.verticalCenter: parent.verticalCenter
+                        dimensione: 11
+                        enabled: rs.proprio !== "tema"
+                        opacity: enabled ? 1 : 0.4
+                        testo: Core.tr("ui.sfondi_nessuno")
+                        onPremuto: rs.salva("tema")
+                    }
+                }
+            }
+        }
+
         // --- scelte generali ---
         Titoletto { width: col.width; testo: "ui.schermi_regole" }
         Row {

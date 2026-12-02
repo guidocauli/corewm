@@ -1,5 +1,5 @@
 # Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
-VERSIONE  := 0.9.2
+VERSIONE  := 0.9.3
 PREFIX    ?= $(HOME)/.local
 CONFIG    ?= $(HOME)/.config
 SHELLDIR  := $(CONFIG)/quickshell/corewm
@@ -67,6 +67,8 @@ install: build
 	install -d $(SHELLDIR).nuovo/icone
 	install -m644 shell/icone/LEGGIMI.md $(SHELLDIR).nuovo/icone/
 	-install -m644 shell/icone/*.svg shell/icone/*.png $(SHELLDIR).nuovo/icone/ 2>/dev/null
+	install -d $(SHELLDIR).nuovo/sfondi
+	install -m644 shell/sfondi/* $(SHELLDIR).nuovo/sfondi/
 	rm -rf $(SHELLDIR)
 	mv $(SHELLDIR).nuovo $(SHELLDIR)
 	install -d $(CONFIG)/corewm $(CONFIG)/corewm/temi $(CONFIG)/corewm/lang $(CONFIG)/corewm/icone

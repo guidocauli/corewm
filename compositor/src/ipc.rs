@@ -14,6 +14,8 @@
 //   {"cmd":"close","id":12}             chiude (senza id: quella attiva)
 //   {"cmd":"float","id":12}             tessera <-> fluttuante
 //   {"cmd":"minimize","id":12}          riduce nella barra ("restore" la riporta)
+//   {"cmd":"maximize","id":12}          massimizza o rimette a posto ("si":true|false per scegliere)
+//   {"cmd":"fullscreen","id":12}        schermo intero sì/no ("si" come sopra)
 //   {"cmd":"group","id":12}             dentro/fuori dal gruppo di input (senza id: l'attiva)
 //   {"cmd":"group-clear"}               nessuna finestra nel gruppo
 //   {"cmd":"exec","command":"foot"}     lancia un comando (scenari)
@@ -369,6 +371,21 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
         "minimize" | "restore" => match finestra_da(st, r) {
             Some(w) => {
                 st.imposta_minimizzata(&w, cmd == "minimize");
+                ok
+            }
+            None => errore("finestra non trovata"),
+        },
+        "maximize" | "fullscreen" => match finestra_da(st, r) {
+            Some(w) => {
+                let (m, si) = st.finestra(&w).map(|f| (f.massimizzata, f.schermo_intero)).unwrap_or((false, false));
+                let ora = if cmd == "maximize" { m } else { si };
+                let voluto = r["si"].as_bool().unwrap_or(!ora);
+                st.dai_fuoco(Some(w.clone()));
+                if cmd == "maximize" {
+                    st.imposta_massimizzata(&w, voluto);
+                } else {
+                    st.imposta_schermo_intero(&w, voluto);
+                }
                 ok
             }
             None => errore("finestra non trovata"),

@@ -82,11 +82,12 @@ Singleton {
         "spicchio-sistema": ["utilities-system-monitor", "computer"],
         "spicchio-scenari": ["folder-projects", "view-app-grid"],
         "spicchio-impostazioni": ["preferences-system", "system-settings"],
-        "sistema-cpu": ["computer", "system"],
+        "sistema-cpu": ["cpu", "indicator-cpufreq", "computer", "system"],
         "sistema-memoria": ["media-memory"],
         "sistema-disco": ["drive-harddisk"],
         "sistema-carico": ["utilities-system-monitor"],
         "sistema-batteria": ["battery"],
+        "sistema-rete": ["network-transmit-receive", "network-wired", "network-wireless"],
         "sistema-monitor": ["btop", "htop", "utilities-system-monitor"],
         "impostazioni-apri": ["preferences-system"],
         "impostazioni-tema": ["preferences-desktop-theme"],
@@ -211,6 +212,10 @@ Singleton {
     // Spostare da vive le superfici layer-shell le fa lampeggiare e, con
     // alcuni driver, sparire.
     property var schermoUI: null
+    // menu di una finestra aperto da ION: { id, uscita, x, y } o null
+    property var menuFinestra: null
+    // sfondo quando [sfondi] non dice nulla: la griglia di Core:WM, affiancata
+    readonly property string sfondoDiSerie: Qt.resolvedUrl("sfondi/corewm-griglia.png") + "|affianca"
     property bool attesaSchermo: true
     function scegliSchermoUI() {
         const s = Quickshell.screens

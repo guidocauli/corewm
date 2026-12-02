@@ -805,6 +805,20 @@ impl CoreWm {
         if self.nido.is_some() {
             let pos = p.current_location();
             let tenuto = self.nido.as_ref().map(|n| n.tenuto).unwrap_or(false);
+            let col_destro = self.nido.as_ref().map(|n| n.col_destro).unwrap_or(false);
+            // tasto destro su una miniatura: la si prende; al rilascio va
+            // nello spazio sotto il puntatore
+            if codice == BTN_DESTRO && stato == ButtonState::Released && col_destro {
+                self.lascia_nel_nido(pos);
+                return;
+            }
+            if codice == BTN_DESTRO && stato == ButtonState::Pressed && !col_destro && self.prendi_nel_nido(pos) {
+                return;
+            }
+            if col_destro && !(codice == BTN_CENTRALE && stato == ButtonState::Released) {
+                // con una finestra in mano gli altri tasti non scelgono
+                return;
+            }
             if tenuto {
                 if codice == BTN_CENTRALE && stato == ButtonState::Released {
                     self.aggiorna_scelta_nido(pos);
@@ -932,6 +946,15 @@ impl CoreWm {
             match self.sotto(pos) {
                 Sotto::Barra(w, parte) => {
                     inoltra = false;
+                    if codice == BTN_DESTRO {
+                        // menu della finestra (lo disegna la shell, sul monitor del clic)
+                        self.dai_fuoco(Some(w.clone()));
+                        if let (Some(id), Some(o)) = (self.finestra(&w).map(|f| f.id), self.uscita_in(pos)) {
+                            let geo = self.space.output_geometry(&o).unwrap_or_default();
+                            let (x, y) = ((pos.x - geo.loc.x as f64).round() as i32, (pos.y - geo.loc.y as f64).round() as i32);
+                            self.esegui(&format!("qs -c corewm ipc call window menu {id} {} {x} {y}", o.name()));
+                        }
+                    }
                     if codice == BTN_SINISTRO {
                         match parte {
                             Parte::Chiudi => self.chiudi(&w),

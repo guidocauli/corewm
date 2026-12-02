@@ -10,7 +10,7 @@
 
 set -uo pipefail
 
-VERSIONE="0.9.2"
+VERSIONE="0.9.3"
 QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PREFIX="${PREFIX:-$HOME/.local}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -172,6 +172,7 @@ ssh-copy-id|openssh|openssh-client|openssh-clients|0
 sshfs|sshfs|sshfs|fuse-sshfs|0
 getfacl|acl|acl|acl|0
 gio|glib2|libglib2.0-bin|glib2|0
+pdftoppm|poppler|poppler-utils|poppler-utils|0
 "
 # ION si compila da sorgente ("pc:" = libreria controllata con pkg-config)
 DIPENDENZE+="

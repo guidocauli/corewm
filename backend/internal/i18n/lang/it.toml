@@ -48,6 +48,8 @@ Scenari, temi e lingue
   appearance                    porta schema e colori del tema alle app
                                 (portale, GTK3/GTK4, libadwaita)
   nest                          nido degli spazi di lavoro (Super+Shift+Tab, tasto centrale tenuto)
+  window AZIONE ID              close, float, minimize, restore, maximize, fullscreen,
+                                group o focus su una finestra (id da windows)
   expose                        vista delle finestre dello spazio (Super+Tab)
   dbus-bridge [NOME…]           inoltra i portachiavi dal bus dell'utente al bus della console
   langs                         elenca le lingue disponibili
@@ -174,7 +176,7 @@ ssh_err_permesso = "Autenticazione rifiutata: controlla l'utente e la chiave (Im
 ssh_err_chiave_host = "La chiave dell'host non è quella che conosci: se l'host è stato reinstallato, togli la vecchia riga con ssh-keygen -R NOME."
 ssh_err_file_chiave = "Il file della chiave non esiste: sceglilo di nuovo nelle opzioni dell'host o in Impostazioni → SSH."
 ssh_err_riprova = "Riprova"
-task_sposta = "Sposta nello spazio"
+task_sposta = "Invia allo spazio di lavoro"
 spazi_nido = "NIDO DEGLI SPAZI"
 spazi_nido_aiuto = "Tieni premuto il tasto centrale del mouse (o trascinalo): compaiono i sette spazi come esagoni grandi, con le finestre dentro. Spostati verso uno spazio, o sopra il suo esagono, e rilascia. Per spostare una finestra in un altro spazio premi il tasto centrale sulla finestra e trascinala: la sua anteprima segue il puntatore, lasciala sull'esagono dove deve andare (o usa «Sposta nello spazio» nel menu della barra). Da tastiera: Super+Shift+Tab. Sul touchpad: tre dita in orizzontale fanno scorrere le colonne, in verticale cambiano spazio; quattro dita vanno allo spazio accanto nella direzione del gesto."
 spazi_tasto = "TASTO CENTRALE"
@@ -717,6 +719,21 @@ schermi_nuovi_sopra = "Sopra gli altri"
 schermi_nuovi_sotto = "Sotto gli altri"
 schermi_nuovi_duplica = "Duplica il principale"
 schermi_ripiego = "Ripiego automatico: se si scollega un monitor le sue finestre restano nei loro spazi, raggiungibili dagli altri monitor; se era il principale ne fa le veci il più a sinistra; uno specchio la cui sorgente sparisce torna a estendere lo schermo; se una posizione ricordata coprirebbe un altro monitor, il nuovo va accanto; e c'è sempre almeno un monitor acceso."
+sfondi = "Sfondi"
+sfondi_aiuto = "Un'immagine o una tinta unita per tutti i monitor e, se vuoi, una diversa per ciascuno. Il colore si scrive come #rrggbb e si conferma con Invio. Togli torna allo sfondo di serie (la griglia di Core:WM), Nessuno lascia solo il fondo del tema."
+sfondi_tutti = "Tutti i monitor"
+sfondi_tema = "fondo del tema"
+sfondi_come_tutti = "come tutti"
+sfondi_immagine = "Immagine…"
+sfondi_scegli = "Scegli l'immagine dello sfondo"
+sfondi_togli = "Togli"
+sfondi_serie = "griglia di Core:WM"
+sfondi_nessuno = "Nessuno"
+sfondi_modo_riempi = "Riempi"
+sfondi_modo_adatta = "Adatta"
+sfondi_modo_estendi = "Estendi"
+sfondi_modo_centra = "Centra"
+sfondi_modo_affianca = "Affianca"
 schermo_nome = "Monitor"
 schermo_uso = "Uso"
 schermo_risoluzione = "Risoluzione"
@@ -738,3 +755,7 @@ rotazione_flipped_180 = "Specchiata, 180°"
 rotazione_flipped_270 = "Specchiata, 270°"
 task_massimizza = "Massimizza"
 task_demassimizza = "Ripristina la misura"
+finestra_fluttuante = "Fluttuante"
+finestra_schermo_intero = "Schermo intero"
+finestra_invia = "Invia allo spazio di lavoro"
+finestra_gruppo = "Nel gruppo di input"

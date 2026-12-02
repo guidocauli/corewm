@@ -52,6 +52,7 @@ type Richiesta struct {
 	Algoritmo string   `json:"algoritmo"`
 	Lavoro    int      `json:"lavoro"`
 	Voce      string   `json:"voce"`
+	Pagina    int      `json:"pagina"`
 }
 
 // Lavoro è un'operazione lunga (copia, spostamento, eliminazione, ricerca…).
@@ -765,6 +766,15 @@ func (s *Server) anteprima(r Richiesta) (any, error) {
 			}
 		}
 		return map[string]any{"tipo": "immagine", "locale": locale}, nil
+	}
+	if t == "application/pdf" && i.Size() < 300<<20 {
+		locale := p
+		if !f.Locale() {
+			if locale, err = s.scarica(f, r.Luogo, p); err != nil {
+				return nil, err
+			}
+		}
+		return anteprimaPDF(locale, r.Pagina)
 	}
 	in, err := f.Open(p)
 	if err != nil {

@@ -16,7 +16,7 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file"}
+var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi"}
 
 // ChiaviFile: opzioni di Core:File (il file manager) con i valori ammessi.
 var ChiaviFile = map[string][]string{
@@ -224,6 +224,14 @@ func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
 			}
 		}
 		return "", "", fmt.Errorf("file.%s: %s", chiave, strings.Join(ammessi, ", "))
+	case "sfondi":
+		if chiave != "tutti" && (strings.ContainsAny(chiave, " \n\"") || chiave == "") {
+			return "", "", fmt.Errorf("sfondi: tutti o il nome di un monitor (DP-1, HDMI-A-1…)")
+		}
+		if err := ValidaSfondo(valore); err != nil {
+			return "", "", err
+		}
+		return chiave, valore, nil
 	case "notifiche":
 		if !nomeLibero.MatchString(chiave) {
 			return "", "", fmt.Errorf("notifiche: il nome della fonte (lettere, cifre, - _ .)")
@@ -324,6 +332,8 @@ func (g *Generale) tabella(nome string) *map[string]string {
 		return &g.Notifiche
 	case "file":
 		return &g.File
+	case "sfondi":
+		return &g.Sfondi
 	}
 	return nil
 }
@@ -342,6 +352,8 @@ func (l *locale) tabella(nome string) *map[string]string {
 		return &l.Notifiche
 	case "file":
 		return &l.File
+	case "sfondi":
+		return &l.Sfondi
 	}
 	return nil
 }
@@ -396,4 +408,38 @@ func impostaTabella(l *locale, chiave, valore string) (bool, error) {
 	}
 	(*m)[k2] = v2
 	return true, nil
+}
+
+// ModiSfondo: come l'immagine riempie lo schermo.
+var ModiSfondo = []string{"riempi", "adatta", "estendi", "centra", "affianca"}
+
+// ValidaSfondo controlla uno sfondo di [sfondi]: "#rrggbb" (tinta unita) o
+// "PERCORSO[|modo]" con un percorso assoluto (o ~/…) a un'immagine, o
+// "tema" (solo il colore di fondo del tema, senza lo sfondo di serie).
+func ValidaSfondo(v string) error {
+	if v == "tema" {
+		return nil
+	}
+	if strings.HasPrefix(v, "#") {
+		if !regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`).MatchString(v) {
+			return fmt.Errorf("sfondi: colore #rrggbb, non %q", v)
+		}
+		return nil
+	}
+	percorso, modo, con := strings.Cut(v, "|")
+	if !strings.HasPrefix(percorso, "/") && !strings.HasPrefix(percorso, "~/") {
+		return fmt.Errorf("sfondi: un percorso assoluto a un'immagine (o ~/…), oppure #rrggbb")
+	}
+	if strings.ContainsAny(percorso, "\n\"") {
+		return fmt.Errorf("sfondi: percorso non valido")
+	}
+	if con {
+		for _, m := range ModiSfondo {
+			if m == modo {
+				return nil
+			}
+		}
+		return fmt.Errorf("sfondi: modo %s", strings.Join(ModiSfondo, ", "))
+	}
+	return nil
 }

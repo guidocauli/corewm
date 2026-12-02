@@ -9,6 +9,18 @@ import Quickshell
 import Quickshell.Io
 
 ShellRoot {
+    // uno sfondo per schermo ([sfondi] in corewm.toml)
+    Variants {
+        model: Quickshell.screens
+        Sfondo {}
+    }
+
+    // menu contestuale delle finestre (clic destro sulla barra del titolo)
+    Variants {
+        model: Quickshell.screens
+        MenuFinestra {}
+    }
+
     // una barra per schermo
     Variants {
         model: Quickshell.screens
@@ -79,6 +91,13 @@ ShellRoot {
         // section: general appearance apps hosts (vuoto = l'ultima aperta)
         function open(section: string): void { Core.apriImpostazioni(section) }
         function close(): void { Core.impostazioniAperte = false }
+    }
+    IpcHandler {
+        target: "window"
+        // da ION: clic destro sulla barra del titolo (x, y nel monitor)
+        function menu(id: int, output: string, x: int, y: int): void {
+            Core.menuFinestra = { id: id, uscita: output, x: x, y: y }
+        }
     }
     IpcHandler {
         target: "options"

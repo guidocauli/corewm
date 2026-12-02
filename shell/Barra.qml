@@ -169,16 +169,20 @@ PanelWindow {
     // --- componenti ----------------------------------------------------------
     Component {
         id: cAnello
-        Hex {
+        // l'esagono dentro un Item di misura fissa: una Shape messa
+        // direttamente nel Loader del layout poteva restare grande quasi
+        // zero, e il pulsante non si vedeva né si poteva premere
+        Item {
+            id: pulsanteAnello
             implicitWidth: 44; implicitHeight: 38
-            riempimento: areaAnello.containsMouse ? Core.c.accento : Core.c.critico
+            Hex {
+                anchors.fill: parent
+                riempimento: areaAnello.containsMouse ? Core.c.accento : Core.c.critico
+            }
             Icona {
                 anchors.centerIn: parent
                 lato: 22
                 source: Core.icona("barra-anello")
-            }
-            HoverHandler {
-                onHoveredChanged: hovered ? barra.suggerisci(parent, Core.tr("ui.sugg_anello")) : barra.nascondi(parent)
             }
             MouseArea {
                 id: areaAnello
@@ -186,6 +190,9 @@ PanelWindow {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Core.alternaAnello()
+                onContainsMouseChanged: containsMouse
+                    ? barra.suggerisci(pulsanteAnello, Core.tr("ui.sugg_anello"))
+                    : barra.nascondi(pulsanteAnello)
             }
         }
     }
@@ -429,42 +436,75 @@ PanelWindow {
         }
     }
 
-    Component {
-        id: cRisorse
+    // un indicatore della barra: icona e valore
+    component Indicatore: Row {
+        property string icona: ""
+        property string valore: ""
+        property color colore: Core.c.testoTenue
+        spacing: 5
+        Icona {
+            anchors.verticalCenter: parent.verticalCenter
+            lato: 16
+            source: Core.icona(parent.icona)
+        }
         Text {
-            color: Core.c.testoTenue
+            anchors.verticalCenter: parent.verticalCenter
+            text: parent.valore
+            color: parent.colore
             font.family: Core.fontMono
             font.pixelSize: 13
-            text: Core.tr("ui.sistema_cpu") + " " + Math.round(Core.risorse.cpu) + "%   "
-                + Core.tr("ui.sistema_memoria") + " " + barra.giga(Core.risorse.mem_usata) + "/" + barra.giga(Core.risorse.mem_totale) + " GB"
-                + (Core.risorse.batteria >= 0 ? "   " + Core.tr("ui.sistema_batteria") + " " + Core.risorse.batteria + "%" : "")
+        }
+    }
+
+    // cpu, memoria, disco (e batteria): icona e valore; clic: monitor di sistema
+    Component {
+        id: cRisorse
+        Item {
+            id: risorse
+            implicitWidth: fila.implicitWidth; implicitHeight: fila.implicitHeight
+            readonly property real cpu: Math.round(Core.risorse.cpu)
+            readonly property real mem: Math.round(100 * Core.risorse.mem_usata / Math.max(1, Core.risorse.mem_totale))
+            readonly property real disco: Math.round(100 * Core.risorse.disco_usato / Math.max(1, Core.risorse.disco_totale))
+            // oltre il 90% il valore si accende
+            function colore(p) { return p >= 90 ? Core.c.critico : Core.c.testoTenue }
+            Row {
+            id: fila
+            spacing: 14
+            Indicatore { icona: "sistema-cpu"; valore: risorse.cpu + "%"; colore: risorse.colore(risorse.cpu) }
+            Indicatore { icona: "sistema-memoria"; valore: barra.giga(Core.risorse.mem_usata) + "/" + barra.giga(Core.risorse.mem_totale) + "G"; colore: risorse.colore(risorse.mem) }
+            Indicatore { icona: "sistema-disco"; valore: risorse.disco + "%"; colore: risorse.colore(risorse.disco) }
+            Indicatore {
+                visible: Core.risorse.batteria >= 0
+                icona: "sistema-batteria"; valore: Core.risorse.batteria + "%"
+                colore: Core.risorse.batteria <= 10 ? Core.c.critico : Core.c.testoTenue
+            }
+            }
             MouseArea {
-                id: areaRisorse
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 hoverEnabled: true
                 onClicked: Core.apriMonitor()
                 onContainsMouseChanged: containsMouse
-                    ? barra.suggerisci(parent, Core.tr("ui.sugg_risorse",
+                    ? barra.suggerisci(risorse, Core.tr("ui.sugg_risorse",
                         Math.round(Core.risorse.cpu), Core.risorse.carico.toFixed(2),
                         barra.giga(Core.risorse.mem_usata), barra.giga(Core.risorse.mem_totale),
                         barra.giga(Core.risorse.disco_usato), barra.giga(Core.risorse.disco_totale), Core.config.monitor))
-                    : barra.nascondi(parent)
+                    : barra.nascondi(risorse)
             }
         }
     }
 
+    // rete: icona, ricezione e invio
     Component {
         id: cRete
-        Text {
-            color: Core.c.testoTenue
-            font.family: Core.fontMono
-            font.pixelSize: 13
-            text: "▼ " + barra.velocita(Core.risorse.rx_bps)
+        Indicatore {
+            id: rete
+            icona: "sistema-rete"
+            valore: "▼" + barra.velocita(Core.risorse.rx_bps) + " ▲" + barra.velocita(Core.risorse.tx_bps)
             HoverHandler {
                 onHoveredChanged: hovered
-                    ? barra.suggerisci(parent, Core.tr("ui.sugg_rete", barra.velocita(Core.risorse.rx_bps), barra.velocita(Core.risorse.tx_bps)))
-                    : barra.nascondi(parent)
+                    ? barra.suggerisci(rete, Core.tr("ui.sugg_rete", barra.velocita(Core.risorse.rx_bps), barra.velocita(Core.risorse.tx_bps)))
+                    : barra.nascondi(rete)
             }
         }
     }

@@ -36,7 +36,7 @@ import (
 	"corewm/internal/temi"
 )
 
-const versione = "0.9.2"
+const versione = "0.9.3"
 
 const crediti = "Guido Cauli <guido.cauli@gmail.com>"
 
@@ -410,6 +410,26 @@ func esegui(cmd string, args []string) error {
 	case "dbus-bridge":
 		return ponteDBus(args)
 
+	case "window":
+		// window AZIONE ID: close, float, minimize, restore, maximize,
+		// fullscreen, group, focus su una finestra (id da "windows")
+		if err := almeno(args, 2, "window close|float|minimize|restore|maximize|fullscreen|group|focus ID"); err != nil {
+			return err
+		}
+		switch args[0] {
+		case "close", "float", "minimize", "restore", "maximize", "fullscreen", "group", "focus":
+		default:
+			return fmt.Errorf("window: azione sconosciuta %q", args[0])
+		}
+		id, err := strconv.Atoi(args[1])
+		if err != nil || id < 1 {
+			return i18n.E("cli.numero_non_valido", args[1])
+		}
+		if err := richiediION(); err != nil {
+			return err
+		}
+		return comp.Comando(args[0], map[string]any{"id": id})
+
 	case "nest":
 		// nido degli spazi di lavoro (come Super+Shift+Tab)
 		if err := richiediION(); err != nil {
@@ -484,7 +504,7 @@ func esegui(cmd string, args []string) error {
 			return err
 		}
 		campi := map[string]any{"number": n}
-		// move N --stay [--app APP] [--title TITOLO]: manda una finestra e resta
+		// move N --stay [--id ID | --app APP --title TITOLO]: manda una finestra e resta
 		for i := 1; i < len(args); i++ {
 			switch args[i] {
 			case "--stay", "--resta":
@@ -492,6 +512,15 @@ func esegui(cmd string, args []string) error {
 			case "--app", "--title":
 				if i+1 < len(args) {
 					campi[strings.TrimPrefix(args[i], "--")] = args[i+1]
+					i++
+				}
+			case "--id":
+				if i+1 < len(args) {
+					id, err := strconv.Atoi(args[i+1])
+					if err != nil || id < 1 {
+						return i18n.E("cli.numero_non_valido", args[i+1])
+					}
+					campi["id"] = id
 					i++
 				}
 			}

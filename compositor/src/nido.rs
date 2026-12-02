@@ -6,6 +6,9 @@
 //   spazio, o sopra il suo esagono, e al rilascio si passa lì.
 // - Tasto centrale premuto su una finestra e trascinato: la finestra segue il
 //   puntatore come un'anteprima; rilasciata su un esagono va in quello spazio.
+// - Nel nido aperto, tasto destro tenuto su una miniatura: si prende quella
+//   finestra; rilasciato sopra un altro esagono, la finestra va in quello
+//   spazio e il nido resta aperto.
 // Super+Shift+Tab (o corewmctl nest) lo apre da tastiera: clic, 1…7,
 // frecce e Invio scelgono, Esc chiude.
 
@@ -38,6 +41,9 @@ pub struct Nido {
     /// La finestra che si sta portando in un altro spazio (trascinata col
     /// tasto centrale), con lo spazio da cui viene.
     pub portata: Option<(smithay::desktop::Window, u32)>,
+    /// La finestra portata è stata presa col tasto destro (si lascia al suo
+    /// rilascio, senza chiudere il nido).
+    pub col_destro: bool,
     /// Dove sta il puntatore (per l'anteprima della finestra portata).
     pub puntatore: Point<f64, Logical>,
     /// Esagoni disegnati (fondo e contorno per stato), etichette, velo.
@@ -161,6 +167,7 @@ impl CoreWm {
             scelta: if tenuto { None } else { Some(self.spazio_attivo()) },
             inizio: Instant::now(),
             portata,
+            col_destro: false,
             puntatore: origine,
             cornice: None,
             esagoni: Default::default(),
@@ -194,6 +201,59 @@ impl CoreWm {
             (None, true) => None,
             (None, false) => n.scelta,
         };
+    }
+
+    /// La finestra la cui miniatura sta sotto il punto, con il suo spazio
+    /// (le fluttuanti sopra le tessere, come le disegna il nido).
+    pub fn finestra_nido_sotto(&self, p: Point<f64, Logical>) -> Option<(smithay::desktop::Window, u32)> {
+        let (g, area) = self.geometria_nido()?;
+        let k = g.sotto(p.x, p.y)?;
+        let rapporto = area.w.max(1) as f64 / area.h.max(1) as f64;
+        let interno = g.interno(k, rapporto);
+        let fattore = interno.w as f64 / area.w.max(1) as f64;
+        let mut ordine: Vec<usize> = (0..self.finestre.len())
+            .filter(|&i| self.finestre[i].spazio == k && self.finestre[i].verificata && !self.finestre[i].minimizzata)
+            .collect();
+        ordine.sort_by_key(|&i| (!self.finestre[i].fluttuante, !self.finestre[i].massimizzata));
+        ordine.into_iter().find_map(|i| {
+            let c = self.finestre[i].corpo();
+            let r = Rett::new(
+                (interno.x as f64 + (c.x - area.x) as f64 * fattore).round() as i32,
+                (interno.y as f64 + (c.y - area.y) as f64 * fattore).round() as i32,
+                ((c.w as f64 * fattore).round() as i32).max(1),
+                ((c.h as f64 * fattore).round() as i32).max(1),
+            );
+            (r.contiene(p.x, p.y) && interno.contiene(p.x, p.y)).then(|| (self.finestre[i].window.clone(), k))
+        })
+    }
+
+    /// Tasto destro premuto nel nido: su una miniatura la si prende. Vero se
+    /// è stata presa.
+    pub fn prendi_nel_nido(&mut self, p: Point<f64, Logical>) -> bool {
+        let Some(presa) = self.finestra_nido_sotto(p) else { return false };
+        if let Some(n) = self.nido.as_mut() {
+            n.portata = Some(presa);
+            n.col_destro = true;
+            n.puntatore = p;
+        }
+        self.aggiorna_scelta_nido(p);
+        true
+    }
+
+    /// Tasto destro rilasciato: la finestra presa va nello spazio sotto il
+    /// puntatore (se è un altro) e il nido resta aperto.
+    pub fn lascia_nel_nido(&mut self, p: Point<f64, Logical>) {
+        let Some((g, _)) = self.geometria_nido() else { return };
+        let Some(n) = self.nido.as_mut() else { return };
+        if !n.col_destro {
+            return;
+        }
+        n.col_destro = false;
+        let Some((w, _)) = n.portata.take() else { return };
+        if let Some(k) = g.sotto(p.x, p.y) {
+            self.manda_in(&w, k);
+        }
+        self.aggiorna_scelta_nido(p);
     }
 
     /// Manda una finestra in un altro spazio restando dove si è.

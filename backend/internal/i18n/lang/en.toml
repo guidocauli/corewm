@@ -48,6 +48,8 @@ Scenarios, themes and languages
   appearance                    apply the theme's scheme and colours to apps
                                 (portal, GTK3/GTK4, libadwaita)
   nest                          workspace nest (Super+Shift+Tab, middle button held)
+  window ACTION ID              close, float, minimize, restore, maximize, fullscreen,
+                                group or focus on a window (id from windows)
   expose                        windows of the workspace in small (Super+Tab)
   dbus-bridge [NAME…]           forward keyrings from the user bus to the console bus
   langs                         list available languages
@@ -173,7 +175,7 @@ ssh_err_permesso = "Authentication refused: check the user and the key (Settings
 ssh_err_chiave_host = "The host key is not the one you know: if the host was reinstalled, remove the old line with ssh-keygen -R NAME."
 ssh_err_file_chiave = "The key file does not exist: choose it again in the host options or in Settings → SSH."
 ssh_err_riprova = "Retry"
-task_sposta = "Move to workspace"
+task_sposta = "Send to workspace"
 spazi_nido = "WORKSPACE NEST"
 spazi_nido_aiuto = "Hold the middle mouse button (or drag with it): the seven workspaces appear as big hexagons with their windows inside. Move towards a workspace, or over its hexagon, and release. To move a window to another workspace, press the middle button on the window and drag it: its preview follows the pointer, drop it on the hexagon it should go to (or use «Move to workspace» in the bar menu). From the keyboard: Super+Shift+Tab. On the touchpad: three fingers horizontally scroll the columns, vertically switch workspace; four fingers go to the next workspace in the nest in the gesture's direction."
 spazi_tasto = "MIDDLE BUTTON"
@@ -716,6 +718,21 @@ schermi_nuovi_sopra = "Above the others"
 schermi_nuovi_sotto = "Below the others"
 schermi_nuovi_duplica = "Mirror the primary"
 schermi_ripiego = "Automatic fallback: when a monitor is disconnected its windows stay in their workspaces, reachable from the other monitors; if it was the primary the leftmost one takes over; a mirror whose source disappears extends the screen again; if a remembered position would cover another monitor, the new one goes next to it; and at least one monitor is always on."
+sfondi = "Wallpapers"
+sfondi_aiuto = "An image or a solid colour for all monitors and, if you like, a different one for each. Type the colour as #rrggbb and confirm with Enter. Remove goes back to the default wallpaper (the Core:WM grid), None leaves only the theme background."
+sfondi_tutti = "All monitors"
+sfondi_tema = "theme background"
+sfondi_come_tutti = "as all"
+sfondi_immagine = "Image…"
+sfondi_scegli = "Choose the wallpaper image"
+sfondi_togli = "Remove"
+sfondi_serie = "Core:WM grid"
+sfondi_nessuno = "None"
+sfondi_modo_riempi = "Fill"
+sfondi_modo_adatta = "Fit"
+sfondi_modo_estendi = "Stretch"
+sfondi_modo_centra = "Center"
+sfondi_modo_affianca = "Tile"
 schermo_nome = "Monitor"
 schermo_uso = "Use"
 schermo_risoluzione = "Resolution"
@@ -737,3 +754,7 @@ rotazione_flipped_180 = "Flipped, 180°"
 rotazione_flipped_270 = "Flipped, 270°"
 task_massimizza = "Maximize"
 task_demassimizza = "Restore size"
+finestra_fluttuante = "Floating"
+finestra_schermo_intero = "Fullscreen"
+finestra_invia = "Send to workspace"
+finestra_gruppo = "In the input group"
