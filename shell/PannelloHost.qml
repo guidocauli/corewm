@@ -73,7 +73,7 @@ Item {
 
     ListView {
         id: elenco
-        anchors { top: testa.bottom; topMargin: 12; bottom: piede.top; bottomMargin: 12; left: parent.left; right: parent.right }
+        anchors { top: testa.bottom; topMargin: 12; bottom: tunnelHost.visible ? tunnelHost.top : piede.top; bottomMargin: 12; left: parent.left; right: parent.right }
         clip: true
         model: pannello.righe()
         onCurrentIndexChanged: {
@@ -160,6 +160,31 @@ Item {
         text: Core.tr("ui.host_vuoto")
         color: Core.c.testoTenue
         font.family: Core.fontMono; font.pixelSize: 12
+    }
+
+    // tunnel dell'host scelto: un clic li apre o li chiude
+    Flow {
+        id: tunnelHost
+        anchors { left: parent.left; right: parent.right; bottom: piede.top; bottomMargin: 8 }
+        spacing: 6
+        readonly property var miei: pannello.scelto ? Core.tunnel.filter(t => t.host === pannello.scelto.nome) : []
+        visible: miei.length > 0
+        Text {
+            height: 24; verticalAlignment: Text.AlignVCenter
+            text: Core.tr("ui.tunnel").toUpperCase()
+            color: Core.c.testoTenue
+            font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
+        }
+        Repeater {
+            model: tunnelHost.miei
+            Pulsante {
+                required property var modelData
+                implicitHeight: 24; dimensione: 11
+                accento: modelData.attivo
+                testo: (modelData.attivo ? "⇄ " : "") + modelData.nome + " · " + modelData.tipo + " " + modelData.spec
+                onPremuto: Core.alternaTunnel(modelData.nome)
+            }
+        }
     }
 
     Grid {

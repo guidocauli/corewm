@@ -19,6 +19,7 @@ import (
 	"corewm/internal/hosts"
 	"corewm/internal/multi"
 	"corewm/internal/stato"
+	"corewm/internal/tunnel"
 )
 
 func comandoMulti(dir string, args []string) error {
@@ -178,4 +179,64 @@ func comandoStatoHost(dir string, args []string) error {
 		}
 		time.Sleep(time.Duration(ogni) * time.Second)
 	}
+}
+
+// tunnel [list] | up NOME | down NOME | toggle NOME: i tunnel di [tunnel].
+func comandoTunnel(dir string, args []string) error {
+	g, err := config.Carica()
+	if err != nil {
+		return err
+	}
+	if len(args) == 0 || args[0] == "list" {
+		l := tunnel.Elenco(g.Tunnel)
+		if jsonOut {
+			if l == nil {
+				l = []tunnel.Tunnel{}
+			}
+			return stampaJSON(l)
+		}
+		for _, t := range l {
+			stato := "spento"
+			if t.Attivo {
+				stato = fmt.Sprintf("attivo (pid %d)", t.Pid)
+			}
+			fmt.Printf("%-16s %-12s %s %-24s %s\n", t.Nome, t.Host, t.Tipo, t.Spec, stato)
+		}
+		return nil
+	}
+	if len(args) < 2 {
+		return errors.New("tunnel up|down|toggle NOME")
+	}
+	v, ok := g.Tunnel[args[1]]
+	if !ok {
+		return fmt.Errorf("tunnel %q non c'è in [tunnel]", args[1])
+	}
+	t, err := tunnel.Leggi(args[1], v)
+	if err != nil {
+		return err
+	}
+	attivo := false
+	for _, x := range tunnel.Elenco(g.Tunnel) {
+		if x.Nome == t.Nome {
+			attivo = x.Attivo
+		}
+	}
+	azione := args[0]
+	if azione == "toggle" {
+		azione = "up"
+		if attivo {
+			azione = "down"
+		}
+	}
+	switch azione {
+	case "up":
+		inv, err := hosts.Carica(dir)
+		if err != nil {
+			return err
+		}
+		return tunnel.Apri(t, inv.Risolvi(t.Host), g.SSH)
+	case "down":
+		return tunnel.Chiudi(t.Nome)
+	}
+	return errors.New("tunnel up|down|toggle NOME")
 }

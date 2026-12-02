@@ -23,6 +23,9 @@ Hosts
   host-del NAME [--local]       remove a host added by Core:WM
   hosts-status [--watch S]      whether hosts answer (ssh port, then ping); with
                                 --watch repeat every S seconds
+  tunnel [list|up|down|toggle NAME]
+                                SSH tunnels from [tunnel] (NAME = "HOST|L|8006:localhost:8006",
+                                R for remote, D|1080 for a SOCKS proxy)
   multi TARGETS -- COMMAND      run the command on several hosts in parallel (ssh):
                                 names (also with *), gruppo:NAME, ambiente:NAME, tutti;
                                 --parallel N (8), --timeout S (60); with --json one
@@ -195,6 +198,17 @@ ssh_err_riprova = "Retry"
 task_sposta = "Send to workspace"
 stato_giu = "%s is not answering"
 stato_su = "%s is answering again"
+tunnel = "Tunnels"
+tunnel_errore = "Tunnel not opened"
+sugg_tunnel = "Open tunnels: %s"
+tunnel_titolo = "TUNNELS"
+tunnel_aiuto = "Saved port forwards: they open and close from the Host tab (selected host) and the bar counts the open ones. Local: a port here leads to a destination seen from the host (8006:localhost:8006). Remote: the other way round. SOCKS: a proxy on a local port (1080). Opening errors go to the notifications."
+tunnel_nessuno = "No tunnels."
+tunnel_host = "Host"
+tunnel_spec = "Ports"
+tunnel_locale = "Local (L)"
+tunnel_remoto = "Remote (R)"
+tunnel_socks = "SOCKS (D)"
 multi_titolo = "Command on several hosts"
 multi_bersagli = "Hosts"
 multi_bersagli_aiuto = "Names separated by commas (also with * and ?), gruppo:NAME, ambiente:NAME or tutti; the buttons add and remove."

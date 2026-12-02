@@ -23,6 +23,9 @@ Host
   host-del NOME [--local]       toglie un host aggiunto da Core:WM
   hosts-status [--watch S]      se gli host rispondono (porta ssh, poi ping); con
                                 --watch ripete ogni S secondi
+  tunnel [list|up|down|toggle NOME]
+                                tunnel SSH di [tunnel] (NOME = "HOST|L|8006:localhost:8006",
+                                R per remoto, D|1080 per un proxy SOCKS)
   multi BERSAGLI -- COMANDO     esegue il comando su più host in parallelo (ssh):
                                 nomi (anche con *), gruppo:NOME, ambiente:NOME, tutti;
                                 --parallel N (8), --timeout S (60); con --json una
@@ -196,6 +199,17 @@ ssh_err_riprova = "Riprova"
 task_sposta = "Invia allo spazio di lavoro"
 stato_giu = "%s non risponde"
 stato_su = "%s risponde di nuovo"
+tunnel = "Tunnel"
+tunnel_errore = "Tunnel non aperto"
+sugg_tunnel = "Tunnel aperti: %s"
+tunnel_titolo = "TUNNEL"
+tunnel_aiuto = "Port forward salvati: si aprono e chiudono dalla linguetta Host (host scelto) e la barra conta quelli aperti. Locale: una porta di qui porta a una destinazione vista dall'host (8006:localhost:8006). Remoto: il contrario. SOCKS: un proxy su una porta di qui (1080). Errori di apertura tra le notifiche."
+tunnel_nessuno = "Nessun tunnel."
+tunnel_host = "Host"
+tunnel_spec = "Porte"
+tunnel_locale = "Locale (L)"
+tunnel_remoto = "Remoto (R)"
+tunnel_socks = "SOCKS (D)"
 multi_titolo = "Comando su più host"
 multi_bersagli = "Host"
 multi_bersagli_aiuto = "Nomi separati da virgole (anche con * e ?), gruppo:NOME, ambiente:NOME o tutti; i pulsanti aggiungono e tolgono."

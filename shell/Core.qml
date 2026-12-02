@@ -635,6 +635,30 @@ Singleton {
         esterne = l.length > 200 ? l.slice(l.length - 200) : l
     }
 
+    // --- tunnel SSH ([tunnel]) ---------------------------------------------
+    property var tunnel: []
+    function rileggiTunnel() { procTunnel.running = false; procTunnel.running = true }
+    function alternaTunnel(nome) {
+        procTunnelAzione.command = [ctl, "tunnel", "toggle", nome]
+        procTunnelAzione.running = true
+    }
+    Process {
+        id: procTunnel
+        command: [root.ctl, "--json", "tunnel"]
+        running: true
+        stdout: StdioCollector { onStreamFinished: { try { root.tunnel = JSON.parse(text) } catch (e) {} } }
+    }
+    Process {
+        id: procTunnelAzione
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim())
+                root.aggiungiEsterna({ fonte: "tunnel", tipo: "ssh", titolo: root.tr("ui.tunnel_errore"), testo: text.trim().replace(/^corewmctl: /, ""), urgenza: "normale", livello: "err" })
+        }
+        onExited: root.rileggiTunnel()
+    }
+    // un tunnel può cadere da sé (rete, host riavviato): si ricontrolla
+    Timer { interval: 15000; running: root.tunnel.length > 0; repeat: true; onTriggered: root.rileggiTunnel() }
+
     // --- stato degli host ([servizi] host_controllo, secondi; 0 spento) ------
     // { nome: { stato: "su"|"ping"|"giu"|"manutenzione", ms } }
     property var statoHost: ({})
@@ -695,6 +719,7 @@ Singleton {
     // le fonti cambiano nelle Impostazioni: si riparte con quelle nuove
     property string firmaFonti: ""
     onConfigChanged: {
+        rileggiTunnel()
         const f = JSON.stringify(config.notifiche || {})
         if (firmaFonti !== "" && f !== firmaFonti) { procFonti.running = false; riavvioFonti.restart() }
         firmaFonti = f

@@ -9,7 +9,7 @@ FILEDIR   := $(PREFIX)/share/corewm/file
 # componenti della shell usati anche da Core:File
 COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto
 
-.PHONY: all build test install uninstall dist clean comp ion install-comp install-sessione uninstall-sessione
+.PHONY: all build test test-shell install uninstall dist clean comp ion install-comp install-sessione uninstall-sessione
 
 all: build
 
@@ -20,6 +20,10 @@ test:
 	cd backend && go vet ./... && go test ./...
 	@if command -v cargo >/dev/null; then cd compositor && cargo test --quiet; \
 	else echo "  cargo assente: salto i test del compositore"; fi
+
+# la shell caricata in un ION annidato: errori QML (serve una sessione Wayland)
+test-shell:
+	sh tests/shell.sh shell
 
 # ION, il compositore di Core:WM (corewm-ion)
 comp ion:

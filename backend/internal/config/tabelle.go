@@ -13,10 +13,11 @@ import (
 	"strings"
 
 	"corewm/internal/tasti"
+	"corewm/internal/tunnel"
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "regole", "servizi"}
+var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "regole", "servizi", "tunnel"}
 
 // LivelliNotifiche sono i livelli (come le priorità di syslog) a cui si può
 // dare un colore del titolo.
@@ -244,6 +245,11 @@ func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
 			return chiave, valore, nil
 		}
 		return "", "", fmt.Errorf("istanze.%s: chiudi, separato o chiedi", chiave)
+	case "tunnel":
+		if err := ValidaTunnel(chiave, valore); err != nil {
+			return "", "", fmt.Errorf("tunnel.%s: %v", chiave, err)
+		}
+		return chiave, valore, nil
 	case "servizi":
 		if err := ValidaServizio(chiave, valore); err != nil {
 			return "", "", err
@@ -387,6 +393,8 @@ func (g *Generale) tabella(nome string) *map[string]string {
 		return &g.Regole
 	case "servizi":
 		return &g.Servizi
+	case "tunnel":
+		return &g.Tunnel
 	}
 	return nil
 }
@@ -415,6 +423,8 @@ func (l *locale) tabella(nome string) *map[string]string {
 		return &l.Regole
 	case "servizi":
 		return &l.Servizi
+	case "tunnel":
+		return &l.Tunnel
 	}
 	return nil
 }
@@ -593,3 +603,6 @@ func ValidaServizio(chiave, valore string) error {
 	}
 	return nil
 }
+
+// ValidaTunnel controlla una voce di [tunnel]: "HOST|L|8006:localhost:8006".
+func ValidaTunnel(nome, valore string) error { return tunnel.Valida(nome, valore) }

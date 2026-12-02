@@ -193,6 +193,16 @@ Flickable {
             valori: [{ id: "true", testo: "ui.attivo" }, { id: "false", testo: "ui.disattivo" }]
         }
 
+        // --- tunnel -------------------------------------------------------------
+        Titoletto { width: col.width; testo: "ui.tunnel_titolo" }
+        Text {
+            width: col.width; wrapMode: Text.Wrap
+            text: Core.tr("ui.tunnel_aiuto")
+            color: Core.c.testoTenue
+            font.family: Core.fontTitoli; font.pixelSize: 11
+        }
+        TabellaTunnel { width: col.width }
+
         // --- importazione -----------------------------------------------------
         Titoletto { width: col.width; testo: "ui.ssh_importa_titolo" }
         Text {

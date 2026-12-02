@@ -22,6 +22,8 @@ pub struct Shell {
     comando: String,
     figlio: Option<Child>,
     avvii: Vec<Instant>,
+    /// Già detto che non la si riavvia più (il messaggio una volta sola).
+    arresa: bool,
 }
 
 impl Shell {
@@ -30,11 +32,13 @@ impl Shell {
         let ora = Instant::now();
         self.avvii.retain(|t| ora.duration_since(*t) < Duration::from_secs(60));
         if self.avvii.len() >= 5 {
-            if self.figlio.is_none() {
+            if self.figlio.is_none() && !self.arresa {
                 tracing::error!("la shell continua a cadere: non la riavvio più (vedi il registro)");
+                self.arresa = true;
             }
             return;
         }
+        self.arresa = false;
         self.avvii.push(ora);
         tracing::info!("avvio della shell: {}", self.comando);
         let mut c = Command::new("sh");
@@ -123,7 +127,7 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
 
     // la shell parte ora con il tema di icone già letto
     st.riavvia_shell = false;
-    let mut s = Shell { comando: shell, figlio: None, avvii: Vec::new() };
+    let mut s = Shell { comando: shell, figlio: None, avvii: Vec::new(), arresa: false };
     s.avvia(st);
     let mut shell = Some(s);
     let _ = ciclo.insert_source(Timer::from_duration(Duration::from_millis(500)), move |_, _, dati| {

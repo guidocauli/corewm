@@ -497,14 +497,36 @@ PanelWindow {
     // rete: icona, ricezione e invio
     Component {
         id: cRete
-        Indicatore {
-            id: rete
-            icona: "sistema-rete"
-            valore: "▼" + barra.velocita(Core.risorse.rx_bps) + " ▲" + barra.velocita(Core.risorse.tx_bps)
-            HoverHandler {
-                onHoveredChanged: hovered
-                    ? barra.suggerisci(rete, Core.tr("ui.sugg_rete", barra.velocita(Core.risorse.rx_bps), barra.velocita(Core.risorse.tx_bps)))
-                    : barra.nascondi(rete)
+        Row {
+            spacing: 12
+            Indicatore {
+                id: rete
+                icona: "sistema-rete"
+                valore: "▼" + barra.velocita(Core.risorse.rx_bps) + " ▲" + barra.velocita(Core.risorse.tx_bps)
+                HoverHandler {
+                    onHoveredChanged: hovered
+                        ? barra.suggerisci(rete, Core.tr("ui.sugg_rete", barra.velocita(Core.risorse.rx_bps), barra.velocita(Core.risorse.tx_bps)))
+                        : barra.nascondi(rete)
+                }
+            }
+            // tunnel SSH aperti: quanti; clic: la linguetta Host
+            Text {
+                id: tunnelAttivi
+                readonly property var attivi: Core.tunnel.filter(t => t.attivo)
+                visible: attivi.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                text: "⇄ " + attivi.length
+                color: Core.c.accento
+                font.family: Core.fontMono; font.pixelSize: 13; font.weight: Font.Bold
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    hoverEnabled: true
+                    onClicked: Core.alternaLinguetta("host")
+                    onContainsMouseChanged: containsMouse
+                        ? barra.suggerisci(tunnelAttivi, Core.tr("ui.sugg_tunnel", tunnelAttivi.attivi.map(t => t.nome + " (" + t.tipo + " " + t.spec + ")").join(", ")))
+                        : barra.nascondi(tunnelAttivi)
+                }
             }
         }
     }

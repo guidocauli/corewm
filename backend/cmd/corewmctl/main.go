@@ -291,6 +291,8 @@ func esegui(cmd string, args []string) error {
 		return comandoMulti(dir, args)
 	case "hosts-status":
 		return comandoStatoHost(dir, args)
+	case "tunnel":
+		return comandoTunnel(dir, args)
 
 	case "ssh", "ssh-failed", "sftp", "ssh-copy-id", "ping", "ssh-keys", "ssh-key-new", "ssh-key-add", "ssh-agent", "ssh-agent-env", "ssh-import":
 		return comandoSSH(dir, cmd, args)
