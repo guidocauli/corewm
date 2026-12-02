@@ -6,17 +6,20 @@ import Quickshell.Services.Notifications
 
 Item {
     id: pannello
-    // un elenco solo: { tipo: "dbus"|"fonte", rif, app, titolo, testo, critica, ora, id }
+    // un elenco solo: { tipo: "dbus"|"fonte", rif, app, titolo, testo, critica, livello, ora, id }
+    // (livello come syslog: il titolo prende il suo colore, [colori_notifiche])
     readonly property var voci: {
         const l = []
         const v = Core.notifiche.values
         for (let i = 0; i < v.length; i++)
             l.push({ tipo: "dbus", rif: v[i], app: v[i].appName || "", titolo: v[i].summary || "", testo: v[i].body || "",
-                     critica: v[i].urgency === NotificationUrgency.Critical, ora: "", ordine: i })
+                     critica: v[i].urgency === NotificationUrgency.Critical,
+                     livello: v[i].urgency === NotificationUrgency.Critical ? "crit" : "", ora: "", ordine: i })
         const e = Core.esterne
         for (let i = 0; i < e.length; i++)
             l.push({ tipo: "fonte", rif: e[i], app: e[i].fonte + " · " + e[i].tipo, titolo: e[i].titolo || e[i].fonte,
-                     testo: e[i].testo || "", critica: e[i].urgenza === "critica", ora: e[i].ora, ordine: 100000 + e[i].id })
+                     testo: e[i].testo || "", critica: e[i].urgenza === "critica", livello: e[i].livello || "",
+                     ora: e[i].ora, ordine: 100000 + e[i].id })
         return l.reverse()
     }
 
@@ -75,7 +78,7 @@ Item {
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap
                     text: voce.modelData.titolo
-                    color: Core.c.testo
+                    color: Core.coloreLivello(voce.modelData.livello) || Core.c.testo
                     font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold
                 }
                 Text {

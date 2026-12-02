@@ -61,6 +61,16 @@ pub enum Modificatore {
 /// Spazi del nido d'ape; i numeri oltre il 7 si raggiungono solo da IPC.
 pub const SPAZI: u32 = 7;
 pub const SPAZI_MAX: u32 = 99;
+/// Con un monitor per riga ([spazi] monitor = "righe") ogni spazio di lavoro
+/// ha una riga di finestre per monitor: internamente la riga è
+/// `numero + RIGA × indice del monitor`, così strisce, ultima finestra e
+/// aggancio restano per riga. Con "separati" l'indice è sempre 0.
+pub const RIGA: u32 = 100;
+
+/// Numero dello spazio di lavoro (1…99) di una riga.
+pub fn numero(k: u32) -> u32 {
+    k % RIGA
+}
 
 const Z_TESSERE: u8 = smithay::desktop::space::RenderZindex::Shell as u8;
 const Z_FLUTTUANTI: u8 = Z_TESSERE + 1;
@@ -258,6 +268,11 @@ pub struct CoreWm {
     pub disposizioni_config: HashMap<u32, Disposizione>,
     pub monitor_spazi: HashMap<u32, String>,
     pub tasto_centrale: String,
+    /// Uno spazio per tutti i monitor, con una riga di finestre per monitor
+    /// (vero), o uno spazio per monitor, indipendenti (falso).
+    pub spazi_righe: bool,
+    /// Indice stabile di ogni monitor visto (per le righe).
+    pub indici_uscite: HashMap<String, u32>,
     /// [input] e dispositivi libinput da configurare.
     pub input: crate::impostazioni_input::Input,
     pub dispositivi: Vec<smithay::reexports::input::Device>,
@@ -480,6 +495,8 @@ impl CoreWm {
             disposizioni_config: HashMap::new(),
             monitor_spazi: HashMap::new(),
             tasto_centrale: "sempre".into(),
+            spazi_righe: true,
+            indici_uscite: HashMap::new(),
             input: Default::default(),
             dispositivi: Vec::new(),
             scorciatoie: Vec::new(),
@@ -641,25 +658,132 @@ impl CoreWm {
     // ------------------------------------------------------ spazi di lavoro
 
     /// Ogni uscita mostra uno spazio: alle nuove si dà il primo libero.
+    /// Con le righe tutti i monitor mostrano lo stesso spazio, ognuno con la
+    /// sua riga di finestre.
     fn assegna_spazi(&mut self) {
         // il monitor principale per primo: prende lo spazio 1 e il fuoco
         let mut nomi: Vec<String> = self.space.outputs().map(|o| o.name()).collect();
         if let Some(p) = self.primario().map(|o| o.name()) {
             nomi.sort_by_key(|n| *n != p);
         }
+        for n in &nomi {
+            if !self.indici_uscite.contains_key(n) {
+                let libero = (0..).find(|k| !self.indici_uscite.values().any(|v| v == k)).unwrap_or(0);
+                self.indici_uscite.insert(n.clone(), libero);
+            }
+        }
         self.spazi_attivi.retain(|n, _| nomi.contains(n));
-        for n in nomi {
-            if !self.spazi_attivi.contains_key(&n) {
-                // prima lo spazio legato a questo monitor, poi il primo libero
-                let legato = (1..=SPAZI)
-                    .find(|k| self.monitor_spazi.get(k) == Some(&n) && !self.spazi_attivi.values().any(|v| v == k));
-                let libero = legato.or_else(|| (1..=SPAZI).find(|k| !self.spazi_attivi.values().any(|v| v == k))).unwrap_or(1);
-                self.spazi_attivi.insert(n, libero);
+        if self.spazi_righe {
+            let attuale = self
+                .uscita_attiva
+                .as_ref()
+                .and_then(|u| self.spazi_attivi.get(u))
+                .or_else(|| self.spazi_attivi.values().next())
+                .map(|k| numero(*k))
+                .unwrap_or(1);
+            for n in &nomi {
+                let k = self.riga(attuale, n);
+                self.spazi_attivi.insert(n.clone(), k);
+            }
+            // righe di monitor scollegati: le finestre passano alla riga dello
+            // stesso spazio sul monitor principale
+            if let Some(p) = nomi.first().cloned() {
+                let presenti: Vec<u32> = nomi.iter().filter_map(|n| self.indici_uscite.get(n).copied()).collect();
+                let mut spostate = false;
+                for i in 0..self.finestre.len() {
+                    let k = self.finestre[i].spazio;
+                    if k == 0 || presenti.contains(&(k / RIGA)) {
+                        continue;
+                    }
+                    self.finestre[i].spazio = self.riga(numero(k), &p);
+                    spostate = true;
+                }
+                if spostate {
+                    self.strisce.retain(|k, _| presenti.contains(&(k / RIGA)));
+                }
+            }
+        } else {
+            for n in nomi {
+                if !self.spazi_attivi.contains_key(&n) {
+                    // prima lo spazio legato a questo monitor, poi il primo libero
+                    let legato = (1..=SPAZI)
+                        .find(|k| self.monitor_spazi.get(k) == Some(&n) && !self.spazi_attivi.values().any(|v| v == k));
+                    let libero = legato.or_else(|| (1..=SPAZI).find(|k| !self.spazi_attivi.values().any(|v| v == k))).unwrap_or(1);
+                    self.spazi_attivi.insert(n, libero);
+                }
             }
         }
         if self.uscita_attiva.as_ref().map(|n| !self.spazi_attivi.contains_key(n)).unwrap_or(true) {
             self.uscita_attiva = self.primario().map(|o| o.name());
         }
+    }
+
+    /// La riga dello spazio n sul monitor `uscita` (con "separati" è n).
+    pub fn riga(&self, n: u32, uscita: &str) -> u32 {
+        if !self.spazi_righe {
+            return n;
+        }
+        n + RIGA * self.indici_uscite.get(uscita).copied().unwrap_or(0)
+    }
+
+    /// Il monitor di una riga: quello che la mostra o, con le righe, quello
+    /// del suo indice anche se mostra un altro spazio.
+    pub fn uscita_di_riga(&self, k: u32) -> Option<String> {
+        if let Some(o) = self.uscita_di_spazio(k) {
+            return Some(o.name());
+        }
+        if !self.spazi_righe {
+            return None;
+        }
+        let i = k / RIGA;
+        self.indici_uscite
+            .iter()
+            .find(|(n, v)| **v == i && self.space.outputs().any(|o| &o.name() == *n))
+            .map(|(n, _)| n.clone())
+    }
+
+    /// L'area dove sta (o starebbe, se nascosta) una riga: il monitor che la
+    /// mostra, quello della riga o il principale.
+    pub fn area_di_riga(&self, k: u32) -> Option<Rett> {
+        let o = self
+            .uscita_di_spazio(k)
+            .or_else(|| self.uscita_di_riga(k).and_then(|n| self.space.outputs().find(|o| o.name() == n).cloned()))
+            .or_else(|| self.primario())?;
+        Some(self.area_di(&o))
+    }
+
+    /// Numero dello spazio di lavoro mostrato dal monitor con il fuoco.
+    pub fn numero_attivo(&self) -> u32 {
+        numero(self.spazio_attivo())
+    }
+
+    /// Cambia il modo degli spazi ([spazi] monitor): le finestre restano sul
+    /// monitor dove si vedono.
+    pub fn imposta_spazi_righe(&mut self, si: bool) {
+        if si == self.spazi_righe {
+            return;
+        }
+        let attuale = self.numero_attivo();
+        let mostrate: HashMap<u32, String> = self.spazi_attivi.iter().map(|(o, k)| (*k, o.clone())).collect();
+        let primo = self.primario().map(|o| o.name()).unwrap_or_default();
+        self.spazi_righe = si;
+        for i in 0..self.finestre.len() {
+            let k = self.finestre[i].spazio;
+            if k == 0 {
+                continue;
+            }
+            let o = mostrate.get(&k).cloned().unwrap_or_else(|| primo.clone());
+            self.finestre[i].spazio = self.riga(numero(k), &o);
+        }
+        self.strisce.clear();
+        self.ultima.clear();
+        let fuoco = self.uscita_attiva.clone();
+        self.spazi_attivi.clear();
+        if let Some(o) = fuoco {
+            let k = self.riga(attuale, &o);
+            self.spazi_attivi.insert(o, k);
+        }
+        self.disponi();
     }
 
     // ------------------------------------------------------------ monitor
@@ -911,6 +1035,24 @@ impl CoreWm {
         if n == 0 || n > SPAZI_MAX {
             return;
         }
+        if self.spazi_righe {
+            // lo stesso spazio su tutti i monitor, ognuno con la sua riga
+            let nomi: Vec<String> = self.space.outputs().map(|o| o.name()).collect();
+            for o in nomi {
+                let k = self.riga(n, &o);
+                self.spazi_attivi.insert(o, k);
+            }
+            self.disponi();
+            let qui = self.uscita_attiva.clone().unwrap_or_default();
+            let w = self.preferita(self.riga(n, &qui)).or_else(|| {
+                let righe: Vec<u32> = self.spazi_attivi.values().copied().collect();
+                righe.into_iter().find_map(|k| self.preferita(k))
+            });
+            if self.fuoco_livello.is_none() {
+                self.imposta_fuoco(w);
+            }
+            return;
+        }
         if let Some(o) = self.uscita_di_spazio(n) {
             self.uscita_attiva = Some(o.name());
         } else if let Some(o) = self
@@ -940,10 +1082,15 @@ impl CoreWm {
             self.vai(n);
             return;
         };
+        // con le righe la finestra resta sul suo monitor
+        let k = match self.finestra(&w).and_then(|f| self.uscita_di_spazio(f.spazio)) {
+            Some(o) => self.riga(n, &o.name()),
+            None => self.riga(n, &self.uscita_attiva.clone().unwrap_or_default()),
+        };
         if let Some(f) = self.finestra_mut(&w) {
-            f.spazio = n;
+            f.spazio = k;
             let id = f.id;
-            self.ultima.insert(n, id);
+            self.ultima.insert(k, id);
         }
         self.vai(n);
     }
@@ -985,9 +1132,23 @@ impl CoreWm {
         self.assegna_spazi();
         // map_element porta in cima: si ricorda l'ordine per ripristinarlo
         let ordine: Vec<Window> = self.space.elements().cloned().collect();
+        // le righe mostrate, poi quelle nascoste: anche queste hanno le tessere
+        // al loro posto, così le miniature del nido sono giuste
+        let mut righe: Vec<(u32, Rett)> = Vec::new();
         for o in self.uscite() {
-            let Some(n) = self.spazi_attivi.get(&o.name()).copied() else { continue };
-            let area = self.area_di(&o);
+            if let Some(n) = self.spazi_attivi.get(&o.name()).copied() {
+                righe.push((n, self.area_di(&o)));
+            }
+        }
+        let mut nascoste: Vec<u32> = self.finestre.iter().map(|f| f.spazio).filter(|k| *k > 0 && !self.visibile(*k)).collect();
+        nascoste.sort_unstable();
+        nascoste.dedup();
+        for k in nascoste {
+            if let Some(a) = self.area_di_riga(k) {
+                righe.push((k, a));
+            }
+        }
+        for (n, area) in righe {
             let colonne = self.disposizione_di(n) == Disposizione::Colonne;
             let affiancate: Vec<usize> =
                 (0..self.finestre.len())
@@ -1054,6 +1215,14 @@ impl CoreWm {
             let sopra_striscia = self.finestre[i].massimizzata && self.disposizione_di(self.finestre[i].spazio) != Disposizione::Colonne;
             let fuori = self.finestre[i].fuori_vista && !self.finestre[i].fluttuante && !sopra_striscia && !self.finestre[i].schermo_intero;
             if !self.visibile(self.finestre[i].spazio) || self.finestre[i].minimizzata || fuori {
+                // massimizzata in una riga nascosta: la tessera giusta serve
+                // alla miniatura del nido
+                if sopra_striscia && !self.visibile(self.finestre[i].spazio) {
+                    if let Some(a) = self.area_di_riga(self.finestre[i].spazio) {
+                        let s = self.fessura();
+                        self.finestre[i].tessera = Rett::new(a.x + s, a.y + s, a.w - 2 * s, a.h - 2 * s);
+                    }
+                }
                 let w = self.finestre[i].window.clone();
                 self.space.unmap_elem(&w);
                 continue;
@@ -1338,6 +1507,7 @@ impl CoreWm {
     // -------------------------------------------------------- disposizioni
 
     pub fn disposizione_di(&self, n: u32) -> Disposizione {
+        let n = numero(n);
         self.disposizioni
             .get(&n)
             .or_else(|| self.disposizioni_config.get(&n))
@@ -1347,7 +1517,7 @@ impl CoreWm {
 
     /// Mod+T: colonne ↔ principale e pila per lo spazio attivo.
     pub fn commuta_disposizione(&mut self) {
-        let n = self.spazio_attivo();
+        let n = self.numero_attivo();
         let nuova = match self.disposizione_di(n) {
             Disposizione::Colonne => Disposizione::Pila,
             Disposizione::Pila => Disposizione::Colonne,
@@ -1665,7 +1835,11 @@ impl CoreWm {
                 let (n, id) = (f.spazio, f.id);
                 self.ultima.insert(n, id);
                 if !self.visibile(n) {
-                    self.vai(n);
+                    // con le righe si va allo spazio dal monitor della finestra
+                    if let Some(o) = self.uscita_di_riga(n) {
+                        self.uscita_attiva = Some(o);
+                    }
+                    self.vai(numero(n));
                     return;
                 }
                 if let Some(o) = self.uscita_di_spazio(n) {
@@ -1822,24 +1996,9 @@ impl CoreWm {
     /// A pila: a sinistra o sopra = prima di lei, a destra o sotto = dopo,
     /// centro = scambio.
     pub fn zona_aggancio(&self, p: Point<f64, Logical>, w: &Window) -> Option<(Window, crate::colonne::Aggancio)> {
-        use crate::colonne::Aggancio;
         let b = self.tessera_sotto(p, w)?;
         let f = self.finestra(&b)?;
-        let t = f.tessera;
-        let rx = (p.x - t.x as f64) / t.w.max(1) as f64;
-        let ry = (p.y - t.y as f64) / t.h.max(1) as f64;
-        let z = if rx < 0.25 {
-            Aggancio::Sinistra
-        } else if rx > 0.75 {
-            Aggancio::Destra
-        } else if ry < 0.33 {
-            Aggancio::Sopra
-        } else if ry > 0.67 {
-            Aggancio::Sotto
-        } else {
-            Aggancio::Scambio
-        };
-        Some((b, z))
+        Some((b.clone(), crate::nido::zona(f.tessera, p.x, p.y)))
     }
 
     /// Lo spazio di un altro monitor sotto il punto, se lì non c'è una
@@ -1872,6 +2031,11 @@ impl CoreWm {
 
     /// Rilascio di una tessera trascinata: aggancio o scambio.
     pub fn aggancia(&mut self, w: &Window, b: &Window, dove: crate::colonne::Aggancio) {
+        self.aggancia_in(w, b, dove, true);
+    }
+
+    /// Aggancio; con `fuoco` falso (dal nido) si resta nello spazio dove si è.
+    pub fn aggancia_in(&mut self, w: &Window, b: &Window, dove: crate::colonne::Aggancio, fuoco: bool) {
         use crate::colonne::Aggancio;
         let (Some(fw), Some(fb)) = (self.finestra(w), self.finestra(b)) else { return };
         let (iw, ib, n_w, n) = (fw.id, fb.id, fw.spazio, fb.spazio);
@@ -1880,15 +2044,17 @@ impl CoreWm {
             return;
         }
         if self.disposizione_di(n) != Disposizione::Colonne {
-            // a pila: prima o dopo la tessera bersaglio, nel suo spazio
+            // a pila: prima o dopo la tessera bersaglio, nel suo spazio (una
+            // massimizzata resta massimizzata, ora su quel monitor)
             let Some(i) = self.indice(w) else { return };
             let mut f = self.finestre.remove(i);
             f.spazio = n;
-            f.massimizzata = false;
             let j = self.indice(b).map(|j| if matches!(dove, Aggancio::Destra | Aggancio::Sotto) { j + 1 } else { j }).unwrap_or(self.finestre.len());
             self.finestre.insert(j.min(self.finestre.len()), f);
             self.disponi();
-            self.dai_fuoco(Some(w.clone()));
+            if fuoco {
+                self.dai_fuoco(Some(w.clone()));
+            }
             return;
         }
         // larghezza della colonna nuova: quella da cui viene la finestra se ci
@@ -1900,9 +2066,18 @@ impl CoreWm {
             .map(|(s, k)| if s.colonne[k].finestre.len() == 1 { s.frazione(k) } else { 0.5 })
             .map(|l| if l >= 0.999 { 0.5 } else { l })
             .unwrap_or(0.5);
+        // a colonne una massimizzata è una colonna piena: resta tale accanto
+        // all'altra; sopra o sotto entra in una colonna e torna normale (e
+        // così il bersaglio, se era massimizzato)
+        let in_colonna = matches!(dove, Aggancio::Sopra | Aggancio::Sotto);
+        if in_colonna && self.finestra(b).map(|f| f.massimizzata).unwrap_or(false) {
+            self.imposta_massimizzata(b, false);
+        }
         if let Some(f) = self.finestra_mut(w) {
             f.spazio = n;
-            f.massimizzata = false;
+            if in_colonna {
+                f.massimizzata = false;
+            }
         }
         let colonna = self.strisce.entry(n).or_default().aggancia(iw, ib, dove, larghezza);
         // nella stessa colonna l'altezza si divide in parti uguali
@@ -1912,7 +2087,9 @@ impl CoreWm {
             }
         }
         self.disponi();
-        self.dai_fuoco(Some(w.clone()));
+        if fuoco {
+            self.dai_fuoco(Some(w.clone()));
+        }
     }
 
     /// Rilascio di una tessera su un monitor senza tessere sotto il puntatore:
@@ -1923,8 +2100,8 @@ impl CoreWm {
             return;
         }
         f.spazio = n;
-        f.massimizzata = false;
-        // in coda all'elenco: ultima nella pila, colonna nuova in fondo
+        // in coda all'elenco: ultima nella pila, colonna nuova in fondo (una
+        // massimizzata resta massimizzata sul monitor nuovo)
         if let Some(i) = self.indice(w) {
             let f = self.finestre.remove(i);
             self.finestre.push(f);
@@ -2200,11 +2377,16 @@ impl CoreWm {
         let mut disposizioni = HashMap::new();
         let mut monitor = HashMap::new();
         let mut tasto = "sempre".to_string();
+        let mut righe = true;
         if let Some(m) = config["spazi"].as_object() {
             for (k, x) in m {
                 let Some(x) = x.as_str() else { continue };
                 if k == "tasto_centrale" {
                     tasto = x.to_string();
+                    continue;
+                }
+                if k == "monitor" {
+                    righe = x != "separati";
                     continue;
                 }
                 let Some((n, campo)) = k.split_once('.') else { continue };
@@ -2237,6 +2419,7 @@ impl CoreWm {
         self.nomi_spazi = nomi;
         self.monitor_spazi = monitor;
         self.tasto_centrale = tasto;
+        self.imposta_spazi_righe(righe);
         // [input] e [scorciatoie]
         let input = crate::impostazioni_input::Input::da_config(&config["input"]);
         if input != self.input {
@@ -2695,6 +2878,11 @@ impl CoreWm {
                 })
                 .collect();
             crate::uscite::ricorda(&attuali);
+        }
+        // la scala automatica dipende dalla risoluzione: con un modo nuovo (o un
+        // monitor riacceso) si ricalcola, se non è stata scelta in questo cambio
+        if cambi.iter().all(|c| c.scala.is_none()) {
+            self.applica_scale();
         }
         tracing::info!("monitor riconfigurati: {}", cambi.iter().map(|c| c.nome.as_str()).collect::<Vec<_>>().join(", "));
         true

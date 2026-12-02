@@ -77,3 +77,21 @@ func TestLimite(t *testing.T) {
 		t.Fatalf("limite: %d", len(b.ch))
 	}
 }
+
+func TestLivelloDi(t *testing.T) {
+	casi := map[string]string{
+		"2026-12-02 ERROR disk full":     "err",
+		"[warn] temperatura alta":        "warning",
+		"level=warning msg=x":            "warning",
+		"kernel: CRITICAL battery":       "crit",
+		"servizio partito":               "",
+		"terrore nella notte":            "",
+		"WARNING: error count increased": "err",
+		"debug: dettagli":                "debug",
+	}
+	for r, atteso := range casi {
+		if g := LivelloDi(r); g != atteso {
+			t.Errorf("LivelloDi(%q) = %q, atteso %q", r, g, atteso)
+		}
+	}
+}

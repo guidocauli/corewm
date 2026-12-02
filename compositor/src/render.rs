@@ -337,8 +337,9 @@ where
             return;
         }
 
-        // contorno fuori dal contenuto: il client non ne viene coperto
-        let corpo = f.contorno();
+        // contorno fuori dal contenuto: il client non ne viene coperto; con la
+        // barra Next la racchiude anche lei (lati fino in cima e lato di sopra)
+        let corpo = if f.ha_barra() { f.tessera } else { f.contorno() };
         let colore = if a.bersaglio || a.catturata {
             c.tema.critico
         } else if let Some(amb) = &a.ambiente {
@@ -356,7 +357,7 @@ where
         // angoli: tagliati in alto a sinistra e in basso a destra, arrotondati
         // negli altri due; con la barra Next gli angoli in alto sono della barra
         let (sm, ra) = (decor::SMUSSO, decor::RAGGIO);
-        let alto = !f.ha_barra();
+        let alto = true;
         let (tl, tr) = if alto { (sm, ra) } else { (0, 0) };
         let mut lati = vec![
             Rett::new(corpo.x, corpo.y + tl, sp, corpo.h - tl - ra),
@@ -733,7 +734,7 @@ where
     let sc = scala.x as f32;
     let geo_o = c.geo_o;
     let rel = |x: f64, y: f64| Point::<f64, Logical>::from((x - geo_o.loc.x as f64, y - geo_o.loc.y as f64));
-    let attivo = st.spazio_attivo();
+    let attivo = st.numero_attivo();
     let rapporto = area.w.max(1) as f64 / area.h.max(1) as f64;
     let raggio_px = (g.raggio * scala.x) as f32;
     let chiave_r = raggio_px.round() as i32;
@@ -817,8 +818,9 @@ where
         let scelto = n.scelta == Some(k);
         let corrente = k == attivo;
         let nome = st.nomi_spazi.get(&k).cloned().unwrap_or_default();
+        let riga = st.riga(k, &n.uscita);
         let finestre: Vec<usize> = (0..st.finestre.len())
-            .filter(|&i| st.finestre[i].spazio == k && st.finestre[i].verificata && !st.finestre[i].minimizzata)
+            .filter(|&i| st.finestre[i].spazio == riga && st.finestre[i].verificata && !st.finestre[i].minimizzata)
             .collect();
 
         // contorno (stato: 0 normale, 1 corrente, 2 scelto)
@@ -896,8 +898,10 @@ where
             }
         }
 
-        // miniature: le tessere dello spazio ridotte nel riquadro
-        let fattore = interno.w as f64 / area.w.max(1) as f64;
+        // miniature: le tessere dello spazio ridotte nel riquadro, rispetto
+        // all'area del monitor dove la riga sta (anche se è nascosta)
+        let area = st.area_di_riga(riga).unwrap_or(area);
+        let fattore = (interno.w as f64 / area.w.max(1) as f64).min(interno.h as f64 / area.h.max(1) as f64);
         let ritaglio: Rectangle<i32, Physical> =
             Rectangle::<i32, Logical>::new((interno.x - geo_o.loc.x, interno.y - geo_o.loc.y).into(), (interno.w.max(1), interno.h.max(1)).into())
                 .to_physical_precise_round(scala);
@@ -919,10 +923,19 @@ where
             let dx = interno.x as f64 + (corpo.x - area.x) as f64 * fattore;
             let dy = interno.y as f64 + (corpo.y - area.y) as f64 * fattore;
             let dest: Point<i32, Physical> = rel(dx, dy).to_physical(scala).to_i32_round();
+            // ritagliata alla sua tessera: una finestra nascosta non ha ancora
+            // ridisegnato il buffer alla misura nuova e uscirebbe sulle altre
+            let propria: Rectangle<i32, Physical> = Rectangle::<f64, Logical>::new(
+                rel(dx, dy),
+                ((corpo.w as f64 * fattore).max(1.0), (corpo.h as f64 * fattore).max(1.0)).into(),
+            )
+            .to_physical(scala)
+            .to_i32_round();
+            let Some(taglio) = ritaglio.intersection(propria) else { continue };
             for x in el {
                 let ridotta = RescaleRenderElement::from_element(x, Point::from((0, 0)), fattore);
                 let spostata = RelocateRenderElement::from_element(ridotta, dest, Relocate::Relative);
-                if let Some(cr) = CropRenderElement::from_element(spostata, scala, ritaglio) {
+                if let Some(cr) = CropRenderElement::from_element(spostata, scala, taglio) {
                     mini.push(Elemento::Miniatura(cr));
                 }
             }

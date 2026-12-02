@@ -109,7 +109,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Aggancio trascinando (come Niri e Hyprland), anche tra monitor diversi: una finestra in tessera trascinata sul bordo sinistro o destro di un'altra apre una colonna accanto, sopra o sotto entra nella sua colonna (l'altezza si divide in parti uguali), al centro le due si scambiano; nella disposizione principale + pila va prima (a sinistra o sopra) o dopo (a destra o sotto) dell'altra. Lasciata su un monitor dove sotto il puntatore non c'è una tessera (anche uno spazio vuoto), va nello spazio di quel monitor. Un riquadro mostra dove andrà, e vicino ai bordi dello schermo la striscia scorre.
 - Il contorno delle finestre sta fuori dal contenuto (non copre più l'app). Nelle Impostazioni: distanza tra le finestre (`fessura`, "tema" o pixel) e margine dai bordi dello schermo (`margine`).
 - Le finestre nuove compaiono dal loro tasto nella barra; il terminale della linguetta va in tessera come le altre finestre.
-- Icone nitide: si chiedono al tema nella misura esatta in pixel dello schermo; CoreHack Neon ha una variante "piccole" (fino a 32 px) senza l'alone largo, rigenerabile con `icone/piccole.py`.
+- Icone nitide: si chiedono al tema nella misura esatta in pixel dello schermo; CoreHack Neon v2 ha un alone stretto, pensato per restare netto anche nelle misure piccole.
 - `Super+Tab`: le finestre dello spazio in piccolo, come Aero, con le miniature vive; si sceglie con Tab, frecce o mouse, `S` le ordina per applicazione (`corewmctl expose`).
 - Animazioni delle finestre (comparsa, chiusura, spostamento delle tessere) con velocità regolabile: `animazioni = "spente" | "veloci" | "normali" | "lente"` o millisecondi, anche in Impostazioni.
 - Linguetta Terminale: fermandosi sopra compare l'elenco dei terminali aperti, per attivarne uno o aprirne un altro.
@@ -267,11 +267,11 @@ La finestra Impostazioni (`Super+,` o lo spicchio Impostazioni dell'anello) ha q
 - **Aspetto:** tema, con anteprima dei colori, e lingua; il cambio è immediato.
 - **App preferite:** le app dello spicchio App, in ordine; si aggiungono dalle app installate.
 - **Barra:** componenti nelle tre zone e lanciatori.
-- **Spazi di lavoro:** tasto centrale e gesture, e per ogni spazio nome, disposizione e monitor (`[spazi]`).
+- **Spazi di lavoro:** spazi e monitor (una riga per monitor o uno spazio per monitor), tasto centrale e gesture, e per ogni spazio nome, disposizione e monitor (`[spazi]`).
 - **Tastiera e mouse:** layout, varianti e opzioni xkb, ripetizione, mouse e touchpad (`[input]`).
 - **Scorciatoie:** quelle personali (`[scorciatoie]`) e l'elenco di quelle di serie.
 - **App predefinite:** chi apre ogni tipo di file (`~/.config/mimeapps.list`).
-- **Notifiche:** fonti oltre a D-Bus (`[notifiche]`).
+- **Notifiche:** fonti oltre a D-Bus (`[notifiche]`) e colore del titolo per livello (`[colori_notifiche]`).
 - **Host:** nuovo host, modifica (apre le opzioni) ed eliminazione degli host aggiunti da Core:WM.
 - **SSH:** agente, chiavi, impostazioni delle connessioni, importazione da `~/.ssh/config` (`[ssh]`).
 
@@ -351,7 +351,9 @@ La zona con le attività (`task`) si allarga; un componente sta in una zona sola
 [spazi]
 "1.nome" = "Lavoro"
 "2.disposizione" = "pila"
-"3.monitor" = "HDMI-A-1"
+"3.monitor" = "HDMI-A-1"       # solo con monitor = "separati"
+monitor = "righe"             # righe: lo stesso spazio su tutti i monitor, una riga di
+                              # finestre per monitor; separati: uno spazio per monitor
 tasto_centrale = "sempre"     # sempre | sfondo | super | spento
 
 [input]
@@ -376,7 +378,15 @@ errori = "journal|err"
 disco = "comando|300|df -h / | awk 'NR>1 && $5+0 > 90 {print \"!\" $6 \" al \" $5}'"
 nginx = "file|/var/log/nginx/error.log|crit|emerg"
 avvisi = "ntfy|https://ntfy.sh/il-mio-argomento"
+
+[colori_notifiche]             # colore del titolo per livello (come syslog)
+err = "#ff3b3b"               # di serie: emerg, alert, crit, err rossi; warning giallo
+warning = "#ffd23f"
+notice = "#00e5ff"
+info = "nessuno"              # nessuno: il colore normale del testo
 ```
+
+Il livello viene dalla priorità del journal, dalle parole della riga (ERROR, WARN, CRIT, FATAL…) per comandi e file di log, dalla priorità di ntfy; le notifiche critiche delle app (D-Bus) sono di livello `crit`.
 
 **Icone.** Core:WM include il tema di icone **CoreHack Neon** (`icone/CoreHack-Neon`, installato in `~/.local/share/icons`): lo usano la shell (anello, linguette, barra, attività) e, con `icone = "CoreHack-Neon"` in `corewm.toml` (predefinito), anche le app GTK tramite gsettings e `gtk-3.0/settings.ini`; `icone = "sistema"` lascia il tema del sistema. Ogni posto della shell ha un nome (`spicchio-app`, `sistema-cpu`, `linguetta-note`, `host-hypervisor`…) che si può sostituire con un file SVG o PNG dello stesso nome in `~/.config/corewm/icone/`: l'elenco è in `shell/icone/LEGGIMI.md`.
 
@@ -427,7 +437,7 @@ Core:WM segue le specifiche freedesktop:
 
 **Colonne.** Nella disposizione a colonne (come Niri) ogni nuova finestra apre una colonna a destra di quella attiva, larga tutto lo schermo (`larghezza_colonne = "piena"`; con `"auto"` è piena da sola e metà con altre, oppure una frazione come `0.5`); le colonne stanno su una striscia che scorre e la vista segue sempre la colonna attiva, mentre quelle a metà sul bordo vengono ritagliate. Più finestre possono stare nella stessa colonna, una sopra l'altra (Super+I, Super+U), con altezze regolabili. La disposizione predefinita si sceglie in Impostazioni → Generale (o con `disposizione = "pila"` in `corewm.toml`); Super+T la cambia solo per lo spazio attivo. Super + rotella scorre tra le colonne, con Shift le sposta.
 
-**Spazi e IPC.** Ogni monitor mostra uno dei 7 spazi del nido d'ape, con il suo tiling. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"workspaces"}`, `windows`, `go`, `move`, `focus`, `close`, `float`, `minimize`, `restore`, `group`, `exec`, `scratch`, `lock`, `exit`, `subscribe`…); la shell e `corewmctl` lo usano. La shell riceve comandi con `qs -c corewm ipc call` (`ring toggle`, `workspaces go q`, `tab toggle hosts`, `settings open appearance`, `session open`, `data reload`…). I nomi italiani delle versioni precedenti restano validi ovunque.
+**Spazi e IPC.** Di serie (`[spazi] monitor = "righe"`) lo spazio di lavoro è lo stesso su tutti i monitor e ogni monitor ha la sua riga di finestre, con il suo tiling: cambiando spazio cambiano tutti insieme, e una finestra mandata in un altro spazio resta sul suo monitor. Con `monitor = "separati"` ogni monitor mostra uno dei 7 spazi del nido d'ape, indipendente dagli altri. Le tessere, anche massimizzate, si trascinano dalla barra del titolo e si agganciano a un'altra (a lato, sopra, sotto, al centro si scambiano) anche su un altro monitor; nel nido, tasto destro su una miniatura e rilascio sulla miniatura di un'altra finestra la aggancia lì, anche in un altro spazio. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"workspaces"}`, `windows`, `go`, `move`, `focus`, `close`, `float`, `minimize`, `restore`, `group`, `exec`, `scratch`, `lock`, `exit`, `subscribe`…); la shell e `corewmctl` lo usano. La shell riceve comandi con `qs -c corewm ipc call` (`ring toggle`, `workspaces go q`, `tab toggle hosts`, `settings open appearance`, `session open`, `data reload`…). I nomi italiani delle versioni precedenti restano validi ovunque.
 
 Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempre lato server), xdg-output, xdg-activation, xdg-foreign, layer-shell con popup (la shell Quickshell, barre e applet), selezione primaria e data-control (cliphist, wl-clipboard), elenco e controllo delle finestre per taskbar e task manager (wlr-foreign-toplevel-management, ext-foreign-toplevel-list), dmabuf, viewporter, scaling frazionario, cursor-shape, single-pixel-buffer, presentation-time, session-lock, idle-notify, idle-inhibit, keyboard-shortcuts-inhibit, pointer-constraints, relative-pointer, wlr-screencopy. La tray delle applet passa da D-Bus (StatusNotifierItem) ed è gestita dalla shell.
 

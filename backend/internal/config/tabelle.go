@@ -16,7 +16,11 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze"}
+var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche"}
+
+// LivelliNotifiche sono i livelli (come le priorità di syslog) a cui si può
+// dare un colore del titolo.
+var LivelliNotifiche = []string{"emerg", "alert", "crit", "err", "warning", "notice", "info", "debug"}
 
 // ChiaviFile: opzioni di Core:File (il file manager) con i valori ammessi.
 var ChiaviFile = map[string][]string{
@@ -82,6 +86,7 @@ var AzioniScorciatoie = []string{
 }
 
 var nomeLibero = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,40}$`)
+var coloreHex = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 
 func vero(v string) (string, error) {
 	switch strings.ToLower(v) {
@@ -143,6 +148,12 @@ func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
 		}
 		return chiave, valore, nil
 	case "spazi":
+		if chiave == "monitor" {
+			if valore != "righe" && valore != "separati" {
+				return "", "", fmt.Errorf("spazi.monitor: righe o separati")
+			}
+			return chiave, valore, nil
+		}
 		if chiave == "tasto_centrale" {
 			switch valore {
 			case "sempre", "sfondo", "super", "spento":
@@ -152,7 +163,7 @@ func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
 		}
 		n, campo, ok := strings.Cut(chiave, ".")
 		if !ok || len(n) != 1 || n < "1" || n > "7" {
-			return "", "", fmt.Errorf("spazi: chiavi N.nome, N.disposizione, N.monitor (N da 1 a 7) o tasto_centrale")
+			return "", "", fmt.Errorf("spazi: chiavi N.nome, N.disposizione, N.monitor (N da 1 a 7), monitor o tasto_centrale")
 		}
 		switch campo {
 		case "nome":
@@ -233,6 +244,18 @@ func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
 			return chiave, valore, nil
 		}
 		return "", "", fmt.Errorf("istanze.%s: chiudi, separato o chiedi", chiave)
+	case "colori_notifiche":
+		ok := false
+		for _, l := range LivelliNotifiche {
+			ok = ok || l == chiave
+		}
+		if !ok {
+			return "", "", fmt.Errorf("colori_notifiche: un livello (%s)", strings.Join(LivelliNotifiche, ", "))
+		}
+		if valore != "nessuno" && !coloreHex.MatchString(valore) {
+			return "", "", fmt.Errorf("colori_notifiche.%s: #rrggbb o nessuno", chiave)
+		}
+		return chiave, valore, nil
 	case "sfondi":
 		if chiave != "tutti" && (strings.ContainsAny(chiave, " \n\"") || chiave == "") {
 			return "", "", fmt.Errorf("sfondi: tutti o il nome di un monitor (DP-1, HDMI-A-1…)")
@@ -345,6 +368,8 @@ func (g *Generale) tabella(nome string) *map[string]string {
 		return &g.Sfondi
 	case "istanze":
 		return &g.Istanze
+	case "colori_notifiche":
+		return &g.ColoriNotifiche
 	}
 	return nil
 }
@@ -367,6 +392,8 @@ func (l *locale) tabella(nome string) *map[string]string {
 		return &l.Sfondi
 	case "istanze":
 		return &l.Istanze
+	case "colori_notifiche":
+		return &l.ColoriNotifiche
 	}
 	return nil
 }

@@ -1,7 +1,7 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 // Icona nitida: si chiede al tema (o al file SVG) esattamente la misura in
 // pixel fisici dello schermo, scala frazionaria compresa. Così il tema sceglie
-// la variante giusta (CoreHack Neon ha le "piccole" fino a 32 px) e non si
+// la variante giusta e non si
 // ingrandisce né si rimpicciolisce un'immagine già disegnata.
 import QtQuick
 import QtQuick.Window

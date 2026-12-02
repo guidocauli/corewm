@@ -129,17 +129,22 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm) -> std::io::Res
 }
 
 fn spazi(st: &CoreWm) -> Value {
-    let attivo = st.spazio_attivo();
+    use crate::state::numero;
+    let attivo = st.numero_attivo();
     let primario = st.primario().map(|o| o.name());
-    let mut numeri: Vec<u32> = st.spazi_attivi.values().copied().collect();
-    numeri.extend(st.finestre.iter().map(|f| f.spazio).filter(|n| *n > 0));
+    let mut numeri: Vec<u32> = st.spazi_attivi.values().map(|k| numero(*k)).collect();
+    numeri.extend(st.finestre.iter().map(|f| numero(f.spazio)).filter(|n| *n > 0));
     numeri.sort_unstable();
     numeri.dedup();
     Value::Array(
         numeri
             .into_iter()
             .map(|n| {
-                let uscita = st.spazi_attivi.iter().find(|(_, v)| **v == n).map(|(k, _)| k.clone());
+                // con le righe lo spazio si vede su tutti i monitor: conta il principale
+                let mut uscite: Vec<String> =
+                    st.spazi_attivi.iter().filter(|(_, v)| numero(**v) == n).map(|(k, _)| k.clone()).collect();
+                uscite.sort_by_key(|u| Some(u) != primario.as_ref());
+                let uscita = uscite.first().cloned();
                 json!({
                     "numero": n,
                     "nome": st.nomi_spazi.get(&n).cloned().unwrap_or_else(|| n.to_string()),
@@ -148,8 +153,9 @@ fn spazi(st: &CoreWm) -> Value {
                     // lo spazio sul monitor principale: lì va l'interfaccia della shell
                     "principale": uscita.is_some() && uscita == primario,
                     "uscita": uscita,
-                    "urgente": st.finestre.iter().any(|f| f.spazio == n && f.urgente),
-                    "finestre": st.finestre.iter().filter(|f| f.spazio == n).count(),
+                    "uscite": uscite,
+                    "urgente": st.finestre.iter().any(|f| numero(f.spazio) == n && f.urgente),
+                    "finestre": st.finestre.iter().filter(|f| numero(f.spazio) == n).count(),
                 })
             })
             .collect(),
@@ -174,7 +180,8 @@ fn finestre(st: &CoreWm) -> Value {
                     "id": f.id,
                     "titolo": titolo,
                     "app": app,
-                    "spazio": f.spazio,
+                    "spazio": crate::state::numero(f.spazio),
+                    "monitor": st.uscita_di_riga(f.spazio),
                     "fluttuante": f.fluttuante,
                     "massimizzata": f.massimizzata,
                     "minimizzata": f.minimizzata,
@@ -242,7 +249,7 @@ fn monitor(st: &CoreWm) -> Value {
                 // scala scelta per questo monitor (monitor.toml) o quella generale
                 "scala_propria": crate::uscite::ricordata(&d.nome).and_then(|r| r.scala).is_some(),
                 "rotazione": crate::uscite::trasf_nome(d.rotazione),
-                "spazio": st.spazi_attivi.get(&d.nome),
+                "spazio": st.spazi_attivi.get(&d.nome).map(|k| crate::state::numero(*k)),
             })
         }).collect::<Vec<_>>(),
     })

@@ -127,6 +127,9 @@ Flickable {
                     }
                     Tendina {
                         width: col.cResto
+                        // con una riga per monitor lo spazio è su tutti i monitor
+                        enabled: Core.valoreConfig("spazi.monitor") === "separati"
+                        opacity: enabled ? 1 : 0.4
                         valore: { const v = Core.valoreConfig("spazi." + sp.modelData + ".monitor"); return v ? String(v) : "" }
                         voci: imp.monitor.map(m => ({ id: m.id, testo: m.id === "" ? Core.tr(m.testo) : m.testo, icona: m.id === "" ? "" : "video-display" }))
                         onScelto: v => Core.salvaConfig("spazi." + sp.modelData + ".monitor", v)
@@ -151,6 +154,12 @@ Flickable {
                 }
             }
         }
+        }
+        Titoletto { width: col.width; testo: "ui.spazi_monitor" }
+        Scelta {
+            width: col.width
+            chiave: "spazi.monitor"; etichetta: ""; aiuto: "ui.spazi_monitor_aiuto"; predefinito: "righe"
+            valori: [{ id: "righe", testo: "ui.spazi_monitor_righe" }, { id: "separati", testo: "ui.spazi_monitor_separati" }]
         }
         Titoletto { width: col.width; testo: "ui.spazi_nido" }
         Text {

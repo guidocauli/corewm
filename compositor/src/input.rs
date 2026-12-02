@@ -762,13 +762,13 @@ impl CoreWm {
             }
             (3, Some(false)) if !annullata && g.dy.abs() > SOGLIA => {
                 // su = spazio successivo, giù = precedente
-                let n = g.spazio;
+                let n = crate::state::numero(g.spazio);
                 let k = if g.dy < 0.0 { n % 7 + 1 } else { (n + 5) % 7 + 1 };
                 self.vai(k);
             }
             (4, Some(_)) if !annullata && (g.dx * g.dx + g.dy * g.dy).sqrt() > SOGLIA => {
                 // quattro dita: lo spazio accanto nel nido, nella direzione del gesto
-                if let Some(k) = crate::nido::accanto(g.spazio, g.dx, g.dy) {
+                if let Some(k) = crate::nido::accanto(crate::state::numero(g.spazio), g.dx, g.dy) {
                     self.vai(k);
                 }
             }
@@ -973,6 +973,9 @@ impl CoreWm {
                                     .map(|(u, t)| u == &w && t.elapsed().as_millis() < DOPPIO_CLIC_MS)
                                     .unwrap_or(false);
                                 let massimizzata = self.finestra(&w).map(|f| f.massimizzata).unwrap_or(false);
+                                // una massimizzata in tessera si trascina come le altre
+                                // (aggancio, altro monitor); fluttuante resta ferma
+                                let ferma = self.finestra(&w).map(|f| f.massimizzata && f.fluttuante).unwrap_or(false);
                                 if doppio {
                                     self.ultimo_clic = None;
                                     // su una massimizzata il doppio clic la riporta al suo posto
@@ -984,8 +987,7 @@ impl CoreWm {
                                 } else {
                                     self.ultimo_clic = Some((w.clone(), Instant::now()));
                                     self.dai_fuoco(Some(w.clone()));
-                                    // una massimizzata non si trascina: prima si rimette al suo posto
-                                    if !massimizzata {
+                                    if !ferma {
                                         self.inizia_trascinamento(w, pos);
                                     }
                                 }
@@ -1004,13 +1006,13 @@ impl CoreWm {
                 }
                 Sotto::Superficie(s, _, None) => {
                     if let Some(w) = self.window_di(&radice(&s)) {
-                        let ferma = self.finestra(&w).map(|f| f.massimizzata || f.schermo_intero).unwrap_or(true);
+                        let ferma = self.finestra(&w).map(|f| (f.massimizzata && f.fluttuante) || f.schermo_intero).unwrap_or(true);
                         if modificatore && codice == BTN_SINISTRO && !ferma {
                             // modificatore + trascinamento: come dalla barra
                             inoltra = false;
                             self.dai_fuoco(Some(w.clone()));
                             self.inizia_trascinamento(w, pos);
-                        } else if modificatore && codice == BTN_DESTRO && !ferma {
+                        } else if modificatore && codice == BTN_DESTRO && !ferma && !self.finestra(&w).map(|f| f.massimizzata).unwrap_or(false) {
                             // modificatore + tasto destro: ridimensiona (le tessere spostano la divisione)
                             inoltra = false;
                             self.dai_fuoco(Some(w.clone()));

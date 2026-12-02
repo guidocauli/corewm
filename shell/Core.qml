@@ -284,6 +284,18 @@ Singleton {
         return config[chiave]
     }
 
+    // colore del titolo delle notifiche per livello (syslog): [colori_notifiche]
+    // di corewm.toml, "nessuno" per il colore normale; di serie errori rossi
+    // e avvisi gialli
+    readonly property var coloriLivelloDiSerie: ({ emerg: "#ff3b3b", alert: "#ff3b3b", crit: "#ff3b3b", err: "#ff3b3b", warning: "#ffd23f" })
+    readonly property var coloriTitolo: ["#ff3b3b", "#ff8a1f", "#ffd23f", "#39ff88", "#00e5ff", "#4d8bff", "#b36bff", "#ff2e97"]
+    function coloreLivello(liv) {
+        if (!liv) return ""
+        const v = (config.colori_notifiche || {})[liv]
+        if (v === "nessuno") return ""
+        return v || coloriLivelloDiSerie[liv] || ""
+    }
+
     function salvaConfig(chiave, valore) {
         procConfigSet.command = [ctl, "--json", "config-set", chiave].concat(valore ? [valore] : [])
         procConfigSet.running = true

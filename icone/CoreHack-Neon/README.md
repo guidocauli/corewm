@@ -23,10 +23,6 @@ Poi scegli "CoreHack Neon" / then pick "CoreHack Neon":
 - **XFCE**: Settings → Appearance → Icons
 - **KDE Plasma**: System Settings → Colors & Themes → Icons
 
-## Licenza / License
-
-CC BY-SA 4.0 — vedi / see LICENSE.txt.
-
 ## Cosa contiene / What's inside
 
 178 icone disegnate e 757 nomi alternativi (link simbolici) / 178 drawn icons and 757 alternative names (symlinks):

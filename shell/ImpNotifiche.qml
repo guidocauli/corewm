@@ -317,6 +317,91 @@ Flickable {
             color: Core.c.testoTenue
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
+
+        // colore del titolo per livello ([colori_notifiche])
+        Item { width: 1; height: 6 }
+        Titoletto { width: col.width; testo: "ui.colori_livelli" }
+        Text {
+            width: col.width; wrapMode: Text.Wrap
+            text: Core.tr("ui.colori_livelli_aiuto")
+            color: Core.c.testoTenue
+            font.family: Core.fontTitoli; font.pixelSize: 11
+        }
+        Repeater {
+            model: ["emerg", "alert", "crit", "err", "warning", "notice", "info", "debug"]
+            Flow {
+                id: rigaLiv
+                required property string modelData
+                width: col.width
+                readonly property string salvato: { const v = Core.valoreConfig("colori_notifiche." + modelData); return v ? String(v) : "" }
+                readonly property string effettivo: Core.coloreLivello(modelData)
+                spacing: 8
+                // anteprima: il nome del livello nel suo colore
+                Text {
+                    width: 120; height: 34; verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    text: Core.tr("ui.prio_" + rigaLiv.modelData)
+                    color: rigaLiv.effettivo || Core.c.testo
+                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                }
+                Row {
+                spacing: 5
+                Repeater {
+                    model: Core.coloriTitolo
+                    Item {
+                        id: campione
+                        required property string modelData
+                        readonly property bool scelto: rigaLiv.effettivo.toLowerCase() === modelData.toLowerCase()
+                        width: 22; height: 34
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 22; height: 22; radius: 11
+                            color: campione.modelData
+                            border.width: campione.scelto ? 3 : 1
+                            border.color: campione.scelto ? Core.c.testo : Core.c.lineaInattiva
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Core.salvaConfig("colori_notifiche." + rigaLiv.modelData, campione.modelData)
+                        }
+                    }
+                }
+                }
+                Cella {
+                    id: hexLiv
+                    width: 88
+                    testo: rigaLiv.salvato.startsWith("#") ? rigaLiv.salvato : ""
+                    suggerimento: "#rrggbb"
+                    onFinito: {
+                        const t = hexLiv.testo.trim()
+                        if (t === "" || t === rigaLiv.salvato) return
+                        if (/^#[0-9A-Fa-f]{6}$/.test(t)) Core.salvaConfig("colori_notifiche." + rigaLiv.modelData, t)
+                        else hexLiv.errore = true
+                    }
+                }
+                Item {
+                    width: childrenRect.width; height: 34
+                    Pulsante {
+                        anchors.verticalCenter: parent.verticalCenter
+                        implicitHeight: 24; dimensione: 11
+                        testo: Core.tr("ui.colore_nessuno")
+                        accento: rigaLiv.salvato === "nessuno"
+                        onPremuto: Core.salvaConfig("colori_notifiche." + rigaLiv.modelData, "nessuno")
+                    }
+                }
+                Item {
+                    width: childrenRect.width; height: 34
+                    Pulsante {
+                        anchors.verticalCenter: parent.verticalCenter
+                        implicitHeight: 24; dimensione: 11
+                        testo: Core.tr("ui.colore_di_serie")
+                        accento: rigaLiv.salvato === ""
+                        onPremuto: Core.salvaConfig("colori_notifiche." + rigaLiv.modelData, "")
+                    }
+                }
+            }
+        }
         Item { width: 1; height: 10 }
     }
 }

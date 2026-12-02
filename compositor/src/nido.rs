@@ -151,6 +151,25 @@ pub fn accanto(n: u32, dx: f64, dy: f64) -> Option<u32> {
     POSIZIONI.iter().position(|x| *x == p).map(|k| k as u32 + 1)
 }
 
+/// Zona di aggancio in un riquadro (come sullo schermo): bordi sinistro e
+/// destro = colonna accanto, sopra o sotto = nella colonna, centro = scambio.
+pub fn zona(t: Rett, x: f64, y: f64) -> crate::colonne::Aggancio {
+    use crate::colonne::Aggancio;
+    let rx = (x - t.x as f64) / t.w.max(1) as f64;
+    let ry = (y - t.y as f64) / t.h.max(1) as f64;
+    if rx < 0.25 {
+        Aggancio::Sinistra
+    } else if rx > 0.75 {
+        Aggancio::Destra
+    } else if ry < 0.33 {
+        Aggancio::Sopra
+    } else if ry > 0.67 {
+        Aggancio::Sotto
+    } else {
+        Aggancio::Scambio
+    }
+}
+
 impl CoreWm {
     /// Apre il nido sull'uscita del puntatore.
     pub fn apri_nido(&mut self, tenuto: bool, origine: Point<f64, Logical>, portata: Option<smithay::desktop::Window>) {
@@ -164,7 +183,7 @@ impl CoreWm {
             uscita: o.name(),
             tenuto,
             origine,
-            scelta: if tenuto { None } else { Some(self.spazio_attivo()) },
+            scelta: if tenuto { None } else { Some(self.numero_attivo()) },
             inizio: Instant::now(),
             portata,
             col_destro: false,
@@ -206,13 +225,22 @@ impl CoreWm {
     /// La finestra la cui miniatura sta sotto il punto, con il suo spazio
     /// (le fluttuanti sopra le tessere, come le disegna il nido).
     pub fn finestra_nido_sotto(&self, p: Point<f64, Logical>) -> Option<(smithay::desktop::Window, u32)> {
+        self.miniatura_sotto(p, None).map(|(w, k, _)| (w, k))
+    }
+
+    /// La miniatura sotto il punto (esclusa `esclusa`), con spazio e riquadro.
+    pub fn miniatura_sotto(&self, p: Point<f64, Logical>, esclusa: Option<&smithay::desktop::Window>) -> Option<(smithay::desktop::Window, u32, Rett)> {
         let (g, area) = self.geometria_nido()?;
         let k = g.sotto(p.x, p.y)?;
         let rapporto = area.w.max(1) as f64 / area.h.max(1) as f64;
         let interno = g.interno(k, rapporto);
-        let fattore = interno.w as f64 / area.w.max(1) as f64;
+        // la riga dello spazio k sul monitor del nido, e la sua area
+        let riga = self.riga(k, &self.nido.as_ref()?.uscita);
+        let area = self.area_di_riga(riga).unwrap_or(area);
+        let fattore = (interno.w as f64 / area.w.max(1) as f64).min(interno.h as f64 / area.h.max(1) as f64);
         let mut ordine: Vec<usize> = (0..self.finestre.len())
-            .filter(|&i| self.finestre[i].spazio == k && self.finestre[i].verificata && !self.finestre[i].minimizzata)
+            .filter(|&i| self.finestre[i].spazio == riga && self.finestre[i].verificata && !self.finestre[i].minimizzata)
+            .filter(|&i| Some(&self.finestre[i].window) != esclusa)
             .collect();
         ordine.sort_by_key(|&i| (!self.finestre[i].fluttuante, !self.finestre[i].massimizzata));
         ordine.into_iter().find_map(|i| {
@@ -223,7 +251,7 @@ impl CoreWm {
                 ((c.w as f64 * fattore).round() as i32).max(1),
                 ((c.h as f64 * fattore).round() as i32).max(1),
             );
-            (r.contiene(p.x, p.y) && interno.contiene(p.x, p.y)).then(|| (self.finestre[i].window.clone(), k))
+            (r.contiene(p.x, p.y) && interno.contiene(p.x, p.y)).then(|| (self.finestre[i].window.clone(), k, r))
         })
     }
 
@@ -250,21 +278,44 @@ impl CoreWm {
         }
         n.col_destro = false;
         let Some((w, _)) = n.portata.take() else { return };
-        if let Some(k) = g.sotto(p.x, p.y) {
+        // lasciata sulla miniatura di una tessera: si aggancia a lei, come
+        // trascinando sullo schermo (anche in un altro spazio)
+        let bersaglio = self
+            .miniatura_sotto(p, Some(&w))
+            .filter(|(b, _, _)| self.finestra(b).map(|f| !f.fluttuante).unwrap_or(false))
+            .filter(|_| self.finestra(&w).map(|f| !f.fluttuante && !f.schermo_intero).unwrap_or(false));
+        if let Some((b, _, r)) = bersaglio {
+            let z = zona(r, p.x, p.y);
+            let attivo = self.spazio_attivo();
+            self.aggancia_in(&w, &b, z, false);
+            // sparita dalla vista: il fuoco va a un'altra finestra di qui
+            let visibile = self.finestra(&w).map(|f| self.visibile(f.spazio)).unwrap_or(false);
+            if !visibile && self.attiva().as_ref() == Some(&w) {
+                let p = self.preferita(attivo);
+                self.imposta_fuoco(p);
+            }
+        } else if let Some(k) = g.sotto(p.x, p.y) {
             self.manda_in(&w, k);
         }
         self.aggiorna_scelta_nido(p);
     }
 
     /// Manda una finestra in un altro spazio restando dove si è.
-    pub fn manda_in(&mut self, w: &smithay::desktop::Window, k: u32) {
+    pub fn manda_in(&mut self, w: &smithay::desktop::Window, n: u32) {
         let attivo = self.spazio_attivo();
+        // con le righe la finestra resta sul suo monitor (o va su quello del nido)
+        let monitor = self
+            .finestra(w)
+            .and_then(|f| self.uscita_di_riga(f.spazio))
+            .or_else(|| self.nido.as_ref().map(|n| n.uscita.clone()))
+            .or_else(|| self.uscita_attiva.clone())
+            .unwrap_or_default();
+        let k = self.riga(n, &monitor);
         let Some(f) = self.finestra_mut(w) else { return };
         if f.spazio == k {
             return;
         }
         f.spazio = k;
-        f.massimizzata = false;
         let id = f.id;
         self.ultima.insert(k, id);
         self.disponi();
@@ -285,7 +336,7 @@ impl CoreWm {
         let Some(k) = n.scelta else { return };
         if let Some((w, _)) = n.portata {
             self.manda_in(&w, k);
-        } else if k != self.spazio_attivo() {
+        } else if k != self.numero_attivo() {
             self.vai(k);
         }
     }
@@ -303,7 +354,7 @@ impl CoreWm {
             11 => self.chiudi_nido(false),
             20..=23 => {
                 let (dx, dy) = [(0, -1), (1, 0), (0, 1), (-1, 0)][(codice - 20) as usize];
-                let attivo = self.spazio_attivo();
+                let attivo = self.numero_attivo();
                 if let Some(n) = self.nido.as_mut() {
                     let da = n.scelta.unwrap_or(attivo);
                     if let Some(v) = vicino(da, dx, dy) {

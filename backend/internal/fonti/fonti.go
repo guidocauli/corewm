@@ -30,7 +30,39 @@ type Notifica struct {
 	Titolo  string `json:"titolo"`
 	Testo   string `json:"testo"`
 	Urgenza string `json:"urgenza"` // bassa, normale, critica
+	// Livello come le priorità di syslog (emerg … debug), "" se non si sa:
+	// la shell ne colora il titolo ([colori_notifiche]).
+	Livello string `json:"livello,omitempty"`
 	Ora     string `json:"ora"`
+}
+
+// livelloSyslog sono i livelli nell'ordine delle priorità di syslog (0…7).
+var livelloSyslog = []string{"emerg", "alert", "crit", "err", "warning", "notice", "info", "debug"}
+
+// paroleLivello riconosce il livello in una riga di log o di un comando
+// (ERROR, WARN, [crit], level=warning…), la parola più grave per prima.
+var paroleLivello = []struct {
+	re      *regexp.Regexp
+	livello string
+}{
+	{regexp.MustCompile(`(?i)\b(emerg|emergency|panic)\b`), "emerg"},
+	{regexp.MustCompile(`(?i)\balert\b`), "alert"},
+	{regexp.MustCompile(`(?i)\b(crit|critical|critico|fatal)\b`), "crit"},
+	{regexp.MustCompile(`(?i)\b(err|error|errore|errors|failed|failure)\b`), "err"},
+	{regexp.MustCompile(`(?i)\b(warn|warning|warnings|attenzione|avviso)\b`), "warning"},
+	{regexp.MustCompile(`(?i)\bnotice\b`), "notice"},
+	{regexp.MustCompile(`(?i)\binfo\b`), "info"},
+	{regexp.MustCompile(`(?i)\bdebug\b`), "debug"},
+}
+
+// LivelloDi trova il livello di una riga di testo ("" se nessuna parola nota).
+func LivelloDi(r string) string {
+	for _, p := range paroleLivello {
+		if p.re.MatchString(r) {
+			return p.livello
+		}
+	}
+	return ""
 }
 
 // Uscita scrive le notifiche, una per riga, con un limite per fonte (30 al
@@ -138,12 +170,16 @@ func journal(ctx context.Context, f config.Fonte, u *Uscita) {
 		if titolo == "" {
 			titolo = strings.TrimSuffix(stringa(r["_SYSTEMD_UNIT"]), ".service")
 		}
-		pr, _ := strconv.Atoi(stringa(r["PRIORITY"]))
+		pr, err := strconv.Atoi(stringa(r["PRIORITY"]))
 		urg := "normale"
 		if pr <= 2 {
 			urg = "critica"
 		}
-		u.Invia(Notifica{Fonte: f.Nome, Tipo: "journal", Titolo: titolo, Testo: testo, Urgenza: urg})
+		liv := ""
+		if err == nil && pr >= 0 && pr < len(livelloSyslog) {
+			liv = livelloSyslog[pr]
+		}
+		u.Invia(Notifica{Fonte: f.Nome, Tipo: "journal", Titolo: titolo, Testo: testo, Urgenza: urg, Livello: liv})
 	}
 	cmd.Wait()
 }
@@ -194,7 +230,11 @@ func comando(ctx context.Context, f config.Fonte, u *Uscita) {
 				if strings.Contains(l, "critical") || strings.Contains(l, "critico") || strings.HasPrefix(l, "!") {
 					urg = "critica"
 				}
-				u.Invia(Notifica{Fonte: f.Nome, Tipo: "comando", Titolo: f.Nome, Testo: strings.TrimPrefix(r, "!"), Urgenza: urg})
+				liv := LivelloDi(r)
+				if liv == "" && strings.HasPrefix(r, "!") {
+					liv = "crit"
+				}
+				u.Invia(Notifica{Fonte: f.Nome, Tipo: "comando", Titolo: f.Nome, Testo: strings.TrimPrefix(r, "!"), Urgenza: urg, Livello: liv})
 			}
 		}
 		prima = ora
@@ -246,7 +286,7 @@ func file(ctx context.Context, f config.Fonte, u *Uscita) {
 						if strings.Contains(l, "crit") || strings.Contains(l, "fatal") || strings.Contains(l, "emerg") {
 							urg = "critica"
 						}
-						u.Invia(Notifica{Fonte: f.Nome, Tipo: "file", Titolo: f.Nome, Testo: r, Urgenza: urg})
+						u.Invia(Notifica{Fonte: f.Nome, Tipo: "file", Titolo: f.Nome, Testo: r, Urgenza: urg, Livello: LivelloDi(r)})
 					}
 				}
 			}
@@ -297,6 +337,11 @@ func ntfy(ctx context.Context, f config.Fonte, u *Uscita) {
 		case m.Priority > 0 && m.Priority <= 2:
 			urg = "bassa"
 		}
-		u.Invia(Notifica{Fonte: f.Nome, Tipo: "ntfy", Titolo: titolo, Testo: m.Message, Urgenza: urg})
+		// priorità di ntfy: 5 massima, 4 alta, 3 normale, 2 bassa, 1 minima
+		liv := map[int]string{5: "crit", 4: "warning", 3: "notice", 2: "info", 1: "info"}[m.Priority]
+		if liv == "" {
+			liv = LivelloDi(titolo + " " + m.Message)
+		}
+		u.Invia(Notifica{Fonte: f.Nome, Tipo: "ntfy", Titolo: titolo, Testo: m.Message, Urgenza: urg, Livello: liv})
 	}
 }
