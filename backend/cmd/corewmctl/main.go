@@ -37,7 +37,7 @@ import (
 	"corewm/internal/temi"
 )
 
-const versione = "0.9.3"
+const versione = "0.9.4"
 
 const crediti = "Guido Cauli <guido.cauli@gmail.com>"
 
@@ -456,7 +456,11 @@ func esegui(cmd string, args []string) error {
 			blocca = blocca || a == "--lock"
 			salta = salta || a == "--no-lock"
 		}
-		if !salta && comp.Attivo() {
+		if !salta && !comp.Attivo() {
+			// senza ION non si può sapere se la sessione è bloccata
+			return errors.New("corewm-ion non risponde: non posso verificare il blocco della sessione (--no-lock per cambiare utente lo stesso)")
+		}
+		if !salta {
 			if blocca {
 				g, _ := config.Carica()
 				if g.Blocco != "" {

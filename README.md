@@ -6,6 +6,11 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## Novità della 0.9.4
+
+- **Cambia utente** nel menu di fine sessione con LightDM, SDDM e GDM: la sessione si blocca e si torna alla schermata di accesso; la si ritrova sbloccandola. Il cambio avviene solo dopo che ION ha confermato il blocco. Con greetd, ly o dalla console la voce non compare. Da terminale: `corewmctl switch-user --lock` (`--check` dice se si può).
+- Core:File: le pagine dei PDF in cache non viste da una settimana si cancellano da sole.
+
 ## Novità della 0.9.3
 
 - **Sfondi** (Impostazioni → Schermi → Sfondi, `[sfondi]` in corewm.toml): immagine (riempi, adatta, estendi, centra, affianca) o tinta unita, uguale per tutti i monitor o diversa per ciascuno. Di serie c'è la griglia di Core:WM affiancata; «Nessuno» lascia il colore di fondo del tema. Da terminale: `corewmctl config-set sfondi.tutti "~/Immagini/a.jpg|riempi"`, `sfondi.DP-1 "#102030"`, `sfondi.HDMI-A-1 tema`.

@@ -10,7 +10,7 @@
 
 set -uo pipefail
 
-VERSIONE="0.9.3"
+VERSIONE="0.9.4"
 QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PREFIX="${PREFIX:-$HOME/.local}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"

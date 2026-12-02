@@ -18,8 +18,25 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
+
+// le pagine dei PDF non visti da una settimana si buttano (una volta per avvio)
+var pulizia sync.Once
+
+func pulisciPagine(base string) {
+	voci, err := os.ReadDir(base)
+	if err != nil {
+		return
+	}
+	limite := time.Now().Add(-7 * 24 * time.Hour)
+	for _, v := range voci {
+		if i, err := v.Info(); err == nil && v.IsDir() && i.ModTime().Before(limite) {
+			_ = os.RemoveAll(filepath.Join(base, v.Name()))
+		}
+	}
+}
 
 // larghezza delle pagine disegnate, in pixel
 const larghezzaPDF = 900
@@ -43,11 +60,15 @@ func anteprimaPDF(pdf string, pagina int) (map[string]any, error) {
 		pagina = pagine
 	}
 	h := sha1.Sum([]byte(fmt.Sprintf("%s|%d|%d", pdf, st.Size(), st.ModTime().UnixNano())))
-	dir := filepath.Join(cartellaCache("pdf"), hex.EncodeToString(h[:8]))
+	base := cartellaCache("pdf")
+	pulizia.Do(func() { pulisciPagine(base) })
+	dir := filepath.Join(base, hex.EncodeToString(h[:8]))
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
 	png := filepath.Join(dir, fmt.Sprintf("p%d.png", pagina))
+	// la cartella "vista adesso": la pulizia guarda la sua data
+	_ = os.Chtimes(dir, time.Now(), time.Now())
 	if _, err := os.Stat(png); err != nil {
 		if err := disegnaPagina(pdf, pagina, png); err != nil {
 			return nil, err
