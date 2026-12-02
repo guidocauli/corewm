@@ -8,26 +8,20 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-PanelWindow {
+FloatingWindow {
 
-    // sul monitor principale: lo schermo lo dà shell.qml, che ricrea la
-    // finestra quando il principale cambia (non la sposta da viva)
+    // Una finestra come le altre (ION la apre fluttuante: titolo "Core:WM — …").
     id: opzioni
-    // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera)
-    // e si apre ingrandendosi: niente superfici create e distrutte a ogni
-    // apertura, che su alcune macchine facevano sparire la shell.
-    visible: true
     readonly property bool aperto: Core.opzioniAperte && Core.hostOpzioni !== null
-    anchors { top: true; left: true; bottom: opzioni.aperto; right: opzioni.aperto }
-    implicitWidth: 1
-    implicitHeight: 1
-    exclusionMode: ExclusionMode.Ignore
-    color: opzioni.aperto ? Core.alfa(Core.c.fondo, 0.6) : "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: !opzioni.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
-    WlrLayershell.namespace: "corewm-opzioni"
-    mask: Region { width: opzioni.aperto ? opzioni.width : 0; height: opzioni.aperto ? opzioni.height : 0 }
-    Binding { target: opzioni.contentItem; property: "visible"; value: opzioni.aperto }
+    visible: false
+    title: "Core:WM — " + (Core.hostOpzioni ? Core.hostOpzioni.nome + " · " : "") + Core.tr("ui.host_opzioni")
+    implicitWidth: 780
+    implicitHeight: Math.min(contenuto.implicitHeight + 140, 900)
+    minimumSize: Qt.size(560, 360)
+    color: Core.c.fondo
+    // chiusa da ION: le opzioni sono chiuse
+    onVisibleChanged: if (!visible && aperto) Core.opzioniAperte = false
+    Component.onCompleted: visible = aperto
 
     property var h: Core.hostOpzioni || ({})
     // valori in modifica
@@ -83,7 +77,10 @@ PanelWindow {
     }
     property bool errorePorta: false
     onHChanged: carica()
-    onApertoChanged: if (aperto) { Qt.callLater(() => campoScopo.input.forceActiveFocus()); Core.risincronizza() }
+    onApertoChanged: {
+        visible = aperto
+        if (aperto) { Qt.callLater(() => campoScopo.input.forceActiveFocus()); Core.risincronizza() }
+    }
 
     function chiudi() { Core.opzioniAperte = false }
 
@@ -102,7 +99,6 @@ PanelWindow {
         chiudi()
     }
 
-    MouseArea { anchors.fill: parent; onClicked: opzioni.chiudi() }
     Shortcut { sequence: "Escape"; enabled: opzioni.aperto && !sceltaChiave.visible; onActivated: opzioni.chiudi() }
 
     // --- pezzi riusati ---------------------------------------------------------
@@ -155,25 +151,17 @@ PanelWindow {
 
     Smussato {
         id: riquadro
-        width: Math.min(760, opzioni.width - 60)
-        height: Math.min(contenuto.implicitHeight + 128, opzioni.height - 60)
-        anchors.centerIn: parent
+        anchors.fill: parent
         riempimento: Core.c.fondo
         linea: opzioni.coloreAnteprima
         MouseArea { anchors.fill: parent }  // i clic qui non chiudono
 
-        Etichetta { x: 1; y: 1; testo: (opzioni.h.nome || "") + " · " + Core.tr("ui.host_opzioni") }
-        Pulsante {
-            anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 4 }
-            implicitHeight: 18; implicitWidth: 34
-            testo: "×"
-            onPremuto: opzioni.chiudi()
-        }
+        // titolo e chiusura sono nella barra della finestra (ION)
 
         // anteprima: la barra del titolo di una finestra su questo host
         Item {
             id: anteprima
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20; topMargin: 40 }
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20; topMargin: 16 }
             height: 46
             Text {
                 id: titoloAnteprima

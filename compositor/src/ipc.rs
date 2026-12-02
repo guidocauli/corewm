@@ -24,6 +24,7 @@
 //   {"cmd":"task-rect","app":"foot","output":"DP-1","x":0,"y":0,"w":160,"h":30}
 //                                      dov'è nella barra il tasto di una finestra che compare
 //   {"cmd":"nest"}                      nido degli spazi (apre o chiude)
+//   {"cmd":"action","name":"fuoco-destra"}  un'azione delle scorciatoie (vedi [scorciatoie])
 //   {"cmd":"expose"}                    vista delle finestre dello spazio (Super+Tab)
 //   {"cmd":"lock"}                      sessione bloccata? superfici di sblocco vive
 //   {"cmd":"outputs"}                   monitor: modi, posizione, scala, specchio, principale
@@ -236,6 +237,8 @@ fn monitor(st: &CoreWm) -> Value {
                 "posizione": [d.posizione.0, d.posizione.1],
                 "logica": [lw, lh],
                 "scala": d.scala,
+                // scala scelta per questo monitor (monitor.toml) o quella generale
+                "scala_propria": crate::uscite::ricordata(&d.nome).and_then(|r| r.scala).is_some(),
                 "rotazione": crate::uscite::trasf_nome(d.rotazione),
                 "spazio": st.spazi_attivi.get(&d.nome),
             })
@@ -259,7 +262,8 @@ fn cambio_da(x: &Value) -> Result<crate::uscite::Cambio, String> {
         }
     };
     let posizione = x["posizione"].as_array().and_then(|a| Some((a.first()?.as_f64()? as i32, a.get(1)?.as_f64()? as i32)));
-    let scala = x["scala"].as_f64().filter(|s| (0.25..=8.0).contains(s));
+    // "generale": il monitor torna alla scala di corewm.toml (o automatica)
+    let scala = if x["scala"].as_str() == Some("generale") { Some(0.0) } else { x["scala"].as_f64().filter(|s| (0.25..=8.0).contains(s)) };
     if x["scala"].is_number() && scala.is_none() {
         return Err("scala fuori misura (0.25–8)".into());
     }
@@ -403,6 +407,13 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             None => errore("comando mancante"),
         },
         "scratch" => json!({ "ok": true, "esiste": st.alterna_scratch() }),
+        "action" => match r["name"].as_str().or(r["nome"].as_str()).and_then(crate::input::azione_da_nome) {
+            Some(a) => {
+                st.esegui_azione(a);
+                ok
+            }
+            None => errore("azione sconosciuta (vedi le azioni di [scorciatoie])"),
+        },
         "nest" => {
             st.esegui_azione(crate::input::Azione::Nido);
             json!({ "ok": true, "aperto": st.nido.is_some() })

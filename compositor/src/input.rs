@@ -959,6 +959,7 @@ impl CoreWm {
                         match parte {
                             Parte::Chiudi => self.chiudi(&w),
                             Parte::Fluttua => self.commuta_fluttuante(&w),
+                            Parte::Minimizza => self.imposta_minimizzata(&w, true),
                             Parte::Massimizza => {
                                 let si = !self.finestra(&w).map(|f| f.massimizzata).unwrap_or(false);
                                 self.dai_fuoco(Some(w.clone()));

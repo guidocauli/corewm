@@ -1,8 +1,9 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 // Note: un file per nota (.md o .txt) nella cartella delle note (di serie
 // Documenti/Note). Elenco con titolo (prima riga), data ed estratto; un clic
-// apre la nota da modificare, salvata da sola mentre si scrive. Le note
-// Markdown hanno l'anteprima.
+// apre la nota in anteprima (Markdown resa, testo semplice com'è) e
+// "Modifica" la apre da scrivere, salvata da sola mentre si scrive. Le note
+// nuove si aprono già da scrivere.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -27,11 +28,12 @@ Item {
         function onLinguettaChanged() { if (Core.linguetta === "note") pannello.ricarica() }
     }
 
-    function apri(n) {
+    // modifica: aperta da scrivere (le note nuove); altrimenti in anteprima
+    function apri(n, modifica) {
         salvaSubito()
         aperta = n.percorso
         markdown = n.markdown
-        anteprima = false
+        anteprima = !modifica
         confermaElimina = false
         carico = true
         area.text = ""
@@ -81,7 +83,7 @@ Item {
     }
     Json {
         id: procNuova
-        fatto: d => { if (d.percorso) { pannello.filtro = ""; cerca.text = ""; pannello.apri({ percorso: d.percorso, markdown: !/\.txt$/.test(d.percorso) }) } }
+        fatto: d => { if (d.percorso) { pannello.filtro = ""; cerca.text = ""; pannello.apri({ percorso: d.percorso, markdown: !/\.txt$/.test(d.percorso) }, true) } }
     }
     Json {
         id: procElimina
@@ -100,7 +102,8 @@ Item {
             pannello.carico = false
             pannello.modificata = false
             area.cursorPosition = area.text.length
-            area.forceActiveFocus()
+            if (pannello.anteprima) vistaNota.forceActiveFocus()
+            else area.forceActiveFocus()
         }
     }
     Timer {
@@ -233,8 +236,13 @@ Item {
 
     // ================================================================ NOTA
     Item {
+        id: vistaNota
         anchors.fill: parent
         visible: pannello.aperta !== ""
+        // in anteprima: Esc torna all'elenco, Invio (o M) apre da modificare
+        Keys.onEscapePressed: pannello.chiudiNota()
+        Keys.onReturnPressed: if (pannello.anteprima) vista.premuto()
+        Keys.onPressed: e => { if (pannello.anteprima && e.key === Qt.Key_M) { vista.premuto(); e.accepted = true } }
 
         Row {
             id: barraNota
@@ -242,7 +250,7 @@ Item {
             spacing: 6
             Pulsante { implicitWidth: 44; testo: "‹"; onPremuto: pannello.chiudiNota() }
             Text {
-                width: parent.width - 44 - (vista.visible ? vista.width + 6 : 0) - elimina.width - 18
+                width: parent.width - 44 - vista.width - 6 - elimina.width - 18
                 anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideRight
                 text: {
@@ -252,13 +260,18 @@ Item {
                 color: Core.c.testo
                 font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
             }
+            // anteprima ⇄ modifica
             Pulsante {
                 id: vista
-                visible: pannello.markdown
-                implicitWidth: 92; dimensione: 12
+                implicitWidth: 100; dimensione: 12
                 accento: pannello.anteprima
-                testo: Core.tr("ui.note_anteprima")
-                onPremuto: { pannello.salvaSubito(); pannello.anteprima = !pannello.anteprima }
+                testo: Core.tr(pannello.anteprima ? "ui.note_modifica" : "ui.note_anteprima")
+                onPremuto: {
+                    pannello.salvaSubito()
+                    pannello.anteprima = !pannello.anteprima
+                    if (pannello.anteprima) vistaNota.forceActiveFocus()
+                    else { area.cursorPosition = area.text.length; area.forceActiveFocus() }
+                }
             }
             Pulsante {
                 id: elimina
@@ -307,12 +320,22 @@ Item {
                     visible: pannello.anteprima
                     width: scorri.width
                     wrapMode: Text.Wrap
-                    textFormat: Text.MarkdownText
+                    // Markdown reso; il testo semplice com'è
+                    textFormat: pannello.markdown ? Text.MarkdownText : Text.PlainText
                     text: area.text
                     color: Core.c.testo
                     linkColor: Core.c.accento
-                    font.family: Core.fontTitoli; font.pixelSize: 13
+                    font.family: pannello.markdown ? Core.fontTitoli : Core.fontMono
+                    font.pixelSize: 13
                     onLinkActivated: url => Qt.openUrlExternally(url)
+                    // doppio clic sull'anteprima: si modifica
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton
+                        cursorShape: resa.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: m => { const l = resa.linkAt(m.x, m.y); if (l) Qt.openUrlExternally(l) }
+                        onDoubleClicked: vista.premuto()
+                    }
                 }
             }
         }

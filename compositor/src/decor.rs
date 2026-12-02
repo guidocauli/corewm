@@ -25,25 +25,29 @@ const INCLINAZIONE: f32 = 11.0;
 pub enum Parte {
     Titolo,
     Fluttua,
+    Minimizza,
     Massimizza,
     Chiudi,
 }
 
-/// Rettangoli dei pulsanti (fluttua, massimizza, chiudi), relativi alla barra.
-pub fn pulsanti(larghezza: i32) -> (Rett, Rett, Rett) {
+/// Rettangoli dei pulsanti (fluttua, riduci, massimizza, chiudi), relativi alla barra.
+pub fn pulsanti(larghezza: i32) -> (Rett, Rett, Rett, Rett) {
     let h = BARRA - 8;
     let chiudi = Rett::new(larghezza - MARGINE - LARGH_PULSANTE, 4, LARGH_PULSANTE, h);
     let massimizza = Rett::new(chiudi.x - SPAZIO - LARGH_PULSANTE, 4, LARGH_PULSANTE, h);
-    let fluttua = Rett::new(massimizza.x - SPAZIO - LARGH_PULSANTE, 4, LARGH_PULSANTE, h);
-    (fluttua, massimizza, chiudi)
+    let minimizza = Rett::new(massimizza.x - SPAZIO - LARGH_PULSANTE, 4, LARGH_PULSANTE, h);
+    let fluttua = Rett::new(minimizza.x - SPAZIO - LARGH_PULSANTE, 4, LARGH_PULSANTE, h);
+    (fluttua, minimizza, massimizza, chiudi)
 }
 
 pub fn parte(larghezza: i32, x: f64, y: f64) -> Parte {
-    let (fluttua, massimizza, chiudi) = pulsanti(larghezza);
+    let (fluttua, minimizza, massimizza, chiudi) = pulsanti(larghezza);
     if chiudi.contiene(x, y) {
         Parte::Chiudi
     } else if massimizza.contiene(x, y) {
         Parte::Massimizza
+    } else if minimizza.contiene(x, y) {
+        Parte::Minimizza
     } else if fluttua.contiene(x, y) {
         Parte::Fluttua
     } else {
@@ -178,7 +182,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     if let Some(p) = sagoma.finish() {
         pix.fill_path(&p, &colora(tema.superficie, 1.0), FillRule::Winding, t, None);
     }
-    let (fluttua, massimizza, chiudi) = pulsanti(w);
+    let (fluttua, minimizza, massimizza, chiudi) = pulsanti(w);
 
     // etichetta a trapezio con il titolo
     let colore_linea = if a.bersaglio || a.catturata {
@@ -256,7 +260,12 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
 
     // pulsanti
     let tratto = Stroke { width: 1.0, ..Default::default() };
-    for (r, colore, pieno) in [(fluttua, tema.accento, a.fluttuante), (massimizza, tema.accento, a.massimizzata), (chiudi, tema.critico, a.attiva)] {
+    for (r, colore, pieno) in [
+        (fluttua, tema.accento, a.fluttuante),
+        (minimizza, tema.accento, false),
+        (massimizza, tema.accento, a.massimizzata),
+        (chiudi, tema.critico, a.attiva),
+    ] {
         let p = smussato(r.x as f32 + 0.5, r.y as f32 + 0.5, (r.w - 1) as f32, (r.h - 1) as f32);
         let fondo = if pieno { colore } else { tema.pannello };
         pix.fill_path(&p, &colora(fondo, 1.0), FillRule::Winding, t, None);
@@ -277,6 +286,13 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
             } else {
                 pix.stroke_path(&rombo, &colora(icona, 1.0), &Stroke { width: 1.5, ..Default::default() }, t, None);
             }
+        } else if r == minimizza {
+            // trattino in basso: riduci nella barra
+            let mut pb = PathBuilder::new();
+            pb.move_to(cx - 4.5, cy + 3.5);
+            pb.line_to(cx + 4.5, cy + 3.5);
+            let linea = pb.finish().unwrap();
+            pix.stroke_path(&linea, &colora(icona, 1.0), &Stroke { width: 1.8, ..Default::default() }, t, None);
         } else if r == massimizza {
             // quadrato: grande da massimizzare, due quadrati sovrapposti per tornare indietro
             let quadro = |x: f32, y: f32, l: f32| {
@@ -472,10 +488,12 @@ mod test {
 
     #[test]
     fn zone_dei_pulsanti() {
-        let (f, m, c) = pulsanti(600);
+        let (f, r, m, c) = pulsanti(600);
         assert_eq!(parte(600, (m.x + 5) as f64, 10.0), Parte::Massimizza);
+        assert_eq!(parte(600, (r.x + 5) as f64, 10.0), Parte::Minimizza);
         assert_eq!(c, Rett::new(600 - MARGINE - LARGH_PULSANTE, 4, LARGH_PULSANTE, BARRA - 8));
-        assert_eq!(f.x + f.w + SPAZIO, m.x);
+        assert_eq!(f.x + f.w + SPAZIO, r.x);
+        assert_eq!(r.x + r.w + SPAZIO, m.x);
         assert_eq!(m.x + m.w + SPAZIO, c.x);
         assert_eq!(parte(600, (c.x + 5) as f64, 10.0), Parte::Chiudi);
         assert_eq!(parte(600, (f.x + 5) as f64, 10.0), Parte::Fluttua);

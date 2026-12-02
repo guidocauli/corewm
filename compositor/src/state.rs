@@ -303,6 +303,9 @@ pub struct CoreWm {
     pub ridisponi: bool,
     /// scala di corewm.toml (None = automatica, dai DPI del monitor).
     pub scala_config: Option<f64>,
+    /// La scala di corewm.toml è già stata letta una volta (i cambi dopo
+    /// valgono per tutti i monitor).
+    pub scala_letta: bool,
     /// Tema di icone della shell (QS_ICON_THEME); vuoto = quello del sistema.
     pub tema_icone: String,
     /// Durata delle animazioni delle finestre in ms (0 = spente).
@@ -499,6 +502,7 @@ impl CoreWm {
             margine: 0,
             ridisponi: false,
             scala_config: None,
+            scala_letta: false,
             tema_icone: "CoreHack-Neon".into(),
             anim_ms: crate::animazioni::NORMALI,
             chiusure: Vec::new(),
@@ -982,7 +986,12 @@ impl CoreWm {
             let area = self.area_di(&o);
             let affiancate: Vec<usize> =
                 (0..self.finestre.len())
-                    .filter(|&i| !self.finestre[i].fluttuante && !self.finestre[i].minimizzata && self.finestre[i].spazio == n)
+                    // le massimizzate non occupano una tessera: le altre restano
+                    // disposte sotto di loro come se non ci fossero
+                    .filter(|&i| {
+                        let f = &self.finestre[i];
+                        !f.fluttuante && !f.minimizzata && !f.massimizzata && f.spazio == n
+                    })
                     .collect();
             for &i in &affiancate {
                 self.finestre[i].fuori_vista = false;
@@ -1013,6 +1022,10 @@ impl CoreWm {
                 }
             }
         }
+        // spazi con finestre massimizzate: la tessera con il fuoco va sopra
+        // di loro, altrimenti resterebbe nascosta (Mod+frecce, task manager)
+        let attiva_ora = self.attiva();
+        let con_massimizzate: Vec<u32> = self.finestre.iter().filter(|f| f.massimizzata && !f.minimizzata).map(|f| f.spazio).collect();
         for i in 0..self.finestre.len() {
             let fuori = self.finestre[i].fuori_vista && !self.finestre[i].fluttuante && !self.finestre[i].massimizzata && !self.finestre[i].schermo_intero;
             if !self.visibile(self.finestre[i].spazio) || self.finestre[i].minimizzata || fuori {
@@ -1092,7 +1105,7 @@ impl CoreWm {
                 Z_SOPRA_INTERO
             } else if f.schermo_intero {
                 Z_SCHERMO_INTERO
-            } else if f.fluttuante || f.massimizzata {
+            } else if f.fluttuante || f.massimizzata || (attiva_ora.as_ref() == Some(&f.window) && con_massimizzate.contains(&f.spazio)) {
                 Z_FLUTTUANTI
             } else {
                 Z_TESSERE
@@ -1105,6 +1118,18 @@ impl CoreWm {
         for w in &ordine {
             if self.space.elements().any(|e| e == w) {
                 self.space.raise_element(w, false);
+            }
+        }
+        // la finestra con il fuoco, se sta sopra le tessere (fluttuante,
+        // massimizzata, o tessera sopra le massimizzate), resta in cima al suo
+        // piano anche se era appena tornata in vista
+        if let Some(w) = attiva_ora.clone() {
+            let in_cima = self
+                .finestra(&w)
+                .map(|f| f.fluttuante || f.massimizzata || con_massimizzate.contains(&f.spazio))
+                .unwrap_or(false);
+            if in_cima && self.space.elements().any(|e| e == &w) {
+                self.space.raise_element(&w, false);
             }
         }
         self.aggiorna_scala_superfici();
@@ -1182,7 +1207,9 @@ impl CoreWm {
         let dialogo = t.parent().is_some()
             || misura_fissa(min, max)
             || self.x11_senza_classe(w)
-            || self.fluttuanti.iter().any(|r| corrisponde(r, &app) || corrisponde(r, &titolo));
+            || self.fluttuanti.iter().any(|r| corrisponde(r, &app) || corrisponde(r, &titolo))
+            // le finestre della shell (Impostazioni, opzioni degli host)
+            || titolo.starts_with("Core:WM — ");
         let area = self.area();
         let geo = w.geometry();
         // una finestra normale nuova toglie lo schermo intero alle altre dello
@@ -1318,6 +1345,13 @@ impl CoreWm {
     /// Fuoco a sinistra/destra (dx) o sopra/sotto (dy): colonne e finestre
     /// della colonna; nella pila l'ordine del tiling.
     pub fn fuoco_dir(&mut self, dx: isize, dy: isize) {
+        // con finestre massimizzate le colonne non bastano (le massimizzate
+        // non ci stanno): si passa per tutte le finestre dello spazio
+        let attivo = self.spazio_attivo();
+        if self.finestre.iter().any(|f| f.spazio == attivo && f.massimizzata && !f.minimizzata) {
+            self.fuoco_vicino(if dx != 0 { dx } else { dy });
+            return;
+        }
         let Some(n) = self.colonne_attive() else {
             self.fuoco_vicino(if dx != 0 { dx } else { dy });
             return;
@@ -1628,7 +1662,21 @@ impl CoreWm {
         }
         let serial = SERIAL_COUNTER.next_serial();
         if let Some(w) = &w {
-            if self.finestra(w).map(|f| f.fluttuante).unwrap_or(false) {
+            let (sopra, spazio, affiancata) = self
+                .finestra(w)
+                .map(|f| (f.fluttuante || f.massimizzata, f.spazio, !f.fluttuante && !f.massimizzata && !f.schermo_intero))
+                .unwrap_or((false, 0, false));
+            // con finestre massimizzate nello spazio anche una tessera va in cima
+            let sopra_massimizzate =
+                affiancata && self.finestre.iter().any(|g| g.spazio == spazio && g.massimizzata && !g.minimizzata && &g.window != w);
+            if sopra_massimizzate {
+                w.override_z_index(Z_FLUTTUANTI);
+                // le altre tessere tornano al loro piano
+                for g in self.finestre.iter().filter(|g| g.spazio == spazio && &g.window != w && !g.fluttuante && !g.massimizzata && !g.schermo_intero) {
+                    g.window.override_z_index(Z_TESSERE);
+                }
+            }
+            if sopra || sopra_massimizzate {
                 self.space.raise_element(w, true);
             }
             if let Some(f) = self.finestra_mut(w) {
@@ -2066,8 +2114,14 @@ impl CoreWm {
         }
         let scala = crate::scala::da_config(&config["scala"]);
         if scala != self.scala_config {
+            // la scala generale cambiata (Impostazioni → Aspetto) vale per
+            // tutti i monitor: si dimenticano le scale dei singoli monitor
+            if self.scala_letta {
+                crate::uscite::dimentica_scale();
+            }
             self.scala_config = scala;
         }
+        self.scala_letta = true;
         // anche al primo giro: i monitor partono con la scala automatica
         self.applica_scale();
         let next = config["decorazioni"].as_str() == Some("next");
@@ -2436,7 +2490,11 @@ impl CoreWm {
             self.specchi.remove(&c.nome);
             // un monitor riacceso senza posizione va a destra degli altri
             // da specchio torna con la sua scala
-            let scala = c.scala.or_else(|| era_specchio.then(|| self.scala_per(&o)));
+            let scala = match c.scala {
+                Some(s) if s == 0.0 => Some(self.scala_generale(&o)),
+                Some(s) => Some(s),
+                None => era_specchio.then(|| self.scala_per(&o)),
+            };
             if let Some(s) = scala {
                 o.change_current_state(None, None, Some(smithay::output::Scale::Fractional(s)), None);
             }
@@ -2469,8 +2527,18 @@ impl CoreWm {
                         modo: m.map(|m| (m.size.w, m.size.h, m.refresh)),
                         posizione: Some((o.current_location().x, o.current_location().y)),
                         rotazione: Some(o.current_transform()),
-                        // la scala di uno specchio la decide la sorgente: non si ricorda
-                        scala: if self.specchi.contains_key(&o.name()) { None } else { Some(o.current_scale().fractional_scale()) },
+                        // la scala di uno specchio la decide la sorgente: non si ricorda;
+                        // degli altri solo se è stata scelta per quel monitor (altrimenti
+                        // vale la scala generale di corewm.toml)
+                        scala: if self.specchi.contains_key(&o.name()) {
+                            None
+                        } else if cambi.iter().any(|c| c.nome == o.name() && c.scala == Some(0.0)) {
+                            None
+                        } else if cambi.iter().any(|c| c.nome == o.name() && c.scala.is_some()) {
+                            Some(o.current_scale().fractional_scale())
+                        } else {
+                            crate::uscite::ricordata(&o.name()).and_then(|r| r.scala)
+                        },
                     }
                 })
                 .collect();

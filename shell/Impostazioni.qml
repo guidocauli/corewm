@@ -6,30 +6,23 @@ import Quickshell
 import Quickshell.Widgets
 import Quickshell.Wayland
 
-PanelWindow {
+FloatingWindow {
 
-    // sul monitor principale: lo schermo lo dà shell.qml, che ricrea la
-    // finestra quando il principale cambia (non la sposta da viva)
+    // Una finestra come le altre: ION la apre fluttuante (titolo "Core:WM — …")
+    // e la si sposta, ridimensiona e chiude dalla sua barra del titolo.
+    // Mentre le opzioni di un host sono aperte si nasconde e ricompare dopo.
     id: finestra
-    // mentre le opzioni di un host sono aperte la finestra si nasconde e
-    // ricompare quando si chiudono
-    // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera)
-    // e si apre ingrandendosi: niente superfici create e distrutte a ogni
-    // apertura, che su alcune macchine facevano sparire la shell.
-    visible: true
     readonly property bool aperto: Core.impostazioniAperte && !Core.opzioniAperte
-    anchors { top: true; left: true; bottom: finestra.aperto; right: finestra.aperto }
-    implicitWidth: 1
-    implicitHeight: 1
-    exclusionMode: ExclusionMode.Ignore
-    color: finestra.aperto ? Core.alfa(Core.c.fondo, 0.7) : "transparent"
-    // sopra le barre del titolo delle finestre (livello Top)
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: !finestra.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
-    WlrLayershell.namespace: "corewm-impostazioni"
-    mask: Region { width: finestra.aperto ? finestra.width : 0; height: finestra.aperto ? finestra.height : 0 }
-    Binding { target: finestra.contentItem; property: "visible"; value: finestra.aperto }
-    onApertoChanged: if (aperto) Core.risincronizza()
+    visible: false
+    title: "Core:WM — " + Core.tr("ui.impostazioni_titolo")
+    implicitWidth: 980
+    implicitHeight: 740
+    minimumSize: Qt.size(720, 480)
+    color: Core.c.fondo
+    onApertoChanged: { visible = aperto; if (aperto) Core.risincronizza() }
+    // chiusa da ION (pulsante della barra, Mod+Q): le Impostazioni sono chiuse
+    onVisibleChanged: if (!visible && aperto) Core.impostazioniAperte = false
+    Component.onCompleted: visible = aperto
 
     readonly property var sezioni: [
         { id: "generale", chiave: "ui.sez_generale" },
@@ -51,8 +44,6 @@ PanelWindow {
 
     function chiudi() { Core.impostazioniAperte = false }
 
-    MouseArea { anchors.fill: parent; onClicked: finestra.chiudi() }
-
     Shortcut {
         sequence: "Escape"
         enabled: finestra.aperto && !Core.opzioniAperte && !sceltaFile.visible
@@ -61,30 +52,17 @@ PanelWindow {
 
     Smussato {
         id: riquadro
-        width: Math.min(960, finestra.width - 80)
-        height: Math.min(720, finestra.height - 80)
-        anchors.centerIn: parent
+        anchors.fill: parent
         riempimento: Core.c.fondo
         linea: Core.c.accento
         MouseArea { anchors.fill: parent }
 
-        Rectangle {
-            anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 26; leftMargin: 1; rightMargin: 1 }
-            height: 1
-            color: Core.c.accento
-        }
-        Etichetta { x: 1; y: 1; height: 26; testo: Core.tr("ui.impostazioni_titolo") }
-        Pulsante {
-            anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 4 }
-            implicitHeight: 18; implicitWidth: 34
-            testo: "×"
-            onPremuto: finestra.chiudi()
-        }
+        // titolo e chiusura sono nella barra della finestra (ION)
 
         // --- menu delle sezioni ---
         Column {
             id: menu
-            x: 16; y: 46
+            x: 16; y: 18
             width: 190
             spacing: 4
             Repeater {
@@ -123,7 +101,7 @@ PanelWindow {
         // --- contenuto ---
         Item {
             id: contenuto
-            anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: parent.top; topMargin: 46; bottom: stato.top; bottomMargin: 8 }
+            anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: parent.top; topMargin: 18; bottom: stato.top; bottomMargin: 8 }
             Loader {
                 anchors.fill: parent
                 active: !!finestra.fileSezioni[Core.sezione]
@@ -169,17 +147,6 @@ PanelWindow {
                     model: [
                         { chiave: "disposizione", etichetta: "ui.opt_disposizione", aiuto: "ui.opt_disposizione_aiuto", predefinito: "colonne",
                           valori: [{ id: "colonne", testo: "ui.disposizione_colonne" }, { id: "pila", testo: "ui.disposizione_pila" }] },
-                        { chiave: "scala", etichetta: "ui.opt_scala", aiuto: "ui.opt_scala_aiuto", predefinito: "auto",
-                          valori: [{ id: "auto", testo: "ui.scala_auto" }, { id: "1", testo: "100%" }, { id: "1.25", testo: "125%" },
-                                   { id: "1.5", testo: "150%" }, { id: "1.75", testo: "175%" }, { id: "2", testo: "200%" }] },
-                        { chiave: "larghezza_colonne", etichetta: "ui.opt_larghezza", aiuto: "ui.opt_larghezza_aiuto", predefinito: "piena",
-                          valori: [{ id: "piena", testo: "ui.larghezza_piena" }, { id: "auto", testo: "ui.larghezza_auto" }, { id: "0.5", testo: "ui.larghezza_meta" }] },
-                        { chiave: "fessura", etichetta: "ui.opt_fessura", aiuto: "ui.opt_fessura_aiuto", predefinito: "tema",
-                          valori: [{ id: "tema", testo: "ui.fessura_tema" }, { id: "0", testo: "0" }, { id: "4", testo: "4" }, { id: "8", testo: "8" },
-                                   { id: "12", testo: "12" }, { id: "16", testo: "16" }, { id: "24", testo: "24" }, { id: "32", testo: "32" }] },
-                        { chiave: "margine", etichetta: "ui.opt_margine", aiuto: "ui.opt_margine_aiuto", predefinito: "0",
-                          valori: [{ id: "0", testo: "0" }, { id: "8", testo: "8" }, { id: "16", testo: "16" }, { id: "32", testo: "32" },
-                                   { id: "48", testo: "48" }, { id: "64", testo: "64" }] },
                         { chiave: "animazioni", etichetta: "ui.opt_animazioni", aiuto: "ui.opt_animazioni_aiuto", predefinito: "normali",
                           valori: [{ id: "spente", testo: "ui.anim_spente" }, { id: "veloci", testo: "ui.anim_veloci" },
                                    { id: "normali", testo: "ui.anim_normali" }, { id: "lente", testo: "ui.anim_lente" }] },
@@ -226,10 +193,39 @@ PanelWindow {
                         }
                     }
                 }
+                // valori numerici: cursori a scorrimento
+                Cursore {
+                    width: colGen.width
+                    chiave: "scala"; etichetta: "ui.opt_scala"; aiuto: "ui.opt_scala_aiuto"; predefinito: "auto"
+                    minimo: 0.75; massimo: 3; passo: 0.05; fattore: 100; unita: "%"
+                    speciali: [{ id: "auto", testo: "ui.scala_auto" }]
+                }
+                Cursore {
+                    width: colGen.width
+                    chiave: "larghezza_colonne"; etichetta: "ui.opt_larghezza"; aiuto: "ui.opt_larghezza_aiuto"; predefinito: "piena"
+                    minimo: 0.2; massimo: 1; passo: 0.05; fattore: 100; unita: "%"
+                    speciali: [{ id: "piena", testo: "ui.larghezza_piena" }, { id: "auto", testo: "ui.larghezza_auto" }]
+                }
+                Cursore {
+                    width: colGen.width
+                    chiave: "fessura"; etichetta: "ui.opt_fessura"; aiuto: "ui.opt_fessura_aiuto"; predefinito: "tema"
+                    minimo: 0; massimo: 64; passo: 1; unita: " px"
+                    speciali: [{ id: "tema", testo: "ui.fessura_tema" }]
+                }
+                Cursore {
+                    width: colGen.width
+                    chiave: "margine"; etichetta: "ui.opt_margine"; aiuto: "ui.opt_margine_aiuto"; predefinito: "0"
+                    minimo: 0; massimo: 200; passo: 2; unita: " px"
+                }
+                Cursore {
+                    width: colGen.width
+                    chiave: "blocco_dopo"; etichetta: "ui.opt_blocco_dopo"; aiuto: "ui.opt_blocco_dopo_aiuto"; predefinito: "10"
+                    minimo: 0; massimo: 120; passo: 1; unita: " min"
+                    nomi: ({ "0": "ui.blocco_mai" })
+                }
                 Repeater {
                     model: [
                         { chiave: "blocco",       etichetta: "ui.opt_blocco",       aiuto: "ui.opt_blocco_aiuto" },
-                        { chiave: "blocco_dopo",  etichetta: "ui.opt_blocco_dopo",  aiuto: "ui.opt_blocco_dopo_aiuto" },
                         { chiave: "tasto_anello", etichetta: "ui.opt_tasto_anello", aiuto: "ui.opt_tasto_anello_aiuto" }
                     ]
                     Row {

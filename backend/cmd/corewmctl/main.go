@@ -512,6 +512,23 @@ func esegui(cmd string, args []string) error {
 		}
 		return cambio.Cambia()
 
+	case "action":
+		// un'azione di ION, come dalle scorciatoie (fuoco-destra, massimizza…)
+		if err := almeno(args, 1, "action NOME"); err != nil {
+			return err
+		}
+		ok := false
+		for _, a := range config.AzioniScorciatoie {
+			ok = ok || a == args[0]
+		}
+		if !ok {
+			return fmt.Errorf("action: azione sconosciuta %q (%s)", args[0], strings.Join(config.AzioniScorciatoie, ", "))
+		}
+		if err := richiediION(); err != nil {
+			return err
+		}
+		return comp.Comando("action", map[string]any{"name": args[0]})
+
 	case "nest":
 		// nido degli spazi di lavoro (come Super+Shift+Tab)
 		if err := richiediION(); err != nil {

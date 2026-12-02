@@ -268,6 +268,9 @@ Singleton {
         if (sez) sezione = sez
         errore = ""
         procTemiTutti.avvia()
+        // già aperte (magari ridotte o dietro altre finestre): si riaprono
+        // davanti, con il fuoco
+        if (impostazioniAperte && !opzioniAperte) impostazioniAperte = false
         Qt.callLater(function () { root.impostazioniAperte = true })
     }
 

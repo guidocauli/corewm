@@ -55,6 +55,8 @@ Scenarios, themes and languages
   appearance                    apply the theme's scheme and colours to apps
                                 (portal, GTK3/GTK4, libadwaita)
   nest                          workspace nest (Super+Shift+Tab, middle button held)
+  action NAME                   an ION action as from the shortcuts (fuoco-destra,
+                                massimizza, spazio-3…)
   window ACTION ID              close, float, minimize, restore, maximize, fullscreen,
                                 group or focus on a window (id from windows)
   expose                        windows of the workspace in small (Super+Tab)
@@ -65,7 +67,7 @@ Scenarios, themes and languages
 
 Monitors
   outputs                       connected monitors: mode, position, scale, mirror, primary
-  output-set NAME KEY=VALUE     attivo=on|off modo=2560x1440@60 pos=X,Y scala=1.25
+  output-set NAME KEY=VALUE     attivo=on|off modo=2560x1440@60 pos=X,Y scala=1.25|generale
                                 rotazione=normal|90|180|270|flipped… specchio=NAME|nessuno
   output-primary [NAME]         primary monitor (without NAME: automatic)
   output-new SIDE               where new monitors go: destra, sinistra, sopra, sotto, duplica
@@ -159,7 +161,7 @@ raggruppa_auto = "Automatic"
 raggruppa_sempre = "Always grouped"
 raggruppa_mai = "Never"
 opt_scala = "DISPLAY SCALE"
-opt_scala_aiuto = "Size of text, bars and windows. Automatic: computed from the monitor DPI (from the resolution when the monitor reports no size, as in VMs). A monitor set with wlr-randr or wdisplays keeps its own scale."
+opt_scala_aiuto = "Size of text, bars and windows on all monitors. Automatic: computed from the monitor DPI (from the resolution when the monitor reports no size, as in VMs). Changing it here applies to all monitors; the scale of a single monitor is chosen in Screens."
 scala_auto = "Automatic"
 opt_larghezza = "WIDTH OF NEW WINDOWS"
 opt_larghezza_aiuto = "Full screen; automatic (full screen alone, half with others); or half. Super+R changes the width of the active column."
@@ -318,6 +320,7 @@ note_nessuna = "No note matches: Enter creates one with this title."
 note_cartella = "%s · %s notes"
 note_senza_titolo = "Untitled"
 note_anteprima = "Preview"
+note_modifica = "Edit"
 note_elimina = "Delete"
 note_conferma = "Sure?"
 note_salvataggio = "Saving…"
@@ -411,7 +414,7 @@ sessione_sospendi = "Suspend"
 sessione_riavvia = "Restart"
 sessione_spegni = "Shut down"
 impostazioni_apri = "Core:WM settings"
-impostazioni_titolo = "SETTINGS"
+impostazioni_titolo = "Settings"
 sez_generale = "GENERAL"
 sez_aspetto = "APPEARANCE"
 sez_app = "FAVOURITE APPS"
@@ -426,8 +429,9 @@ opt_blocco = "Screen lock"
 opt_blocco_aiuto = "Command that locks the session"
 opt_tasto_anello = "Ring key"
 opt_tasto_anello_aiuto = "Super on its own, or a combination: Super+Space, Menu, F12, Ctrl+Alt+H"
-opt_blocco_dopo = "Lock after (minutes)"
+opt_blocco_dopo = "Lock after"
 opt_blocco_dopo_aiuto = "Idle minutes before ION locks the screen; 0 = never"
+blocco_mai = "never"
 ripristina = "RESET"
 salvato = "Saved"
 errore = "Error: %s"
@@ -523,6 +527,14 @@ panoramica_aiuto = "Super + Q W E / A S D moves · Shift moves the window"
 spazio = "Workspace %s"
 notifiche_vuoto = "No notifications"
 appunti_vuoto = "Clipboard empty"
+appunti_svuota = "Clear"
+appunti_senza_cliphist = "The clipboard history needs cliphist (with wl-clipboard), started by Core:WM at login."
+appunti_binario = "Image or non-text data: it can be copied or deleted"
+appunti_copia = "Copy"
+appunti_copia_modificato = "Copy the edited version"
+appunti_mostra = "Show"
+appunti_ripristina = "Revert"
+appunti_elimina = "Delete"
 note_vuoto = "Write the incident notes here"
 terminale_apri = "Open a quick terminal"
 
@@ -733,6 +745,7 @@ schermi_nuovi_sopra = "Above the others"
 schermi_nuovi_sotto = "Below the others"
 schermi_nuovi_duplica = "Mirror the primary"
 schermi_ripiego = "Automatic fallback: when a monitor is disconnected its windows stay in their workspaces, reachable from the other monitors; if it was the primary the leftmost one takes over; a mirror whose source disappears extends the screen again; if a remembered position would cover another monitor, the new one goes next to it; and at least one monitor is always on."
+schermo_scala_generale = "General"
 sfondi = "Wallpapers"
 sfondi_aiuto = "An image or a solid colour for all monitors and, if you like, a different one for each. Type the colour as #rrggbb and confirm with Enter. Remove goes back to the default wallpaper (the Core:WM grid), None leaves only the theme background."
 sfondi_tutti = "All monitors"

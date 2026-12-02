@@ -33,8 +33,10 @@ type monitorInfo struct {
 	Posizione   [2]int   `json:"posizione"`
 	Logica      [2]int   `json:"logica"`
 	Scala       float64  `json:"scala"`
-	Rotazione   string   `json:"rotazione"`
-	Spazio      *int     `json:"spazio"`
+	// ScalaPropria: scelta per questo monitor (altrimenti vale quella generale)
+	ScalaPropria bool   `json:"scala_propria"`
+	Rotazione    string `json:"rotazione"`
+	Spazio       *int   `json:"spazio"`
 }
 
 type statoMonitor struct {
@@ -122,6 +124,10 @@ func comandoMonitor(cmd string, args []string) error {
 				}
 				m["posizione"] = []int{x, y}
 			case "scala", "scale":
+				if v == "generale" || v == "auto" {
+					m["scala"] = "generale" // quella di Impostazioni → Aspetto
+					break
+				}
 				f, err := strconv.ParseFloat(v, 64)
 				if err != nil {
 					return fmt.Errorf("scala non valida: %s", v)

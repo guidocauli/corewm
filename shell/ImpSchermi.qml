@@ -33,7 +33,7 @@ Flickable {
         const m = monitor(nome)
         if (conConferma && m)
             prova = { nome: nome, secondi: 15,
-                      prima: { attivo: m.attivo, specchio: m.specchio || "", modo: m.modo || "", scala: m.scala, rotazione: m.rotazione } }
+                      prima: { attivo: m.attivo, specchio: m.specchio || "", modo: m.modo || "", scala: m.scala_propria ? m.scala : "generale", rotazione: m.rotazione } }
         esegui(["output-apply", JSON.stringify([Object.assign({ nome: nome }, campi)])])
     }
     function ripristina() {
@@ -101,7 +101,9 @@ Flickable {
     }
     readonly property var scale: [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
     function vociScala(m) {
-        const l = scale.map(s => ({ id: String(s), testo: Math.round(s * 100) + "%" }))
+        // "generale": la scala di Impostazioni → Aspetto (o automatica)
+        const l = [{ id: "generale", testo: Core.tr("ui.schermo_scala_generale") }]
+            .concat(scale.map(s => ({ id: String(s), testo: Math.round(s * 100) + "%" })))
         const att = String(Math.round(m.scala * 1000) / 1000)
         if (!m.specchio && !l.some(x => Number(x.id) === Number(att))) l.push({ id: att, testo: Math.round(m.scala * 100) + "%" })
         return l
@@ -374,9 +376,9 @@ Flickable {
                             latoIcona: 0
                             opacity: riga.modelData.specchio ? 0.5 : 1
                             voci: imp.vociScala(riga.modelData)
-                            valore: String(Math.round(riga.modelData.scala * 1000) / 1000)
+                            valore: riga.modelData.scala_propria ? String(Math.round(riga.modelData.scala * 1000) / 1000) : "generale"
                             vuoto: Math.round(riga.modelData.scala * 100) + "%"
-                            onScelto: v => { if (!riga.modelData.specchio) imp.applica(riga.modelData.nome, { scala: Number(v) }, true) }
+                            onScelto: v => { if (!riga.modelData.specchio) imp.applica(riga.modelData.nome, { scala: v === "generale" ? "generale" : Number(v) }, true) }
                         }
                         Tendina {
                             width: col.cResto

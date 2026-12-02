@@ -623,6 +623,21 @@ pub fn ricorda(attuali: &[Cambio]) {
     scrivi_file(&p, &scrivi(&tutti, &g));
 }
 
+/// Toglie la scala di ogni monitor da monitor.toml: vale quella generale.
+pub fn dimentica_scale() {
+    let p = file_monitor();
+    let Ok(testo) = std::fs::read_to_string(&p) else { return };
+    let mut tutti = leggi(&testo);
+    if tutti.iter().all(|c| c.scala.is_none()) {
+        return;
+    }
+    let g = leggi_generale(&testo);
+    for c in &mut tutti {
+        c.scala = None;
+    }
+    scrivi_file(&p, &scrivi(&tutti, &g));
+}
+
 /// Il modo dell'elenco più vicino a quello chiesto (stessa misura; frequenza
 /// esatta, entro 1 Hz, oppure la più alta se 0).
 pub fn scegli_modo(modi: &[Mode], (w, h, f): (i32, i32, i32)) -> Option<Mode> {

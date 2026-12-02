@@ -55,6 +55,8 @@ Scenari, temi e lingue
   appearance                    porta schema e colori del tema alle app
                                 (portale, GTK3/GTK4, libadwaita)
   nest                          nido degli spazi di lavoro (Super+Shift+Tab, tasto centrale tenuto)
+  action NOME                   un'azione di ION come dalle scorciatoie (fuoco-destra,
+                                massimizza, spazio-3…)
   window AZIONE ID              close, float, minimize, restore, maximize, fullscreen,
                                 group o focus su una finestra (id da windows)
   expose                        vista delle finestre dello spazio (Super+Tab)
@@ -65,7 +67,7 @@ Scenari, temi e lingue
 
 Monitor
   outputs                       monitor collegati: modo, posizione, scala, specchio, principale
-  output-set NOME CHIAVE=VALORE attivo=on|off modo=2560x1440@60 pos=X,Y scala=1.25
+  output-set NOME CHIAVE=VALORE attivo=on|off modo=2560x1440@60 pos=X,Y scala=1.25|generale
                                 rotazione=normal|90|180|270|flipped… specchio=NOME|nessuno
   output-primary [NOME]         monitor principale (senza NOME: automatico)
   output-new LATO               dove vanno i monitor nuovi: destra, sinistra, sopra, sotto, duplica
@@ -160,7 +162,7 @@ raggruppa_auto = "Automatico"
 raggruppa_sempre = "Sempre raggruppati"
 raggruppa_mai = "Mai"
 opt_scala = "SCALA DELLO SCHERMO"
-opt_scala_aiuto = "Grandezza di testi, barre e finestre. Automatica: calcolata dai DPI del monitor (dalla risoluzione se il monitor non dichiara le misure, come nelle VM). Un monitor regolato con wlr-randr o wdisplays tiene la sua scala."
+opt_scala_aiuto = "Grandezza di testi, barre e finestre su tutti i monitor. Automatica: calcolata dai DPI del monitor (dalla risoluzione se il monitor non dichiara le misure, come nelle VM). Cambiandola qui vale per tutti i monitor; la scala di un solo monitor si sceglie in Schermi."
 scala_auto = "Automatica"
 opt_larghezza = "LARGHEZZA DELLE FINESTRE NUOVE"
 opt_larghezza_aiuto = "Tutto lo schermo; automatica (tutto lo schermo da sola, metà con altre); oppure metà. Super+R cambia la larghezza della colonna attiva."
@@ -319,6 +321,7 @@ note_nessuna = "Nessuna nota corrisponde: Invio ne crea una con questo titolo."
 note_cartella = "%s · %s note"
 note_senza_titolo = "Senza titolo"
 note_anteprima = "Anteprima"
+note_modifica = "Modifica"
 note_elimina = "Elimina"
 note_conferma = "Sicuro?"
 note_salvataggio = "Salvataggio…"
@@ -412,7 +415,7 @@ sessione_sospendi = "Sospendi"
 sessione_riavvia = "Riavvia"
 sessione_spegni = "Spegni"
 impostazioni_apri = "Opzioni di Core:WM"
-impostazioni_titolo = "IMPOSTAZIONI"
+impostazioni_titolo = "Impostazioni"
 sez_generale = "GENERALE"
 sez_aspetto = "ASPETTO"
 sez_app = "APP PREFERITE"
@@ -427,8 +430,9 @@ opt_blocco = "Blocco schermo"
 opt_blocco_aiuto = "Comando che blocca la sessione"
 opt_tasto_anello = "Tasto dell'anello"
 opt_tasto_anello_aiuto = "Super da solo, oppure una combinazione: Super+Space, Menu, F12, Ctrl+Alt+H"
-opt_blocco_dopo = "Blocco dopo (minuti)"
+opt_blocco_dopo = "Blocco dopo"
 opt_blocco_dopo_aiuto = "Minuti di inattività prima del blocco dello schermo in ION; 0 = mai"
+blocco_mai = "mai"
 ripristina = "RIPRISTINA"
 salvato = "Salvato"
 errore = "Errore: %s"
@@ -524,6 +528,14 @@ panoramica_aiuto = "Super + Q W E / A S D si muove · Shift sposta la finestra"
 spazio = "Spazio %s"
 notifiche_vuoto = "Nessuna notifica"
 appunti_vuoto = "Appunti vuoti"
+appunti_svuota = "Svuota"
+appunti_senza_cliphist = "Per la cronologia degli appunti serve cliphist (con wl-clipboard), avviato da Core:WM all'accesso."
+appunti_binario = "Immagine o dati non di testo: si può copiare o eliminare"
+appunti_copia = "Copia"
+appunti_copia_modificato = "Copia la versione modificata"
+appunti_mostra = "Mostra"
+appunti_ripristina = "Ripristina"
+appunti_elimina = "Elimina"
 note_vuoto = "Scrivi qui le note dell'incidente"
 terminale_apri = "Apri un terminale rapido"
 
@@ -734,6 +746,7 @@ schermi_nuovi_sopra = "Sopra gli altri"
 schermi_nuovi_sotto = "Sotto gli altri"
 schermi_nuovi_duplica = "Duplica il principale"
 schermi_ripiego = "Ripiego automatico: se si scollega un monitor le sue finestre restano nei loro spazi, raggiungibili dagli altri monitor; se era il principale ne fa le veci il più a sinistra; uno specchio la cui sorgente sparisce torna a estendere lo schermo; se una posizione ricordata coprirebbe un altro monitor, il nuovo va accanto; e c'è sempre almeno un monitor acceso."
+schermo_scala_generale = "Generale"
 sfondi = "Sfondi"
 sfondi_aiuto = "Un'immagine o una tinta unita per tutti i monitor e, se vuoi, una diversa per ciascuno. Il colore si scrive come #rrggbb e si conferma con Invio. Togli torna allo sfondo di serie (la griglia di Core:WM), Nessuno lascia solo il fondo del tema."
 sfondi_tutti = "Tutti i monitor"

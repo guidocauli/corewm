@@ -72,6 +72,12 @@ impl CoreWm {
         if let Some(s) = crate::uscite::ricordata(&o.name()).and_then(|r| r.scala) {
             return s;
         }
+        self.scala_generale(o)
+    }
+
+    /// La scala generale (corewm.toml, o automatica dai DPI), senza quella
+    /// scelta per il singolo monitor.
+    pub fn scala_generale(&self, o: &Output) -> f64 {
         if let Some(s) = self.scala_config {
             return s;
         }
@@ -98,7 +104,9 @@ impl CoreWm {
             }
             self.cursore_buf = None;
             self.nodi.clear();
-            self.disponi();
+            // con la scala cambia la misura logica dei monitor: niente buchi
+            // né sovrapposizioni tra quelli vicini (ripara_uscite dispone)
+            self.ripara_uscite();
         }
         self.aggiorna_scala_superfici();
     }
