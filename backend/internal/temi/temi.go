@@ -176,6 +176,30 @@ func Personalizza(t *Tema, primario, secondario string) {
 	}
 }
 
+// Sovrascrivi applica i colori scelti uno per uno (colori_tema): vincono
+// su tutto il resto. Chiavi come nei file di tema (linea_inattiva…).
+func Sovrascrivi(t *Tema, colori map[string]string) {
+	c := &t.Colori
+	campi := map[string]*string{
+		"fondo": &c.Fondo, "superficie": &c.Superficie, "pannello": &c.Pannello,
+		"linea_inattiva": &c.LineaInattiva, "testo": &c.Testo, "testo_tenue": &c.TestoTenue,
+		"accento": &c.Accento, "critico": &c.Critico, "manutenzione": &c.Manutenzione,
+		"produzione": &c.Produzione, "test": &c.Test,
+	}
+	cambiato := false
+	for k, v := range colori {
+		if p, ok := campi[k]; ok && ColoreValido(v) {
+			*p = strings.ToLower(v)
+			cambiato = cambiato || k == "fondo"
+		}
+	}
+	// un fondo scelto può cambiare lo schema (chiaro/scuro)
+	if cambiato {
+		t.Schema = ""
+		t.Schema = Riconosci(*t)
+	}
+}
+
 // ColoreValido: "#rrggbb".
 func ColoreValido(s string) bool {
 	_, ok := rgb(s)

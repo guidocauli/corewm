@@ -333,6 +333,8 @@ pub struct CoreWm {
     pub tema_icone: String,
     /// Intensità del gradiente delle decorazioni in % (corewm.toml gradiente).
     pub gradiente: u16,
+    /// Lo stesso per i pulsanti delle barre (gradiente_pulsanti, o come gradiente).
+    pub gradiente_pulsanti: u16,
     /// Durata delle animazioni delle finestre in ms (0 = spente).
     pub anim_ms: u32,
     /// Chiusure animate in attesa: finestra, inizio, richiesta già inviata.
@@ -536,6 +538,7 @@ impl CoreWm {
             tema_icone: "CoreHack-Neon".into(),
             anim_ms: crate::animazioni::NORMALI,
             gradiente: 100,
+            gradiente_pulsanti: 100,
             chiusure: Vec::new(),
             esposizione: None,
             esposizione_per_app: false,
@@ -2561,8 +2564,12 @@ impl CoreWm {
         }
         self.anim_ms = crate::animazioni::durata_da_config(&config["animazioni"]);
         // gradiente delle decorazioni: numero o testo ("50", "0" = spento)
-        let g = config["gradiente"].as_i64().or_else(|| config["gradiente"].as_str().and_then(|s| s.trim().trim_end_matches('%').parse().ok()));
-        self.gradiente = g.map(|n| n.clamp(0, 200) as u16).unwrap_or(100);
+        // gradiente_finestre e gradiente_pulsanti: -1 (o assenti) = come gradiente
+        let num = |v: &serde_json::Value| v.as_i64().or_else(|| v.as_str().and_then(|s| s.trim().trim_end_matches('%').parse().ok()));
+        let generale = num(&config["gradiente"]).map(|n| n.clamp(0, 200) as u16).unwrap_or(100);
+        let proprio = |v: &serde_json::Value| num(v).filter(|n| *n >= 0).map(|n| n.min(200) as u16).unwrap_or(generale);
+        self.gradiente = proprio(&config["gradiente_finestre"]);
+        self.gradiente_pulsanti = proprio(&config["gradiente_pulsanti"]);
         if let Some(l) = config["lingua"].as_str().filter(|l| !l.is_empty()) {
             self.lingua = l.to_string();
         }

@@ -488,6 +488,85 @@ FloatingWindow {
                         }
                     }
                 }
+                // tutti i colori della tavolozza, uno per uno (colori_tema.*):
+                // vincono sul tema e su primario e secondario
+                Pulsante {
+                    id: apriTavolozza
+                    property bool aperta: false
+                    implicitHeight: 30; dimensione: 12
+                    accento: aperta
+                    testo: Core.tr("ui.tavolozza_tutti") + (aperta ? "  ▴" : "  ▾")
+                    onPremuto: aperta = !aperta
+                }
+                Column {
+                    visible: apriTavolozza.aperta
+                    width: parent.width
+                    spacing: 4
+                    Repeater {
+                        model: [["fondo", "fondo"], ["superficie", "superficie"], ["pannello", "pannello"],
+                                ["linea_inattiva", "lineaInattiva"], ["testo", "testo"], ["testo_tenue", "testoTenue"],
+                                ["accento", "accento"], ["critico", "critico"], ["manutenzione", "manutenzione"],
+                                ["produzione", "produzione"], ["test", "test"]]
+                        Column {
+                            id: voceTav
+                            required property var modelData
+                            readonly property string chiave: "colori_tema." + modelData[0]
+                            readonly property string scelto: Core.valoreConfig(chiave) || ""
+                            readonly property string attuale: Core.tema.colori ? (Core.tema.colori[modelData[1]] || "") : ""
+                            property bool aperto: false
+                            width: parent.width
+                            spacing: 6
+                            Rectangle {
+                                width: parent.width; height: 38
+                                color: Core.c.superficie
+                                Hex {
+                                    x: 10; anchors.verticalCenter: parent.verticalCenter
+                                    width: 24; height: 21
+                                    riempimento: voceTav.attuale || "transparent"
+                                    tratto: Core.c.lineaInattiva; spessore: 1
+                                }
+                                Text {
+                                    x: 46; anchors.verticalCenter: parent.verticalCenter
+                                    text: Core.tr("ui.tav_" + voceTav.modelData[0])
+                                    color: Core.c.testo
+                                    font.family: Core.fontMono; font.pixelSize: 13
+                                }
+                                Text {
+                                    x: 230; anchors.verticalCenter: parent.verticalCenter
+                                    text: voceTav.attuale + "  ·  " + (voceTav.scelto ? Core.tr("ui.tav_scelto") : Core.tr("ui.colore_del_tema"))
+                                    color: voceTav.scelto ? Core.c.accento : Core.c.testoTenue
+                                    font.family: Core.fontMono; font.pixelSize: 11
+                                }
+                                Row {
+                                    anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                                    spacing: 4
+                                    Pulsante {
+                                        implicitHeight: 26; dimensione: 11
+                                        accento: voceTav.aperto
+                                        testo: Core.tr("ui.colore_personalizza")
+                                        onPremuto: voceTav.aperto = !voceTav.aperto
+                                    }
+                                    Pulsante {
+                                        visible: voceTav.scelto !== ""
+                                        implicitHeight: 26; dimensione: 11
+                                        testo: Core.tr("ui.colore_del_tema")
+                                        onPremuto: Core.salvaConfig(voceTav.chiave, "")
+                                    }
+                                }
+                            }
+                            Loader {
+                                active: voceTav.aperto
+                                visible: active
+                                width: Math.min(voceTav.width, 520)
+                                sourceComponent: SelettoreColore {
+                                    width: Math.min(voceTav.width, 520)
+                                    valore: voceTav.attuale || "#000000"
+                                    onScelto: c => Core.salvaConfig(voceTav.chiave, c)
+                                }
+                            }
+                        }
+                    }
+                }
                 // il tema attivo, con i colori scelti, diventa un tema proprio
                 Row {
                     spacing: 8
@@ -511,12 +590,27 @@ FloatingWindow {
                 Cursore {
                     width: colAsp.width
                     chiave: "gradiente"
-                    etichetta: Core.tr("ui.opt_gradiente")
-                    aiuto: Core.tr("ui.opt_gradiente_aiuto")
+                    etichetta: "ui.opt_gradiente"
+                    aiuto: "ui.opt_gradiente_aiuto"
                     predefinito: "100"
                     minimo: 0; massimo: 200; passo: 10
                     unita: "%"
                     nomi: ({ "0": "ui.gradiente_spento" })
+                }
+                // pulsanti e barre delle finestre: come il generale o una intensità propria
+                Repeater {
+                    model: [["gradiente_pulsanti", "ui.opt_gradiente_pulsanti"], ["gradiente_finestre", "ui.opt_gradiente_finestre"]]
+                    Cursore {
+                        required property var modelData
+                        width: colAsp.width
+                        chiave: modelData[0]
+                        etichetta: modelData[1]
+                        predefinito: "-1"
+                        minimo: 0; massimo: 200; passo: 10
+                        unita: "%"
+                        nomi: ({ "0": "ui.gradiente_spento" })
+                        speciali: [{ id: "-1", testo: "ui.gradiente_come_generale", vuoto: true }]
+                    }
                 }
                 Item { width: 1; height: 10 }
                 Text {

@@ -171,3 +171,18 @@ func TestSalvaEElimina(t *testing.T) {
 		t.Fatalf("NomeDa: %q", NomeDa("Ciano/Magenta 2"))
 	}
 }
+
+func TestSovrascrivi(t *testing.T) {
+	tm, _ := Carica(t.TempDir(), "next")
+	Personalizza(&tm, "#39ff88", "")
+	Sovrascrivi(&tm, map[string]string{"pannello": "#102030", "testo": "#FFEEDD", "ignoto": "#000000", "critico": "rosso"})
+	c := tm.Colori
+	if c.Pannello != "#102030" || c.Testo != "#ffeedd" || c.Accento != "#39ff88" || c.Critico != "#ff2bd6" {
+		t.Fatalf("%+v", c)
+	}
+	// un fondo chiaro cambia lo schema
+	Sovrascrivi(&tm, map[string]string{"fondo": "#f0f0f0"})
+	if tm.Schema != Chiaro {
+		t.Fatalf("schema: %s", tm.Schema)
+	}
+}

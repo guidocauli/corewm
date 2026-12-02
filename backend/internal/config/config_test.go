@@ -272,3 +272,28 @@ func TestGradiente(t *testing.T) {
 		t.Fatalf("ripristino al file: %d", g.Gradiente)
 	}
 }
+
+func TestColoriTemaEGradienti(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	os.MkdirAll(filepath.Join(dir, "corewm"), 0o755)
+	if err := Imposta("colori_tema.pannello", "#ABCDEF"); err != nil {
+		t.Fatal(err)
+	}
+	if Imposta("colori_tema.sconosciuto", "#000000") == nil || Imposta("colori_tema.testo", "blu") == nil {
+		t.Fatal("valori sbagliati accettati")
+	}
+	g, _ := Carica()
+	if g.ColoriTema["pannello"] != "#abcdef" || g.GradientePulsanti != -1 || g.GradienteFinestre != -1 {
+		t.Fatalf("%v %d %d", g.ColoriTema, g.GradientePulsanti, g.GradienteFinestre)
+	}
+	_ = Imposta("gradiente_pulsanti", "0")
+	_ = Imposta("gradiente_finestre", "150")
+	if g, _ = Carica(); g.GradientePulsanti != 0 || g.GradienteFinestre != 150 {
+		t.Fatalf("%d %d", g.GradientePulsanti, g.GradienteFinestre)
+	}
+	_ = Imposta("gradiente_pulsanti", "")
+	if g, _ = Carica(); g.GradientePulsanti != -1 {
+		t.Fatalf("ripristino: %d", g.GradientePulsanti)
+	}
+}

@@ -28,7 +28,8 @@ Column {
         const v = Core.valoreConfig(chiave)
         return (v === undefined || v === null || v === "") ? predefinito : String(v)
     }
-    readonly property bool numerico: attuale !== "" && !isNaN(Number(attuale))
+    // un numero fuori dall'intervallo (es. -1 = "come il generale") è una scelta speciale
+    readonly property bool numerico: attuale !== "" && !isNaN(Number(attuale)) && Number(attuale) >= minimo
     // durante il trascinamento il valore mostrato è quello sotto il dito
     property real anteprima: NaN
     readonly property real valore: !isNaN(anteprima) ? anteprima
@@ -67,7 +68,8 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 testo: Core.tr(modelData.testo)
                 accento: cursore.attuale === modelData.id
-                onPremuto: Core.salvaConfig(cursore.chiave, modelData.id)
+                // { vuoto: true }: la scelta toglie la voce (torna al valore di serie)
+                onPremuto: Core.salvaConfig(cursore.chiave, modelData.vuoto ? "" : modelData.id)
             }
         }
         // la barra del cursore

@@ -373,6 +373,7 @@ fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
             gruppo: f.gruppo,
             scala_c: (scala.x * 100.0).round() as u32,
             gradiente: st.gradiente,
+            gradiente_pulsanti: st.gradiente_pulsanti,
         };
         if f.ha_barra() && f.deco.as_ref().map(|(k, _)| k != &a).unwrap_or(true) {
             let pixel = decor::disegna(&a, &c.tema, c.carattere.as_ref());
@@ -1067,6 +1068,7 @@ where
             gruppo: false,
             scala_c: (scala.x * 100.0).round() as u32,
             gradiente: st.gradiente,
+            gradiente_pulsanti: st.gradiente_pulsanti,
         };
         let rifare = e.barre.get(&cella.id).map(|(k, _)| k != &a).unwrap_or(true);
         if rifare {

@@ -74,8 +74,9 @@ pub struct Aspetto {
     /// fisici, nitida anche con le scale frazionarie.
     pub scala_c: u32,
     /// Intensità del gradiente chiaro-scuro in percentuale (0 = colori pieni,
-    /// 100 = di serie, 200 = il doppio).
+    /// 100 = di serie, 200 = il doppio): barra ed etichetta, e pulsanti.
     pub gradiente: u16,
+    pub gradiente_pulsanti: u16,
 }
 
 impl Aspetto {
@@ -299,7 +300,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     ] {
         let p = smussato(r.x as f32 + 0.5, r.y as f32 + 0.5, (r.w - 1) as f32, (r.h - 1) as f32);
         let fondo = if pieno { colore } else { tema.pannello };
-        pix.fill_path(&p, &sfumato(fondo, 1.0, r.y as f32, (r.y + r.h) as f32, a.gradiente), FillRule::Winding, t, None);
+        pix.fill_path(&p, &sfumato(fondo, 1.0, r.y as f32, (r.y + r.h) as f32, a.gradiente_pulsanti), FillRule::Winding, t, None);
         pix.stroke_path(&p, &colora(colore, 0.9), &tratto, t, None);
         let (cx, cy) = (r.x as f32 + r.w as f32 / 2.0, r.y as f32 + r.h as f32 / 2.0);
         let icona = if pieno { tema.fondo } else { colore };
@@ -533,7 +534,7 @@ mod test {
 
     #[test]
     fn disegno_senza_carattere() {
-        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100, gradiente: 100 };
+        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100, gradiente: 100, gradiente_pulsanti: 100 };
         let px = disegna(&a, &Tema::default(), None);
         assert_eq!(px.len(), 400 * BARRA as usize * 4);
         // l'angolo in alto a sinistra è tagliato (trasparente); subito dopo lo
@@ -557,7 +558,7 @@ mod test {
     #[test]
     fn gradiente_spento() {
         // gradiente 0: l'etichetta ha lo stesso colore in alto e in basso
-        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100, gradiente: 0 };
+        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100, gradiente: 0, gradiente_pulsanti: 0 };
         let px = disegna(&a, &Tema::default(), None);
         let t = Tema::default();
         let pixel = |y: usize| {
@@ -570,7 +571,7 @@ mod test {
 
     #[test]
     fn disegno_strettissimo() {
-        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, massimizzata: true, bersaglio: true, catturata: true, ambiente: None, gruppo: false, scala_c: 100, gradiente: 100 };
+        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, massimizzata: true, bersaglio: true, catturata: true, ambiente: None, gruppo: false, scala_c: 100, gradiente: 100, gradiente_pulsanti: 100 };
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 20 * BARRA as usize * 4);
     }
 
@@ -588,7 +589,7 @@ mod test {
 
     #[test]
     fn disegno_in_scala() {
-        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 125, gradiente: 100 };
+        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 125, gradiente: 100, gradiente_pulsanti: 100 };
         assert_eq!(a.misura_px(), (500, 33));
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 500 * 33 * 4);
     }

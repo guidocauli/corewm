@@ -235,8 +235,11 @@ Singleton {
 
     // intensità del gradiente chiaro-scuro (corewm.toml gradiente: 0 = spento, 100 = di serie)
     readonly property real gradiente: (config.gradiente === undefined || config.gradiente === null ? 100 : Number(config.gradiente)) / 100
-    function piuChiaro(c) { return Qt.lighter(c, 1 + 0.14 * gradiente) }
-    function piuScuro(c) { return Qt.darker(c, 1 + 0.25 * gradiente) }
+    // pulsanti: gradiente_pulsanti, -1 = come il gradiente generale
+    readonly property real gradientePulsanti: (config.gradiente_pulsanti === undefined || config.gradiente_pulsanti === null
+        || Number(config.gradiente_pulsanti) < 0) ? gradiente : Number(config.gradiente_pulsanti) / 100
+    function piuChiaro(c, k) { return Qt.lighter(c, 1 + 0.14 * (k === undefined ? gradiente : k)) }
+    function piuScuro(c, k) { return Qt.darker(c, 1 + 0.25 * (k === undefined ? gradiente : k)) }
 
     // pagine delle Impostazioni in scorrimento: i cursori lasciano passare la
     // rotella finché lo scorrimento non si ferma (non si cambiano valori per sbaglio)

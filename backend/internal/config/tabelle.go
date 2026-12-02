@@ -17,7 +17,7 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "regole", "servizi", "tunnel", "snippet"}
+var Tabelle = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "colori_tema", "regole", "servizi", "tunnel", "snippet"}
 
 // LivelliNotifiche sono i livelli (come le priorità di syslog) a cui si può
 // dare un colore del titolo.
@@ -271,6 +271,20 @@ func ValidaTabella(tabella, chiave, valore string) (string, string, error) {
 			return "", "", fmt.Errorf("regole.%s: %v", chiave, err)
 		}
 		return chiave, valore, nil
+	case "colori_tema":
+		// un colore della tavolozza del tema, sopra il tema scelto
+		ok := false
+		for _, c := range ColoriTavolozza {
+			ok = ok || c == chiave
+		}
+		if !ok {
+			return "", "", fmt.Errorf("colori_tema: un colore della tavolozza (%s)", strings.Join(ColoriTavolozza, ", "))
+		}
+		v := strings.ToLower(valore)
+		if !coloreHex.MatchString(v) {
+			return "", "", fmt.Errorf("colori_tema.%s: #rrggbb", chiave)
+		}
+		return chiave, v, nil
 	case "colori_notifiche":
 		ok := false
 		for _, l := range LivelliNotifiche {
@@ -429,6 +443,8 @@ func (g *Generale) tabella(nome string) *map[string]string {
 		return &g.Istanze
 	case "colori_notifiche":
 		return &g.ColoriNotifiche
+	case "colori_tema":
+		return &g.ColoriTema
 	case "regole":
 		return &g.Regole
 	case "servizi":
@@ -461,6 +477,8 @@ func (l *locale) tabella(nome string) *map[string]string {
 		return &l.Istanze
 	case "colori_notifiche":
 		return &l.ColoriNotifiche
+	case "colori_tema":
+		return &l.ColoriTema
 	case "regole":
 		return &l.Regole
 	case "servizi":
@@ -650,3 +668,7 @@ func ValidaServizio(chiave, valore string) error {
 
 // ValidaTunnel controlla una voce di [tunnel]: "HOST|L|8006:localhost:8006".
 func ValidaTunnel(nome, valore string) error { return tunnel.Valida(nome, valore) }
+
+// ColoriTavolozza: i colori di un tema modificabili uno per uno (colori_tema).
+var ColoriTavolozza = []string{"fondo", "superficie", "pannello", "linea_inattiva", "testo", "testo_tenue",
+	"accento", "critico", "manutenzione", "produzione", "test"}

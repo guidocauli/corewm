@@ -272,10 +272,11 @@ func esegui(cmd string, args []string) error {
 			return err
 		}
 		// colori del tema: ION rilegge il tema quando il file "tema" cambia
-		if args[0] == "colore_primario" || args[0] == "colore_secondario" {
+		coloriTema := args[0] == "colore_primario" || args[0] == "colore_secondario" || strings.HasPrefix(args[0], "colori_tema.")
+		if coloriTema {
 			_ = temi.ImpostaAttivo(dir, config.Path("temi"), temi.Attivo(dir, g.Tema))
 		}
-		if args[0] == "adwaita" || args[0] == "icone" || args[0] == "colore_primario" || args[0] == "colore_secondario" {
+		if args[0] == "adwaita" || args[0] == "icone" || coloriTema {
 			if t, err := caricaTema(g, temi.Attivo(dir, g.Tema)); err == nil {
 				armonizza(t)
 			}
@@ -892,6 +893,9 @@ func esegui(cmd string, args []string) error {
 		}
 		_ = config.Imposta("colore_primario", "")
 		_ = config.Imposta("colore_secondario", "")
+		for k := range g.ColoriTema {
+			_ = config.Imposta("colori_tema."+k, "")
+		}
 		if err := temi.ImpostaAttivo(dir, config.Path("temi"), nome); err != nil {
 			return err
 		}
@@ -1092,6 +1096,7 @@ func caricaTema(g config.Generale, nome string) (temi.Tema, error) {
 	t, err := temi.Carica(config.Path("temi"), nome)
 	if err == nil {
 		temi.Personalizza(&t, g.ColorePrimario, g.ColoreSecondario)
+		temi.Sovrascrivi(&t, g.ColoriTema)
 	}
 	return t, err
 }

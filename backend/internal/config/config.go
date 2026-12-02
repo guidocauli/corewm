@@ -85,6 +85,10 @@ type Generale struct {
 	// Gradiente: intensità del gradiente chiaro-scuro di decorazioni,
 	// etichette e pulsanti, in percentuale (0 = spento, 100 = di serie, 200).
 	Gradiente int `toml:"-" json:"gradiente"`
+	// GradientePulsanti e GradienteFinestre: lo stesso per i pulsanti (shell
+	// e finestre) e per le barre del titolo; -1 = come Gradiente.
+	GradientePulsanti int `toml:"-" json:"gradiente_pulsanti"`
+	GradienteFinestre int `toml:"-" json:"gradiente_finestre"`
 	// Fessura: distanza tra le finestre in tessera, "tema" o pixel (0…64).
 	Fessura string `toml:"-" json:"fessura"`
 	// Margine: distanza delle tessere dai bordi dello schermo, pixel (0…200).
@@ -105,6 +109,9 @@ type Generale struct {
 	// (emerg, alert, crit, err, warning, notice, info, debug): "#rrggbb" o
 	// "nessuno"; senza voce valgono quelli di serie (errori rossi, avvisi gialli).
 	ColoriNotifiche map[string]string `toml:"colori_notifiche" json:"colori_notifiche"`
+	// ColoriTema: colori della tavolozza scelti uno per uno ("accento" =
+	// "#39ff88"…): vincono sul tema e sui colori primario e secondario.
+	ColoriTema map[string]string `toml:"colori_tema" json:"colori_tema"`
 	// Regole: app_id (o titolo, con * e ?) → "spazio=3, monitor=DP-1,
 	// fluttuante|tessera, larghezza=0.5, massimizzata"
 	Regole map[string]string `toml:"regole" json:"regole"`
@@ -171,71 +178,76 @@ func (b Barra) Normalizza() Barra {
 // Predefiniti restituisce i valori usati quando corewm.toml manca o è incompleto.
 func Predefiniti() Generale {
 	return Generale{
-		Terminale:        "foot",
-		Monitor:          "btop",
-		FileManager:      "corewm-file",
-		Blocco:           "swaylock",
-		Tema:             "next",
-		Preferiti:        []string{"foot", "firefox", "corewm-file", "org.gnome.TextEditor"},
-		TastoAnello:      tasti.Predefinito,
-		BloccoDopo:       10,
-		Fluttuanti:       []string{},
-		Disposizione:     "colonne",
-		Decorazioni:      "auto",
-		Adwaita:          true,
-		Scala:            "auto",
-		LarghezzaColonne: "piena",
-		RaggruppaTask:    "auto",
-		Barra:            BarraPredefinita(),
-		Icone:            "CoreHack-Neon",
-		Animazioni:       "normali",
-		Fessura:          "tema",
-		Gradiente:        100,
+		Terminale:         "foot",
+		Monitor:           "btop",
+		FileManager:       "corewm-file",
+		Blocco:            "swaylock",
+		Tema:              "next",
+		Preferiti:         []string{"foot", "firefox", "corewm-file", "org.gnome.TextEditor"},
+		TastoAnello:       tasti.Predefinito,
+		BloccoDopo:        10,
+		Fluttuanti:        []string{},
+		Disposizione:      "colonne",
+		Decorazioni:       "auto",
+		Adwaita:           true,
+		Scala:             "auto",
+		LarghezzaColonne:  "piena",
+		RaggruppaTask:     "auto",
+		Barra:             BarraPredefinita(),
+		Icone:             "CoreHack-Neon",
+		Animazioni:        "normali",
+		Fessura:           "tema",
+		Gradiente:         100,
+		GradientePulsanti: -1,
+		GradienteFinestre: -1,
 	}
 }
 
 // locale è corewm.local.toml: le scelte fatte dalla finestra Impostazioni.
 // I puntatori distinguono "non impostato" da "vuoto".
 type locale struct {
-	Terminale        *string           `toml:"terminale,omitempty"`
-	Monitor          *string           `toml:"monitor,omitempty"`
-	FileManager      *string           `toml:"file_manager,omitempty"`
-	Blocco           *string           `toml:"blocco,omitempty"`
-	Preferiti        *[]string         `toml:"preferiti,omitempty"`
-	TastoAnello      *string           `toml:"tasto_anello,omitempty"`
-	BloccoDopo       *int              `toml:"blocco_dopo,omitempty"`
-	Disposizione     *string           `toml:"disposizione,omitempty"`
-	Decorazioni      *string           `toml:"decorazioni,omitempty"`
-	Adwaita          *bool             `toml:"adwaita,omitempty"`
-	Scala            *string           `toml:"scala,omitempty"`
-	LarghezzaColonne *string           `toml:"larghezza_colonne,omitempty"`
-	RaggruppaTask    *string           `toml:"raggruppa_task,omitempty"`
-	Barra            *Barra            `toml:"barra,omitempty"`
-	Icone            *string           `toml:"icone,omitempty"`
-	ColorePrimario   *string           `toml:"colore_primario,omitempty"`
-	ColoreSecondario *string           `toml:"colore_secondario,omitempty"`
-	Animazioni       *string           `toml:"animazioni,omitempty"`
-	Fessura          *string           `toml:"fessura,omitempty"`
-	Gradiente        *string           `toml:"gradiente,omitempty"`
-	Margine          *string           `toml:"margine,omitempty"`
-	NoteDir          *string           `toml:"note_dir,omitempty"`
-	Input            map[string]string `toml:"input,omitempty"`
-	Spazi            map[string]string `toml:"spazi,omitempty"`
-	Scorciatoie      map[string]string `toml:"scorciatoie,omitempty"`
-	SSH              map[string]string `toml:"ssh,omitempty"`
-	Notifiche        map[string]string `toml:"notifiche,omitempty"`
-	File             map[string]string `toml:"file,omitempty"`
-	Sfondi           map[string]string `toml:"sfondi,omitempty"`
-	Istanze          map[string]string `toml:"istanze,omitempty"`
-	ColoriNotifiche  map[string]string `toml:"colori_notifiche,omitempty"`
-	Regole           map[string]string `toml:"regole,omitempty"`
-	Servizi          map[string]string `toml:"servizi,omitempty"`
-	Tunnel           map[string]string `toml:"tunnel,omitempty"`
-	Snippet          map[string]string `toml:"snippet,omitempty"`
+	Terminale         *string           `toml:"terminale,omitempty"`
+	Monitor           *string           `toml:"monitor,omitempty"`
+	FileManager       *string           `toml:"file_manager,omitempty"`
+	Blocco            *string           `toml:"blocco,omitempty"`
+	Preferiti         *[]string         `toml:"preferiti,omitempty"`
+	TastoAnello       *string           `toml:"tasto_anello,omitempty"`
+	BloccoDopo        *int              `toml:"blocco_dopo,omitempty"`
+	Disposizione      *string           `toml:"disposizione,omitempty"`
+	Decorazioni       *string           `toml:"decorazioni,omitempty"`
+	Adwaita           *bool             `toml:"adwaita,omitempty"`
+	Scala             *string           `toml:"scala,omitempty"`
+	LarghezzaColonne  *string           `toml:"larghezza_colonne,omitempty"`
+	RaggruppaTask     *string           `toml:"raggruppa_task,omitempty"`
+	Barra             *Barra            `toml:"barra,omitempty"`
+	Icone             *string           `toml:"icone,omitempty"`
+	ColorePrimario    *string           `toml:"colore_primario,omitempty"`
+	ColoreSecondario  *string           `toml:"colore_secondario,omitempty"`
+	Animazioni        *string           `toml:"animazioni,omitempty"`
+	Fessura           *string           `toml:"fessura,omitempty"`
+	Gradiente         *string           `toml:"gradiente,omitempty"`
+	GradientePulsanti *string           `toml:"gradiente_pulsanti,omitempty"`
+	GradienteFinestre *string           `toml:"gradiente_finestre,omitempty"`
+	Margine           *string           `toml:"margine,omitempty"`
+	NoteDir           *string           `toml:"note_dir,omitempty"`
+	Input             map[string]string `toml:"input,omitempty"`
+	Spazi             map[string]string `toml:"spazi,omitempty"`
+	Scorciatoie       map[string]string `toml:"scorciatoie,omitempty"`
+	SSH               map[string]string `toml:"ssh,omitempty"`
+	Notifiche         map[string]string `toml:"notifiche,omitempty"`
+	File              map[string]string `toml:"file,omitempty"`
+	Sfondi            map[string]string `toml:"sfondi,omitempty"`
+	Istanze           map[string]string `toml:"istanze,omitempty"`
+	ColoriNotifiche   map[string]string `toml:"colori_notifiche,omitempty"`
+	ColoriTema        map[string]string `toml:"colori_tema,omitempty"`
+	Regole            map[string]string `toml:"regole,omitempty"`
+	Servizi           map[string]string `toml:"servizi,omitempty"`
+	Tunnel            map[string]string `toml:"tunnel,omitempty"`
+	Snippet           map[string]string `toml:"snippet,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "colore_primario", "colore_secondario", "gradiente", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "regole.APP", "servizi.CHIAVE", "tunnel.NOME", "snippet.NOME"}
+var ChiaviModificabili = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "colore_primario", "colore_secondario", "gradiente", "gradiente_pulsanti", "gradiente_finestre", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "colori_tema.COLORE", "regole.APP", "servizi.CHIAVE", "tunnel.NOME", "snippet.NOME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -247,13 +259,15 @@ func Carica() (Generale, error) {
 	}
 	// i booleani: assente è diverso da false
 	var interruttori struct {
-		Adwaita          *bool `toml:"adwaita"`
-		Scala            any   `toml:"scala"`
-		LarghezzaColonne any   `toml:"larghezza_colonne"`
-		Animazioni       any   `toml:"animazioni"`
-		Fessura          any   `toml:"fessura"`
-		Gradiente        any   `toml:"gradiente"`
-		Margine          any   `toml:"margine"`
+		Adwaita           *bool `toml:"adwaita"`
+		Scala             any   `toml:"scala"`
+		LarghezzaColonne  any   `toml:"larghezza_colonne"`
+		Animazioni        any   `toml:"animazioni"`
+		Fessura           any   `toml:"fessura"`
+		Gradiente         any   `toml:"gradiente"`
+		GradientePulsanti any   `toml:"gradiente_pulsanti"`
+		GradienteFinestre any   `toml:"gradiente_finestre"`
+		Margine           any   `toml:"margine"`
 	}
 	if _, err := toml.DecodeFile(Path("corewm.toml"), &interruttori); err == nil {
 		if interruttori.Adwaita != nil {
@@ -272,6 +286,16 @@ func Carica() (Generale, error) {
 		if v := testoDi(interruttori.Gradiente); v != "" {
 			if n, err := GradienteValido(v); err == nil {
 				g.Gradiente = n
+			}
+		}
+		if v := testoDi(interruttori.GradientePulsanti); v != "" {
+			if n, err := GradienteValido(v); err == nil {
+				g.GradientePulsanti = n
+			}
+		}
+		if v := testoDi(interruttori.GradienteFinestre); v != "" {
+			if n, err := GradienteValido(v); err == nil {
+				g.GradienteFinestre = n
 			}
 		}
 		if v := testoDi(interruttori.Fessura); v != "" {
@@ -412,6 +436,16 @@ func Carica() (Generale, error) {
 	if loc.Gradiente != nil {
 		if n, err := GradienteValido(*loc.Gradiente); err == nil {
 			g.Gradiente = n
+		}
+	}
+	if loc.GradientePulsanti != nil {
+		if n, err := GradienteValido(*loc.GradientePulsanti); err == nil {
+			g.GradientePulsanti = n
+		}
+	}
+	if loc.GradienteFinestre != nil {
+		if n, err := GradienteValido(*loc.GradienteFinestre); err == nil {
+			g.GradienteFinestre = n
 		}
 	}
 	if loc.Fessura != nil {
@@ -578,7 +612,7 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 		} else {
 			l.ColoreSecondario = s
 		}
-	case "gradiente":
+	case "gradiente", "gradiente_pulsanti", "gradiente_finestre":
 		if s != nil {
 			n, err := GradienteValido(*s)
 			if err != nil {
@@ -587,7 +621,14 @@ func Imposta(chiave, valore string, intestazione ...string) error {
 			v := strconv.Itoa(n)
 			s = &v
 		}
-		l.Gradiente = s
+		switch chiave {
+		case "gradiente":
+			l.Gradiente = s
+		case "gradiente_pulsanti":
+			l.GradientePulsanti = s
+		default:
+			l.GradienteFinestre = s
+		}
 	case "raggruppa_task":
 		if s != nil && *s != "auto" && *s != "sempre" && *s != "mai" {
 			return fmt.Errorf("raggruppa_task: auto, sempre o mai, non %q", *s)
