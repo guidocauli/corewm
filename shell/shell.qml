@@ -15,14 +15,23 @@ ShellRoot {
         Barra {}
     }
 
-    Linguette {}
-    Cassetto {}
-    Anello {}
-    Panoramica {}
-    Impostazioni {}   // prima di Opzioni: le opzioni si aprono sopra
-    Opzioni {}
-    Sessione {}
-    ErroreSsh {}
+    // l'interfaccia sul monitor principale: quando cambia, le finestre si
+    // ricreano sul nuovo schermo invece di spostare le superfici da vive
+    Variants {
+        model: Core.schermoUI ? [Core.schermoUI] : []
+        Scope {
+            id: ui
+            required property var modelData
+            Linguette { screen: ui.modelData }
+            Cassetto { screen: ui.modelData }
+            Anello { screen: ui.modelData }
+            Panoramica { screen: ui.modelData }
+            Impostazioni { screen: ui.modelData }   // prima di Opzioni: le opzioni si aprono sopra
+            Opzioni { screen: ui.modelData }
+            Sessione { screen: ui.modelData }
+            ErroreSsh { screen: ui.modelData }
+        }
+    }
 
     // agente polkit della shell; senza il modulo di Quickshell se ne avvia uno esterno
     Loader {

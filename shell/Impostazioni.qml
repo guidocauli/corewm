@@ -8,9 +8,8 @@ import Quickshell.Wayland
 
 PanelWindow {
 
-    // sul monitor principale (segue i cambi)
-
-    screen: Core.schermoUI
+    // sul monitor principale: lo schermo lo dà shell.qml, che ricrea la
+    // finestra quando il principale cambia (non la sposta da viva)
     id: finestra
     // mentre le opzioni di un host sono aperte la finestra si nasconde e
     // ricompare quando si chiudono

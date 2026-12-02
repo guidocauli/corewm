@@ -204,7 +204,30 @@ Singleton {
         const s = spazi.find(x => x.principale)
         return s && s.uscita ? s.uscita : ""
     }
-    readonly property var schermoUI: schermo(schermoPrincipale)
+    // Lo schermo dell'interfaccia cambia solo quando il principale cambia
+    // davvero: finché ION non ha detto qual è non si sceglie (le finestre
+    // non nascono sul primo schermo per poi traslocare), e un elenco di
+    // spazi senza principale (di passaggio) non la sposta sul primo schermo.
+    // Spostare da vive le superfici layer-shell le fa lampeggiare e, con
+    // alcuni driver, sparire.
+    property var schermoUI: null
+    property bool attesaSchermo: true
+    function scegliSchermoUI() {
+        const s = Quickshell.screens
+        let nuovo = null
+        for (let i = 0; i < s.length; i++) if (s[i].name === schermoPrincipale) nuovo = s[i]
+        if (!nuovo) {
+            // il principale non c'è (ancora): si resta dove si è, se lo schermo c'è ancora
+            for (let i = 0; i < s.length; i++) if (s[i] === schermoUI) return
+            if (attesaSchermo && s.length > 1) return
+            nuovo = s.length > 0 ? s[0] : null
+        }
+        if (nuovo !== schermoUI) schermoUI = nuovo
+    }
+    onSchermoPrincipaleChanged: scegliSchermoUI()
+    Connections { target: Quickshell; function onScreensChanged() { root.scegliSchermoUI() } }
+    // senza risposta da ION (corewmctl assente, altro compositore) si usa il primo
+    Timer { interval: 3000; running: true; onTriggered: { root.attesaSchermo = false; root.scegliSchermoUI() } }
 
     function schermo(nome) {
         const s = Quickshell.screens
