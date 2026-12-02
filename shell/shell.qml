@@ -40,6 +40,7 @@ ShellRoot {
             Panoramica { screen: ui.modelData }
             Impostazioni { screen: ui.modelData }   // prima di Opzioni: le opzioni si aprono sopra
             Opzioni { screen: ui.modelData }
+            Multi { screen: ui.modelData }
             Sessione { screen: ui.modelData }
             ErroreSsh { screen: ui.modelData }
             Istanza { screen: ui.modelData }
@@ -90,6 +91,12 @@ ShellRoot {
         function toggle(name: string): void { Core.alternaLinguetta(name) }
         // clic su una finestra (da ION): si chiude la linguetta non fissata
         function close(): void { if (!Core.linguettaFissa) Core.linguetta = "" }
+    }
+    IpcHandler {
+        target: "multi"
+        // targets: "gruppo:cluster-pve", "pve-*, web-test", "tutti" (vuoto: da scegliere)
+        function open(targets: string): void { Core.apriMulti(targets, "") }
+        function run(targets: string, command: string): void { Core.apriMulti(targets, command) }
     }
     IpcHandler {
         target: "settings"

@@ -21,6 +21,10 @@ Host
   ssh NOME                      apre un terminale con ssh verso l'host
   focus                         host della finestra attiva
   host-del NOME [--local]       toglie un host aggiunto da Core:WM
+  multi BERSAGLI -- COMANDO     esegue il comando su più host in parallelo (ssh):
+                                nomi (anche con *), gruppo:NOME, ambiente:NOME, tutti;
+                                --parallel N (8), --timeout S (60); con --json una
+                                riga per evento
 
 Sistema
   recent [N]                    documenti recenti (predefinito 20)
@@ -188,6 +192,20 @@ ssh_err_chiave_host = "La chiave dell'host non è quella che conosci: se l'host 
 ssh_err_file_chiave = "Il file della chiave non esiste: sceglilo di nuovo nelle opzioni dell'host o in Impostazioni → SSH."
 ssh_err_riprova = "Riprova"
 task_sposta = "Invia allo spazio di lavoro"
+multi_titolo = "Comando su più host"
+multi_bersagli = "Host"
+multi_bersagli_aiuto = "Nomi separati da virgole (anche con * e ?), gruppo:NOME, ambiente:NOME o tutti; i pulsanti aggiungono e tolgono."
+multi_comando = "Comando"
+multi_esegui = "Esegui"
+multi_ferma = "Ferma"
+multi_tutti = "Tutti"
+multi_stato = "%d di %d finiti · %d con errori"
+multi_copia = "Copia tutto"
+multi_riprova = "Riprova sui falliti"
+multi_in_corso = "in corso…"
+multi_codice = "codice %d"
+multi_vuoto = "Il comando gira su ogni host via ssh, senza domande (BatchMode): servono le chiavi o l'agente. Al massimo 8 host alla volta, 2 minuti per host."
+host_multi = "Su più host"
 regole_titolo = "REGOLE PER APP"
 regole_aiuto = "Dove e come si apre ogni finestra di un'app: spazio, monitor, fluttuante, in tessera o massimizzata, larghezza della colonna. A mano in [regole] di corewm.toml, anche per titolo e con * e ?."
 regole_nessuna = "Nessuna regola."

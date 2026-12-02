@@ -204,6 +204,12 @@ Item {
             testo: Core.tr("ui.host_impostazioni_ssh")
             onPremuto: Core.apriImpostazioni("ssh")
         }
+        Pulsante {
+            implicitWidth: piede.largo
+            testo: Core.tr("ui.host_multi")
+            // con un host scelto propone il suo gruppo (o l'host stesso)
+            onPremuto: Core.apriMulti(pannello.scelto ? (pannello.scelto.gruppo ? "gruppo:" + pannello.scelto.gruppo : pannello.scelto.nome) : "")
+        }
     }
 
     // dopo un salvataggio l'elenco cambia: ritrova l'host scelto

@@ -21,6 +21,10 @@ Hosts
   ssh NAME                      open a terminal with ssh to the host
   focus                         host of the focused window
   host-del NAME [--local]       remove a host added by Core:WM
+  multi TARGETS -- COMMAND      run the command on several hosts in parallel (ssh):
+                                names (also with *), gruppo:NAME, ambiente:NAME, tutti;
+                                --parallel N (8), --timeout S (60); with --json one
+                                line per event
 
 System
   recent [N]                    recent documents (default 20)
@@ -187,6 +191,20 @@ ssh_err_chiave_host = "The host key is not the one you know: if the host was rei
 ssh_err_file_chiave = "The key file does not exist: choose it again in the host options or in Settings → SSH."
 ssh_err_riprova = "Retry"
 task_sposta = "Send to workspace"
+multi_titolo = "Command on several hosts"
+multi_bersagli = "Hosts"
+multi_bersagli_aiuto = "Names separated by commas (also with * and ?), gruppo:NAME, ambiente:NAME or tutti; the buttons add and remove."
+multi_comando = "Command"
+multi_esegui = "Run"
+multi_ferma = "Stop"
+multi_tutti = "All"
+multi_stato = "%d of %d done · %d with errors"
+multi_copia = "Copy all"
+multi_riprova = "Retry the failed ones"
+multi_in_corso = "running…"
+multi_codice = "code %d"
+multi_vuoto = "The command runs on each host over ssh, without prompts (BatchMode): keys or the agent are needed. At most 8 hosts at a time, 2 minutes per host."
+host_multi = "Several hosts"
 regole_titolo = "APP RULES"
 regole_aiuto = "Where and how each window of an app opens: workspace, monitor, floating, tiled or maximized, column width. By hand in [regole] of corewm.toml, also by title and with * and ?."
 regole_nessuna = "No rules."

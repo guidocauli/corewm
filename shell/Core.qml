@@ -195,6 +195,17 @@ Singleton {
     property bool linguettaFissa: false
     property var hostOpzioni: null        // host in modifica nelle opzioni
     property bool opzioniAperte: false
+    // comando su più host (Multi.qml): finestra e bersagli proposti
+    property bool multiAperto: false
+    property string multiBersagli: ""
+    property string multiComando: ""     // se c'è, si esegue subito
+    function apriMulti(bersagli, comando) {
+        if (!linguettaFissa) linguetta = ""
+        multiBersagli = bersagli || ""
+        multiComando = comando || ""
+        if (multiAperto) multiAperto = false
+        Qt.callLater(function () { root.multiAperto = true })
+    }
     property bool impostazioniAperte: false
     property string sezione: "generale"   // generale, aspetto, app, host
     property string errore: ""            // ultimo errore di corewmctl
