@@ -6,6 +6,15 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## Novità della 0.10.0
+
+- **Per i sistemisti**: comando su più host in parallelo, stato degli host (ssh/ping) con notifiche, tunnel SSH salvati, snippet di comandi eseguiti sull'host della finestra attiva.
+- **Anello**: calcoli e conversioni (subnet, byte, timestamp), comandi con `>`, snippet con `!`, `+ nome` salva lo stato come scenario.
+- **Finestre**: regole per app, ripristino della sessione al login.
+- **Notifiche**: raggruppate, non disturbare, livello minimo; nuove fonti webhook e posta (IMAP).
+- **Registrazione dello schermo e QR**, **blocco dello schermo integrato** (PAM).
+- `make test-shell`: la shell provata in un ION annidato.
+
 ## Novità della 0.9.10
 
 - **Comandi dalla ricerca dell'anello**, con la shell dell'utente: in sottofondo o nel terminale (`>` davanti per avere solo quelli).
@@ -309,7 +318,7 @@ Tutto sta in `~/.config/corewm/`:
 | `corewm.local.toml` | Scritto dalla finestra Impostazioni; vince su `corewm.toml` |
 | `hosts.toml` | Regole e host, scritto a mano |
 | `hosts.local.toml` | Scritto da Core:WM con le opzioni delle tessere; vince su `hosts.toml` |
-| `scenari.toml` | Scenari: spazi di lavoro già disposti |
+| `scenari.toml` | Scenari: spazi di lavoro già disposti (quelli salvati da Core:WM in `scenari.local.toml`) |
 | `temi/<nome>.toml` | Temi propri (stessi campi di quelli di serie) |
 | `lang/<codice>.toml` | Lingue aggiuntive o correzioni (stesse chiavi di `it` ed `en`) |
 | `monitor.toml` | Risoluzione, posizione, scala e rotazione dei monitor, scritto da ION |

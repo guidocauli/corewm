@@ -318,7 +318,7 @@ dependencies = [
 
 [[package]]
 name = "corewm-ion"
-version = "0.7.8"
+version = "0.8.0"
 dependencies = [
  "ab_glyph",
  "serde_json",

@@ -102,3 +102,18 @@ func TestDaFinestreESalva(t *testing.T) {
 		t.Errorf("comandi: %q", fatti)
 	}
 }
+
+func TestCaricaTutti(t *testing.T) {
+	d := t.TempDir()
+	os.WriteFile(d+"/a.toml", []byte("# a mano\n[[scenario]]\nnome = \"Uno\"\ndescrizione = \"vecchio\"\n[[scenario]]\nnome = \"Due\"\n"), 0o644)
+	Salva(d+"/b.toml", Scenario{Nome: "uno", Descrizione: "salvato"})
+	Salva(d+"/b.toml", Scenario{Nome: "Tre"})
+	l, err := CaricaTutti(d+"/a.toml", d+"/b.toml")
+	if err != nil || len(l) != 3 || l[0].Descrizione != "salvato" || l[2].Nome != "Tre" {
+		t.Fatalf("%+v %v", l, err)
+	}
+	b, _ := os.ReadFile(d + "/a.toml")
+	if !strings.Contains(string(b), "# a mano") {
+		t.Error("scenari.toml toccato")
+	}
+}

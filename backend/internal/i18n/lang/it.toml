@@ -64,7 +64,7 @@ Scenari, temi e lingue
   session-save                  ricorda le finestre della sessione (la shell lo fa da sé)
   session-restore [--force]     le riapre al login, con [servizi] sessione = "ripristina"
   scenario-save NOME [DESCR]    salva le finestre aperte (spazi, monitor, sessioni ssh)
-                                come scenario in scenari.toml
+                                come scenario in scenari.local.toml
   themes                        elenca i temi
   themes-all                    tutti i temi con i colori
   theme [NOME]                  mostra il tema attivo o quello indicato
@@ -230,7 +230,7 @@ scenario_salva = "Salva lo stato attuale"
 scenario_nome = "nome dello scenario"
 scenario_salva_come = "Salva come scenario: %s"
 scenario_salva_dettaglio = "stato attuale"
-scenario_salvato = "Scenario salvato con %d finestre (scenari.toml)"
+scenario_salvato = "Scenario salvato con %d finestre (scenari.local.toml)"
 opt_sessione = "FINESTRE DELLA SESSIONE"
 opt_sessione_aiuto = "Ripristina: al login si riaprono le finestre dell'ultima sessione (app, sessioni ssh, spazi e monitor), ricordate ogni 5 minuti e prima di uscire."
 opt_sessione_ripristina = "Ripristina"

@@ -64,7 +64,7 @@ Scenarios, themes and languages
   session-save                  remember the session's windows (the shell does it by itself)
   session-restore [--force]     reopen them at login, with [servizi] sessione = "ripristina"
   scenario-save NAME [DESCR]    save the open windows (workspaces, monitors, ssh sessions)
-                                as a scenario in scenari.toml
+                                as a scenario in scenari.local.toml
   themes                        list themes
   themes-all                    all themes with their colours
   theme [NAME]                  show the active theme or the given one
@@ -229,7 +229,7 @@ scenario_salva = "Save the current state"
 scenario_nome = "scenario name"
 scenario_salva_come = "Save as scenario: %s"
 scenario_salva_dettaglio = "current state"
-scenario_salvato = "Scenario saved with %d windows (scenari.toml)"
+scenario_salvato = "Scenario saved with %d windows (scenari.local.toml)"
 opt_sessione = "SESSION WINDOWS"
 opt_sessione_aiuto = "Restore: at login the windows of the last session reopen (apps, ssh sessions, workspaces and monitors), remembered every 5 minutes and before leaving."
 opt_sessione_ripristina = "Restore"

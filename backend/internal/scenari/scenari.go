@@ -64,6 +64,32 @@ func Carica(path string) ([]Scenario, error) {
 	return f.Scenari, nil
 }
 
+// CaricaTutti: gli scenari di scenari.toml (scritti a mano) e poi quelli di
+// scenari.local.toml (salvati da Core:WM), che vincono a parità di nome.
+func CaricaTutti(principale, locale string) ([]Scenario, error) {
+	l, err := Carica(principale)
+	if err != nil {
+		return nil, err
+	}
+	loc, err := Carica(locale)
+	if err != nil {
+		return nil, err
+	}
+	for _, s := range loc {
+		trovato := false
+		for i := range l {
+			if strings.EqualFold(l[i].Nome, s.Nome) {
+				l[i] = s
+				trovato = true
+			}
+		}
+		if !trovato {
+			l = append(l, s)
+		}
+	}
+	return l, nil
+}
+
 // Trova cerca uno scenario per nome (senza distinzione maiuscole).
 func Trova(lista []Scenario, nome string) (Scenario, bool) {
 	for _, s := range lista {

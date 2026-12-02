@@ -38,7 +38,7 @@ import (
 	"corewm/internal/temi"
 )
 
-const versione = "0.9.10"
+const versione = "0.10.0"
 
 const crediti = "Guido Cauli <guido.cauli@gmail.com>"
 
@@ -750,7 +750,7 @@ func esegui(cmd string, args []string) error {
 		return nil
 
 	case "scenarios":
-		l, err := scenari.Carica(config.Path("scenari.toml"))
+		l, err := scenari.CaricaTutti(config.Path("scenari.toml"), config.Path("scenari.local.toml"))
 		if err != nil {
 			return err
 		}
@@ -760,7 +760,7 @@ func esegui(cmd string, args []string) error {
 		if err := almeno(args, 1, "scenario NOME"); err != nil {
 			return err
 		}
-		l, err := scenari.Carica(config.Path("scenari.toml"))
+		l, err := scenari.CaricaTutti(config.Path("scenari.toml"), config.Path("scenari.local.toml"))
 		if err != nil {
 			return err
 		}
@@ -787,7 +787,7 @@ func esegui(cmd string, args []string) error {
 		if len(s.Passi) == 0 {
 			return errors.New("nessuna finestra da salvare")
 		}
-		if err := scenari.Salva(config.Path("scenari.toml"), s); err != nil {
+		if err := scenari.Salva(config.Path("scenari.local.toml"), s); err != nil {
 			return err
 		}
 		if jsonOut {
