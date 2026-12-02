@@ -75,6 +75,9 @@ struct Schermo {
     /// fotogramma, così nessuna zona resta indietro.
     firma_livelli: Vec<(String, smithay::utils::Rectangle<i32, smithay::utils::Logical>)>,
     pieni: u8,
+    /// Quando è partito il fotogramma in volo: se il vblank non arriva (dopo
+    /// una sospensione, un reset del collegamento) il disegno non si ferma.
+    accodato: Option<std::time::Instant>,
 }
 
 /// Disegno software in due tempi. La memoria video delle schede emulate
@@ -334,6 +337,8 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
                     // sovrascritti da un altro compositore: tutto da rifare
                     s.drm.reset_buffers();
                     s.ombra = None;
+                    s.pieni = 3;
+                    s.programmato = false;
                 }
             }
             scansiona(dati);
@@ -357,6 +362,48 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         DrmEvent::Error(e) => tracing::warn!("DRM: {e}"),
     })?;
 
+    // Sorveglianza del disegno, ogni mezzo secondo:
+    // - un fotogramma in volo da troppo (il vblank non è arrivato: succede
+    //   dopo una sospensione o un reset del collegamento) non deve fermare
+    //   il disegno di quel monitor per sempre;
+    // - il ritorno da una sospensione (l'orologio di avvio, che conta anche
+    //   il sonno, va avanti più di quello monotono) rifà tutto: DRM, monitor,
+    //   fotogrammi pieni, e i client ridisegnano.
+    let mut scarto = scarto_sonno();
+    ciclo.insert_source(Timer::from_duration(Duration::from_millis(500)), move |_, _, dati| {
+        let ora = scarto_sonno();
+        if ora - scarto > 2.0 {
+            tracing::info!("ritorno dalla sospensione ({:.0} s): ridisegno tutto", ora - scarto);
+            riprendi(dati);
+        }
+        scarto = ora;
+        let fermi: Vec<crtc::Handle> = dati
+            .tty
+            .as_mut()
+            .map(|t| {
+                let attivo = t.attivo;
+                t.schermi
+                    .iter_mut()
+                    .filter(|(_, s)| {
+                        attivo && !s.spento && s.in_volo && s.accodato.map(|a| a.elapsed() > Duration::from_millis(500)).unwrap_or(true)
+                    })
+                    .map(|(c, s)| {
+                        tracing::warn!("{}: vblank mancato, il disegno riparte", s.output.name());
+                        s.in_volo = false;
+                        s.programmato = false;
+                        s.drm.reset_buffers();
+                        s.pieni = 3;
+                        *c
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        for c in fermi {
+            disegna(dati, c);
+        }
+        TimeoutAction::ToDuration(Duration::from_millis(500))
+    })?;
+
     // monitor collegati o scollegati a caldo
     let udev = UdevBackend::new(&seat)?;
     ciclo.insert_source(udev, move |ev, _, dati| {
@@ -372,6 +419,51 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         return Err("nessun monitor collegato".into());
     }
     Ok(())
+}
+
+/// Quanto il sistema ha dormito finora: /proc/uptime (CLOCK_BOOTTIME, conta
+/// anche la sospensione) meno il tempo monotono (che non la conta).
+fn scarto_sonno() -> f64 {
+    static INIZIO: std::sync::OnceLock<(std::time::Instant, f64)> = std::sync::OnceLock::new();
+    let su = || {
+        std::fs::read_to_string("/proc/uptime")
+            .ok()
+            .and_then(|t| t.split_whitespace().next().and_then(|x| x.parse::<f64>().ok()))
+            .unwrap_or(0.0)
+    };
+    let (t0, u0) = *INIZIO.get_or_init(|| (std::time::Instant::now(), su()));
+    (su() - u0) - t0.elapsed().as_secs_f64()
+}
+
+/// Dopo una sospensione: il DRM si riprende come al rientro sulla console,
+/// i buffer si rifanno, i monitor si ricontrollano (alcuni si sono
+/// scollegati e ricollegati) e ogni schermo si ridisegna per intero; i
+/// client ricevono i loro fotogrammi e ridisegnano.
+fn riprendi(dati: &mut Dati) {
+    let crtc: Vec<crtc::Handle> = match dati.tty.as_mut() {
+        Some(t) if t.attivo => {
+            if let Err(e) = t.gestore.activate(false) {
+                tracing::warn!("riattivazione DRM dopo la sospensione: {e}");
+            }
+            for s in t.schermi.values_mut() {
+                s.in_volo = false;
+                s.programmato = false;
+                s.drm.reset_buffers();
+                s.ombra = None;
+                s.pieni = 3;
+            }
+            t.schermi.keys().copied().collect()
+        }
+        _ => return,
+    };
+    scansiona(dati);
+    for o in dati.uscite_note.clone() {
+        layer_map_for_output(&o).arrange();
+    }
+    dati.disponi();
+    for c in crtc {
+        disegna(dati, c);
+    }
 }
 
 /// Allinea le uscite ai connettori collegati.
@@ -513,6 +605,7 @@ fn scansiona(dati: &mut Dati) {
                         spento,
                         firma_livelli: Vec::new(),
                         pieni: 2,
+                        accodato: None,
                     },
                 );
             }
@@ -586,6 +679,7 @@ where
         Ok(e) if !e.is_empty => match s.drm.queue_frame(()) {
             Ok(()) => {
                 s.in_volo = true;
+                s.accodato = Some(std::time::Instant::now());
                 false
             }
             Err(e) => {
@@ -701,6 +795,7 @@ fn fotogramma_ombra(r: &mut PixmanRenderer, s: &mut Schermo, st: &mut CoreWm, ou
         Ok(e) if !e.is_empty => match s.drm.queue_frame(()) {
             Ok(()) => {
                 s.in_volo = true;
+                s.accodato = Some(std::time::Instant::now());
                 false
             }
             Err(e) => {
@@ -850,4 +945,16 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
         layer_map_for_output(&o).cleanup();
     }
     let _ = st.display_handle.flush_clients();
+}
+
+#[cfg(test)]
+mod prova_sonno {
+    #[test]
+    fn scarto_senza_sonno() {
+        // senza sospensione i due orologi vanno insieme (al centesimo di /proc/uptime)
+        let a = super::scarto_sonno();
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let b = super::scarto_sonno();
+        assert!((b - a).abs() < 0.1, "scarto cambiato: {a} → {b}");
+    }
 }

@@ -500,6 +500,24 @@ Singleton {
         return Qt.rgba(q.r, q.g, q.b, Math.max(0, q.a - (giroForme % 2) * 0.002))
     }
     function risincronizza() { giriForme.volte = 0; giriForme.restart() }
+    // Ritorno da una sospensione: l'orologio salta in avanti tra due giri.
+    // Si ridisegnano le forme e si rileggono dati, spazi e monitor.
+    property real ultimoGiro: Date.now()
+    Timer {
+        interval: 2000; repeat: true; running: true
+        onTriggered: {
+            const ora = Date.now()
+            if (ora - root.ultimoGiro > 10000) {
+                console.info("corewm: ritorno dalla sospensione, ridisegno")
+                root.risincronizza()
+                root.aggiorna()
+                procSpazi.running = false
+                procSpazi.running = true
+                root.scegliSchermoUI()
+            }
+            root.ultimoGiro = ora
+        }
+    }
     Timer {
         id: giriForme
         interval: 90; repeat: true; running: true
