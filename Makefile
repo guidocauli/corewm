@@ -53,6 +53,13 @@ uninstall-sessione:
 
 install: build
 	install -Dm755 bin/corewmctl $(PREFIX)/bin/corewmctl
+	# core-open, l'xdg-open di Core:WM, e l'xdg-open che lo richiama
+	# (corewm-session mette share/corewm/bin in testa al PATH)
+	sed 's|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' apri/core-open > $(PREFIX)/bin/core-open
+	chmod 755 $(PREFIX)/bin/core-open
+	install -d $(PREFIX)/share/corewm/bin
+	sed 's|@COREOPEN@|$(PREFIX)/bin/core-open|' apri/xdg-open > $(PREFIX)/share/corewm/bin/xdg-open
+	chmod 755 $(PREFIX)/share/corewm/bin/xdg-open
 	install -Dm644 fonts/CoreHackMono.ttf $(FONTDIR)/CoreHackMono.ttf
 	-fc-cache -f $(FONTDIR) >/dev/null 2>&1
 	# tema di icone CoreHack Neon (i nomi alternativi sono link simbolici)
@@ -94,6 +101,7 @@ install: build
 
 uninstall:
 	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
+	rm -f $(PREFIX)/bin/core-open $(PREFIX)/share/corewm/bin/xdg-open
 	rm -f $(PREFIX)/share/applications/corewm-settings.desktop $(PREFIX)/share/applications/corewm-file.desktop
 	rm -f $(PREFIX)/bin/corewm-file
 	rm -rf $(FILEDIR)

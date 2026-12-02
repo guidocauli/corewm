@@ -25,7 +25,8 @@ Hosts
 System
   recent [N]                    recent documents (default 20)
   stats                         machine resources
-  open PATH                     open a file with the default app
+  open FILE|URL                 open with the default app (core-open, the Core:WM
+                                xdg-open); --takeover and --separate as for launch
   term COMMAND...               run a command in the configured terminal
   launch ID [--action A] [FILE] start an app from its .desktop (Exec, Terminal, actions)
                                 if open in another session: --takeover closes it there,
@@ -396,13 +397,13 @@ sessione_titolo = "Session"
 sessione_domanda = "Logging out, restarting or shutting down will close the open windows."
 sessione_blocca = "Lock"
 sessione_cambia_utente = "Switch user"
-istanza_titolo = "ALREADY OPEN ELSEWHERE · %s"
-istanza_testo = "%s is already open in your session on %s. This program keeps one instance per profile, so it would not start here (or it would open its window on the other console)."
-istanza_aiuto = "You can close it in the other session and open it here: it closes gracefully, as from its own menu, and usually restores windows and tabs."
-istanza_aiuto_separabile = "You can close it in the other session and open it here (it closes gracefully and usually restores windows and tabs), or open it here with a separate profile for this console: bookmarks, logins and settings of that profile are kept apart."
+istanza_titolo = "ALREADY OPEN ON %s · %s"
+istanza_testo = "%s is already open in your session on %s. This program keeps one instance per profile: on %s it would not start (or it would open its window on %s)."
+istanza_aiuto = "You can close it on %s and open it on %s: it closes gracefully, as from its own menu, and usually restores windows and tabs."
+istanza_aiuto_separabile = "You can close it on %s and open it on %s (it closes gracefully and usually restores windows and tabs), or open it on %s with a separate profile: its bookmarks, logins and settings stay apart from those on %s."
 istanza_ricorda = "Remember the choice for this app"
-istanza_chiudi_la = "Close there and open here"
-istanza_separato = "Open here with a separate profile"
+istanza_chiudi_la = "Close on %s and open on %s"
+istanza_separato = "Open on %s with a separate profile"
 sessione_esci = "Log out"
 sessione_sospendi = "Suspend"
 sessione_riavvia = "Restart"

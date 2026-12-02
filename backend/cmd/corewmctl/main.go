@@ -87,9 +87,10 @@ func main() {
 			if jsonOut {
 				_ = stampaJSON(map[string]any{"conflitto": c.c})
 			} else {
-				fmt.Fprintf(os.Stderr, "corewmctl: %s è già aperto in %s: --takeover lo chiude là e lo apre qui", c.c.Programma, c.c.Processi[0].Sessione)
+				là := c.c.Processi[0].Sessione
+				fmt.Fprintf(os.Stderr, "corewmctl: %s è già aperto su %s: --takeover lo chiude su %s e lo apre su %s", c.c.Programma, là, là, c.c.Qui)
 				if c.c.Separabile {
-					fmt.Fprint(os.Stderr, ", --separate lo apre qui con un profilo a parte")
+					fmt.Fprintf(os.Stderr, ", --separate lo apre su %s con un profilo a parte", c.c.Qui)
 				}
 				fmt.Fprintln(os.Stderr)
 			}
@@ -312,10 +313,12 @@ func esegui(cmd string, args []string) error {
 		return stampaJSON(r)
 
 	case "open":
-		if err := almeno(args, 1, "apri PERCORSO"); err != nil {
+		// core-open: apre file e URL con l'app predefinita, guardando se è
+		// già aperta su un'altra console (vedi apri.go)
+		if err := almeno(args, 1, "open FILE|URL [--takeover|--separate]"); err != nil {
 			return err
 		}
-		return staccato("xdg-open", args[0])
+		return apriCon(args)
 
 	case "term":
 		if err := almeno(args, 1, "term COMANDO..."); err != nil {

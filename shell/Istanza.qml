@@ -15,7 +15,9 @@ PanelWindow {
     readonly property var c: Core.conflittoIstanza
     readonly property bool aperto: c !== null
     readonly property var conf: c ? c.conflitto : ({ processi: [], separabile: false, programma: "" })
+    // le console vere: dove è aperto (là) e questa (qui), "tty2", "tty3"
     readonly property string dove: conf.processi && conf.processi.length > 0 ? conf.processi[0].sessione : ""
+    readonly property string qui: conf.qui || ""
     property bool ricorda: false
     anchors { top: true; left: true; bottom: ist.aperto; right: ist.aperto }
     implicitWidth: 1
@@ -34,7 +36,7 @@ PanelWindow {
         const x = c
         chiudi()
         if (ricorda && ricordato) Core.salvaConfig("istanze." + x.id, ricordato)
-        Core.lanciaId(x.id, x.azione, modo)
+        Core.lanciaId(x.id, x.azione, modo, x.file)
     }
 
     MouseArea { anchors.fill: parent; onClicked: ist.chiudi() }
@@ -48,7 +50,7 @@ PanelWindow {
         linea: Core.c.accento
         MouseArea { anchors.fill: parent }
 
-        Etichetta { x: 1; y: 1; testo: Core.tr("ui.istanza_titolo", ist.c ? ist.c.nome : "") }
+        Etichetta { x: 1; y: 1; testo: Core.tr("ui.istanza_titolo", ist.dove, ist.c ? ist.c.nome : "") }
         Column {
             id: corpo
             x: 20; y: 44
@@ -57,14 +59,15 @@ PanelWindow {
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: Core.tr("ui.istanza_testo", ist.c ? ist.c.nome : "", ist.dove)
+                text: Core.tr("ui.istanza_testo", ist.c ? ist.c.nome : "", ist.dove, ist.qui, ist.dove)
                 color: Core.c.testo
                 font.family: Core.fontTitoli; font.pixelSize: 13
             }
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: Core.tr(ist.conf.separabile ? "ui.istanza_aiuto_separabile" : "ui.istanza_aiuto")
+                text: ist.conf.separabile ? Core.tr("ui.istanza_aiuto_separabile", ist.dove, ist.qui, ist.qui, ist.dove)
+                                          : Core.tr("ui.istanza_aiuto", ist.dove, ist.qui)
                 color: Core.c.testoTenue
                 font.family: Core.fontTitoli; font.pixelSize: 11
             }
@@ -107,12 +110,12 @@ PanelWindow {
                 Pulsante {
                     id: prendi
                     accento: true
-                    testo: Core.tr("ui.istanza_chiudi_la")
+                    testo: Core.tr("ui.istanza_chiudi_la", ist.dove, ist.qui)
                     onPremuto: ist.scegli("--takeover", "chiudi")
                 }
                 Pulsante {
                     visible: ist.conf.separabile === true
-                    testo: Core.tr("ui.istanza_separato")
+                    testo: Core.tr("ui.istanza_separato", ist.qui)
                     onPremuto: ist.scegli("--separate", "separato")
                 }
                 Pulsante {

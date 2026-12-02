@@ -1,0 +1,8 @@
+#!/bin/sh
+# xdg-open di Core:WM: passa a core-open (Guido Cauli <guido.cauli@gmail.com>).
+# Sta in una cartella che corewm-session mette in testa al PATH; fuori dalle
+# sessioni Core:WM si usa l'xdg-open del sistema.
+case "$1" in
+    --help|--manual|--version) exec /usr/bin/xdg-open "$@" ;;
+esac
+exec @COREOPEN@ "$@"

@@ -1,0 +1,14 @@
+#!/bin/sh
+# core-open — l'xdg-open di Core:WM
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+#   core-open FILE|URL [--takeover|--separate]
+# Apre file e URL con l'app predefinita (mimeapps.list). Se l'app tiene una
+# sola istanza ed è già aperta su un'altra console (tty2…), Core:WM chiede se
+# chiuderla su quella tty e aprirla su questa, o aprirla su questa con un
+# profilo separato. Senza app predefinita passa all'xdg-open del sistema.
+case "$1" in
+    -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -V|--version) echo "core-open @VERSIONE@ — Core:WM"; echo "Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+esac
+[ $# -ge 1 ] || { echo "uso: core-open FILE|URL" >&2; exit 1; }
+exec @CTL@ open "$@"

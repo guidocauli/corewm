@@ -13,7 +13,8 @@ case "$1" in
         echo "Uso: corewm-session [opzioni di corewm-ion]"
         echo "Variabili utili: COREWM_DRM (GPU da usare), RUST_LOG (dettaglio del registro),"
         echo "  COREWM_BUS=utente (bus D-Bus condiviso dell'utente invece di quello della console),"
-        echo "  COREWM_PONTE=\"nomi…\" (servizi da prendere dal bus dell'utente; di serie i portachiavi)."
+        echo "  COREWM_PONTE=\"nomi…\" (servizi da prendere dal bus dell'utente; di serie i portachiavi),"
+        echo "  COREWM_XDG_OPEN=0 (xdg-open del sistema invece di core-open)."
         echo "Ambiente proprio: ~/.config/corewm/ambiente (righe NOME=valore)."
         echo "Programmi all'avvio: ~/.config/corewm/avvio (un comando per riga)."
         exit 0 ;;
@@ -95,6 +96,14 @@ fi
 
 # i binari installati con "make install" stanno spesso in ~/.local/bin
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH"; export PATH ;; esac
+# xdg-open passa a core-open, che guarda se l'app è già aperta su un'altra
+# console (COREWM_XDG_OPEN=0 lascia l'xdg-open del sistema)
+for d in "${XDG_DATA_HOME:-$HOME/.local/share}/corewm/bin" /usr/local/share/corewm/bin /usr/share/corewm/bin; do
+    if [ "${COREWM_XDG_OPEN:-1}" != 0 ] && [ -x "$d/xdg-open" ]; then
+        PATH="$d:$PATH"; export PATH
+        break
+    fi
+done
 
 # --- agente SSH ----------------------------------------------------------------------
 # uno per utente: quello già attivo (systemd, gnome-keyring, gpg) o uno di Core:WM;

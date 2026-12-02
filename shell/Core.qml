@@ -342,13 +342,22 @@ Singleton {
         if (!e.id) { e.execute(); return }
         lanciaId(e.id, azione || "", "")
     }
+    // core-open (l'xdg-open di Core:WM) ha trovato l'app aperta su un'altra
+    // console: { id, file, conflitto } da corewmctl open
+    function chiediIstanza(json) {
+        try {
+            const d = JSON.parse(json)
+            const a = app(d.id)
+            conflittoIstanza = { id: d.id, azione: "", file: d.file || [], nome: a && a.name ? a.name : d.id, conflitto: d.conflitto }
+        } catch (e) { console.warn("corewm: richiesta di core-open non valida", e) }
+    }
     // Lancia un'app; se è aperta in un'altra sessione (un'altra console)
     // corewmctl lo dice (uscita 3) e si chiede cosa fare (finestra Istanza).
     // modo: "" (chiedi), "--takeover", "--separate", "--anyway"
-    property var conflittoIstanza: null   // { id, azione, nome, conflitto }
-    function lanciaId(id, azione, modo) {
-        const argv = [ctl, "--json", "launch", id].concat(azione ? ["--action", azione] : []).concat(modo ? [modo] : [])
-        const p = compLancio.createObject(root, { command: argv, idApp: id, azione: azione })
+    property var conflittoIstanza: null   // { id, azione, file, nome, conflitto }
+    function lanciaId(id, azione, modo, file) {
+        const argv = [ctl, "--json", "launch", id].concat(azione ? ["--action", azione] : []).concat(modo ? [modo] : []).concat(file || [])
+        const p = compLancio.createObject(root, { command: argv, idApp: id, azione: azione, file: file || [] })
         p.running = true
     }
     Component {
@@ -357,6 +366,7 @@ Singleton {
             id: pl
             property string idApp: ""
             property string azione: ""
+            property var file: []
             property int fatti: 0
             // uscita e flussi possono finire in qualunque ordine: si libera alla fine
             function finito() { if (++fatti === 3) pl.destroy() }
@@ -366,7 +376,7 @@ Singleton {
                         try {
                             const d = JSON.parse(text)
                             const a = root.app(pl.idApp)
-                            root.conflittoIstanza = { id: pl.idApp, azione: pl.azione, nome: a && a.name ? a.name : pl.idApp, conflitto: d.conflitto }
+                            root.conflittoIstanza = { id: pl.idApp, azione: pl.azione, file: pl.file, nome: a && a.name ? a.name : pl.idApp, conflitto: d.conflitto }
                         } catch (e) {}
                     }
                     pl.finito()

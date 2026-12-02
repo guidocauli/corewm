@@ -36,6 +36,16 @@ type Conflitto struct {
 	Processi  []Processo `json:"processi"`
 	// Separabile: il programma si può aprire con un profilo separato.
 	Separabile bool `json:"separabile"`
+	// Qui: la console di questa sessione ("tty3"), per i messaggi.
+	Qui string `json:"qui"`
+}
+
+// Qui è la console di questa sessione: "tty3", o la sessione logind.
+func Qui() string {
+	if os.Getenv("XDG_VTNR") == "" && os.Getenv("XDG_SESSION_ID") == "" {
+		return "questa sessione"
+	}
+	return descrivi(map[string]string{"XDG_VTNR": os.Getenv("XDG_VTNR"), "XDG_SESSION_ID": os.Getenv("XDG_SESSION_ID")})
 }
 
 // cartella di /proc (sostituibile nei test)
@@ -291,7 +301,7 @@ func Cerca(nome string) *Conflitto {
 	if len(fuori) == 0 {
 		return nil
 	}
-	return &Conflitto{Programma: nome, Processi: fuori, Separabile: Separabile(nome)}
+	return &Conflitto{Programma: nome, Processi: fuori, Separabile: Separabile(nome), Qui: Qui()}
 }
 
 // vivo: il processo esiste ancora (e non è uno zombi)

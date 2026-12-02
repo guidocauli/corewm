@@ -94,6 +94,11 @@ ShellRoot {
         function close(): void { Core.impostazioniAperte = false }
     }
     IpcHandler {
+        target: "instance"
+        // da core-open: l'app predefinita è già aperta su un'altra console
+        function ask(json: string): void { Core.chiediIstanza(json) }
+    }
+    IpcHandler {
         target: "window"
         // da ION: clic destro sulla barra del titolo (x, y nel monitor)
         function menu(id: int, output: string, x: int, y: int): void {
