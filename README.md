@@ -172,6 +172,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Spazi a nido d'ape | Tasto centrale tenuto: il nido dei 7 spazi con le miniature; `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` le finestre in piccolo, `Super+Shift+Tab` il nido |
 | Core:File | File manager a uno o due pannelli: questa macchina e host via SFTP/sshfs, coda delle copie, cestino, anteprima, ricerca, permessi, ACL e checksum (`corewm-file`) |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
+| Dischi (Core:File) | Dischi e file system: panoramica dello spazio usato sui file system dei dischi, dischi con partizioni e volumi (LUKS, LVM), rimovibili con monta, smonta ed espelli (udisks2), tutti i montaggi (dischi, rete, memoria, altri) con lo spazio occupato |
 | Host | Inventario in `hosts.toml` con regole per nome; host ssh, sftp, ftp, http e https (`protocollo`), ciascuno con la sua icona: i web si aprono col browser predefinito; opzioni contestuali (`Super+O` sulla finestra attiva, clic destro nel pannello) salvate in `hosts.local.toml` |
 | Su più host | Lo stesso comando su un gruppo, un ambiente o una scelta di host, in parallelo via ssh, con l'uscita e l'esito di ognuno (linguetta Host → Su più host, `corewmctl multi`) |
 | Stato degli host | Controllo periodico (porta ssh, poi ping): pallino verde, giallo o rosso nella linguetta Host e notifica quando un host cade o torna |

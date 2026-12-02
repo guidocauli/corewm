@@ -16,6 +16,8 @@ Item {
     // dimensione del testo; i pulsanti piccoli (icone) la riducono
     property int dimensione: 15
     signal premuto()
+    // il puntatore è sopra il pulsante (per i suggerimenti)
+    readonly property bool puntato: area.containsMouse
     implicitHeight: 34
     // misura del testo alla sua dimensione vera (prima era sempre 15 px: i
     // pulsanti piccoli venivano troppo larghi e uscivano dai pannelli)

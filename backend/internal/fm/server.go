@@ -623,6 +623,31 @@ func (s *Server) op(r Richiesta) (any, error) {
 		return s.monta(r.Luogo, r.Percorso)
 	case "smonta":
 		return true, smonta(r.Luogo)
+	case "dischi":
+		return Dischi()
+	case "monta_disp":
+		punto, err := MontaDispositivo(r.Percorso)
+		return map[string]string{"percorso": punto}, err
+	case "smonta_disp":
+		return true, SmontaDispositivo(r.Percorso)
+	case "espelli":
+		// le parti montate del disco si smontano prima di spegnerlo
+		p, err := Dischi()
+		if err != nil {
+			return nil, err
+		}
+		parti := []string{}
+		for _, d := range p.Dischi {
+			if d.Percorso != r.Percorso {
+				continue
+			}
+			for _, x := range d.Parti {
+				if len(x.Montaggi) > 0 {
+					parti = append(parti, x.Percorso)
+				}
+			}
+		}
+		return true, Espelli(r.Percorso, parti)
 	}
 	return nil, fmt.Errorf("operazione sconosciuta: %s", r.Op)
 }

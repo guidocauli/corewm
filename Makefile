@@ -17,6 +17,7 @@ build:
 	cd backend && go build -trimpath -ldflags "-s -w" -o ../bin/corewmctl ./cmd/corewmctl
 
 test:
+	sh tests/comuni.sh
 	cd backend && go vet ./... && go test ./...
 	@if command -v cargo >/dev/null; then cd compositor && cargo test --quiet; \
 	else echo "  cargo assente: salto i test del compositore"; fi
@@ -89,6 +90,8 @@ install: build
 	rm -rf $(FILEDIR)
 	install -d $(FILEDIR)
 	install -m644 file/*.qml $(FILEDIR)/
+	install -d $(FILEDIR)/icone
+	install -m644 file/icone/*.svg $(FILEDIR)/icone/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(FILEDIR)/; done
 	sed 's|@QML@|$(FILEDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' file/corewm-file > $(PREFIX)/bin/corewm-file
 	chmod 755 $(PREFIX)/bin/corewm-file

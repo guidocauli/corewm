@@ -15,6 +15,8 @@ Item {
 
     readonly property bool doppio: Core.opzSi("doppio")
     property var attivo: sinistro
+    // vista Dischi e file system al posto dei pannelli
+    property bool mostraDischi: false
     readonly property var altro: attivo === sinistro ? destro : sinistro
     property string cartellaCestino: ""
     property string _luoghi: ""
@@ -202,13 +204,55 @@ Item {
         Core.salvaConfig("file.icone", String(n))
     }
 
-    // pulsante piccolo della barra, largo quanto il suo testo
+    // pulsante piccolo della barra: un'icona (file/icone) con il suo
+    // suggerimento, o un testo breve
     component Tasto: Pulsante {
         id: tasto
+        property string icona: ""
+        property string suggerimento: ""
         implicitHeight: 30
         dimensione: 11
-        implicitWidth: Math.max(32, metrica.advanceWidth + 28)
+        implicitWidth: icona ? 38 : Math.max(32, metrica.advanceWidth + 28)
         TextMetrics { id: metrica; font.family: Core.fontTitoli; font.pixelSize: 11; font.bold: true; text: tasto.testo }
+        // attivo: fondo scuro sotto l'icona neon, che resta leggibile
+        Smussato {
+            visible: tasto.icona !== "" && tasto.accento
+            anchors.centerIn: parent
+            width: 26; height: 24
+            smusso: 5
+            riempimento: Core.c.fondo
+            linea: "transparent"
+        }
+        Icona {
+            visible: tasto.icona !== ""
+            anchors.centerIn: parent
+            lato: 20
+            source: tasto.icona ? Qt.resolvedUrl("icone/" + tasto.icona + ".svg") : ""
+        }
+        onPuntatoChanged: puntato ? fin.suggerisci(tasto, suggerimento) : fin.nascondiSuggerimento(tasto)
+    }
+
+    // suggerimento dei pulsanti della barra: compare dopo una breve attesa
+    property var suggerito: null
+    function suggerisci(el, testo) {
+        if (!testo) return
+        suggerito = { el: el, testo: testo }
+        attesaSuggerimento.restart()
+    }
+    function nascondiSuggerimento(el) {
+        if (suggerito && suggerito.el === el) { suggerito = null; attesaSuggerimento.stop(); fumetto.visible = false }
+    }
+    Timer {
+        id: attesaSuggerimento
+        interval: 450
+        onTriggered: {
+            if (!fin.suggerito) return
+            const p = fin.suggerito.el.mapToItem(fin, 0, 0)
+            testoFumetto.text = fin.suggerito.testo
+            fumetto.x = Math.max(6, Math.min(fin.width - fumetto.width - 6, p.x + fin.suggerito.el.width / 2 - fumetto.width / 2))
+            fumetto.y = p.y + fin.suggerito.el.height + 6
+            fumetto.visible = true
+        }
     }
 
     // ============================================================ barra in alto
@@ -225,17 +269,19 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 Etichetta { testo: "CORE:FILE"; dimensione: 13; anchors.verticalCenter: parent.verticalCenter }
-                Tasto { testo: Core.tr("ui.fm_nuova_cartella_breve"); onPremuto: fin.attivo.nuovaCartella() }
-                Tasto { accento: fin.doppio; testo: Core.tr("ui.fm_doppio"); onPremuto: Core.salvaConfig("file.doppio", fin.doppio ? "false" : "true") }
+                Tasto { icona: "nuova-cartella"; suggerimento: Core.tr("ui.fm_sugg_nuova_cartella"); onPremuto: fin.attivo.nuovaCartella() }
+                Tasto { icona: "doppio"; accento: fin.doppio; suggerimento: Core.tr("ui.fm_sugg_doppio"); onPremuto: Core.salvaConfig("file.doppio", fin.doppio ? "false" : "true") }
                 Tasto {
-                    testo: Core.tr("ui.fm_vista_" + Core.opz("vista"))
+                    icona: "vista-" + Core.opz("vista")
+                    suggerimento: Core.tr("ui.fm_sugg_vista", Core.tr("ui.fm_vista_" + Core.opz("vista")))
                     onPremuto: {
                         const l = ["lista", "icone", "compatta"]
                         Core.salvaConfig("file.vista", l[(l.indexOf(Core.opz("vista")) + 1) % l.length])
                     }
                 }
-                Tasto { accento: Core.opzSi("nascosti"); testo: Core.tr("ui.fm_nascosti"); onPremuto: Core.salvaConfig("file.nascosti", Core.opzSi("nascosti") ? "false" : "true") }
-                Tasto { accento: Core.opzSi("anteprima"); testo: Core.tr("ui.fm_anteprima"); onPremuto: Core.salvaConfig("file.anteprima", Core.opzSi("anteprima") ? "false" : "true") }
+                Tasto { icona: "dischi"; accento: fin.mostraDischi; suggerimento: Core.tr("ui.fm_sugg_dischi"); onPremuto: fin.mostraDischi = !fin.mostraDischi }
+                Tasto { icona: "nascosti"; accento: Core.opzSi("nascosti"); suggerimento: Core.tr("ui.fm_sugg_nascosti"); onPremuto: Core.salvaConfig("file.nascosti", Core.opzSi("nascosti") ? "false" : "true") }
+                Tasto { icona: "anteprima"; accento: Core.opzSi("anteprima"); suggerimento: Core.tr("ui.fm_sugg_anteprima"); onPremuto: Core.salvaConfig("file.anteprima", Core.opzSi("anteprima") ? "false" : "true") }
             }
         }
         Row {
@@ -278,7 +324,7 @@ Item {
                     }
                 }
             }
-            Tasto { implicitWidth: 34; dimensione: 13; testo: "⚙"; onPremuto: opzioni.aperto = true }
+            Tasto { icona: "opzioni"; suggerimento: Core.tr("ui.fm_opzioni"); onPremuto: opzioni.aperto = true }
         }
     }
 
@@ -315,6 +361,14 @@ Item {
                 anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
                 width: (parent.width - 6) / 2
             }
+        }
+        // dischi, partizioni e file system: sopra i pannelli
+        Dischi {
+            id: dischi
+            finestra: fin
+            visible: fin.mostraDischi
+            z: 5
+            anchors.fill: pannelli
         }
         Anteprima {
             id: anteprima
@@ -389,4 +443,20 @@ Item {
     Dialogo { id: dialogo; anchors.fill: parent; onChiuso: fin.attivo.forceActiveFocus() }
     Proprieta { id: proprieta_; anchors.fill: parent; finestra: fin; onChiuso: fin.attivo.forceActiveFocus() }
     OpzioniVista { id: opzioni; anchors.fill: parent; onApertoChanged: if (!aperto) fin.attivo.forceActiveFocus() }
+
+    // il fumetto dei suggerimenti, sopra tutto
+    Rectangle {
+        id: fumetto
+        visible: false
+        z: 1000
+        width: testoFumetto.implicitWidth + 18; height: 26
+        color: Core.c.fondo
+        border.width: 1; border.color: Core.c.accento
+        Text {
+            id: testoFumetto
+            anchors.centerIn: parent
+            color: Core.c.testo
+            font.family: Core.fontMono; font.pixelSize: 12
+        }
+    }
 }

@@ -242,6 +242,17 @@ impl CoreWm {
         if std::mem::take(&mut self.ridisponi) {
             self.disponi();
         }
+        // finestre uscite dalla vista scorrendo: a fine animazione escono di scena
+        let ora = Instant::now();
+        let finite: Vec<usize> = (0..self.finestre.len())
+            .filter(|&i| self.finestre[i].uscente_fino.map(|t| t <= ora).unwrap_or(false))
+            .collect();
+        if !finite.is_empty() {
+            for i in finite {
+                self.finestre[i].uscente_fino = None;
+            }
+            self.disponi_senza_moto();
+        }
         // comparse che hanno aspettato abbastanza il tasto della barra
         for f in self.finestre.iter_mut() {
             if f.moto.attesa_origine && f.moto.comparsa.map(|t| t.elapsed() >= ATTESA_ORIGINE).unwrap_or(true) {

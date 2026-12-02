@@ -17,6 +17,7 @@ Smussato {
     readonly property var gruppi: [
         { titolo: "ui.fm_luoghi", tipo: "luogo", voci: dati.luoghi || [] },
         { titolo: "ui.fm_segnalibri", tipo: "segnalibro", voci: dati.segnalibri || [] },
+        { titolo: "ui.fm_dispositivi", tipo: "dischi", voci: [{ nome: Core.tr("ui.fm_dischi_voce"), percorso: "", icona: "drive-harddisk" }] },
         { titolo: "ui.fm_volumi", tipo: "volume", voci: dati.volumi || [] },
         { titolo: "ui.fm_host", tipo: "host", voci: (dati.host || []).map(h => ({ nome: h.nome, percorso: "", icona: "network-server", host: h })) }
     ]
@@ -29,17 +30,22 @@ Smussato {
         return v.nome
     }
     function attivo(v, tipo) {
+        if (tipo === "dischi") return finestra.mostraDischi
+        if (finestra.mostraDischi) return false
         const p = finestra.attivo
         if (tipo === "host") return p.luogo === v.nome
         return p.luogo === "" && p.percorso === v.percorso
     }
     function apri(v, tipo, altro) {
+        if (tipo === "dischi") { finestra.mostraDischi = true; return }
+        finestra.mostraDischi = false
         const p = altro ? null : finestra.attivo
         const luogo = tipo === "host" ? v.nome : ""
         if (altro) finestra.apriNellAltro(finestra.attivo, luogo, v.percorso)
         else p.vai(luogo, v.percorso)
     }
     function menu(v, tipo, chi, mx, my) {
+        if (tipo === "dischi") { finestra.mostraDischi = true; return }
         const f = finestra
         const voci = [
             { testo: Core.tr("ui.fm_apri"), accento: true, azione: () => lat.apri(v, tipo, false) },
@@ -150,7 +156,7 @@ Smussato {
                             DropArea {
                                 id: caduta
                                 anchors.fill: parent
-                                enabled: gruppo.modelData.tipo !== "host" && voce.modelData.icona !== "user-trash"
+                                enabled: gruppo.modelData.tipo !== "host" && gruppo.modelData.tipo !== "dischi" && voce.modelData.icona !== "user-trash"
                                 keys: ["application/x-corewm-file", "text/uri-list"]
                                 onDropped: d => lat.finestra.rilascioEsterno(d, "", voce.modelData.percorso)
                             }

@@ -215,6 +215,7 @@ impl XdgShellHandler for CoreWm {
             csd: false,
             peso: 1.0,
             fuori_vista: false,
+            uscente_fino: None,
             corretta: None,
             scelta: false,
             bordo: 1,
