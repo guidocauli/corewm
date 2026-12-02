@@ -173,6 +173,9 @@ sshfs|sshfs|sshfs|fuse-sshfs|0
 getfacl|acl|acl|acl|0
 gio|glib2|libglib2.0-bin|glib2|0
 pdftoppm|poppler|poppler-utils|poppler-utils|0
+wf-recorder|wf-recorder|wf-recorder|wf-recorder|0
+zbarimg|zbar|zbar-tools|zbar|0
+qrencode|qrencode|qrencode|qrencode|0
 "
 # ION si compila da sorgente ("pc:" = libreria controllata con pkg-config)
 DIPENDENZE+="

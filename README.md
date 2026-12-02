@@ -163,6 +163,15 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Core:File | File manager a uno o due pannelli: questa macchina e host via SFTP/sshfs, coda delle copie, cestino, anteprima, ricerca, permessi, ACL e checksum (`corewm-file`) |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
 | Host | Inventario in `hosts.toml` con regole per nome; opzioni contestuali (`Super+O` sulla finestra attiva, clic destro nel pannello) salvate in `hosts.local.toml` |
+| Su più host | Lo stesso comando su un gruppo, un ambiente o una scelta di host, in parallelo via ssh, con l'uscita e l'esito di ognuno (linguetta Host → Su più host, `corewmctl multi`) |
+| Stato degli host | Controllo periodico (porta ssh, poi ping): pallino verde, giallo o rosso nella linguetta Host e notifica quando un host cade o torna |
+| Tunnel | Port forward salvati (`[tunnel]`), aperti e chiusi con un clic dalla linguetta Host; la barra conta quelli aperti |
+| Snippet | Comandi ricorrenti (`[snippet]`) dalla ricerca dell'anello: eseguiti sull'host della finestra attiva, o copiati |
+| Ricerca dell'anello | Oltre ad app, host, documenti e scenari: calcoli, subnet, byte, timestamp (Invio copia), comandi con `>`, snippet con `!`, `+ nome` salva lo stato come scenario |
+| Regole per app | Spazio, monitor, fluttuante o tessera, larghezza, massimizzata per ogni app (`[regole]`, Impostazioni → Spazi di lavoro) |
+| Sessione | Le finestre (app, sessioni ssh, spazi, monitor) si ricordano e si riaprono al login (`[servizi] sessione = "ripristina"`) |
+| Registrazione e QR | Registrazione dello schermo o della finestra (wf-recorder, ● REC nella barra), lettura di un QR dallo schermo, QR dal testo degli appunti |
+| Blocco integrato | `blocco = "corewm"`: schermata di blocco della shell con PAM (se Quickshell ha il modulo), altrimenti swaylock |
 | Finestre | Due disposizioni per spazio: colonne su una striscia che scorre, come Niri (predefinita), oppure principale + pila; fessure costanti e nodi esagonali alle giunzioni. Barra del titolo Next disegnata da ION: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: tessera ↔ fluttuante. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. I dialoghi e le finestre a misura fissa nascono fluttuanti |
 | Ambienti | Il contorno della finestra prende il colore dell'ambiente dell'host (produzione, test, manutenzione) e la barra ne mostra il nome |
 | Sessione | Menu per bloccare, uscire, sospendere, riavviare e spegnere (`Super+Shift+Esc`) |
@@ -175,12 +184,12 @@ L'installatore controlla e installa tutto. A mano:
 
 ```
 Arch:    sudo pacman -S --needed go rust make pkgconf seatd libinput mesa pixman libxkbcommon systemd-libs wayland fontconfig
-         sudo pacman -S --needed foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr dbus glib2 dconf openssh sshfs acl poppler
+         sudo pacman -S --needed foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr dbus glib2 dconf openssh sshfs acl poppler wf-recorder zbar qrencode
          paru -S quickshell        # dall'AUR (o quickshell-git)
 Debian:  sudo apt install golang cargo make pkg-config libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libpixman-1-dev libxkbcommon-dev libudev-dev libwayland-dev fontconfig
-         sudo apt install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon libglib2.0-bin dconf-cli openssh-client sshfs acl poppler-utils
+         sudo apt install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon libglib2.0-bin dconf-cli openssh-client sshfs acl poppler-utils wf-recorder zbar-tools qrencode
 Fedora:  sudo dnf install golang cargo make pkgconf-pkg-config libseat-devel libinput-devel mesa-libgbm-devel mesa-libEGL-devel libdrm-devel pixman-devel libxkbcommon-devel systemd-devel wayland-devel fontconfig
-         sudo dnf install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients fuse-sshfs acl poppler-utils
+         sudo dnf install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients fuse-sshfs acl poppler-utils wf-recorder zbar qrencode
 ```
 
 Quickshell è nell'AUR su Arch, nei repository di Debian testing, in COPR su Fedora; altrove va compilato dal sorgente. `swaylock` e `swayidle` sono programmi a sé (blocco e inattività), non richiedono Sway. Per le app X11 serve `xwayland-satellite`. Serve Rust 1.80 o più recente: se quello della distribuzione è vecchio, usa rustup.
@@ -392,6 +401,29 @@ disco = "comando|300|df -h / | awk 'NR>1 && $5+0 > 90 {print \"!\" $6 \" al \" $
 nginx = "file|/var/log/nginx/error.log|crit|emerg"
 avvisi = "ntfy|https://ntfy.sh/il-mio-argomento"
 
+grafana = "webhook|9099|un-token"                       # POST testo o JSON (title, message, level), Alertmanager
+posta = "imap|mail.example.org|guido|pass show posta|INBOX|CRITICAL|Proxmox"
+
+[servizi]
+host_controllo = "60"         # secondi tra due controlli degli host (0 = spento)
+non_disturbare = "22:00-07:00"  # o "sempre": l'allarme della barra tace
+livello_minimo = "notice"     # le notifiche delle fonti sotto questo livello non si mostrano
+sessione = "ripristina"       # riapre al login le finestre dell'ultima sessione
+registrazioni = "~/Video/Registrazioni"
+
+[regole]
+firefox = "spazio=2, monitor=DP-1, massimizzata"
+"pavucontrol" = "fluttuante"
+"*Proxmox*" = "spazio=3, larghezza=0.5"
+
+[tunnel]
+pve-web = "pve-01|L|8006:localhost:8006"   # L locale, R remoto
+socks = "bastion|D|1080"                   # proxy SOCKS
+
+[snippet]
+log-nginx = "journalctl -u nginx -f"
+pve-stato = "pvecm status; pvesm status"
+
 [colori_notifiche]             # colore del titolo per livello (come syslog)
 err = "#ff3b3b"               # di serie: emerg, alert, crit, err rossi; warning giallo
 warning = "#ffd23f"
@@ -434,6 +466,13 @@ corewmctl scheme light                # passa al tema chiaro gemello
 corewmctl lang-set en
 corewmctl workspaces --follow         # spazi di lavoro, una riga JSON a ogni cambio
 corewmctl windows                     # finestre di ION (app_id, titolo, misure)
+corewmctl multi gruppo:cluster-pve -- uptime   # lo stesso comando su più host
+corewmctl hosts-status                # gli host rispondono?
+corewmctl tunnel up pve-web           # tunnel di [tunnel] (down, toggle, list)
+corewmctl snippet run log-nginx web-01
+corewmctl scenario-save "Turno notte" # le finestre aperte come scenario
+corewmctl record start window         # registrazione (stop, toggle, status)
+corewmctl qr read                     # QR sullo schermo (qr make TESTO per farne uno)
 corewmctl --help
 ```
 
@@ -451,7 +490,7 @@ Core:WM segue le specifiche freedesktop:
 
 **Colonne.** Nella disposizione a colonne (come Niri) ogni nuova finestra apre una colonna a destra di quella attiva, larga tutto lo schermo (`larghezza_colonne = "piena"`; con `"auto"` è piena da sola e metà con altre, oppure una frazione come `0.5`); le colonne stanno su una striscia che scorre e la vista segue sempre la colonna attiva, mentre quelle a metà sul bordo vengono ritagliate. Più finestre possono stare nella stessa colonna, una sopra l'altra (Super+I, Super+U), con altezze regolabili. La disposizione predefinita si sceglie in Impostazioni → Generale (o con `disposizione = "pila"` in `corewm.toml`); Super+T la cambia solo per lo spazio attivo. Super + rotella scorre tra le colonne, con Shift le sposta.
 
-**Spazi e IPC.** Di serie (`[spazi] monitor = "righe"`) lo spazio di lavoro è lo stesso su tutti i monitor e ogni monitor ha la sua riga di finestre, con il suo tiling: cambiando spazio cambiano tutti insieme, e una finestra mandata in un altro spazio resta sul suo monitor. Con `monitor = "separati"` ogni monitor mostra uno dei 7 spazi del nido d'ape, indipendente dagli altri. Le tessere, anche massimizzate, si trascinano dalla barra del titolo e si agganciano a un'altra (a lato, sopra, sotto, al centro si scambiano) anche su un altro monitor; nel nido, tasto destro su una miniatura e rilascio sulla miniatura di un'altra finestra la aggancia lì, anche in un altro spazio. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"workspaces"}`, `windows`, `go`, `move`, `focus`, `close`, `float`, `minimize`, `restore`, `group`, `exec`, `scratch`, `lock`, `exit`, `subscribe`…); la shell e `corewmctl` lo usano. La shell riceve comandi con `qs -c corewm ipc call` (`ring toggle`, `workspaces go q`, `tab toggle hosts`, `settings open appearance`, `session open`, `data reload`…). I nomi italiani delle versioni precedenti restano validi ovunque.
+**Spazi e IPC.** Di serie (`[spazi] monitor = "righe"`) lo spazio di lavoro è lo stesso su tutti i monitor e ogni monitor ha la sua riga di finestre, con il suo tiling: cambiando spazio cambiano tutti insieme, e una finestra mandata in un altro spazio resta sul suo monitor. Con `monitor = "separati"` ogni monitor mostra uno dei 7 spazi del nido d'ape, indipendente dagli altri. Le tessere, anche massimizzate, si trascinano dalla barra del titolo e si agganciano a un'altra (a lato, sopra, sotto, al centro si scambiano) anche su un altro monitor; nel nido, tasto destro su una miniatura e rilascio sulla miniatura di un'altra finestra la aggancia lì, anche in un altro spazio. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"workspaces"}`, `windows`, `go`, `move`, `focus`, `close`, `float`, `minimize`, `restore`, `group`, `exec`, `place`, `scratch`, `lock`, `exit`, `subscribe`…); la shell e `corewmctl` lo usano. La shell riceve comandi con `qs -c corewm ipc call` (`ring toggle`, `ring search "> uptime"`, `workspaces go q`, `tab toggle hosts`, `multi run "gruppo:cluster-pve" "uptime"`, `notifications add FONTE TITOLO TESTO LIVELLO`, `lock lock`, `settings open appearance`, `session open`, `data reload`…). I nomi italiani delle versioni precedenti restano validi ovunque.
 
 Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempre lato server), xdg-output, xdg-activation, xdg-foreign, layer-shell con popup (la shell Quickshell, barre e applet), selezione primaria e data-control (cliphist, wl-clipboard), elenco e controllo delle finestre per taskbar e task manager (wlr-foreign-toplevel-management, ext-foreign-toplevel-list), dmabuf, viewporter, scaling frazionario, cursor-shape, single-pixel-buffer, presentation-time, session-lock, idle-notify, idle-inhibit, keyboard-shortcuts-inhibit, pointer-constraints, relative-pointer, wlr-screencopy. La tray delle applet passa da D-Bus (StatusNotifierItem) ed è gestita dalla shell.
 
@@ -506,6 +545,8 @@ gemello = "chiaro"    # tema usato da "corewmctl scheme light"
 
 ```
 make test                            # test del backend Go e del compositore Rust
+make test-shell                      # la shell in un ION annidato: apre linguette, sezioni e
+                                     # finestre e cerca gli errori QML (serve una sessione Wayland)
 make comp                            # compila ION in bin/corewm-ion
 bin/corewm-ion --sessione -c foot    # ION annidato in una finestra, con la shell
 qs -p shell/shell.qml                # avvia la shell dalla cartella dei sorgenti
