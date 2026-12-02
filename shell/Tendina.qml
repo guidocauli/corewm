@@ -37,7 +37,7 @@ Column {
         filtro.text = ""
         Core.risincronizza()
     }
-    onApertaChanged: if (aperta && voci.length > 8) Qt.callLater(() => filtro.forceActiveFocus())
+    onApertaChanged: if (aperta && voci.length > 12) Qt.callLater(() => filtro.forceActiveFocus())
 
     // --- la voce scelta ---
     Smussato {
