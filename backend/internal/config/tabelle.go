@@ -352,8 +352,37 @@ func ValidaFonte(v string) error {
 		if len(p) != 2 || !(strings.HasPrefix(p[1], "https://") || strings.HasPrefix(p[1], "http://")) {
 			return fmt.Errorf("ntfy|URL (https://ntfy.sh/argomento)")
 		}
+	case "webhook":
+		if len(p) < 2 || len(p) > 3 {
+			return fmt.Errorf("webhook|PORTA[|TOKEN] (o INDIRIZZO:PORTA)")
+		}
+		porta := p[1]
+		if i := strings.LastIndex(porta, ":"); i >= 0 {
+			if !strings.Contains(porta[:i], ".") && porta[:i] != "" && !strings.Contains(porta[:i], "[") && porta[:i] != "localhost" {
+				return fmt.Errorf("webhook: INDIRIZZO:PORTA (127.0.0.1:9099)")
+			}
+			porta = porta[i+1:]
+		}
+		if _, err := intervallo(porta, 1024, 65535); err != nil {
+			return fmt.Errorf("webhook: porta da 1024 a 65535")
+		}
+		if len(p) == 3 && strings.ContainsAny(p[2], " \"'") {
+			return fmt.Errorf("webhook: token senza spazi né virgolette")
+		}
+		if strings.Contains(p[1], ":") && !strings.HasPrefix(p[1], "127.") && !strings.HasPrefix(p[1], "localhost") && (len(p) < 3 || len(p[2]) < 12) {
+			return fmt.Errorf("webhook: su un indirizzo non locale serve un token di almeno 12 caratteri")
+		}
+	case "imap":
+		if len(p) < 4 || p[1] == "" || p[2] == "" || strings.TrimSpace(p[3]) == "" {
+			return fmt.Errorf("imap|SERVER[:PORTA]|UTENTE|COMANDO_PASSWORD[|CARTELLA[|FILTRO]]")
+		}
+		if len(p) > 5 && p[5] != "" {
+			if _, err := regexp.Compile(strings.Join(p[5:], "|")); err != nil {
+				return fmt.Errorf("imap: filtro non valido: %v", err)
+			}
+		}
 	default:
-		return fmt.Errorf("notifiche: tipi journal, comando, file, ntfy")
+		return fmt.Errorf("notifiche: tipi journal, comando, file, ntfy, webhook, imap")
 	}
 	return nil
 }
@@ -370,6 +399,9 @@ func (g Generale) Fonti() []Fonte {
 		// comando e espressione possono contenere "|"
 		if (f.Tipo == "comando" || f.Tipo == "file") && len(p) > 3 {
 			f.Parametri = []string{p[1], strings.Join(p[2:], "|")}
+		}
+		if f.Tipo == "imap" && len(p) > 6 {
+			f.Parametri = append(append([]string{}, p[1:5]...), strings.Join(p[5:], "|"))
 		}
 		l = append(l, f)
 	}

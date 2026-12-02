@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"corewm/internal/comp"
@@ -176,6 +177,7 @@ func comandoStatoHost(dir string, args []string) error {
 		}
 		return nil
 	}
+	legaAlGenitore()
 	enc := json.NewEncoder(os.Stdout)
 	for {
 		r, err := giro()
@@ -414,4 +416,15 @@ var terminali = map[string]bool{
 	"foot": true, "footclient": true, "kitty": true, "alacritty": true, "org.wezfurlong.wezterm": true,
 	"xterm": true, "org.kde.konsole": true, "konsole": true, "org.gnome.terminal": true, "gnome-terminal-server": true,
 	"org.gnome.ptyxis": true, "com.mitchellh.ghostty": true, "ghostty": true, "xfce4-terminal": true, "terminator": true,
+}
+
+// legaAlGenitore: i comandi che restano accesi per la shell (fonti delle
+// notifiche, stato degli host, spazi) finiscono quando finisce lei, anche se
+// cade o viene riavviata senza chiuderli (niente processi orfani).
+func legaAlGenitore() {
+	syscall.Syscall(syscall.SYS_PRCTL, syscall.PR_SET_PDEATHSIG, uintptr(syscall.SIGTERM), 0)
+	// il genitore potrebbe essere già morto tra l'avvio e qui
+	if os.Getppid() == 1 {
+		os.Exit(0)
+	}
 }

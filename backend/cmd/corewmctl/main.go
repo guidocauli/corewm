@@ -392,6 +392,7 @@ func esegui(cmd string, args []string) error {
 		return stampaJSON(inv.Risolvi(nome))
 
 	case "notify-sources":
+		legaAlGenitore()
 		// fonti di notifiche di [notifiche]: una riga JSON per notifica, finché
 		// la shell non lo ferma (se la shell cade, la prima scrittura sulla
 		// pipe chiusa lo termina)
@@ -613,6 +614,9 @@ func esegui(cmd string, args []string) error {
 	case "workspaces":
 		// spazi di lavoro di ION; con --segui una riga a ogni cambio
 		segui := len(args) > 0 && (args[0] == "--follow" || args[0] == "--segui")
+		if segui {
+			legaAlGenitore()
+		}
 		ultimo := ""
 		stampa := func(l any) {
 			b, _ := json.Marshal(l)

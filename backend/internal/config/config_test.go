@@ -208,3 +208,21 @@ func TestValidaRegola(t *testing.T) {
 		}
 	}
 }
+
+func TestValidaFontiNuove(t *testing.T) {
+	for _, v := range []string{"webhook|9099", "webhook|9099|abc", "webhook|127.0.0.1:9099", "webhook|0.0.0.0:9099|un-token-lungo", "imap|mail.example.org|guido|pass show mail", "imap|mail.example.org:993|guido|secret-tool lookup imap guido|INBOX|CRITICAL|Proxmox"} {
+		if err := ValidaFonte(v); err != nil {
+			t.Errorf("%q: %v", v, err)
+		}
+	}
+	for _, v := range []string{"webhook|80", "webhook|0.0.0.0:9099", "webhook|x", "imap|server|utente", "imap|s|u|cmd|INBOX|(["} {
+		if err := ValidaFonte(v); err == nil {
+			t.Errorf("%q accettata", v)
+		}
+	}
+	g := Generale{Notifiche: map[string]string{"posta": "imap|s|u|cmd|INBOX|a|b"}}
+	f := g.Fonti()
+	if len(f) != 1 || len(f[0].Parametri) != 5 || f[0].Parametri[4] != "a|b" {
+		t.Errorf("parametri imap: %+v", f)
+	}
+}

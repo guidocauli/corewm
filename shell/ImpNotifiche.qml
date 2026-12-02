@@ -23,7 +23,9 @@ Flickable {
         { id: "journal", testo: Core.tr("ui.fonte_journal"), icona: "utilities-system-monitor" },
         { id: "comando", testo: Core.tr("ui.fonte_comando"), icona: "utilities-terminal" },
         { id: "file",    testo: Core.tr("ui.fonte_file"), icona: "text-x-generic" },
-        { id: "ntfy",    testo: Core.tr("ui.fonte_ntfy"), icona: "network-wireless" }
+        { id: "ntfy",    testo: Core.tr("ui.fonte_ntfy"), icona: "network-wireless" },
+        { id: "webhook", testo: Core.tr("ui.fonte_webhook"), icona: "network-server" },
+        { id: "imap",    testo: Core.tr("ui.fonte_imap"), icona: "mail-unread" }
     ]
     readonly property var priorita: ["emerg", "alert", "crit", "err", "warning", "notice", "info"]
         .map(p => ({ id: p, testo: Core.tr("ui.prio_" + p), dettaglio: p }))
@@ -56,6 +58,8 @@ Flickable {
         case "comando": return p2 ? "comando|" + (p1 || "300") + "|" + p2 : ""
         case "file": return p1 ? "file|" + p1 + (p2 ? "|" + p2 : "") : ""
         case "ntfy": return /^https?:\/\//.test(p1) ? "ntfy|" + p1 : ""
+        case "webhook": return /^([0-9a-z.\[\]:]+:)?\d{4,5}$/i.test(p1) ? "webhook|" + p1 + (p2 ? "|" + p2 : "") : ""
+        case "imap": return p1 && p2.split("|").length >= 2 ? "imap|" + p1 + "|" + p2 : ""
         }
         return ""
     }
@@ -193,13 +197,13 @@ Flickable {
                     onScelto: v => { riga.p1 = v; riga.salva() }
                 }
                 Row {
-                    visible: riga.tipo === "file" || riga.tipo === "ntfy"
+                    visible: riga.tipo === "file" || riga.tipo === "ntfy" || riga.tipo === "webhook" || riga.tipo === "imap"
                     spacing: 4
                     Cella {
                         id: cP1
                         width: imp.cP1 - (riga.tipo === "file" ? 38 : 0)
                         testo: riga.p1
-                        suggerimento: riga.tipo === "file" ? "/var/log/…" : "https://ntfy.sh/…"
+                        suggerimento: riga.tipo === "file" ? "/var/log/…" : riga.tipo === "webhook" ? "9099" : riga.tipo === "imap" ? "mail.example.org" : "https://ntfy.sh/…"
                         onFinito: if (testo.trim() !== riga.p1) { riga.p1 = testo.trim(); riga.salva() }
                     }
                     Pulsante {
@@ -228,10 +232,11 @@ Flickable {
                 }
                 Cella {
                     id: cP2
-                    visible: riga.tipo === "comando" || riga.tipo === "file"
+                    visible: riga.tipo === "comando" || riga.tipo === "file" || riga.tipo === "webhook" || riga.tipo === "imap"
                     width: parent.width
                     testo: riga.p2
-                    suggerimento: riga.tipo === "comando" ? Core.tr("ui.fonte_comando_esempio") : Core.tr("ui.fonte_regex_esempio")
+                    suggerimento: riga.tipo === "comando" ? Core.tr("ui.fonte_comando_esempio") : riga.tipo === "webhook" ? Core.tr("ui.fonte_webhook_esempio")
+                        : riga.tipo === "imap" ? Core.tr("ui.fonte_imap_esempio") : Core.tr("ui.fonte_regex_esempio")
                     onFinito: if (testo.trim() !== riga.p2) { riga.p2 = testo.trim(); riga.salva() }
                 }
                 Text {

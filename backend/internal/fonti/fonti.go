@@ -122,6 +122,10 @@ func Avvia(ctx context.Context, l []config.Fonte, u *Uscita) {
 					file(ctx, f, u)
 				case "ntfy":
 					ntfy(ctx, f, u)
+				case "webhook":
+					webhook(ctx, f, u)
+				case "imap":
+					imapFonte(ctx, f, u)
 				default:
 					return
 				}
