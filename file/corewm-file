@@ -19,7 +19,7 @@ case "$1" in
 esac
 # tema di icone: quello di Core:WM, altrimenti quello di GTK
 if [ -z "$QS_ICON_THEME" ]; then
-    T="$("$COREWM_CTL" config-get icone 2>/dev/null)"
+    T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
     [ -n "$T" ] || T="$(sed -n 's/^gtk-icon-theme-name *= *//p' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" 2>/dev/null | head -1)"
     [ -n "$T" ] && export QS_ICON_THEME="$T"
 fi

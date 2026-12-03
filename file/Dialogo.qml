@@ -15,12 +15,14 @@ Item {
     // [{ testo, accento, pericolo, azione }]
     property var bottoni: []
     property var fatto: null
+    // campo per una password: testo nascosto, senza togliere gli spazi
+    property bool segreto: false
     signal chiuso()
     visible: aperto
     z: 60
 
     function chiedi(t, et, valore, f, soloBase) {
-        titolo = t; testo = ""; etichetta = et; campo = true; nomi = []; fatto = f
+        titolo = t; testo = ""; etichetta = et; campo = true; nomi = []; fatto = f; segreto = false
         bottoni = [{ text: Core.tr("ui.annulla") }, { text: Core.tr("ui.fm_ok"), accent: true, confirm: true }]
         input.text = valore
         aperto = true
@@ -29,6 +31,13 @@ Item {
         const i = valore.lastIndexOf(".")
         if (soloBase && i > 0 && !/^\.[^.]*$/.test(valore)) input.select(0, valore.lastIndexOf(".tar.") > 0 ? valore.lastIndexOf(".tar.") : i)
         else input.selectAll()
+    }
+    function chiediPassword(t, tx, f) {
+        titolo = t; testo = tx; etichetta = Core.tr("ui.fm_mount_password"); campo = true; nomi = []; fatto = f; segreto = true
+        bottoni = [{ text: Core.tr("ui.annulla") }, { text: Core.tr("ui.fm_mount_monta"), accent: true, confirm: true }]
+        input.text = ""
+        aperto = true
+        input.forceActiveFocus()
     }
     function conferma(t, tx, bottone, pericolo, f) {
         titolo = t; testo = tx; campo = false; nomi = []; fatto = f
@@ -47,11 +56,12 @@ Item {
         aperto = true
         tasti.forceActiveFocus()
     }
-    function chiudi() { aperto = false; chiuso() }
+    function chiudi() { aperto = false; input.text = ""; chiuso() }
     onApertoChanged: if (aperto) Core.risincronizza()
+    onSegretoChanged: input.echoMode = segreto ? TextInput.Password : TextInput.Normal
     onNomiChanged: Core.risincronizza()
     function premi(b) {
-        const f = fatto, v = input.text.trim()
+        const f = fatto, v = segreto ? input.text : input.text.trim()
         if (b.confirm && campo && v === "") return
         chiudi()
         if (b.azione) b.azione()

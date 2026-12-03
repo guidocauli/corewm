@@ -8,6 +8,7 @@ package main
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 
 	"corewm/internal/config"
 	"corewm/internal/fm"
@@ -47,15 +48,18 @@ func fmServe(dir string) error {
 			}
 			out := []map[string]string{}
 			for _, h := range inv.List() {
-				// Core:File li apre via SFTP: niente host web o ftp
-				if h.Protocol != "ssh" && h.Protocol != "sftp" {
+				// solo gli host con un file system da sfogliare: SFTP (nel
+				// pannello) e FTP (GVfs); niente ssh, http, https
+				if h.Protocol != "sftp" && h.Protocol != "ftp" {
 					continue
 				}
-				out = append(out, map[string]string{"name": h.Name, "group": h.Group, "address": h.Address, "state": h.State, "type": h.Kind})
+				out = append(out, map[string]string{"name": h.Name, "group": h.Group, "address": h.Address, "state": h.State,
+					"type": h.Kind, "protocol": h.Protocol, "url": h.URL})
 			}
 			return out
 		},
 	}
+	envVal.MountsFile = filepath.Join(config.Dir(), "mounts.toml")
 	s := fm.NewServer(envVal, os.Stdout)
 	s.Serve(os.Stdin)
 	return nil

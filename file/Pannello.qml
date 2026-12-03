@@ -39,13 +39,17 @@ FocusScope {
     readonly property bool stretto: width < 460
     readonly property bool icone: Core.opz("view") === "icons"
     readonly property bool compatta: Core.opz("view") === "compact"
-    readonly property int latoIcona: icone ? Number(Core.opz("icons")) : (compatta ? 16 : Math.min(32, Math.max(16, Number(Core.opz("icons")) / 2)))
+    // vista a colonne (come Yazi o il Finder): le cartelle antenate a sinistra,
+    // la cartella al centro, il contenuto della voce scelta a destra
+    readonly property bool aColonne: Core.opz("view") === "columns" && !inRicerca
+    readonly property int latoIcona: icone ? Number(Core.opz("icons")) : (compatta || aColonne ? 16 : Math.min(32, Math.max(16, Number(Core.opz("icons")) / 2)))
     property string ordine: Core.opz("order")
     property bool decrescente: Core.opzSi("descending")
 
     // --- elenco ordinato -------------------------------------------------------
-    readonly property var elenco: {
-        const l = (inRicerca ? risultati : voci).slice()
+    readonly property var elenco: ordina(inRicerca ? risultati : voci)
+    function ordina(l0) {
+        const l = (l0 || []).slice()
         const prima = Core.opzSi("folders_first")
         const k = ordine, giu = decrescente ? -1 : 1
         const est = n => { const i = n.lastIndexOf("."); return i > 0 ? n.slice(i + 1).toLowerCase() : "" }
@@ -125,7 +129,7 @@ FocusScope {
             pan.scegliCreato()
         }, e => pan.erroreCartella = e)
     }
-    onNascostiChanged: if (percorso !== "") ricarica()
+    onNascostiChanged: if (percorso !== "") { ricarica(); Qt.callLater(aggiornaColonne, true) }
     function su() {
         if (inRicerca) { esciRicerca(); return }
         if (percorso === "/" || percorso === "") return
@@ -147,7 +151,10 @@ FocusScope {
     }
     Connections {
         target: Core
-        function onCambiato(l, p) { if (l === pan.luogo && p === pan.percorso && !pan.inRicerca) pan.ricarica() }
+        function onCambiato(l, p) {
+            if (l === pan.luogo && p === pan.percorso && !pan.inRicerca) pan.ricarica()
+            if (l === pan.luogo && pan.aColonne && pan.cacheColonne[l + "\n" + p]) pan.caricaColonna(p, true)
+        }
         function onTrovato(id, v) { if (id === pan.idRicerca) { pan.arrivati.push(v); versa.start() } }
         // la ricerca è finita (o annullata): non si mostra più "Cerco…"
         function onLavoriChanged() {
@@ -155,6 +162,90 @@ FocusScope {
             const l = Core.lavori.find(x => x.id === pan.lavoroRicerca)
             if (l && l.state !== "running") pan.lavoroRicerca = -1
         }
+    }
+
+    // --- vista a colonne ----------------------------------------------------------
+    // contenuto delle cartelle mostrate nelle colonne: "luogo\npercorso" → { voci, errore, caricamento }
+    property var cacheColonne: ({})
+    property string luogoColonne: ""
+    // le cartelle antenate (dalla radice alla madre della cartella attuale)
+    readonly property var antenati: {
+        if (!aColonne || percorso === "" || percorso === "/" || nelCestino) return []
+        const p = percorso.split("/").filter(x => x !== "")
+        const l = ["/"]
+        let acc = ""
+        for (let i = 0; i < p.length - 1; i++) { acc += "/" + p[i]; l.push(acc) }
+        return l
+    }
+    // la voce sotto il cursore: a destra il suo contenuto o la sua anteprima
+    readonly property var voceScelta: aColonne && cursore >= 0 && cursore < elenco.length ? elenco[cursore] : null
+    readonly property string cartellaScelta: voceScelta && voceScelta.dir ? voceScelta.path : ""
+    // colonne di almeno 240 px che riempiono il pannello senza tagli
+    readonly property int largColonna: Math.floor(area.width / Math.max(2, Math.floor(area.width / 240)))
+    // in fondo: la colonna attuale intera e a destra almeno una colonna (se c'è posto)
+    readonly property real maxScorriX: Math.max(0, Math.min(antenati.length * largColonna, (antenati.length + 2) * largColonna - area.width))
+    property real scorriX: 0
+    Behavior on scorriX { NumberAnimation { duration: Core.anim; easing.type: Easing.OutCubic } }
+    onMaxScorriXChanged: scorriX = maxScorriX
+    function scorriColonne(d) { scorriX = Math.max(0, Math.min(maxScorriX, scorriX - d)) }
+    function colonna(p) { return cacheColonne[luogo + "\n" + p] || { voci: [], errore: "", caricamento: true } }
+    function caricaColonna(p, forza) {
+        if (p === "") return
+        const l = luogo, k = l + "\n" + p
+        if (!forza && cacheColonne[k]) return
+        if (!cacheColonne[k]) {
+            const c = Object.assign({}, cacheColonne)
+            c[k] = { voci: [], errore: "", caricamento: true }
+            cacheColonne = c
+        }
+        Core.richiesta("list", { place: l, path: p, hidden: nascosti }, d => {
+            if (l !== pan.luogoColonne) return
+            const c = Object.assign({}, pan.cacheColonne)
+            c[k] = { voci: d.entries, errore: "", caricamento: false }
+            pan.cacheColonne = c
+        }, e => {
+            if (l !== pan.luogoColonne) return
+            const c = Object.assign({}, pan.cacheColonne)
+            c[k] = { voci: [], errore: e, caricamento: false }
+            pan.cacheColonne = c
+        })
+    }
+    function aggiornaColonne(forza) {
+        if (!aColonne) return
+        // un altro luogo o troppe cartelle in memoria: si riparte
+        if (luogoColonne !== luogo || forza || Object.keys(cacheColonne).length > 80) {
+            luogoColonne = luogo
+            cacheColonne = ({})
+        }
+        for (const a of antenati) caricaColonna(a, false)
+        attesaScelta.restart()
+    }
+    // dopo il gestore: gli antenati sono già ricalcolati
+    onAColonneChanged: Qt.callLater(aggiornaColonne, true)
+    onPercorsoChanged: Qt.callLater(dopoPercorso)
+    function dopoPercorso() { aggiornaColonne(false); scorriX = maxScorriX }
+    onCartellaSceltaChanged: attesaScelta.restart()
+    Timer {
+        id: attesaScelta
+        interval: 120
+        onTriggered: if (pan.aColonne && pan.cartellaScelta) pan.caricaColonna(pan.cartellaScelta, true)
+    }
+    // una voce di un'altra colonna: si va nella sua cartella e la si sceglie
+    function sceltoInColonna(cartella, v, pulsante) {
+        attivato()
+        forceActiveFocus()
+        if (pulsante === Qt.MiddleButton) { if (v.dir) finestra.apriNellAltro(pan, luogo, v.path); return }
+        daSelezionare = v.path
+        if (cartella === percorso) scegliCreato()
+        else vai(luogo, cartella)
+    }
+    function rotella(w) {
+        const dx = w.angleDelta.x || w.pixelDelta.x, dy = w.angleDelta.y || w.pixelDelta.y
+        if (aColonne && (Math.abs(dx) > Math.abs(dy) || (w.modifiers & Qt.ShiftModifier))) {
+            scorriColonne((Math.abs(dx) > Math.abs(dy) ? dx : dy) * 0.6)
+            return
+        }
+        scorri(dy)
     }
 
     // --- ricerca ---------------------------------------------------------------
@@ -362,8 +453,18 @@ FocusScope {
         switch (e.key) {
         case Qt.Key_Down: muovi(colonne, e.modifiers); break
         case Qt.Key_Up: if (alt) su(); else muovi(-colonne, e.modifiers); break
-        case Qt.Key_Right: if (alt) prosegui(); else if (icone) muovi(1, e.modifiers); else fatto = false; break
-        case Qt.Key_Left: if (alt) torna(); else if (icone) muovi(-1, e.modifiers); else fatto = false; break
+        case Qt.Key_Right:
+            if (alt) prosegui()
+            else if (icone) muovi(1, e.modifiers)
+            else if (aColonne) { if (voceScelta && voceScelta.dir) vai(luogo, voceScelta.path) }
+            else fatto = false
+            break
+        case Qt.Key_Left:
+            if (alt) torna()
+            else if (icone) muovi(-1, e.modifiers)
+            else if (aColonne) su()
+            else fatto = false
+            break
         case Qt.Key_PageDown: muovi(10 * colonne, e.modifiers); break
         case Qt.Key_PageUp: muovi(-10 * colonne, e.modifiers); break
         case Qt.Key_Home: muovi(-elenco.length, e.modifiers); break
@@ -455,7 +556,7 @@ FocusScope {
         ]
         if (luogo === "") voci.push({ text: Core.tr("ui.fm_segnalibro"), azione: () => finestra.segnalibro(pan.percorso) })
         if (nelCestino) voci.push({ separatore: true }, { text: Core.tr("ui.fm_svuota_cestino"), pericolo: true, azione: () => finestra.svuotaCestino() })
-        voci.push({ separatore: true }, { text: Core.tr("ui.fm_proprieta"), azione: () => finestra.proprieta(pan, [{ name: pan.percorso.replace(/^.*\//, "") || "/", percorso: pan.percorso, dir: true, tipo: "dir" }]) })
+        voci.push({ separatore: true }, { text: Core.tr("ui.fm_proprieta"), azione: () => finestra.proprieta(pan, [{ name: pan.percorso.replace(/^.*\//, "") || "/", path: pan.percorso, dir: true, type: "dir" }]) })
         finestra.menu(voci, x, y)
     }
 
@@ -540,21 +641,53 @@ FocusScope {
                             if (pan.nelCestino) return [{ name: pan.nomeCartella, path: pan.percorso }]
                             return l
                         }
-                        Text {
+                        // un pezzo del percorso: separatore e nome, evidenziato al passaggio
+                        Item {
+                            id: pezzo
                             required property var modelData
                             required property int index
-                            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                            text: (index > 1 ? " › " : (index === 1 ? "" : "")) + modelData.name + (index === 0 ? " " : "")
-                            color: modelData.path === pan.percorso ? Core.c.accent : Core.c.text
-                            font.family: Core.fontMono; font.pixelSize: 12
+                            readonly property bool sopra: zonaPezzo.containsMouse || cadutaPezzo.containsDrag
+                            readonly property bool qui: modelData.path === pan.percorso
+                            height: pezzi.height
+                            width: separatore.width + nomePezzo.width + 8
+                            Text {
+                                id: separatore
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: pezzo.index > 1 ? " ›" : ""
+                                color: Core.c.dim_text
+                                font.family: Core.fontMono; font.pixelSize: 12
+                            }
+                            Rectangle {
+                                x: separatore.width + 1
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: nomePezzo.width + 6
+                                height: 22
+                                radius: 3
+                                color: pezzo.sopra ? Core.alfa(Core.c.accent, 0.16) : "transparent"
+                                border.width: pezzo.sopra ? 1 : 0
+                                border.color: Core.alfa(Core.c.accent, 0.6)
+                            }
+                            Text {
+                                id: nomePezzo
+                                x: separatore.width + 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: pezzo.modelData.name
+                                color: pezzo.sopra || pezzo.qui ? Core.c.accent : Core.c.text
+                                font.family: Core.fontMono; font.pixelSize: 12
+                            }
                             MouseArea {
-                                anchors.fill: parent
+                                id: zonaPezzo
+                                x: separatore.width
+                                width: nomePezzo.width + 8; height: parent.height
+                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: pan.vai(pan.luogo, parent.modelData.path)
+                                onClicked: pan.vai(pan.luogo, pezzo.modelData.path)
                             }
                             DropArea {
-                                anchors.fill: parent
-                                onDropped: d => pan.rilascia(d, parent.modelData.path)
+                                id: cadutaPezzo
+                                anchors.fill: zonaPezzo
+                                keys: ["application/x-corewm-file", "text/uri-list"]
+                                onDropped: d => pan.rilascia(d, pezzo.modelData.path)
                             }
                         }
                     }
@@ -579,6 +712,7 @@ FocusScope {
     // --- intestazione delle colonne ------------------------------------------------------
     readonly property var colonne: {
         const l = [{ id: "name", key: "ui.fm_col_name", larg: 0 }]
+        if (pan.aColonne) return l
         if (Core.opzSi("col_size")) l.push({ id: "size", key: "ui.fm_col_size", larg: 90 })
         if (Core.opzSi("col_type")) l.push({ id: "type", key: "ui.fm_col_type", larg: 140 })
         if (Core.opzSi("col_date")) l.push({ id: "date", key: "ui.fm_col_date", larg: 130 })
@@ -592,7 +726,7 @@ FocusScope {
     readonly property int largFisse: colonne.reduce((s, c) => s + c.larg, 0)
     Row {
         id: intestazione
-        visible: !pan.icone
+        visible: !pan.icone && !pan.aColonne
         x: 6; y: testa.y + testa.height + 6
         width: parent.width - 12
         height: visible ? 22 : 0
@@ -651,7 +785,7 @@ FocusScope {
                 pan.selezionaRettangolo(selRett, m.modifiers)
             }
             onReleased: { rettangolo = false; selRett.width = 0 }
-            onWheel: w => pan.scorri(w.angleDelta.y || w.pixelDelta.y)
+            onWheel: w => pan.rotella(w)
         }
         DropArea {
             anchors.fill: parent
@@ -663,7 +797,9 @@ FocusScope {
         ListView {
             id: lista
             visible: !pan.icone
-            anchors.fill: parent
+            x: pan.aColonne ? pan.antenati.length * pan.largColonna - pan.scorriX : 0
+            width: pan.aColonne ? pan.largColonna : parent.width
+            height: parent.height
             model: pan.icone ? [] : pan.elenco
             boundsBehavior: Flickable.StopAtBounds
             interactive: false
@@ -688,7 +824,7 @@ FocusScope {
                         model: pan.colonne
                         Item {
                             required property var modelData
-                            width: modelData.larg || Math.max(120, riga.width - pan.largFisse)
+                            width: pan.aColonne ? riga.width : (modelData.larg || Math.max(120, riga.width - pan.largFisse))
                             height: riga.height
                             Row {
                                 visible: parent.modelData.id === "name"
@@ -702,7 +838,7 @@ FocusScope {
                                     opacity: riga.modelData.hidden ? 0.55 : 1
                                 }
                                 Text {
-                                    width: parent.width - pan.latoIcona - 8
+                                    width: parent.width - pan.latoIcona - 8 - (pan.aColonne ? 14 : 0)
                                     anchors.verticalCenter: parent.verticalCenter
                                     elide: Text.ElideMiddle
                                     text: riga.modelData.name + (riga.modelData.type === "link" ? "  →" : "")
@@ -735,6 +871,13 @@ FocusScope {
                         }
                     }
                 }
+                Text {
+                    visible: pan.aColonne && riga.modelData.dir
+                    anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    text: "›"
+                    color: riga.scelta ? Core.c.accent : Core.c.dim_text
+                    font.family: Core.fontMono; font.pixelSize: 13
+                }
                 MouseArea {
                     id: areaRiga
                     anchors.fill: parent
@@ -745,7 +888,7 @@ FocusScope {
                     onClicked: m => pan.cliccato(riga.index, m)
                     onDoubleClicked: m => { if (m.button === Qt.LeftButton && Core.opz("click") !== "single") pan.apri(riga.modelData) }
                     onReleased: pan.lasciato(trascina)
-                    onWheel: w => pan.scorri(w.angleDelta.y || w.pixelDelta.y)
+                    onWheel: w => pan.rotella(w)
                 }
                 DropArea {
                     anchors.fill: parent
@@ -756,6 +899,87 @@ FocusScope {
                     onDropped: d => { riga.opacity = 1; pan.rilascia(d, riga.modelData.path) }
                 }
             }
+        }
+
+        // separatore a destra della colonna attuale
+        Rectangle {
+            visible: pan.aColonne
+            x: lista.x + lista.width - 1
+            width: 1; height: parent.height
+            color: Core.c.inactive_line
+        }
+        // --- colonne delle cartelle antenate ---
+        Repeater {
+            model: pan.aColonne ? pan.antenati : []
+            ColonnaElenco {
+                id: antenata
+                required property string modelData
+                required property int index
+                x: index * pan.largColonna - pan.scorriX
+                width: pan.largColonna
+                height: parent.height
+                visible: x + width > 0
+                pannello: pan
+                lato: pan.latoIcona
+                readonly property var dati: pan.colonna(modelData)
+                voci: pan.ordina(dati.voci)
+                errore: dati.errore
+                caricamento: dati.caricamento
+                evidenziato: index + 1 < pan.antenati.length ? pan.antenati[index + 1] : pan.percorso
+                onScelto: (v, b) => pan.sceltoInColonna(modelData, v, b)
+                onRotella: w => {
+                    const dx = w.angleDelta.x || w.pixelDelta.x, dy = w.angleDelta.y || w.pixelDelta.y
+                    if (Math.abs(dx) > Math.abs(dy) || (w.modifiers & Qt.ShiftModifier)) pan.rotella(w)
+                    else antenata.scorri(dy)
+                }
+            }
+        }
+        // --- a destra: contenuto della cartella scelta o anteprima del file ---
+        Item {
+            id: colonnaScelta
+            visible: pan.aColonne
+            x: (pan.antenati.length + 1) * pan.largColonna - pan.scorriX
+            width: Math.max(pan.largColonna, parent.width - x)
+            height: parent.height
+            ColonnaElenco {
+                id: contenuto
+                anchors.fill: parent
+                visible: pan.cartellaScelta !== ""
+                pannello: pan
+                lato: pan.latoIcona
+                readonly property var dati: pan.colonna(pan.cartellaScelta)
+                voci: visible ? pan.ordina(dati.voci) : []
+                errore: dati.errore
+                caricamento: dati.caricamento
+                onScelto: (v, b) => pan.sceltoInColonna(pan.cartellaScelta, v, b)
+                onRotella: w => {
+                    const dx = w.angleDelta.x || w.pixelDelta.x, dy = w.angleDelta.y || w.pixelDelta.y
+                    if (Math.abs(dx) > Math.abs(dy) || (w.modifiers & Qt.ShiftModifier)) pan.rotella(w)
+                    else contenuto.scorri(dy)
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                visible: pan.voceScelta !== null && !pan.voceScelta.dir
+                acceptedButtons: Qt.AllButtons
+                onWheel: w => pan.rotella(w)
+            }
+            Anteprima {
+                anchors { fill: parent; margins: 4 }
+                visible: pan.aColonne && pan.voceScelta !== null && !pan.voceScelta.dir
+                pannello: pan
+            }
+        }
+        // scorrimento orizzontale delle colonne
+        Rectangle {
+            visible: pan.aColonne && pan.maxScorriX > 0
+            z: 11
+            y: parent.height - height
+            height: 3
+            readonly property real totale: pan.maxScorriX + parent.width
+            width: Math.max(30, parent.width * parent.width / totale)
+            x: (parent.width - width) * (pan.maxScorriX > 0 ? pan.scorriX / pan.maxScorriX : 0)
+            color: Core.alfa(Core.c.accent, 0.5)
         }
 
         // --- icone ---
@@ -824,7 +1048,7 @@ FocusScope {
                     onClicked: m => pan.cliccato(cella.index, m)
                     onDoubleClicked: m => { if (m.button === Qt.LeftButton && Core.opz("click") !== "single") pan.apri(cella.modelData) }
                     onReleased: pan.lasciato(trascina)
-                    onWheel: w => pan.scorri(w.angleDelta.y || w.pixelDelta.y)
+                    onWheel: w => pan.rotella(w)
                 }
                 DropArea {
                     anchors.fill: parent
@@ -842,7 +1066,8 @@ FocusScope {
             id: barraScorri
             readonly property var v: pan.icone ? griglia : lista
             visible: v.visibleArea.heightRatio < 1
-            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            x: (pan.aColonne ? lista.x + lista.width : parent.width) - width
+            anchors { top: parent.top; bottom: parent.bottom }
             width: 10
             z: 11
             Rectangle {
@@ -986,6 +1211,7 @@ FocusScope {
                     s[elenco[i].path] = true
             }
         } else {
+            if (aColonne && (r.x > lista.x + lista.width || r.x + r.width < lista.x)) { selezione = s; return }
             const h = pan.compatta ? 22 : Math.max(26, pan.latoIcona + 8)
             for (let i = 0; i < elenco.length; i++) {
                 const y = i * h - lista.contentY

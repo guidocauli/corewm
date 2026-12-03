@@ -13,14 +13,14 @@ Item {
     signal titolo(string t)
     focus: true
 
-    readonly property bool doppio: Core.opzSi("double")
+    readonly property bool doppio: Core.opzSi("dual")
     property var attivo: sinistro
     // vista Dischi e file system al posto dei pannelli
     property bool mostraDischi: false
     readonly property var altro: attivo === sinistro ? destro : sinistro
     property string cartellaCestino: ""
     property string _luoghi: ""
-    property var luoghi: ({ places: [], bookmarks: [], volumes: [], host: [], connected: [] })
+    property var luoghi: ({ places: [], bookmarks: [], volumes: [], host: [], mounts: [], connected: [] })
     onDoppioChanged: { if (!doppio) attivo = sinistro; Core.risincronizza() }
     // le forme smussate vanno ridisegnate quando cambiano misura
     onWidthChanged: Core.risincronizza()
@@ -131,8 +131,45 @@ Item {
             voci.push({ text: "⇄ " + nome + (x.group ? "  · " + x.group : ""), accent: pan.luogo === nome,
                         azione: () => pan.vai(nome, "") })
         }
-        if (h.length === 0) voci.push({ separatore: true }, { text: Core.tr("ui.fm_nessun_host"), disattivo: true })
+        const mm = luoghi.mounts || []
+        if (mm.length) voci.push({ separatore: true, title: Core.tr("ui.fm_montaggi") })
+        for (const x of mm) {
+            const m = x
+            voci.push({ text: (m.mounted ? "● " : "○ ") + m.name + "  · " + m.type.toUpperCase(), azione: () => fin.apriMount(m, pan !== fin.attivo ? pan : null) })
+        }
+        if (h.length === 0 && mm.length === 0) voci.push({ separatore: true }, { text: Core.tr("ui.fm_nessun_host"), disattivo: true })
+        voci.push({ separatore: true }, { text: Core.tr("ui.fm_mount_nuovo") + "…", azione: () => dialogoMount.apri(null) })
         menuSotto(voci, chi)
+    }
+    // un montaggio salvato: si monta (chiedendo la password se serve) e si apre
+    // nel pannello attivo, o nell'altro (altro: true) o in quello indicato
+    function apriMount(m, altro, password) {
+        if (m.ask_password && !m.mounted && password === undefined) {
+            dialogo.chiediPassword(Core.tr("ui.fm_mount_password_titolo", m.name),
+                                   m.user ? Core.tr("ui.fm_mount_password_testo", m.user, m.address) : m.address,
+                                   pw => fin.apriMount(m, altro, pw))
+            return
+        }
+        avviso(Core.tr("ui.fm_mount_in_corso", m.name), true)
+        Core.richiesta("mount_open", { name: m.name, text: password || "" }, d => {
+            fin.caricaLuoghi()
+            fin.mostraDischi = false
+            if (altro === true) fin.apriNellAltro(fin.attivo, "", d.path)
+            else (altro ? altro : fin.attivo).vai("", d.path)
+        }, e => fin.avviso(e))
+    }
+    function chiudiMount(m) {
+        Core.richiesta("mount_close", { name: m.name }, d => {
+            // i pannelli dentro il montaggio tornano a casa
+            for (const p of [sinistro, destro])
+                if (d.path && p.luogo === "" && (p.percorso === d.path || p.percorso.indexOf(d.path + "/") === 0)) p.vai("", Core.home)
+            fin.caricaLuoghi()
+        }, e => fin.avviso(e))
+    }
+    function modificaMount(m) { dialogoMount.apri(m) }
+    function togliMount(m) {
+        conferma(Core.tr("ui.fm_mount_rimuovi"), Core.tr("ui.fm_mount_rimuovi_testo", m.name), Core.tr("ui.fm_mount_rimuovi"), true,
+                 () => Core.richiesta("mount_remove", { name: m.name }, () => fin.caricaLuoghi(), e => fin.avviso(e)))
     }
     // apri con: le app che dichiarano il tipo
     function apriCon(pan, v, x, y) {
@@ -154,7 +191,7 @@ Item {
                 const voci = [{ title: Core.tr("ui.fm_apri_con_titolo", v.mime), separatore: true }]
                 for (const a of d.candidate) {
                     const id = a.id
-                    voci.push({ text: a.nome + (d.current && (id === d.current || id === d.current + ".desktop") ? "  ★" : ""), icon: a.icona,
+                    voci.push({ text: a.name + (d.current && (id === d.current || id === d.current + ".desktop") ? "  ★" : ""), icon: a.icon,
                         azione: () => {
                             if (fin.ricordaApp) Quickshell.execDetached([Core.ctl, "default-set", v.mime, id])
                             fin.ricordaApp = false
@@ -186,6 +223,7 @@ Item {
         if (ctrl && e.key === Qt.Key_1) { Core.salvaConfig("file.view", "icons"); return true }
         if (ctrl && e.key === Qt.Key_2) { Core.salvaConfig("file.view", "list"); return true }
         if (ctrl && e.key === Qt.Key_3) { Core.salvaConfig("file.view", "compact"); return true }
+        if (ctrl && e.key === Qt.Key_4) { Core.salvaConfig("file.view", "columns"); return true }
         if (ctrl && (e.key === Qt.Key_Plus || e.key === Qt.Key_Equal)) { zoom(1); return true }
         if (ctrl && e.key === Qt.Key_Minus) { zoom(-1); return true }
         if (alt && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter)) {
@@ -275,7 +313,7 @@ Item {
                     icona: "vista-" + Core.opz("view")
                     suggerimento: Core.tr("ui.fm_sugg_vista", Core.tr("ui.fm_vista_" + Core.opz("view")))
                     onPremuto: {
-                        const l = ["list", "icons", "compact"]
+                        const l = ["list", "columns", "icons", "compact"]
                         Core.salvaConfig("file.view", l[(l.indexOf(Core.opz("view")) + 1) % l.length])
                     }
                 }
@@ -442,6 +480,7 @@ Item {
     MenuFile { id: menuFile; anchors.fill: parent; finestra: fin; onChiuso: fin.attivo.forceActiveFocus() }
     Dialogo { id: dialogo; anchors.fill: parent; onChiuso: fin.attivo.forceActiveFocus() }
     Proprieta { id: proprieta_; anchors.fill: parent; finestra: fin; onChiuso: fin.attivo.forceActiveFocus() }
+    DialogoMount { id: dialogoMount; anchors.fill: parent; finestra: fin }
     OpzioniVista { id: opzioni; anchors.fill: parent; onApertoChanged: if (!aperto) fin.attivo.forceActiveFocus() }
 
     // il fumetto dei suggerimenti, sopra tutto

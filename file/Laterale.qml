@@ -1,7 +1,8 @@
 // Core:File — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // Barra laterale: luoghi, segnalibri (GTK, come Thunar), volumi montati e
-// host di Core:WM (SFTP nel pannello, montaggio sshfs, terminale).
+// host: quelli di Core:WM con SFTP (nel pannello, montaggio sshfs, terminale)
+// e i montaggi salvati (SMB, NFS, SFTP, FTP, WebDAV, FUSE; + ne aggiunge).
 // Un clic apre nel pannello attivo; il tasto centrale nell'altro pannello.
 import QtQuick
 import Quickshell
@@ -19,8 +20,11 @@ Smussato {
         { title: "ui.fm_segnalibri", type: "bookmark", entries: dati.bookmarks || [] },
         { title: "ui.fm_dispositivi", type: "disks", entries: [{ name: Core.tr("ui.fm_dischi_voce"), path: "", icon: "drive-harddisk" }] },
         { title: "ui.fm_volumi", type: "volume", entries: dati.volumes || [] },
-        { title: "ui.fm_host", type: "host", entries: (dati.host || []).map(h => ({ name: h.name, path: "", icon: "network-server", host: h })) }
+        { title: "ui.fm_host", type: "net", entries: (dati.host || []).map(h => ({ name: h.name, path: "", icon: "network-server", kind: "host", host: h }))
+            .concat((dati.mounts || []).map(m => ({ name: m.name, path: "", icon: m.type === "fuse" ? "drive-harddisk" : "folder-remote", kind: "mount", mount: m }))) }
     ]
+    // il tipo di una voce: nel gruppo degli host è quello della voce
+    function tipoDi(v, tipo) { return tipo === "net" ? v.kind : tipo }
     function nome(v, tipo) {
         if (tipo === "place") {
             if (v.icon === "user-home") return Core.tr("ui.fm_home")
@@ -30,6 +34,8 @@ Smussato {
         return v.name
     }
     function attivo(v, tipo) {
+        tipo = tipoDi(v, tipo)
+        if (tipo === "mount") return false
         if (tipo === "disks") return finestra.mostraDischi
         if (finestra.mostraDischi) return false
         const p = finestra.attivo
@@ -37,7 +43,9 @@ Smussato {
         return p.luogo === "" && p.percorso === v.path
     }
     function apri(v, tipo, altro) {
+        tipo = tipoDi(v, tipo)
         if (tipo === "disks") { finestra.mostraDischi = true; return }
+        if (tipo === "mount") { finestra.apriMount(v.mount, altro); return }
         finestra.mostraDischi = false
         const p = altro ? null : finestra.attivo
         const luogo = tipo === "host" ? v.name : ""
@@ -45,6 +53,7 @@ Smussato {
         else p.vai(luogo, v.path)
     }
     function menu(v, tipo, chi, mx, my) {
+        tipo = tipoDi(v, tipo)
         if (tipo === "disks") { finestra.mostraDischi = true; return }
         const f = finestra
         const voci = [
@@ -59,6 +68,15 @@ Smussato {
             if (!montato) voci.push({ text: Core.tr("ui.fm_monta_sshfs"), azione: () => Core.richiesta("mount", { place: v.name, path: "/" },
                 d => { f.caricaLuoghi(); f.attivo.vai("", d.path) }, e => f.avviso(e)) })
             else voci.push({ text: Core.tr("ui.fm_smonta"), azione: () => lat.smonta(v.name) })
+        } else if (tipo === "mount") {
+            const m = v.mount
+            voci.push({ separatore: true })
+            if (m.mounted) voci.push({ text: Core.tr("ui.fm_mount_smonta"), azione: () => f.chiudiMount(m) })
+            else voci.push({ text: Core.tr("ui.fm_mount_monta"), azione: () => f.apriMount(m, false) })
+            if (m.saved) {
+                voci.push({ text: Core.tr("ui.fm_mount_modifica") + "…", azione: () => f.modificaMount(m) })
+                voci.push({ text: Core.tr("ui.fm_mount_rimuovi"), pericolo: true, azione: () => f.togliMount(m) })
+            }
         } else if (tipo === "bookmark") {
             voci.push({ separatore: true }, { text: Core.tr("ui.fm_togli_segnalibro"), azione: () => Core.richiesta("bookmark", { path: v.path, text: "remove" }, () => f.caricaLuoghi(), e => f.avviso(e)) })
         } else if (tipo === "volume" && v.type === "fuse.sshfs") {
@@ -66,7 +84,7 @@ Smussato {
         } else if (tipo === "place" && v.icon === "user-trash") {
             voci.push({ separatore: true }, { text: Core.tr("ui.fm_svuota_cestino"), pericolo: true, azione: () => f.svuotaCestino() })
         }
-        if (tipo !== "host") voci.push({ text: Core.tr("ui.fm_terminale_qui"), azione: () => Core.richiesta("terminal", { place: "", path: v.path }, null, e => f.avviso(e)) })
+        if (tipo !== "host" && tipo !== "mount") voci.push({ text: Core.tr("ui.fm_terminale_qui"), azione: () => Core.richiesta("terminal", { place: "", path: v.path }, null, e => f.avviso(e)) })
         const p = chi.mapToItem(f, mx, my)
         f.menuSotto(voci, chi)
     }
@@ -92,16 +110,44 @@ Smussato {
                     id: gruppo
                     required property var modelData
                     width: col.width
-                    visible: modelData.entries.length > 0 || modelData.type === "host"
+                    visible: modelData.entries.length > 0 || modelData.type === "net"
                     spacing: 1
-                    Text {
-                        topPadding: 8; bottomPadding: 4
-                        text: Core.tr(gruppo.modelData.title).toUpperCase()
-                        color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                    Item {
+                        width: gruppo.width
+                        height: titoloGruppo.implicitHeight
+                        Text {
+                            id: titoloGruppo
+                            topPadding: 8; bottomPadding: 4
+                            text: Core.tr(gruppo.modelData.title).toUpperCase()
+                            color: Core.c.dim_text
+                            font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                        }
+                        // + : nuovo montaggio
+                        Rectangle {
+                            visible: gruppo.modelData.type === "net"
+                            anchors { right: parent.right; rightMargin: 4; bottom: parent.bottom; bottomMargin: 2 }
+                            width: 20; height: 18; radius: 3
+                            color: piu.containsMouse ? Core.alfa(Core.c.accent, 0.18) : "transparent"
+                            border.width: piu.containsMouse ? 1 : 0
+                            border.color: Core.alfa(Core.c.accent, 0.6)
+                            Text {
+                                anchors.centerIn: parent
+                                text: "+"
+                                color: Core.c.accent
+                                font.family: Core.fontMono; font.pixelSize: 14; font.bold: true
+                            }
+                            MouseArea {
+                                id: piu
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { lat.finestra.nascondiSuggerimento(parent); lat.finestra.modificaMount(null) }
+                                onContainsMouseChanged: containsMouse ? lat.finestra.suggerisci(parent, Core.tr("ui.fm_mount_nuovo")) : lat.finestra.nascondiSuggerimento(parent)
+                            }
+                        }
                     }
                     Text {
-                        visible: gruppo.modelData.type === "host" && gruppo.modelData.entries.length === 0
+                        visible: gruppo.modelData.type === "net" && gruppo.modelData.entries.length === 0
                         width: gruppo.width
                         wrapMode: Text.Wrap
                         text: Core.tr("ui.fm_nessun_host")
@@ -116,7 +162,8 @@ Smussato {
                             width: gruppo.width
                             height: 26
                             readonly property bool qui: lat.attivo(modelData, gruppo.modelData.type)
-                            readonly property bool collegato: gruppo.modelData.type === "host" && (lat.dati.connected || []).indexOf(modelData.name) >= 0
+                            readonly property bool collegato: modelData.kind === "host" ? (lat.dati.connected || []).indexOf(modelData.name) >= 0
+                                                            : modelData.kind === "mount" && modelData.mount.mounted
                             Rectangle {
                                 anchors.fill: parent
                                 color: voce.qui ? Core.alfa(Core.c.accent, 0.18) : (area.containsMouse || caduta.containsDrag ? Core.alfa(Core.c.accent, 0.08) : "transparent")
@@ -128,12 +175,20 @@ Smussato {
                                 source: Quickshell.iconPath(voce.modelData.icon, true) || Quickshell.iconPath("folder", true)
                             }
                             Text {
-                                x: 32; width: parent.width - 44
+                                x: 32; width: parent.width - 44 - tipoVoce.width
                                 anchors.verticalCenter: parent.verticalCenter
                                 elide: Text.ElideRight
                                 text: lat.nome(voce.modelData, gruppo.modelData.type)
                                 color: voce.qui ? Core.c.accent : Core.c.text
                                 font.family: Core.fontMono; font.pixelSize: 12
+                            }
+                            Text {
+                                id: tipoVoce
+                                anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
+                                text: voce.modelData.kind === "mount" ? voce.modelData.mount.type.toUpperCase()
+                                    : voce.modelData.kind === "host" ? "SFTP" : ""
+                                color: Core.c.dim_text
+                                font.family: Core.fontMono; font.pixelSize: 9
                             }
                             Rectangle {
                                 visible: voce.collegato
@@ -156,7 +211,7 @@ Smussato {
                             DropArea {
                                 id: caduta
                                 anchors.fill: parent
-                                enabled: gruppo.modelData.type !== "host" && gruppo.modelData.type !== "disks" && voce.modelData.icon !== "user-trash"
+                                enabled: gruppo.modelData.type !== "net" && gruppo.modelData.type !== "disks" && voce.modelData.icon !== "user-trash"
                                 keys: ["application/x-corewm-file", "text/uri-list"]
                                 onDropped: d => lat.finestra.rilascioEsterno(d, "", voce.modelData.path)
                             }

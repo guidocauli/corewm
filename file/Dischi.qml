@@ -36,9 +36,9 @@ Smussato {
         Core.richiesta("unmount_device", { path: dev }, () => { vista.aggiorna(); finestra.caricaLuoghi() }, e => finestra.avviso(e))
     }
     function espelli(disco) {
-        Core.richiesta("eject", { path: disco.percorso }, () => {
+        Core.richiesta("eject", { path: disco.path }, () => {
             vista.aggiorna(); finestra.caricaLuoghi()
-            finestra.avviso(Core.tr("ui.fm_espulso", disco.modello || disco.nome), true)
+            finestra.avviso(Core.tr("ui.fm_espulso", disco.model || disco.name), true)
         }, e => finestra.avviso(e))
     }
     // file system che si possono montare (non swap, contenitori LUKS o LVM)

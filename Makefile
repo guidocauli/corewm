@@ -7,7 +7,7 @@ FONTDIR   ?= $(PREFIX)/share/fonts/corewm
 ICONDIR   ?= $(PREFIX)/share/icons
 FILEDIR   := $(PREFIX)/share/corewm/file
 # componenti della shell usati anche da Core:File
-COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto
+COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina
 
 .PHONY: all build test test-shell install uninstall dist clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione
 

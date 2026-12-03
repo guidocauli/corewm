@@ -217,7 +217,7 @@ func run(cmd string, args []string) error {
 		return printJSON(map[string]any{"deleted": args[0]})
 
 	case "config-get":
-		// il valore di una chiave, senza JSON (per gli script): icone, file.vista…
+		// il valore di una chiave, senza JSON (per gli script): icons, file.view…
 		if err := atLeast(args, 1, "config-get KEY"); err != nil {
 			return err
 		}

@@ -6,6 +6,15 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## Modifiche dopo la 0.11.0
+
+- **Core:File**
+  - **Vista a colonne** (come Yazi o il Finder di macOS, `Ctrl+4`): le cartelle antenate a sinistra, la cartella al centro, a destra il contenuto della cartella scelta o l'anteprima del file; `←`/`→` salgono e scendono, `Shift`+rotella scorre le colonne.
+  - **Host e montaggi**: nella barra laterale solo gli host con un file system da sfogliare, cioè gli host SFTP di Core:WM (non più ssh, http e https) e i **montaggi salvati**: SMB/CIFS, NFS, SFTP (sshfs), FTP, WebDAV e comandi FUSE (rclone, s3fs…). Il pulsante `+` del gruppo Host aggiunge un montaggio; menu contestuale per montare, smontare, modificare, togliere dalla lista. I montaggi stanno in `mounts.toml`; SMB, NFS, FTP e WebDAV passano da GVfs (`gio mount`), senza privilegi; le password non si salvano e si possono chiedere a ogni montaggio. I file system di rete e FUSE montati altrove compaiono tra i volumi.
+  - **Opzioni** riorganizzate: una riga per voce con interruttori, elenchi a tendina, cursore a gradini per le icone, elenco delle colonne visibili, tabella delle scorciatoie.
+  - Barra del percorso: ogni pezzo si evidenzia al passaggio del mouse (anche trascinandoci sopra dei file).
+  - Correzioni: il pannello doppio non si attivava, il menu «Apri con» mostrava nomi vuoti, «Espelli» non funzionava, le proprietà della cartella attuale non si aprivano, il tema di icone di Core:WM non veniva passato a Core:File.
+
 ## Novità della 0.11.0
 
 - **corewmctl in inglese**: comandi, campi JSON, chiavi e valori di configurazione, IPC di ION; messaggi tradotti con la lingua scelta. I file di configurazione delle versioni precedenti si leggono ancora; gli script che usano i comandi italiani vanno aggiornati.
@@ -204,12 +213,12 @@ L'installatore controlla e installa tutto. A mano:
 
 ```
 Arch:    sudo pacman -S --needed go rust make pkgconf seatd libinput mesa pixman libxkbcommon systemd-libs wayland fontconfig
-         sudo pacman -S --needed foot wl-clipboard cliphist swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr dbus glib2 dconf openssh sshfs acl poppler wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify
+         sudo pacman -S --needed foot wl-clipboard cliphist swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr dbus glib2 dconf openssh sshfs acl poppler wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify gvfs gvfs-smb gvfs-nfs
          paru -S quickshell        # dall'AUR (o quickshell-git)
 Debian:  sudo apt install golang cargo make pkg-config libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libpixman-1-dev libxkbcommon-dev libudev-dev libwayland-dev fontconfig
-         sudo apt install foot wl-clipboard cliphist swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon libglib2.0-bin dconf-cli openssh-client sshfs acl poppler-utils wf-recorder zbar-tools qrencode udisks2 util-linux iputils-ping xdg-user-dirs libnotify-bin
+         sudo apt install foot wl-clipboard cliphist swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon libglib2.0-bin dconf-cli openssh-client sshfs acl poppler-utils wf-recorder zbar-tools qrencode udisks2 util-linux iputils-ping xdg-user-dirs libnotify-bin gvfs-backends gvfs-fuse
 Fedora:  sudo dnf install golang cargo make pkgconf-pkg-config libseat-devel libinput-devel mesa-libgbm-devel mesa-libEGL-devel libdrm-devel pixman-devel libxkbcommon-devel systemd-devel wayland-devel fontconfig
-         sudo dnf install foot wl-clipboard cliphist swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients fuse-sshfs acl poppler-utils wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify
+         sudo dnf install foot wl-clipboard cliphist swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients fuse-sshfs acl poppler-utils wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify gvfs-smb gvfs-nfs gvfs-fuse
 ```
 
 Quickshell è nell'AUR su Arch, nei repository di Debian testing, in COPR su Fedora; altrove va compilato dal sorgente. `swayidle` è un programma a sé (blocco prima della sospensione), non richiede Sway. Il blocco dello schermo è quello integrato di Core:WM e usa il modulo PAM di Quickshell: l'installatore avvisa se manca. Per le app X11 serve `xwayland-satellite`. Serve Rust 1.80 o più recente: se quello della distribuzione è vecchio, usa rustup.
@@ -228,6 +237,7 @@ Uso delle dipendenze facoltative:
 | `btop` | Monitor delle risorse (spicchio Sistema) |
 | `openssh` | Host ssh/sftp, agente, chiavi, `ssh-copy-id` |
 | `sshfs`, `acl`, `glib2`, `poppler` | Core:File: host via sshfs, ACL, cestino (gio), anteprima dei PDF |
+| `gvfs` (+ `gvfs-smb`, `gvfs-nfs`, `gvfs-fuse`) | Core:File: montaggi SMB, NFS, FTP e WebDAV senza privilegi (`gio mount`) |
 | `udisks2`, `util-linux` | Core:File, Dischi: monta, smonta ed espelli senza root (udisksctl); dischi e partizioni (lsblk) |
 | `iputils` | Ping e stato degli host |
 | `libnotify` | Notifiche della batteria e di errore di `corewmctl` |

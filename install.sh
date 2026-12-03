@@ -171,6 +171,10 @@ ssh-copy-id|openssh|openssh-client|openssh-clients|0
 sshfs|sshfs|sshfs|fuse-sshfs|0
 getfacl|acl|acl|acl|0
 gio|glib2|libglib2.0-bin|glib2|0
+libexec:gvfsd|gvfs|gvfs|gvfs|0
+libexec:gvfsd-fuse|gvfs|gvfs-fuse|gvfs-fuse|0
+libexec:gvfsd-smb|gvfs-smb|gvfs-backends|gvfs-smb|0
+libexec:gvfsd-nfs|gvfs-nfs|gvfs-backends|gvfs-nfs|0
 pdftoppm|poppler|poppler-utils|poppler-utils|0
 wf-recorder|wf-recorder|wf-recorder|wf-recorder|0
 zbarimg|zbar|zbar-tools|zbar|0

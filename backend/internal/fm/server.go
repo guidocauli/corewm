@@ -25,6 +25,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -36,25 +37,26 @@ import (
 
 // Richiesta di QML.
 type Request struct {
-	ID         int      `json:"id"`
-	Op         string   `json:"op"`
-	Place      string   `json:"place"`
-	Path       string   `json:"path"`
-	Paths      []string `json:"paths"`
-	ShowHidden bool     `json:"hidden"`
-	A          string   `json:"a"`
-	ToPlace    string   `json:"to_place"`
-	Folder     string   `json:"folder"`
-	Name       string   `json:"name"`
-	Text       string   `json:"text"`
-	Mode       string   `json:"mode"`
-	Recursive  bool     `json:"recursive"`
-	Trash      bool     `json:"trash"`
-	Conflict   string   `json:"conflict"`
-	Algorithm  string   `json:"algorithm"`
-	Job        int      `json:"job"`
-	Entry      string   `json:"entry"`
-	Page       int      `json:"page"`
+	ID         int       `json:"id"`
+	Op         string    `json:"op"`
+	Place      string    `json:"place"`
+	Path       string    `json:"path"`
+	Paths      []string  `json:"paths"`
+	ShowHidden bool      `json:"hidden"`
+	A          string    `json:"a"`
+	ToPlace    string    `json:"to_place"`
+	Folder     string    `json:"folder"`
+	Name       string    `json:"name"`
+	Text       string    `json:"text"`
+	Mode       string    `json:"mode"`
+	Recursive  bool      `json:"recursive"`
+	Trash      bool      `json:"trash"`
+	Conflict   string    `json:"conflict"`
+	Algorithm  string    `json:"algorithm"`
+	Job        int       `json:"job"`
+	Entry      string    `json:"entry"`
+	Page       int       `json:"page"`
+	Mount      *NetMount `json:"mount"`
 }
 
 // Lavoro è un'operazione lunga (copia, spostamento, eliminazione, ricerca…).
@@ -78,8 +80,10 @@ type Environment struct {
 	Open func(p string) error
 	// ApriCon: apre un file locale con un'app scelta (ID del .desktop).
 	OpenWith func(app, p string) error
-	// Host: elenco degli host di Core:WM (nome, gruppo, indirizzo).
+	// Host: elenco degli host di Core:WM (nome, gruppo, indirizzo, protocollo, url).
 	Host func() []map[string]string
+	// MountsFile: il file dei montaggi salvati (mounts.toml).
+	MountsFile string
 }
 
 // Server è il motore.
@@ -383,7 +387,7 @@ func (s *Server) op(r Request) (any, error) {
 			p = Clean(f, p)
 			name := path.Base(p)
 			if path.Dir(p) == dir {
-				name = "collegamento a " + name
+				name = i18n.Msg("link to") + " " + name
 			}
 			dest := path.Join(dir, FreeName(f, dir, name))
 			if err := f.Symlink(p, dest); err != nil {
@@ -625,6 +629,34 @@ func (s *Server) op(r Request) (any, error) {
 		return s.mount(r.Place, r.Path)
 	case "unmount":
 		return true, unmount(r.Place)
+	case "mount_save":
+		return s.saveMount(r.Name, r.Mount)
+	case "mount_remove":
+		return s.removeMount(r.Name)
+	case "mount_open":
+		m, err := s.findMount(r.Name)
+		if err != nil {
+			return nil, err
+		}
+		p, err := m.DoMount(r.Text)
+		if err != nil {
+			return nil, err
+		}
+		if st, err := os.Stat(p); err != nil || !st.IsDir() {
+			return nil, i18n.Errorf("%s is not reachable", p)
+		}
+		return map[string]string{"path": p}, nil
+	case "mount_close":
+		m, err := s.findMount(r.Name)
+		if err != nil {
+			return nil, err
+		}
+		// la cartella locale prima di smontare: i pannelli lì dentro se ne vanno
+		point := MountPoint(m.Name)
+		if m.gvfs() {
+			point, _ = localPath(m.URI())
+		}
+		return map[string]string{"path": point}, m.DoUnmount()
 	case "disks":
 		return Disks()
 	case "mount_device":
@@ -869,18 +901,43 @@ func (s *Server) places() map[string]any {
 				continue
 			}
 			point := decode(strings.ReplaceAll(c[1], `\040`, " "))
-			if strings.HasPrefix(point, "/run/media/") || strings.HasPrefix(point, "/media/") || strings.HasPrefix(point, "/mnt/") || strings.Contains(point, "/corewm/sshfs/") {
+			// i montaggi salvati stanno nel gruppo degli host
+			if strings.Contains(point, "/corewm/mounts/") {
+				continue
+			}
+			network := networkFS(c[2])
+			if network || strings.HasPrefix(point, "/run/media/") || strings.HasPrefix(point, "/media/") || strings.HasPrefix(point, "/mnt/") || strings.Contains(point, "/corewm/sshfs/") {
 				icon := "drive-removable-media"
-				if c[2] == "fuse.sshfs" {
+				if network {
 					icon = "folder-remote"
 				}
 				volumes = append(volumes, map[string]string{"name": filepath.Base(point), "path": point, "icon": icon, "type": c[2]})
 			}
 		}
 	}
+	// host di Core:WM via SFTP; gli host FTP vanno con i montaggi (GVfs)
 	host := []map[string]string{}
 	if s.envVal.Host != nil {
-		host = s.envVal.Host()
+		for _, h := range s.envVal.Host() {
+			if h["protocol"] == "sftp" {
+				host = append(host, h)
+			}
+		}
+	}
+	mounts := []map[string]any{}
+	all, _ := s.allMounts()
+	var roots []string
+	for _, m := range all {
+		if m.m.gvfs() {
+			roots = gvfsMounts()
+			break
+		}
+	}
+	for _, m := range all {
+		on, _ := m.m.Mounted(roots)
+		mounts = append(mounts, map[string]any{"name": m.m.Name, "type": m.m.Type, "address": m.m.Address, "port": m.m.Port,
+			"path": m.m.Path, "user": m.m.User, "domain": m.m.Domain, "command": m.m.Command, "ask_password": m.m.AskPassword,
+			"uri": m.m.URI(), "mounted": on, "saved": m.saved})
 	}
 	s.mu.Lock()
 	linked := []string{}
@@ -888,8 +945,127 @@ func (s *Server) places() map[string]any {
 		linked = append(linked, n)
 	}
 	s.mu.Unlock()
-	return map[string]any{"places": places, "bookmarks": bookmarkList, "volumes": volumes, "host": host, "connected": linked,
+	return map[string]any{"places": places, "bookmarks": bookmarkList, "volumes": volumes, "host": host, "mounts": mounts, "connected": linked,
 		"trash": filepath.Join(TrashFolder(), "files")}
+}
+
+// networkFS: file system di rete o FUSE (non quelli di servizio).
+func networkFS(t string) bool {
+	switch t {
+	case "nfs", "nfs4", "cifs", "smb3", "smbfs", "ceph", "glusterfs", "9p", "davfs":
+		return true
+	case "fuse.gvfsd-fuse", "fuse.portal", "fuse.xdg-document-portal", "fuse.lxcfs", "fuse.gocryptfs", "fuse.appimagefuse", "fuse.snapfuse":
+		return false
+	}
+	return strings.HasPrefix(t, "fuse.")
+}
+
+// ------------------------------------------------------- montaggi salvati
+
+type knownMount struct {
+	m     NetMount
+	saved bool // false: un host FTP di Core:WM
+}
+
+// allMounts: i montaggi salvati e gli host FTP di Core:WM (stesso nome: vince il salvato).
+func (s *Server) allMounts() ([]knownMount, error) {
+	saved, err := LoadMounts(s.envVal.MountsFile)
+	l := []knownMount{}
+	names := map[string]bool{}
+	for _, m := range saved {
+		l = append(l, knownMount{m: m, saved: true})
+		names[m.Name] = true
+	}
+	if s.envVal.Host != nil {
+		for _, h := range s.envVal.Host() {
+			if h["protocol"] != "ftp" || names[h["name"]] {
+				continue
+			}
+			u, e := url.Parse(h["url"])
+			if e != nil || u.Hostname() == "" {
+				continue
+			}
+			m := NetMount{Name: h["name"], Type: "ftp", Address: u.Hostname(), Path: u.Path}
+			if p, e := strconv.Atoi(u.Port()); e == nil {
+				m.Port = p
+			}
+			if u.User != nil {
+				m.User = u.User.Username()
+			}
+			l = append(l, knownMount{m: m})
+		}
+	}
+	return l, err
+}
+
+func (s *Server) findMount(name string) (NetMount, error) {
+	l, err := s.allMounts()
+	if err != nil {
+		return NetMount{}, err
+	}
+	for _, m := range l {
+		if m.m.Name == name {
+			return m.m, nil
+		}
+	}
+	return NetMount{}, i18n.Errorf("unknown mount: %s", name)
+}
+
+// saveMount aggiunge o sostituisce (old: il nome di prima, "" per uno nuovo).
+func (s *Server) saveMount(old string, m *NetMount) (any, error) {
+	if m == nil {
+		return nil, i18n.Errorf("mount data missing")
+	}
+	if err := m.Validate(); err != nil {
+		return nil, err
+	}
+	l, err := LoadMounts(s.envVal.MountsFile)
+	if err != nil {
+		return nil, err
+	}
+	out := []NetMount{}
+	for _, x := range l {
+		if x.Name == old {
+			// cambiando nome o tipo, il vecchio montaggio si stacca
+			if x.Name != m.Name || x.Type != m.Type {
+				if on, _ := x.Mounted(gvfsMounts()); on {
+					_ = x.DoUnmount()
+				}
+			}
+			continue
+		}
+		if x.Name == m.Name {
+			return nil, i18n.Errorf("a mount named %s already exists", m.Name)
+		}
+		out = append(out, x)
+	}
+	out = append(out, *m)
+	return m, SaveMounts(s.envVal.MountsFile, out)
+}
+
+func (s *Server) removeMount(name string) (any, error) {
+	l, err := LoadMounts(s.envVal.MountsFile)
+	if err != nil {
+		return nil, err
+	}
+	out := []NetMount{}
+	found := false
+	for _, x := range l {
+		if x.Name == name {
+			found = true
+			if on, _ := x.Mounted(gvfsMounts()); on {
+				if err := x.DoUnmount(); err != nil {
+					return nil, err
+				}
+			}
+			continue
+		}
+		out = append(out, x)
+	}
+	if !found {
+		return nil, i18n.Errorf("unknown mount: %s", name)
+	}
+	return true, SaveMounts(s.envVal.MountsFile, out)
 }
 
 func decode(p string) string {

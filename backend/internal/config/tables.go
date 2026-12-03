@@ -28,7 +28,7 @@ var NotificationLevels = []string{"emerg", "alert", "crit", "err", "warning", "n
 
 // ChiaviFile: opzioni di Core:File (il file manager) con i valori ammessi.
 var FileKeys = map[string][]string{
-	"view":            {"list", "icons", "compact"},
+	"view":            {"list", "icons", "compact", "columns"},
 	"icons":           {"16", "24", "32", "48", "64", "96", "128"},
 	"hidden":          {"true", "false"},
 	"order":           {"name", "size", "date", "type"},
