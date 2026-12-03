@@ -21,14 +21,14 @@ use smithay::{
     reexports::{
         wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as ModoDecorazione,
         wayland_server::{
-            protocol::{wl_buffer, wl_output, wl_seat, wl_surface::WlSurface},
+            protocol::{wl_buffer, wl_data_source::WlDataSource, wl_output, wl_seat, wl_surface::WlSurface},
             Client, Resource,
         },
     },
     utils::Serial,
     wayland::{
         buffer::BufferHandler,
-        compositor::{get_parent, is_sync_subsurface, with_states, CompositorClientState, CompositorHandler, CompositorState},
+        compositor::{get_parent, is_sync_subsurface, with_states, CompositorClientState, CompositorHandler, CompositorState, SurfaceAttributes},
         fractional_scale::{with_fractional_scale, FractionalScaleHandler},
         foreign_toplevel_list::{ForeignToplevelListHandler, ForeignToplevelListState},
         output::OutputHandler,
@@ -69,6 +69,13 @@ impl CompositorHandler for CoreWm {
 
     fn commit(&mut self, superficie: &WlSurface) {
         on_commit_buffer_handler::<Self>(superficie);
+        // icona di un trascinamento: si sposta come chiede l'app
+        if let Some(t) = self.trascinamento.as_mut().filter(|t| t.icona.as_ref() == Some(superficie)) {
+            let delta = with_states(superficie, |s| s.cached_state.get::<SurfaceAttributes>().current().buffer_delta.take());
+            if let Some(d) = delta {
+                t.scarto += d;
+            }
+        }
         if !is_sync_subsurface(superficie) {
             let mut radice = superficie.clone();
             while let Some(p) = get_parent(&radice) {
@@ -562,7 +569,23 @@ impl DataDeviceHandler for CoreWm {
         &self.data_device_state
     }
 }
-impl ClientDndGrabHandler for CoreWm {}
+impl ClientDndGrabHandler for CoreWm {
+    fn started(&mut self, source: Option<WlDataSource>, icon: Option<WlSurface>, _seat: Seat<Self>) {
+        let tipi = source
+            .as_ref()
+            .and_then(|s| smithay::wayland::selection::data_device::with_source_metadata(s, |m| m.mime_types.clone()).ok())
+            .unwrap_or_default();
+        self.trascinamento = Some(crate::state::TrascinamentoDnd {
+            icona: icon,
+            scarto: (0, 0).into(),
+            tipo: crate::decor::Trascinato::da_tipi(&tipi),
+        });
+    }
+
+    fn dropped(&mut self, _target: Option<WlSurface>, _validated: bool, _seat: Seat<Self>) {
+        self.trascinamento = None;
+    }
+}
 impl ServerDndGrabHandler for CoreWm {}
 delegate_data_device!(CoreWm);
 

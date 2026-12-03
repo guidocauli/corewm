@@ -470,6 +470,106 @@ pub fn rientri(a: Angolo, scala: f64) -> Vec<i32> {
         .collect()
 }
 
+/// Che cosa si trascina: decide l'elemento sotto il mouse quando l'app non
+/// dà un'icona sua (e per le tessere spostate con il mouse).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trascinato {
+    File,
+    Testo,
+    Immagine,
+    Altro,
+    Finestra,
+}
+
+impl Trascinato {
+    /// Dai tipi MIME offerti dalla sorgente.
+    pub fn da_tipi(tipi: &[String]) -> Self {
+        let ha = |p: &str| tipi.iter().any(|t| t.starts_with(p));
+        if ha("text/uri-list") || ha("x-special/gnome-copied-files") || ha("application/x-kde4-urilist") {
+            Trascinato::File
+        } else if ha("image/") {
+            Trascinato::Immagine
+        } else if ha("text/") || ha("UTF8_STRING") || ha("STRING") || ha("TEXT") {
+            Trascinato::Testo
+        } else {
+            Trascinato::Altro
+        }
+    }
+}
+
+/// Lato in pixel dell'elemento sotto il mouse durante un trascinamento.
+pub const LATO_TRASCINATO: i32 = 30;
+
+/// Elemento sotto il mouse durante un trascinamento: tessera smussata scura
+/// con il bordo d'accento e il simbolo del contenuto (documento, testo,
+/// immagine, finestra), RGBA premoltiplicato, LATO_TRASCINATO × LATO_TRASCINATO.
+pub fn trascinato(tipo: Trascinato, tema: &Tema) -> Vec<u8> {
+    let l = LATO_TRASCINATO as f32;
+    let mut pix = Pixmap::new(LATO_TRASCINATO as u32, LATO_TRASCINATO as u32).unwrap();
+    let t = Transform::identity();
+    let fondo = smussato(1.0, 1.0, l - 2.0, l - 2.0);
+    pix.fill_path(&fondo, &colora(tema.fondo, 0.92), FillRule::Winding, t, None);
+    pix.stroke_path(&fondo, &colora(tema.accento, 1.0), &Stroke { width: 1.4, ..Default::default() }, t, None);
+    let tratto = Stroke { width: 1.5, ..Default::default() };
+    let segno = colora(tema.accento, 1.0);
+    let mut pb = PathBuilder::new();
+    match tipo {
+        Trascinato::File => {
+            // foglio con l'angolo piegato
+            pb.move_to(10.0, 7.5);
+            pb.line_to(17.5, 7.5);
+            pb.line_to(21.5, 11.5);
+            pb.line_to(21.5, 22.5);
+            pb.line_to(10.0, 22.5);
+            pb.close();
+            pb.move_to(17.5, 7.5);
+            pb.line_to(17.5, 11.5);
+            pb.line_to(21.5, 11.5);
+        }
+        Trascinato::Testo => {
+            // righe di testo
+            for (y, x1) in [(10.0, 21.0), (14.0, 21.0), (18.0, 21.0), (22.0, 16.0)] {
+                pb.move_to(9.0, y);
+                pb.line_to(x1, y);
+            }
+        }
+        Trascinato::Immagine => {
+            // cornice con monte e sole
+            pb.move_to(8.0, 9.0);
+            pb.line_to(22.0, 9.0);
+            pb.line_to(22.0, 21.0);
+            pb.line_to(8.0, 21.0);
+            pb.close();
+            pb.move_to(9.5, 19.5);
+            pb.line_to(14.0, 14.0);
+            pb.line_to(17.0, 17.0);
+            pb.line_to(18.5, 15.5);
+            pb.line_to(20.5, 19.5);
+            pb.push_circle(18.0, 12.5, 1.2);
+        }
+        Trascinato::Finestra => {
+            // finestra con la barra del titolo
+            pb.move_to(8.0, 9.0);
+            pb.line_to(22.0, 9.0);
+            pb.line_to(22.0, 21.0);
+            pb.line_to(8.0, 21.0);
+            pb.close();
+            pb.move_to(8.0, 12.5);
+            pb.line_to(22.0, 12.5);
+        }
+        Trascinato::Altro => {
+            // tre punti
+            for x in [10.5, 15.0, 19.5] {
+                pb.push_circle(x, 15.0, 1.4);
+            }
+        }
+    }
+    if let Some(p) = pb.finish() {
+        pix.stroke_path(&p, &segno, &tratto, t, None);
+    }
+    pix.take()
+}
+
 /// Nodo esagonale (lato × lato, RGBA premoltiplicato): fondo scuro, bordo
 /// nel colore dato; acceso ha anche un punto al centro.
 pub fn nodo(lato: i32, colore: Colore, fondo: Colore, acceso: bool) -> Vec<u8> {

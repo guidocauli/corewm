@@ -3,8 +3,9 @@
 // Animazioni di base delle finestre: comparsa (dal tasto della finestra
 // nella barra, se la shell lo indica; se no dissolvenza e leggera salita),
 // scomparsa (dissolvenza, poi la richiesta di chiusura all'app) e
-// spostamento (le tessere scivolano verso il nuovo posto). La durata viene da
-// corewm.toml (animazioni = "spente" | "veloci" | "normali" | "lente" | ms).
+// spostamento (le tessere scivolano verso il nuovo posto), riduzione nella
+// barra (verso il tasto della finestra) e ripristino (dal tasto). La durata viene da
+// corewm.toml (animations = "off" | "fast" | "normal" | "slow" | ms).
 
 use std::time::{Duration, Instant};
 
@@ -62,6 +63,13 @@ pub struct Moto {
     pub attesa_origine: bool,
     /// Scomparsa in corso (chiusura chiesta da Core:WM).
     pub scomparsa: Option<Instant>,
+    /// Riduzione nella barra in corso: la finestra rimpicciolisce verso il suo
+    /// tasto (`verso`, coordinate globali) o, senza, svanisce scendendo.
+    pub riduzione: Option<Instant>,
+    pub verso: Option<Rett>,
+    /// La riduzione aspetta (al massimo ATTESA_ORIGINE) che la barra dica dov'è
+    /// il tasto: intanto la finestra resta ferma.
+    pub attesa_verso: bool,
 }
 
 /// Quanto si aspetta il tasto della barra prima di comparire con la dissolvenza.
@@ -126,6 +134,24 @@ impl Moto {
                 }
             }
         }
+        if let Some(t) = self.riduzione.filter(|_| !self.attesa_verso) {
+            let p = avanzamento(t, durata);
+            match self.verso.filter(|o| o.w > 0 && o.h > 0 && finale.w > 0 && finale.h > 0) {
+                Some(o) => {
+                    // verso il tasto: la finestra si rimpicciolisce fin lì
+                    let finale_f = (o.w as f64 / finale.w as f64).min(o.h as f64 / finale.h as f64).clamp(0.02, 1.0);
+                    let fattore = 1.0 + (finale_f - 1.0) * p;
+                    let (cx0, cy0) = (finale.x as f64 + finale.w as f64 / 2.0, finale.y as f64 + finale.h as f64 / 2.0);
+                    let (cx1, cy1) = (o.x as f64 + o.w as f64 / 2.0, o.y as f64 + o.h as f64 / 2.0);
+                    a.zoom = Some((fattore, (cx0 + (cx1 - cx0) * p, cy0 + (cy1 - cy0) * p)));
+                    a.alfa *= (1.0 - 0.65 * p) as f32;
+                }
+                None => {
+                    a.alfa *= (1.0 - p) as f32;
+                    a.dy += (p * 18.0).round() as i32;
+                }
+            }
+        }
         if let Some(t) = self.scomparsa {
             let p = avanzamento(t, durata);
             a.alfa *= (1.0 - p) as f32;
@@ -157,6 +183,7 @@ impl Moto {
             && (self.attesa_origine
                 || self.da.map(|(_, t)| vivo(t)).unwrap_or(false)
                 || self.comparsa.map(vivo).unwrap_or(false)
+                || self.riduzione.is_some()
                 || self.scomparsa.is_some())
     }
 }
@@ -195,6 +222,26 @@ impl CoreWm {
         }
     }
 
+    /// Comincia la riduzione nella barra di una finestra visibile: resta in
+    /// scena finché non è finita (vedi passo_animazioni).
+    pub fn inizia_riduzione(&mut self, w: &Window) {
+        let durata = self.anim_ms;
+        let barra = durata > 0 && self.barra_attivita();
+        let visibile = self.finestra(w).map(|f| self.visibile(f.spazio) && !f.fuori_vista && !f.schermo_intero && f.verificata).unwrap_or(false);
+        if let Some(f) = self.finestra_mut(w) {
+            if durata == 0 || !visibile {
+                f.moto.riduzione = None;
+                return;
+            }
+            f.moto.comparsa = None;
+            f.moto.riduzione = Some(Instant::now());
+            f.moto.verso = None;
+            f.moto.attesa_verso = barra;
+        }
+        // scende verso la barra sopra alle altre finestre
+        self.space.raise_element(w, false);
+    }
+
     /// La barra della shell c'è (layer "corewm-barra" su un'uscita)?
     fn barra_attivita(&self) -> bool {
         self.uscite().iter().any(|o| {
@@ -224,7 +271,23 @@ impl CoreWm {
             .filter(|(_, f)| CoreWm::titolo(&f.window).1 == app)
             .max_by_key(|(_, f)| f.moto.comparsa)
             .map(|(i, _)| i);
-        let Some(i) = scelta else { return false };
+        let Some(i) = scelta else {
+            // nessuna comparsa in attesa: forse una riduzione verso quel tasto
+            let riducente = self
+                .finestre
+                .iter()
+                .enumerate()
+                .filter(|(_, f)| f.moto.attesa_verso && f.moto.riduzione.is_some())
+                .filter(|(_, f)| CoreWm::titolo(&f.window).1 == app)
+                .max_by_key(|(_, f)| f.moto.riduzione)
+                .map(|(i, _)| i);
+            let Some(i) = riducente else { return false };
+            let f = &mut self.finestre[i];
+            f.moto.verso = Some(globale);
+            f.moto.attesa_verso = false;
+            f.moto.riduzione = Some(Instant::now());
+            return true;
+        };
         let f = &mut self.finestre[i];
         // se la dissolvenza è già partita da un pezzo, il salto si vedrebbe
         if !f.moto.attesa_origine && f.moto.comparsa.map(|t| t.elapsed() > Duration::from_millis(40)).unwrap_or(true) {
@@ -251,6 +314,27 @@ impl CoreWm {
             for i in finite {
                 self.finestre[i].uscente_fino = None;
             }
+            self.disponi_senza_moto();
+        }
+        // riduzioni: dopo l'attesa del tasto si parte comunque; a fine
+        // animazione la finestra esce di scena
+        let durata_rid = Duration::from_millis(self.anim_ms as u64);
+        let mut ridotte = false;
+        for f in self.finestre.iter_mut() {
+            if let Some(t) = f.moto.riduzione {
+                if f.moto.attesa_verso {
+                    if t.elapsed() >= ATTESA_ORIGINE {
+                        f.moto.attesa_verso = false;
+                        f.moto.riduzione = Some(Instant::now());
+                    }
+                } else if t.elapsed() >= durata_rid || !f.minimizzata {
+                    f.moto.riduzione = None;
+                    f.moto.verso = None;
+                    ridotte = true;
+                }
+            }
+        }
+        if ridotte {
             self.disponi_senza_moto();
         }
         // comparse che hanno aspettato abbastanza il tasto della barra

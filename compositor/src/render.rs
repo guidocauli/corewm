@@ -42,6 +42,9 @@ smithay::backend::renderer::element::render_elements! {
     RitaglioTinta=smithay::backend::renderer::element::utils::CropRenderElement<SolidColorRenderElement>,
     Tinta=SolidColorRenderElement,
     Fetta=Fetta<WaylandSurfaceRenderElement<R>>,
+    // menu e popup delle app: un tipo a sé per riconoscerli e portarli sopra
+    // ai bordi e alle altre finestre (vedi alza_popup)
+    Popup=smithay::backend::renderer::element::utils::RelocateRenderElement<WaylandSurfaceRenderElement<R>>,
     Miniatura=smithay::backend::renderer::element::utils::CropRenderElement<
         smithay::backend::renderer::element::utils::RelocateRenderElement<
             smithay::backend::renderer::element::utils::RescaleRenderElement<WaylandSurfaceRenderElement<R>>,
@@ -148,6 +151,14 @@ where
     if con_cursore {
         cursore(r, st, o, scala, &mut v);
     }
+    // l'elemento dei trascinamenti si disegna anche quando il cursore è
+    // dell'host (ION annidato) o su un piano hardware
+    if let Some(p) = st.seat.get_pointer() {
+        let pos = p.current_location();
+        if geo_o.to_f64().contains(pos) {
+            sotto_il_mouse(r, st, pos - geo_o.loc.to_f64(), scala, &mut v);
+        }
+    }
 
     // sessione bloccata: solo la superficie di sblocco di questo monitor
     if let Some(b) = &st.blocco {
@@ -208,9 +219,11 @@ where
     let altre: Vec<Window> = ordine.iter().filter(|w| !w.z_index_sopra_intero()).cloned().collect();
 
     // una finestra a schermo intero copre anche la barra della shell
+    let inizio = v.len();
     for w in &intere {
         disegna_finestra(r, st, w, &c, &mut v);
     }
+    alza_popup(&mut v, inizio);
     livelli(r, o, Layer::Top, scala, &mut v);
     // trascinando una tessera: dove andrà
     if let Some(z) = st.rett_aggancio() {
@@ -222,6 +235,7 @@ where
         }
     }
     // i nodi stanno sopra le tessere e sotto le fluttuanti
+    let inizio = v.len();
     let mut nodi_messi = false;
     for w in &altre {
         let tessera = st.indice(w).map(|i| !st.finestre[i].fluttuante).unwrap_or(false);
@@ -243,10 +257,28 @@ where
         }
         disegna_finestra(r, st, w, &c, &mut v);
     }
+    alza_popup(&mut v, inizio);
 
     livelli(r, o, Layer::Bottom, scala, &mut v);
     livelli(r, o, Layer::Background, scala, &mut v);
     v
+}
+
+/// I menu e i popup delle finestre disegnate da `inizio` in poi vanno sopra a
+/// tutte quelle finestre: un menu contestuale che esce dalla finestra non
+/// resta sotto al suo contorno, alla sua barra o alla finestra accanto.
+/// L'ordine tra i popup (e tra il resto) non cambia.
+fn alza_popup<R: Renderer + ImportAll + ImportMem>(v: &mut Vec<Elemento<R>>, inizio: usize)
+where
+    R::TextureId: Clone + Send + 'static,
+{
+    if inizio >= v.len() || !v[inizio..].iter().any(|e| matches!(e, Elemento::Popup(_))) {
+        return;
+    }
+    let coda = v.split_off(inizio);
+    let (popup, resto): (Vec<_>, Vec<_>) = coda.into_iter().partition(|e| matches!(e, Elemento::Popup(_)));
+    v.extend(popup);
+    v.extend(resto);
 }
 
 /// Nodi esagonali alle giunzioni tra le tessere del monitor. Niente nodi se
@@ -330,7 +362,7 @@ where
     if animata {
         st.finestre[i].tessera = Rett::new(finale.x, finale.y, (finale.w + moto.dw).max(1), (finale.h + moto.dh).max(1));
     }
-    disegna_finestra_dentro(r, st, w, c, v, finale.w);
+    disegna_finestra_dentro(r, st, w, c, v, finale.w, animata);
     if animata {
         if let Some(j) = st.indice(w) {
             st.finestre[j].tessera = finale;
@@ -345,6 +377,7 @@ fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
     c: &Contesto,
     v: &mut Vec<Elemento<R>>,
     larghezza_barra: i32,
+    stirata: bool,
 ) where
     R::TextureId: Clone + Send + 'static,
 {
@@ -540,7 +573,13 @@ fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
         let p = posizione + (w.geometry().loc + scarto - popup.geometry().loc).to_physical_precise_round(scala);
         let el: Vec<WaylandSurfaceRenderElement<R>> =
             render_elements_from_surface_tree(r, popup.wl_surface(), p, scala, alfa, Kind::Unspecified);
-        v.extend(el.into_iter().map(Elemento::Superficie));
+        v.extend(el.into_iter().map(|e| {
+            Elemento::Popup(smithay::backend::renderer::element::utils::RelocateRenderElement::from_element(
+                e,
+                (0, 0),
+                smithay::backend::renderer::element::utils::Relocate::Relative,
+            ))
+        }));
     }
 
     // la finestra resta dentro il suo spazio: un'app che si allarga da sé
@@ -555,6 +594,28 @@ fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
         .unwrap_or_default();
     let fisico = smithay::utils::Rectangle::<i32, smithay::utils::Logical>::new(rel(corpo.x, corpo.y), (corpo.w.max(1), corpo.h.max(1)).into())
         .to_physical_precise_round(scala);
+    // durante un'animazione di misura (massimizza, ripristina, una vicina che
+    // si chiude) il contenuto si stira sulla tessera di questo istante invece
+    // di comparire tagliato o a scatti: il buffer dell'app ha già (o ha
+    // ancora) la misura di un altro istante
+    let g = w.geometry();
+    let stira = stirata && g.size.w > 0 && g.size.h > 0 && (g.size.w != corpo.w || g.size.h != corpo.h);
+    if stira && !intero {
+        use smithay::backend::renderer::element::utils::{CropRenderElement, Relocate, RelocateRenderElement, RescaleRenderElement};
+        let fattore = smithay::utils::Scale::from((corpo.w.max(1) as f64 / g.size.w as f64, corpo.h.max(1) as f64 / g.size.h as f64));
+        let Some(ritaglio) = fisico.intersection(c.schermo) else { return };
+        let origine = posizione + g.loc.to_physical_precise_round(scala);
+        let el: Vec<WaylandSurfaceRenderElement<R>> =
+            render_elements_from_surface_tree(r, &superficie, posizione, scala, alfa, Kind::Unspecified);
+        for e in el {
+            let stirato = RescaleRenderElement::from_element(e, origine, fattore);
+            let messo = RelocateRenderElement::from_element(stirato, fisico.loc - origine, Relocate::Relative);
+            if let Some(cr) = CropRenderElement::from_element(messo, scala, ritaglio) {
+                v.push(Elemento::Miniatura(cr));
+            }
+        }
+        return;
+    }
     let mut strisce: Vec<smithay::utils::Rectangle<i32, smithay::utils::Physical>> = Vec::new();
     if intero {
         strisce.push(fisico);
@@ -808,6 +869,73 @@ where
                     v.push(Elemento::Memoria(e));
                 }
             }
+        }
+    }
+}
+
+/// Sotto il cursore, durante un trascinamento: l'icona che l'app ha dato al
+/// drag and drop o, se non ne ha data una, un elemento di Core:WM con il tipo
+/// di contenuto (file, testo, immagine); spostando una tessera con il mouse,
+/// il simbolo della finestra.
+fn sotto_il_mouse<R: Renderer + ImportAll + ImportMem>(
+    r: &mut R,
+    st: &mut CoreWm,
+    rel: Point<f64, smithay::utils::Logical>,
+    scala: Scale<f64>,
+    v: &mut Vec<Elemento<R>>,
+) where
+    R::TextureId: Clone + Send + 'static,
+{
+    use crate::decor::{Trascinato, LATO_TRASCINATO};
+    // un drag and drop finito senza che l'app lo dica (sorgente distrutta,
+    // annullato): niente più presa del puntatore, niente elemento
+    if st.trascinamento.is_some() && !st.seat.get_pointer().map(|p| p.is_grabbed()).unwrap_or(false) {
+        st.trascinamento = None;
+    }
+    let tipo = match &st.trascinamento {
+        Some(t) => {
+            if let Some(icona) = t.icona.as_ref().filter(|s| smithay::utils::IsAlive::alive(*s)) {
+                let el: Vec<WaylandSurfaceRenderElement<R>> = render_elements_from_surface_tree(
+                    r,
+                    icona,
+                    (rel + t.scarto.to_f64()).to_physical(scala).to_i32_round(),
+                    scala,
+                    1.0,
+                    Kind::Unspecified,
+                );
+                v.extend(el.into_iter().map(Elemento::Superficie));
+                return;
+            }
+            t.tipo
+        }
+        None => {
+            // una tessera spostata con il mouse (le fluttuanti seguono già il mouse)
+            let tessera = st.trascina.as_ref().filter(|t| t.mosso && t.modo == crate::state::ModoTrascina::Sposta).and_then(|t| {
+                st.indice(&t.window).map(|i| !st.finestre[i].fluttuante)
+            });
+            if tessera != Some(true) {
+                return;
+            }
+            Trascinato::Finestra
+        }
+    };
+    if st.elemento_trascina.as_ref().map(|(k, _)| *k != tipo).unwrap_or(true) {
+        let px = crate::decor::trascinato(tipo, &st.tema);
+        let buf = MemoryRenderBuffer::from_slice(&px, Fourcc::Abgr8888, (LATO_TRASCINATO, LATO_TRASCINATO), 1, Transform::Normal, None);
+        st.elemento_trascina = Some((tipo, buf));
+    }
+    if let Some((_, buf)) = &st.elemento_trascina {
+        // in basso a destra della punta, come un'etichetta attaccata al cursore
+        if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
+            r,
+            (rel + Point::from((12.0, 14.0))).to_physical(scala),
+            buf,
+            Some(0.95),
+            None,
+            None,
+            Kind::Unspecified,
+        ) {
+            v.push(Elemento::Memoria(e));
         }
     }
 }

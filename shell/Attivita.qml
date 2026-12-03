@@ -31,6 +31,7 @@ Item {
     }
 
     // finestre nuove: si dice a ION dov'è il loro tasto, così compaiono da lì
+    // (anche alla riduzione nella barra e al ripristino, più sotto)
     property var viste: []
     property var daSegnalare: []
     Component.onCompleted: viste = finestre.slice()
@@ -41,6 +42,21 @@ Item {
         daSegnalare = daSegnalare.concat(nuove)
         segnala.restart()
     }
+    // riduzione e ripristino: ION anima la finestra verso il suo tasto (o da
+    // lì), quindi anche allora gli si dice dove sta
+    Repeater {
+        model: attivita.finestre
+        delegate: Item {
+            required property var modelData
+            Connections {
+                target: modelData
+                function onMinimizedChanged() {
+                    attivita.daSegnalare = attivita.daSegnalare.concat([modelData])
+                    segnala.restart()
+                }
+            }
+        }
+    }
     Timer {
         id: segnala
         interval: 15   // dopo la disposizione dei tasselli
@@ -48,7 +64,7 @@ Item {
             for (const t of attivita.daSegnalare) {
                 for (let k = 0; k < riga.children.length; k++) {
                     const c = riga.children[k]
-                    if (!c.group || c.group.indexOf(t) < 0) continue
+                    if (!c.gruppo || c.gruppo.indexOf(t) < 0) continue
                     const p = c.mapToItem(null, 0, 0)
                     Core.esegui(["task-rect", t.appId || "", attivita.schermo ? attivita.schermo.name : "",
                                  String(Math.round(p.x)), String(Math.round(p.y)),

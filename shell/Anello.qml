@@ -724,7 +724,15 @@ PanelWindow {
             riempimento: Core.c.background
             linea: Core.c.accent
             Behavior on x { NumberAnimation { duration: Core.anim; easing.type: Easing.OutCubic } }
+            // il testo di ogni voce compare in dissolvenza
+            onVoceChanged: if (voce && Core.anim > 0) dissolvenzaDock.restart()
+            NumberAnimation {
+                id: dissolvenzaDock
+                target: contenutoDock; property: "opacity"
+                from: 0; to: 1; duration: Math.max(Core.anim, 120); easing.type: Easing.OutCubic
+            }
             Column {
+                id: contenutoDock
                 anchors.centerIn: parent
                 spacing: 2
                 Text {

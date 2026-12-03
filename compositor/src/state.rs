@@ -217,6 +217,16 @@ pub enum ModoTrascina {
     Divisione,
 }
 
+/// Un trascinamento (drag and drop) iniziato da un client.
+pub struct TrascinamentoDnd {
+    /// L'icona data dall'app (superficie con ruolo dnd_icon), se c'è.
+    pub icona: Option<smithay::reexports::wayland_server::protocol::wl_surface::WlSurface>,
+    /// Spostamento dell'icona rispetto al puntatore (somma dei buffer_delta).
+    pub scarto: smithay::utils::Point<i32, smithay::utils::Logical>,
+    /// Cosa si trascina, dai tipi MIME offerti.
+    pub tipo: crate::decor::Trascinato,
+}
+
 pub struct CoreWm {
     pub avvio: Instant,
     pub socket_name: OsString,
@@ -368,6 +378,11 @@ pub struct CoreWm {
     /// Scorrimento accumulato con Super+rotella (touchpad e rotelle fini).
     pub scorri_colonne: f64,
     pub cursore_bordo: Option<((i8, i8), MemoryRenderBuffer)>,
+    /// Trascinamento (drag and drop) di un client in corso: l'icona che l'app
+    /// ha dato, o il tipo di contenuto per l'elemento di Core:WM sotto il mouse.
+    pub trascinamento: Option<TrascinamentoDnd>,
+    /// Elemento sotto il mouse già disegnato, per tipo.
+    pub elemento_trascina: Option<(crate::decor::Trascinato, MemoryRenderBuffer)>,
     pub rilevatore: crate::tasti::Rilevatore,
     pub annidato: bool,
     /// Backend DRM/KMS quando si parte da TTY o da un greeter.
@@ -564,6 +579,8 @@ impl CoreWm {
             sul_bordo: None,
             scorri_colonne: 0.0,
             cursore_bordo: None,
+            trascinamento: None,
+            elemento_trascina: None,
             rilevatore: Default::default(),
             annidato,
             tty: None,
@@ -1258,6 +1275,12 @@ impl CoreWm {
             // fuori dalla vista della striscia (a colonne anche una massimizzata)
             let sopra_striscia = self.finestre[i].massimizzata && self.disposizione_di(self.finestre[i].spazio) != Disposizione::Colonne;
             let fuori = self.finestre[i].fuori_vista && !self.finestre[i].fluttuante && !sopra_striscia && !self.finestre[i].schermo_intero;
+            // una finestra che si sta riducendo nella barra resta in scena
+            // fino alla fine dell'animazione, alla sua ultima tessera
+            let riducente = self.finestre[i].minimizzata && self.finestre[i].moto.riduzione.is_some() && self.visibile(self.finestre[i].spazio);
+            if riducente {
+                continue;
+            }
             if !self.visibile(self.finestre[i].spazio) || self.finestre[i].minimizzata || fuori {
                 // massimizzata in una riga nascosta: la tessera giusta serve
                 // alla miniatura del nido
@@ -1922,7 +1945,10 @@ impl CoreWm {
             if self.finestra(w).map(|f| f.minimizzata).unwrap_or(false) {
                 if let Some(f) = self.finestra_mut(w) {
                     f.minimizzata = false;
+                    f.moto.riduzione = None;
                 }
+                // ricompare dal suo tasto nella barra, come una finestra nuova
+                self.inizia_comparsa(w);
                 self.disponi();
             }
         }
@@ -2440,6 +2466,7 @@ impl CoreWm {
         let fessura_cambiata = t.fessura != self.fessura();
         self.tema = t;
         self.cursore_buf = None;
+        self.elemento_trascina = None;
         for f in &mut self.finestre {
             f.deco = None;
         }
@@ -2810,12 +2837,17 @@ impl CoreWm {
         f.minimizzata = si;
         let n = f.spazio;
         if si {
+            self.inizia_riduzione(w);
             self.disponi();
             if attiva {
                 let altra = self.preferita(n);
                 self.imposta_fuoco(altra);
             }
         } else {
+            if let Some(f) = self.finestra_mut(w) {
+                f.moto.riduzione = None;
+            }
+            self.inizia_comparsa(w);
             self.dai_fuoco(Some(w.clone()));
         }
     }

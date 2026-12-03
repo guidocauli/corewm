@@ -14,20 +14,33 @@ Item {
         for (let i = 0; i < v.length; i++)
             l.push({ type: "dbus", rif: v[i], app: v[i].appName || "", title: v[i].summary || "", text: v[i].body || "",
                      critica: v[i].urgency === NotificationUrgency.Critical,
-                     level: v[i].urgency === NotificationUrgency.Critical ? "crit" : "", time: "", order: i })
+                     level: v[i].urgency === NotificationUrgency.Critical ? "crit" : "", time: "", order: i,
+                     // priorità per il filtro: urgenza D-Bus come livello syslog
+                     prio: v[i].urgency === NotificationUrgency.Critical ? "crit"
+                         : v[i].urgency === NotificationUrgency.Low ? "info" : "notice" })
         const e = Core.esterne
         for (let i = 0; i < e.length; i++)
             l.push({ type: "source", rif: e[i], app: e[i].source + " · " + e[i].type, title: e[i].title || e[i].source,
                      text: e[i].text || "", critica: e[i].urgency === "critical", level: e[i].level || "",
-                     time: e[i].time, order: 100000 + e[i].id })
+                     time: e[i].time, order: 100000 + e[i].id,
+                     prio: e[i].level || (e[i].urgency === "critical" ? "crit" : "notice") })
         return l.reverse()
     }
     // gruppi per app o fonte, dal più recente; con più di 2 voci si chiudono
     // (si apre con un clic sull'intestazione)
     property var aperti: ({})
+    // filtro per priorità: "" = tutte, altrimenti quel livello syslog e i più gravi
+    property string soglia: ""
+    readonly property var soglie: ["", "warning", "err", "crit"]
+    function passa(v) {
+        if (!soglia) return true
+        const p = Core.livelli.indexOf(v.prio)
+        return p >= 0 && p <= Core.livelli.indexOf(soglia)
+    }
     readonly property var gruppi: {
         const g = [], idx = {}
         for (const v of voci) {
+            if (!passa(v)) continue
             const k = v.type === "dbus" ? "dbus:" + v.app : "fonte:" + v.app
             if (idx[k] === undefined) { idx[k] = g.length; g.push({ key: k, app: v.app, entries: [] }) }
             g[idx[k]].entries.push(v)
@@ -65,10 +78,37 @@ Item {
         }
     }
 
+    // priorità: tutte, o da warning, err, crit in su
+    Row {
+        id: filtri
+        anchors { top: testa.bottom; topMargin: 6; left: parent.left; right: parent.right }
+        spacing: 6
+        readonly property real cella: (width - etichettaFiltri.width - spacing * pannello.soglie.length) / pannello.soglie.length
+        Text {
+            id: etichettaFiltri
+            anchors.verticalCenter: parent.verticalCenter
+            text: Core.tr("ui.notifiche_priorita")
+            color: Core.c.dim_text
+            font.family: Core.fontMono; font.pixelSize: 11
+        }
+        Repeater {
+            model: pannello.soglie
+            Pulsante {
+                required property string modelData
+                width: filtri.cella
+                implicitHeight: 22; dimensione: 10
+                accento: pannello.soglia === modelData
+                colore: modelData ? (Core.coloreLivello(modelData) || Core.c.accent) : Core.c.accent
+                testo: modelData ? "≥ " + modelData.toUpperCase() : Core.tr("ui.notifiche_tutte")
+                onPremuto: pannello.soglia = modelData
+            }
+        }
+    }
+
     Text {
         id: avvisoDnd
         visible: Core.nonDisturbare
-        anchors { top: testa.bottom; topMargin: 6; left: parent.left; right: parent.right }
+        anchors { top: filtri.bottom; topMargin: 6; left: parent.left; right: parent.right }
         wrapMode: Text.Wrap
         text: Core.tr("ui.non_disturbare_attivo")
         color: Core.c.maintenance
@@ -77,7 +117,7 @@ Item {
 
     ListView {
         id: elenco
-        anchors { top: avvisoDnd.visible ? avvisoDnd.bottom : testa.bottom; topMargin: 8; bottom: parent.bottom; left: parent.left; right: parent.right }
+        anchors { top: avvisoDnd.visible ? avvisoDnd.bottom : filtri.bottom; topMargin: 8; bottom: parent.bottom; left: parent.left; right: parent.right }
         spacing: 10
         clip: true
         model: pannello.gruppi
