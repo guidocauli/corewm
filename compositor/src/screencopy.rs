@@ -13,7 +13,7 @@ use smithay::{
         allocator::Fourcc,
         renderer::{
             damage::OutputDamageTracker, Bind, ExportMem, ImportAll, ImportMem, Offscreen, Renderer,
-            TextureMapping,
+            
         },
     },
     output::Output,
@@ -97,12 +97,20 @@ impl Dispatch<ZwlrScreencopyManagerV1, ()> for CoreWm {
             f.failed();
             return;
         };
-        let tutta = Rectangle::from_size(dimensione(&uscita));
+        // Il buffer è nello spazio del buffer dell'uscita, come lo vedrebbe lo
+        // schermo: con la rotazione o il capovolgimento dell'uscita applicati
+        // (grim e gli altri client li tolgono leggendo wl_output.transform).
+        // La zona arriva in coordinate logiche dell'uscita e va portata lì.
+        let verso = uscita.current_transform();
+        let modo = dimensione(&uscita);
+        let vista = verso.transform_size(modo);
         let scala = uscita.current_scale().fractional_scale();
-        let zona = match zona_logica {
-            Some(z) => z.to_physical_precise_round(scala).intersection(tutta).unwrap_or_default(),
-            None => tutta,
+        let nella_vista = match zona_logica {
+            Some(z) => z.to_physical_precise_round(scala).intersection(Rectangle::from_size(vista)).unwrap_or_default(),
+            None => Rectangle::from_size(vista),
         };
+        let nel_buffer = nella_vista.to_logical(1).to_buffer(1, verso, &vista.to_logical(1));
+        let zona = Rectangle::<i32, Physical>::new((nel_buffer.loc.x, nel_buffer.loc.y).into(), (nel_buffer.size.w, nel_buffer.size.h).into());
         let f = init.init(nuovo, Richiesta { uscita: Some(uscita.clone()), zona, cursore: cursore != 0, usato: Default::default() });
         if zona.size.w <= 0 || zona.size.h <= 0 {
             f.failed();
@@ -172,23 +180,51 @@ impl Dispatch<ZwlrScreencopyFrameV1, Richiesta> for CoreWm {
     }
 }
 
-/// Verso delle righe nella texture fuori schermo, oltre a quello dichiarato
-/// dalla mappatura: verificato con grim per entrambi i motori.
-pub trait Orientamento {
-    const CAPOVOLGI: bool;
-}
-impl Orientamento for smithay::backend::renderer::gles::GlesRenderer {
-    const CAPOVOLGI: bool = false;
-}
-impl Orientamento for smithay::backend::renderer::pixman::PixmanRenderer {
-    const CAPOVOLGI: bool = true;
+/// Verso delle righe lette dal framebuffer fuori schermo. Dipende dal motore
+/// e dal driver (OpenGL annidato e sulla GPU vera non danno lo stesso
+/// risultato), quindi si misura una volta: si disegna una riga rossa in cima a
+/// una texture di 2x2 e si guarda in quale riga della lettura finisce.
+/// Vero = la prima riga letta è il fondo dell'immagine.
+fn righe_capovolte<R, T>(r: &mut R) -> Result<bool, String>
+where
+    R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + 'static,
+    R::TextureId: Clone + Send + 'static,
+{
+    use smithay::backend::renderer::element::{solid::SolidColorRenderElement, Id, Kind};
+    use std::{any::TypeId, collections::HashMap, sync::Mutex};
+    static MISURE: Mutex<Option<HashMap<TypeId, bool>>> = Mutex::new(None);
+    if let Some(v) = MISURE.lock().ok().and_then(|m| m.as_ref().and_then(|m| m.get(&TypeId::of::<R>()).copied())) {
+        return Ok(v);
+    }
+    let mut tex: T = Offscreen::<T>::create_buffer(r, Fourcc::Abgr8888, (2, 2).into()).map_err(|e| format!("texture: {e}"))?;
+    let riga = SolidColorRenderElement::new(Id::new(), Rectangle::new((0, 0).into(), (2, 1).into()), 1usize, [1.0, 0.0, 0.0, 1.0], Kind::Unspecified);
+    let mut danni = OutputDamageTracker::new((2, 2), 1.0, Transform::Normal);
+    let mut fb = r.bind(&mut tex).map_err(|e| format!("bind: {e}"))?;
+    danni.render_output(r, &mut fb, 0, &[riga], [0.0, 0.0, 1.0, 1.0]).map_err(|e| format!("disegno: {e:?}"))?;
+    let mappa = r
+        .copy_framebuffer(&fb, Rectangle::from_size((2, 2).into()), Fourcc::Argb8888)
+        .map_err(|e| format!("lettura: {e}"))?;
+    drop(fb);
+    let px = r.map_texture(&mappa).map_err(|e| format!("mappa: {e}"))?;
+    // Argb8888 in memoria: B G R A; rosso = R alto e B basso
+    let rossa = |i: usize| px.get(i * 8 + 2).copied().unwrap_or(0) > 128 && px.get(i * 8).copied().unwrap_or(255) < 128;
+    let capovolte = match (rossa(0), rossa(1)) {
+        (true, false) => false,
+        (false, true) => true,
+        _ => return Err("verso delle righe non riconosciuto".into()),
+    };
+    tracing::info!("screencopy: righe {} nella lettura", if capovolte { "dal basso" } else { "dall'alto" });
+    if let Ok(mut m) = MISURE.lock() {
+        m.get_or_insert_with(HashMap::new).insert(TypeId::of::<R>(), capovolte);
+    }
+    Ok(capovolte)
 }
 
 /// Esegue le copie in attesa per un'uscita. `danno`: nell'ultimo disegno è
 /// cambiato qualcosa (le copie con danno aspettano finché non succede).
 pub fn esegui<R, T>(r: &mut R, st: &mut CoreWm, o: &Output, danno: bool)
 where
-    R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + Orientamento,
+    R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + 'static,
     R::TextureId: Clone + Send + 'static,
 {
     if st.copie.iter().all(|c| &c.uscita != o) {
@@ -217,15 +253,17 @@ where
 
 fn copia<R, T>(r: &mut R, st: &mut CoreWm, c: &Copia) -> Result<(), String>
 where
-    R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + Orientamento,
+    R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + 'static,
     R::TextureId: Clone + Send + 'static,
 {
+    let capovolta = righe_capovolte::<R, T>(r)?;
     let dim = dimensione(&c.uscita);
     let elementi = crate::render::elementi(r, st, &c.uscita, c.cursore);
     let mut tex: T = Offscreen::<T>::create_buffer(r, Fourcc::Abgr8888, (dim.w, dim.h).into())
         .map_err(|e| format!("texture: {e}"))?;
     let scala = c.uscita.current_scale().fractional_scale();
-    let mut danni = OutputDamageTracker::new(dim, scala, Transform::Normal);
+    // come sullo schermo: con il verso dell'uscita (vedi la richiesta)
+    let mut danni = OutputDamageTracker::new(dim, scala, c.uscita.current_transform());
     let mut fb = r.bind(&mut tex).map_err(|e| format!("bind: {e}"))?;
     danni
         .render_output(r, &mut fb, 0, &elementi, st.tema.fondo.f32())
@@ -238,7 +276,6 @@ where
     // Argb8888 = byte B G R A in memoria, come XRGB8888 di wl_shm
     let mappa = r.copy_framebuffer(&fb, intera, Fourcc::Argb8888).map_err(|e| format!("lettura: {e}"))?;
     drop(fb);
-    let capovolta = mappa.flipped() != R::CAPOVOLGI;
     let pixel = r.map_texture(&mappa).map_err(|e| format!("mappa: {e}"))?;
     let (lw, lh) = (dim.w as usize, dim.h as usize);
     let (zx, zy) = (c.zona.loc.x.max(0) as usize, c.zona.loc.y.max(0) as usize);

@@ -670,7 +670,7 @@ where
 /// Disegna e accoda un fotogramma; vero se va ritentato più tardi.
 fn fotogramma<R, T>(r: &mut R, s: &mut Schermo, st: &mut CoreWm, output: &Output, piani: FrameFlags, pieno: bool) -> bool
 where
-    R: Renderer + Bind<Dmabuf> + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + crate::screencopy::Orientamento,
+    R: Renderer + Bind<Dmabuf> + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + 'static,
     R::TextureId: Texture + Clone + Send + 'static,
     R::Error: Send + Sync + 'static,
 {
