@@ -1223,10 +1223,18 @@ func requireION() error {
 
 // ponteDBus serve sul bus della console (DBUS_SESSION_BUS_ADDRESS) i nomi che devono
 // restare uno solo per utente, come i portachiavi, inoltrandoli al bus dell'utente
-// (COREWM_BUS_UTENTE, se no $XDG_RUNTIME_DIR/bus). Resta attivo finché serve.
+// (COREWM_USER_BUS, se no $XDG_RUNTIME_DIR/bus). Resta attivo finché serve.
+// envVar: la variabile col nome inglese, o quella italiana delle versioni precedenti.
+func envVar(name, old string) string {
+	if v, ok := os.LookupEnv(name); ok {
+		return v
+	}
+	return os.Getenv(old)
+}
+
 func dbusBridge(names []string) error {
 	tty := os.Getenv("DBUS_SESSION_BUS_ADDRESS")
-	usr := os.Getenv("COREWM_BUS_UTENTE")
+	usr := envVar("COREWM_USER_BUS", "COREWM_BUS_UTENTE")
 	if usr == "" && os.Getenv("XDG_RUNTIME_DIR") != "" {
 		usr = "unix:path=" + filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), "bus")
 	}
@@ -1234,7 +1242,7 @@ func dbusBridge(names []string) error {
 		return i18n.Errorf("dbus-bridge: DBUS_SESSION_BUS_ADDRESS and the user bus are required")
 	}
 	if len(names) == 0 {
-		names = strings.Fields(os.Getenv("COREWM_PONTE"))
+		names = strings.Fields(envVar("COREWM_BRIDGE", "COREWM_PONTE"))
 	}
 	if len(names) == 0 {
 		names = bridge.Defaults

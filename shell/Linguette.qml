@@ -79,7 +79,7 @@ PanelWindow {
                     }
                 }
                 // icona della linguetta, in basso (su fondo scuro quando è aperta)
-                readonly property string icona: Core.icona("linguetta-" + modelData.id)
+                readonly property string icona: Core.icona("tab-" + modelData.id)
                 Item {
                     id: iconaL
                     visible: voce.icona !== "" && striscia.alta >= 96

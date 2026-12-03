@@ -38,43 +38,49 @@ use state::{CoreWm, Modificatore};
 const VERSIONE: &str = env!("CARGO_PKG_VERSION");
 const CREDITI: &str = "Guido Cauli <guido.cauli@gmail.com>";
 
+/// Variabile d'ambiente con il nome inglese, o quello italiano delle
+/// versioni precedenti.
+pub fn env_var(nome: &str, vecchio: &str) -> Option<String> {
+    std::env::var(nome).or_else(|_| std::env::var(vecchio)).ok()
+}
+
 /// Il ciclo degli eventi lavora direttamente sullo stato del compositore.
 pub type Dati = CoreWm;
 
 fn uso() {
     println!(
         "corewm-ion {VERSIONE} — {CREDITI}
-ION, il compositore Wayland di Core:WM: da TTY, da greeter o annidato.
+ION, the Wayland compositor of Core:WM: from a TTY, from a greeter or nested.
 
-Uso: corewm-ion [opzioni]
-  -b, --backend MODO    auto, tty o annidato (predefinito: auto: annidato se
-                        c'è già un display, altrimenti DRM/KMS da TTY)
-  -s, --sessione        sessione completa: shell sorvegliata, avvio automatico
-                        (~/.config/corewm/avvio), ambiente per portali e D-Bus
-      --shell CMD       comando della shell (predefinito: qs -c corewm)
-  -c, --comando CMD     avvia CMD all'interno (ripetibile)
-  -t, --terminale CMD   terminale per Mod+Invio (predefinito: foot)
-  -m, --mod alt|super   modificatore delle scorciatoie
-                        (predefinito: alt se annidato, super altrimenti)
-  -V, --versione        mostra la versione
-  -h, --aiuto           mostra questo aiuto
+Usage: corewm-ion [options]
+  -b, --backend MODE    auto, tty or nested (default: auto: nested if a
+                        display is already there, otherwise DRM/KMS from a TTY)
+  -s, --session         full session: supervised shell, startup commands
+                        (~/.config/corewm/startup), environment for portals and D-Bus
+      --shell CMD       shell command (default: qs -c corewm)
+  -c, --command CMD     run CMD inside (repeatable)
+  -t, --terminal CMD    terminal for Mod+Enter (default: foot)
+  -m, --mod alt|super   shortcut modifier
+                        (default: alt when nested, super otherwise)
+  -V, --version         show the version
+  -h, --help            show this help
 
-Scorciatoie (Mod = modificatore):
-  Mod+Invio             terminale
-  Mod+Shift+X           chiude la finestra
-  Mod+Shift+Spazio      tessera ↔ fluttuante
-  Mod+frecce            fuoco alla finestra vicina
-  Mod+Shift+frecce      sposta la finestra nel tiling
-  Mod+1…7               spazio di lavoro; con Shift ci porta la finestra
-  Mod+Q W E / A S D     spazio vicino nel nido d'ape; con Shift porta la finestra
-  Mod+Tab               panoramica      Mod+O  opzioni dell'host
-  Mod+,                 impostazioni    Mod+F1…F5  linguette
-  Mod+Shift+R           ricarica Core:WM (configurazione, tema, monitor, shell)
-  Mod+Shift+Esc         esce
-  Ctrl+Alt+F1…F12       cambia console (da TTY)
-  Tasto dell'anello     dalla configurazione (tasto_anello, predefinito Super)
-Barra del titolo: doppio clic = tessera ↔ fluttuante; trascinamento = sposta
-o scambia; ◇ = fluttuante; × = chiude."
+Shortcuts (Mod = modifier):
+  Mod+Enter             terminal
+  Mod+Shift+X           close the window
+  Mod+Shift+Space       tiled ↔ floating
+  Mod+arrows            focus the neighbouring window
+  Mod+Shift+arrows      move the window in the tiling
+  Mod+1…7               workspace; with Shift the window goes there
+  Mod+Q W E / A S D     neighbouring workspace in the honeycomb; with Shift take the window
+  Mod+Tab               overview         Mod+O  host options
+  Mod+,                 settings         Mod+F1…F5  tabs
+  Mod+Shift+R           reload Core:WM (configuration, theme, monitors, shell)
+  Mod+Shift+Esc         exit
+  Ctrl+Alt+F1…F12       switch console (from a TTY)
+  Ring key              from the configuration (ring_key, default Super)
+Title bar: double click = tiled ↔ floating; drag = move or swap;
+◇ = floating; × = close."
     );
 }
 
@@ -103,33 +109,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 println!("corewm-ion {VERSIONE} — {CREDITI}");
                 return Ok(());
             }
-            "-c" | "--comando" => comandi.extend(args.next()),
-            "-s" | "--sessione" => sessione = true,
+            "-c" | "--command" | "--comando" => comandi.extend(args.next()),
+            "-s" | "--session" | "--sessione" => sessione = true,
             "--shell" => shell = args.next().unwrap_or(shell),
             "-b" | "--backend" => {
                 annidato = match args.next().as_deref() {
                     Some("tty") | Some("drm") => false,
-                    Some("nested") | Some("winit") => true,
+                    Some("nested") | Some("annidato") | Some("winit") => true,
                     Some("auto") => c_e_display,
                     altro => {
-                        eprintln!("corewm-ion: backend non valido: {altro:?} (auto, tty, annidato)");
+                        eprintln!("corewm-ion: invalid backend: {altro:?} (auto, tty, nested)");
                         std::process::exit(2);
                     }
                 }
             }
-            "-t" | "--terminale" => terminale = args.next().unwrap_or(terminale),
+            "-t" | "--terminal" | "--terminale" => terminale = args.next().unwrap_or(terminale),
             "-m" | "--mod" => {
                 modificatore = match args.next().as_deref() {
                     Some("super") => Modificatore::Super,
                     Some("alt") => Modificatore::Alt,
                     altro => {
-                        eprintln!("corewm-ion: modificatore non valido: {altro:?} (alt o super)");
+                        eprintln!("corewm-ion: invalid modifier: {altro:?} (alt or super)");
                         std::process::exit(2);
                     }
                 }
             }
             altro => {
-                eprintln!("corewm-ion: opzione sconosciuta: {altro}\n");
+                eprintln!("corewm-ion: unknown option: {altro}\n");
                 uso();
                 std::process::exit(2);
             }

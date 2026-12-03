@@ -128,7 +128,7 @@ if [ "$DISINSTALLA" = 1 ]; then
     esegui make -C "$QUI" uninstall PREFIX="$PREFIX" CONFIG="$CONFIG" >/dev/null
     togli_da_sway
     if [ -e /usr/share/wayland-sessions/corewm.desktop ] && chiedi dis_sessione; then
-        esegui sudo make -C "$QUI" uninstall-sessione >/dev/null
+        esegui sudo make -C "$QUI" uninstall-session >/dev/null
     fi
     if [ -d "$CONFIG/corewm" ] && chiedi dis_config "$CONFIG/corewm"; then
         esegui rm -rf "$CONFIG/corewm"
@@ -342,7 +342,7 @@ fi
 rm -f "$LOG"
 ok sessione_compilato "$PREFIX/bin/corewm-ion"
 if chiedi sessione_chiedi; then
-    esegui sudo make -C "$QUI" install-sessione && ok sessione_ok
+    esegui sudo make -C "$QUI" install-session && ok sessione_ok
 else
     avviso sessione_saltata
 fi

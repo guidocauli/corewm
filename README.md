@@ -23,9 +23,9 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## Novità della 0.9.9
 
-- **Una riga di finestre per monitor**: lo spazio di lavoro è lo stesso su tutti i monitor e ognuno ha la sua riga di finestre; cambiando spazio cambiano tutti insieme (`[spazi] monitor = "righe"`, di serie; `"separati"` per uno spazio indipendente per monitor).
+- **Una riga di finestre per monitor**: lo spazio di lavoro è lo stesso su tutti i monitor e ognuno ha la sua riga di finestre; cambiando spazio cambiano tutti insieme (`[workspaces] monitor = "rows"`, di serie; `"separate"` per uno spazio indipendente per monitor).
 - **Massimizzate trascinabili**: in tiling si agganciano alle altre finestre anche da massimizzate, verso un altro monitor e, nel nido, sulle miniature di un altro spazio.
-- **Colore del titolo delle notifiche per livello** (`[colori_notifiche]`): di serie errori rossi e avvisi gialli.
+- **Colore del titolo delle notifiche per livello** (`[notification_colors]`): di serie errori rossi e avvisi gialli.
 - Il contorno delle finestre racchiude anche la barra del titolo; miniature del nido giuste anche per gli spazi nascosti; tema di icone CoreHack Neon v2.
 
 ## Novità della 0.9.8
@@ -50,7 +50,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## Novità della 0.9.5
 
-- **Programmi aperti su un'altra console**: se apri da Core:WM un programma a istanza unica (Firefox, Thunderbird, Chromium, Chrome, Brave, VS Code, app Electron, LibreOffice, Telegram…) già aperto in un'altra tua sessione, Core:WM chiede se chiuderlo su quella tty e aprirlo su questa, o aprirlo su questa con un profilo separato; la scelta si può ricordare (`[istanze]`).
+- **Programmi aperti su un'altra console**: se apri da Core:WM un programma a istanza unica (Firefox, Thunderbird, Chromium, Chrome, Brave, VS Code, app Electron, LibreOffice, Telegram…) già aperto in un'altra tua sessione, Core:WM chiede se chiuderlo su quella tty e aprirlo su questa, o aprirlo su questa con un profilo separato; la scelta si può ricordare (`[instances]`).
 - **core-open**, l'xdg-open di Core:WM: apre file e URL con l'app predefinita passando dallo stesso controllo; nelle sessioni Core:WM `xdg-open` porta a `core-open` (`COREWM_XDG_OPEN=0` lo disattiva).
 - Correzione: con Core:WM su più console, anello, linguette, menu delle finestre e di sessione e gli errori SSH comparivano sulla console sbagliata. Ogni sessione ora parla solo con la sua shell (`corewmctl shell-call` per gli script).
 
@@ -61,7 +61,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## Novità della 0.9.3
 
-- **Sfondi** (Impostazioni → Schermi → Sfondi, `[sfondi]` in corewm.toml): immagine (riempi, adatta, estendi, centra, affianca) o tinta unita, uguale per tutti i monitor o diversa per ciascuno. Di serie c'è la griglia di Core:WM affiancata; «Nessuno» lascia il colore di fondo del tema. Da terminale: `corewmctl config-set sfondi.tutti "~/Immagini/a.jpg|riempi"`, `sfondi.DP-1 "#102030"`, `sfondi.HDMI-A-1 tema`.
+- **Sfondi** (Impostazioni → Schermi → Sfondi, `[wallpapers]` in corewm.toml): immagine (riempi, adatta, estendi, centra, affianca) o tinta unita, uguale per tutti i monitor o diversa per ciascuno. Di serie c'è la griglia di Core:WM affiancata; «Nessuno» lascia il colore di fondo del tema. Da terminale: `corewmctl config-set wallpapers.all "~/Immagini/a.jpg|fill"`, `wallpapers.DP-1 "#102030"`, `wallpapers.HDMI-A-1 theme`.
 - **Menu delle finestre**: clic destro sulla barra del titolo per riduci, massimizza, fluttuante, schermo intero, **Invia allo spazio di lavoro**, gruppo di input, opzioni dell'host e chiudi, su qualunque monitor. Da terminale: `corewmctl window close|float|minimize|restore|maximize|fullscreen|group|focus ID` e `corewmctl move N --stay --id ID`.
 - **Nido degli spazi**: tasto destro tenuto su una miniatura per prendere quella finestra, rilasciato su un altro esagono per spostarla lì; il nido resta aperto (anche mentre si tiene il tasto centrale).
 - **Barra**: icone per CPU, memoria, disco, batteria e rete (ricezione e invio); i valori oltre il 90% si accendono.
@@ -82,7 +82,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 - **Schermi** (Impostazioni → Schermi, `corewmctl outputs`): mappa dei monitor da trascinare con aggancio ai bordi degli altri; tabella con uso di ogni monitor (estende lo schermo, **duplica** un altro, spento), risoluzione, scala e rotazione; **monitor principale** (spazio 1 e fuoco all'avvio, automatico: il più a sinistra); affiancamento orizzontale o verticale senza spazi; dove vanno i monitor nuovi (a destra, sinistra, sopra, sotto degli altri o in duplicato del principale). Le modifiche rischiose (risoluzione, scala, rotazione, uso) tornano indietro da sole dopo 15 secondi se non le confermi.
   - **Ripiego automatico**: uno specchio la cui sorgente sparisce torna a estendere lo schermo; i monitor che si sovrappongono (posizione ricordata vecchia, cambio di risoluzione) vanno accanto agli altri; il fuoco passa al principale quando si scollega il suo monitor; c'è sempre almeno un monitor acceso.
-  - Tutto resta in `monitor.toml` (`primario`, `nuovi`, `specchio` per monitor). Da terminale: `corewmctl output-set NOME modo=2560x1440@60 pos=X,Y scala=1.25 rotazione=90 specchio=NOME|nessuno attivo=on|off`, `output-primary`, `output-new`, `output-arrange`.
+  - Tutto resta in `monitor.toml` (`primary`, `new_outputs`, `mirror` per monitor). Da terminale: `corewmctl output-set NOME mode=2560x1440@60 pos=X,Y scale=1.25 rotation=90 mirror=NOME|none active=on|off`, `output-primary`, `output-new`, `output-arrange`.
 - Impostazioni da **elenchi a tendina con le icone** delle app: app predefinite (anche terminale, monitor di sistema e file manager, tolti dalla sezione Generale), spazi di lavoro e fonti di notifiche **in tabella**; la barra si compone **trascinando** componenti e lanciatori, con aggancio alla posizione.
 - L'anello si apre senza spicchi aperti.
 
@@ -110,46 +110,46 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - **Impostazioni** nuove: Spazi di lavoro (nome, disposizione e monitor di ognuno, tasto centrale), Tastiera e mouse (layout, varianti e opzioni xkb, ripetizione, velocità e accelerazione, mancini, scorrimento naturale, tocco, clic, gesture: applicati subito), Scorciatoie (personali: comandi, azioni di ION o «-» per liberarne una di serie; elenco di quelle di serie), App predefinite (per categoria o tipo MIME, in `mimeapps.list`), Notifiche (fonti), SSH.
 - **SSH**: impostazioni di serie (utente, porta, chiave, ProxyJump, keepalive, inoltro dell'agente, connessioni condivise, opzioni), chiavi in `~/.ssh` (nuova ED25519, carica nell'agente, copia la pubblica), agente unico per utente avviato dalla sessione, importazione degli host da `~/.ssh/config`; per ogni host chiave e host di passaggio. La linguetta Host fa SSH, SFTP (nel file manager), copia della chiave (`ssh-copy-id`) e ping.
 - **Note**: un file Markdown o di testo per nota in Documenti/Note (`note_dir`), con elenco per titolo e data, ricerca, modifica con salvataggio automatico, anteprima e cestino.
-- **Notifiche da altre fonti**: righe del journal, uscita di comandi periodici, righe nuove dei file di log, argomenti ntfy (`[notifiche]`).
+- **Notifiche da altre fonti**: righe del journal, uscita di comandi periodici, righe nuove dei file di log, argomenti ntfy (`[notifications]`).
 - Dipendenze: `openssh` (ssh, ssh-agent, ssh-copy-id).
 
 ## Novità della 0.6.0
 
 - Core:WM non dipende più da Sway: ION è l'unico compositore; installatore e corewmctl non lo usano più (le installazioni precedenti vengono ripulite).
 - Menu di fine sessione (`Super+Shift+Esc`): blocca, esci, sospendi, riavvia, spegni.
-- Comandi in inglese per `corewmctl` (`workspaces`, `go`, `move`, `theme-set`, `scheme light`…), per l'IPC di ION e per `qs ipc call`; i nomi italiani restano validi.
+- Comandi in inglese per `corewmctl` (`workspaces`, `go`, `move`, `theme-set`, `scheme light`…), per l'IPC di ION e per `qs ipc call`.
 - Ridimensionamento: `Super`+tasto destro, trascinando la fessura tra principale e pila, `Super+-` e `Super++`; le app con barra propria (GTK4) si spostano e ridimensionano da sé.
 - Scenari eseguiti da ION; le finestre a misura fissa (splash) restano fluttuanti; app GTK3 con la barra Next.
 - Disegno software più rapido sulle VM senza GPU.
-- Disposizione a colonne come Niri (predefinita, `disposizione = "colonne"`): ogni colonna ha la sua larghezza (Super+R, Super+−/+, Super+Shift+M), più finestre per colonna con altezze regolabili, la vista scorre sulla colonna attiva; Super+T passa a principale + pila, anche questa con misure da tastiera.
+- Disposizione a colonne come Niri (predefinita, `layout = "columns"`): ogni colonna ha la sua larghezza (Super+R, Super+−/+, Super+Shift+M), più finestre per colonna con altezze regolabili, la vista scorre sulla colonna attiva; Super+T passa a principale + pila, anche questa con misure da tastiera.
 - Configurazione dei monitor (wlr-randr, wdisplays, kanshi) ricordata in `monitor.toml`; agente polkit nella shell.
 - Task manager: un clic riduce e ripristina la finestra, menu contestuale con chiudi; `Super+N` riduce.
-- Supporto XDG: le app partono secondo la specifica Desktop Entry (codici di `Exec`, `Path`, `TryExec`, `Terminal=true` nel terminale configurato, azioni come "Nuova finestra anonima" nella ricerca dell'anello); avvio automatico da `~/.config/autostart` e `/etc/xdg/autostart` con `OnlyShowIn`/`NotShowIn`/`Hidden`; `corewmctl launch` e `corewmctl autostart`; voce `.desktop` per le Impostazioni; `terminale = "xdg-terminal-exec"` per il terminale predefinito XDG.
+- Supporto XDG: le app partono secondo la specifica Desktop Entry (codici di `Exec`, `Path`, `TryExec`, `Terminal=true` nel terminale configurato, azioni come "Nuova finestra anonima" nella ricerca dell'anello); avvio automatico da `~/.config/autostart` e `/etc/xdg/autostart` con `OnlyShowIn`/`NotShowIn`/`Hidden`; `corewmctl launch` e `corewmctl autostart`; voce `.desktop` per le Impostazioni; `terminal = "xdg-terminal-exec"` per il terminale predefinito XDG.
 - Suggerimenti (tooltip) su tutti gli elementi della barra; tray di serie a destra.
-- Un bus D-Bus per utente e console: ogni sessione Core:WM ha il suo (`$XDG_RUNTIME_DIR/corewm/bus-tty2`…), così Firefox, le app GNOME e i portali aprono le finestre sulla console giusta; i servizi partono su richiesta come sul bus dell'utente. I portachiavi (`org.freedesktop.secrets`, KWallet) restano uno solo: `corewmctl dbus-bridge` li inoltra dal bus dell'utente (`COREWM_PONTE` per scegliere i nomi, `COREWM_BUS=utente` per usare il bus condiviso). Da un terminale della stessa console fuori dalla sessione: `export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/corewm/bus-tty2`.
+- Un bus D-Bus per utente e console: ogni sessione Core:WM ha il suo (`$XDG_RUNTIME_DIR/corewm/bus-tty2`…), così Firefox, le app GNOME e i portali aprono le finestre sulla console giusta; i servizi partono su richiesta come sul bus dell'utente. I portachiavi (`org.freedesktop.secrets`, KWallet) restano uno solo: `corewmctl dbus-bridge` li inoltra dal bus dell'utente (`COREWM_BRIDGE` per scegliere i nomi, `COREWM_BUS=user` per usare il bus condiviso). Da un terminale della stessa console fuori dalla sessione: `export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/corewm/bus-tty2`.
 - A colonne una finestra massimizzata è una colonna larga quanto lo schermo, da sola: scorre con le altre (Super+frecce, Super+rotella, tre dita sul touchpad), come in Niri; nella disposizione principale + pila copre lo spazio e Super+frecce porta in cima la finestra attiva.
 - Aggancio trascinando (come Niri e Hyprland), anche tra monitor diversi: una finestra in tessera trascinata sul bordo sinistro o destro di un'altra apre una colonna accanto, sopra o sotto entra nella sua colonna (l'altezza si divide in parti uguali), al centro le due si scambiano; nella disposizione principale + pila va prima (a sinistra o sopra) o dopo (a destra o sotto) dell'altra. Lasciata su un monitor dove sotto il puntatore non c'è una tessera (anche uno spazio vuoto), va nello spazio di quel monitor. Un riquadro mostra dove andrà, e vicino ai bordi dello schermo la striscia scorre.
-- Il contorno delle finestre sta fuori dal contenuto (non copre più l'app). Nelle Impostazioni: distanza tra le finestre (`fessura`, "tema" o pixel) e margine dai bordi dello schermo (`margine`).
+- Il contorno delle finestre sta fuori dal contenuto (non copre più l'app). Nelle Impostazioni: distanza tra le finestre (`gap`, "theme" o pixel) e margine dai bordi dello schermo (`margin`).
 - Le finestre nuove compaiono dal loro tasto nella barra; il terminale della linguetta va in tessera come le altre finestre.
 - Icone nitide: si chiedono al tema nella misura esatta in pixel dello schermo; CoreHack Neon v2 ha un alone stretto, pensato per restare netto anche nelle misure piccole.
 - `Super+Tab`: le finestre dello spazio in piccolo, come Aero, con le miniature vive; si sceglie con Tab, frecce o mouse, `S` le ordina per applicazione (`corewmctl expose`).
-- Animazioni delle finestre (comparsa, chiusura, spostamento delle tessere) con velocità regolabile: `animazioni = "spente" | "veloci" | "normali" | "lente"` o millisecondi, anche in Impostazioni.
+- Animazioni delle finestre (comparsa, chiusura, spostamento delle tessere) con velocità regolabile: `animations = "off" | "fast" | "normal" | "slow"` o millisecondi, anche in Impostazioni.
 - Linguetta Terminale: fermandosi sopra compare l'elenco dei terminali aperti, per attivarne uno o aprirne un altro.
 - I pannelli della shell (anello, linguette, impostazioni, opzioni, sessione, panoramica) restano sempre sulla scena e si aprono ingrandendosi, invece di creare e distruggere una superficie a ogni apertura.
 - Console: Core:WM usa rigorosamente la console da cui parte. `corewm-session` fissa la sessione logind di quella console (con più window manager su più console libseat poteva prendere quella di un altro) e rifiuta di partire dal terminale di un'altra sessione grafica; tornando sulla sua console ION ridisegna tutto e riporta a sé le app attivate da D-Bus e systemd.
 - Tema di icone CoreHack Neon incluso, per la shell e per le app.
 - Finestre con l'angolo tagliato in alto a sinistra (la barra e il titolo seguono il taglio) e in basso a destra, arrotondato di 4 px negli altri due; anche le app con la barra propria.
-- Barra personalizzabile: componenti (anello, spazi, lanciatori, tray, attività, allarme, risorse, rete, ora) in tre zone, con ordine e zona a scelta da Impostazioni → Barra o da `[barra]` in `corewm.toml`; lanciatori di app (clic destro: sposta, togli); tasselli delle attività ridisegnati.
+- Barra personalizzabile: componenti (anello, spazi, lanciatori, tray, attività, allarme, risorse, rete, ora) in tre zone, con ordine e zona a scelta da Impostazioni → Barra o da `[bar]` in `corewm.toml`; lanciatori di app (clic destro: sposta, togli); tasselli delle attività ridisegnati.
 - Anello al centro dello schermo, con le righe che escono dal lato dello spicchio scelto; icone in stile Core:Hack per spicchi, righe e app (vedi `shell/icone/LEGGIMI.md`).
 - Opzioni dell'host rifatte: anteprima della barra, gettoni per ambiente, tipo e gruppo, tavolozza di colori, note su più righe, aiuto per ogni campo.
 - Schema chiaro/scuro alle app: il file dei portali si chiama ora `corewm-portals.conf` (xdg-desktop-portal cerca il nome del desktop in minuscolo: prima non veniva letto), `gtk-3.0/settings.ini` segue lo schema; `dconf` fra le dipendenze.
 - Shell più leggera senza GPU (antialiasing senza framebuffer MSAA) e riavviata in mezzo secondo se cade; uscita dalla sessione immediata.
-- Scala dei monitor (DPI): automatica dai millimetri dichiarati dal monitor, o dalla risoluzione quando mancano (VM: 2560×1440 → 125%); `scala = 1.5` in `corewm.toml` o in Impostazioni; la scala arriva alle app (frazionaria a Qt, GTK4, foot…) e le barre Next restano nitide.
+- Scala dei monitor (DPI): automatica dai millimetri dichiarati dal monitor, o dalla risoluzione quando mancano (VM: 2560×1440 → 125%); `scale = 1.5` in `corewm.toml` o in Impostazioni; la scala arriva alle app (frazionaria a Qt, GTK4, foot…) e le barre Next restano nitide.
 - Le finestre nuove occupano tutto lo schermo (`larghezza_colonne`); le app lanciate si aprono sul monitor dove sta il puntatore.
 - Task manager: le finestre della stessa app si raggruppano quando non stanno più nella barra (o sempre, o mai: `raggruppa_task`); i tasselli si stringono fino all'icona. Menu contestuale per le icone del tray (anche i sottomenu), clic centrale e rotella.
 - Le finestre X11 senza classe (splash di LibreOffice) restano fluttuanti al centro con la loro misura.
-- Supporto Adwaita/libadwaita: le app GNOME tengono la loro barra (niente doppia barra) con il contorno Core:WM tutto intorno, si spostano e ridimensionano dalla loro barra; i colori del tema passano alle app GTK3 e GTK4 e l'accento GNOME segue quello del tema (`adwaita`, `decorazioni` in `corewm.toml` e in Impostazioni).
-- Le finestre restano dentro la loro cornice anche quando l'app cambia misura da sé (foot con Ctrl +/−); regole `fluttuanti` in `corewm.toml` e `corewmctl windows` per scriverle.
+- Supporto Adwaita/libadwaita: le app GNOME tengono la loro barra (niente doppia barra) con il contorno Core:WM tutto intorno, si spostano e ridimensionano dalla loro barra; i colori del tema passano alle app GTK3 e GTK4 e l'accento GNOME segue quello del tema (`adwaita`, `decorations` in `corewm.toml` e in Impostazioni).
+- Le finestre restano dentro la loro cornice anche quando l'app cambia misura da sé (foot con Ctrl +/−); regole `floating` in `corewm.toml` e `corewmctl windows` per scriverle.
 
 ## Novità della 0.5.0
 
@@ -179,15 +179,15 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Tunnel | Port forward salvati (`[tunnel]`), aperti e chiusi con un clic dalla linguetta Host; la barra conta quelli aperti |
 | Snippet | Comandi ricorrenti (`[snippet]`) dalla ricerca dell'anello: eseguiti sull'host della finestra attiva, o copiati |
 | Ricerca dell'anello | Oltre ad app, host, documenti e scenari: calcoli, subnet, byte, timestamp (Invio copia), comandi con `>`, snippet con `!`, `+ nome` salva lo stato come scenario |
-| Regole per app | Spazio, monitor, fluttuante o tessera, larghezza, massimizzata per ogni app (`[regole]`, Impostazioni → Spazi di lavoro) |
-| Sessione | Le finestre (app, sessioni ssh, spazi, monitor) si ricordano e si riaprono al login (`[servizi] sessione = "ripristina"`) |
+| Regole per app | Spazio, monitor, fluttuante o tessera, larghezza, massimizzata per ogni app (`[rules]`, Impostazioni → Spazi di lavoro) |
+| Sessione | Le finestre (app, sessioni ssh, spazi, monitor) si ricordano e si riaprono al login (`[services] session = "restore"`) |
 | Registrazione e QR | Registrazione dello schermo o della finestra (wf-recorder, ● REC nella barra), lettura di un QR dallo schermo, QR dal testo degli appunti |
-| Blocco integrato | `blocco = "corewm"`: schermata di blocco della shell con PAM (se Quickshell ha il modulo), altrimenti swaylock |
+| Blocco integrato | `lock = "corewm"`: schermata di blocco della shell con PAM (se Quickshell ha il modulo), altrimenti swaylock |
 | Finestre | Due disposizioni per spazio: colonne su una striscia che scorre, come Niri (predefinita), oppure principale + pila; fessure costanti e nodi esagonali alle giunzioni. Barra del titolo Next disegnata da ION: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: tessera ↔ fluttuante. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. I dialoghi e le finestre a misura fissa nascono fluttuanti |
 | Ambienti | Il contorno della finestra prende il colore dell'ambiente dell'host (produzione, test, manutenzione) e la barra ne mostra il nome |
 | Sessione | Menu per bloccare, uscire, sospendere, riavviare e spegnere (`Super+Shift+Esc`) |
-| Alimentazione | Attenuazione, blocco, standby dei monitor (DPMS) e azione di sistema per inattività, con tempi propri a batteria; soglie di batteria bassa e critica; azione alla chiusura del coperchio (Impostazioni → Alimentazione, `[alimentazione]`, `corewmctl dpms`) |
-| Temi | Next, Next chiaro, Ambra, Alto contrasto; temi propri in `~/.config/corewm/temi/`; colori primario e secondario scelti dall'utente con qualunque tema. Ogni tema è chiaro o scuro (dichiarato con `schema`, altrimenti riconosciuto dalla luminosità del fondo); cambiando tema la preferenza passa alle app GTK, Qt e al portale |
+| Alimentazione | Attenuazione, blocco, standby dei monitor (DPMS) e azione di sistema per inattività, con tempi propri a batteria; soglie di batteria bassa e critica; azione alla chiusura del coperchio (Impostazioni → Alimentazione, `[power]`, `corewmctl dpms`) |
+| Temi | Next, Next chiaro, Ambra, Alto contrasto; temi propri in `~/.config/corewm/themes/`; colori primario e secondario scelti dall'utente con qualunque tema. Ogni tema è chiaro o scuro (dichiarato con `scheme`, altrimenti riconosciuto dalla luminosità del fondo); cambiando tema la preferenza passa alle app GTK, Qt e al portale |
 | Lingue | Tutti i testi sono a chiavi: italiano e inglese inclusi, altre lingue in `~/.config/corewm/lang/<codice>.toml` |
 
 ## Dipendenze
@@ -257,7 +257,7 @@ Senza installatore:
 ```
 make install                   # corewmctl, shell, font e configurazione (come utente)
 make install-comp              # compila ION in ~/.local/bin (come utente)
-sudo make install-sessione     # corewm-ion e corewm-session in /usr/local/bin,
+sudo make install-session      # corewm-ion e corewm-session in /usr/local/bin,
                                # voce "Core:WM" in /usr/share/wayland-sessions
 ```
 
@@ -266,11 +266,11 @@ sudo make install-sessione     # corewm-ion e corewm-session in /usr/local/bin,
 - **GDM, SDDM, LightDM**: nella schermata di accesso si sceglie la sessione **Core:WM** (KDM non esiste più: al suo posto c'è SDDM, che legge la stessa cartella).
 - **greetd** (tuigreet, gtkgreet): `command = "corewm-session"`.
 - **Cambio utente**: nel menu di fine sessione (Super+Shift+Esc) c'è «Cambia utente» con LightDM, SDDM e GDM: la sessione si blocca e si torna alla schermata di accesso, dove può entrare un altro utente; la sessione resta aperta e si ritrova sbloccandola. Con greetd, ly o dalla console la voce non compare (non c'è un greeter a cui tornare: si accede da un'altra console). Da terminale: `corewmctl switch-user --lock` (`--check` dice se si può).
-- **Programmi aperti in un'altra console**: molti programmi tengono una sola istanza per profilo (Firefox e Thunderbird dicono di essere già in esecuzione; Chromium, Chrome, Brave, VS Code e le app Electron aprono la finestra sull'altra console; LibreOffice e Telegram fanno lo stesso). Quando ne apri uno da Core:WM e è già aperto in un'altra tua sessione, per esempio su tty2 mentre lavori su tty3, Core:WM chiede se chiuderlo su tty2 (con garbo: di solito ripristina finestre e schede) e aprirlo su tty3, oppure aprirlo su tty3 con un **profilo separato** (in `~/.local/share/corewm/profili/APP-tty3`). La scelta si può ricordare per ogni app (`[istanze]` in corewm.toml: `firefox = "chiudi"`, `"separato"` o `"chiedi"`). Da terminale: `corewmctl launch ID --takeover` o `--separate`. I programmi che si aprono più volte (terminali, editor…) non si toccano.
+- **Programmi aperti in un'altra console**: molti programmi tengono una sola istanza per profilo (Firefox e Thunderbird dicono di essere già in esecuzione; Chromium, Chrome, Brave, VS Code e le app Electron aprono la finestra sull'altra console; LibreOffice e Telegram fanno lo stesso). Quando ne apri uno da Core:WM e è già aperto in un'altra tua sessione, per esempio su tty2 mentre lavori su tty3, Core:WM chiede se chiuderlo su tty2 (con garbo: di solito ripristina finestre e schede) e aprirlo su tty3, oppure aprirlo su tty3 con un **profilo separato** (in `~/.local/share/corewm/profiles/APP-tty3`). La scelta si può ricordare per ogni app (`[instances]` in corewm.toml: `firefox = "close"`, `"separate"` o `"ask"`). Da terminale: `corewmctl launch ID --takeover` o `--separate`. I programmi che si aprono più volte (terminali, editor…) non si toccano.
 - **core-open**, l'xdg-open di Core:WM: apre file e URL con l'app predefinita passando dallo stesso controllo, così anche i link aperti da un terminale o da un'altra app fanno la domanda invece di finire sull'altra console. Nelle sessioni Core:WM `xdg-open` porta a `core-open` (`corewm-session` mette `~/.local/share/corewm/bin` in testa al PATH; `COREWM_XDG_OPEN=0` lo disattiva); senza un'app predefinita si passa all'xdg-open del sistema. Le app che aprono i link con i portali o con GIO non passano da xdg-open e non sono coperte.
 - **Console**: si accede su una TTY e si scrive `corewm-session`; per partire in automatico sulla tty1 si aggiunge al profilo della shell `[ "$(tty)" = /dev/tty1 ] && exec corewm-session`.
 
-`corewm-session` imposta l'ambiente Wayland (`XDG_CURRENT_DESKTOP=CoreWM`, Firefox, Qt, SDL, Electron, Java), prende la tastiera da `localectl`, legge le variabili da `~/.config/corewm/ambiente`, apre un bus D-Bus se manca e avvia `corewm-ion --sessione`. In modalità sessione il compositore avvia la shell e la riavvia se cade, esegue i comandi di `~/.config/corewm/avvio` (uno per riga) e passa l'ambiente a D-Bus e a systemd, così i portali (`corewm-portals.conf`, backend GTK) trovano il display. Il registro è in `~/.local/state/corewm/sessione.log`.
+`corewm-session` imposta l'ambiente Wayland (`XDG_CURRENT_DESKTOP=CoreWM`, Firefox, Qt, SDL, Electron, Java), prende la tastiera da `localectl`, legge le variabili da `~/.config/corewm/environment`, apre un bus D-Bus se manca e avvia `corewm-ion --session`. In modalità sessione il compositore avvia la shell e la riavvia se cade, esegue i comandi di `~/.config/corewm/startup` (uno per riga) e passa l'ambiente a D-Bus e a systemd, così i portali (`corewm-portals.conf`, backend GTK) trovano il display. Il registro è in `~/.local/state/corewm/session.log`.
 
 Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in `COREWM_DRM`), una sessione libseat (logind o seatd), libinput (tap sul touchpad attivo) e dmabuf per i client accelerati. I monitor collegati si affiancano da sinistra a destra, anche a caldo; `Ctrl+Alt+F1…F12` cambia console. Il cursore è una freccia Next disegnata dal compositore, oppure quello scelto dall'app.
 
@@ -278,7 +278,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 
 | Tasto | Azione |
 | --- | --- |
-| `Super` (premuto e rilasciato da solo) | Anello. Si cambia in Impostazioni → Generale (`tasto_anello`: `Super+Space`, `Menu`, `F12`, `Ctrl+Alt+H`…) |
+| `Super` (premuto e rilasciato da solo) | Anello. Si cambia in Impostazioni → Generale (`ring_key`: `Super+Space`, `Menu`, `F12`, `Ctrl+Alt+H`…) |
 | `Super+Invio` | Terminale |
 | `Super+Q W E / A S D` | Spazio di lavoro vicino nel nido d'ape; con `Shift` porta la finestra |
 | `Super+1…7` | Spazio di lavoro per numero; con `Shift` porta la finestra |
@@ -289,7 +289,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | Tasto centrale su una finestra e trascina | Porta la finestra nello spazio dove la si lascia |
 | `Super+,` | Impostazioni |
 | `Super+O` | Opzioni dell'host della finestra attiva |
-| `Super+P` | Tutte le app a tutto schermo (azione `lanciatore`) |
+| `Super+P` | Tutte le app a tutto schermo (azione `launcher`) |
 | `Super+F1…F5` | Linguette: terminale, notifiche, appunti, host, note |
 | `Super+Shift+X` | Chiude la finestra |
 | `Super+frecce` / `Super+Shift+frecce` | Fuoco / spostamento: a colonne ←/→ tra le colonne e ↑/↓ nella colonna; nella pila nell'ordine del tiling |
@@ -324,11 +324,11 @@ La finestra Impostazioni (`Super+,` o lo spicchio Impostazioni dell'anello) ha q
 - **Aspetto:** tema, con anteprima dei colori, e lingua; il cambio è immediato.
 - **App preferite:** le app dello spicchio App, in ordine; si aggiungono dalle app installate.
 - **Barra:** componenti nelle tre zone e lanciatori.
-- **Spazi di lavoro:** spazi e monitor (una riga per monitor o uno spazio per monitor), tasto centrale e gesture, e per ogni spazio nome, disposizione e monitor (`[spazi]`).
+- **Spazi di lavoro:** spazi e monitor (una riga per monitor o uno spazio per monitor), tasto centrale e gesture, e per ogni spazio nome, disposizione e monitor (`[workspaces]`).
 - **Tastiera e mouse:** layout, varianti e opzioni xkb, ripetizione, mouse e touchpad (`[input]`).
-- **Scorciatoie:** quelle personali (`[scorciatoie]`) e l'elenco di quelle di serie.
+- **Scorciatoie:** quelle personali (`[shortcuts]`) e l'elenco di quelle di serie.
 - **App predefinite:** chi apre ogni tipo di file (`~/.config/mimeapps.list`).
-- **Notifiche:** fonti oltre a D-Bus (`[notifiche]`) e colore del titolo per livello (`[colori_notifiche]`).
+- **Notifiche:** fonti oltre a D-Bus (`[notifiche]`) e colore del titolo per livello (`[notification_colors]`).
 - **Host:** nuovo host, modifica (apre le opzioni) ed eliminazione degli host aggiunti da Core:WM.
 - **SSH:** agente, chiavi, impostazioni delle connessioni, importazione da `~/.ssh/config` (`[ssh]`).
 
@@ -344,13 +344,14 @@ Tutto sta in `~/.config/corewm/`:
 | `corewm.local.toml` | Scritto dalla finestra Impostazioni; vince su `corewm.toml` |
 | `hosts.toml` | Regole e host, scritto a mano |
 | `hosts.local.toml` | Scritto da Core:WM con le opzioni delle tessere; vince su `hosts.toml` |
-| `scenari.toml` | Scenari: spazi di lavoro già disposti (quelli salvati da Core:WM in `scenari.local.toml`) |
-| `temi/<nome>.toml` | Temi propri (stessi campi di quelli di serie) |
+| `scenarios.toml` | Scenari: spazi di lavoro già disposti (quelli salvati da Core:WM in `scenarios.local.toml`) |
+| `themes/<nome>.toml` | Temi propri (stessi campi di quelli di serie) |
 | `lang/<codice>.toml` | Lingue aggiuntive o correzioni (stesse chiavi di `it` ed `en`) |
 | `monitor.toml` | Risoluzione, posizione, scala e rotazione dei monitor, scritto da ION |
-| `ambiente` | Variabili per la sessione (`NOME=valore`, una per riga) |
-| `avvio` | Comandi da lanciare all'avvio della sessione, uno per riga |
-| `note.md` | Note della linguetta Note |
+| `environment` | Variabili per la sessione (`NOME=valore`, una per riga) |
+| `startup` | Comandi da lanciare all'avvio della sessione, uno per riga |
+
+I file e le chiavi con i nomi italiani delle versioni precedenti (`scenari.toml`, `temi/`, `ambiente`, `avvio`, `[spazi]`, `disposizione = "pila"`…) vengono ancora letti; Core:WM scrive sempre i nomi inglesi. Le note della linguetta Note stanno in una cartella propria (`notes_dir`, di serie `Note` nella cartella dei documenti).
 
 Per i terminali l'host si riconosce dal titolo `utente@host`. `corewmctl ssh NOME` apre già il terminale con il titolo giusto.
 
@@ -358,46 +359,46 @@ Gli scenari lanciano comandi su spazi di lavoro scelti:
 
 ```toml
 [[scenario]]
-nome = "Controllo cluster"
+name = "Controllo cluster"
 
-[[scenario.passo]]
+[[scenario.step]]
 workspace = "2"                 # da 1 a 99
 exec = "corewmctl ssh pve-01"
 
-[[scenario.passo]]
+[[scenario.step]]
 exec = "corewmctl ssh ldap01"   # stesso spazio
 ```
 
 Il campo `layout` dei vecchi scenari per Sway è accettato e ignorato.
 
-Dialoghi, finestre con un genitore e finestre a misura fissa (anche in una sola dimensione, come gli splash) nascono fluttuanti. Per altre finestre c'è `fluttuanti` in `corewm.toml`, con app_id o titolo e i caratteri jolly `*` e `?`; `corewmctl windows` mostra app_id, titolo e misure dichiarate di ogni finestra:
+Dialoghi, finestre con un genitore e finestre a misura fissa (anche in una sola dimensione, come gli splash) nascono fluttuanti. Per altre finestre c'è `floating` in `corewm.toml`, con app_id o titolo e i caratteri jolly `*` e `?`; `corewmctl windows` mostra app_id, titolo e misure dichiarate di ogni finestra:
 
 ```toml
-fluttuanti = ["pavucontrol", "*Picture-in-Picture*"]
+floating = ["pavucontrol", "*Picture-in-Picture*"]
 ```
 
-**Scala.** Ogni monitor prende la scala da `monitor.toml` (se l'hai regolata con wlr-randr o wdisplays), poi da `scala` in `corewm.toml` o nelle Impostazioni (`"auto"`, `1.25`, `"150%"`), altrimenti dai DPI: i millimetri dichiarati dall'EDID danno la densità (96 DPI = 100%, a passi del 25%); senza misure credibili (VM, proiettori) si stima dalla risoluzione: 2560 px → 125%, 3840 px → 200%. `corewmctl config-set scala 1.5` la cambia al volo.
+**Scala.** Ogni monitor prende la scala da `monitor.toml` (se l'hai regolata con wlr-randr o wdisplays), poi da `scale` in `corewm.toml` o nelle Impostazioni (`"auto"`, `1.25`, `"150%"`), altrimenti dai DPI: i millimetri dichiarati dall'EDID danno la densità (96 DPI = 100%, a passi del 25%); senza misure credibili (VM, proiettori) si stima dalla risoluzione: 2560 px → 125%, 3840 px → 200%. `corewmctl config-set scale 1.5` la cambia al volo.
 
 ```toml
-scala = "auto"                 # o 1, 1.25, 1.5, 2…
-larghezza_colonne = "piena"    # "auto", 0.5…
-raggruppa_task = "auto"        # "sempre", "mai"
+scale = "auto"                 # o 1, 1.25, 1.5, 2…
+column_width = "full"          # "auto", 0.5…
+group_tasks = "auto"           # "always", "never"
 ```
 
-Le app che disegnano la propria barra (GNOME/libadwaita, Chromium, GTK3 con GtkHeaderBar) la tengono: ION non aggiunge la barra Next e chiude il contorno anche in alto. Lo capisce dal protocollo delle decorazioni (modo "client", o nessuna richiesta); le finestre X11 di xwayland-satellite hanno sempre la barra Next. `corewmctl windows` lo mostra in `barra_propria`. Per avere la barra Next su tutte:
+Le app che disegnano la propria barra (GNOME/libadwaita, Chromium, GTK3 con GtkHeaderBar) la tengono: ION non aggiunge la barra Next e chiude il contorno anche in alto. Lo capisce dal protocollo delle decorazioni (modo "client", o nessuna richiesta); le finestre X11 di xwayland-satellite hanno sempre la barra Next. `corewmctl windows` lo mostra in `own_bar`. Per avere la barra Next su tutte:
 
 ```toml
-decorazioni = "next"   # predefinito "auto"
+decorations = "next"   # predefinito "auto"
 ```
 
 **Barra.** Le tre zone e i lanciatori:
 
 ```toml
-[barra]
-sinistra = ["anello", "lanciatori"]          # "spazi": il nido d'ape piccolo
-centro = ["task"]
-destra = ["tray", "allarme", "risorse", "rete", "ora"]
-lanciatori = ["foot", "firefox", "thunar"]   # id dei .desktop
+[bar]
+left = ["ring", "launchers"]                 # "workspaces": il nido d'ape piccolo
+center = ["task"]
+right = ["tray", "alarm", "resources", "network", "clock"]
+launchers = ["foot", "firefox", "thunar"]    # id dei .desktop
 ```
 
 La zona con le attività (`task`) si allarga; un componente sta in una zona sola. Clic destro su un punto vuoto della barra: personalizza.
@@ -405,51 +406,51 @@ La zona con le attività (`task`) si allarga; un componente sta in una zona sola
 **Tabelle.** Le sezioni a chiavi libere si scrivono a mano o con `corewmctl config-set SEZIONE.CHIAVE VALORE` (senza valore la voce torna com'era):
 
 ```toml
-[spazi]
-"1.nome" = "Lavoro"
-"2.disposizione" = "pila"
-"3.monitor" = "HDMI-A-1"       # solo con monitor = "separati"
-monitor = "righe"             # righe: lo stesso spazio su tutti i monitor, una riga di
-                              # finestre per monitor; separati: uno spazio per monitor
-tasto_centrale = "sempre"     # sempre | sfondo | super | spento
+[workspaces]
+"1.name" = "Lavoro"
+"2.layout" = "stack"
+"3.monitor" = "HDMI-A-1"       # solo con monitor = "separate"
+monitor = "rows"              # rows: lo stesso spazio su tutti i monitor, una riga di
+                              # finestre per monitor; separate: uno spazio per monitor
+middle_click = "always"       # always | background | super | off
 
 [input]
-tastiera_layout = "it,us"
-tastiera_opzioni = "grp:alt_shift_toggle,caps:escape"
-touchpad_naturale = "true"
-mouse_velocita = "0.3"
+keyboard_layout = "it,us"
+keyboard_options = "grp:alt_shift_toggle,caps:escape"
+touchpad_natural = "true"
+mouse_speed = "0.3"
 
-[scorciatoie]
+[shortcuts]
 "Super+B" = "firefox"
-"Ctrl+Alt+T" = "azione:terminale"
+"Ctrl+Alt+T" = "action:terminal"
 "Super+Q" = "-"               # libera la scorciatoia di serie
 
 [ssh]
-utente = "root"
-salto = "bastion.example.org"
+user = "root"
+jump = "bastion.example.org"
 keepalive = "30"
 multiplex = "true"
 
-[notifiche]
+[notifications]
 errori = "journal|err"
-disco = "comando|300|df -h / | awk 'NR>1 && $5+0 > 90 {print \"!\" $6 \" al \" $5}'"
+disco = "command|300|df -h / | awk 'NR>1 && $5+0 > 90 {print \"!\" $6 \" al \" $5}'"
 nginx = "file|/var/log/nginx/error.log|crit|emerg"
 avvisi = "ntfy|https://ntfy.sh/il-mio-argomento"
 
 grafana = "webhook|9099|un-token"                       # POST testo o JSON (title, message, level), Alertmanager
 posta = "imap|mail.example.org|guido|pass show posta|INBOX|CRITICAL|Proxmox"
 
-[servizi]
-host_controllo = "60"         # secondi tra due controlli degli host (0 = spento)
-non_disturbare = "22:00-07:00"  # o "sempre": l'allarme della barra tace
-livello_minimo = "notice"     # le notifiche delle fonti sotto questo livello non si mostrano
-sessione = "ripristina"       # riapre al login le finestre dell'ultima sessione
-registrazioni = "~/Video/Registrazioni"
+[services]
+host_check = "60"             # secondi tra due controlli degli host (0 = spento)
+do_not_disturb = "22:00-07:00"  # o "always": l'allarme della barra tace
+min_level = "notice"          # le notifiche delle fonti sotto questo livello non si mostrano
+session = "restore"           # riapre al login le finestre dell'ultima sessione
+recordings = "~/Video/Registrazioni"
 
-[regole]
-firefox = "spazio=2, monitor=DP-1, massimizzata"
-"pavucontrol" = "fluttuante"
-"*Proxmox*" = "spazio=3, larghezza=0.5"
+[rules]
+firefox = "workspace=2, monitor=DP-1, maximized"
+"pavucontrol" = "floating"
+"*Proxmox*" = "workspace=3, width=0.5"
 
 [tunnel]
 pve-web = "pve-01|L|8006:localhost:8006"   # L locale, R remoto
@@ -459,16 +460,16 @@ socks = "bastion|D|1080"                   # proxy SOCKS
 log-nginx = "journalctl -u nginx -f"
 pve-stato = "pvecm status; pvesm status"
 
-[colori_notifiche]             # colore del titolo per livello (come syslog)
+[notification_colors]          # colore del titolo per livello (come syslog)
 err = "#ff3b3b"               # di serie: emerg, alert, crit, err rossi; warning giallo
 warning = "#ffd23f"
 notice = "#00e5ff"
-info = "nessuno"              # nessuno: il colore normale del testo
+info = "none"                 # none: il colore normale del testo
 ```
 
 Il livello viene dalla priorità del journal, dalle parole della riga (ERROR, WARN, CRIT, FATAL…) per comandi e file di log, dalla priorità di ntfy; le notifiche critiche delle app (D-Bus) sono di livello `crit`.
 
-**Icone.** Core:WM include il tema di icone **CoreHack Neon** (`icone/CoreHack-Neon`, installato in `~/.local/share/icons`): lo usano la shell (anello, linguette, barra, attività) e, con `icone = "CoreHack-Neon"` in `corewm.toml` (predefinito), anche le app GTK tramite gsettings e `gtk-3.0/settings.ini`; `icone = "sistema"` lascia il tema del sistema. Ogni posto della shell ha un nome (`spicchio-app`, `sistema-cpu`, `linguetta-note`, `host-hypervisor`…) che si può sostituire con un file SVG o PNG dello stesso nome in `~/.config/corewm/icone/`: l'elenco è in `shell/icone/LEGGIMI.md`.
+**Icone.** Core:WM include il tema di icone **CoreHack Neon** (`icone/CoreHack-Neon`, installato in `~/.local/share/icons`): lo usano la shell (anello, linguette, barra, attività) e, con `icons = "CoreHack-Neon"` in `corewm.toml` (predefinito), anche le app GTK tramite gsettings e `gtk-3.0/settings.ini`; `icons = "system"` lascia il tema del sistema. Ogni posto della shell ha un nome (`sector-app`, `system-cpu`, `tab-notes`, `host-hypervisor`…) che si può sostituire con un file SVG o PNG dello stesso nome in `~/.config/corewm/icone/`: l'elenco è in `shell/icone/LEGGIMI.md`.
 
 ION ricarica da sé tema, configurazione e host entro un secondo. La shell dopo modifiche a mano:
 
@@ -482,7 +483,7 @@ Strumento a riga di comando che fornisce i dati alla shell ed è usabile dagli s
 
 ```
 corewmctl hosts                       # elenco host
-corewmctl host-set pve-01 manutenzione on
+corewmctl host-set pve-01 maintenance on
 corewmctl ssh ldap01
 corewmctl sftp ldap01                 # nel file manager
 corewmctl ssh-copy-id ldap01          # copia la chiave pubblica sull'host
@@ -492,16 +493,16 @@ corewmctl notes                       # note (note-new, note-del)
 corewmctl defaults                    # app predefinite (default-set CATEGORIA APP)
 corewmctl nest                        # nido degli spazi
 corewmctl outputs                     # monitor: modo, posizione, scala, specchio, principale
-corewmctl output-set HDMI-A-1 specchio=DP-1   # duplica DP-1 (specchio=nessuno per smettere)
+corewmctl output-set HDMI-A-1 mirror=DP-1     # duplica DP-1 (mirror=none per smettere)
 corewmctl output-primary DP-1         # monitor principale
 corewmctl output-arrange              # affianca i monitor senza spazi
 corewmctl scenario "Controllo cluster"
-corewmctl theme-set ambra
+corewmctl theme-set amber
 corewmctl scheme light                # passa al tema chiaro gemello
 corewmctl lang-set en
 corewmctl workspaces --follow         # spazi di lavoro, una riga JSON a ogni cambio
 corewmctl windows                     # finestre di ION (app_id, titolo, misure)
-corewmctl multi gruppo:cluster-pve -- uptime   # lo stesso comando su più host
+corewmctl multi group:cluster-pve -- uptime    # lo stesso comando su più host
 corewmctl hosts-status                # gli host rispondono?
 corewmctl tunnel up pve-web           # tunnel di [tunnel] (down, toggle, list)
 corewmctl snippet run log-nginx web-01
@@ -519,13 +520,13 @@ Core:WM segue le specifiche freedesktop:
 - **App** (Desktop Entry): l'anello elenca le voci di `$XDG_DATA_HOME/applications` e `$XDG_DATA_DIRS/*/applications` (la copia personale vince) e le lancia con `corewmctl launch ID [--action AZIONE] [FILE|URL…]`, che applica i codici di `Exec` (`%f %F %u %U %i %c %k`), `Path`, `TryExec` e `Terminal=true`. Cercando, compaiono anche le azioni delle app.
 - **Avvio automatico** (Autostart): all'inizio della sessione ION esegue `corewmctl autostart`, che avvia le voci di `~/.config/autostart` e `$XDG_CONFIG_DIRS/autostart` (la personale vince a parità di nome) rispettando `Hidden`, `OnlyShowIn`/`NotShowIn` (il desktop è `CoreWM`), `TryExec` e `X-GNOME-Autostart-enabled`. `corewmctl autostart --list` mostra cosa partirebbe; `COREWM_AUTOSTART=0` lo spegne.
 - **Cronologia degli appunti**: nella sessione ION avvia `wl-paste --watch cliphist store` (testo e immagini) se `cliphist` e `wl-clipboard` ci sono; la linguetta Appunti la legge. `COREWM_CLIPHIST=0` lo salta (se lo avvii già altrove).
-- **Desktop corrente**: `XDG_CURRENT_DESKTOP=CoreWM`, `XDG_SESSION_TYPE=wayland`; portali con `corewm-portals.conf`; file e URL con `xdg-open`; terminale predefinito con `terminale = "xdg-terminal-exec"`.
+- **Desktop corrente**: `XDG_CURRENT_DESKTOP=CoreWM`, `XDG_SESSION_TYPE=wayland`; portali con `corewm-portals.conf`; file e URL con `xdg-open`; terminale predefinito con `terminal = "xdg-terminal-exec"`.
 
 ## ION, il compositore
 
-**Colonne.** Nella disposizione a colonne (come Niri) ogni nuova finestra apre una colonna a destra di quella attiva, larga tutto lo schermo (`larghezza_colonne = "piena"`; con `"auto"` è piena da sola e metà con altre, oppure una frazione come `0.5`); le colonne stanno su una striscia che scorre e la vista segue sempre la colonna attiva, mentre quelle a metà sul bordo vengono ritagliate. Più finestre possono stare nella stessa colonna, una sopra l'altra (Super+I, Super+U), con altezze regolabili. La disposizione predefinita si sceglie in Impostazioni → Generale (o con `disposizione = "pila"` in `corewm.toml`); Super+T la cambia solo per lo spazio attivo. Super + rotella scorre tra le colonne, con Shift le sposta.
+**Colonne.** Nella disposizione a colonne (come Niri) ogni nuova finestra apre una colonna a destra di quella attiva, larga tutto lo schermo (`column_width = "full"`; con `"auto"` è piena da sola e metà con altre, oppure una frazione come `0.5`); le colonne stanno su una striscia che scorre e la vista segue sempre la colonna attiva, mentre quelle a metà sul bordo vengono ritagliate. Più finestre possono stare nella stessa colonna, una sopra l'altra (Super+I, Super+U), con altezze regolabili. La disposizione predefinita si sceglie in Impostazioni → Generale (o con `layout = "stack"` in `corewm.toml`); Super+T la cambia solo per lo spazio attivo. Super + rotella scorre tra le colonne, con Shift le sposta.
 
-**Spazi e IPC.** Di serie (`[spazi] monitor = "righe"`) lo spazio di lavoro è lo stesso su tutti i monitor e ogni monitor ha la sua riga di finestre, con il suo tiling: cambiando spazio cambiano tutti insieme, e una finestra mandata in un altro spazio resta sul suo monitor. Con `monitor = "separati"` ogni monitor mostra uno dei 7 spazi del nido d'ape, indipendente dagli altri. Le tessere, anche massimizzate, si trascinano dalla barra del titolo e si agganciano a un'altra (a lato, sopra, sotto, al centro si scambiano) anche su un altro monitor; nel nido, tasto destro su una miniatura e rilascio sulla miniatura di un'altra finestra la aggancia lì, anche in un altro spazio. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"workspaces"}`, `windows`, `go`, `move`, `focus`, `close`, `float`, `minimize`, `restore`, `group`, `exec`, `place`, `scratch`, `lock`, `exit`, `subscribe`…); la shell e `corewmctl` lo usano. La shell riceve comandi con `qs -c corewm ipc call` (`ring toggle`, `ring search "> uptime"`, `workspaces go q`, `tab toggle hosts`, `multi run "gruppo:cluster-pve" "uptime"`, `notifications add FONTE TITOLO TESTO LIVELLO`, `lock lock`, `settings open appearance`, `session open`, `data reload`…). I nomi italiani delle versioni precedenti restano validi ovunque.
+**Spazi e IPC.** Di serie (`[workspaces] monitor = "rows"`) lo spazio di lavoro è lo stesso su tutti i monitor e ogni monitor ha la sua riga di finestre, con il suo tiling: cambiando spazio cambiano tutti insieme, e una finestra mandata in un altro spazio resta sul suo monitor. Con `monitor = "separate"` ogni monitor mostra uno dei 7 spazi del nido d'ape, indipendente dagli altri. Le tessere, anche massimizzate, si trascinano dalla barra del titolo e si agganciano a un'altra (a lato, sopra, sotto, al centro si scambiano) anche su un altro monitor; nel nido, tasto destro su una miniatura e rilascio sulla miniatura di un'altra finestra la aggancia lì, anche in un altro spazio. L'IPC è JSON su un socket unix indicato da `COREWM_SOCK` (`{"cmd":"workspaces"}`, `windows`, `go`, `move`, `focus`, `close`, `float`, `minimize`, `restore`, `group`, `exec`, `place`, `scratch`, `lock`, `exit`, `subscribe`…); la shell e `corewmctl` lo usano. La shell riceve comandi con `qs -c corewm ipc call` (`ring toggle`, `ring search "> uptime"`, `workspaces go q`, `tab toggle hosts`, `multi run "group:cluster-pve" "uptime"`, `notifications add FONTE TITOLO TESTO LIVELLO`, `lock lock`, `settings open appearance`, `session open`, `data reload`…). Nei file di configurazione le chiavi e i valori italiani delle versioni precedenti restano validi.
 
 Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempre lato server), xdg-output, xdg-activation, xdg-foreign, layer-shell con popup (la shell Quickshell, barre e applet), selezione primaria e data-control (cliphist, wl-clipboard), elenco e controllo delle finestre per taskbar e task manager (wlr-foreign-toplevel-management, ext-foreign-toplevel-list), dmabuf, viewporter, scaling frazionario, cursor-shape, single-pixel-buffer, presentation-time, session-lock, idle-notify, idle-inhibit, keyboard-shortcuts-inhibit, pointer-constraints, relative-pointer, wlr-screencopy. La tray delle applet passa da D-Bus (StatusNotifierItem) ed è gestita dalla shell.
 
@@ -533,7 +534,7 @@ Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempr
 
 **Schermo intero e massimizzazione.** Su richiesta dell'app o con `Mod+F` / `Mod+M`. Lo schermo intero copre anche la barra della shell; una nuova finestra o il fuoco a un'altra lo tolgono.
 
-**Blocco, inattività e alimentazione.** ION supporta `ext-session-lock` (swaylock): da bloccato si vede e riceve input solo lo sblocco, e se il programma di blocco cade la sessione resta bloccata. ION conta l'inattività e, con i tempi di `[alimentazione]` e `blocco_dopo` (Impostazioni → Alimentazione), attenua lo schermo, blocca la sessione con il comando di `blocco`, mette i monitor in standby (DPMS: segnale spento, finestre invariate) ed esegue un'azione di sistema (sospensione, ibernazione, sospensione ibrida, spegnimento) con tempi propri a batteria. Il primo input risveglia i monitor. Video e presentazioni sospendono il conteggio (idle-inhibit). Batteria: notifica sotto `batteria_bassa`, azione sotto `batteria_critica`. Coperchio: di default lo gestisce logind; con un'azione propria (blocco, standby, sospensione…) ION prende l'inibitore `handle-lid-switch` e, con monitor esterni attivi, mette in standby solo il pannello interno. `swayidle` blocca prima della sospensione. Da riga di comando: `corewmctl dpms off|on|toggle|status [MONITOR]`, `corewmctl power`; i client possono usare `wlr-output-power-management` (wlopm, swayidle).
+**Blocco, inattività e alimentazione.** ION supporta `ext-session-lock` (swaylock): da bloccato si vede e riceve input solo lo sblocco, e se il programma di blocco cade la sessione resta bloccata. ION conta l'inattività e, con i tempi di `[power]` e `lock_after` (Impostazioni → Alimentazione), attenua lo schermo, blocca la sessione con il comando di `lock`, mette i monitor in standby (DPMS: segnale spento, finestre invariate) ed esegue un'azione di sistema (sospensione, ibernazione, sospensione ibrida, spegnimento) con tempi propri a batteria. Il primo input risveglia i monitor. Video e presentazioni sospendono il conteggio (idle-inhibit). Batteria: notifica sotto `battery_low`, azione sotto `battery_critical`. Coperchio: di default lo gestisce logind; con un'azione propria (blocco, standby, sospensione…) ION prende l'inibitore `handle-lid-switch` e, con monitor esterni attivi, mette in standby solo il pannello interno. `swayidle` blocca prima della sospensione. Da riga di comando: `corewmctl dpms off|on|toggle|status [MONITOR]`, `corewmctl power`; i client possono usare `wlr-output-power-management` (wlopm, swayidle).
 
 **Console remote e VM.** RDP, VNC e virt-viewer possono catturare la tastiera: tutti i tasti vanno alla macchina remota e la barra della finestra diventa magenta con la scritta TASTIERA. Restano sempre a ION `Ctrl+Alt+F1…F12` e **`Mod+Esc`**, che rilascia la tastiera e il mouse bloccato (premuto di nuovo riprende la cattura). Le VM e i giochi possono bloccare o confinare il puntatore e ricevere il movimento relativo.
 
@@ -543,7 +544,7 @@ Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempr
 
 **Nodi e input di gruppo.** Alle giunzioni tra le tessere ION disegna i nodi esagonali di Next (acceso quello vicino alla finestra attiva). `Mod+G` mette o toglie la finestra attiva dal gruppo di input (barra con `· GRUPPO`): quello che si scrive in una finestra del gruppo arriva a tutte, come con cssh. `Mod+Shift+G` svuota il gruppo.
 
-**Con e senza GPU.** Con una GPU vera ION disegna con OpenGL ES. Su macchine senza accelerazione 3D (VM con display standard di Proxmox/QEMU o VirtualBox, `qxl`, `simpledrm`, schede server con `ast` o `mgag200`) oppure con OpenGL solo in software (llvmpipe) disegna con pixman, interamente sulla CPU. Con pixman ION disegna in memoria normale e copia sullo schermo solo le zone cambiate, perché la memoria video delle schede emulate è lentissima da rileggere. La scelta è automatica e finisce nel registro `~/.local/state/corewm/sessione.log`; si forza con `COREWM_RENDERER=gles` o `COREWM_RENDERER=pixman` in `~/.config/corewm/ambiente`. Per prudenza tutto è composto su un solo piano: `COREWM_PIANI=1` riaccende i piani hardware per cursore e overlay; `COREWM_RIDISEGNO=pieno` ridisegna tutto lo schermo a ogni fotogramma, se restassero residui.
+**Con e senza GPU.** Con una GPU vera ION disegna con OpenGL ES. Su macchine senza accelerazione 3D (VM con display standard di Proxmox/QEMU o VirtualBox, `qxl`, `simpledrm`, schede server con `ast` o `mgag200`) oppure con OpenGL solo in software (llvmpipe) disegna con pixman, interamente sulla CPU. Con pixman ION disegna in memoria normale e copia sullo schermo solo le zone cambiate, perché la memoria video delle schede emulate è lentissima da rileggere. La scelta è automatica e finisce nel registro `~/.local/state/corewm/session.log`; si forza con `COREWM_RENDERER=gles` o `COREWM_RENDERER=pixman` in `~/.config/corewm/environment`. Per prudenza tutto è composto su un solo piano: `COREWM_PLANES=1` riaccende i piani hardware per cursore e overlay; `COREWM_REDRAW=full` ridisegna tutto lo schermo a ogni fotogramma, se restassero residui.
 
 **Screenshot e condivisione dello schermo.** ION implementa `wlr-screencopy`: funzionano `grim` (anche `grim -g "$(slurp)"` per una zona), `wf-recorder` e, tramite `xdg-desktop-portal-wlr`, la condivisione dello schermo in browser e videochiamate (Firefox, Chromium, Teams, Zoom, OBS).
 
@@ -551,11 +552,11 @@ Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempr
 
 ```toml
 [DP-1]
-attivo = true
-modo = "2560x1440@59951"      # frequenza in mHz; "2560x1440" = la più alta
-posizione = "0,0"
-scala = 1.25
-rotazione = "normal"          # 90, 180, 270, flipped, flipped-90…
+active = true
+mode = "2560x1440@59951"      # frequenza in mHz; "2560x1440" = la più alta
+position = "0,0"
+scale = 1.25
+rotation = "normal"           # 90, 180, 270, flipped, flipped-90…
 ```
 
 Se tutti i monitor risultano spenti, ION riaccende il primo.
@@ -567,9 +568,9 @@ Se tutti i monitor risultano spenti, ION riaccende il primo.
 Ogni tema dichiara il suo schema e, se vuole, il tema gemello per lo schema opposto:
 
 ```toml
-nome = "next"
-schema = "scuro"      # "chiaro" o "scuro"; se manca si guarda il colore di fondo
-gemello = "chiaro"    # tema usato da "corewmctl scheme light"
+name = "next"
+scheme = "dark"       # "light" o "dark"; se manca si guarda il colore di fondo
+twin = "light"        # tema usato da "corewmctl scheme light"
 ```
 
 `corewmctl scheme` mostra tema, schema e preferenza del sistema; `corewmctl scheme light|dark` sceglie il tema giusto (l'attuale, il gemello o uno di serie). Nelle Impostazioni, sezione Aspetto, ci sono i pulsanti Scuro e Chiaro. A ogni cambio Core:WM imposta `color-scheme` con gsettings: lo seguono il portale xdg-desktop-portal, le app GTK4/libadwaita, Firefox, Chromium e le app Qt recenti. Il tema GTK3 viene allineato solo se è Adwaita.
@@ -577,15 +578,15 @@ gemello = "chiaro"    # tema usato da "corewmctl scheme light"
 **Colori primario e secondario.** Un tema può dare solo i due colori principali: Core:WM ricava dal primario accento, linee, pannelli e testo, e dal secondario i colori critico e di produzione, sul fondo del tema. I colori scritti nel tema vincono.
 
 ```toml
-nome = "verde"
-[colori]
-primario = "#39ff88"
-secondario = "#ffb000"
+name = "verde"
+[colors]
+primary = "#39ff88"
+secondary = "#ffb000"
 ```
 
-Per cambiarli con qualunque tema, senza scrivere un file: Impostazioni → Aspetto → Colori del tema (colori pronti, o Personalizza… con cursori RGB/HSL e contagocce con lente), oppure `colore_primario` e `colore_secondario` in `corewm.toml` (`corewmctl config-set colore_primario "#39ff88"`; senza valore si torna a quelli del tema). Anche gli altri colori della tavolozza si cambiano uno per uno (Impostazioni → Aspetto → Tutti i colori del tema, o `corewmctl config-set colori_tema.pannello "#3a1040"`; chiavi: fondo, superficie, pannello, linea_inattiva, testo, testo_tenue, accento, critico, manutenzione, produzione, test): vincono sul tema e su primario e secondario. Shell, decorazioni di ION e app GTK li prendono subito. "Salva tema" (o `corewmctl theme-save "Verde notte"`) scrive il tema attivo, con i colori scelti, in `~/.config/corewm/temi/` e lo sceglie; i temi propri si eliminano dalla loro scheda o con `corewmctl theme-del NOME`.
+Per cambiarli con qualunque tema, senza scrivere un file: Impostazioni → Aspetto → Colori del tema (colori pronti, o Personalizza… con cursori RGB/HSL e contagocce con lente), oppure `primary_color` e `secondary_color` in `corewm.toml` (`corewmctl config-set primary_color "#39ff88"`; senza valore si torna a quelli del tema). Anche gli altri colori della tavolozza si cambiano uno per uno (Impostazioni → Aspetto → Tutti i colori del tema, o `corewmctl config-set theme_colors.panel "#3a1040"`; chiavi: background, surface, panel, inactive_line, text, dim_text, accent, critical, maintenance, production, test): vincono sul tema e su primario e secondario. Shell, decorazioni di ION e app GTK li prendono subito. "Salva tema" (o `corewmctl theme-save "Verde notte"`) scrive il tema attivo, con i colori scelti, in `~/.config/corewm/themes/` e lo sceglie; i temi propri si eliminano dalla loro scheda o con `corewmctl theme-del NOME`.
 
-**Gradiente.** Barre e contorni delle finestre, etichette, pulsanti, esagoni, spicchi e voci dell'anello, linguette e menu hanno una leggera sfumatura chiaro-scuro dello stesso colore (chiaro in alto, scuro in basso): `gradiente` in `corewm.toml` (o Impostazioni → Aspetto → Gradiente) ne regola l'intensità da 0 (spento) a 200%, 100 di serie; `gradiente_pulsanti` e `gradiente_finestre` danno un'intensità propria ai pulsanti ed esagoni (shell e finestre) e a barre e contorni delle finestre (senza valore = come il generale).
+**Gradiente.** Barre e contorni delle finestre, etichette, pulsanti, esagoni, spicchi e voci dell'anello, linguette e menu hanno una leggera sfumatura chiaro-scuro dello stesso colore (chiaro in alto, scuro in basso): `gradient` in `corewm.toml` (o Impostazioni → Aspetto → Gradiente) ne regola l'intensità da 0 (spento) a 200%, 100 di serie; `button_gradient` e `window_gradient` danno un'intensità propria ai pulsanti ed esagoni (shell e finestre) e a barre e contorni delle finestre (senza valore = come il generale).
 
 **Adwaita.** Con `adwaita = true` (predefinito) Core:WM scrive `~/.config/gtk-4.0/corewm.css` e `~/.config/gtk-3.0/corewm.css` con i colori del tema (variabili CSS di libadwaita 1.6+, colori con nome per le versioni precedenti e per GTK3) e aggiunge in cima a `gtk.css` una sola riga `@import url("corewm.css"); /* Core:WM */`: il resto di `gtk.css` resta dell'utente e le sue regole vincono. Imposta anche `accent-color` (GNOME 47+) sull'accento GNOME più vicino a quello del tema. I file si riscrivono a ogni cambio di tema e all'avvio della sessione (`corewmctl appearance` per farlo a mano); le app già aperte prendono i colori alla riapertura. Con `adwaita = false` (o il pulsante in Impostazioni) la riga e i file vengono tolti.
 
@@ -596,10 +597,10 @@ make test                            # test del backend Go e del compositore Rus
 make test-shell                      # la shell in un ION annidato: apre linguette, sezioni e
                                      # finestre e cerca gli errori QML (serve una sessione Wayland)
 make comp                            # compila ION in bin/corewm-ion
-bin/corewm-ion --sessione -c foot    # ION annidato in una finestra, con la shell
+bin/corewm-ion --session -c foot     # ION annidato in una finestra, con la shell
 qs -p shell/shell.qml                # avvia la shell dalla cartella dei sorgenti
 ```
 
-La shell legge i dati da `corewmctl`; con `COREWM_CTL` si può indicare un altro eseguibile, con `COREWM_CONFIG` un'altra cartella di configurazione. `COREWM_PROVA_PIXMAN=1` fa provare il disegno software anche da annidato.
+La shell legge i dati da `corewmctl`; con `COREWM_CTL` si può indicare un altro eseguibile, con `COREWM_CONFIG` un'altra cartella di configurazione. `COREWM_TEST_PIXMAN=1` fa provare il disegno software anche da annidato.
 
 Le prove automatiche girano senza schermo: ION annidato in un compositore headless, screenshot con `grim`, tasti e clic con dispositivi virtuali.

@@ -19,6 +19,7 @@ import (
 	"corewm/internal/comp"
 	"corewm/internal/config"
 	"corewm/internal/i18n"
+	"corewm/internal/notes"
 )
 
 // statoRegistrazione è quello che si sa della registrazione in corso.
@@ -34,7 +35,7 @@ func recordingStateFile() string {
 	if d == "" {
 		d = os.TempDir()
 	}
-	return filepath.Join(d, "corewm", "registrazione.json")
+	return filepath.Join(d, "corewm", "recording.json")
 }
 
 func readRecording() recordingState {
@@ -50,7 +51,7 @@ func readRecording() recordingState {
 	return s
 }
 
-// cartellaVideo: [servizi] registrazioni, o la cartella dei video (XDG), o ~/Video.
+// videoFolder: [services] recordings, o la cartella dei video (XDG), o ~/Video.
 func videoFolder(g config.General) string {
 	if d := g.Services["recordings"]; d != "" {
 		if strings.HasPrefix(d, "~/") {
@@ -63,12 +64,12 @@ func videoFolder(g config.General) string {
 		if d := strings.TrimSpace(string(out)); d != "" {
 			h, _ := os.UserHomeDir()
 			if d != h {
-				return filepath.Join(d, "Registrazioni")
+				return notes.LocalDir(d, "Recordings", "Registrazioni")
 			}
 		}
 	}
 	h, _ := os.UserHomeDir()
-	return filepath.Join(h, "Video", "Registrazioni")
+	return notes.LocalDir(filepath.Join(h, "Video"), "Recordings", "Registrazioni")
 }
 
 // record [status] | start [screen|window|MONITOR] [--audio] | stop | toggle
@@ -121,7 +122,7 @@ func cmdRecord(args []string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	file := filepath.Join(dir, "registrazione-"+time.Now().Format("20060102-150405")+".mp4")
+	file := filepath.Join(dir, i18n.Msg("recording")+"-"+time.Now().Format("20060102-150405")+".mp4")
 	argv := []string{"-f", file, "-y"}
 	what := "screen"
 	for _, a := range args[1:] {
@@ -162,7 +163,7 @@ func cmdRecord(args []string) error {
 	}
 	c := exec.Command(rec, argv...)
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	log, _ := os.Create(filepath.Join(filepath.Dir(recordingStateFile()), "registrazione.log"))
+	log, _ := os.Create(filepath.Join(filepath.Dir(recordingStateFile()), "recording.log"))
 	c.Stdout, c.Stderr = log, log
 	if err := c.Start(); err != nil {
 		return err
@@ -171,7 +172,7 @@ func cmdRecord(args []string) error {
 	go func() { finished <- c.Wait() }()
 	select {
 	case <-finished:
-		b, _ := os.ReadFile(filepath.Join(filepath.Dir(recordingStateFile()), "registrazione.log"))
+		b, _ := os.ReadFile(filepath.Join(filepath.Dir(recordingStateFile()), "recording.log"))
 		rows := strings.Split(strings.TrimSpace(string(b)), "\n")
 		return i18n.Errorf("wf-recorder stopped: %s", rows[len(rows)-1])
 	case <-time.After(800 * time.Millisecond):

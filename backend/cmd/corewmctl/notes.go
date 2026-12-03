@@ -18,7 +18,7 @@ func cmdNotes(cmd string, args []string) error {
 	dir := notes.Folder(g.NotesDir)
 	switch cmd {
 	case "notes":
-		notes.Migrate(config.Path("notes.md"), dir)
+		notes.Migrate(config.Path("note.md"), dir)
 		l, err := notes.List(dir)
 		if err != nil {
 			return err

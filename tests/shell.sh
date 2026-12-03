@@ -22,7 +22,7 @@ ion=""
 trap '[ -n "$ion" ] && kill "$ion" 2>/dev/null; rm -rf "$tmp"' EXIT INT TERM
 q() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }
 # ION avvia la shell al suo interno (con il suo WAYLAND_DISPLAY) e si chiude dopo
-COREWM_AUTOSTART=0 COREWM_CLIPHIST=0 "$ION" -c "COREWM_PROVA_SHELL=1 QT_QPA_PLATFORM=wayland timeout $DURATA $(q "$QS") -p $(q "$dir") > $(q "$tmp/shell.log") 2>&1; touch $(q "$tmp/fatto")" \
+COREWM_AUTOSTART=0 COREWM_CLIPHIST=0 "$ION" -c "COREWM_TEST_SHELL=1 QT_QPA_PLATFORM=wayland timeout $DURATA $(q "$QS") -p $(q "$dir") > $(q "$tmp/shell.log") 2>&1; touch $(q "$tmp/fatto")" \
     > "$tmp/ion.log" 2>&1 &
 ion=$!
 i=0

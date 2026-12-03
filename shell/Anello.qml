@@ -38,7 +38,7 @@ PanelWindow {
         { id: "host",         key: "ui.spicchio_host",         tasto: "D" },
         { id: "scenarios",      key: "ui.spicchio_scenari",      tasto: "S" },
         { id: "file",         key: "ui.spicchio_file",         tasto: "A" },
-        { id: "impostazioni", key: "ui.spicchio_impostazioni", tasto: "Q" }
+        { id: "settings",     key: "ui.spicchio_impostazioni", tasto: "Q" }
     ]
     // azione principale di uno spicchio (clic, o Maiusc+Invio)
     function azioneSpicchio(i) {
@@ -50,7 +50,7 @@ PanelWindow {
         else if (id === "host") { if (Core.linguetta !== "host") Core.alternaLinguetta("host") }
         else if (id === "scenarios") Core.apriImpostazioni("scenarios")
         else if (id === "file") Core.apriFileManager()
-        else if (id === "impostazioni") Core.apriImpostazioni("generale")
+        else if (id === "settings") Core.apriImpostazioni("generale")
     }
     readonly property var tasti: ({ W: 0, E: 1, D: 2, S: 3, A: 4, Q: 5 })
     // -1: nessuno spicchio aperto (così si parte all'apertura)
@@ -152,7 +152,7 @@ PanelWindow {
             .filter(d => !query || contiene(d.name, query))
             .slice(0, limite)
             .map(d => ({
-                title: d.name, dettaglio: d.folder, value: -1, color: "", icon: Core.icona("file-documento"),
+                title: d.name, dettaglio: d.folder, value: -1, color: "", icon: Core.icona("file-document"),
                 azione: function () { Core.apriDocumento(d.path) }
             }))
     }
@@ -177,10 +177,10 @@ PanelWindow {
         const nome = sh.split("/").pop()
         return [
             { title: Core.tr("ui.esegui_comando", cmd), dettaglio: nome, value: -1, color: "",
-              icon: Core.icona("linguetta-terminal"),
+              icon: Core.icona("tab-terminal"),
               azione: function () { Quickshell.execDetached([sh, "-c", cmd]) } },
             { title: Core.tr("ui.esegui_terminale", cmd), dettaglio: Core.config.terminal || "", value: -1, color: "",
-              icon: Core.icona("linguetta-terminal"),
+              icon: Core.icona("tab-terminal"),
               // il terminale resta aperto con la shell dopo il comando
               azione: function () { Core.esegui(["term", sh, "-c", cmd + "; exec " + sh]) } }
         ]
@@ -190,7 +190,7 @@ PanelWindow {
     // Invio copia il risultato negli appunti
     function calcoli(testo) {
         return Calcolo.calcola(testo).map(r => ({
-            title: r.title, dettaglio: r.dettaglio, value: -1, color: "", icon: Core.icona("calcolo"),
+            title: r.title, dettaglio: r.dettaglio, value: -1, color: "", icon: Core.icona("calculator"),
             azione: function () { Quickshell.execDetached(["wl-copy", "--", r.copia]) }
         }))
     }
@@ -207,7 +207,7 @@ PanelWindow {
             out.push({ title: nome, dettaglio: host ? Core.tr("ui.snippet_su", host) : cmd, value: -1, color: "", icon: Core.icona("command"),
                        azione: function () { Core.esegui(["snippet", "run", nome].concat(host ? [host] : [])) } })
             if (completi)
-                out.push({ title: Core.tr("ui.snippet_copia", nome), dettaglio: cmd, value: -1, color: "", icon: Core.icona("linguetta-clipboard"),
+                out.push({ title: Core.tr("ui.snippet_copia", nome), dettaglio: cmd, value: -1, color: "", icon: Core.icona("tab-clipboard"),
                            azione: function () { Quickshell.execDetached(["wl-copy", "--", cmd]) } })
             if (out.length >= limite) break
         }
@@ -240,14 +240,14 @@ PanelWindow {
         case "system": {
             const mon = function () { Core.apriMonitor() }
             const out = []
-            out.push({ title: Core.tr("ui.sistema_monitor"), icon: Core.icona("sistema-monitor"), dettaglio: Core.config.monitor, value: -1, color: "", azione: mon })
+            out.push({ title: Core.tr("ui.sistema_monitor"), icon: Core.icona("system-monitor"), dettaglio: Core.config.monitor, value: -1, color: "", azione: mon })
             if (Core.registrazione.active)
-                out.push({ title: Core.tr("ui.registrazione_ferma"), icon: Core.icona("registra"), dettaglio: Core.registrazione.file.split("/").pop(), value: -1, color: Core.c.critical,
+                out.push({ title: Core.tr("ui.registrazione_ferma"), icon: Core.icona("record"), dettaglio: Core.registrazione.file.split("/").pop(), value: -1, color: Core.c.critical,
                            azione: function () { Core.fermaRegistrazione() } })
             else {
-                out.push({ title: Core.tr("ui.registra_schermo"), icon: Core.icona("registra"), dettaglio: "wf-recorder", value: -1, color: "",
+                out.push({ title: Core.tr("ui.registra_schermo"), icon: Core.icona("record"), dettaglio: "wf-recorder", value: -1, color: "",
                            azione: function () { Core.registra("screen") } })
-                out.push({ title: Core.tr("ui.registra_finestra"), icon: Core.icona("registra-finestra") || Core.icona("registra"), dettaglio: "", value: -1, color: "",
+                out.push({ title: Core.tr("ui.registra_finestra"), icon: Core.icona("record-window") || Core.icona("record"), dettaglio: "", value: -1, color: "",
                            azione: function () { Core.registra("window") } })
             }
             out.push({ title: Core.tr("ui.qr_leggi"), icon: Core.icona("qr"), dettaglio: Core.tr("ui.qr_leggi_dettaglio"), value: -1, color: "",
@@ -261,19 +261,19 @@ PanelWindow {
             return [{ title: Core.tr("ui.scenario_salva"), dettaglio: "+ " + Core.tr("ui.scenario_nome"), value: -1, color: "", icon: Core.icona("scenario"),
                       resta: true, azione: function () { anello.scelto = -1; ricerca.text = "+ "; ricerca.forceActiveFocus() } }]
                 .concat(scenari("", 8))
-        case "impostazioni":
+        case "settings":
             return [
-                { icon: Core.icona("impostazioni-apri"), title: Core.tr("ui.impostazioni_apri"), dettaglio: "Super+,", value: -1, color: "",
+                { icon: Core.icona("settings-open"), title: Core.tr("ui.impostazioni_apri"), dettaglio: "Super+,", value: -1, color: "",
                   azione: function () { Core.apriImpostazioni("generale") } },
-                { icon: Core.icona("impostazioni-tema"), title: Core.tr("ui.impostazioni_tema", Core.tema.title), dettaglio: "", value: -1, color: "",
+                { icon: Core.icona("settings-theme"), title: Core.tr("ui.impostazioni_tema", Core.tema.title), dettaglio: "", value: -1, color: "",
                   resta: true, azione: function () { Core.scegliTema(Core.prossimo(Core.temiDelloSchema(), Core.tema.name)) } },
-                { icon: Core.icona("impostazioni-lingua"), title: Core.tr("ui.impostazioni_lingua", Core.lingua.toUpperCase()), dettaglio: "", value: -1, color: "",
+                { icon: Core.icona("settings-language"), title: Core.tr("ui.impostazioni_lingua", Core.lingua.toUpperCase()), dettaglio: "", value: -1, color: "",
                   resta: true, azione: function () { Core.scegliLingua(Core.prossimo(Core.lingue, Core.lingua)) } },
-                { icon: Core.icona("impostazioni-ricarica"), title: Core.tr("ui.impostazioni_ricarica"), dettaglio: "", value: -1, color: "",
+                { icon: Core.icona("settings-reload"), title: Core.tr("ui.impostazioni_ricarica"), dettaglio: "", value: -1, color: "",
                   azione: function () { Core.esegui(["reload", "--notify"]) } },
-                { icon: Core.icona("impostazioni-blocca"), title: Core.tr("ui.impostazioni_blocca"), dettaglio: Core.config.lock, value: -1, color: "",
+                { icon: Core.icona("settings-lock"), title: Core.tr("ui.impostazioni_blocca"), dettaglio: Core.config.lock, value: -1, color: "",
                   azione: function () { Core.blocca() } },
-                { icon: Core.icona("impostazioni-esci"), title: Core.tr("ui.impostazioni_esci"), dettaglio: "", value: -1, color: Core.c.critical, pericolo: true,
+                { icon: Core.icona("settings-exit"), title: Core.tr("ui.impostazioni_esci"), dettaglio: "", value: -1, color: Core.c.critical, pericolo: true,
                   azione: function () { Core.sessioneAperta = true } }
             ]
         }
@@ -402,7 +402,7 @@ PanelWindow {
                     required property int index
                     readonly property point p: anello.centroSpicchio(index)
                     readonly property bool attivo: index === anello.scelto
-                    readonly property string icona: Core.icona("spicchio-" + anello.spicchi[index].id)
+                    readonly property string icona: Core.icona("sector-" + anello.spicchi[index].id)
                     x: p.x - width / 2; y: p.y - height / 2
                     spacing: 2
                     // icona Core:Hack dello spicchio (se c'è), sopra il nome

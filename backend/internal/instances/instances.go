@@ -22,6 +22,7 @@ import (
 	"syscall"
 	"time"
 
+	"corewm/internal/compat"
 	"corewm/internal/i18n"
 )
 
@@ -151,7 +152,8 @@ func ProfileArgs(name string) ([]string, error) {
 		h, _ := os.UserHomeDir()
 		d = filepath.Join(h, ".local", "share")
 	}
-	dir := filepath.Join(d, "corewm", "profili", name+"-"+label())
+	compat.Rename(filepath.Join(d, "corewm"), map[string]string{"profili": "profiles"})
+	dir := filepath.Join(d, "corewm", "profiles", name+"-"+label())
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}

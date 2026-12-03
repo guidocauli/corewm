@@ -164,10 +164,10 @@ pub struct Tty {
     libinput: Libinput,
     attivo: bool,
     ciclo: LoopHandle<'static, Dati>,
-    /// Piani hardware (cursore, overlay, scanout diretto): COREWM_PIANI=1.
+    /// Piani hardware (cursore, overlay, scanout diretto): COREWM_PLANES=1.
     /// Spenti per prudenza: con alcuni driver lasciano scie e residui.
     piani: FrameFlags,
-    /// COREWM_RIDISEGNO=pieno: ogni fotogramma ridisegna tutto lo schermo,
+    /// COREWM_REDRAW=full: ogni fotogramma ridisegna tutto lo schermo,
     /// senza fidarsi dell'età dei buffer (diagnosi di schermi rovinati).
     pieno: bool,
 }
@@ -248,13 +248,13 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         Motore::Gles(r) => (r.egl_context().dmabuf_render_formats().clone(), r.shm_formats().collect::<Vec<_>>(), r.dmabuf_formats()),
         Motore::Pixman(r) => (r.dmabuf_formats(), r.shm_formats().collect::<Vec<_>>(), r.dmabuf_formats()),
     };
-    let pieno_env = std::env::var("COREWM_RIDISEGNO").as_deref() == Ok("pieno");
+    let pieno_env = matches!(crate::env_var("COREWM_REDRAW", "COREWM_RIDISEGNO").as_deref(), Some("full") | Some("pieno"));
     tracing::info!(
         "GPU {}: driver {driver}, disegno {}{}, piani hardware {}, ridisegno {}",
         percorso.display(),
         if matches!(renderer, Motore::Gles(_)) { "OpenGL ES" } else { "software (pixman)" },
         if motivo.is_empty() { String::new() } else { format!(": {motivo}") },
-        if std::env::var("COREWM_PIANI").as_deref() == Ok("1") { "accesi" } else { "spenti" },
+        if crate::env_var("COREWM_PLANES", "COREWM_PIANI").as_deref() == Some("1") { "accesi" } else { "spenti" },
         if pieno_env { "pieno" } else { "con danni" },
     );
     let nodo_render = nodo.node_with_type(NodeType::Render).and_then(|n| n.ok()).unwrap_or(nodo);
@@ -295,7 +295,7 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         libinput: libinput.clone(),
         attivo: true,
         ciclo: ciclo.clone(),
-        piani: if std::env::var("COREWM_PIANI").as_deref() == Ok("1") { FrameFlags::DEFAULT } else { FrameFlags::empty() },
+        piani: if crate::env_var("COREWM_PLANES", "COREWM_PIANI").as_deref() == Some("1") { FrameFlags::DEFAULT } else { FrameFlags::empty() },
         pieno: pieno_env,
     }));
 

@@ -9,7 +9,7 @@ FILEDIR   := $(PREFIX)/share/corewm/file
 # componenti della shell usati anche da Core:File
 COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto
 
-.PHONY: all build test test-shell install uninstall dist clean comp ion install-comp install-sessione uninstall-sessione
+.PHONY: all build test test-shell install uninstall dist clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione
 
 all: build
 
@@ -35,12 +35,16 @@ install-comp: comp
 	install -Dm755 bin/corewm-ion $(PREFIX)/bin/corewm-ion
 
 # Sessione per TTY e greeter (GDM, SDDM, LightDM, greetd): va eseguita come root
-# dopo "make comp" fatto come utente:   make comp && sudo make install-sessione
+# dopo "make comp" fatto come utente:   make comp && sudo make install-session
 SISTEMA   ?= /usr/local
 SESSIONI  ?= /usr/share/wayland-sessions
 PORTALI   ?= /usr/share/xdg-desktop-portal
 
-install-sessione:
+# install-sessione e uninstall-sessione: nomi delle versioni precedenti
+install-sessione: install-session
+uninstall-sessione: uninstall-session
+
+install-session:
 	@test -x bin/corewm-ion || { echo "Manca bin/corewm-ion: esegui prima 'make comp' come utente."; exit 1; }
 	install -Dm755 bin/corewm-ion $(DESTDIR)$(SISTEMA)/bin/corewm-ion
 	install -Dm755 sessione/corewm-session $(DESTDIR)$(SISTEMA)/bin/corewm-session
@@ -52,7 +56,7 @@ install-sessione:
 	rm -f $(DESTDIR)$(PORTALI)/CoreWM-portals.conf
 	@echo "Sessione Core:WM installata: sceglila nel greeter o scrivi corewm-session da una console."
 
-uninstall-sessione:
+uninstall-session:
 	rm -f $(DESTDIR)$(SISTEMA)/bin/corewm-ion $(DESTDIR)$(SISTEMA)/bin/corewm-comp $(DESTDIR)$(SISTEMA)/bin/corewm-session
 	rm -f $(DESTDIR)$(SESSIONI)/corewm.desktop $(DESTDIR)$(PORTALI)/corewm-portals.conf $(DESTDIR)$(PORTALI)/CoreWM-portals.conf
 
@@ -105,7 +109,7 @@ install: build
 	@if [ -e $(CONFIG)/corewm/scenarios.toml ] || [ -e $(CONFIG)/corewm/scenari.toml ]; then echo "  scenarios.toml: già presente, non lo tocco"; \
 	else sed 's|corewmctl |$(PREFIX)/bin/corewmctl |g' config/corewm/scenarios.toml > $(CONFIG)/corewm/scenarios.toml; fi
 	@echo
-	@echo "Core:WM installato. Per ION e la sessione: make install-comp && sudo make install-sessione"
+	@echo "Core:WM installato. Per ION e la sessione: make install-comp && sudo make install-session"
 
 uninstall:
 	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp

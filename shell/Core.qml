@@ -41,18 +41,21 @@ Singleton {
     // --- icone Core:WM (stile Core:Hack) -------------------------------------
     // File SVG o PNG con nomi fissi, in ~/.config/corewm/icone (vincono) o
     // nella cartella icone della shell. Nomi (vedi icone/LEGGIMI.md):
-    //   spicchio-app, spicchio-file, spicchio-host, spicchio-sistema, …
-    //   sistema-cpu, sistema-memoria, sistema-disco, …
+    //   sector-app, sector-file, sector-host, sector-system, …
+    //   system-cpu, system-memory, system-disk, …
     //   app-<id del .desktop>   (app-firefox, app-org.gnome.Nautilus…)
-    //   categoria-<categoria>   (categoria-WebBrowser, categoria-TerminalEmulator…)
-    //   host-<tipo>, linguetta-<id>, barra-<componente>
+    //   category-<categoria>    (category-WebBrowser, category-TerminalEmulator…)
+    //   host-<tipo>, tab-<id>, bar-ring, session-<azione>
     // icona("app-firefox") -> "file:///…/app-firefox.svg" oppure "".
     property var icone: ({})
+    // nomi italiani delle versioni precedenti (file dell'utente in icone/)
+    readonly property var nomiIconeVecchi: {"spicchio-app": "sector-app", "spicchio-file": "sector-file", "spicchio-host": "sector-host", "spicchio-system": "sector-system", "spicchio-scenarios": "sector-scenarios", "spicchio-impostazioni": "sector-settings", "sistema-cpu": "system-cpu", "sistema-memoria": "system-memory", "sistema-disco": "system-disk", "sistema-carico": "system-load", "sistema-batteria": "system-battery", "sistema-rete": "system-network", "sistema-monitor": "system-monitor", "impostazioni-apri": "settings-open", "impostazioni-tema": "settings-theme", "impostazioni-lingua": "settings-language", "impostazioni-ricarica": "settings-reload", "impostazioni-blocca": "settings-lock", "impostazioni-esci": "settings-exit", "file-documento": "file-document", "calcolo": "calculator", "registra": "record", "registra-finestra": "record-window", "linguetta-terminal": "tab-terminal", "linguetta-notifications": "tab-notifications", "linguetta-clipboard": "tab-clipboard", "linguetta-host": "tab-host", "linguetta-notes": "tab-notes", "barra-anello": "bar-ring", "sessione-blocca": "session-lock", "sessione-esci": "session-exit", "sessione-sospendi": "session-suspend", "sessione-riavvia": "session-reboot", "sessione-spegni": "session-poweroff", "spicchio-sistema": "sector-system", "spicchio-scenari": "sector-scenarios", "linguetta-terminale": "tab-terminal", "linguetta-notifiche": "tab-notifications", "linguetta-appunti": "tab-clipboard", "linguetta-note": "tab-notes", "comando": "command"}
     function _rileggiIcone() {
         const m = {}
         for (const modello of [iconeShell, iconeUtente])   // l'utente vince
             for (let i = 0; i < modello.count; i++) {
-                const nome = modello.get(i, "fileBaseName")
+                let nome = modello.get(i, "fileBaseName")
+                nome = nomiIconeVecchi[nome] || nome.replace(/^categoria-/, "category-")
                 if (nome) m[nome] = String(modello.get(i, "fileUrl"))
             }
         icone = m
@@ -76,30 +79,30 @@ Singleton {
     // Senza un file con quel nome si usa il tema di icone (CoreHack Neon di
     // serie, QS_ICON_THEME): ogni posto di Core:WM ha i suoi nomi freedesktop.
     readonly property var iconeTema: ({
-        "spicchio-app": ["applications-all", "view-app-grid"],
-        "spicchio-file": ["folder-documents", "system-file-manager"],
-        "spicchio-host": ["network-server", "network-workgroup"],
-        "spicchio-system": ["utilities-system-monitor", "computer"],
-        "spicchio-scenarios": ["folder-projects", "view-app-grid"],
-        "spicchio-impostazioni": ["preferences-system", "system-settings"],
-        "sistema-cpu": ["cpu", "indicator-cpufreq", "computer", "system"],
-        "sistema-memoria": ["media-memory"],
-        "sistema-disco": ["drive-harddisk"],
-        "sistema-carico": ["utilities-system-monitor"],
-        "sistema-batteria": ["battery"],
-        "sistema-rete": ["network-transmit-receive", "network-wired", "network-wireless"],
-        "sistema-monitor": ["btop", "htop", "utilities-system-monitor"],
-        "impostazioni-apri": ["preferences-system"],
-        "impostazioni-tema": ["preferences-desktop-theme"],
-        "impostazioni-lingua": ["preferences-desktop-keyboard", "input-keyboard"],
-        "impostazioni-ricarica": ["view-refresh", "reload"],
-        "impostazioni-blocca": ["system-lock-screen", "lock"],
-        "impostazioni-esci": ["system-log-out", "application-exit"],
-        "file-documento": ["document-open-recent"],
+        "sector-app": ["applications-all", "view-app-grid"],
+        "sector-file": ["folder-documents", "system-file-manager"],
+        "sector-host": ["network-server", "network-workgroup"],
+        "sector-system": ["utilities-system-monitor", "computer"],
+        "sector-scenarios": ["folder-projects", "view-app-grid"],
+        "sector-settings": ["preferences-system", "system-settings"],
+        "system-cpu": ["cpu", "indicator-cpufreq", "computer", "system"],
+        "system-memory": ["media-memory"],
+        "system-disk": ["drive-harddisk"],
+        "system-load": ["utilities-system-monitor"],
+        "system-battery": ["battery"],
+        "system-network": ["network-transmit-receive", "network-wired", "network-wireless"],
+        "system-monitor": ["btop", "htop", "utilities-system-monitor"],
+        "settings-open": ["preferences-system"],
+        "settings-theme": ["preferences-desktop-theme"],
+        "settings-language": ["preferences-desktop-keyboard", "input-keyboard"],
+        "settings-reload": ["view-refresh", "reload"],
+        "settings-lock": ["system-lock-screen", "lock"],
+        "settings-exit": ["system-log-out", "application-exit"],
+        "file-document": ["document-open-recent"],
         "file-manager": ["system-file-manager", "file-manager"],
         "scenario": ["folder-projects"],
-        "calcolo": ["accessories-calculator", "calc"],
-        "registra": ["media-record", "camera-video"],
+        "calculator": ["accessories-calculator", "calc"],
+        "record": ["media-record", "camera-video"],
         "qr": ["view-barcode-qr", "qrcode", "insert-image"],
         "command": ["utilities-terminal"],
         "host": ["network-server"],
@@ -115,20 +118,21 @@ Singleton {
         "host-storage": ["drive-harddisk"],
         "host-database": ["drive-harddisk-system"],
         "host-web": ["applications-internet"],
+        "host-network": ["network-wired"],
         "host-rete": ["network-wired"],
         "host-firewall": ["security-high"],
         "host-workstation": ["computer"],
-        "linguetta-terminal": ["utilities-terminal"],
-        "linguetta-notifications": ["indicator-messages-new", "mail-unread"],
-        "linguetta-clipboard": ["edit-paste"],
-        "linguetta-host": ["network-server"],
-        "linguetta-notes": ["accessories-text-editor"],
-        "barra-anello": ["start-here"],
-        "sessione-blocca": ["system-lock-screen"],
-        "sessione-esci": ["system-log-out"],
-        "sessione-sospendi": ["system-shutdown-panel"],
-        "sessione-riavvia": ["system-reboot"],
-        "sessione-spegni": ["system-shutdown"]
+        "tab-terminal": ["utilities-terminal"],
+        "tab-notifications": ["indicator-messages-new", "mail-unread"],
+        "tab-clipboard": ["edit-paste"],
+        "tab-host": ["network-server"],
+        "tab-notes": ["accessories-text-editor"],
+        "bar-ring": ["start-here"],
+        "session-lock": ["system-lock-screen"],
+        "session-exit": ["system-log-out"],
+        "session-suspend": ["system-shutdown-panel"],
+        "session-reboot": ["system-reboot"],
+        "session-poweroff": ["system-shutdown"]
     })
     function icona(nome) {
         if (icone[nome]) return icone[nome]
@@ -150,7 +154,7 @@ Singleton {
         const id = String(e.id || "").replace(/\.desktop$/, "")
         let p = icone["app-" + id] || icone["app-" + id.toLowerCase()]
         if (!p && e.categories)
-            for (const c of e.categories) { p = icone["categoria-" + c]; if (p) break }
+            for (const c of e.categories) { p = icone["category-" + c]; if (p) break }
         if (p) return p
         return e.icon ? Quickshell.iconPath(e.icon, true) : ""
     }
@@ -1061,7 +1065,7 @@ Singleton {
 
     Component.onCompleted: ricarica()
 
-    // --- prova della shell (tests/shell.sh, COREWM_PROVA_SHELL=1): si aprono
+    // --- prova della shell (tests/shell.sh, COREWM_TEST_SHELL=1): si aprono
     // una dopo l'altra le parti caricate a richiesta, così i loro errori QML
     // finiscono nel registro ----------------------------------------------
     readonly property var passiProva: [
@@ -1076,7 +1080,7 @@ Singleton {
     property int passoProva: 0
     Timer {
         interval: 400; repeat: true
-        running: Quickshell.env("COREWM_PROVA_SHELL") === "1" && root.passoProva < root.passiProva.length
+        running: Quickshell.env("COREWM_TEST_SHELL") === "1" && root.passoProva < root.passiProva.length
         onTriggered: { try { root.passiProva[root.passoProva]() } catch (e) { console.warn("corewm: prova:", e) } root.passoProva++ }
     }
 }

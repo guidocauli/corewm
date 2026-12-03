@@ -12,9 +12,9 @@ func TestPDFPreview(t *testing.T) {
 	if _, err := exec.LookPath("pdftoppm"); err != nil {
 		t.Skip("pdftoppm assente")
 	}
-	pdf := os.Getenv("COREWM_PROVA_PDF")
+	pdf := os.Getenv("COREWM_TEST_PDF")
 	if pdf == "" {
-		t.Skip("COREWM_PROVA_PDF non impostata")
+		t.Skip("COREWM_TEST_PDF non impostata")
 	}
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	d, err := previewPDF(pdf, 2)

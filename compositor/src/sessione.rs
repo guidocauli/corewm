@@ -67,7 +67,8 @@ fn leggi_avvio() -> Vec<String> {
             .unwrap_or_default()
             .join("corewm")
     });
-    std::fs::read_to_string(base.join("avvio"))
+    std::fs::read_to_string(base.join("startup"))
+        .or_else(|_| std::fs::read_to_string(base.join("avvio")))
         .map(|t| {
             t.lines()
                 .map(|l| l.trim().to_string())
@@ -87,7 +88,7 @@ pub fn importa_ambiente(st: &CoreWm) {
     let nomi = AMBIENTE.iter().filter(|n| std::env::var_os(n).is_some()).copied().collect::<Vec<_>>().join(" ");
     // con un bus D-Bus proprio (un altro compositore dello stesso utente è attivo)
     // non si tocca l'ambiente di systemd, che è di tutte le sessioni
-    if std::env::var("COREWM_BUS_PROPRIO").as_deref() == Ok("1") {
+    if crate::env_var("COREWM_OWN_BUS", "COREWM_BUS_PROPRIO").as_deref() == Some("1") {
         st.esegui(&format!("dbus-update-activation-environment {nomi} 2>/dev/null; true"));
         return;
     }

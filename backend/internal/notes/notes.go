@@ -44,11 +44,26 @@ func Folder(choice string) string {
 	if o, err := exec.Command("xdg-user-dir", "DOCUMENTS").Output(); err == nil {
 		d := strings.TrimSpace(string(o))
 		if d != "" && d != h {
-			return filepath.Join(d, "Note")
+			return localDir(d, "Notes", "Note")
 		}
 	}
-	return filepath.Join(h, "Note")
+	return localDir(h, "Notes", "Note")
 }
+
+// localDir: la cartella col nome nella lingua dell'interfaccia (msgid inglese),
+// o quella col nome italiano delle versioni precedenti se c'è già solo quella.
+func localDir(base, msgid, old string) string {
+	d := filepath.Join(base, i18n.Msg(msgid))
+	if _, err := os.Stat(d); err != nil {
+		if fi, err := os.Stat(filepath.Join(base, old)); err == nil && fi.IsDir() {
+			return filepath.Join(base, old)
+		}
+	}
+	return d
+}
+
+// LocalDir: come localDir, per le altre cartelle di dati.
+func LocalDir(base, msgid, old string) string { return localDir(base, msgid, old) }
 
 // titoloDi legge le prime righe: titolo e un estratto.
 func titleOf(path string) (string, string) {

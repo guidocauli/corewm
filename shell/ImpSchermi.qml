@@ -34,7 +34,7 @@ Flickable {
         const m = monitor(nome)
         if (conConferma && m)
             prova = { name: nome, secondi: 15,
-                      prima: { active: m.active, mirror: m.mirror || "", mode: m.mode || "", scale: m.own_scale ? m.scale : "generale", rotation: m.rotation } }
+                      prima: { active: m.active, mirror: m.mirror || "", mode: m.mode || "", scale: m.own_scale ? m.scale : "general", rotation: m.rotation } }
         esegui(["output-apply", JSON.stringify([Object.assign({ name: nome }, campi)])])
     }
     function ripristina() {
@@ -102,8 +102,8 @@ Flickable {
     }
     readonly property var scale: [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
     function vociScala(m) {
-        // "generale": la scala di Impostazioni → Aspetto (o automatica)
-        const l = [{ id: "generale", text: Core.tr("ui.schermo_scala_generale") }]
+        // "general": la scala di Impostazioni → Aspetto (o automatica)
+        const l = [{ id: "general", text: Core.tr("ui.schermo_scala_generale") }]
             .concat(scale.map(s => ({ id: String(s), text: Math.round(s * 100) + "%" })))
         const att = String(Math.round(m.scale * 1000) / 1000)
         if (!m.mirror && !l.some(x => Number(x.id) === Number(att))) l.push({ id: att, text: Math.round(m.scale * 100) + "%" })
@@ -377,9 +377,9 @@ Flickable {
                             latoIcona: 0
                             opacity: riga.modelData.mirror ? 0.5 : 1
                             voci: imp.vociScala(riga.modelData)
-                            valore: riga.modelData.own_scale ? String(Math.round(riga.modelData.scale * 1000) / 1000) : "generale"
+                            valore: riga.modelData.own_scale ? String(Math.round(riga.modelData.scale * 1000) / 1000) : "general"
                             vuoto: Math.round(riga.modelData.scale * 100) + "%"
-                            onScelto: v => { if (!riga.modelData.mirror) imp.applica(riga.modelData.name, { scale: v === "generale" ? "generale" : Number(v) }, true) }
+                            onScelto: v => { if (!riga.modelData.mirror) imp.applica(riga.modelData.name, { scale: v === "general" ? "general" : Number(v) }, true) }
                         }
                         Tendina {
                             width: col.cResto

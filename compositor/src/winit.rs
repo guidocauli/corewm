@@ -41,11 +41,11 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
         dati.applica_uscite(&[r], false, false);
     }
 
-    // COREWM_PROVA_USCITE=1280x720,1024x768: monitor virtuali in più, per
+    // COREWM_TEST_OUTPUTS=1280x720,1024x768: monitor virtuali in più, per
     // provare da annidato più monitor, specchi e principale (si vedono con
     // grim -o VIRT-1; non hanno finestra)
     let mut virtuali: Vec<Output> = Vec::new();
-    for (i, dim) in std::env::var("COREWM_PROVA_USCITE").unwrap_or_default().split(',').filter(|s| !s.is_empty()).enumerate() {
+    for (i, dim) in crate::env_var("COREWM_TEST_OUTPUTS", "COREWM_PROVA_USCITE").unwrap_or_default().split(',').filter(|s| !s.is_empty()).enumerate() {
         let Some((w, h)) = dim.split_once('x').and_then(|(w, h)| Some((w.parse::<i32>().ok()?, h.parse::<i32>().ok()?))) else { continue };
         let v = Output::new(
             format!("VIRT-{}", i + 1),
@@ -70,7 +70,7 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
 
     let mut danni = OutputDamageTracker::from_output(&output);
 
-    let mut pixman = (std::env::var("COREWM_PROVA_PIXMAN").as_deref() == Ok("1"))
+    let mut pixman = (crate::env_var("COREWM_TEST_PIXMAN", "COREWM_PROVA_PIXMAN").as_deref() == Some("1"))
         .then(|| smithay::backend::renderer::pixman::PixmanRenderer::new().ok())
         .flatten();
     let mut ombra: Option<crate::tty::Ombra> = None;
@@ -104,7 +104,7 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
                     }
                 }
                 let _ = backend.submit(Some(&[Rectangle::from_size(size)]));
-                // COREWM_PROVA_PIXMAN=1: le catture usano il motore software, per
+                // COREWM_TEST_PIXMAN=1: le catture usano il motore software, per
                 // verificare da annidato quello che si vede su una VM senza GPU
                 if let Some(p) = pixman.as_mut() {
                     // misura delle zone ridisegnate, come farebbe il TTY con pixman

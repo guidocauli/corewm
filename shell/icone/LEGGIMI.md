@@ -11,18 +11,21 @@ l'icona del tema.
 
 | Nome | Dove |
 | --- | --- |
-| `spicchio-app`, `spicchio-file`, `spicchio-host`, `spicchio-system`, `spicchio-scenarios`, `spicchio-impostazioni` | spicchi dell'anello |
-| `sistema-cpu`, `sistema-memoria`, `sistema-disco`, `sistema-carico`, `sistema-batteria`, `sistema-monitor` | righe dello spicchio Sistema |
-| `impostazioni-apri`, `impostazioni-tema`, `impostazioni-lingua`, `impostazioni-ricarica`, `impostazioni-blocca`, `impostazioni-esci` | righe dello spicchio Impostazioni |
-| `file-documento`, `file-manager` | righe dello spicchio File |
-| `scenario` | righe degli scenari |
+| `sector-app`, `sector-file`, `sector-host`, `sector-system`, `sector-scenarios`, `sector-settings` | spicchi dell'anello |
+| `system-cpu`, `system-memory`, `system-disk`, `system-load`, `system-battery`, `system-network`, `system-monitor` | righe dello spicchio Sistema e barra |
+| `settings-open`, `settings-theme`, `settings-language`, `settings-reload`, `settings-lock`, `settings-exit` | righe dello spicchio Impostazioni |
+| `file-document`, `file-manager` | righe dello spicchio File |
+| `scenario`, `calculator`, `command`, `record`, `record-window`, `qr` | scenari, calcoli, comandi, registrazione e QR nell'anello |
 | `host-ssh`, `host-sftp`, `host-ftp`, `host-http`, `host-https` | protocollo dell'host: anello, pannello Host, Impostazioni (di serie in questa cartella) |
-| `host`, `host-<tipo>` (es. `host-hypervisor`, `host-server`) | host senza icona del protocollo |
+| `host`, `host-<tipo>` (es. `host-hypervisor`, `host-server`, `host-network`) | host senza icona del protocollo |
 | `app-<id>` (es. `app-firefox`, `app-org.codeberg.dnkl.foot`) | quell'app: anello, barra, lanciatori |
-| `categoria-<categoria>` (es. `categoria-WebBrowser`, `categoria-TerminalEmulator`, `categoria-FileManager`, `categoria-TextEditor`) | app di quella categoria `.desktop` senza un'icona `app-` |
-| `linguetta-terminal`, `linguetta-notifications`, `linguetta-clipboard`, `linguetta-host`, `linguetta-notes` | linguette sul bordo destro |
-| `barra-anello`, `barra-spazi` | componenti della barra |
-| `sessione-blocca`, `sessione-esci`, `sessione-sospendi`, `sessione-riavvia`, `sessione-spegni` | menu di fine sessione |
+| `category-<categoria>` (es. `category-WebBrowser`, `category-TerminalEmulator`, `category-FileManager`, `category-TextEditor`) | app di quella categoria `.desktop` senza un'icona `app-` |
+| `tab-terminal`, `tab-notifications`, `tab-clipboard`, `tab-host`, `tab-notes` | linguette sul bordo destro |
+| `bar-ring` | anello nella barra |
+| `session-lock`, `session-exit`, `session-suspend`, `session-reboot`, `session-poweroff` | menu di fine sessione |
+
+I nomi italiani delle versioni precedenti (`spicchio-app`, `sistema-cpu`, `linguetta-note`,
+`categoria-…`…) valgono ancora per i file già presenti in `~/.config/corewm/icone/`.
 
 L'id di un'app è il nome del suo file `.desktop` senza estensione; `corewmctl windows`
 mostra l'app_id delle finestre aperte.

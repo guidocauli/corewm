@@ -1054,6 +1054,9 @@ finestra_gruppo = "Nel gruppo di input"
 # Messaggi di corewmctl: il testo inglese è la chiave
 # Messaggi di corewmctl: il testo inglese è la chiave
 [msg]
+"Notes" = "Note"
+"Recordings" = "Registrazioni"
+"recording" = "registrazione"
 "default-get TYPE/MIME (e.g. application/pdf)" = "default-get TIPO/MIME (es. application/pdf)"
 "default-set CATEGORY|TYPE/MIME [APP]" = "default-set CATEGORIA|TIPO/MIME [APP]"
 "default-set: unknown category or invalid MIME type" = "default-set: categoria sconosciuta o tipo MIME non valido"

@@ -124,7 +124,7 @@ func TestProfile(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	t.Setenv("XDG_VTNR", "3")
 	a, err := ProfileArgs("firefox")
-	if err != nil || a[0] != "--profile" || !strings.HasSuffix(a[1], "profili/firefox-tty3") {
+	if err != nil || a[0] != "--profile" || !strings.HasSuffix(a[1], "profiles/firefox-tty3") {
 		t.Fatalf("%v %v", a, err)
 	}
 	if st, err := os.Stat(a[1]); err != nil || !st.IsDir() {

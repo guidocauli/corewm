@@ -182,7 +182,7 @@ PanelWindow {
             Icona {
                 anchors.centerIn: parent
                 lato: 22
-                source: Core.icona("barra-anello")
+                source: Core.icona("bar-ring")
             }
             MouseArea {
                 id: areaAnello
@@ -470,12 +470,12 @@ PanelWindow {
             Row {
             id: fila
             spacing: 14
-            Indicatore { icona: "sistema-cpu"; valore: risorse.cpu + "%"; colore: risorse.colore(risorse.cpu) }
-            Indicatore { icona: "sistema-memoria"; valore: barra.giga(Core.risorse.mem_used) + "/" + barra.giga(Core.risorse.mem_total) + "G"; colore: risorse.colore(risorse.mem) }
-            Indicatore { icona: "sistema-disco"; valore: risorse.disco + "%"; colore: risorse.colore(risorse.disco) }
+            Indicatore { icona: "system-cpu"; valore: risorse.cpu + "%"; colore: risorse.colore(risorse.cpu) }
+            Indicatore { icona: "system-memory"; valore: barra.giga(Core.risorse.mem_used) + "/" + barra.giga(Core.risorse.mem_total) + "G"; colore: risorse.colore(risorse.mem) }
+            Indicatore { icona: "system-disk"; valore: risorse.disco + "%"; colore: risorse.colore(risorse.disco) }
             Indicatore {
                 visible: Core.risorse.battery >= 0
-                icona: "sistema-batteria"; valore: Core.risorse.battery + "%"
+                icona: "system-battery"; valore: Core.risorse.battery + "%"
                 colore: Core.risorse.battery <= 10 ? Core.c.critical : Core.c.dim_text
             }
             }
@@ -510,7 +510,7 @@ PanelWindow {
                     id: iconaRete
                     anchors.verticalCenter: parent.verticalCenter
                     lato: 16
-                    source: Core.icona("sistema-rete")
+                    source: Core.icona("system-network")
                     HoverHandler {
                         onHoveredChanged: hovered
                             ? barra.suggerisci(iconaRete, Core.tr("ui.sugg_rete", barra.velocita(Core.risorse.rx_bps), barra.velocita(Core.risorse.tx_bps)))

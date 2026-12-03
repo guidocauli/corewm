@@ -4,24 +4,25 @@
 # greeter (GDM, SDDM, LightDM, greetd…). Licenza GPL-3.0.
 #
 # Da console: accedi su una TTY e scrivi  corewm-session
-# Il registro della sessione è in ~/.local/state/corewm/sessione.log
+# Il registro della sessione è in ~/.local/state/corewm/session.log
 
 case "$1" in
-    -V|--versione|--version) echo "corewm-session — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
-    -h|--aiuto|--help)
+    -V|--version|--versione) echo "corewm-session — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+    -h|--help|--aiuto)
         echo "corewm-session — Guido Cauli <guido.cauli@gmail.com>"
-        echo "Uso: corewm-session [opzioni di corewm-ion]"
-        echo "Variabili utili: COREWM_DRM (GPU da usare), RUST_LOG (dettaglio del registro),"
-        echo "  COREWM_BUS=utente (bus D-Bus condiviso dell'utente invece di quello della console),"
-        echo "  COREWM_PONTE=\"nomi…\" (servizi da prendere dal bus dell'utente; di serie i portachiavi),"
-        echo "  COREWM_XDG_OPEN=0 (xdg-open del sistema invece di core-open)."
-        echo "Ambiente proprio: ~/.config/corewm/ambiente (righe NOME=valore)."
-        echo "Programmi all'avvio: ~/.config/corewm/avvio (un comando per riga)."
+        echo "Usage: corewm-session [corewm-ion options]"
+        echo "Useful variables: COREWM_DRM (GPU to use), RUST_LOG (log detail),"
+        echo "  COREWM_BUS=user (the user's shared D-Bus bus instead of the console's),"
+        echo "  COREWM_BRIDGE=\"names…\" (services taken from the user bus; default the keyrings),"
+        echo "  COREWM_XDG_OPEN=0 (the system xdg-open instead of core-open)."
+        echo "Session environment: ~/.config/corewm/environment (NAME=value lines)."
+        echo "Startup commands: ~/.config/corewm/startup (one command per line)."
+        echo "Log: ~/.local/state/corewm/session.log"
         exit 0 ;;
 esac
 
 if [ -z "$XDG_RUNTIME_DIR" ]; then
-    echo "corewm-session: XDG_RUNTIME_DIR non impostata: accedi da console o da un greeter, non con su/sudo." >&2
+    echo "corewm-session: XDG_RUNTIME_DIR is not set: log in from a console or a greeter, not with su/sudo." >&2
     exit 1
 fi
 
@@ -46,7 +47,7 @@ case "$console" in
             if [ -n "$sid" ]; then
                 export XDG_SESSION_ID="$sid"
             else
-                echo "corewm-session: nessuna sessione di login trovata per tty$vt: uso quella del processo." >&2
+                echo "corewm-session: no login session found for tty$vt: using the one of the process." >&2
             fi
         fi
         export XDG_VTNR="$vt"
@@ -54,8 +55,8 @@ case "$console" in
     /dev/pts/*)
         # dal terminale di un'altra sessione grafica: si prenderebbe la sua console
         if [ -n "$WAYLAND_DISPLAY" ] || [ -n "$DISPLAY" ]; then
-            echo "corewm-session: sei dentro un'altra sessione grafica ($console)." >&2
-            echo "Avvia Core:WM da una console libera (Ctrl+Alt+F3…) o dal greeter." >&2
+            echo "corewm-session: running inside another graphical session ($console)." >&2
+            echo "Start Core:WM from a free console (Ctrl+Alt+F3…) or from the greeter." >&2
             exit 1
         fi
         ;;
@@ -87,10 +88,12 @@ fi
 
 # variabili scelte dall'utente
 config="${XDG_CONFIG_HOME:-$HOME/.config}/corewm"
-if [ -r "$config/ambiente" ]; then
+[ ! -e "$config/environment" ] && [ -e "$config/ambiente" ] && mv "$config/ambiente" "$config/environment"
+[ ! -e "$config/startup" ] && [ -e "$config/avvio" ] && mv "$config/avvio" "$config/startup"
+if [ -r "$config/environment" ]; then
     set -a
     # shellcheck source=/dev/null
-    . "$config/ambiente"
+    . "$config/environment"
     set +a
 fi
 
@@ -115,7 +118,8 @@ fi
 # --- registro ----------------------------------------------------------------------
 stato_dir="${XDG_STATE_HOME:-$HOME/.local/state}/corewm"
 mkdir -p "$stato_dir"
-[ -f "$stato_dir/sessione.log" ] && mv -f "$stato_dir/sessione.log" "$stato_dir/sessione.log.1"
+rm -f "$stato_dir/session.log" "$stato_dir/session.log.1"
+[ -f "$stato_dir/session.log" ] && mv -f "$stato_dir/session.log" "$stato_dir/session.log.1"
 
 # --- bus di sessione: uno per utente e console ------------------------------------
 # Il bus D-Bus dell'utente (systemd) è uno solo per tutte le sue sessioni: le app che
@@ -123,8 +127,8 @@ mkdir -p "$stato_dir"
 # console di un'altra sessione. Core:WM avvia quindi un bus suo per questa console,
 # a un indirizzo fisso ($XDG_RUNTIME_DIR/corewm/bus-tty2…), e i servizi partono su
 # richiesta come sul bus dell'utente. I portachiavi, che devono restare uno solo,
-# vengono inoltrati dal bus dell'utente (corewmctl dbus-bridge; COREWM_PONTE sceglie
-# i nomi). COREWM_BUS=utente usa invece il bus condiviso dell'utente.
+# vengono inoltrati dal bus dell'utente (corewmctl dbus-bridge; COREWM_BRIDGE sceglie
+# i nomi). COREWM_BUS=user usa invece il bus condiviso dell'utente.
 bus_utente=${DBUS_SESSION_BUS_ADDRESS:-}
 if [ -z "$bus_utente" ] && [ -S "$XDG_RUNTIME_DIR/bus" ]; then
     bus_utente="unix:path=$XDG_RUNTIME_DIR/bus"
@@ -136,28 +140,28 @@ esac
 command -v dbus-daemon >/dev/null 2>&1 || modo=utente
 if [ "$modo" = tty ]; then
     if [ -n "$XDG_VTNR" ]; then nome="tty$XDG_VTNR"
-    elif [ -n "$XDG_SESSION_ID" ]; then nome="sessione$XDG_SESSION_ID"
+    elif [ -n "$XDG_SESSION_ID" ]; then nome="session$XDG_SESSION_ID"
     else nome="pid$$"; fi
     bus_dir="$XDG_RUNTIME_DIR/corewm"
     mkdir -p "$bus_dir" && chmod 700 "$bus_dir"
     sock="$bus_dir/bus-$nome"
     rm -f "$sock"   # resto di una sessione caduta su questa console
-    dbus-daemon --session --nofork --nopidfile --address="unix:path=$sock" >>"$stato_dir/sessione.log" 2>&1 &
+    dbus-daemon --session --nofork --nopidfile --address="unix:path=$sock" >>"$stato_dir/session.log" 2>&1 &
     bus_pid=$!
     n=0
     while [ ! -S "$sock" ] && [ $n -lt 50 ] && kill -0 "$bus_pid" 2>/dev/null; do
         sleep 0.1; n=$((n + 1))
     done
     if [ -S "$sock" ]; then
-        export DBUS_SESSION_BUS_ADDRESS="unix:path=$sock" COREWM_BUS_PROPRIO=1
-        [ -n "$bus_utente" ] && export COREWM_BUS_UTENTE="$bus_utente"
-        echo "corewm-session: bus D-Bus della console: $DBUS_SESSION_BUS_ADDRESS" >>"$stato_dir/sessione.log"
+        export DBUS_SESSION_BUS_ADDRESS="unix:path=$sock" COREWM_OWN_BUS=1
+        [ -n "$bus_utente" ] && export COREWM_USER_BUS="$bus_utente"
+        echo "corewm-session: console D-Bus bus: $DBUS_SESSION_BUS_ADDRESS" >>"$stato_dir/session.log"
         ponte_pid=""
         if [ -n "$bus_utente" ] && command -v corewmctl >/dev/null 2>&1; then
-            corewmctl dbus-bridge >>"$stato_dir/sessione.log" 2>&1 &
+            corewmctl dbus-bridge >>"$stato_dir/session.log" 2>&1 &
             ponte_pid=$!
         fi
-        corewm-ion --backend tty --sessione "$@" >>"$stato_dir/sessione.log" 2>&1 &
+        corewm-ion --backend tty --session "$@" >>"$stato_dir/session.log" 2>&1 &
         ion_pid=$!
         trap 'kill -TERM "$ion_pid" 2>/dev/null' TERM HUP INT
         esito=0
@@ -170,7 +174,7 @@ if [ "$modo" = tty ]; then
         rm -f "$sock"
         exit "$esito"
     fi
-    echo "corewm-session: bus della console non avviato, uso quello dell'utente" >>"$stato_dir/sessione.log"
+    echo "corewm-session: console bus not started, using the user bus" >>"$stato_dir/session.log"
     kill "$bus_pid" 2>/dev/null
 fi
-exec corewm-ion --backend tty --sessione "$@" >>"$stato_dir/sessione.log" 2>&1
+exec corewm-ion --backend tty --session "$@" >>"$stato_dir/session.log" 2>&1
