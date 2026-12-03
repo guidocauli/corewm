@@ -9,6 +9,7 @@
 package fm
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -18,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 
 	"corewm/internal/i18n"
 )
@@ -40,6 +42,67 @@ type Device struct {
 	Total uint64 `json:"total"`
 	// Livello: 0 il disco, 1 le partizioni, 2 LUKS/LVM dentro una partizione…
 	Level int `json:"level"`
+	// LVM: gruppo di un volume fisico (PV) o di un volume logico (LV); per un
+	// PV vuoto se il gruppo non è attivo
+	Group string `json:"group,omitempty"`
+}
+
+// VolumeGroup è un gruppo di volumi LVM: i volumi fisici (PV) che lo
+// compongono, anche su dischi diversi, e i volumi logici (LV) attivi, ognuno
+// una volta sola con quello che contiene (LUKS, file system).
+type VolumeGroup struct {
+	Name string `json:"name"`
+	Size uint64 `json:"size"`
+	Used uint64 `json:"used"`
+	Free uint64 `json:"free"`
+	// Exact: misure da vgs; altrimenti stimate dai PV e dagli LV attivi
+	Exact bool     `json:"exact"`
+	PVs   []string `json:"pvs"`
+	LVs   []Disk   `json:"lvs"`
+	// Active: almeno un LV attivo (un gruppo inattivo si conosce solo da vgs)
+	Active bool `json:"active"`
+}
+
+// LVMInfo: gruppo, nome e strato di un dispositivo device-mapper LVM (dalle
+// proprietà di udev; lo strato è vuoto per gli LV veri, "real", "cow",
+// "tdata", "tmeta", "tpool"… per quelli interni).
+type LVMInfo struct{ VG, LV, Layer string }
+
+// lvmDaNome ricava gruppo e volume dal nome device-mapper "vg-lv" (un "-"
+// nei nomi diventa "--") e lo strato dai suffissi interni.
+func lvmFromName(dm string) LVMInfo {
+	cut := -1
+	for i := 0; i < len(dm); i++ {
+		if dm[i] != '-' {
+			continue
+		}
+		if i+1 < len(dm) && dm[i+1] == '-' {
+			i++
+			continue
+		}
+		cut = i
+		break
+	}
+	if cut <= 0 {
+		return LVMInfo{}
+	}
+	vg := strings.ReplaceAll(dm[:cut], "--", "-")
+	lv := strings.ReplaceAll(dm[cut+1:], "--", "-")
+	x := LVMInfo{VG: vg, LV: lv}
+	for _, suf := range []string{"-real", "-cow", "-tpool"} {
+		if strings.HasSuffix(lv, suf) {
+			x.Layer = suf[1:]
+			x.LV = strings.TrimSuffix(lv, suf)
+		}
+	}
+	if x.Layer == "" {
+		for _, suf := range []string{"_tdata", "_tmeta", "_cdata", "_cmeta", "_rimage_", "_rmeta_", "_mimage_", "_mlog", "_vorigin", "_pmspare"} {
+			if strings.Contains(lv, suf) {
+				x.Layer = strings.Trim(suf, "_")
+			}
+		}
+	}
+	return x
 }
 
 // Disco con le sue parti in ordine (albero appiattito, con Livello).
@@ -62,11 +125,12 @@ type Mount struct {
 
 // Panoramica di dischi e montaggi, con il totale dei file system dei dischi.
 type Overview struct {
-	Disks  []Disk  `json:"disks"`
-	Mounts []Mount `json:"mounts"`
-	Used   uint64  `json:"used"`
-	Total  uint64  `json:"total"`
-	Udisks bool    `json:"udisks"`
+	Disks  []Disk        `json:"disks"`
+	Groups []VolumeGroup `json:"groups"`
+	Mounts []Mount       `json:"mounts"`
+	Used   uint64        `json:"used"`
+	Total  uint64        `json:"total"`
+	Udisks bool          `json:"udisks"`
 }
 
 // file system del kernel: non sono "dischi" e restano fuori dalla panoramica
@@ -166,11 +230,19 @@ func (v lsblkEntry) children() []lsblkEntry {
 // LeggiLsblk interpreta l'uscita di lsblk -J -b -o … in dischi con le parti.
 // Restano fuori zram, i loop non montati (o di snap) e i dischi vuoti.
 func ParseLsblk(payload []byte, space func(string) (uint64, uint64)) ([]Disk, error) {
+	d, _, err := ParseLsblkLVM(payload, space, nil)
+	return d, err
+}
+
+// ParseLsblkLVM come ParseLsblk, con i gruppi LVM: sotto i PV dei dischi non
+// compaiono gli LV (un LV su più PV comparirebbe più volte), che stanno nei
+// gruppi. info dà gruppo, nome e strato di un LV (nil: dal nome).
+func ParseLsblkLVM(payload []byte, space func(string) (uint64, uint64), info func(path, name string) LVMInfo) ([]Disk, []VolumeGroup, error) {
 	var d struct {
 		Blockdevices []lsblkEntry `json:"blockdevices"`
 	}
 	if err := json.Unmarshal(payload, &d); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var conv func(v lsblkEntry, level int, removed bool) Device
 	conv = func(v lsblkEntry, level int, removed bool) Device {
@@ -189,6 +261,7 @@ func ParseLsblk(payload []byte, space func(string) (uint64, uint64)) ([]Disk, er
 		return x
 	}
 	disks := []Disk{}
+	pvs := []pvEntry{}
 	for _, v := range d.Blockdevices {
 		kind := v.text("type")
 		name := v.text("name")
@@ -205,14 +278,126 @@ func ParseLsblk(payload []byte, space func(string) (uint64, uint64)) ([]Disk, er
 		var down func(l []lsblkEntry, level int)
 		down = func(l []lsblkEntry, level int) {
 			for _, f := range l {
-				disk.Parts = append(disk.Parts, conv(f, level, disk.Removable))
+				x := conv(f, level, disk.Removable)
+				if x.FS == "LVM2_member" {
+					// volume fisico: gli LV vanno nel gruppo
+					idx := len(disk.Parts)
+					disk.Parts = append(disk.Parts, x)
+					pvs = append(pvs, pvEntry{disk: len(disks), part: idx, dev: x, kids: f.children()})
+					continue
+				}
+				disk.Parts = append(disk.Parts, x)
 				down(f.children(), level+1)
 			}
 		}
-		down(v.children(), 1)
+		if v.text("fstype") == "LVM2_member" {
+			// PV sull'intero disco, senza partizioni
+			pvs = append(pvs, pvEntry{disk: len(disks), part: -1, dev: disk.Device, kids: v.children()})
+		} else {
+			down(v.children(), 1)
+		}
 		disks = append(disks, disk)
 	}
-	return disks, nil
+	return disks, groupLVM(disks, pvs, conv, info), nil
+}
+
+type pvEntry struct {
+	disk, part int
+	dev        Device
+	kids       []lsblkEntry
+}
+
+// groupLVM raccoglie gli LV sotto i PV in gruppi, una volta per LV; segna
+// il gruppo sui PV dei dischi.
+func groupLVM(disks []Disk, pvs []pvEntry, conv func(lsblkEntry, int, bool) Device, info func(path, name string) LVMInfo) []VolumeGroup {
+	if info == nil {
+		info = func(_, name string) LVMInfo { return lvmFromName(name) }
+	}
+	groups := map[string]*VolumeGroup{}
+	order := []string{}
+	group := func(n string) *VolumeGroup {
+		g := groups[n]
+		if g == nil {
+			g = &VolumeGroup{Name: n, PVs: []string{}, LVs: []Disk{}, Active: true}
+			groups[n] = g
+			order = append(order, n)
+		}
+		return g
+	}
+	seenLV := map[string]bool{}
+	allocated := map[string]map[string]uint64{} // gruppo → LV diretti dei PV (per lo spazio)
+	for _, pv := range pvs {
+		vg := ""
+		// gli LV (e gli strati interni) sotto il PV, in profondità
+		var walk func(l []lsblkEntry, direct bool)
+		walk = func(l []lsblkEntry, direct bool) {
+			for _, f := range l {
+				if f.text("type") != "lvm" {
+					continue
+				}
+				x := conv(f, 0, pv.dev.Removable)
+				in := info(x.Path, x.Name)
+				if in.VG == "" {
+					in = lvmFromName(x.Name)
+				}
+				if in.VG == "" {
+					continue
+				}
+				vg = in.VG
+				g := group(in.VG)
+				if direct {
+					if allocated[in.VG] == nil {
+						allocated[in.VG] = map[string]uint64{}
+					}
+					allocated[in.VG][x.Path] = x.Size
+				}
+				if in.Layer == "" && !seenLV[x.Path] {
+					seenLV[x.Path] = true
+					x.Name, x.Group, x.Level = in.LV, in.VG, 0
+					lv := Disk{Device: x, Parts: []Device{}}
+					// dentro l'LV: LUKS, file system (non altri LV)
+					var down func(l []lsblkEntry, level int)
+					down = func(l []lsblkEntry, level int) {
+						for _, c := range l {
+							if c.text("type") == "lvm" {
+								continue
+							}
+							lv.Parts = append(lv.Parts, conv(c, level, pv.dev.Removable))
+							down(c.children(), level+1)
+						}
+					}
+					down(f.children(), 1)
+					g.LVs = append(g.LVs, lv)
+				}
+				walk(f.children(), false)
+			}
+		}
+		walk(pv.kids, true)
+		if vg == "" {
+			continue
+		}
+		g := group(vg)
+		g.PVs = append(g.PVs, pv.dev.Path)
+		g.Size += pv.dev.Size
+		if pv.part >= 0 {
+			disks[pv.disk].Parts[pv.part].Group = vg
+		} else {
+			disks[pv.disk].Group = vg
+		}
+	}
+	out := []VolumeGroup{}
+	for _, n := range order {
+		g := groups[n]
+		for _, s := range allocated[n] {
+			g.Used += s
+		}
+		if g.Size > g.Used {
+			g.Free = g.Size - g.Used
+		}
+		sort.SliceStable(g.LVs, func(i, j int) bool { return g.LVs[i].Name < g.LVs[j].Name })
+		out = append(out, *g)
+	}
+	return out
 }
 
 // decodifica gli escape ottali di mountinfo (\040 = spazio…)
@@ -294,17 +479,36 @@ func statfs(p string) (uint64, uint64, uint64) {
 
 // Dischi raccoglie la panoramica di dischi, partizioni e montaggi.
 func Disks() (Overview, error) {
-	p := Overview{Disks: []Disk{}}
+	p := Overview{Disks: []Disk{}, Groups: []VolumeGroup{}}
 	_, err := exec.LookPath("udisksctl")
 	p.Udisks = err == nil
 	removables := map[string]bool{}
-	if out, err := exec.Command("lsblk", "-J", "-b", "-o",
+	space := func(m string) (uint64, uint64) { t, _, u := statfs(m); return u, t }
+	// prove: l'uscita di lsblk da un file (dischi e gruppi finti)
+	if f := os.Getenv("COREWM_TEST_LSBLK"); f != "" {
+		if out, err := os.ReadFile(f); err == nil {
+			p.Disks, p.Groups, _ = ParseLsblkLVM(out, space, nil)
+		}
+	} else if out, err := exec.Command("lsblk", "-J", "-b", "-o",
 		"NAME,PATH,TYPE,SIZE,FSTYPE,LABEL,MOUNTPOINTS,RM,HOTPLUG,MODEL,TRAN,RO").Output(); err == nil {
-		p.Disks, _ = ParseLsblk(out, func(m string) (uint64, uint64) { t, _, u := statfs(m); return u, t })
+		p.Disks, p.Groups, _ = ParseLsblkLVM(out, space, udevLVM)
 	} else if out, err := exec.Command("lsblk", "-J", "-b", "-o",
 		"NAME,TYPE,SIZE,FSTYPE,LABEL,MOUNTPOINT,RM,HOTPLUG,MODEL,TRAN,RO").Output(); err == nil {
 		// lsblk vecchi: senza PATH e MOUNTPOINTS
-		p.Disks, _ = ParseLsblk(out, func(m string) (uint64, uint64) { t, _, u := statfs(m); return u, t })
+		p.Disks, p.Groups, _ = ParseLsblkLVM(out, space, udevLVM)
+	}
+	p.Groups = withVgs(p.Groups)
+	for _, g := range p.Groups {
+		for _, lv := range g.LVs {
+			if lv.Removable {
+				removables[lv.Path] = true
+			}
+			for _, x := range lv.Parts {
+				if x.Removable {
+					removables[x.Path] = true
+				}
+			}
+		}
 	}
 	for _, d := range p.Disks {
 		for _, x := range d.Parts {
@@ -331,6 +535,102 @@ func Disks() (Overview, error) {
 		}
 	}
 	return p, nil
+}
+
+// udevLVM legge gruppo, nome e strato di un LV dalle proprietà di udev
+// (leggibili senza root); senza udev si ricava dal nome.
+func udevLVM(path, name string) LVMInfo {
+	if path == "" {
+		return lvmFromName(name)
+	}
+	out, err := exec.Command("udevadm", "info", "--query=property", "--name="+path).Output()
+	if err != nil {
+		return lvmFromName(name)
+	}
+	x := LVMInfo{}
+	for _, r := range strings.Split(string(out), "\n") {
+		k, v, _ := strings.Cut(r, "=")
+		switch k {
+		case "DM_VG_NAME":
+			x.VG = v
+		case "DM_LV_NAME":
+			x.LV = v
+		case "DM_LV_LAYER":
+			x.Layer = v
+		}
+	}
+	if x.VG == "" {
+		return lvmFromName(name)
+	}
+	return x
+}
+
+// withVgs: con vgs (se risponde: di solito serve root) misure esatte dei
+// gruppi e anche i gruppi non attivi.
+func withVgs(groups []VolumeGroup) []VolumeGroup {
+	if _, err := exec.LookPath("vgs"); err != nil {
+		return groups
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "vgs", "--reportformat", "json", "--units", "b", "--nosuffix", "-o", "vg_name,vg_size,vg_free").Output()
+	if err != nil {
+		return groups
+	}
+	var r struct {
+		Report []struct {
+			VG []map[string]string `json:"vg"`
+		} `json:"report"`
+	}
+	if json.Unmarshal(out, &r) != nil || len(r.Report) == 0 {
+		return groups
+	}
+	for _, v := range r.Report[0].VG {
+		size, _ := strconv.ParseUint(v["vg_size"], 10, 64)
+		free, _ := strconv.ParseUint(v["vg_free"], 10, 64)
+		found := false
+		for i := range groups {
+			if groups[i].Name == v["vg_name"] {
+				groups[i].Size, groups[i].Free, groups[i].Exact = size, free, true
+				if size >= free {
+					groups[i].Used = size - free
+				}
+				found = true
+			}
+		}
+		if !found && v["vg_name"] != "" {
+			groups = append(groups, VolumeGroup{Name: v["vg_name"], Size: size, Free: free, Used: size - min(size, free), Exact: true, PVs: []string{}, LVs: []Disk{}})
+		}
+	}
+	return groups
+}
+
+// ActivateVG attiva (o disattiva) un gruppo di volumi, o tutti con vg "",
+// con pkexec: chiede l'autenticazione all'agente polkit.
+func ActivateVG(vg string, on bool) error {
+	if vg != "" && !regexp.MustCompile(`^[A-Za-z0-9+_.][A-Za-z0-9+_.-]*$`).MatchString(vg) {
+		return i18n.Errorf("invalid volume group: %s", vg)
+	}
+	if _, err := exec.LookPath("pkexec"); err != nil {
+		return i18n.Errorf("pkexec not available (package polkit)")
+	}
+	flag := "-ay"
+	if !on {
+		flag = "-an"
+	}
+	args := []string{"vgchange", flag}
+	if vg != "" {
+		args = append(args, vg)
+	}
+	out, err := exec.Command("pkexec", args...).CombinedOutput()
+	if err != nil {
+		s := strings.TrimSpace(string(out))
+		if s == "" {
+			s = err.Error()
+		}
+		return errors.New(s)
+	}
+	return nil
 }
 
 func udisks(args ...string) (string, error) {
@@ -374,14 +674,78 @@ func UnmountDevice(dev string) error {
 	return err
 }
 
-// Espelli smonta le parti montate di un disco e lo spegne (chiavette, dischi USB).
-func Eject(disk string, parts []string) error {
+// lockOpen chiude un contenitore LUKS aperto (ha sotto il volume "crypt").
+func lockOpen(dev string) error {
+	_, err := udisks("lock", "-b", dev)
+	return err
+}
+
+// closeGroup smonta i file system degli LV di un gruppo, chiude i LUKS dentro
+// gli LV e disattiva il gruppo (pkexec vgchange -an).
+func closeGroup(g VolumeGroup) error {
+	for _, lv := range g.LVs {
+		for _, d := range append([]Device{lv.Device}, lv.Parts...) {
+			if len(d.Mounts) > 0 {
+				if err := UnmountDevice(d.Path); err != nil {
+					return err
+				}
+			}
+		}
+		// LUKS nell'LV, aperto
+		if lv.FS == "crypto_LUKS" && len(lv.Parts) > 0 {
+			if err := lockOpen(lv.Path); err != nil {
+				return err
+			}
+		}
+	}
+	return ActivateVG(g.Name, false)
+}
+
+// EjectDisk prepara un disco a essere staccato e lo spegne: smonta i file
+// system delle partizioni, chiude gli LV dei gruppi LVM che stanno (anche in
+// parte) sul disco e disattiva i gruppi, chiude i LUKS aperti, poi power-off.
+func EjectDisk(p Overview, disk string) error {
 	if !strings.HasPrefix(disk, "/dev/") {
 		return i18n.Errorf("invalid device: %s", disk)
 	}
-	for _, p := range parts {
-		if err := UnmountDevice(p); err != nil {
-			return err
+	var d *Disk
+	for i := range p.Disks {
+		if p.Disks[i].Path == disk {
+			d = &p.Disks[i]
+		}
+	}
+	if d == nil {
+		return i18n.Errorf("invalid device: %s", disk)
+	}
+	all := append([]Device{d.Device}, d.Parts...)
+	// file system montati, dal più interno
+	for i := len(all) - 1; i >= 0; i-- {
+		if len(all[i].Mounts) > 0 {
+			if err := UnmountDevice(all[i].Path); err != nil {
+				return err
+			}
+		}
+	}
+	// gruppi LVM con un PV sul disco
+	vgs := map[string]bool{}
+	for _, x := range all {
+		if x.Group != "" {
+			vgs[x.Group] = true
+		}
+	}
+	for _, g := range p.Groups {
+		if vgs[g.Name] && g.Active {
+			if err := closeGroup(g); err != nil {
+				return err
+			}
+		}
+	}
+	// LUKS aperti (il volume aperto è la parte che segue, più interna)
+	for i := len(all) - 1; i >= 0; i-- {
+		if all[i].FS == "crypto_LUKS" && i+1 < len(all) && all[i+1].Level > all[i].Level {
+			if err := lockOpen(all[i].Path); err != nil {
+				return err
+			}
 		}
 	}
 	_, err := udisks("power-off", "-b", disk)

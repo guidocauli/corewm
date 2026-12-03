@@ -1,7 +1,10 @@
 // Core:File — Guido Cauli <guido.cauli@gmail.com>
 package fm
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 const lsblkSample = `{"blockdevices": [
  {"name":"zram0","path":"/dev/zram0","type":"disk","size":0,"mountpoints":[null]},
@@ -78,7 +81,81 @@ func TestInvalidDevice(t *testing.T) {
 	if _, err := MountDevice("sdb1; rm -rf /"); err == nil {
 		t.Fatal("dispositivo non valido accettato")
 	}
-	if UnmountDevice("../x") == nil || Eject("x", nil) == nil {
+	if UnmountDevice("../x") == nil || EjectDisk(Overview{}, "x") == nil || ActivateVG("vg; rm", true) == nil {
 		t.Fatal("dispositivo non valido accettato")
+	}
+}
+
+// due dischi, il gruppo dati su entrambi (LV "archivio" a cavallo), un thin
+// pool con un volume sottile e un LUKS dentro un LV
+const lsblkLVM = `{"blockdevices": [
+ {"name":"sda","path":"/dev/sda","type":"disk","size":1000,"children":[
+   {"name":"sda1","path":"/dev/sda1","type":"part","size":100,"fstype":"vfat","mountpoints":["/boot"]},
+   {"name":"sda2","path":"/dev/sda2","type":"part","size":900,"fstype":"LVM2_member","children":[
+     {"name":"dati-archivio","path":"/dev/mapper/dati-archivio","type":"lvm","size":600,"fstype":"xfs","mountpoints":["/srv/archivio"]},
+     {"name":"dati-segreti","path":"/dev/mapper/dati-segreti","type":"lvm","size":100,"fstype":"crypto_LUKS","children":[
+       {"name":"segreti","path":"/dev/mapper/segreti","type":"crypt","size":98,"fstype":"ext4","mountpoints":["/srv/segreti"]}]},
+     {"name":"dati-pool_tmeta","path":"/dev/mapper/dati-pool_tmeta","type":"lvm","size":4,"children":[
+       {"name":"dati-pool-tpool","path":"/dev/mapper/dati-pool-tpool","type":"lvm","size":100,"children":[
+         {"name":"dati-pool","path":"/dev/mapper/dati-pool","type":"lvm","size":100},
+         {"name":"dati-vm--01","path":"/dev/mapper/dati-vm--01","type":"lvm","size":300}]}]}
+   ]}]},
+ {"name":"sdb","path":"/dev/sdb","type":"disk","size":500,"children":[
+   {"name":"sdb1","path":"/dev/sdb1","type":"part","size":500,"fstype":"LVM2_member","children":[
+     {"name":"dati-archivio","path":"/dev/mapper/dati-archivio","type":"lvm","size":600,"fstype":"xfs","mountpoints":["/srv/archivio"]},
+     {"name":"dati-pool_tdata","path":"/dev/mapper/dati-pool_tdata","type":"lvm","size":100,"children":[
+       {"name":"dati-pool-tpool","path":"/dev/mapper/dati-pool-tpool","type":"lvm","size":100,"children":[
+         {"name":"dati-pool","path":"/dev/mapper/dati-pool","type":"lvm","size":100},
+         {"name":"dati-vm--01","path":"/dev/mapper/dati-vm--01","type":"lvm","size":300}]}]}
+   ]}]},
+ {"name":"sdc","path":"/dev/sdc","type":"disk","size":200,"fstype":"LVM2_member"}
+]}`
+
+func TestLVM(t *testing.T) {
+	d, g, err := ParseLsblkLVM([]byte(lsblkLVM), nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(d) != 3 || len(d[0].Parts) != 2 || d[0].Parts[1].Group != "dati" || d[1].Parts[0].Group != "dati" {
+		t.Fatalf("dischi: %+v", d)
+	}
+	// sdc: PV senza LV attivi, gruppo sconosciuto
+	if d[2].Group != "" || len(d[2].Parts) != 0 {
+		t.Fatalf("PV inattivo: %+v", d[2])
+	}
+	if len(g) != 1 || g[0].Name != "dati" || len(g[0].PVs) != 2 || g[0].Size != 1400 {
+		t.Fatalf("gruppi: %+v", g)
+	}
+	nomi := []string{}
+	for _, lv := range g[0].LVs {
+		nomi = append(nomi, lv.Name)
+	}
+	// una volta sola l'LV a cavallo, niente strati interni, "--" → "-"
+	if strings.Join(nomi, ",") != "archivio,pool,segreti,vm-01" {
+		t.Fatalf("LV: %v", nomi)
+	}
+	for _, lv := range g[0].LVs {
+		if lv.Name == "segreti" && (len(lv.Parts) != 1 || lv.Parts[0].Mounts[0] != "/srv/segreti" || lv.Parts[0].Level != 1) {
+			t.Fatalf("LUKS nell'LV: %+v", lv)
+		}
+	}
+	// allocato: archivio, segreti, tmeta e tdata (i diretti dei PV, una volta)
+	if g[0].Used != 600+100+4+100 || g[0].Free != 1400-804 || g[0].Exact {
+		t.Fatalf("spazio: %+v", g[0])
+	}
+}
+
+func TestLVMFromName(t *testing.T) {
+	cases := map[string]LVMInfo{
+		"vg0-root":      {VG: "vg0", LV: "root"},
+		"my--vg-lv--a":  {VG: "my-vg", LV: "lv-a"},
+		"vg-pool_tdata": {VG: "vg", LV: "pool_tdata", Layer: "tdata"},
+		"vg-snap-cow":   {VG: "vg", LV: "snap", Layer: "cow"},
+		"senzatrattino": {},
+	}
+	for n, want := range cases {
+		if got := lvmFromName(n); got != want {
+			t.Errorf("%s: %+v, atteso %+v", n, got, want)
+		}
 	}
 }

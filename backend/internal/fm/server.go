@@ -665,23 +665,29 @@ func (s *Server) op(r Request) (any, error) {
 	case "unmount_device":
 		return true, UnmountDevice(r.Path)
 	case "eject":
-		// le parti montate del disco si smontano prima di spegnerlo
 		p, err := Disks()
 		if err != nil {
 			return nil, err
 		}
-		parts := []string{}
-		for _, d := range p.Disks {
-			if d.Path != r.Path {
-				continue
-			}
-			for _, x := range d.Parts {
-				if len(x.Mounts) > 0 {
-					parts = append(parts, x.Path)
+		return true, EjectDisk(p, r.Path)
+	case "lvm_activate":
+		return true, ActivateVG(r.Name, true)
+	case "lvm_deactivate":
+		if r.Name == "" {
+			return nil, i18n.Errorf("invalid volume group: %s", r.Name)
+		}
+		p, err := Disks()
+		if err != nil {
+			return nil, err
+		}
+		for _, g := range p.Groups {
+			if g.Name == r.Name {
+				if err := closeGroup(g); err != nil {
+					return nil, err
 				}
 			}
 		}
-		return true, Eject(r.Path, parts)
+		return true, nil
 	}
 	return nil, i18n.Errorf("unknown operation: %s", r.Op)
 }

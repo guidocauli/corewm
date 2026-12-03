@@ -35,6 +35,10 @@ Smussato {
             if (p.luogo === "" && (p.percorso === punto || p.percorso.indexOf(punto + "/") === 0)) p.vai("", Core.home)
         Core.richiesta("unmount_device", { path: dev }, () => { vista.aggiorna(); finestra.caricaLuoghi() }, e => finestra.avviso(e))
     }
+    // attiva o disattiva un gruppo LVM (pkexec: chiede la password all'agente polkit)
+    function lvm(op, nome) {
+        Core.richiesta(op, { name: nome }, () => { vista.aggiorna(); finestra.caricaLuoghi() }, e => finestra.avviso(e))
+    }
     function espelli(disco) {
         Core.richiesta("eject", { path: disco.path }, () => {
             vista.aggiorna(); finestra.caricaLuoghi()
@@ -71,6 +75,81 @@ Smussato {
         }
     }
     component Tastino: Pulsante { implicitHeight: 24; dimensione: 10 }
+    // una riga di volume: partizione, LUKS, LV (rientra col livello), con
+    // apri, monta, smonta; un PV dice il suo gruppo (o «Attiva LVM»)
+    component RigaVolume: Rectangle {
+                                id: parte
+                                property var v: ({})
+                                property string etichetta: ""
+                                readonly property var modelData: v
+                                readonly property bool montata: (modelData.mounts || []).length > 0
+                                readonly property string punto: montata ? modelData.mounts[0] : ""
+                                height: 40
+                                color: zonaParte.containsMouse && montata ? Core.alfa(Core.c.accent, 0.08) : "transparent"
+                                Rectangle {
+                                    x: (parte.modelData.level - 1) * 16
+                                    width: 2; height: parent.height
+                                    color: parte.montata ? Core.c.accent : Core.c.inactive_line
+                                }
+                                Column {
+                                    x: (parte.modelData.level - 1) * 16 + 10
+                                    width: parent.width - x - azioniParte.width - 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 3
+                                    Text {
+                                        width: parent.width; elide: Text.ElideRight
+                                        text: (parte.etichetta || parte.modelData.label || parte.modelData.name) + "  ·  "
+                                              + (parte.modelData.fs === "LVM2_member" ? Core.tr("ui.fm_lvm_pv_di", parte.modelData.group || "—")
+                                                 : (parte.modelData.fs || parte.modelData.type)) + "  ·  " + Core.misura(parte.modelData.size)
+                                              + (parte.montata ? "  →  " + parte.modelData.mounts.join(", ") : "")
+                                        color: parte.montata ? Core.c.text : Core.c.dim_text
+                                        font.family: Core.fontMono; font.pixelSize: 12
+                                    }
+                                    Row {
+                                        visible: parte.montata && parte.modelData.total > 0
+                                        spacing: 8
+                                        Uso { width: 220; anchors.verticalCenter: parent.verticalCenter; usato: parte.modelData.used; totale: parte.modelData.total }
+                                        Text {
+                                            text: Core.tr("ui.fm_usato_di", Core.misura(parte.modelData.used), Core.misura(parte.modelData.total))
+                                            color: Core.c.dim_text
+                                            font.family: Core.fontMono; font.pixelSize: 10
+                                        }
+                                    }
+                                }
+                                MouseArea {
+                                    id: zonaParte
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: parte.montata ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: if (parte.montata) vista.apri(parte.punto)
+                                }
+                                Row {
+                                    id: azioniParte
+                                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                    spacing: 4
+                                    Tastino {
+                                        visible: parte.montata
+                                        testo: Core.tr("ui.fm_apri")
+                                        onPremuto: vista.apri(parte.punto)
+                                    }
+                                    Tastino {
+                                        visible: !parte.montata && vista.montabile(parte.modelData) && vista.dati.udisks
+                                        testo: Core.tr("ui.fm_monta")
+                                        onPremuto: vista.monta(parte.modelData.path)
+                                    }
+                                    Tastino {
+                                        visible: parte.modelData.fs === "LVM2_member" && !parte.modelData.group
+                                        testo: Core.tr("ui.fm_lvm_attiva")
+                                        onPremuto: vista.lvm("lvm_activate", "")
+                                    }
+                                    Tastino {
+                                        visible: parte.montata && !vista.diSistema(parte.punto) && vista.dati.udisks
+                                        testo: Core.tr("ui.fm_smonta_disp")
+                                        onPremuto: vista.smonta(parte.modelData.path, parte.punto)
+                                    }
+                                }
+                            }
+
 
     Flickable {
         id: scorri
@@ -168,70 +247,116 @@ Smussato {
                         Repeater {
                             model: disco.modelData.parts.length > 0 ? disco.modelData.parts
                                  : (disco.modelData.fs || (disco.modelData.mounts || []).length > 0 ? [Object.assign({}, disco.modelData, { level: 1 })] : [])
-                            Rectangle {
-                                id: parte
+                            RigaVolume {
                                 required property var modelData
-                                readonly property bool montata: (modelData.mounts || []).length > 0
-                                readonly property string punto: montata ? modelData.mounts[0] : ""
-                                width: colDisco.width; height: 40
-                                color: zonaParte.containsMouse && montata ? Core.alfa(Core.c.accent, 0.08) : "transparent"
-                                Rectangle {
-                                    x: (parte.modelData.level - 1) * 16
-                                    width: 2; height: parent.height
-                                    color: parte.montata ? Core.c.accent : Core.c.inactive_line
+                                width: colDisco.width
+                                v: modelData
+                            }
+                        }
+                    }
+                }
+            }
+
+            // --- gruppi di volumi LVM -------------------------------------------
+            Text {
+                visible: (vista.dati.groups || []).length > 0
+                topPadding: 6
+                text: Core.tr("ui.fm_lvm_gruppi").toUpperCase()
+                color: Core.c.dim_text
+                font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
+            }
+            Repeater {
+                model: vista.dati.groups || []
+                Rectangle {
+                    id: gruppo
+                    required property var modelData
+                    width: col.width
+                    height: colGruppo.implicitHeight + 16
+                    color: Core.c.background
+                    border.width: 1; border.color: Core.c.inactive_line
+                    Column {
+                        id: colGruppo
+                        x: 8; y: 8; width: parent.width - 16
+                        spacing: 4
+                        Item {
+                            width: parent.width; height: 46
+                            Icona {
+                                y: 2
+                                lato: 28
+                                source: Quickshell.iconPath("drive-multidisk", true) || Quickshell.iconPath("drive-harddisk", true)
+                            }
+                            Column {
+                                x: 38; width: parent.width - 38 - azioniGruppo.width - 8
+                                spacing: 3
+                                Text {
+                                    text: gruppo.modelData.name + "  ·  LVM  ·  " + Core.misura(gruppo.modelData.size)
+                                          + (gruppo.modelData.active ? "" : "  ·  " + Core.tr("ui.fm_lvm_inattivo"))
+                                    color: Core.c.text
+                                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
                                 }
-                                Column {
-                                    x: (parte.modelData.level - 1) * 16 + 10
-                                    width: parent.width - x - azioniParte.width - 12
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 3
-                                    Text {
-                                        width: parent.width; elide: Text.ElideRight
-                                        text: (parte.modelData.label || parte.modelData.name) + "  ·  "
-                                              + (parte.modelData.fs || parte.modelData.type) + "  ·  " + Core.misura(parte.modelData.size)
-                                              + (parte.montata ? "  →  " + parte.modelData.mounts.join(", ") : "")
-                                        color: parte.montata ? Core.c.text : Core.c.dim_text
-                                        font.family: Core.fontMono; font.pixelSize: 12
-                                    }
-                                    Row {
-                                        visible: parte.montata && parte.modelData.total > 0
-                                        spacing: 8
-                                        Uso { width: 220; anchors.verticalCenter: parent.verticalCenter; usato: parte.modelData.used; totale: parte.modelData.total }
-                                        Text {
-                                            text: Core.tr("ui.fm_usato_di", Core.misura(parte.modelData.used), Core.misura(parte.modelData.total))
-                                            color: Core.c.dim_text
-                                            font.family: Core.fontMono; font.pixelSize: 10
-                                        }
-                                    }
-                                }
-                                MouseArea {
-                                    id: zonaParte
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: parte.montata ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                    onClicked: if (parte.montata) vista.apri(parte.punto)
+                                Text {
+                                    width: parent.width; elide: Text.ElideRight
+                                    text: Core.tr("ui.fm_lvm_pv", (gruppo.modelData.pvs || []).join(", ") || "—")
+                                    color: Core.c.dim_text
+                                    font.family: Core.fontMono; font.pixelSize: 10
                                 }
                                 Row {
-                                    id: azioniParte
-                                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                                    spacing: 4
-                                    Tastino {
-                                        visible: parte.montata
-                                        testo: Core.tr("ui.fm_apri")
-                                        onPremuto: vista.apri(parte.punto)
-                                    }
-                                    Tastino {
-                                        visible: !parte.montata && vista.montabile(parte.modelData) && vista.dati.udisks
-                                        testo: Core.tr("ui.fm_monta")
-                                        onPremuto: vista.monta(parte.modelData.path)
-                                    }
-                                    Tastino {
-                                        visible: parte.montata && !vista.diSistema(parte.punto) && vista.dati.udisks
-                                        testo: Core.tr("ui.fm_smonta_disp")
-                                        onPremuto: vista.smonta(parte.modelData.path, parte.punto)
+                                    spacing: 8
+                                    Uso { width: 220; anchors.verticalCenter: parent.verticalCenter; usato: gruppo.modelData.used; totale: gruppo.modelData.size }
+                                    Text {
+                                        text: Core.tr(gruppo.modelData.exact ? "ui.fm_lvm_spazio" : "ui.fm_lvm_spazio_stima",
+                                                      Core.misura(gruppo.modelData.used), Core.misura(gruppo.modelData.free))
+                                        color: Core.c.dim_text
+                                        font.family: Core.fontMono; font.pixelSize: 10
                                     }
                                 }
                             }
+                            Row {
+                                id: azioniGruppo
+                                anchors { right: parent.right; top: parent.top }
+                                spacing: 4
+                                Tastino {
+                                    visible: gruppo.modelData.active
+                                    testo: Core.tr("ui.fm_lvm_disattiva")
+                                    onPremuto: vista.finestra.conferma(Core.tr("ui.fm_lvm_disattiva"),
+                                        Core.tr("ui.fm_lvm_disattiva_testo", gruppo.modelData.name), Core.tr("ui.fm_lvm_disattiva"), true,
+                                        () => vista.lvm("lvm_deactivate", gruppo.modelData.name))
+                                }
+                                Tastino {
+                                    visible: !gruppo.modelData.active
+                                    testo: Core.tr("ui.fm_lvm_attiva")
+                                    onPremuto: vista.lvm("lvm_activate", gruppo.modelData.name)
+                                }
+                            }
+                        }
+                        // volumi logici, con quello che contengono (LUKS, file system)
+                        Repeater {
+                            model: gruppo.modelData.lvs || []
+                            Column {
+                                id: volume
+                                required property var modelData
+                                width: colGruppo.width
+                                RigaVolume {
+                                    width: parent.width
+                                    v: Object.assign({}, volume.modelData, { level: 1 })
+                                    etichetta: volume.modelData.name
+                                }
+                                Repeater {
+                                    model: volume.modelData.parts || []
+                                    RigaVolume {
+                                        required property var modelData
+                                        width: volume.width
+                                        v: Object.assign({}, modelData, { level: modelData.level + 1 })
+                                    }
+                                }
+                            }
+                        }
+                        Text {
+                            visible: (gruppo.modelData.lvs || []).length === 0
+                            leftPadding: 10
+                            text: Core.tr("ui.fm_lvm_nessun_lv")
+                            color: Core.c.dim_text
+                            font.family: Core.fontMono; font.pixelSize: 11
                         }
                     }
                 }
