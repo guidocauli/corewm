@@ -177,6 +177,19 @@ Item {
                                        pw => fin.estrai(pan, percorsi, Object.assign({}, spec, { password: pw })), Core.tr("ui.fm_estrai"))
         }, e => fin.avviso(e))
     }
+    // OpenPGP: procedura (cifra, decifra, chiavi), decifratura diretta, importazione
+    function pgp(pan, sezione, voci) { dialogoPgp.apri(pan, sezione, voci) }
+    function decifra(pan, percorsi) {
+        Core.richiesta("pgp_decrypt", { place: "", paths: percorsi, folder: "" }, null, e => fin.avviso(e))
+    }
+    function importaChiave(percorso) {
+        Core.richiesta("pgp_import", { path: percorso }, x => fin.avviso(Core.trN("ui.fm_pgp_importate", x.imported), true), e => fin.avviso(e))
+    }
+    Connections {
+        target: Core
+        // chi ha firmato un file decifrato, il nome del file cifrato
+        function onLavoroFinito(l) { if (l.type === "pgp") fin.avviso(l.message, true) }
+    }
     function procedura(pan, modo, voci) {
         if (modo === "estrai") dialogoArchivio.estrai(pan, voci)
         else if (modo === "cifra") dialogoArchivio.cifraVoci(pan, voci)
@@ -498,6 +511,7 @@ Item {
     Proprieta { id: proprieta_; anchors.fill: parent; finestra: fin; onChiuso: fin.attivo.forceActiveFocus() }
     DialogoMount { id: dialogoMount; anchors.fill: parent; finestra: fin }
     DialogoArchivio { id: dialogoArchivio; anchors.fill: parent; finestra: fin }
+    DialogoPgp { id: dialogoPgp; anchors.fill: parent; finestra: fin }
     OpzioniVista { id: opzioni; anchors.fill: parent; onApertoChanged: if (!aperto) fin.attivo.forceActiveFocus() }
 
     // il fumetto dei suggerimenti, sopra tutto

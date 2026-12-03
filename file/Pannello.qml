@@ -532,6 +532,17 @@ FocusScope {
             // cifratura forte e leggibile ovunque: 7z AES-256 con i nomi cifrati
             if (Core.formatoArchivio("7z") && Core.formatoArchivio("7z").available)
                 voci.push({ text: Core.tr("ui.fm_cifra") + "…", azione: () => finestra.procedura(pan, "cifra", vs) })
+            // OpenPGP: cifra per i destinatari, decifra, importa una chiave
+            if (Core.pgp) {
+                voci.push({ text: Core.tr("ui.fm_pgp_cifra_per") + "…", azione: () => finestra.pgp(pan, "cifra", vs) })
+                const cifrati = vs.filter(v => !v.dir && Core.filePgp(v.name))
+                if (cifrati.length === vs.length) {
+                    voci.push({ text: Core.tr("ui.fm_pgp_decifra"), azione: () => finestra.decifra(pan, cifrati.map(v => v.path)) })
+                    voci.push({ text: Core.tr("ui.fm_pgp_decifra") + "…", azione: () => finestra.pgp(pan, "decifra", cifrati) })
+                }
+                if (uno && !uno.dir && Core.fileChiave(uno.name))
+                    voci.push({ text: Core.tr("ui.fm_pgp_importa_chiave"), azione: () => finestra.importaChiave(uno.path) })
+            }
             const base = uno ? (uno.dir ? uno.name : Core.tipoArchivio(uno.name) ? Core.senzaArchivio(uno.name) : (uno.name.replace(/\.[^.]+$/, "") || uno.name)) : (pan.percorso.replace(/^.*\//, "") || "archivio")
             for (const id of ["zip", "tar.gz", "7z"]) {
                 const f = Core.formatoArchivio(id)
@@ -577,6 +588,7 @@ FocusScope {
             { text: Core.tr("ui.fm_copia_percorso"), azione: () => Core.copiaTesto(pan.luogo === "" ? pan.percorso : pan.luogo + ":" + pan.percorso) }
         ]
         if (luogo === "") voci.push({ text: Core.tr("ui.fm_segnalibro"), azione: () => finestra.segnalibro(pan.percorso) })
+        if (Core.pgp) voci.push({ text: Core.tr("ui.fm_pgp_chiavi") + "…", azione: () => finestra.pgp(pan, "chiavi", []) })
         if (nelCestino) voci.push({ separatore: true }, { text: Core.tr("ui.fm_svuota_cestino"), pericolo: true, azione: () => finestra.svuotaCestino() })
         voci.push({ separatore: true }, { text: Core.tr("ui.fm_proprieta"), azione: () => finestra.proprieta(pan, [{ name: pan.percorso.replace(/^.*\//, "") || "/", path: pan.percorso, dir: true, type: "dir" }]) })
         finestra.menu(voci, x, y)

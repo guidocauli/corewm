@@ -213,7 +213,7 @@ func CreateArchives(ctx context.Context, spec ArchiveSpec, paths []string, folde
 		if spec.Separate || name == "" {
 			name = filepath.Base(g[0])
 			if len(g) > 1 {
-				name = filepath.Base(folder)
+				name = filepath.Base(filepath.Dir(g[0]))
 			}
 		}
 		if strings.ContainsAny(name, "/\x00") || name == "." || name == ".." {
@@ -282,7 +282,16 @@ func createZip(ctx context.Context, level int, paths []string, dest string, done
 		return err
 	}
 	defer out.Close()
-	w := zip.NewWriter(bufio.NewWriterSize(out, 1<<20))
+	if err := writeZip(ctx, level, paths, out, done, tick); err != nil {
+		return err
+	}
+	return out.Sync()
+}
+
+// writeZip scrive uno zip dei percorsi su dst.
+func writeZip(ctx context.Context, level int, paths []string, dst io.Writer, done *int64, tick func()) error {
+	bw := bufio.NewWriterSize(dst, 1<<20)
+	w := zip.NewWriter(bw)
 	w.RegisterCompressor(zip.Deflate, func(o io.Writer) (io.WriteCloser, error) { return flate.NewWriter(o, level) })
 	for _, p := range paths {
 		err := walk(ctx, p, func(full, rel string, info fs.FileInfo) error {
@@ -336,7 +345,7 @@ func createZip(ctx context.Context, level int, paths []string, dest string, done
 	if err := w.Close(); err != nil {
 		return err
 	}
-	return out.Sync()
+	return bw.Flush()
 }
 
 // compressore esterno per tar: il programma e i suoi argomenti
@@ -398,7 +407,19 @@ func createTar(ctx context.Context, format string, level int, paths []string, de
 			return nil
 		}
 	}
-	buf := bufio.NewWriterSize(sink, 1<<20)
+	if err := writeTar(ctx, paths, sink, done, tick); err != nil {
+		closer()
+		return err
+	}
+	if err := closer(); err != nil {
+		return err
+	}
+	return out.Sync()
+}
+
+// writeTar scrive un tar dei percorsi su dst.
+func writeTar(ctx context.Context, paths []string, dst io.Writer, done *int64, tick func()) error {
+	buf := bufio.NewWriterSize(dst, 1<<20)
 	w := tar.NewWriter(buf)
 	for _, p := range paths {
 		err := walk(ctx, p, func(full, rel string, info fs.FileInfo) error {
@@ -433,22 +454,13 @@ func createTar(ctx context.Context, format string, level int, paths []string, de
 			return err
 		})
 		if err != nil {
-			closer()
 			return err
 		}
 	}
 	if err := w.Close(); err != nil {
-		closer()
 		return err
 	}
-	if err := buf.Flush(); err != nil {
-		closer()
-		return err
-	}
-	if err := closer(); err != nil {
-		return err
-	}
-	return out.Sync()
+	return buf.Flush()
 }
 
 var percent = regexp.MustCompile(`(\d{1,3})%`)

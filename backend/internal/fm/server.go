@@ -59,6 +59,7 @@ type Request struct {
 	Mount      *NetMount    `json:"mount"`
 	Archive    *ArchiveSpec `json:"archive"`
 	Extract    *ExtractSpec `json:"extract"`
+	Pgp        *PgpEncrypt  `json:"pgp"`
 }
 
 // Lavoro è un'operazione lunga (copia, spostamento, eliminazione, ricerca…).
@@ -68,7 +69,9 @@ type Job struct {
 	Description string   `json:"description"`
 	State       string   `json:"state"` // running, done, error, cancelled
 	Error       string   `json:"error,omitempty"`
-	Progress    Progress `json:"progress"`
+	// Message: l'esito di un lavoro finito bene (es. chi ha firmato)
+	Message  string   `json:"message,omitempty"`
+	Progress Progress `json:"progress"`
 	cancel      context.CancelFunc
 }
 
@@ -634,6 +637,83 @@ func (s *Server) op(r Request) (any, error) {
 		return s.mount(r.Place, r.Path)
 	case "unmount":
 		return true, unmount(r.Place)
+	case "pgp_keys":
+		return PgpKeys()
+	case "pgp_import":
+		n, err := PgpImport(Clean(Local{}, r.Path))
+		return map[string]int{"imported": n}, err
+	case "pgp_export":
+		dir := Clean(Local{}, r.Folder)
+		p, err := PgpExport(r.Name, dir)
+		s.changed("", dir)
+		return map[string]string{"path": p}, err
+	case "pgp_generate":
+		f, err := PgpGenerate(r.Name, r.Text)
+		return map[string]string{"fingerprint": f}, err
+	case "pgp_encrypt":
+		if r.Place != "" {
+			return nil, i18n.Errorf("archives only on this machine")
+		}
+		if r.Pgp == nil {
+			return nil, i18n.Errorf("invalid request")
+		}
+		spec := *r.Pgp
+		dir := Clean(Local{}, r.Folder)
+		paths := make([]string, len(r.Paths))
+		for i, p := range r.Paths {
+			paths[i] = Clean(Local{}, p)
+		}
+		id := s.job("pgp", i18n.Msg("encrypt")+": "+path.Base(paths[0]), func(ctx context.Context, l *Job, advance func(Progress)) error {
+			dest, err := PgpEncryptFiles(ctx, spec, paths, dir, advance)
+			s.changed("", dir)
+			if err == nil {
+				s.mu.Lock()
+				l.Message = path.Base(dest)
+				s.mu.Unlock()
+			}
+			return err
+		})
+		return map[string]int{"job": id}, nil
+	case "pgp_decrypt":
+		if r.Place != "" {
+			return nil, i18n.Errorf("archives only on this machine")
+		}
+		paths := make([]string, len(r.Paths))
+		for i, p := range r.Paths {
+			paths[i] = Clean(Local{}, p)
+		}
+		folder := ""
+		if r.Folder != "" {
+			folder = Clean(Local{}, r.Folder)
+		}
+		id := s.job("pgp", i18n.Msg("decrypt")+": "+path.Base(paths[0]), func(ctx context.Context, l *Job, advance func(Progress)) error {
+			msgs := []string{}
+			for _, p := range paths {
+				res, err := PgpDecryptFile(ctx, p, folder, advance)
+				s.changed("", filepath.Dir(p))
+				if folder != "" {
+					s.changed("", folder)
+				}
+				if err != nil {
+					return err
+				}
+				switch {
+				case res.GoodSig && res.Validated:
+					msgs = append(msgs, fmt.Sprintf(i18n.Msg("signed by %s (verified key)"), res.Signer))
+				case res.GoodSig:
+					msgs = append(msgs, fmt.Sprintf(i18n.Msg("signed by %s (key not verified)"), res.Signer))
+				case res.NoPubkey:
+					msgs = append(msgs, i18n.Msg("signed with a key you do not have"))
+				default:
+					msgs = append(msgs, i18n.Msg("not signed"))
+				}
+			}
+			s.mu.Lock()
+			l.Message = strings.Join(msgs, "; ")
+			s.mu.Unlock()
+			return nil
+		})
+		return map[string]int{"job": id}, nil
 	case "archive_formats":
 		return ArchiveFormats(), nil
 	case "archive_list":

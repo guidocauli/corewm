@@ -65,7 +65,7 @@ Column {
                 text: {
                     const l = riga.modelData, a = riga.a
                     if (riga.errore) return l.error
-                    if (l.state === "done") return Core.tr("ui.fm_lavoro_fatto")
+                    if (l.state === "done") return l.message || Core.tr("ui.fm_lavoro_fatto")
                     if (l.state === "cancelled") return Core.tr("ui.fm_lavoro_annullato")
                     let t = a.total ? a.done + "/" + a.total : ""
                     if (a.bytes_total) t += "  " + Core.misura(a.bytes_done) + " / " + Core.misura(a.bytes_total)

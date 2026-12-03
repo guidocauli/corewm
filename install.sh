@@ -173,6 +173,8 @@ sshfs|sshfs|sshfs|fuse-sshfs|0
 getfacl|acl|acl|acl|0
 gio|glib2|libglib2.0-bin|glib2|0
 7z|7zip|7zip|p7zip-plugins|0
+gpg|gnupg|gnupg|gnupg2|0
+pinentry|pinentry|pinentry-qt|pinentry-qt|0
 xz|xz|xz-utils|xz|0
 zstd|zstd|zstd|zstd|0
 bzip2|bzip2|bzip2|bzip2|0

@@ -175,6 +175,10 @@ Singleton {
     }
     // formati di creazione disponibili (archive_formats), letti all'avvio
     property var formatiArchivio: []
+    // GnuPG installato (cifratura a chiave pubblica)
+    property bool pgp: false
+    function filePgp(nome) { return /\.(gpg|pgp|asc)$/i.test(nome) }
+    function fileChiave(nome) { return /\.(asc|key|pub)$/i.test(nome) }
     function formatoArchivio(id) { return formatiArchivio.find(f => f.id === id) || null }
 
     // --- formati ---------------------------------------------------------------
@@ -204,6 +208,8 @@ Singleton {
     property int prossimo: 1
     property var attese: ({})
     signal cambiato(string luogo, string percorso)
+    // un lavoro finito con un esito da dire (es. chi ha firmato un file decifrato)
+    signal lavoroFinito(var lavoro)
     signal trovato(int id, var voce)
     property var lavori: []          // lavori in corso e finiti da poco
     function richiesta(op, campi, fatto, sbagliato) {
@@ -235,6 +241,7 @@ Singleton {
                     const altri = root.lavori.filter(x => x.id !== l.id)
                     root.lavori = altri.concat([l])
                     if (l.state === "done" || l.state === "cancelled") pulisci.restart()
+                    if (l.state === "done" && l.message) root.lavoroFinito(l)
                     return
                 }
                 const a = root.attese[m.id]
@@ -249,6 +256,7 @@ Singleton {
         onStarted: {
             root.motoreVivo = true
             root.richiesta("archive_formats", {}, d => root.formatiArchivio = d)
+            root.richiesta("pgp_keys", {}, () => root.pgp = true, () => root.pgp = false)
             const q = root.inCoda
             root.inCoda = []
             for (const r of q) motore.write(r + "\n")
