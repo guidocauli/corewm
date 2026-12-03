@@ -429,6 +429,15 @@ fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
         let strisce: i32 = if st.gradiente == 0 { 1 } else { 12 };
         let (y_alto, y_basso) = (corpo.y as f32, (corpo.y + corpo.h).max(corpo.y + 1) as f32);
         let tinta_a = |y: f32| decor::mescola(c_alto, c_basso, (y - y_alto) / (y_basso - y_alto));
+        // Tutti i pezzi (lati, angoli, barra) si posizionano dallo stesso
+        // punto in pixel fisici, l'angolo in alto a sinistra del contorno
+        // arrotondato una volta: con le scale frazionarie arrotondare ogni
+        // pezzo per conto suo li sfasa di un pixel (il lato destro non
+        // combaciava più con l'angolo e con la barra).
+        let base = rel(corpo.x, corpo.y).to_f64().to_physical(scala).to_i32_round::<i32>();
+        let fis = |x: i32, y: i32| -> Point<f64, smithay::utils::Physical> {
+            Point::from((base.x as f64 + (x - corpo.x) as f64 * scala.x, base.y as f64 + (y - corpo.y) as f64 * scala.y))
+        };
         let mut lati: Vec<(Rett, crate::tema::Colore)> = Vec::new();
         for (x, y0, h) in [(corpo.x, corpo.y + tl, corpo.h - tl - ra), (corpo.x + corpo.w - sp, corpo.y + tr, corpo.h - tr - sm)] {
             let h = h.max(1);
@@ -448,8 +457,11 @@ fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
             f.bordi.resize_with(lati.len(), smithay::backend::renderer::element::solid::SolidColorBuffer::default);
         }
         for (k, (l, tinta)) in lati.iter().enumerate() {
-            f.bordi[k].update((l.w.max(1), l.h.max(1)), tinta.f32());
-            let e = SolidColorRenderElement::from_buffer(&f.bordi[k], rel(l.x, l.y).to_physical_precise_round(scala), scala, alfa, Kind::Unspecified);
+            // misura in pixel fisici dai due bordi arrotondati (buffer a scala 1)
+            let p0 = fis(l.x, l.y).to_i32_round::<i32>();
+            let p1 = fis(l.x + l.w.max(1), l.y + l.h.max(1)).to_i32_round::<i32>();
+            f.bordi[k].update(((p1.x - p0.x).max(1), (p1.y - p0.y).max(1)), tinta.f32());
+            let e = SolidColorRenderElement::from_buffer(&f.bordi[k], p0, 1.0, alfa, Kind::Unspecified);
             if let Some(e) = smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, c.schermo) {
                 v.push(Elemento::RitaglioTinta(e));
             }
@@ -481,7 +493,7 @@ fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
                 let (pw, ph) = decor::angolo_px(ang, scala.x as f32);
                 if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
                     r,
-                    rel(ax, ay).to_f64().to_physical(scala).to_i32_round::<i32>().to_f64(),
+                    fis(ax, ay),
                     buf,
                     Some(alfa),
                     Some(smithay::utils::Rectangle::from_size((pw as f64, ph as f64).into())),
@@ -498,7 +510,7 @@ fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
             let (pw, ph) = k.misura_px();
             if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
                 r,
-                rel(f.tessera.x, f.tessera.y).to_f64().to_physical(scala).to_i32_round::<i32>().to_f64(),
+                fis(f.tessera.x, f.tessera.y),
                 buf,
                 Some(alfa),
                 // tutto il buffer (in pixel fisici, scala 1)…
