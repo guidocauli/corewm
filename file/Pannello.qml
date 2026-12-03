@@ -529,6 +529,9 @@ FocusScope {
                 voci.push({ text: Core.tr("ui.fm_estrai") + "…", azione: () => finestra.procedura(pan, "estrai", archivi) })
             }
             voci.push({ text: Core.tr("ui.fm_comprimi") + "…", azione: () => finestra.procedura(pan, "comprimi", vs) })
+            // cifratura forte e leggibile ovunque: 7z AES-256 con i nomi cifrati
+            if (Core.formatoArchivio("7z") && Core.formatoArchivio("7z").available)
+                voci.push({ text: Core.tr("ui.fm_cifra") + "…", azione: () => finestra.procedura(pan, "cifra", vs) })
             const base = uno ? (uno.dir ? uno.name : Core.tipoArchivio(uno.name) ? Core.senzaArchivio(uno.name) : (uno.name.replace(/\.[^.]+$/, "") || uno.name)) : (pan.percorso.replace(/^.*\//, "") || "archivio")
             for (const id of ["zip", "tar.gz", "7z"]) {
                 const f = Core.formatoArchivio(id)

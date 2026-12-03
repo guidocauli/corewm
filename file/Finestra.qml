@@ -177,7 +177,11 @@ Item {
                                        pw => fin.estrai(pan, percorsi, Object.assign({}, spec, { password: pw })), Core.tr("ui.fm_estrai"))
         }, e => fin.avviso(e))
     }
-    function procedura(pan, modo, voci) { if (modo === "estrai") dialogoArchivio.estrai(pan, voci); else dialogoArchivio.comprimi(pan, voci) }
+    function procedura(pan, modo, voci) {
+        if (modo === "estrai") dialogoArchivio.estrai(pan, voci)
+        else if (modo === "cifra") dialogoArchivio.cifraVoci(pan, voci)
+        else dialogoArchivio.comprimi(pan, voci)
+    }
     function modificaMount(m) { dialogoMount.apri(m) }
     function togliMount(m) {
         conferma(Core.tr("ui.fm_mount_rimuovi"), Core.tr("ui.fm_mount_rimuovi_testo", m.name), Core.tr("ui.fm_mount_rimuovi"), true,

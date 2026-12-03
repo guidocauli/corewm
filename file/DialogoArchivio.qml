@@ -21,6 +21,27 @@ Item {
     property string volume: ""
     property bool separati: false
     property bool nomiCifrati: false
+    // «Cifra…»: 7z AES-256 con i nomi cifrati, password obbligatoria
+    property bool cifra: false
+    // robustezza della password: bit stimati (lunghezza × alfabeto usato,
+    // ripetizioni e sequenze penalizzate) → 0 debole, 1 discreta, 2 robusta
+    function bit(pw) {
+        if (!pw) return 0
+        let alfabeto = 0
+        if (/[a-z]/.test(pw)) alfabeto += 26
+        if (/[A-Z]/.test(pw)) alfabeto += 26
+        if (/[0-9]/.test(pw)) alfabeto += 10
+        if (/[^a-zA-Z0-9]/.test(pw)) alfabeto += 33
+        // caratteri uguali di fila o in sequenza (aaa, 123, abc) contano poco
+        let utili = 1
+        for (let i = 1; i < pw.length; i++) {
+            const x = pw.charCodeAt(i) - pw.charCodeAt(i - 1)
+            utili += (x === 0 || x === 1 || x === -1) ? 0.25 : 1
+        }
+        return Math.round(utili * Math.log2(Math.max(2, alfabeto)))
+    }
+    readonly property int bitPassword: bit(password.testo)
+    readonly property int forza: bitPassword >= 80 ? 2 : bitPassword >= 50 ? 1 : 0
     property var misura: null            // { file, folders, byte }
     // estrai
     property var elenco: null            // { entries, count, size, encrypted }
@@ -49,7 +70,14 @@ Item {
         }
         return pan ? (pan.percorso.replace(/^.*\//, "") || "archivio") : "archivio"
     }
+    function cifraVoci(p, voci) {
+        comprimi(p, voci)
+        cifra = true
+        formato = "7z"
+        nomiCifrati = true
+    }
     function comprimi(p, voci) {
+        cifra = false
         pan = p; modo = "comprimi"; percorsi = voci.map(v => v.path); errore = ""
         separati = false; nomiCifrati = false; volume = ""; misura = null
         if (!Core.formatoArchivio(formato) || !Core.formatoArchivio(formato).available) formato = "zip"
@@ -76,6 +104,7 @@ Item {
     function conferma_() {
         errore = ""
         if (modo === "comprimi") {
+            if (cifra && password.testo === "") { errore = Core.tr("ui.fm_arc_serve_password_nuova"); password.input.forceActiveFocus(); return }
             if (fmt.password && password.testo !== conferma.testo) { errore = Core.tr("ui.fm_arc_password_diverse"); return }
             const vol = volume === "altro" ? volumeAltro.testo.trim().toLowerCase() : volume
             const spec = { format: formato, name: nome.testo.trim(), level: livello, volume: fmt.volumes ? vol : "",
@@ -147,7 +176,8 @@ Item {
             x: 20; y: 18
             width: parent.width - 40
             elide: Text.ElideRight
-            text: (d.modo === "comprimi" ? Core.tr("ui.fm_arc_titolo_comprimi") : Core.tr("ui.fm_arc_titolo_estrai")).toUpperCase()
+            text: (d.cifra && d.modo === "comprimi" ? Core.tr("ui.fm_arc_titolo_cifra")
+                   : d.modo === "comprimi" ? Core.tr("ui.fm_arc_titolo_comprimi") : Core.tr("ui.fm_arc_titolo_estrai")).toUpperCase()
             color: Core.c.accent
             font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
         }
@@ -194,8 +224,16 @@ Item {
                     etichetta: d.modo === "comprimi" ? Core.tr("ui.fm_arc_cartella") : Core.tr("ui.fm_arc_estrai_in")
                     CampoTesto { id: cartella; width: parent.width }
                 }
+                Text {
+                    visible: d.modo === "comprimi" && d.cifra
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: Core.tr("ui.fm_arc_cifra_nota")
+                    color: Core.c.dim_text
+                    font.family: Core.fontMono; font.pixelSize: 11
+                }
                 Riga {
-                    visible: d.modo === "comprimi"
+                    visible: d.modo === "comprimi" && !d.cifra
                     etichetta: Core.tr("ui.fm_arc_formato")
                     Tendina {
                         width: parent.width
@@ -207,7 +245,7 @@ Item {
                     }
                 }
                 Text {
-                    visible: d.modo === "comprimi" && Core.formatiArchivio.some(f => !f.available)
+                    visible: d.modo === "comprimi" && !d.cifra && Core.formatiArchivio.some(f => !f.available)
                     width: parent.width
                     leftPadding: 180
                     wrapMode: Text.Wrap
@@ -257,8 +295,41 @@ Item {
                     etichetta: Core.tr("ui.fm_arc_conferma")
                     CampoTesto { id: conferma; width: parent.width }
                 }
+                // robustezza della password
                 Riga {
-                    visible: d.modo === "comprimi" && d.formato === "7z" && password.testo !== ""
+                    visible: d.modo === "comprimi" && d.fmt.password && password.testo !== ""
+                    etichetta: Core.tr("ui.fm_arc_robustezza")
+                    Row {
+                        width: parent.width
+                        spacing: 10
+                        Repeater {
+                            model: 3
+                            Rectangle {
+                                required property int index
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 40; height: 6
+                                color: index <= d.forza ? [Core.c.critical, Core.c.maintenance, Core.c.accent][d.forza] : Core.c.inactive_line
+                            }
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Core.tr(["ui.fm_arc_debole", "ui.fm_arc_discreta", "ui.fm_arc_robusta"][d.forza]) + "  ·  ~" + d.bitPassword + " bit"
+                            color: [Core.c.critical, Core.c.maintenance, Core.c.accent][d.forza]
+                            font.family: Core.fontMono; font.pixelSize: 11
+                        }
+                    }
+                }
+                Text {
+                    visible: d.modo === "comprimi" && d.fmt.password && password.testo !== "" && d.forza < 2
+                    width: parent.width
+                    leftPadding: 180
+                    wrapMode: Text.Wrap
+                    text: Core.tr("ui.fm_arc_consiglio")
+                    color: Core.c.dim_text
+                    font.family: Core.fontMono; font.pixelSize: 10
+                }
+                Riga {
+                    visible: d.modo === "comprimi" && !d.cifra && d.formato === "7z" && password.testo !== ""
                     etichetta: Core.tr("ui.fm_arc_nomi_cifrati")
                     Interruttore2 { acceso: d.nomiCifrati; onCambiato: d.nomiCifrati = !d.nomiCifrati }
                 }
@@ -353,7 +424,7 @@ Item {
             Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.chiudi() }
             Pulsante {
                 implicitHeight: 32; dimensione: 12; accento: true
-                testo: d.modo === "comprimi" ? Core.tr("ui.fm_comprimi") : Core.tr("ui.fm_estrai")
+                testo: d.modo === "estrai" ? Core.tr("ui.fm_estrai") : d.cifra ? Core.tr("ui.fm_cifra") : Core.tr("ui.fm_comprimi")
                 onPremuto: d.conferma_()
             }
         }
