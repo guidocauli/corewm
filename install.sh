@@ -159,6 +159,7 @@ if [ -n "$FAMIGLIA" ]; then info distro "$NOME_DISTRO" "$FAMIGLIA"; else avviso 
 DIPENDENZE="
 go|go|golang-go|golang|1
 make|make|make|make|1
+curl|curl|curl|curl|0
 foot|foot|foot|foot|0
 wl-copy|wl-clipboard|wl-clipboard|wl-clipboard|0
 cliphist|cliphist|cliphist|cliphist|0
@@ -211,6 +212,7 @@ dconf|dconf|dconf-cli|dconf|0
 passo passo_dipendenze
 DA_INSTALLARE=()
 MANCA_OBBLIGATORIO=0
+declare -A PACCHETTO_OBBLIGATORIO
 while IFS='|' read -r cmd p_arch p_deb p_fed obbl; do
     [ -z "$cmd" ] && continue
     if [[ "$cmd" == pc:* ]]; then
@@ -244,6 +246,7 @@ while IFS='|' read -r cmd p_arch p_deb p_fed obbl; do
     if [ -n "$pacchetto" ] && [[ " ${DA_INSTALLARE[*]} " != *" $pacchetto "* ]]; then
         DA_INSTALLARE+=("$pacchetto")
     fi
+    [ -n "$pacchetto" ] && [ "$obbl" = 1 ] && PACCHETTO_OBBLIGATORIO["$pacchetto"]=1
 done <<< "$DIPENDENZE"
 
 SUDO=""; [ "$(id -u)" != 0 ] && SUDO="sudo"
@@ -259,6 +262,27 @@ installa_pacchetti() {
     esac
 }
 
+# disponibili PACCHETTO...: quelli che i repository attivi offrono (uno per riga)
+disponibili() {
+    case "$FAMIGLIA" in
+        arch) pacman -Si "$@" 2>/dev/null | awk '/^(Name|Nome) /{print $NF}' ;;
+        debian) LC_ALL=C apt-cache policy "$@" 2>/dev/null | awk '/^[^ ].*:$/{n=substr($0,1,length($0)-1)} /^  Candidate:/{if ($2 != "(none)") print n}' ;;
+        fedora) dnf -q repoquery --qf '%{name}\n' "$@" 2>/dev/null; rpm -q --qf '%{NAME}\n' "$@" 2>/dev/null | grep -v ' ' ;;
+    esac | sort -u
+}
+# RHEL, AlmaLinux, Rocky, CentOS Stream, Oracle: molti pacchetti stanno in EPEL e CRB
+EL=0
+for id in ${ID:-} ${ID_LIKE:-}; do case "$id" in rhel|almalinux|rocky|centos|ol) EL=1 ;; esac; done
+[ "$FAMIGLIA" = fedora ] && [ "${ID:-}" = fedora ] && EL=0
+abilita_epel() {
+    rpm -q epel-release >/dev/null 2>&1 && { command -v crb >/dev/null && esegui $SUDO crb enable >/dev/null; return 0; }
+    chiedi chiedi_epel || return 0
+    esegui $SUDO dnf install -y epel-release \
+        || esegui $SUDO dnf install -y "https://dl.fedoraproject.org/pub/epel/epel-release-latest-${VERSION_ID%%.*}.noarch.rpm" \
+        || { avviso epel_fallito; return 0; }
+    if command -v crb >/dev/null || [ "$PROVA" = 1 ]; then esegui $SUDO crb enable; fi
+}
+
 if [ ${#DA_INSTALLARE[@]} -gt 0 ]; then
     if [ "$SENZA_PACCHETTI" = 1 ] || [ -z "$FAMIGLIA" ]; then
         avviso salto_pacchetti
@@ -268,7 +292,31 @@ if [ ${#DA_INSTALLARE[@]} -gt 0 ]; then
         info da_installare "${DA_INSTALLARE[*]}"
         gestore=$(case "$FAMIGLIA" in arch) echo pacman ;; debian) echo apt ;; fedora) echo dnf ;; esac)
         if chiedi chiedi_installa "$gestore"; then
-            installa_pacchetti "${DA_INSTALLARE[@]}" || { errore installazione_fallita; [ "$MANCA_OBBLIGATORIO" = 1 ] && exit 1; }
+            [ "$EL" = 1 ] && abilita_epel
+            # indici aggiornati, poi solo i pacchetti che esistono: un nome
+            # assente farebbe fallire tutta l'installazione (apt, dnf)
+            [ "$FAMIGLIA" = debian ] && esegui $SUDO apt-get update -qq
+            # dnf da utente legge solo la cache: i repository appena abilitati (EPEL) mancherebbero
+            [ "$FAMIGLIA" = fedora ] && esegui $SUDO dnf -q makecache >/dev/null
+            if [ "$PROVA" = 1 ]; then
+                CI_SONO=("${DA_INSTALLARE[@]}")
+            else
+                mapfile -t trovati < <(disponibili "${DA_INSTALLARE[@]}")
+                CI_SONO=(); NON_CI_SONO=(); OBBL_ASSENTI=()
+                for p in "${DA_INSTALLARE[@]}"; do
+                    if printf '%s\n' "${trovati[@]}" | grep -qxF "$p"; then CI_SONO+=("$p")
+                    else NON_CI_SONO+=("$p"); [ -n "${PACCHETTO_OBBLIGATORIO[$p]:-}" ] && OBBL_ASSENTI+=("$p"); fi
+                done
+                [ ${#NON_CI_SONO[@]} -gt 0 ] && avviso non_disponibili "${NON_CI_SONO[*]}"
+                if [ ${#OBBL_ASSENTI[@]} -gt 0 ]; then
+                    errore obbligatori_assenti "${OBBL_ASSENTI[*]}"
+                    [ "$EL" = 1 ] && info suggerimento_epel
+                    exit 1
+                fi
+            fi
+            if [ ${#CI_SONO[@]} -gt 0 ]; then
+                installa_pacchetti "${CI_SONO[@]}" || { errore installazione_fallita; [ "$MANCA_OBBLIGATORIO" = 1 ] && exit 1; }
+            fi
         fi
     fi
 fi
@@ -284,13 +332,17 @@ else
         case "$FAMIGLIA" in
             arch)
                 aur="$(command -v paru || command -v yay || true)"
-                if [ -n "$aur" ]; then
+                if [ -n "$(disponibili quickshell)" ]; then
+                    chiedi qs_repo && installa_pacchetti quickshell && installato=1
+                elif [ -n "$aur" ]; then
                     chiedi qs_aur "$(basename "$aur")" && esegui "$aur" -S --needed quickshell && installato=1
                 else
                     avviso qs_aur_manca
                 fi ;;
             debian)
-                chiedi qs_debian && installa_pacchetti quickshell && installato=1 ;;
+                if [ -n "$(disponibili quickshell)" ]; then
+                    chiedi qs_repo && installa_pacchetti quickshell && installato=1
+                fi ;;
             fedora)
                 chiedi qs_fedora && esegui $SUDO dnf copr enable -y errornointernet/quickshell \
                     && installa_pacchetti quickshell && installato=1 ;;
@@ -336,7 +388,22 @@ fi
 
 # --- ION e sessione per TTY e greeter --------------------------------------------
 passo passo_sessione
-if [ "$PROVA" = 0 ] && ! command -v cargo >/dev/null; then
+# ION vuole Rust 1.80 o più recente: quello della distribuzione può essere vecchio
+RUST_MIN=1.80.0
+rust_ok() {
+    command -v cargo >/dev/null && command -v rustc >/dev/null || return 1
+    local v; v="$(rustc --version 2>/dev/null | awk '{print $2}')"
+    [ -n "$v" ] && printf '%s\n%s\n' "$RUST_MIN" "${v%%-*}" | sort -V -C
+}
+[ -x "$HOME/.cargo/bin/cargo" ] && ! rust_ok && export PATH="$HOME/.cargo/bin:$PATH"
+if [ "$PROVA" = 0 ] && ! rust_ok; then
+    if command -v rustc >/dev/null; then avviso rust_vecchio "$(rustc --version | awk '{print $2}')" "$RUST_MIN"; fi
+    if command -v curl >/dev/null && chiedi chiedi_rustup; then
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal >/dev/null \
+            && export PATH="$HOME/.cargo/bin:$PATH"
+    fi
+fi
+if [ "$PROVA" = 0 ] && ! rust_ok; then
     errore sessione_cargo; exit 1
 fi
 LOG="${TMPDIR:-/tmp}/corewm-ion-$$.log"

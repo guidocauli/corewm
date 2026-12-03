@@ -144,10 +144,25 @@ Item {
             { text: t.minimized ? Core.tr("ui.task_ripristina") : Core.tr("ui.task_riduci"), azione: () => { t.minimized = !t.minimized } },
             { text: t.maximized ? Core.tr("ui.task_demassimizza") : Core.tr("ui.task_massimizza"), azione: () => { t.maximized = !t.maximized } },
             { text: Core.tr("ui.task_sposta") + (sposta ? " ▾" : " ▸"), resta: true, azione: () => { if (rifai) rifai(!sposta) } },
-            ...workspaces,
+            ...spazi,
             ...(h ? [{ text: Core.tr("ui.task_host"), azione: () => Core.apriOpzioniHost(h.name) }] : []),
+            ...vociLanciatore(t),
             { text: Core.tr("ui.task_chiudi"), pericolo: true, azione: () => t.close() }
         ]
+    }
+
+    // l'app della finestra tra i lanciatori della barra: aggiungi o togli
+    function idApp(t) { const a = Core.app(t.appId); return a && a.id ? a.id : (t.appId || "") }
+    function lanciatori() { const b = Core.config.bar || {}; return (b.launchers || []).slice() }
+    function vociLanciatore(t) {
+        const id = idApp(t)
+        if (!id) return []
+        const l = lanciatori()
+        const c = l.indexOf(id) >= 0 || l.indexOf(id.replace(/\.desktop$/, "")) >= 0
+        return [{ separatore: true }, c
+            ? { text: Core.tr("ui.task_togli_lanciatore"), azione: () => Core.salvaConfig("bar.launchers", l.filter(x => x !== id && x !== id.replace(/\.desktop$/, "")).join(",")) }
+            : { text: Core.tr("ui.task_aggiungi_lanciatore"), azione: () => Core.salvaConfig("bar.launchers", l.concat([id]).join(",")) },
+            { separatore: true }]
     }
 
     // elenco delle finestre di un gruppo, con "chiudi tutte"
@@ -156,7 +171,8 @@ Item {
             text: (t.activated ? "▸ " : "") + (t.title || nomeApp(t)) + (t.minimized ? " ·" : ""),
             azione: () => attivita.alterna(t)
         }))
-        v.push({ separatore: true })
+        v.push(...vociLanciatore(g.windows[0]))
+        if (v[v.length - 1].separatore !== true) v.push({ separatore: true })
         v.push({ text: Core.tr("ui.task_chiudi_tutte"), pericolo: true, azione: () => g.windows.forEach(t => t.close()) })
         return v
     }

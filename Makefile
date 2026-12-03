@@ -8,6 +8,9 @@ ICONDIR   ?= $(PREFIX)/share/icons
 FILEDIR   := $(PREFIX)/share/corewm/file
 # componenti della shell usati anche da Core:File
 COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina
+# un Go più vecchio di go.mod scarica la versione giusta (alcune distribuzioni
+# mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
+export GOTOOLCHAIN ?= auto
 
 .PHONY: all build test test-shell install uninstall dist clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione
 

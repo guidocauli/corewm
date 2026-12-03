@@ -140,6 +140,9 @@ type Bar struct {
 	Center    []string `toml:"center" json:"center"`
 	Right     []string `toml:"right" json:"right"`
 	Launchers []string `toml:"launchers" json:"launchers"`
+	// Resources: il blocco di cpu, memoria e dischi su una riga ("row", di
+	// serie) o su più righe ("rows").
+	Resources string `toml:"resources,omitempty" json:"resources"`
 }
 
 // ComponentiBarra sono i pezzi che si possono mettere nella barra.
@@ -180,7 +183,11 @@ func (b Bar) Normalize() Bar {
 			launchers = append(launchers, l)
 		}
 	}
-	return Bar{Left: clean(b.Left), Center: clean(b.Center), Right: clean(b.Right), Launchers: launchers}
+	res := ""
+	if b.Resources == "rows" {
+		res = "rows"
+	}
+	return Bar{Left: clean(b.Left), Center: clean(b.Center), Right: clean(b.Right), Launchers: launchers, Resources: res}
 }
 
 // Predefiniti restituisce i valori usati quando corewm.toml manca o è incompleto.
@@ -256,7 +263,7 @@ type locale struct {
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "tunnel.NAME", "snippet.NAME"}
+var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "tunnel.NAME", "snippet.NAME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -324,6 +331,9 @@ func Load() (General, error) {
 	}
 	if readOne.Bar.Right != nil {
 		g.Bar.Right = readOne.Bar.Right
+	}
+	if readOne.Bar.Resources != "" {
+		g.Bar.Resources = readOne.Bar.Resources
 	}
 	if readOne.Bar.Launchers != nil {
 		g.Bar.Launchers = readOne.Bar.Launchers
@@ -419,6 +429,8 @@ func Load() (General, error) {
 		if loc.Bar.Right != nil {
 			g.Bar.Right = loc.Bar.Right
 		}
+		// la barra locale è una copia intera: vale anche la sua scelta delle righe
+		g.Bar.Resources = loc.Bar.Resources
 		if loc.Bar.Launchers != nil {
 			g.Bar.Launchers = loc.Bar.Launchers
 		}
@@ -751,6 +763,18 @@ func Set(key, value string, headerLine ...string) error {
 				}
 			}
 		}
+		n := l.Bar.Normalize()
+		l.Bar = &n
+	case "bar.resources":
+		if value != "" && value != "row" && value != "rows" {
+			return i18n.Errorf("bar.resources: row or rows")
+		}
+		if l.Bar == nil {
+			current, _ := Load()
+			b := current.Bar
+			l.Bar = &b
+		}
+		l.Bar.Resources = value
 		n := l.Bar.Normalize()
 		l.Bar = &n
 	case "favorites":

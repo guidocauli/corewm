@@ -7,6 +7,7 @@
 // su un lanciatore: menu per personalizzarla.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -456,7 +457,59 @@ PanelWindow {
         }
     }
 
-    // cpu, memoria, disco (e batteria): icona e valore; clic: monitor di sistema
+    // grafico a torta di una percentuale: fondo spento, spicchio acceso
+    // (oltre il 90% nel colore critico)
+    component Torta: Item {
+        id: torta
+        property real valore: 0          // 0..100
+        property int lato: 20
+        readonly property color colore: valore >= 90 ? Core.c.critical : Core.c.accent
+        readonly property real r: lato / 2
+        implicitWidth: lato; implicitHeight: lato
+        Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: Core.alfa(Core.c.inactive_line, 0.7)
+            border.width: 1
+            border.color: Core.alfa(torta.colore, 0.6)
+        }
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: 0
+                strokeColor: "transparent"
+                fillColor: torta.colore
+                startX: torta.r; startY: torta.r
+                PathLine { x: torta.r; y: 1 }
+                PathAngleArc {
+                    centerX: torta.r; centerY: torta.r
+                    radiusX: torta.r - 1; radiusY: torta.r - 1
+                    startAngle: -90
+                    sweepAngle: 3.6 * Math.max(0, Math.min(99.9, torta.valore))
+                }
+                PathLine { x: torta.r; y: torta.r }
+            }
+        }
+        Behavior on valore { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    }
+    // icona e torta di una risorsa
+    component VoceRisorsa: Row {
+        property string icona: ""
+        property real valore: 0
+        property int lato: 20
+        spacing: 4
+        Icona {
+            anchors.verticalCenter: parent.verticalCenter
+            lato: parent.lato <= 16 ? 12 : 16
+            source: Core.icona(parent.icona)
+        }
+        Torta { anchors.verticalCenter: parent.verticalCenter; lato: parent.lato; valore: parent.valore }
+    }
+
+    // cpu, memoria, disco a torta (i valori nel suggerimento) su una riga o
+    // su due righe (menu col tasto destro); la batteria resta col valore;
+    // clic: monitor di sistema
     Component {
         id: cRisorse
         Item {
@@ -465,25 +518,49 @@ PanelWindow {
             readonly property real cpu: Math.round(Core.risorse.cpu)
             readonly property real mem: Math.round(100 * Core.risorse.mem_used / Math.max(1, Core.risorse.mem_total))
             readonly property real disco: Math.round(100 * Core.risorse.disk_used / Math.max(1, Core.risorse.disk_total))
-            // oltre il 90% il valore si accende
-            function colore(p) { return p >= 90 ? Core.c.critical : Core.c.dim_text }
+            readonly property bool righe: (Core.config.bar || {}).resources === "rows"
+            readonly property int lato: righe ? 15 : 20
             Row {
-            id: fila
-            spacing: 14
-            Indicatore { icona: "system-cpu"; valore: risorse.cpu + "%"; colore: risorse.colore(risorse.cpu) }
-            Indicatore { icona: "system-memory"; valore: barra.giga(Core.risorse.mem_used) + "/" + barra.giga(Core.risorse.mem_total) + "G"; colore: risorse.colore(risorse.mem) }
-            Indicatore { icona: "system-disk"; valore: risorse.disco + "%"; colore: risorse.colore(risorse.disco) }
-            Indicatore {
-                visible: Core.risorse.battery >= 0
-                icona: "system-battery"; valore: Core.risorse.battery + "%"
-                colore: Core.risorse.battery <= 10 ? Core.c.critical : Core.c.dim_text
+                id: fila
+                spacing: 12
+                Grid {
+                    anchors.verticalCenter: parent.verticalCenter
+                    rows: risorse.righe ? 2 : 1
+                    flow: Grid.TopToBottom
+                    columnSpacing: risorse.righe ? 8 : 12
+                    rowSpacing: 3
+                    VoceRisorsa { icona: "system-cpu"; valore: risorse.cpu; lato: risorse.lato }
+                    VoceRisorsa { icona: "system-memory"; valore: risorse.mem; lato: risorse.lato }
+                    VoceRisorsa { icona: "system-disk"; valore: risorse.disco; lato: risorse.lato }
+                }
+                Indicatore {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Core.risorse.battery >= 0
+                    icona: "system-battery"; valore: Core.risorse.battery + "%"
+                    colore: Core.risorse.battery <= 10 ? Core.c.critical : Core.c.dim_text
+                }
             }
+            MenuNext {
+                id: menuRisorse
+                sopra: risorse
+                titolo: Core.tr("ui.comp_resources").toUpperCase()
+                voci: [
+                    { text: Core.tr("ui.risorse_monitor"), azione: () => Core.apriMonitor() },
+                    { separatore: true },
+                    { text: Core.tr("ui.risorse_una_riga"), spunta: !risorse.righe, azione: () => Core.salvaConfig("bar.resources", "") },
+                    { text: Core.tr("ui.risorse_piu_righe"), spunta: risorse.righe, azione: () => Core.salvaConfig("bar.resources", "rows") }
+                ]
             }
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 hoverEnabled: true
-                onClicked: Core.apriMonitor()
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: m => {
+                    barra.nascondi(risorse)
+                    if (m.button === Qt.RightButton) menuRisorse.alterna()
+                    else Core.apriMonitor()
+                }
                 onContainsMouseChanged: containsMouse
                     ? barra.suggerisci(risorse, Core.tr("ui.sugg_risorse",
                         Math.round(Core.risorse.cpu), Core.risorse.load.toFixed(2),
