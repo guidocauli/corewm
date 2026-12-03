@@ -26,6 +26,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"corewm/internal/i18n"
 )
@@ -138,6 +139,18 @@ var volumeSize = regexp.MustCompile(`^[1-9][0-9]*[kmg]?$`)
 
 // --------------------------------------------------------------- creazione
 
+// throttled: l'avanzamento al massimo ogni 150 ms (ogni lettura da 32 KB
+// sarebbe un messaggio per l'interfaccia)
+func throttled(f func()) func() {
+	var last time.Time
+	return func() {
+		if time.Since(last) >= 150*time.Millisecond {
+			last = time.Now()
+			f()
+		}
+	}
+}
+
 // counter conta i byte letti dai file (avanzamento).
 type counter struct {
 	r    io.Reader
@@ -185,7 +198,7 @@ func CreateArchives(ctx context.Context, spec ArchiveSpec, paths []string, folde
 		return nil, err
 	}
 	var done int64
-	tick := func() { advance(Progress{BytesDone: done, BytesTotal: total}) }
+	tick := throttled(func() { advance(Progress{BytesDone: done, BytesTotal: total}) })
 	// gruppi: tutto in un archivio, o uno per elemento
 	groups := [][]string{paths}
 	if spec.Separate && len(paths) > 1 {
@@ -210,6 +223,15 @@ func CreateArchives(ctx context.Context, spec ArchiveSpec, paths []string, folde
 			name += f.Ext
 		}
 		dest := filepath.Join(folder, FreeName(Local{}, folder, name))
+		if spec.Volume != "" {
+			// a volumi nascono nome.001, nome.002…: anche quelli devono essere liberi
+			for i := 2; ; i++ {
+				if _, err := os.Lstat(dest + ".001"); err != nil {
+					break
+				}
+				dest = filepath.Join(folder, FreeName(Local{}, folder, strings.TrimSuffix(name, f.Ext)+fmt.Sprintf(" (%d)", i)+f.Ext))
+			}
+		}
 		advance(Progress{BytesDone: done, BytesTotal: total, Current: filepath.Base(dest)})
 		var err error
 		switch {
@@ -234,6 +256,7 @@ func CreateArchives(ctx context.Context, spec ArchiveSpec, paths []string, folde
 		}
 		created = append(created, dest)
 	}
+	advance(Progress{BytesDone: total, BytesTotal: total})
 	return created, nil
 }
 
@@ -716,7 +739,7 @@ func ExtractArchive(ctx context.Context, p string, spec ExtractSpec, advance fun
 		}
 	}
 	var done int64
-	tick := func() { advance(Progress{BytesDone: done, BytesTotal: total, Current: filepath.Base(p)}) }
+	tick := throttled(func() { advance(Progress{BytesDone: done, BytesTotal: total, Current: filepath.Base(p)}) })
 	switch {
 	case strings.HasPrefix(kind, "tar") && has("tar"):
 		err = extractTar(ctx, p, kind, dest, spec.Overwrite, total, &done, tick)
@@ -823,6 +846,10 @@ func extractZip(ctx context.Context, p, dest, overwrite string, done *int64, tic
 			case "skip":
 				continue
 			case "replace":
+				// mai attraverso un collegamento che c'era già: lo si toglie
+				if err := os.Remove(target); err != nil {
+					return err
+				}
 			default:
 				target = filepath.Join(filepath.Dir(target), FreeName(Local{}, filepath.Dir(target), filepath.Base(target)))
 			}
@@ -835,7 +862,7 @@ func extractZip(ctx context.Context, p, dest, overwrite string, done *int64, tic
 		if mode == 0 {
 			mode = 0o644
 		}
-		out, err := os.OpenFile(target, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
+		out, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
 		if err != nil {
 			in.Close()
 			return err

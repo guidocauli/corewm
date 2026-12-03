@@ -684,6 +684,10 @@ func (s *Server) op(r Request) (any, error) {
 		// la password si chiede prima di partire, se l'elenco dice che serve
 		if spec.Password == "" {
 			for _, p := range paths {
+				// solo zip e 7z possono essere cifrati (un tar.xz si leggerebbe tutto)
+				if k := ArchiveKind(path.Base(p)); k != "zip" && k != "7z" {
+					continue
+				}
 				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 				l, err := ListArchive(ctx, p)
 				cancel()
