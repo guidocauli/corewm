@@ -510,13 +510,21 @@ fn scansiona(dati: &mut Dati) {
         .filter(|(_, s)| !connessi.iter().any(|c| c.handle() == s.connettore))
         .map(|(c, _)| *c)
         .collect();
+    // monitor che restano collegati: se se ne va l'ultimo, resta in attesa
+    // (senza monitor la shell si chiude e la sessione bloccata resta senza
+    // schermata di sblocco)
+    let mut rimasti = t.schermi.iter().filter(|(c, s)| !via.contains(c) && !s.dormiente).count();
     for c in via {
         // a riposo: si aspetta che torni (vedi Schermo::dormiente)
         if let Some(s) = t.schermi.get_mut(&c) {
             let in_attesa = s.dormiente && s.attesa_ritorno.map(|t| std::time::Instant::now() < t).unwrap_or(false);
-            if st.alimentazione.riposo.contains(&s.output.name()) || in_attesa {
+            let ultimo = rimasti == 0 && !s.spento;
+            if st.alimentazione.riposo.contains(&s.output.name()) || in_attesa || ultimo {
+                if ultimo {
+                    rimasti += 1;
+                }
                 if !s.dormiente {
-                    tracing::info!("monitor {} scollegato a riposo: resta in attesa del risveglio", s.output.name());
+                    tracing::info!("monitor {} scollegato (a riposo o ultimo): resta in attesa del ritorno", s.output.name());
                     s.dormiente = true;
                 }
                 continue;
@@ -659,6 +667,23 @@ fn scansiona(dati: &mut Dati) {
         match iniziato {
             Ok(drm) => {
                 tracing::info!("monitor: {nome} {}x{}@{}", modo_wl.size.w, modo_wl.size.h, modo_wl.refresh / 1000);
+                // è arrivato un altro monitor: quelli rimasti in attesa solo
+                // perché erano gli ultimi (non a riposo) se ne vanno davvero
+                let fantasmi: Vec<crtc::Handle> = t
+                    .schermi
+                    .iter()
+                    .filter(|(_, s)| s.dormiente && s.attesa_ritorno.is_none() && !st.alimentazione.riposo.contains(&s.output.name()))
+                    .map(|(c, _)| *c)
+                    .collect();
+                for c in fantasmi {
+                    if let Some(s) = t.schermi.remove(&c) {
+                        tracing::info!("monitor scollegato: {}", s.output.name());
+                        st.specchi.remove(&s.output.name());
+                        st.space.unmap_output(&s.output);
+                        st.uscite_note.retain(|o| o != &s.output);
+                        dh.remove_global::<CoreWm>(s.globale);
+                    }
+                }
                 let spento = ricordata.as_ref().map(|r| !r.attivo).unwrap_or(false);
                 if !st.uscite_note.contains(&output) {
                     st.uscite_note.push(output.clone());
