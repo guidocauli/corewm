@@ -1,0 +1,366 @@
+// Core:File — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+//
+// Procedura guidata degli archivi, come in 7-Zip:
+//   comprimi: nome, cartella, formato, livello di compressione, volumi,
+//             password (e nomi cifrati), un archivio per ogni elemento;
+//   estrai:   contenuto dell'archivio, cartella di arrivo, cartella col nome
+//             dell'archivio, file già presenti, password.
+import QtQuick
+
+Item {
+    id: d
+    property bool aperto: false
+    property var finestra
+    property var pan: null
+    property string modo: "comprimi"     // comprimi | estrai
+    property var percorsi: []
+    property string errore: ""
+    // comprimi
+    property string formato: "zip"
+    property int livello: 5
+    property string volume: ""
+    property bool separati: false
+    property bool nomiCifrati: false
+    property var misura: null            // { file, folders, byte }
+    // estrai
+    property var elenco: null            // { entries, count, size, encrypted }
+    property bool propriaCartella: true
+    property string sovrascrivi: "rename"
+    visible: aperto
+    z: 58
+
+    readonly property var fmt: Core.formatoArchivio(formato) || { id: formato, ext: "." + formato, password: false, volumes: false }
+    readonly property var livelli: [
+        { id: "0", text: Core.tr("ui.fm_arc_liv_0") }, { id: "1", text: Core.tr("ui.fm_arc_liv_1") },
+        { id: "3", text: Core.tr("ui.fm_arc_liv_3") }, { id: "5", text: Core.tr("ui.fm_arc_liv_5") },
+        { id: "7", text: Core.tr("ui.fm_arc_liv_7") }, { id: "9", text: Core.tr("ui.fm_arc_liv_9") }]
+    readonly property var volumi: [
+        { id: "", text: Core.tr("ui.fm_arc_vol_nessuno") }, { id: "10m", text: "10 MB" }, { id: "100m", text: "100 MB" },
+        { id: "650m", text: "650 MB", dettaglio: "CD" }, { id: "700m", text: "700 MB", dettaglio: "CD" },
+        { id: "1g", text: "1 GB" }, { id: "4092m", text: "4092 MB", dettaglio: "FAT32" },
+        { id: "4480m", text: "4480 MB", dettaglio: "DVD" }, { id: "altro", text: Core.tr("ui.fm_arc_vol_altro") }]
+
+    function nomeDi(p) { return p.replace(/^.*\//, "") }
+    // nome proposto: l'elemento (senza estensione se è un file) o la cartella
+    function base(voci) {
+        if (voci.length === 1) {
+            const v = voci[0]
+            return v.dir ? v.name : (v.name.replace(/\.[^.]+$/, "") || v.name)
+        }
+        return pan ? (pan.percorso.replace(/^.*\//, "") || "archivio") : "archivio"
+    }
+    function comprimi(p, voci) {
+        pan = p; modo = "comprimi"; percorsi = voci.map(v => v.path); errore = ""
+        separati = false; nomiCifrati = false; volume = ""; misura = null
+        if (!Core.formatoArchivio(formato) || !Core.formatoArchivio(formato).available) formato = "zip"
+        nome.testo = base(voci)
+        cartella.testo = p.percorso
+        password.testo = ""; conferma.testo = ""; volumeAltro.testo = ""
+        aperto = true
+        Core.richiesta("size", { place: "", paths: percorsi }, x => d.misura = x)
+        Qt.callLater(() => { nome.input.forceActiveFocus(); nome.input.selectAll() })
+    }
+    function estrai(p, voci) {
+        pan = p; modo = "estrai"; percorsi = voci.map(v => v.path); errore = ""
+        elenco = null; propriaCartella = true; sovrascrivi = "rename"
+        cartella.testo = p.percorso
+        passwordEstrai.testo = ""
+        aperto = true
+        if (percorsi.length === 1)
+            Core.richiesta("archive_list", { place: "", path: percorsi[0] }, x => d.elenco = x, e => d.errore = e)
+    }
+    function chiudi() { aperto = false; password.testo = ""; conferma.testo = ""; passwordEstrai.testo = ""; if (pan) pan.forceActiveFocus() }
+    onApertoChanged: Core.risincronizza()
+    onModoChanged: Core.risincronizza()
+
+    function conferma_() {
+        errore = ""
+        if (modo === "comprimi") {
+            if (fmt.password && password.testo !== conferma.testo) { errore = Core.tr("ui.fm_arc_password_diverse"); return }
+            const vol = volume === "altro" ? volumeAltro.testo.trim().toLowerCase() : volume
+            const spec = { format: formato, name: nome.testo.trim(), level: livello, volume: fmt.volumes ? vol : "",
+                           password: fmt.password ? password.testo : "", encrypt_names: formato === "7z" && nomiCifrati,
+                           separate: separati && percorsi.length > 1 }
+            Core.richiesta("archive_create", { place: "", paths: percorsi, folder: cartella.testo.trim(), archive: spec },
+                           () => d.chiudi(), e => d.errore = e)
+        } else {
+            const spec = { folder: cartella.testo.trim(), own_folder: propriaCartella, overwrite: sovrascrivi, password: passwordEstrai.testo }
+            Core.richiesta("archive_extract", { place: "", paths: percorsi, extract: spec }, x => {
+                if (x && x.password) { d.errore = Core.tr("ui.fm_arc_serve_password"); passwordEstrai.input.forceActiveFocus(); return }
+                d.chiudi()
+            }, e => d.errore = e)
+        }
+    }
+
+    Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.background, 0.6) }
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: w => w.accepted = true }
+    Keys.onEscapePressed: chiudi()
+
+    // riga: etichetta a sinistra, controllo a destra
+    component Riga: Item {
+        id: riga
+        property string etichetta: ""
+        default property alias controllo: posto.data
+        width: parent ? parent.width : 0
+        height: Math.max(34, posto.childrenRect.height)
+        Text {
+            width: 170
+            anchors.verticalCenter: parent.verticalCenter
+            wrapMode: Text.Wrap
+            text: riga.etichetta
+            color: Core.c.dim_text
+            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 1
+        }
+        Item {
+            id: posto
+            x: 180
+            width: riga.width - 180
+            height: childrenRect.height
+        }
+    }
+    component Interruttore2: Item {
+        id: sw
+        property bool acceso: false
+        signal cambiato()
+        width: 52; height: 26
+        Rectangle {
+            anchors.fill: parent; radius: 13
+            color: sw.acceso ? Core.alfa(Core.c.accent, 0.25) : Core.c.background
+            border.width: 1; border.color: sw.acceso ? Core.c.accent : Core.c.inactive_line
+            Rectangle {
+                width: 18; height: 18; radius: 9; y: 4
+                x: sw.acceso ? parent.width - width - 4 : 4
+                color: sw.acceso ? Core.c.accent : Core.c.dim_text
+                Behavior on x { NumberAnimation { duration: Core.anim } }
+            }
+        }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sw.cambiato() }
+    }
+
+    Smussato {
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 40, 640)
+        height: Math.min(parent.height - 40, corpo.implicitHeight + 124)
+        riempimento: Core.c.surface
+        linea: Core.alfa(Core.c.accent, 0.8)
+        Text {
+            x: 20; y: 18
+            width: parent.width - 40
+            elide: Text.ElideRight
+            text: (d.modo === "comprimi" ? Core.tr("ui.fm_arc_titolo_comprimi") : Core.tr("ui.fm_arc_titolo_estrai")).toUpperCase()
+            color: Core.c.accent
+            font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
+        }
+        Flickable {
+            id: scorre
+            anchors { fill: parent; topMargin: 52; leftMargin: 20; rightMargin: 20; bottomMargin: 64 }
+            contentHeight: corpo.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Column {
+                id: corpo
+                width: scorre.width
+                spacing: 10
+
+                // cosa: elementi da comprimere o archivi da estrarre
+                Text {
+                    width: parent.width
+                    wrapMode: Text.WrapAnywhere
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                    text: d.percorsi.map(d.nomeDi).join(", ")
+                          + (d.modo === "comprimi" && d.misura ? "  ·  " + Core.trN("ui.fm_n_elementi", d.misura.file + d.misura.folders) + ", " + Core.misura(d.misura.byte) : "")
+                    color: Core.c.text
+                    font.family: Core.fontMono; font.pixelSize: 12
+                }
+
+                // ---------------------------------------------- comprimi
+                Riga {
+                    visible: d.modo === "comprimi" && !(d.separati && d.percorsi.length > 1)
+                    etichetta: Core.tr("ui.fm_arc_nome")
+                    CampoTesto {
+                        id: nome
+                        width: parent.width
+                        Text {
+                            parent: nome.input
+                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            text: d.fmt.ext
+                            color: Core.c.dim_text
+                            font: nome.input.font
+                        }
+                    }
+                }
+                Riga {
+                    etichetta: d.modo === "comprimi" ? Core.tr("ui.fm_arc_cartella") : Core.tr("ui.fm_arc_estrai_in")
+                    CampoTesto { id: cartella; width: parent.width }
+                }
+                Riga {
+                    visible: d.modo === "comprimi"
+                    etichetta: Core.tr("ui.fm_arc_formato")
+                    Tendina {
+                        width: parent.width
+                        latoIcona: 0
+                        voci: Core.formatiArchivio.filter(f => f.available).map(f => ({ id: f.id, text: f.ext,
+                              dettaglio: f.password ? Core.tr("ui.fm_arc_con_password") : "" }))
+                        valore: d.formato
+                        onScelto: v => d.formato = v
+                    }
+                }
+                Text {
+                    visible: d.modo === "comprimi" && Core.formatiArchivio.some(f => !f.available)
+                    width: parent.width
+                    leftPadding: 180
+                    wrapMode: Text.Wrap
+                    text: Core.tr("ui.fm_arc_mancano", Core.formatiArchivio.filter(f => !f.available).map(f => f.ext + " (" + f.tool + ")").join(", "))
+                    color: Core.c.dim_text
+                    font.family: Core.fontMono; font.pixelSize: 10
+                }
+                Riga {
+                    visible: d.modo === "comprimi"
+                    etichetta: Core.tr("ui.fm_arc_livello")
+                    Tendina {
+                        width: parent.width
+                        latoIcona: 0
+                        voci: d.livelli
+                        valore: String(d.livello)
+                        onScelto: v => d.livello = Number(v)
+                    }
+                }
+                Riga {
+                    visible: d.modo === "comprimi" && d.fmt.volumes
+                    etichetta: Core.tr("ui.fm_arc_volumi")
+                    Column {
+                        width: parent.width
+                        spacing: 6
+                        Tendina {
+                            width: parent.width
+                            latoIcona: 0
+                            voci: d.volumi
+                            valore: d.volume
+                            onScelto: v => d.volume = v
+                        }
+                        CampoTesto {
+                            id: volumeAltro
+                            visible: d.volume === "altro"
+                            width: parent.width
+                            aiuto: Core.tr("ui.fm_arc_vol_aiuto")
+                        }
+                    }
+                }
+                Riga {
+                    visible: d.modo === "comprimi" && d.fmt.password
+                    etichetta: Core.tr("ui.fm_mount_password")
+                    CampoTesto { id: password; width: parent.width }
+                }
+                Riga {
+                    visible: d.modo === "comprimi" && d.fmt.password
+                    etichetta: Core.tr("ui.fm_arc_conferma")
+                    CampoTesto { id: conferma; width: parent.width }
+                }
+                Riga {
+                    visible: d.modo === "comprimi" && d.formato === "7z" && password.testo !== ""
+                    etichetta: Core.tr("ui.fm_arc_nomi_cifrati")
+                    Interruttore2 { acceso: d.nomiCifrati; onCambiato: d.nomiCifrati = !d.nomiCifrati }
+                }
+                Riga {
+                    visible: d.modo === "comprimi" && d.percorsi.length > 1
+                    etichetta: Core.tr("ui.fm_arc_separati")
+                    Interruttore2 { acceso: d.separati; onCambiato: d.separati = !d.separati }
+                }
+
+                // ------------------------------------------------ estrai
+                Riga {
+                    visible: d.modo === "estrai"
+                    etichetta: Core.tr("ui.fm_arc_propria")
+                    Interruttore2 { acceso: d.propriaCartella; onCambiato: d.propriaCartella = !d.propriaCartella }
+                }
+                Riga {
+                    visible: d.modo === "estrai"
+                    etichetta: Core.tr("ui.fm_arc_esistenti")
+                    Tendina {
+                        width: parent.width
+                        latoIcona: 0
+                        voci: [{ id: "rename", text: Core.tr("ui.fm_arc_rinomina") }, { id: "skip", text: Core.tr("ui.fm_arc_salta") },
+                               { id: "replace", text: Core.tr("ui.fm_arc_sostituisci") }]
+                        valore: d.sovrascrivi
+                        onScelto: v => d.sovrascrivi = v
+                    }
+                }
+                Riga {
+                    visible: d.modo === "estrai"
+                    etichetta: Core.tr("ui.fm_mount_password")
+                    CampoTesto {
+                        id: passwordEstrai
+                        width: parent.width
+                        aiuto: d.elenco && d.elenco.encrypted ? Core.tr("ui.fm_arc_cifrato") : Core.tr("ui.fm_arc_password_se")
+                    }
+                }
+                // contenuto (un archivio solo)
+                Text {
+                    visible: d.modo === "estrai" && d.percorsi.length === 1
+                    text: d.elenco ? Core.tr("ui.fm_arc_contenuto", d.elenco.count, Core.misura(d.elenco.size)) : Core.tr("ui.fm_arc_leggo")
+                    color: Core.c.dim_text
+                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 1
+                }
+                Smussato {
+                    visible: d.modo === "estrai" && !!d.elenco && d.elenco.entries.length > 0
+                    width: parent.width
+                    height: Math.min(220, (d.elenco ? d.elenco.entries.length : 0) * 22 + 10)
+                    smusso: 6
+                    riempimento: Core.c.background
+                    linea: Core.c.inactive_line
+                    ListView {
+                        id: contenuto
+                        anchors { fill: parent; margins: 5 }
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: d.elenco ? d.elenco.entries : []
+                        delegate: Item {
+                            required property var modelData
+                            width: contenuto.width
+                            height: 22
+                            Text {
+                                anchors { left: parent.left; leftMargin: 6; right: misuraVoce.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                elide: Text.ElideMiddle
+                                text: parent.modelData.name + (parent.modelData.dir ? "/" : "")
+                                color: parent.modelData.dir ? Core.c.accent : Core.c.text
+                                font.family: Core.fontMono; font.pixelSize: 11
+                            }
+                            Text {
+                                id: misuraVoce
+                                anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                text: parent.modelData.dir ? "" : Core.misura(parent.modelData.size)
+                                color: Core.c.dim_text
+                                font.family: Core.fontMono; font.pixelSize: 10
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    visible: d.errore !== ""
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: d.errore
+                    color: Core.c.critical
+                    font.family: Core.fontMono; font.pixelSize: 12
+                }
+            }
+        }
+        Row {
+            anchors { right: parent.right; bottom: parent.bottom; margins: 18 }
+            spacing: 8
+            Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.chiudi() }
+            Pulsante {
+                implicitHeight: 32; dimensione: 12; accento: true
+                testo: d.modo === "comprimi" ? Core.tr("ui.fm_comprimi") : Core.tr("ui.fm_estrai")
+                onPremuto: d.conferma_()
+            }
+        }
+    }
+    Component.onCompleted: {
+        password.input.echoMode = TextInput.Password
+        conferma.input.echoMode = TextInput.Password
+        passwordEstrai.input.echoMode = TextInput.Password
+    }
+}

@@ -32,9 +32,9 @@ Item {
         if (soloBase && i > 0 && !/^\.[^.]*$/.test(valore)) input.select(0, valore.lastIndexOf(".tar.") > 0 ? valore.lastIndexOf(".tar.") : i)
         else input.selectAll()
     }
-    function chiediPassword(t, tx, f) {
+    function chiediPassword(t, tx, f, bottone) {
         titolo = t; testo = tx; etichetta = Core.tr("ui.fm_mount_password"); campo = true; nomi = []; fatto = f; segreto = true
-        bottoni = [{ text: Core.tr("ui.annulla") }, { text: Core.tr("ui.fm_mount_monta"), accent: true, confirm: true }]
+        bottoni = [{ text: Core.tr("ui.annulla") }, { text: bottone || Core.tr("ui.fm_mount_monta"), accent: true, confirm: true }]
         input.text = ""
         aperto = true
         input.forceActiveFocus()

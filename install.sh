@@ -172,6 +172,10 @@ ssh-copy-id|openssh|openssh-client|openssh-clients|0
 sshfs|sshfs|sshfs|fuse-sshfs|0
 getfacl|acl|acl|acl|0
 gio|glib2|libglib2.0-bin|glib2|0
+7z|7zip|7zip|p7zip-plugins|0
+xz|xz|xz-utils|xz|0
+zstd|zstd|zstd|zstd|0
+bzip2|bzip2|bzip2|bzip2|0
 libexec:gvfsd|gvfs|gvfs|gvfs|0
 libexec:gvfsd-fuse|gvfs|gvfs-fuse|gvfs-fuse|0
 libexec:gvfsd-smb|gvfs-smb|gvfs-backends|gvfs-smb|0

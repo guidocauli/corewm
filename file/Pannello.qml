@@ -517,6 +517,25 @@ FocusScope {
             voci.push({ text: Core.tr("ui.fm_terminale_qui"), azione: () => pan.terminaleQui(uno.path) })
         }
         if (uno && !uno.dir) voci.push({ text: Core.tr("ui.fm_apri_con"), sotto: true, azione: () => finestra.apriCon(pan, uno, x, y) })
+        // archivi (su questa macchina): estrai gli archivi scelti, comprimi la scelta
+        if (luogo === "" && !nelCestino) {
+            voci.push({ separatore: true, title: Core.tr("ui.fm_archivi") })
+            const archivi = vs.filter(v => !v.dir && Core.tipoArchivio(v.name) !== "")
+            if (archivi.length === vs.length) {
+                const ap = archivi.map(v => v.path)
+                voci.push({ text: Core.tr("ui.fm_estrai_qui"), azione: () => finestra.estrai(pan, ap, { folder: pan.percorso, own_folder: false, overwrite: "rename" }) })
+                voci.push({ text: uno ? Core.tr("ui.fm_estrai_in", Core.senzaArchivio(uno.name) + "/") : Core.tr("ui.fm_estrai_cartelle"),
+                            azione: () => finestra.estrai(pan, ap, { folder: pan.percorso, own_folder: true, overwrite: "rename" }) })
+                voci.push({ text: Core.tr("ui.fm_estrai") + "…", azione: () => finestra.procedura(pan, "estrai", archivi) })
+            }
+            voci.push({ text: Core.tr("ui.fm_comprimi") + "…", azione: () => finestra.procedura(pan, "comprimi", vs) })
+            const base = uno ? (uno.dir ? uno.name : Core.tipoArchivio(uno.name) ? Core.senzaArchivio(uno.name) : (uno.name.replace(/\.[^.]+$/, "") || uno.name)) : (pan.percorso.replace(/^.*\//, "") || "archivio")
+            for (const id of ["zip", "tar.gz", "7z"]) {
+                const f = Core.formatoArchivio(id)
+                if (f && f.available)
+                    voci.push({ text: Core.tr("ui.fm_aggiungi_a", base + f.ext), azione: () => finestra.comprimi(pan, s, { format: id, name: base, level: 5 }) })
+            }
+        }
         voci.push({ separatore: true })
         if (nelCestino) voci.push({ text: Core.tr("ui.fm_ripristina"), azione: () => pan.ripristina() })
         if (!nelCestino) voci.push({ text: Core.tr("ui.fm_taglia"), tasti: "Ctrl+X", azione: () => pan.copia(true) })

@@ -37,26 +37,28 @@ import (
 
 // Richiesta di QML.
 type Request struct {
-	ID         int       `json:"id"`
-	Op         string    `json:"op"`
-	Place      string    `json:"place"`
-	Path       string    `json:"path"`
-	Paths      []string  `json:"paths"`
-	ShowHidden bool      `json:"hidden"`
-	A          string    `json:"a"`
-	ToPlace    string    `json:"to_place"`
-	Folder     string    `json:"folder"`
-	Name       string    `json:"name"`
-	Text       string    `json:"text"`
-	Mode       string    `json:"mode"`
-	Recursive  bool      `json:"recursive"`
-	Trash      bool      `json:"trash"`
-	Conflict   string    `json:"conflict"`
-	Algorithm  string    `json:"algorithm"`
-	Job        int       `json:"job"`
-	Entry      string    `json:"entry"`
-	Page       int       `json:"page"`
-	Mount      *NetMount `json:"mount"`
+	ID         int          `json:"id"`
+	Op         string       `json:"op"`
+	Place      string       `json:"place"`
+	Path       string       `json:"path"`
+	Paths      []string     `json:"paths"`
+	ShowHidden bool         `json:"hidden"`
+	A          string       `json:"a"`
+	ToPlace    string       `json:"to_place"`
+	Folder     string       `json:"folder"`
+	Name       string       `json:"name"`
+	Text       string       `json:"text"`
+	Mode       string       `json:"mode"`
+	Recursive  bool         `json:"recursive"`
+	Trash      bool         `json:"trash"`
+	Conflict   string       `json:"conflict"`
+	Algorithm  string       `json:"algorithm"`
+	Job        int          `json:"job"`
+	Entry      string       `json:"entry"`
+	Page       int          `json:"page"`
+	Mount      *NetMount    `json:"mount"`
+	Archive    *ArchiveSpec `json:"archive"`
+	Extract    *ExtractSpec `json:"extract"`
 }
 
 // Lavoro è un'operazione lunga (copia, spostamento, eliminazione, ricerca…).
@@ -121,6 +123,9 @@ func (s *Server) reply(id int, payload any, err error) {
 
 // messaggio toglie il rumore degli errori di Go ("open /x: permission denied").
 func message(err error) string {
+	if errors.Is(err, ErrPassword) {
+		return i18n.Msg("password required or wrong")
+	}
 	var pe *fs.PathError
 	if errors.As(err, &pe) {
 		switch {
@@ -629,6 +634,85 @@ func (s *Server) op(r Request) (any, error) {
 		return s.mount(r.Place, r.Path)
 	case "unmount":
 		return true, unmount(r.Place)
+	case "archive_formats":
+		return ArchiveFormats(), nil
+	case "archive_list":
+		if r.Place != "" {
+			return nil, i18n.Errorf("archives only on this machine")
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		return ListArchive(ctx, Clean(Local{}, r.Path))
+	case "archive_create":
+		if r.Place != "" {
+			return nil, i18n.Errorf("archives only on this machine")
+		}
+		if r.Archive == nil {
+			return nil, i18n.Errorf("invalid request")
+		}
+		dir := Clean(Local{}, r.Folder)
+		paths := make([]string, len(r.Paths))
+		for i, p := range r.Paths {
+			paths[i] = Clean(Local{}, p)
+		}
+		spec := *r.Archive
+		descr := i18n.Msg("compress") + ": " + path.Base(paths[0])
+		if len(paths) > 1 {
+			descr = fmt.Sprintf("%s: %d → %s", i18n.Msg("compress"), len(paths), dir)
+		}
+		id := s.job("archive", descr, func(ctx context.Context, l *Job, advance func(Progress)) error {
+			_, err := CreateArchives(ctx, spec, paths, dir, advance)
+			s.changed("", dir)
+			return err
+		})
+		return map[string]int{"job": id}, nil
+	case "archive_extract":
+		if r.Place != "" {
+			return nil, i18n.Errorf("archives only on this machine")
+		}
+		spec := ExtractSpec{}
+		if r.Extract != nil {
+			spec = *r.Extract
+		}
+		if spec.Folder != "" {
+			spec.Folder = Clean(Local{}, spec.Folder)
+		}
+		paths := make([]string, len(r.Paths))
+		for i, p := range r.Paths {
+			paths[i] = Clean(Local{}, p)
+		}
+		// la password si chiede prima di partire, se l'elenco dice che serve
+		if spec.Password == "" {
+			for _, p := range paths {
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				l, err := ListArchive(ctx, p)
+				cancel()
+				if err == nil && l.Encrypted {
+					// Core:File chiede la password e riprova
+					return map[string]bool{"password": true}, nil
+				}
+			}
+		}
+		descr := i18n.Msg("extract") + ": " + path.Base(paths[0])
+		if len(paths) > 1 {
+			descr = fmt.Sprintf("%s: %d", i18n.Msg("extract"), len(paths))
+		}
+		id := s.job("extract", descr, func(ctx context.Context, l *Job, advance func(Progress)) error {
+			for _, p := range paths {
+				sp := spec
+				if sp.Folder == "" {
+					sp.Folder = filepath.Dir(p)
+				}
+				dest, err := ExtractArchive(ctx, p, sp, advance)
+				s.changed("", filepath.Dir(dest))
+				s.changed("", dest)
+				if err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		return map[string]int{"job": id}, nil
 	case "mount_save":
 		return s.saveMount(r.Name, r.Mount)
 	case "mount_remove":
@@ -690,6 +774,20 @@ func (s *Server) op(r Request) (any, error) {
 		return true, nil
 	}
 	return nil, i18n.Errorf("unknown operation: %s", r.Op)
+}
+
+// humanSize: 1.5 MB, 320 KB…
+func humanSize(n int64) string {
+	u := []string{"B", "KB", "MB", "GB", "TB"}
+	x, i := float64(n), 0
+	for x >= 1024 && i < len(u)-1 {
+		x /= 1024
+		i++
+	}
+	if i == 0 {
+		return fmt.Sprintf("%d B", n)
+	}
+	return fmt.Sprintf("%.1f %s", x, u[i])
 }
 
 func prefix(place string) string {
@@ -840,6 +938,28 @@ func (s *Server) preview(r Request) (any, error) {
 			}
 		}
 		return previewPDF(locale, r.Page)
+	}
+	// archivi su questa macchina: il contenuto
+	if f.Local() && ArchiveKind(path.Base(p)) != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		l, err := ListArchive(ctx, p)
+		cancel()
+		if err == nil {
+			var sb strings.Builder
+			fmt.Fprintf(&sb, i18n.Msg("%d entries, %s")+"\n", l.Count, humanSize(l.Size))
+			if l.Encrypted {
+				sb.WriteString(i18n.Msg("encrypted archive") + "\n")
+			}
+			sb.WriteString("\n")
+			for _, e := range l.Entries {
+				if e.Dir {
+					sb.WriteString(e.Name + "/\n")
+				} else {
+					fmt.Fprintf(&sb, "%-60s %10s\n", e.Name, humanSize(e.Size))
+				}
+			}
+			return map[string]any{"type": "text", "text": sb.String(), "truncated": l.Count > len(l.Entries)}, nil
+		}
 	}
 	in, err := f.Open(p)
 	if err != nil {

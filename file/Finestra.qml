@@ -166,6 +166,18 @@ Item {
             fin.caricaLuoghi()
         }, e => fin.avviso(e))
     }
+    // archivi: creazione e estrazione dirette (dal menu) e procedura guidata
+    function comprimi(pan, percorsi, spec) {
+        Core.richiesta("archive_create", { place: "", paths: percorsi, folder: pan.percorso, archive: spec }, null, e => fin.avviso(e))
+    }
+    function estrai(pan, percorsi, spec) {
+        Core.richiesta("archive_extract", { place: "", paths: percorsi, extract: spec }, d => {
+            if (d && d.password)
+                dialogo.chiediPassword(Core.tr("ui.fm_arc_password_titolo"), percorsi.map(p => p.replace(/^.*\//, "")).join(", "),
+                                       pw => fin.estrai(pan, percorsi, Object.assign({}, spec, { password: pw })), Core.tr("ui.fm_estrai"))
+        }, e => fin.avviso(e))
+    }
+    function procedura(pan, modo, voci) { if (modo === "estrai") dialogoArchivio.estrai(pan, voci); else dialogoArchivio.comprimi(pan, voci) }
     function modificaMount(m) { dialogoMount.apri(m) }
     function togliMount(m) {
         conferma(Core.tr("ui.fm_mount_rimuovi"), Core.tr("ui.fm_mount_rimuovi_testo", m.name), Core.tr("ui.fm_mount_rimuovi"), true,
@@ -481,6 +493,7 @@ Item {
     Dialogo { id: dialogo; anchors.fill: parent; onChiuso: fin.attivo.forceActiveFocus() }
     Proprieta { id: proprieta_; anchors.fill: parent; finestra: fin; onChiuso: fin.attivo.forceActiveFocus() }
     DialogoMount { id: dialogoMount; anchors.fill: parent; finestra: fin }
+    DialogoArchivio { id: dialogoArchivio; anchors.fill: parent; finestra: fin }
     OpzioniVista { id: opzioni; anchors.fill: parent; onApertoChanged: if (!aperto) fin.attivo.forceActiveFocus() }
 
     // il fumetto dei suggerimenti, sopra tutto

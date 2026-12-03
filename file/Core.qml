@@ -154,6 +154,29 @@ Singleton {
         return x.length - y.length || (a < b ? -1 : a > b ? 1 : 0)
     }
 
+    // --- archivi ----------------------------------------------------------------
+    // il formato di un archivio dal nome (come ArchiveKind di corewmctl), "" se non lo è
+    function tipoArchivio(nome) {
+        const n = String(nome).toLowerCase()
+        const l = [[".tar.gz", "tar.gz"], [".tgz", "tar.gz"], [".tar.bz2", "tar.bz2"], [".tbz2", "tar.bz2"], [".tbz", "tar.bz2"],
+                   [".tar.xz", "tar.xz"], [".txz", "tar.xz"], [".tar.zst", "tar.zst"], [".tzst", "tar.zst"], [".tar.lz", "tar.lz"],
+                   [".tar.lzma", "tar.lzma"], [".tar", "tar"], [".zip", "zip"], [".jar", "zip"], [".7z", "7z"], [".rar", "7z"],
+                   [".iso", "7z"], [".cab", "7z"], [".7z.001", "7z"], [".zip.001", "7z"]]
+        for (const [s, k] of l) if (n.endsWith(s)) return k
+        return ""
+    }
+    // il nome senza estensione d'archivio ("dati.tar.gz" → "dati")
+    function senzaArchivio(nome) {
+        const n = String(nome).toLowerCase()
+        for (const s of [".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tar.lzma", ".tar.lz", ".7z.001", ".zip.001", ".tgz", ".tbz2",
+                         ".tbz", ".txz", ".tzst", ".tar", ".zip", ".jar", ".7z", ".rar", ".iso", ".cab"])
+            if (n.endsWith(s)) return nome.slice(0, nome.length - s.length)
+        return nome
+    }
+    // formati di creazione disponibili (archive_formats), letti all'avvio
+    property var formatiArchivio: []
+    function formatoArchivio(id) { return formatiArchivio.find(f => f.id === id) || null }
+
     // --- formati ---------------------------------------------------------------
     function misura(n) {
         if (opz("sizes") === "byte") return Number(n).toLocaleString(Qt.locale(), "f", 0)
@@ -225,6 +248,7 @@ Singleton {
         stderr: SplitParser { onRead: riga => console.warn("corewm-fm:", riga) }
         onStarted: {
             root.motoreVivo = true
+            root.richiesta("archive_formats", {}, d => root.formatiArchivio = d)
             const q = root.inCoda
             root.inCoda = []
             for (const r of q) motore.write(r + "\n")
