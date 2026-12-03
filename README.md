@@ -13,7 +13,18 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
   - **Host e montaggi**: nella barra laterale solo gli host con un file system da sfogliare, cioè gli host SFTP di Core:WM (non più ssh, http e https) e i **montaggi salvati**: SMB/CIFS, NFS, SFTP (sshfs), FTP, WebDAV e comandi FUSE (rclone, s3fs…). Il pulsante `+` del gruppo Host aggiunge un montaggio; menu contestuale per montare, smontare, modificare, togliere dalla lista. I montaggi stanno in `mounts.toml`; SMB, NFS, FTP e WebDAV passano da GVfs (`gio mount`), senza privilegi; le password non si salvano e si possono chiedere a ogni montaggio. I file system di rete e FUSE montati altrove compaiono tra i volumi.
   - **Opzioni** riorganizzate: una riga per voce con interruttori, elenchi a tendina, cursore a gradini per le icone, elenco delle colonne visibili, tabella delle scorciatoie.
   - Barra del percorso: ogni pezzo si evidenzia al passaggio del mouse (anche trascinandoci sopra dei file).
-  - Correzioni: il pannello doppio non si attivava, il menu «Apri con» mostrava nomi vuoti, «Espelli» non funzionava, le proprietà della cartella attuale non si aprivano, il tema di icone di Core:WM non veniva passato a Core:File.
+  - Correzioni di Core:File: il pannello doppio non si attivava, il menu «Apri con» mostrava nomi vuoti, «Espelli» non funzionava, le proprietà della cartella attuale non si aprivano, il tema di icone di Core:WM non veniva passato a Core:File.
+- **ION**
+  - Pulsanti della barra delle finestre: stato al passaggio e premuto ben visibili, il comando parte al rilascio; suggerimento sotto il pulsante dopo mezzo secondo.
+  - Finestre in tessera ridimensionabili col mouse: si trascina il confine tra due tessere (o il lato destro di una colonna).
+- **Shell**
+  - Menu contestuali a lista: righe sul fondo del menu, accese al passaggio del mouse.
+  - Barra: CPU, memoria e disco come grafici a torta (i valori nel suggerimento), su una riga o su più righe (tasto destro sul blocco).
+  - Menu dei task: aggiungi o rimuovi l'app dai lanciatori della barra. Il menu dei task non si apriva più: corretto.
+- **Installatore**
+  - Un pacchetto assente dai repository non blocca più tutta l'installazione (su Debian, Ubuntu e Fedora la bloccava): i facoltativi assenti si saltano con un avviso.
+  - RHEL, AlmaLinux, Rocky: abilita EPEL e CRB. Arch: Quickshell dai repository ufficiali. Debian: indici aggiornati prima dell'installazione.
+  - Rust: serve la 1.85 (Cargo.lock reso compatibile con quella di Debian 13); se quella della distribuzione è più vecchia propone rustup. Go più vecchio di quello richiesto scarica da sé la versione giusta.
 
 ## Novità della 0.11.0
 
@@ -221,7 +232,7 @@ Fedora:  sudo dnf install golang cargo make pkgconf-pkg-config libseat-devel lib
          sudo dnf install foot wl-clipboard cliphist swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients fuse-sshfs acl poppler-utils wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify gvfs-smb gvfs-nfs gvfs-fuse
 ```
 
-Quickshell è nell'AUR su Arch, nei repository di Debian testing, in COPR su Fedora; altrove va compilato dal sorgente. `swayidle` è un programma a sé (blocco prima della sospensione), non richiede Sway. Il blocco dello schermo è quello integrato di Core:WM e usa il modulo PAM di Quickshell: l'installatore avvisa se manca. Per le app X11 serve `xwayland-satellite`. Serve Rust 1.80 o più recente: se quello della distribuzione è vecchio, usa rustup.
+Quickshell è nei repository ufficiali di Arch (extra), in COPR su Fedora; su Debian, Ubuntu e RHEL/AlmaLinux/Rocky va compilato dal sorgente. Su RHEL e derivate l'installatore abilita EPEL e CRB; foot, grim, swayidle, wf-recorder e gli altri strumenti Wayland lì non ci sono e vengono saltati. `swayidle` è un programma a sé (blocco prima della sospensione), non richiede Sway. Il blocco dello schermo è quello integrato di Core:WM e usa il modulo PAM di Quickshell: l'installatore avvisa se manca. Per le app X11 serve `xwayland-satellite`. Serve Rust 1.85 o più recente (Debian 13 va bene, Ubuntu 24.04 no): se quello della distribuzione è vecchio l'installatore propone rustup, che si installa nella home senza toccare il sistema.
 
 Uso delle dipendenze facoltative:
 

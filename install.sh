@@ -351,7 +351,7 @@ else
     fi
     [ "$PROVA" = 1 ] && installato=1
     if [ "$installato" = 0 ] || ! { [ "$PROVA" = 1 ] || command -v qs >/dev/null || command -v quickshell >/dev/null; }; then
-        [ "$FAMIGLIA" = debian ] && avviso qs_sorgente
+        [ "$FAMIGLIA" != arch ] && avviso qs_sorgente
         chiedi qs_continua || { errore qs_obbligatorio; exit 1; }
     fi
 fi
@@ -388,8 +388,9 @@ fi
 
 # --- ION e sessione per TTY e greeter --------------------------------------------
 passo passo_sessione
-# ION vuole Rust 1.80 o più recente: quello della distribuzione può essere vecchio
-RUST_MIN=1.80.0
+# ION vuole Rust 1.85 o più recente (rust-version in Cargo.toml): quello della
+# distribuzione può essere vecchio
+RUST_MIN=1.85.0
 rust_ok() {
     command -v cargo >/dev/null && command -v rustc >/dev/null || return 1
     local v; v="$(rustc --version 2>/dev/null | awk '{print $2}')"
@@ -399,7 +400,9 @@ rust_ok() {
 if [ "$PROVA" = 0 ] && ! rust_ok; then
     if command -v rustc >/dev/null; then avviso rust_vecchio "$(rustc --version | awk '{print $2}')" "$RUST_MIN"; fi
     if command -v curl >/dev/null && chiedi chiedi_rustup; then
-        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal >/dev/null \
+        # accanto alla Rust di sistema (che resta): rustup in ~/.cargo, prima nel PATH
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | RUSTUP_INIT_SKIP_PATH_CHECK=yes sh -s -- -y --profile minimal >/dev/null \
             && export PATH="$HOME/.cargo/bin:$PATH"
     fi
 fi
