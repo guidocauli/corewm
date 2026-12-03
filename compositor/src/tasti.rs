@@ -29,7 +29,7 @@ pub enum Modificatore {
 }
 
 impl Modificatore {
-    fn tasti(self) -> [Keysym; 2] {
+    pub fn tasti(self) -> [Keysym; 2] {
         match self {
             Modificatore::Super => [Keysym::Super_L, Keysym::Super_R],
             Modificatore::Ctrl => [Keysym::Control_L, Keysym::Control_R],
@@ -152,6 +152,43 @@ impl Rilevatore {
     }
 }
 
+/// Ctrl più il modificatore principale premuti e rilasciati da soli (senza
+/// altri tasti né clic nel mezzo): scatta al rilascio del primo dei due.
+#[derive(Default)]
+pub struct Accordo {
+    armato: bool,
+}
+
+impl Accordo {
+    pub fn tasto(&mut self, principale: Modificatore, sym: Keysym, premuto: bool, mods: Mods) -> bool {
+        let suo = Modificatore::Ctrl.tasti().contains(&sym) || principale.tasti().contains(&sym);
+        if premuto {
+            let p = match principale {
+                Modificatore::Super => mods.logo,
+                Modificatore::Alt => mods.alt,
+                Modificatore::Ctrl => false,
+                Modificatore::Shift => mods.shift,
+            };
+            let altri = match principale {
+                Modificatore::Super => mods.alt || mods.shift,
+                Modificatore::Alt => mods.logo || mods.shift,
+                _ => true,
+            };
+            // un tasto qualsiasi che non sia dei due disarma
+            self.armato = suo && p && mods.ctrl && !altri;
+            false
+        } else {
+            let scatta = suo && self.armato;
+            self.armato = false;
+            scatta
+        }
+    }
+
+    pub fn annulla(&mut self) {
+        self.armato = false;
+    }
+}
+
 fn minuscola(k: Keysym) -> Keysym {
     match k.key_char() {
         Some(c) if c.is_ascii_uppercase() => Keysym::from_char(c.to_ascii_lowercase()),
@@ -235,5 +272,26 @@ mod test {
             adatta_annidato(analizza("Super+Space").unwrap(), Modificatore::Alt),
             Combinazione::Tasto(m(false, false, true, false), Keysym::space)
         );
+    }
+
+    #[test]
+    fn accordo_ctrl_super() {
+        let m = |logo, ctrl, shift| Mods { logo, ctrl, alt: false, shift };
+        let mut a = Accordo::default();
+        assert!(!a.tasto(Modificatore::Super, Keysym::Super_L, true, m(true, false, false)));
+        assert!(!a.tasto(Modificatore::Super, Keysym::Control_L, true, m(true, true, false)));
+        assert!(a.tasto(Modificatore::Super, Keysym::Control_L, false, m(true, false, false)));
+        // con un tasto nel mezzo non scatta
+        a.tasto(Modificatore::Super, Keysym::Control_L, true, m(false, true, false));
+        a.tasto(Modificatore::Super, Keysym::Super_L, true, m(true, true, false));
+        a.tasto(Modificatore::Super, Keysym::t, true, m(true, true, false));
+        assert!(!a.tasto(Modificatore::Super, Keysym::Super_L, false, m(false, true, false)));
+        // con Shift neanche
+        a.tasto(Modificatore::Super, Keysym::Super_L, true, m(true, true, true));
+        assert!(!a.tasto(Modificatore::Super, Keysym::Super_L, false, m(false, true, true)));
+        // annullato da un clic
+        a.tasto(Modificatore::Super, Keysym::Super_L, true, m(true, true, false));
+        a.annulla();
+        assert!(!a.tasto(Modificatore::Super, Keysym::Super_L, false, m(false, true, false)));
     }
 }

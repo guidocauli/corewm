@@ -44,6 +44,9 @@ pub struct Nido {
     /// La finestra portata è stata presa col tasto destro (si lascia al suo
     /// rilascio, senza chiudere il nido).
     pub col_destro: bool,
+    /// Nido stabile: tasto sinistro premuto qui (un clic sceglie al rilascio,
+    /// trascinato oltre la soglia su una miniatura la porta).
+    pub sinistro: Option<Point<f64, Logical>>,
     /// Dove sta il puntatore (per l'anteprima della finestra portata).
     pub puntatore: Point<f64, Logical>,
     /// Esagoni disegnati (fondo e contorno per stato), etichette, velo.
@@ -142,15 +145,6 @@ pub fn vicino(n: u32, dx: i32, dy: i32) -> Option<u32> {
     None
 }
 
-/// Lo spazio accanto a n nella direzione (dx, dy), come nel nido; None se
-/// da quella parte non ce n'è.
-pub fn accanto(n: u32, dx: f64, dy: f64) -> Option<u32> {
-    let (q, r) = POSIZIONI[(n.clamp(1, 7) - 1) as usize];
-    let (dq, dr) = POSIZIONI[(direzione(dx, dy) - 1) as usize];
-    let p = (q + dq, r + dr);
-    POSIZIONI.iter().position(|x| *x == p).map(|k| k as u32 + 1)
-}
-
 /// Zona di aggancio in un riquadro (come sullo schermo): bordi sinistro e
 /// destro = colonna accanto, sopra o sotto = nella colonna, centro = scambio.
 pub fn zona(t: Rett, x: f64, y: f64) -> crate::colonne::Aggancio {
@@ -187,6 +181,7 @@ impl CoreWm {
             inizio: Instant::now(),
             portata,
             col_destro: false,
+            sinistro: None,
             puntatore: origine,
             cornice: None,
             esagoni: Default::default(),
@@ -402,9 +397,5 @@ mod test {
         assert_eq!(vicino(1, 1, 0), Some(4));
         assert_eq!(vicino(2, 0, -1), None);
         assert_eq!(vicino(7, 1, 0), Some(1));
-        assert_eq!(accanto(1, 0.0, -5.0), Some(2));
-        assert_eq!(accanto(2, 0.0, -5.0), None);
-        assert_eq!(accanto(2, 0.0, 5.0), Some(1));
-        assert_eq!(accanto(4, -10.0, 6.0), Some(5));
     }
 }

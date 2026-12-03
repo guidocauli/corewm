@@ -204,7 +204,12 @@ where
         return v;
     }
     // vista delle finestre (Super+Tab): al posto delle finestre, le miniature
-    if st.esposizione.as_ref().map(|e| e.uscita == o.name()).unwrap_or(false) {
+    // in chiusura: finita l'animazione si torna alle finestre
+    if st.esposizione_uscente.as_ref().map(|e| e.avanzamento(st.anim_ms) <= 0.0).unwrap_or(false) {
+        st.esposizione_uscente = None;
+    }
+    let qui = |e: &Option<crate::esposizione::Esposizione>| e.as_ref().map(|e| e.uscita == o.name()).unwrap_or(false);
+    if qui(&st.esposizione) || (st.esposizione.is_none() && qui(&st.esposizione_uscente)) {
         esposizione(r, st, o, &c, &mut v);
         livelli(r, o, Layer::Top, scala, &mut v);
         livelli(r, o, Layer::Bottom, scala, &mut v);
@@ -249,7 +254,9 @@ where
             .indice(w)
             .map(|i| {
                 let f = &st.finestre[i];
-                !f.fluttuante && !f.schermo_intero && st.uscita_di_spazio(f.spazio).map(|u| &u != o).unwrap_or(false)
+                // una finestra che esce con la sua riga si vede solo sul suo monitor
+                let fuori_riga = f.scivola.as_ref().map(|x| x.2 != o.name()).unwrap_or(false);
+                fuori_riga || (!f.fluttuante && !f.schermo_intero && st.uscita_di_spazio(f.spazio).map(|u| &u != o).unwrap_or(false))
             })
             .unwrap_or(false);
         if altrove {
@@ -1242,8 +1249,13 @@ where
 {
     use smithay::backend::renderer::element::utils::{CropRenderElement, Relocate, RelocateRenderElement, RescaleRenderElement};
     use smithay::utils::{Logical, Physical, Rectangle};
-    let celle = st.esposizione_celle();
-    let Some(mut e) = st.esposizione.take() else { return };
+    let uscente = st.esposizione.is_none();
+    let Some(mut e) = (if uscente { st.esposizione_uscente.take() } else { st.esposizione.take() }) else { return };
+    let celle = st.celle_di(&e);
+    // apertura e chiusura: le miniature partono dal posto delle finestre
+    // (e ci tornano), il velo e le scritte sfumano
+    let p = e.avanzamento(st.anim_ms);
+    let pf = p as f32;
     let scala = c.scala;
     let geo_o = c.geo_o;
     let rel = |x: i32, y: i32| Point::<i32, Logical>::from((x - geo_o.loc.x, y - geo_o.loc.y));
@@ -1271,7 +1283,7 @@ where
             r,
             pos.to_f64().to_physical(scala),
             buf,
-            None,
+            Some(pf),
             Some(Rectangle::from_size((*pw as f64, *ph as f64).into())),
             Some((lw.max(1), 20).into()),
             Kind::Unspecified,
@@ -1285,8 +1297,20 @@ where
         let w = st.finestre[i].window.clone();
         let (titolo, _) = CoreWm::titolo(&w);
         let attiva = Some(cella.id) == scelta;
-        let m = cella.miniatura;
-        let corpo = Rett::new(m.x, m.y + crate::esposizione::BARRA_MINI, m.w, m.h - crate::esposizione::BARRA_MINI);
+        let m0 = cella.miniatura;
+        let corpo0 = Rett::new(m0.x, m0.y + crate::esposizione::BARRA_MINI, m0.w, m0.h - crate::esposizione::BARRA_MINI);
+        // dove sta ora la finestra (le ridotte compaiono sul posto)
+        let vera = {
+            let f = &st.finestre[i];
+            let c = f.corpo();
+            let d = f.moto.posizione(f.tessera, st.anim_ms);
+            Rett::new(c.x + d.x - f.tessera.x, c.y + d.y - f.tessera.y, c.w, c.h)
+        };
+        let da = if st.finestre[i].minimizzata || p >= 1.0 { corpo0 } else { vera };
+        let corpo = crate::animazioni::interpola(da, corpo0, p);
+        let fattore = if da == corpo0 { cella.fattore } else { 1.0 + (cella.fattore - 1.0) * p };
+        let m = Rett::new(corpo.x, corpo.y - crate::esposizione::BARRA_MINI, corpo.w, corpo.h + crate::esposizione::BARRA_MINI);
+        let alfa_mini = if st.finestre[i].minimizzata { pf } else { 1.0 };
 
         // barra della miniatura
         let a = Aspetto {
@@ -1327,7 +1351,7 @@ where
                 &cornice[k],
                 rel(l.x, l.y).to_physical_precise_round(scala),
                 scala,
-                1.0,
+                alfa_mini,
                 Kind::Unspecified,
             )));
         }
@@ -1337,7 +1361,7 @@ where
                 r,
                 rel(m.x, m.y).to_f64().to_physical(scala),
                 buf,
-                None,
+                Some(alfa_mini),
                 Some(Rectangle::from_size((pw as f64, ph as f64).into())),
                 Some((m.w.max(1), BARRA).into()),
                 Kind::Unspecified,
@@ -1350,13 +1374,13 @@ where
         let Some(superficie) = w.toplevel().map(|t| t.wl_surface().clone()) else { continue };
         let g = w.geometry();
         let base = Point::<i32, Logical>::from((-g.loc.x, -g.loc.y)).to_physical_precise_round(scala);
-        let alfa = if st.finestre[i].minimizzata { 0.55 } else { 1.0 };
+        let alfa = if st.finestre[i].minimizzata { 0.55 * alfa_mini } else { 1.0 };
         let el: Vec<WaylandSurfaceRenderElement<R>> = render_elements_from_surface_tree(r, &superficie, base, scala, alfa, Kind::Unspecified);
         let dest: Point<i32, Physical> = rel(corpo.x, corpo.y).to_physical_precise_round(scala);
         let ritaglio: Rectangle<i32, Physical> =
             Rectangle::<i32, Logical>::new(rel(corpo.x, corpo.y), (corpo.w.max(1), corpo.h.max(1)).into()).to_physical_precise_round(scala);
         for x in el {
-            let ridotta = RescaleRenderElement::from_element(x, Point::from((0, 0)), cella.fattore);
+            let ridotta = RescaleRenderElement::from_element(x, Point::from((0, 0)), fattore);
             let spostata = RelocateRenderElement::from_element(ridotta, dest, Relocate::Relative);
             if let Some(cr) = CropRenderElement::from_element(spostata, scala, ritaglio) {
                 v.push(Elemento::Miniatura(cr));
@@ -1371,6 +1395,10 @@ where
         col[3] = 0.92;
         col
     });
-    v.push(Elemento::Tinta(SolidColorRenderElement::from_buffer(&e.velo, (0, 0), scala, 1.0, Kind::Unspecified)));
-    st.esposizione = Some(e);
+    v.push(Elemento::Tinta(SolidColorRenderElement::from_buffer(&e.velo, (0, 0), scala, pf, Kind::Unspecified)));
+    if uscente {
+        st.esposizione_uscente = Some(e);
+    } else {
+        st.esposizione = Some(e);
+    }
 }

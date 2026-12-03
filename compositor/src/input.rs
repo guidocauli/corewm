@@ -286,6 +286,7 @@ impl CoreWm {
                 let modificatore = self.modificatore;
                 let Some(kb) = self.seat.get_keyboard() else { return };
                 let mut anello_da_solo = false;
+                let mut nido_da_solo = false;
                 let azione = kb.input::<Azione, _>(self, event.key_code(), event.state(), serial, tempo, |st, mods, h| {
                     let sym = h.modified_sym();
                     // Ctrl+Alt+F1…F12: le mappe xkb li traducono in XF86Switch_VT_n
@@ -306,6 +307,15 @@ impl CoreWm {
                         if premuto && attivo_mod && !mods.shift && sym == Keysym::Escape {
                             return FilterResult::Intercept(Azione::RilasciaCattura);
                         }
+                        return FilterResult::Forward;
+                    }
+                    // Ctrl+Super premuti e rilasciati da soli: nido stabile sì/no
+                    let principale = match modificatore {
+                        Modificatore::Alt => crate::tasti::Modificatore::Alt,
+                        Modificatore::Super => crate::tasti::Modificatore::Super,
+                    };
+                    if st.accordo.tasto(principale, sym, premuto, Mods::da(mods)) {
+                        nido_da_solo = true;
                         return FilterResult::Forward;
                     }
                     // vista delle finestre aperta: la tastiera è sua
@@ -389,6 +399,12 @@ impl CoreWm {
                 if anello_da_solo {
                     self.alterna_anello();
                 }
+                if nido_da_solo {
+                    if self.esposizione.is_some() {
+                        self.chiudi_esposizione(false);
+                    }
+                    self.esegui_azione(Azione::Nido);
+                }
             }
             InputEvent::PointerMotion { event, .. } => {
                 let Some(p) = self.seat.get_pointer() else { return };
@@ -450,18 +466,77 @@ impl CoreWm {
             InputEvent::GestureSwipeBegin { event, .. } => {
                 use smithay::backend::input::GestureBeginEvent;
                 let dita = event.fingers();
-                if self.input.gesti() && self.blocco.is_none() && (dita == 3 || dita == 4) {
+                // tre dita: colonne e spazi; il resto (quattro dita compreso) va alle app
+                if self.input.gesti() && self.blocco.is_none() && dita == 3 {
                     self.gesto = Some(Gesto { dita, dx: 0.0, dy: 0.0, orizzontale: None, spazio: self.spazio_attivo() });
+                } else if let Some(p) = self.seat.get_pointer() {
+                    let serial = SERIAL_COUNTER.next_serial();
+                    p.gesture_swipe_begin(self, &smithay::input::pointer::GestureSwipeBeginEvent { serial, time: event.time_msec(), fingers: dita });
                 }
             }
             InputEvent::GestureSwipeUpdate { event, .. } => {
                 use smithay::backend::input::GestureSwipeUpdateEvent;
                 let d = event.delta();
-                self.passo_gesto(d.x, d.y);
+                if self.gesto.is_some() {
+                    self.passo_gesto(d.x, d.y);
+                } else if let Some(p) = self.seat.get_pointer() {
+                    p.gesture_swipe_update(self, &smithay::input::pointer::GestureSwipeUpdateEvent { time: event.time_msec(), delta: d });
+                }
             }
             InputEvent::GestureSwipeEnd { event, .. } => {
                 use smithay::backend::input::GestureEndEvent;
-                self.fine_gesto(event.cancelled());
+                if self.gesto.is_some() {
+                    self.fine_gesto(event.cancelled());
+                } else if let Some(p) = self.seat.get_pointer() {
+                    let serial = SERIAL_COUNTER.next_serial();
+                    p.gesture_swipe_end(self, &smithay::input::pointer::GestureSwipeEndEvent { serial, time: event.time_msec(), cancelled: event.cancelled() });
+                }
+            }
+            InputEvent::GesturePinchBegin { event, .. } => {
+                use smithay::backend::input::GestureBeginEvent;
+                let dita = event.fingers();
+                // quattro o più dita che si chiudono o si aprono: il nido;
+                // il pizzico a due dita (zoom) va alle app
+                if self.input.gesti() && self.blocco.is_none() && dita >= 4 {
+                    self.pizzico = Some(false);
+                } else if let Some(p) = self.seat.get_pointer() {
+                    let serial = SERIAL_COUNTER.next_serial();
+                    p.gesture_pinch_begin(self, &smithay::input::pointer::GesturePinchBeginEvent { serial, time: event.time_msec(), fingers: dita });
+                }
+            }
+            InputEvent::GesturePinchUpdate { event, .. } => {
+                use smithay::backend::input::GesturePinchUpdateEvent;
+                if self.pizzico.is_some() {
+                    self.passo_pizzico(event.scale());
+                } else if let Some(p) = self.seat.get_pointer() {
+                    p.gesture_pinch_update(
+                        self,
+                        &smithay::input::pointer::GesturePinchUpdateEvent { time: event.time_msec(), delta: event.delta(), scale: event.scale(), rotation: event.rotation() },
+                    );
+                }
+            }
+            InputEvent::GesturePinchEnd { event, .. } => {
+                use smithay::backend::input::GestureEndEvent;
+                if self.pizzico.take().is_none() {
+                    if let Some(p) = self.seat.get_pointer() {
+                        let serial = SERIAL_COUNTER.next_serial();
+                        p.gesture_pinch_end(self, &smithay::input::pointer::GesturePinchEndEvent { serial, time: event.time_msec(), cancelled: event.cancelled() });
+                    }
+                }
+            }
+            InputEvent::GestureHoldBegin { event, .. } => {
+                use smithay::backend::input::GestureBeginEvent;
+                if let Some(p) = self.seat.get_pointer() {
+                    let serial = SERIAL_COUNTER.next_serial();
+                    p.gesture_hold_begin(self, &smithay::input::pointer::GestureHoldBeginEvent { serial, time: event.time_msec(), fingers: event.fingers() });
+                }
+            }
+            InputEvent::GestureHoldEnd { event, .. } => {
+                use smithay::backend::input::GestureEndEvent;
+                if let Some(p) = self.seat.get_pointer() {
+                    let serial = SERIAL_COUNTER.next_serial();
+                    p.gesture_hold_end(self, &smithay::input::pointer::GestureHoldEndEvent { serial, time: event.time_msec(), cancelled: event.cancelled() });
+                }
             }
             InputEvent::PointerButton { event, .. } => {
                 self.pulsante(event.button_code(), event.state(), event.time_msec());
@@ -481,6 +556,7 @@ impl CoreWm {
                 if modificatore && self.blocco.is_none() && !self.tastiera_catturata() {
                     // Super+rotella non è "Super da solo": l'anello non si apre al rilascio
                     self.rilevatore.annulla();
+                    self.accordo.annulla();
                     // scatti della rotella (120 per scatto) o pixel del touchpad
                     let mut q = 0.0;
                     for asse in [Axis::Horizontal, Axis::Vertical] {
@@ -660,6 +736,15 @@ impl CoreWm {
             }
         }
         if self.nido.is_some() {
+            // sinistro premuto su una miniatura e spostato abbastanza: la si prende
+            let presa = self.nido.as_ref().and_then(|n| n.sinistro.filter(|_| !n.col_destro));
+            if let Some(da) = presa {
+                let d = pos - da;
+                if (d.x * d.x + d.y * d.y).sqrt() >= crate::nido::SOGLIA_TRASCINA {
+                    // partito fuori da una miniatura non prende niente: resta un clic
+                    self.prendi_nel_nido(da);
+                }
+            }
             self.aggiorna_scelta_nido(pos);
             p.motion(self, None, &MotionEvent { location: pos, serial, time: tempo });
             p.frame(self);
@@ -768,6 +853,26 @@ impl CoreWm {
         }
     }
 
+    /// Pizzico a quattro o più dita: chiudere la mano apre il nido in modo
+    /// stabile, aprirla lo chiude. Scatta una volta sola per gesto e solo
+    /// oltre soglie nette, così un movimento accennato non fa niente.
+    fn passo_pizzico(&mut self, scala: f64) {
+        if self.pizzico != Some(false) {
+            return;
+        }
+        if scala < 0.6 && self.nido.is_none() {
+            self.pizzico = Some(true);
+            if self.esposizione.is_some() {
+                self.chiudi_esposizione(false);
+            }
+            let p = self.seat.get_pointer().map(|p| p.current_location()).unwrap_or_default();
+            self.apri_nido(false, p, None);
+        } else if scala > 1.6 && self.nido.as_ref().map(|n| !n.tenuto).unwrap_or(false) {
+            self.pizzico = Some(true);
+            self.chiudi_nido(false);
+        }
+    }
+
     fn fine_gesto(&mut self, annullata: bool) {
         let Some(g) = self.gesto.take() else { return };
         const SOGLIA: f64 = 70.0;
@@ -797,12 +902,6 @@ impl CoreWm {
                 let n = crate::state::numero(g.spazio);
                 let k = if g.dy < 0.0 { n % 7 + 1 } else { (n + 5) % 7 + 1 };
                 self.vai(k);
-            }
-            (4, Some(_)) if !annullata && (g.dx * g.dx + g.dy * g.dy).sqrt() > SOGLIA => {
-                // quattro dita: lo spazio accanto nel nido, nella direzione del gesto
-                if let Some(k) = crate::nido::accanto(crate::state::numero(g.spazio), g.dx, g.dy) {
-                    self.vai(k);
-                }
             }
             _ => {}
         }
@@ -839,6 +938,38 @@ impl CoreWm {
             let pos = p.current_location();
             let tenuto = self.nido.as_ref().map(|n| n.tenuto).unwrap_or(false);
             let col_destro = self.nido.as_ref().map(|n| n.col_destro).unwrap_or(false);
+            let sinistro = self.nido.as_ref().and_then(|n| n.sinistro);
+            // nido stabile, tasto sinistro: un clic su uno spazio ci va, fuori
+            // chiude; trascinando una miniatura la si porta in un altro spazio
+            if !tenuto && codice == BTN_SINISTRO {
+                if stato == ButtonState::Pressed && !col_destro {
+                    if let Some(n) = self.nido.as_mut() {
+                        n.sinistro = Some(pos);
+                    }
+                } else if stato == ButtonState::Released {
+                    if let Some(n) = self.nido.as_mut() {
+                        n.sinistro = None;
+                    }
+                    if col_destro && sinistro.is_some() {
+                        self.lascia_nel_nido(pos);
+                    } else if sinistro.is_some() && !col_destro {
+                        match self.geometria_nido().and_then(|(g, _)| g.sotto(pos.x, pos.y)) {
+                            Some(k) => {
+                                if let Some(n) = self.nido.as_mut() {
+                                    n.scelta = Some(k);
+                                }
+                                self.chiudi_nido(true);
+                            }
+                            None => self.chiudi_nido(false),
+                        }
+                    }
+                }
+                return;
+            }
+            if sinistro.is_some() {
+                // a sinistro premuto gli altri tasti non fanno niente
+                return;
+            }
             // tasto destro su una miniatura: la si prende; al rilascio va
             // nello spazio sotto il puntatore
             if codice == BTN_DESTRO && stato == ButtonState::Released && col_destro {
@@ -955,6 +1086,7 @@ impl CoreWm {
         if stato == ButtonState::Pressed {
             // Super+clic non è "Super da solo"
             self.rilevatore.annulla();
+            self.accordo.annulla();
         }
         if stato == ButtonState::Pressed && !p.is_grabbed() {
             let pos = p.current_location();

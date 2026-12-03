@@ -77,7 +77,7 @@ Scenarios, themes and languages
                                 with an argument switches to a theme of that scheme
   appearance                    apply the theme's scheme and colours to apps
                                 (portal, GTK3/GTK4, libadwaita)
-  nest                          workspace nest (Super+Shift+Tab, middle button held)
+  nest                          workspace nest (Super+Shift+Tab, Ctrl+Super, middle button held)
   reload [--notify]             reload Core:WM after an update: configuration, theme,
                                 monitors and shell (Super+Shift+R)
   action NAME                   an ION action as from the shortcuts (focus-right,
@@ -311,7 +311,7 @@ spazi_monitor_righe = "One row per monitor"
 spazi_monitor_separati = "One workspace per monitor"
 spazi_monitor_aiuto = "One row per monitor: the workspace is the same on every monitor and each has its own row of windows; switching workspace switches them all together. One workspace per monitor: each monitor shows its own independent workspace (a workspace's monitor is chosen above)."
 spazi_nido = "WORKSPACE NEST"
-spazi_nido_aiuto = "Hold the middle mouse button (or drag with it): the seven workspaces appear as big hexagons with their windows inside. Move towards a workspace, or over its hexagon, and release. To move a window to another workspace, press the middle button on the window and drag it: its preview follows the pointer, drop it on the hexagon it should go to (or use «Move to workspace» in the bar menu). From the keyboard: Super+Shift+Tab. On the touchpad: three fingers horizontally scroll the columns, vertically switch workspace; four fingers go to the next workspace in the nest in the gesture's direction."
+spazi_nido_aiuto = "Hold the middle mouse button (or drag with it): the seven workspaces appear as big hexagons with their windows inside. Move towards a workspace, or over its hexagon, and release. To move a window to another workspace, press the middle button on the window and drag it: its preview follows the pointer, drop it on the hexagon it should go to (or use «Move to workspace» in the bar menu). From the keyboard: Super+Shift+Tab, or Ctrl+Super pressed and released with no other key; opened this way the nest stays open: click a hexagon to activate it, click outside to close, drag a thumbnail (left or right button) to move the window. On the touchpad: three fingers horizontally scroll the columns, vertically switch workspace; pinching in with four or more fingers opens the nest, pinching out closes it."
 spazi_tasto = "MIDDLE BUTTON"
 spazi_tasto_aiuto = "Always: held down it opens the nest anywhere, a short click still reaches apps (paste). On the background: only where there are no windows (or with Super). With Super: only Super + middle button."
 spazi_tasto_sempre = "Held, anywhere"
@@ -345,7 +345,7 @@ input_clic_aiuto = "Areas: right click bottom right; fingers: two fingers = righ
 input_trascina = "TAP AND DRAG"
 input_scorrimento = "SCROLLING"
 input_gesti = "THREE AND FOUR FINGER GESTURES"
-input_gesti_aiuto = "Three fingers horizontally: scroll the columns; vertically: next or previous workspace; four fingers: the next workspace in the nest."
+input_gesti_aiuto = "Three fingers horizontally: scroll the columns; vertically: next or previous workspace; four or more fingers pinching in: open the nest, pinching out: close it. Two-finger pinch and four-finger gestures go to the applications."
 vel_lenta = "Slow"
 vel_normale = "Normal"
 vel_veloce = "Fast"

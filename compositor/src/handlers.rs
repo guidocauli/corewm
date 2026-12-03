@@ -223,6 +223,7 @@ impl XdgShellHandler for CoreWm {
             peso: 1.0,
             fuori_vista: false,
             uscente_fino: None,
+            scivola: None,
             corretta: None,
             scelta: false,
             bordo: 1,
@@ -667,6 +668,7 @@ impl smithay::wayland::pointer_constraints::PointerConstraintsHandler for CoreWm
 }
 smithay::delegate_pointer_constraints!(CoreWm);
 smithay::delegate_relative_pointer!(CoreWm);
+smithay::delegate_pointer_gestures!(CoreWm);
 
 // --------------------------------------------------- blocco schermo e inattività
 

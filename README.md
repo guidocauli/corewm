@@ -136,8 +136,8 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## Novità della 0.7.0
 
-- **Nido degli spazi**: tenendo premuto il tasto centrale del mouse (o trascinandolo) i sette spazi compaiono come esagoni grandi con le miniature delle loro finestre; si va verso uno spazio (o sopra il suo esagono) e si rilascia. Premuto su una finestra e trascinato, la finestra segue il puntatore come anteprima e va nello spazio su cui la si lascia; anche dal menu della barra («Sposta nello spazio»). Un clic breve arriva comunque alle app (incolla). Anche da tastiera con `Super+Shift+Tab` (`corewmctl nest`). Il nido d'ape piccolo non è più nella barra di serie.
-- **Gesture del touchpad** come in Niri: tre dita in orizzontale scorrono le colonne, in verticale cambiano spazio; quattro dita vanno allo spazio accanto nel nido.
+- **Nido degli spazi**: tenendo premuto il tasto centrale del mouse (o trascinandolo) i sette spazi compaiono come esagoni grandi con le miniature delle loro finestre; si va verso uno spazio (o sopra il suo esagono) e si rilascia. Premuto su una finestra e trascinato, la finestra segue il puntatore come anteprima e va nello spazio su cui la si lascia; anche dal menu della barra («Sposta nello spazio»). Un clic breve arriva comunque alle app (incolla). Anche da tastiera con `Super+Shift+Tab` o `Ctrl+Super` premuti e rilasciati da soli (`corewmctl nest`); così aperto resta stabile: un clic su un esagono ci va, un clic fuori chiude, una miniatura trascinata col tasto sinistro (o col destro) va nello spazio su cui la si lascia. Il nido d'ape piccolo non è più nella barra di serie.
+- **Gesture del touchpad** come in Niri: tre dita in orizzontale scorrono le colonne, in verticale cambiano spazio (le righe scorrono animate); quattro o più dita che si chiudono aprono il nido in modo stabile, riaprendole si chiude. Il pizzico a due dita e le gesture a quattro dita arrivano alle app (zoom nei browser).
 - **Impostazioni** nuove: Spazi di lavoro (nome, disposizione e monitor di ognuno, tasto centrale), Tastiera e mouse (layout, varianti e opzioni xkb, ripetizione, velocità e accelerazione, mancini, scorrimento naturale, tocco, clic, gesture: applicati subito), Scorciatoie (personali: comandi, azioni di ION o «-» per liberarne una di serie; elenco di quelle di serie), App predefinite (per categoria o tipo MIME, in `mimeapps.list`), Notifiche (fonti), SSH.
 - **SSH**: impostazioni di serie (utente, porta, chiave, ProxyJump, keepalive, inoltro dell'agente, connessioni condivise, opzioni), chiavi in `~/.ssh` (nuova ED25519, carica nell'agente, copia la pubblica), agente unico per utente avviato dalla sessione, importazione degli host da `~/.ssh/config`; per ogni host chiave e host di passaggio. La linguetta Host fa SSH, SFTP (nel file manager), copia della chiave (`ssh-copy-id`) e ping.
 - **Note**: un file Markdown o di testo per nota in Documenti/Note (`note_dir`), con elenco per titolo e data, ricerca, modifica con salvataggio automatico, anteprima e cestino.
@@ -317,6 +317,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super+1…7` | Spazio di lavoro per numero; con `Shift` porta la finestra |
 | `Super+Tab` | Finestre dello spazio in piccolo (Tab/frecce scelgono, Invio o clic aprono, S ordina per app, Esc chiude) |
 | `Super+Shift+Tab` | Nido degli spazi di lavoro (clic, 1–7 o frecce e Invio) |
+| `Ctrl+Super` (da soli) | Nido degli spazi di lavoro, apre e chiude |
 | Tasto centrale tenuto | Nido degli spazi: verso uno spazio e rilascia |
 | Tasto centrale trascinato su una finestra | La porta nello spazio su cui la si lascia |
 | Tasto centrale su una finestra e trascina | Porta la finestra nello spazio dove la si lascia |

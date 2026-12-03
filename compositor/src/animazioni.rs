@@ -310,9 +310,15 @@ impl CoreWm {
         let finite: Vec<usize> = (0..self.finestre.len())
             .filter(|&i| self.finestre[i].uscente_fino.map(|t| t <= ora).unwrap_or(false))
             .collect();
-        if !finite.is_empty() {
+        let scivolate: Vec<usize> = (0..self.finestre.len())
+            .filter(|&i| self.finestre[i].scivola.as_ref().map(|(_, t, _)| *t <= ora).unwrap_or(false))
+            .collect();
+        if !finite.is_empty() || !scivolate.is_empty() {
             for i in finite {
                 self.finestre[i].uscente_fino = None;
+            }
+            for i in scivolate {
+                self.finestre[i].scivola = None;
             }
             self.disponi_senza_moto();
         }
@@ -387,7 +393,8 @@ impl CoreWm {
 
     /// Ci sono animazioni in corso (servono fotogrammi anche senza danni).
     pub fn animazioni_in_corso(&self) -> bool {
-        self.finestre.iter().any(|f| f.moto.in_corso(self.anim_ms))
+        let vista = self.esposizione_uscente.is_some() || self.esposizione.as_ref().map(|e| e.avanzamento(self.anim_ms) < 1.0).unwrap_or(false);
+        vista || self.finestre.iter().any(|f| f.moto.in_corso(self.anim_ms))
     }
 }
 

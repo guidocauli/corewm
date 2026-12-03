@@ -110,6 +110,9 @@ pub struct Finestra {
     pub fuori_vista: bool,
     /// Esce dalla vista scorrendo con la riga: resta in scena fino a quel momento.
     pub uscente_fino: Option<std::time::Instant>,
+    /// Esce con la sua riga al cambio di spazio: spostamento verticale, fine
+    /// dell'animazione e monitor su cui scorre.
+    pub scivola: Option<(i32, std::time::Instant, String)>,
     /// Ultima misura sbagliata a cui si è risposto con un nuovo configure.
     pub corretta: Option<(i32, i32)>,
     /// L'utente ha scelto tessera o fluttuante: le regole automatiche non la toccano più.
@@ -293,6 +296,8 @@ pub struct CoreWm {
     pub scorciatoie: Vec<(crate::tasti::Mods, smithay::input::keyboard::Keysym, crate::impostazioni_input::Personale)>,
     /// Gesture del touchpad in corso.
     pub gesto: Option<crate::input::Gesto>,
+    /// Pizzico a quattro dita in corso (true: ha già agito).
+    pub pizzico: Option<bool>,
     pub velo_aggancio: SolidColorBuffer,
     pub ultimo_clic: Option<(Window, Instant)>,
     /// Superficie di livello con la tastiera (anello, cassetti della shell).
@@ -360,6 +365,8 @@ pub struct CoreWm {
     pub chiusure: Vec<(Window, std::time::Instant, bool)>,
     /// Vista delle finestre dello spazio (Super+Tab).
     pub esposizione: Option<crate::esposizione::Esposizione>,
+    /// Vista delle finestre che si sta chiudendo (solo animazione).
+    pub esposizione_uscente: Option<crate::esposizione::Esposizione>,
     /// Ultima scelta dell'ordine per applicazione nella vista.
     pub esposizione_per_app: bool,
     /// Lingua dell'interfaccia (per i pochi testi disegnati da ION).
@@ -390,6 +397,8 @@ pub struct CoreWm {
     /// Elemento sotto il mouse già disegnato, per tipo.
     pub elemento_trascina: Option<(crate::decor::Trascinato, MemoryRenderBuffer)>,
     pub rilevatore: crate::tasti::Rilevatore,
+    /// Ctrl+Super da soli: apre e chiude il nido.
+    pub accordo: crate::tasti::Accordo,
     pub annidato: bool,
     /// Backend DRM/KMS quando si parte da TTY o da un greeter.
     pub tty: Option<Box<crate::tty::Tty>>,
@@ -413,6 +422,8 @@ pub struct CoreWm {
     pub shortcuts_inhibit_state: smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitState,
     pub pointer_constraints_state: smithay::wayland::pointer_constraints::PointerConstraintsState,
     pub relative_pointer_state: smithay::wayland::relative_pointer::RelativePointerManagerState,
+    /// Gesture del touchpad inoltrate alle app (zoom a due dita).
+    pub pointer_gestures_state: smithay::wayland::pointer_gestures::PointerGesturesState,
     pub dmabuf: Option<(
         smithay::wayland::dmabuf::DmabufState,
         smithay::wayland::dmabuf::DmabufGlobal,
@@ -464,6 +475,7 @@ impl CoreWm {
         let shortcuts_inhibit_state = smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitState::new::<Self>(&dh);
         let pointer_constraints_state = smithay::wayland::pointer_constraints::PointerConstraintsState::new::<Self>(&dh);
         let relative_pointer_state = smithay::wayland::relative_pointer::RelativePointerManagerState::new::<Self>(&dh);
+        let pointer_gestures_state = smithay::wayland::pointer_gestures::PointerGesturesState::new::<Self>(&dh);
         let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "seat0");
         // tastiera: le variabili XKB_DEFAULT_* (le imposta corewm-session da localectl)
         let var = |n: &str, d: &str| std::env::var(n).unwrap_or_else(|_| d.to_string());
@@ -541,6 +553,7 @@ impl CoreWm {
             dispositivi: Vec::new(),
             scorciatoie: Vec::new(),
             gesto: None,
+            pizzico: None,
             velo_aggancio: SolidColorBuffer::default(),
             ultimo_clic: None,
             fuoco_livello: None,
@@ -575,6 +588,7 @@ impl CoreWm {
             gradiente_pulsanti: 100,
             chiusure: Vec::new(),
             esposizione: None,
+            esposizione_uscente: None,
             esposizione_per_app: false,
             lingua: std::env::var("LANG").unwrap_or_default().chars().take(2).collect(),
             riavvia_shell: false,
@@ -591,6 +605,7 @@ impl CoreWm {
             trascinamento: None,
             elemento_trascina: None,
             rilevatore: Default::default(),
+            accordo: Default::default(),
             annidato,
             tty: None,
             spazi_attivi: Default::default(),
@@ -607,6 +622,7 @@ impl CoreWm {
             shortcuts_inhibit_state,
             pointer_constraints_state,
             relative_pointer_state,
+            pointer_gestures_state,
             dmabuf: None,
         }
     }
@@ -1087,6 +1103,65 @@ impl CoreWm {
         if n == 0 || n > SPAZI_MAX {
             return;
         }
+        // dove erano gli spazi e le finestre: le righe scorrono in verticale
+        let prima_spazi = self.spazi_attivi.clone();
+        let prima: HashMap<u64, (Rett, u32)> =
+            (0..self.finestre.len()).map(|i| (self.finestre[i].id, (self.tessera_visibile(i), self.finestre[i].spazio))).collect();
+        self.vai_dentro(n);
+        self.scorri_righe(&prima_spazi, &prima);
+    }
+
+    /// Cambio di spazio animato: la riga di prima esce verso l'alto (o il
+    /// basso) e quella nuova entra dalla parte opposta, come in Niri.
+    fn scorri_righe(&mut self, prima_spazi: &HashMap<String, u32>, prima: &HashMap<u64, (Rett, u32)>) {
+        if self.anim_ms == 0 || self.nido.is_some() || self.esposizione.is_some() {
+            return;
+        }
+        let ora = std::time::Instant::now();
+        let fine = ora + std::time::Duration::from_millis(self.anim_ms as u64);
+        let mut cambiato = false;
+        let attivi: Vec<(String, u32)> = self.spazi_attivi.iter().map(|(o, k)| (o.clone(), *k)).collect();
+        for (uscita, nuovo) in attivi {
+            let Some(&vecchio) = prima_spazi.get(&uscita) else { continue };
+            if vecchio == nuovo || vecchio == 0 {
+                continue;
+            }
+            let Some(o) = self.space.outputs().find(|o| o.name() == uscita).cloned() else { continue };
+            let h = self.space.output_geometry(&o).map(|g| g.size.h).unwrap_or(0);
+            if h <= 0 {
+                continue;
+            }
+            let verso = if numero(nuovo) > numero(vecchio) { 1 } else { -1 };
+            for f in self.finestre.iter_mut() {
+                if !f.verificata || f.minimizzata {
+                    continue;
+                }
+                if f.spazio == vecchio && !f.fuori_vista {
+                    // esce: resta in scena fino alla fine, spostata di una schermata
+                    let da = prima.get(&f.id).map(|x| x.0).unwrap_or(f.tessera);
+                    f.scivola = Some((-verso * h, fine, uscita.clone()));
+                    f.moto.da = Some((da, ora));
+                    cambiato = true;
+                } else if f.spazio == nuovo && !f.fuori_vista {
+                    // entra: dalla schermata accanto; da dove stava se usciva
+                    // o se è la finestra portata con sé (Mod+Shift+numero)
+                    let usciva = f.scivola.take().map(|x| x.1 > ora).unwrap_or(false);
+                    let portata = prima.get(&f.id).map(|x| x.1 == vecchio).unwrap_or(false);
+                    let da = match prima.get(&f.id) {
+                        Some((r, _)) if usciva || portata => *r,
+                        _ => Rett::new(f.tessera.x, f.tessera.y + verso * h, f.tessera.w, f.tessera.h),
+                    };
+                    f.moto.da = Some((da, ora));
+                    cambiato = true;
+                }
+            }
+        }
+        if cambiato {
+            self.disponi_senza_moto();
+        }
+    }
+
+    fn vai_dentro(&mut self, n: u32) {
         if self.spazi_righe {
             // lo stesso spazio su tutti i monitor, ognuno con la sua riga
             let nomi: Vec<String> = self.space.outputs().map(|o| o.name()).collect();
@@ -1290,7 +1365,9 @@ impl CoreWm {
             if riducente {
                 continue;
             }
-            if !self.visibile(self.finestre[i].spazio) || self.finestre[i].minimizzata || fuori {
+            // esce scorrendo con la sua riga: resta in scena, spostata
+            let scivola = self.finestre[i].scivola.clone().filter(|(_, t, _)| *t > std::time::Instant::now());
+            if (!self.visibile(self.finestre[i].spazio) && scivola.is_none()) || self.finestre[i].minimizzata || fuori {
                 // massimizzata in una riga nascosta: la tessera giusta serve
                 // alla miniatura del nido
                 if sopra_striscia && !self.visibile(self.finestre[i].spazio) {
@@ -1320,7 +1397,10 @@ impl CoreWm {
                 }
             }
             // schermo intero: tutto il monitor; massimizzata: tutta l'area libera
-            let uscita = self.uscita_di_spazio(self.finestre[i].spazio);
+            let uscita = self.uscita_di_spazio(self.finestre[i].spazio).or_else(|| {
+                let nome = scivola.as_ref().map(|x| x.2.clone())?;
+                self.space.outputs().find(|o| o.name() == nome).cloned()
+            });
             if let Some(o) = uscita {
                 if self.finestre[i].schermo_intero {
                     let g = self.space.output_geometry(&o).unwrap_or_default();
@@ -1330,6 +1410,9 @@ impl CoreWm {
                     let s = self.fessura();
                     self.finestre[i].tessera = Rett::new(a.x + s, a.y + s, a.w - 2 * s, a.h - 2 * s);
                 }
+            }
+            if let Some((dy, _, _)) = scivola {
+                self.finestre[i].tessera.y += dy;
             }
             let f = &self.finestre[i];
             let corpo = f.corpo();

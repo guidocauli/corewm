@@ -25,6 +25,20 @@ pub struct Esposizione {
     pub velo: smithay::backend::renderer::element::solid::SolidColorBuffer,
     /// Suggerimento in alto (cache).
     pub aiuto: Option<((String, u32), smithay::backend::renderer::element::memory::MemoryRenderBuffer, (i32, i32))>,
+    /// In chiusura: le miniature tornano al posto delle finestre (da `inizio`).
+    pub chiude: bool,
+}
+
+impl Esposizione {
+    /// Avanzamento dell'apertura 0…1 (in chiusura va da 1 a 0).
+    pub fn avanzamento(&self, durata: u32) -> f64 {
+        let p = crate::animazioni::avanzamento(self.inizio, durata);
+        if self.chiude {
+            1.0 - p
+        } else {
+            p
+        }
+    }
 }
 
 /// Una cella della griglia: la miniatura (rettangolo della finestra ridotta,
@@ -115,7 +129,9 @@ impl CoreWm {
             cornici: Default::default(),
             velo: Default::default(),
             aiuto: None,
+            chiude: false,
         });
+        self.esposizione_uscente = None;
         if self.esposizione_per_app {
             self.esposizione_ordina();
         }
@@ -162,11 +178,22 @@ impl CoreWm {
 
     /// Chiude la vista; con `scegli` attiva la finestra scelta.
     pub fn chiudi_esposizione(&mut self, scegli: bool) {
-        let Some(e) = self.esposizione.take() else { return };
+        let Some(mut e) = self.esposizione.take() else { return };
+        let id = e.ordine.get(e.scelta).copied();
+        // le miniature tornano al loro posto (l'input è già delle finestre)
+        if self.anim_ms > 0 && self.blocco.is_none() {
+            // chiusa a metà apertura: riparte da dove era arrivata
+            let q = e.avanzamento(self.anim_ms);
+            let t = 1.0 - q.clamp(0.0, 1.0).cbrt();
+            let gia = std::time::Duration::from_secs_f64(self.anim_ms as f64 / 1000.0 * t);
+            e.inizio = Instant::now().checked_sub(gia).unwrap_or_else(Instant::now);
+            e.chiude = true;
+            self.esposizione_uscente = Some(e);
+        }
         if !scegli {
             return;
         }
-        let Some(id) = e.ordine.get(e.scelta).copied() else { return };
+        let Some(id) = id else { return };
         let w = self.finestre.iter().find(|f| f.id == id).map(|f| f.window.clone());
         if let Some(w) = w {
             self.dai_fuoco(Some(w));
@@ -175,7 +202,14 @@ impl CoreWm {
 
     /// Le celle della vista, in coordinate globali.
     pub fn esposizione_celle(&self) -> Vec<Cella> {
-        let Some(e) = self.esposizione.as_ref() else { return Vec::new() };
+        match self.esposizione.as_ref() {
+            Some(e) => self.celle_di(e),
+            None => Vec::new(),
+        }
+    }
+
+    /// Le celle di una vista (aperta o in chiusura).
+    pub fn celle_di(&self, e: &Esposizione) -> Vec<Cella> {
         let Some(o) = self.space.outputs().find(|o| o.name() == e.uscita).cloned() else { return Vec::new() };
         let a = self.area_di(&o);
         let margine = 36;

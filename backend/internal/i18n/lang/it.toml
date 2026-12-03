@@ -77,7 +77,7 @@ Scenari, temi e lingue
                                 con un argomento passa al tema dello schema
   appearance                    porta schema e colori del tema alle app
                                 (portale, GTK3/GTK4, libadwaita)
-  nest                          nido degli spazi di lavoro (Super+Shift+Tab, tasto centrale tenuto)
+  nest                          nido degli spazi di lavoro (Super+Shift+Tab, Ctrl+Super, tasto centrale tenuto)
   reload [--notify]             ricarica Core:WM dopo un aggiornamento: configurazione,
                                 tema, monitor e shell (Super+Shift+R)
   action NOME                   un'azione di ION come dalle scorciatoie (focus-right,
@@ -312,7 +312,7 @@ spazi_monitor_righe = "Una riga per monitor"
 spazi_monitor_separati = "Uno spazio per monitor"
 spazi_monitor_aiuto = "Una riga per monitor: lo spazio di lavoro è lo stesso su tutti i monitor e ognuno ha la propria riga di finestre; il cambio di spazio vale per tutti. Uno spazio per monitor: ogni monitor mostra uno spazio indipendente (il monitor di ogni spazio si imposta sopra)."
 spazi_nido = "NIDO DEGLI SPAZI"
-spazi_nido_aiuto = "Tasto centrale del mouse tenuto premuto (o trascinato): compaiono i sette spazi come esagoni grandi, con le finestre. Il rilascio verso uno spazio, o sopra il suo esagono, lo attiva. Spostamento di una finestra in un altro spazio: tasto centrale sulla finestra e trascinamento; l'anteprima segue il puntatore e si rilascia sull'esagono di destinazione (oppure «Sposta nello spazio» nel menu della barra). Da tastiera: Super+Shift+Tab. Touchpad: tre dita in orizzontale scorrono le colonne, in verticale cambiano spazio; quattro dita passano allo spazio adiacente nella direzione del gesto."
+spazi_nido_aiuto = "Tasto centrale del mouse tenuto premuto (o trascinato): compaiono i sette spazi come esagoni grandi, con le finestre. Il rilascio verso uno spazio, o sopra il suo esagono, lo attiva. Spostamento di una finestra in un altro spazio: tasto centrale sulla finestra e trascinamento; l'anteprima segue il puntatore e si rilascia sull'esagono di destinazione (oppure «Sposta nello spazio» nel menu della barra). Da tastiera: Super+Shift+Tab oppure Ctrl+Super premuti e rilasciati senza altri tasti; in questo modo il nido resta aperto: clic su un esagono per attivarlo, clic all'esterno per chiudere, trascinamento di una miniatura (tasto sinistro o destro) per spostare la finestra. Touchpad: tre dita in orizzontale scorrono le colonne, in verticale cambiano spazio; chiusura di quattro o più dita (pinch-in) apre il nido, apertura (pinch-out) lo chiude."
 spazi_tasto = "TASTO CENTRALE"
 spazi_tasto_aiuto = "Sempre: tenuto premuto apre il nido ovunque, un clic breve arriva alle app (incolla). Sullo sfondo: solo dove non ci sono finestre (o con Super). Con Super: solo Super + tasto centrale."
 spazi_tasto_sempre = "Tenuto, ovunque"
@@ -346,7 +346,7 @@ input_clic_aiuto = "Aree: destro in basso a destra; dita: due dita = destro, tre
 input_trascina = "TOCCA E TRASCINA"
 input_scorrimento = "SCORRIMENTO"
 input_gesti = "GESTURE A TRE E QUATTRO DITA"
-input_gesti_aiuto = "Tre dita in orizzontale: scorrono le colonne; in verticale: spazio successivo o precedente; quattro dita: lo spazio accanto nel nido."
+input_gesti_aiuto = "Tre dita in orizzontale: scorrono le colonne; in verticale: spazio successivo o precedente; pinch-in a quattro o più dita: apre il nido, pinch-out: lo chiude. Pinch a due dita e gesture a quattro dita passano alle applicazioni."
 vel_lenta = "Lenta"
 vel_normale = "Normale"
 vel_veloce = "Veloce"
