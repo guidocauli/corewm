@@ -378,6 +378,12 @@ pub struct CoreWm {
     /// Scorrimento accumulato con Super+rotella (touchpad e rotelle fini).
     pub scorri_colonne: f64,
     pub cursore_bordo: Option<((i8, i8), MemoryRenderBuffer)>,
+    /// Pulsante della barra sotto il puntatore (finestra, parte, da quando:
+    /// il suggerimento compare dopo un attimo) e pulsante tenuto premuto.
+    pub sopra_pulsante: Option<(u64, crate::decor::Parte, Instant)>,
+    pub premuto_pulsante: Option<(u64, crate::decor::Parte)>,
+    /// Suggerimento disegnato: (testo, scala × 100), immagine, misura fisica.
+    pub fumetto: Option<((String, u32), MemoryRenderBuffer, (i32, i32))>,
     /// Trascinamento (drag and drop) di un client in corso: l'icona che l'app
     /// ha dato, o il tipo di contenuto per l'elemento di Core:WM sotto il mouse.
     pub trascinamento: Option<TrascinamentoDnd>,
@@ -579,6 +585,9 @@ impl CoreWm {
             sul_bordo: None,
             scorri_colonne: 0.0,
             cursore_bordo: None,
+            sopra_pulsante: None,
+            premuto_pulsante: None,
+            fumetto: None,
             trascinamento: None,
             elemento_trascina: None,
             rilevatore: Default::default(),
@@ -1619,6 +1628,54 @@ impl CoreWm {
                 return None;
             }
             return Some((w.clone(), (ex, ey)));
+        }
+        None
+    }
+
+    /// Confine laterale tra due tessere (o lato destro di una colonna) sotto
+    /// il puntatore: restituisce la tessera alla sua sinistra, quella che si
+    /// allarga o si stringe trascinando. Una fascia di 4 px dentro le tessere
+    /// e tutta la fessura tra le due.
+    pub fn bordo_tessera(&self, p: Point<f64, Logical>) -> Option<Window> {
+        const DENTRO: f64 = 4.0;
+        const FUORI: f64 = 6.0;
+        let o = self.uscita_sotto(p)?;
+        let n = self.spazi_attivi.get(&o.name()).copied()?;
+        if self.finestre.iter().any(|f| f.spazio == n && (f.schermo_intero || f.massimizzata) && !f.minimizzata) {
+            return None;
+        }
+        let colonne = self.disposizione_di(n) == Disposizione::Colonne;
+        let tessere: Vec<&Finestra> = self
+            .finestre
+            .iter()
+            .filter(|f| f.spazio == n && f.verificata && !f.fluttuante && !f.minimizzata && !f.fuori_vista)
+            .collect();
+        // sopra una fluttuante il puntatore è suo
+        if self.finestre.iter().any(|f| f.spazio == n && f.fluttuante && !f.minimizzata && f.tessera.contiene(p.x, p.y)) {
+            return None;
+        }
+        for f in &tessere {
+            let r = f.tessera;
+            let (x1, y0, y1) = ((r.x + r.w) as f64, r.y as f64, (r.y + r.h) as f64);
+            // la tessera a destra, accanto (entro la fessura) e alla stessa altezza
+            let vicina = tessere.iter().filter(|g| g.id != f.id).find(|g| {
+                let gx = g.tessera.x as f64;
+                gx >= x1 - 1.0 && gx <= x1 + 40.0 && (g.tessera.y as f64) < y1 && ((g.tessera.y + g.tessera.h) as f64) > y0
+            });
+            let fine = match vicina {
+                Some(g) => g.tessera.x as f64 + DENTRO,
+                // senza vicina solo a colonne (l'ultima colonna si allarga)
+                None if colonne => x1 + FUORI,
+                None => continue,
+            };
+            let (alto, basso) = match vicina {
+                Some(g) => (y0.min(g.tessera.y as f64), y1.max((g.tessera.y + g.tessera.h) as f64)),
+                None => (y0, y1),
+            };
+            // la barra del titolo resta della finestra (i pulsanti sono lì)
+            if p.x >= x1 - DENTRO && p.x < fine && p.y >= alto && p.y < basso && !(p.x < x1 && p.y < y0 + BARRA as f64) {
+                return Some(f.window.clone());
+            }
         }
         None
     }

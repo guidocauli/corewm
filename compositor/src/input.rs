@@ -665,6 +665,9 @@ impl CoreWm {
             p.frame(self);
             return;
         }
+        if self.trascina.is_some() {
+            self.sopra_pulsante = None;
+        }
         if let Some(t) = &mut self.trascina {
             let d = pos - t.da;
             if t.mosso || d.x.abs() + d.y.abs() >= SOGLIA_TRASCINAMENTO {
@@ -707,9 +710,19 @@ impl CoreWm {
             p.frame(self);
             return;
         }
-        // sul bordo di una fluttuante il puntatore è di ION (cursore di ridimensionamento)
-        self.sul_bordo = self.bordo_fluttuante(pos).map(|(_, b)| b);
-        let sotto = match self.sotto(pos) {
+        // sul bordo di una fluttuante o tra due tessere il puntatore è di ION
+        // (cursore di ridimensionamento)
+        self.sul_bordo = self.bordo_fluttuante(pos).map(|(_, b)| b).or_else(|| self.bordo_tessera(pos).map(|_| (1, 0)));
+        let qui = self.sotto(pos);
+        // pulsante della barra sotto il puntatore: acceso, e dopo un attimo il suggerimento
+        let pulsante = match &qui {
+            Sotto::Barra(w, parte) if *parte != Parte::Titolo && self.sul_bordo.is_none() => self.finestra(w).map(|f| (f.id, *parte)),
+            _ => None,
+        };
+        if pulsante != self.sopra_pulsante.map(|(id, p, _)| (id, p)) {
+            self.sopra_pulsante = pulsante.map(|(id, p)| (id, p, Instant::now()));
+        }
+        let sotto = match qui {
             Sotto::Superficie(s, origine, _) if self.sul_bordo.is_none() => Some((s, origine)),
             _ => None,
         };
@@ -962,11 +975,16 @@ impl CoreWm {
                 self.esegui(&self.chiamata_shell("tab close"));
             }
             let bordo = if codice == BTN_SINISTRO { self.bordo_fluttuante(pos) } else { None };
+            let tra_tessere = if codice == BTN_SINISTRO && bordo.is_none() { self.bordo_tessera(pos) } else { None };
             if let Some((w, bordi)) = bordo {
                 // bordo o angolo di una fluttuante: si ridimensiona da quel lato
                 inoltra = false;
                 self.dai_fuoco(Some(w.clone()));
                 self.inizia_bordi(w, pos, ModoTrascina::Ridimensiona, bordi);
+            } else if let Some(w) = tra_tessere {
+                // confine tra due tessere: la tessera a sinistra si allarga o si stringe
+                inoltra = false;
+                self.inizia_bordi(w, pos, ModoTrascina::Ridimensiona, (1, 0));
             } else {
             match self.sotto(pos) {
                 Sotto::Barra(w, parte) => {
@@ -982,13 +1000,10 @@ impl CoreWm {
                     }
                     if codice == BTN_SINISTRO {
                         match parte {
-                            Parte::Chiudi => self.chiudi(&w),
-                            Parte::Fluttua => self.commuta_fluttuante(&w),
-                            Parte::Minimizza => self.imposta_minimizzata(&w, true),
-                            Parte::Massimizza => {
-                                let si = !self.finestra(&w).map(|f| f.massimizzata).unwrap_or(false);
-                                self.dai_fuoco(Some(w.clone()));
-                                self.imposta_massimizzata(&w, si);
+                            // il pulsante si accende premuto e agisce al rilascio
+                            Parte::Chiudi | Parte::Fluttua | Parte::Minimizza | Parte::Massimizza => {
+                                self.premuto_pulsante = self.finestra(&w).map(|f| (f.id, parte));
+                                self.sopra_pulsante = None;
                             }
                             Parte::Titolo => {
                                 let doppio = self
@@ -1061,6 +1076,19 @@ impl CoreWm {
             }
         }
 
+        // rilascio dopo la pressione su un pulsante della barra: agisce solo se
+        // il puntatore è ancora sullo stesso pulsante
+        if stato == ButtonState::Released && codice == BTN_SINISTRO {
+            if let Some((id, parte)) = self.premuto_pulsante.take() {
+                inoltra = false;
+                let pos = p.current_location();
+                if let Sotto::Barra(w, qui) = self.sotto(pos) {
+                    if qui == parte && self.finestra(&w).map(|f| f.id) == Some(id) {
+                        self.azione_pulsante(&w, parte);
+                    }
+                }
+            }
+        }
         if stato == ButtonState::Released && (codice == BTN_SINISTRO || codice == BTN_DESTRO) && self.trascina.is_some() {
             if let Some(t) = self.trascina.take() {
                 inoltra = false;
@@ -1121,6 +1149,21 @@ impl CoreWm {
             }
         }
         migliore
+    }
+
+    /// Il comando di un pulsante della barra.
+    fn azione_pulsante(&mut self, w: &smithay::desktop::Window, parte: Parte) {
+        match parte {
+            Parte::Chiudi => self.chiudi(w),
+            Parte::Fluttua => self.commuta_fluttuante(w),
+            Parte::Minimizza => self.imposta_minimizzata(w, true),
+            Parte::Massimizza => {
+                let si = !self.finestra(w).map(|f| f.massimizzata).unwrap_or(false);
+                self.dai_fuoco(Some(w.clone()));
+                self.imposta_massimizzata(w, si);
+            }
+            Parte::Titolo => {}
+        }
     }
 
     pub fn inizia_trascinamento(&mut self, w: smithay::desktop::Window, pos: Point<f64, Logical>) {

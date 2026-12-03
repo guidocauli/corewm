@@ -21,7 +21,7 @@ const SPAZIO: i32 = 4;
 const INCLINAZIONE: f32 = 11.0;
 
 /// Le parti della barra su cui si può fare clic.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Parte {
     Titolo,
     Fluttua,
@@ -77,6 +77,9 @@ pub struct Aspetto {
     /// 100 = di serie, 200 = il doppio): barra ed etichetta, e pulsanti.
     pub gradiente: u16,
     pub gradiente_pulsanti: u16,
+    /// Pulsante sotto il puntatore e pulsante tenuto premuto.
+    pub sopra: Option<Parte>,
+    pub premuto: Option<Parte>,
 }
 
 impl Aspetto {
@@ -302,19 +305,38 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     }
 
     // pulsanti
-    let tratto = Stroke { width: 1.0, ..Default::default() };
-    for (r, colore, pieno) in [
-        (fluttua, tema.accento, a.fluttuante),
-        (minimizza, tema.accento, false),
-        (massimizza, tema.accento, a.massimizzata),
-        (chiudi, tema.critico, a.attiva),
+    for (r, parte, colore, pieno) in [
+        (fluttua, Parte::Fluttua, tema.accento, a.fluttuante),
+        (minimizza, Parte::Minimizza, tema.accento, false),
+        (massimizza, Parte::Massimizza, tema.accento, a.massimizzata),
+        (chiudi, Parte::Chiudi, tema.critico, a.attiva),
     ] {
-        let p = smussato(r.x as f32 + 0.5, r.y as f32 + 0.5, (r.w - 1) as f32, (r.h - 1) as f32);
-        let fondo = if pieno { colore } else { tema.pannello };
-        pix.fill_path(&p, &sfumato(fondo, 1.0, r.y as f32, (r.y + r.h) as f32, a.gradiente_pulsanti), FillRule::Winding, t, None);
-        pix.stroke_path(&p, &colora(colore, 0.9), &tratto, t, None);
-        let (cx, cy) = (r.x as f32 + r.w as f32 / 2.0, r.y as f32 + r.h as f32 / 2.0);
-        let icona = if pieno { tema.fondo } else { colore };
+        // premuto: pieno, più scuro e spinto giù di un pixel; sotto il
+        // puntatore: fondo tinto, contorno pieno e alone
+        let giu = a.premuto == Some(parte);
+        let sopra = a.sopra == Some(parte) && !giu;
+        let spinta = if giu { 1.0 } else { 0.0 };
+        let p = smussato(r.x as f32 + 0.5, r.y as f32 + 0.5 + spinta, (r.w - 1) as f32, (r.h - 1) as f32 - spinta);
+        let fondo = if giu {
+            mescola(colore, tema.fondo, 0.45)
+        } else if sopra && pieno {
+            estremi(colore, 100).0
+        } else if sopra {
+            mescola(tema.pannello, colore, 0.4)
+        } else if pieno {
+            colore
+        } else {
+            tema.pannello
+        };
+        if sopra {
+            let alone = smussato(r.x as f32 - 1.0, r.y as f32 - 1.0, (r.w + 2) as f32, (r.h + 2) as f32);
+            pix.stroke_path(&alone, &colora(colore, 0.35), &Stroke { width: 2.5, ..Default::default() }, t, None);
+        }
+        pix.fill_path(&p, &sfumato(fondo, 1.0, r.y as f32, (r.y + r.h) as f32, if giu { 0 } else { a.gradiente_pulsanti }), FillRule::Winding, t, None);
+        let spessore = if sopra || giu { 1.6 } else { 1.0 };
+        pix.stroke_path(&p, &colora(colore, if sopra || giu { 1.0 } else { 0.9 }), &Stroke { width: spessore, ..Default::default() }, t, None);
+        let (cx, cy) = (r.x as f32 + r.w as f32 / 2.0, r.y as f32 + r.h as f32 / 2.0 + spinta);
+        let icona = if pieno || giu || (sopra && parte == Parte::Chiudi) { tema.fondo } else if sopra { tema.testo } else { colore };
         if r == fluttua {
             // rombo: vuoto in tessera, pieno quando la finestra è fluttuante
             let mut pb = PathBuilder::new();
@@ -387,6 +409,49 @@ pub fn riga_di_testo(testo: &str, colore: Colore, carattere: Option<&FontArc>, p
         scrivi(&mut pix, f, testo, px * scala, 2.0 * scala, base.round(), colore, scala);
     }
     (pix.take(), (pw, ph))
+}
+
+/// Suggerimento (tooltip): testo in un riquadro smussato con il contorno
+/// dell'accento, in pixel fisici a `scala`. Restituisce i pixel e la misura
+/// (fisica).
+pub fn fumetto(testo: &str, tema: &Tema, carattere: Option<&FontArc>, scala: f32) -> (Vec<u8>, (i32, i32)) {
+    let px = 12.0;
+    let lw = match carattere {
+        Some(f) => larghezza_testo(f, testo, px, 1.0).ceil() as i32 + 20,
+        None => 40,
+    };
+    let alto = 24;
+    let (pw, ph) = (((lw as f32) * scala).ceil().max(1.0) as i32, ((alto as f32) * scala).ceil().max(1.0) as i32);
+    let mut pix = Pixmap::new(pw as u32, ph as u32).unwrap();
+    let t = Transform::from_scale(scala, scala);
+    let p = smussato(0.5, 0.5, lw as f32 - 1.0, alto as f32 - 1.0);
+    pix.fill_path(&p, &colora(tema.superficie, 0.96), FillRule::Winding, t, None);
+    pix.stroke_path(&p, &colora(tema.accento, 0.9), &Stroke { width: 1.0, ..Default::default() }, t, None);
+    if let Some(f) = carattere {
+        let sf = f.as_scaled(PxScale::from(px * scala));
+        let base = ((ph as f32) + sf.ascent() + sf.descent()) / 2.0;
+        scrivi(&mut pix, f, testo, px * scala, 10.0 * scala, base.round(), tema.testo, scala);
+    }
+    (pix.take(), (pw, ph))
+}
+
+/// Il testo del suggerimento di un pulsante della barra.
+pub fn testo_pulsante(parte: Parte, fluttuante: bool, massimizzata: bool, it: bool) -> &'static str {
+    match (parte, it) {
+        (Parte::Fluttua, true) if fluttuante => "Rimetti in tessera",
+        (Parte::Fluttua, true) => "Rendi fluttuante",
+        (Parte::Fluttua, false) if fluttuante => "Back to tiling",
+        (Parte::Fluttua, false) => "Float",
+        (Parte::Minimizza, true) => "Riduci a icona",
+        (Parte::Minimizza, false) => "Minimize",
+        (Parte::Massimizza, true) if massimizzata => "Ripristina",
+        (Parte::Massimizza, true) => "Massimizza",
+        (Parte::Massimizza, false) if massimizzata => "Restore",
+        (Parte::Massimizza, false) => "Maximize",
+        (Parte::Chiudi, true) => "Chiudi",
+        (Parte::Chiudi, false) => "Close",
+        (Parte::Titolo, _) => "",
+    }
 }
 
 /// Gli angoli della cornice di una finestra.
@@ -645,7 +710,7 @@ mod test {
 
     #[test]
     fn disegno_senza_carattere() {
-        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100, gradiente: 100, gradiente_pulsanti: 100 };
+        let a = Aspetto { larghezza: 400, titolo: "root@pve-01: ~".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100, gradiente: 100, gradiente_pulsanti: 100, sopra: None, premuto: None };
         let px = disegna(&a, &Tema::default(), None);
         assert_eq!(px.len(), 400 * BARRA as usize * 4);
         // l'angolo in alto a sinistra è tagliato (trasparente); subito dopo lo
@@ -669,7 +734,7 @@ mod test {
     #[test]
     fn gradiente_spento() {
         // gradiente 0: l'etichetta ha lo stesso colore in alto e in basso
-        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100, gradiente: 0, gradiente_pulsanti: 0 };
+        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 100, gradiente: 0, gradiente_pulsanti: 0, sopra: None, premuto: None };
         let px = disegna(&a, &Tema::default(), None);
         let t = Tema::default();
         let pixel = |y: usize| {
@@ -682,7 +747,7 @@ mod test {
 
     #[test]
     fn disegno_strettissimo() {
-        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, massimizzata: true, bersaglio: true, catturata: true, ambiente: None, gruppo: false, scala_c: 100, gradiente: 100, gradiente_pulsanti: 100 };
+        let a = Aspetto { larghezza: 20, titolo: "x".into(), attiva: false, fluttuante: true, massimizzata: true, bersaglio: true, catturata: true, ambiente: None, gruppo: false, scala_c: 100, gradiente: 100, gradiente_pulsanti: 100, sopra: None, premuto: None };
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 20 * BARRA as usize * 4);
     }
 
@@ -700,7 +765,7 @@ mod test {
 
     #[test]
     fn disegno_in_scala() {
-        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 125, gradiente: 100, gradiente_pulsanti: 100 };
+        let a = Aspetto { larghezza: 400, titolo: "x".into(), attiva: true, fluttuante: false, massimizzata: false, bersaglio: false, catturata: false, ambiente: None, gruppo: false, scala_c: 125, gradiente: 100, gradiente_pulsanti: 100, sopra: None, premuto: None };
         assert_eq!(a.misura_px(), (500, 33));
         assert_eq!(disegna(&a, &Tema::default(), None).len(), 500 * 33 * 4);
     }

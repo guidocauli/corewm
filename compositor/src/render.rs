@@ -159,6 +159,10 @@ where
             sotto_il_mouse(r, st, pos - geo_o.loc.to_f64(), scala, &mut v);
         }
     }
+    // suggerimento del pulsante della barra sotto il puntatore
+    if st.blocco.is_none() {
+        fumetto_pulsante(r, st, geo_o, scala, &mut v);
+    }
 
     // sessione bloccata: solo la superficie di sblocco di questo monitor
     if let Some(b) = &st.blocco {
@@ -423,6 +427,8 @@ fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
             scala_c: (scala.x * 100.0).round() as u32,
             gradiente: st.gradiente,
             gradiente_pulsanti: st.gradiente_pulsanti,
+            sopra: st.sopra_pulsante.filter(|(id, _, _)| *id == f.id).map(|(_, p, _)| p),
+            premuto: st.premuto_pulsante.filter(|(id, _)| *id == f.id).map(|(_, p)| p),
         };
         if f.ha_barra() && f.deco.as_ref().map(|(k, _)| k != &a).unwrap_or(true) {
             let pixel = decor::disegna(&a, &c.tema, c.carattere.as_ref());
@@ -877,6 +883,59 @@ where
 /// drag and drop o, se non ne ha data una, un elemento di Core:WM con il tipo
 /// di contenuto (file, testo, immagine); spostando una tessera con il mouse,
 /// il simbolo della finestra.
+/// Dopo mezzo secondo sopra un pulsante della barra, sotto il pulsante
+/// compare un suggerimento con la sua funzione.
+fn fumetto_pulsante<R: Renderer + ImportAll + ImportMem>(
+    r: &mut R,
+    st: &mut CoreWm,
+    geo_o: smithay::utils::Rectangle<i32, smithay::utils::Logical>,
+    scala: Scale<f64>,
+    v: &mut Vec<Elemento<R>>,
+) where
+    R::TextureId: Clone + Send + 'static,
+{
+    let Some((id, parte, da)) = st.sopra_pulsante else { return };
+    if da.elapsed().as_millis() < 500 || st.premuto_pulsante.is_some() || st.trascina.is_some() {
+        return;
+    }
+    let Some(f) = st.finestre.iter().find(|f| f.id == id) else { return };
+    let (fluttua, minimizza, massimizza, chiudi) = crate::decor::pulsanti(f.tessera.w);
+    let b = match parte {
+        crate::decor::Parte::Fluttua => fluttua,
+        crate::decor::Parte::Minimizza => minimizza,
+        crate::decor::Parte::Massimizza => massimizza,
+        crate::decor::Parte::Chiudi => chiudi,
+        crate::decor::Parte::Titolo => return,
+    };
+    let testo = crate::decor::testo_pulsante(parte, f.fluttuante, f.massimizzata, st.lingua.starts_with("it")).to_string();
+    let (bx, by) = (f.tessera.x + b.x + b.w / 2, f.tessera.y + b.y + b.h + 6);
+    if !geo_o.contains((bx, by)) {
+        return;
+    }
+    let chiave = (testo.clone(), (scala.x * 100.0).round() as u32);
+    if st.fumetto.as_ref().map(|(k, _, _)| k != &chiave).unwrap_or(true) {
+        let (pixel, misura) = crate::decor::fumetto(&testo, &st.tema, st.carattere.as_ref(), scala.x as f32);
+        let buf = MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, misura, 1, Transform::Normal, None);
+        st.fumetto = Some((chiave, buf, misura));
+    }
+    let Some((_, buf, (pw, ph))) = &st.fumetto else { return };
+    let (lw, lh) = ((*pw as f64 / scala.x).round() as i32, (*ph as f64 / scala.x).round() as i32);
+    // centrato sul pulsante, dentro il monitor
+    let x = (bx - lw / 2).clamp(geo_o.loc.x + 4, (geo_o.loc.x + geo_o.size.w - lw - 4).max(geo_o.loc.x));
+    let pos = Point::<i32, smithay::utils::Logical>::from((x - geo_o.loc.x, by - geo_o.loc.y));
+    if let Ok(el) = MemoryRenderBufferRenderElement::from_buffer(
+        r,
+        pos.to_f64().to_physical(scala),
+        buf,
+        None,
+        Some(smithay::utils::Rectangle::from_size((*pw as f64, *ph as f64).into())),
+        Some((lw.max(1), lh.max(1)).into()),
+        Kind::Unspecified,
+    ) {
+        v.push(Elemento::Memoria(el));
+    }
+}
+
 fn sotto_il_mouse<R: Renderer + ImportAll + ImportMem>(
     r: &mut R,
     st: &mut CoreWm,
@@ -1243,6 +1302,8 @@ where
             scala_c: (scala.x * 100.0).round() as u32,
             gradiente: st.gradiente,
             gradiente_pulsanti: st.gradiente_pulsanti,
+            sopra: None,
+            premuto: None,
         };
         let rifare = e.barre.get(&cella.id).map(|(k, _)| k != &a).unwrap_or(true);
         if rifare {

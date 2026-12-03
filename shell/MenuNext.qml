@@ -57,7 +57,7 @@ PopupWindow {
         Column {
             id: colonna
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
-            spacing: 4
+            spacing: 1
             Text {
                 visible: menu.titolo !== ""
                 width: colonna.width
@@ -73,19 +73,18 @@ PopupWindow {
                     id: voce
                     required property var modelData
                     width: colonna.width
-                    height: modelData.separatore ? 7 : 28
+                    height: modelData.separatore ? 7 : 26
                     Rectangle {
                         visible: voce.modelData.separatore === true
                         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 4 }
                         height: 1
                         color: Core.c.inactive_line
                     }
-                    Pulsante {
+                    VoceMenu {
                         visible: voce.modelData.separatore !== true
                         anchors.fill: parent
-                        dimensione: 13
                         enabled: voce.modelData.active !== false
-                        opacity: enabled ? 1 : 0.45
+                        pericolo: voce.modelData.pericolo === true
                         testo: (voce.modelData.spunta === true ? "✓ " : voce.modelData.spunta === false ? "   " : "")
                                + (voce.modelData.text || "")
                         colore: voce.modelData.pericolo ? Core.c.critical : Core.c.accent
