@@ -8,6 +8,7 @@ package audio
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os/exec"
 	"sort"
@@ -19,17 +20,20 @@ import (
 
 type pipewire struct{ dump, wpctl, meta string }
 
-func newPipewire() Driver {
+func newPipewire() (Driver, error) {
 	d, err1 := exec.LookPath("pw-dump")
 	w, err2 := exec.LookPath("wpctl")
-	if err1 != nil || err2 != nil {
-		return nil
+	switch {
+	case err2 != nil:
+		return nil, errors.New("wpctl: " + i18n.Msg("not installed"))
+	case err1 != nil:
+		return nil, errors.New("pw-dump: " + i18n.Msg("not installed"))
 	}
 	m, _ := exec.LookPath("pw-metadata")
 	if _, err := run(w, "status"); err != nil {
-		return nil
+		return nil, err
 	}
-	return &pipewire{dump: d, wpctl: w, meta: m}
+	return &pipewire{dump: d, wpctl: w, meta: m}, nil
 }
 
 func (p *pipewire) Name() string { return "pipewire" }

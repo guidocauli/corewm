@@ -179,12 +179,14 @@ func audioFollow() error {
 	for {
 		d, err := audio.Detect()
 		if err != nil {
-			scrivi(audio.State{Outputs: []audio.Device{}, Inputs: []audio.Device{}, Playback: []audio.Stream{}, Record: []audio.Stream{}, Cards: []audio.Card{}})
+			scrivi(audio.Empty(err))
 			time.Sleep(5 * time.Second)
 			continue
 		}
 		if st, err := d.State(); err == nil {
 			scrivi(st)
+		} else {
+			scrivi(audio.Empty(err))
 		}
 		ctx, cancel := context.WithCancel(context.Background())
 		segnale := make(chan struct{}, 1)
@@ -210,6 +212,8 @@ func audioFollow() error {
 				}
 				if st, err := d.State(); err == nil {
 					scrivi(st)
+				} else {
+					scrivi(audio.Empty(err))
 				}
 			case <-finito:
 				break giro

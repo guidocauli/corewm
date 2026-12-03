@@ -88,6 +88,17 @@ type State struct {
 	Playback []Stream `json:"playback"`
 	Record   []Stream `json:"record"`
 	Cards    []Card   `json:"cards"`
+	// Error: perché non c'è un server o lo stato non si legge
+	Error string `json:"error,omitempty"`
+}
+
+// Empty è lo stato senza server, con il motivo.
+func Empty(err error) State {
+	st := State{Outputs: []Device{}, Inputs: []Device{}, Playback: []Stream{}, Record: []Stream{}, Cards: []Card{}}
+	if err != nil {
+		st.Error = err.Error()
+	}
+	return st
 }
 
 // Driver controlla un server audio.
@@ -114,18 +125,27 @@ var ErrUnsupported = errors.New("operation not supported by this audio server")
 // COREWM_AUDIO=pactl|pipewire|alsa impone il driver.
 func Detect() (Driver, error) {
 	scelto := os.Getenv("COREWM_AUDIO")
+	var motivi []string
 	for _, x := range []struct {
 		nome string
-		f    func() Driver
+		f    func() (Driver, error)
 	}{{"pactl", newPulse}, {"pipewire", newPipewire}, {"alsa", newAlsa}} {
 		if scelto != "" && scelto != x.nome {
 			continue
 		}
-		if d := x.f(); d != nil {
+		d, err := x.f()
+		if err == nil {
 			return d, nil
 		}
+		// il primo rigo basta (amixer e ALSA ne scrivono parecchi)
+		m := strings.TrimSpace(err.Error())
+		if i := strings.IndexByte(m, '\n'); i > 0 {
+			m = m[:i]
+		}
+		motivi = append(motivi, m)
 	}
-	return nil, i18n.Errorf("%s", ErrNoServer.Error())
+	// perché nessuno va: il motivo di ciascun driver
+	return nil, errors.New(i18n.Msg(ErrNoServer.Error()) + " (" + strings.Join(motivi, "; ") + ")")
 }
 
 // Change è una variazione di volume: assoluta (50) o relativa (+5, -5).

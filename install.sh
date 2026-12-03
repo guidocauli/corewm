@@ -329,6 +329,56 @@ if [ ${#DA_INSTALLARE[@]} -gt 0 ]; then
     fi
 fi
 
+# --- audio: PipeWire con pipewire-pulse ---------------------------------------
+# Il mixer e i tasti multimediali usano pactl: con PipeWire serve lo strato
+# Pulse (pipewire-pulse) e WirePlumber. Se c'è PulseAudio lo si sostituisce,
+# solo dopo averlo chiesto.
+passo passo_audio
+if command -v pipewire-pulse >/dev/null && command -v wpctl >/dev/null; then
+    ok audio_presente
+elif [ "$SENZA_PACCHETTI" = 1 ] || [ -z "$FAMIGLIA" ]; then
+    avviso audio_a_mano
+else
+    case "$FAMIGLIA" in
+        arch)   PW=(pipewire pipewire-pulse wireplumber) ;;
+        debian) PW=(pipewire pipewire-pulse pipewire-bin wireplumber) ;;
+        fedora) PW=(pipewire pipewire-pulseaudio pipewire-utils wireplumber) ;;
+    esac
+    [ "$PROVA" = 0 ] && mapfile -t PW < <(disponibili "${PW[@]}")
+    if [ ${#PW[@]} -eq 0 ]; then
+        avviso audio_assente
+    else
+        installato_pw=0
+        if command -v pulseaudio >/dev/null; then
+            # pipewire-pulse è in conflitto con PulseAudio: va tolto insieme
+            if chiedi audio_sostituisci "${PW[*]}"; then
+                case "$FAMIGLIA" in
+                    arch)
+                        extra=(); [ "$SI" = 1 ] && extra=(--noconfirm)
+                        # --ask=4: i conflitti si risolvono togliendo PulseAudio
+                        esegui $SUDO pacman -S --needed --ask=4 "${extra[@]}" "${PW[@]}" && installato_pw=1 ;;
+                    debian) esegui $SUDO apt-get install -y "${PW[@]}" && installato_pw=1 ;;
+                    fedora) esegui $SUDO dnf install -y --allowerasing "${PW[@]}" && installato_pw=1 ;;
+                esac
+                if [ "$installato_pw" = 1 ] && command -v systemctl >/dev/null; then
+                    esegui systemctl --user disable --now pulseaudio.socket pulseaudio.service >/dev/null 2>&1 || true
+                fi
+            fi
+        elif chiedi audio_installa "${PW[*]}"; then
+            installa_pacchetti "${PW[@]}" && installato_pw=1
+        fi
+        if [ "$installato_pw" = 1 ]; then
+            # i servizi utente di solito sono già attivi (preset); in ogni caso si avviano
+            if command -v systemctl >/dev/null && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+                esegui systemctl --user enable --now pipewire.socket pipewire-pulse.socket wireplumber.service >/dev/null 2>&1 || true
+            fi
+            ok audio_installato
+        elif [ "$PROVA" = 0 ]; then
+            avviso audio_saltato
+        fi
+    fi
+fi
+
 # --- Quickshell -------------------------------------------------------------------
 passo passo_quickshell
 QS="$(command -v qs || command -v quickshell || true)"

@@ -584,7 +584,7 @@ PanelWindow {
             readonly property bool presente: Core.audio.server !== "" && u !== null
             opacity: presente ? 1 : 0.45
             function testo() {
-                if (!presente) return Core.tr("ui.audio_nessun_server")
+                if (!presente) return Core.tr("ui.audio_nessun_server") + (Core.audio.error ? "\n" + Core.audio.error : "")
                 return Core.tr(u.mute ? "ui.sugg_audio_muto" : "ui.sugg_audio", u.volume, u.description)
                     + (Core.microfonoInUso.length ? "\n" + Core.tr("ui.sugg_audio_mic", Core.microfonoInUso.map(x => x.app).join(", ")) : "")
             }

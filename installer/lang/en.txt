@@ -19,6 +19,14 @@ da_installare=Packages to install: %s
 chiedi_installa=Install the packages with %s?
 salto_pacchetti=System packages skipped: install the missing ones by hand.
 installazione_fallita=Package installation failed. Check the messages above.
+passo_audio=Audio (PipeWire with pipewire-pulse)
+audio_presente=PipeWire with pipewire-pulse and WirePlumber already present.
+audio_a_mano=Install PipeWire, pipewire-pulse and WirePlumber manually: the mixer and the volume keys need them.
+audio_assente=PipeWire and pipewire-pulse are not in the repositories: the mixer will use amixer (ALSA only).
+audio_installa=Install PipeWire with pipewire-pulse and WirePlumber (%s)?
+audio_sostituisci=PulseAudio is installed: replace it with PipeWire, pipewire-pulse and WirePlumber (%s)? PulseAudio will be removed; apps keep working through pipewire-pulse.
+audio_installato=PipeWire with pipewire-pulse installed. If PulseAudio was in use, log out and back in.
+audio_saltato=pipewire-pulse not installed: the mixer will use the audio server already present, if any.
 passo_quickshell=Quickshell
 qs_presente=Quickshell found: %s
 qs_senza_pam=Quickshell has no PAM module: the built-in lock screen will not work. Install a Quickshell built with PAM, or swaylock and lock = "swaylock -f" in corewm.toml.

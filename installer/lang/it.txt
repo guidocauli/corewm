@@ -19,6 +19,14 @@ da_installare=Pacchetti da installare: %s
 chiedi_installa=Installo i pacchetti con %s?
 salto_pacchetti=Pacchetti di sistema saltati: installa a mano quelli mancanti.
 installazione_fallita=Installazione dei pacchetti non riuscita. Controlla i messaggi qui sopra.
+passo_audio=Audio (PipeWire con pipewire-pulse)
+audio_presente=PipeWire con pipewire-pulse e WirePlumber già presenti.
+audio_a_mano=Installa a mano PipeWire, pipewire-pulse e WirePlumber: servono al mixer e ai tasti del volume.
+audio_assente=PipeWire e pipewire-pulse non sono nei repository: il mixer userà amixer (solo ALSA).
+audio_installa=Installo PipeWire con pipewire-pulse e WirePlumber (%s)?
+audio_sostituisci=PulseAudio è installato: lo sostituisco con PipeWire, pipewire-pulse e WirePlumber (%s)? PulseAudio verrà rimosso; le app continuano a funzionare attraverso pipewire-pulse.
+audio_installato=PipeWire con pipewire-pulse installato. Se prima c'era PulseAudio, chiudi e riapri la sessione.
+audio_saltato=pipewire-pulse non installato: il mixer userà il server audio presente, se c'è.
 passo_quickshell=Quickshell
 qs_presente=Quickshell trovato: %s
 qs_senza_pam=Quickshell non ha il modulo PAM: il blocco dello schermo integrato non funzionerà. Installa un Quickshell compilato con PAM, oppure swaylock e lock = "swaylock -f" in corewm.toml.

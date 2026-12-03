@@ -25,6 +25,8 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
   - `corewmctl audio`: stato (anche in continuo con `--follow`) e comandi per volume, muto, dispositivo predefinito, spostamento dei flussi delle app, profili delle schede e porte. Driver scelti da soli: `pactl` (PulseAudio e PipeWire con pipewire-pulse), `pw-dump` + `wpctl` (PipeWire senza lo strato Pulse), `amixer` (solo ALSA); `COREWM_AUDIO=pactl|pipewire|alsa` ne impone uno.
   - Barra: componente `audio` con il livello dell'uscita predefinita e il microfono acceso in rosso quando un'app registra; rotella per il volume, clic centrale muto, clic il mixer, clic destro la scelta dell'uscita. Nelle configurazioni con `bar.right` personalizzata va aggiunto dalle Impostazioni → Barra.
   - Linguetta **Audio** (mixer): uscite e ingressi con volume, muto, predefinito e porte; app in riproduzione e in registrazione con volume, muto e dispositivo; profili delle schede (analogico, HDMI, A2DP…); lettori multimediali MPRIS con copertina e comandi.
+  - Se lo stato non si legge, il mixer e il suggerimento della barra dicono perché (comando mancante, server non raggiungibile). Corretto: con una scheda audio vera `pactl` non veniva letto (le porte delle schede sono un oggetto nel JSON) e risultava «nessun server audio».
+  - Installatore: PipeWire con pipewire-pulse e WirePlumber fra le dipendenze; con PulseAudio presente chiede se sostituirlo.
   - Indicatore a schermo per i tasti del volume; Impostazioni → Audio per passo, volume massimo (100% o 150%) e indicatore (`[audio]` in `corewm.toml`).
 - **Shell**
   - Menu contestuali a lista: righe sul fondo del menu, accese al passaggio del mouse.
@@ -233,11 +235,11 @@ L'installatore controlla e installa tutto. A mano:
 
 ```
 Arch:    sudo pacman -S --needed go rust make pkgconf seatd libinput mesa pixman libxkbcommon systemd-libs wayland fontconfig
-         sudo pacman -S --needed foot wl-clipboard cliphist swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr dbus glib2 dconf openssh sshfs acl poppler wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify gvfs gvfs-smb gvfs-nfs 7zip xz zstd bzip2 gnupg pinentry libpulse alsa-utils quickshell
+         sudo pacman -S --needed foot wl-clipboard cliphist swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr dbus glib2 dconf openssh sshfs acl poppler wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify gvfs gvfs-smb gvfs-nfs 7zip xz zstd bzip2 gnupg pinentry libpulse alsa-utils pipewire pipewire-pulse wireplumber quickshell
 Debian:  sudo apt install golang cargo make pkg-config libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libpixman-1-dev libxkbcommon-dev libudev-dev libwayland-dev fontconfig
-         sudo apt install foot wl-clipboard cliphist swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon libglib2.0-bin dconf-cli openssh-client sshfs acl poppler-utils wf-recorder zbar-tools qrencode udisks2 util-linux iputils-ping xdg-user-dirs libnotify-bin gvfs-backends gvfs-fuse 7zip xz-utils zstd bzip2 gnupg pinentry-qt pulseaudio-utils alsa-utils
+         sudo apt install foot wl-clipboard cliphist swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon libglib2.0-bin dconf-cli openssh-client sshfs acl poppler-utils wf-recorder zbar-tools qrencode udisks2 util-linux iputils-ping xdg-user-dirs libnotify-bin gvfs-backends gvfs-fuse 7zip xz-utils zstd bzip2 gnupg pinentry-qt pulseaudio-utils alsa-utils pipewire pipewire-pulse pipewire-bin wireplumber
 Fedora:  sudo dnf install golang cargo make pkgconf-pkg-config libseat-devel libinput-devel mesa-libgbm-devel mesa-libEGL-devel libdrm-devel pixman-devel libxkbcommon-devel systemd-devel wayland-devel fontconfig
-         sudo dnf install foot wl-clipboard cliphist swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients fuse-sshfs acl poppler-utils wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify gvfs-smb gvfs-nfs gvfs-fuse p7zip-plugins xz zstd bzip2 gnupg2 pinentry-qt pulseaudio-utils alsa-utils
+         sudo dnf install foot wl-clipboard cliphist swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients fuse-sshfs acl poppler-utils wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify gvfs-smb gvfs-nfs gvfs-fuse p7zip-plugins xz zstd bzip2 gnupg2 pinentry-qt pulseaudio-utils alsa-utils pipewire pipewire-pulseaudio pipewire-utils wireplumber
 ```
 
 Quickshell è nei repository ufficiali di Arch (extra), in COPR su Fedora; su Debian, Ubuntu e RHEL/AlmaLinux/Rocky va compilato dal sorgente. Su RHEL e derivate l'installatore abilita EPEL e CRB; foot, grim, swayidle, wf-recorder e gli altri strumenti Wayland lì non ci sono e vengono saltati. `swayidle` è un programma a sé (blocco prima della sospensione), non richiede Sway. Il blocco dello schermo è quello integrato di Core:WM e usa il modulo PAM di Quickshell: l'installatore avvisa se manca. Per le app X11 serve `xwayland-satellite`. Serve Rust 1.85 o più recente (Debian 13 va bene, Ubuntu 24.04 no): se quello della distribuzione è vecchio l'installatore propone rustup, che si installa nella home senza toccare il sistema.
@@ -262,6 +264,7 @@ Uso delle dipendenze facoltative:
 | `udisks2`, `util-linux` | Core:File, Dischi: monta, smonta ed espelli senza root (udisksctl); dischi e partizioni (lsblk) |
 | `iputils` | Ping e stato degli host |
 | `libnotify` | Notifiche della batteria e di errore di `corewmctl` |
+| `pipewire`, `pipewire-pulse`, `wireplumber` | Server audio: l'installatore li propone e, se c'è PulseAudio, chiede se sostituirlo (pipewire-pulse lo rimpiazza; le app continuano a funzionare) |
 | `libpulse` / `pulseaudio-utils` (`pactl`) | Audio con PulseAudio o PipeWire (pipewire-pulse): volume, dispositivi, mixer. Con PipeWire senza pipewire-pulse si usano `wpctl` e `pw-dump`, già installati con PipeWire |
 | `alsa-utils` (`amixer`) | Audio senza server (solo ALSA): volume e muto di Master e Capture |
 | `xwayland-satellite` | App X11 |

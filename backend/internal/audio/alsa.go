@@ -7,25 +7,28 @@ package audio
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
+
+	"corewm/internal/i18n"
 )
 
 type alsa struct{ bin string }
 
-func newAlsa() Driver {
+func newAlsa() (Driver, error) {
 	bin, err := exec.LookPath("amixer")
 	if err != nil {
-		return nil
+		return nil, errors.New("amixer: " + i18n.Msg("not installed"))
 	}
 	if _, err := run(bin, "-M", "sget", "Master"); err != nil {
-		return nil
+		return nil, err
 	}
-	return &alsa{bin: bin}
+	return &alsa{bin: bin}, nil
 }
 
 func (a *alsa) Name() string { return "alsa" }

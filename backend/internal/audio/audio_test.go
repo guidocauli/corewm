@@ -144,3 +144,44 @@ func TestIcone(t *testing.T) {
 		t.Error("porta cuffie")
 	}
 }
+
+// JSON come lo scrive pactl su una macchina vera (scheda ALSA con porte)
+func TestPulseReale(t *testing.T) {
+	schede := []byte(`[{"index":45,"name":"alsa_card.pci-0000_00_1f.3","driver":"alsa","owner_module":"n/a",
+	"properties":{"device.description":"Audio interno","device.bus":"pci"},
+	"profiles":{"off":{"description":"Spento","sinks":0,"sources":0,"priority":0,"available":true},
+	"output:analog-stereo+input:analog-stereo":{"description":"Duplex stereo analogico","sinks":1,"sources":1,"priority":6565,"available":true},
+	"output:hdmi-stereo":{"description":"Uscita digitale stereo (HDMI)","sinks":1,"sources":0,"priority":5900,"available":false}},
+	"active_profile":"output:analog-stereo+input:analog-stereo",
+	"ports":{"analog-output-speaker":{"description":"Altoparlanti","type":"Speaker","priority":10000,"latency_offset":"0 usec","availability_group":"","availability":"availability unknown","properties":{},"profiles":["output:analog-stereo+input:analog-stereo"]}}}]`)
+	c := ParsePulseCards(schede)
+	if len(c) != 1 || c[0].Description != "Audio interno" || c[0].Profile != "output:analog-stereo+input:analog-stereo" ||
+		len(c[0].Profiles) != 3 || c[0].Profiles[0].Name != "output:analog-stereo+input:analog-stereo" || c[0].Profiles[1].Available {
+		t.Fatalf("schede: %+v", c)
+	}
+	uscite := []byte(`[{"index":56,"state":"SUSPENDED","name":"alsa_output.pci-0000_00_1f.3.analog-stereo","description":"Audio interno Stereo analogico",
+	"driver":"PipeWire","sample_specification":"s32le 2ch 48000Hz","channel_map":"front-left,front-right","owner_module":4294967295,"mute":false,
+	"volume":{"front-left":{"value":39321,"value_percent":"60%","db":"-13,31 dB"},"front-right":{"value":39321,"value_percent":"60%","db":"-13,31 dB"}},
+	"balance":0,"base_volume":{"value":65536,"value_percent":"100%","db":"0,00 dB"},"monitor_source":"alsa_output.pci-0000_00_1f.3.analog-stereo.monitor",
+	"latency":{"actual":0,"configured":0},"flags":["HARDWARE","HW_MUTE_CTRL","HW_VOLUME_CTRL","DECIBEL_VOLUME","LATENCY"],
+	"properties":{"device.form_factor":"internal","device.bus":"pci","node.name":"alsa_output.pci-0000_00_1f.3.analog-stereo"},
+	"ports":[{"name":"analog-output-speaker","description":"Altoparlanti","type":"Speaker","priority":10000,"availability_group":"Legacy 1","availability":"availability unknown"},
+	{"name":"analog-output-headphones","description":"Cuffie","type":"Headphones","priority":9900,"availability_group":"Legacy 2","availability":"not available"}],
+	"active_port":"analog-output-speaker","formats":["pcm"],"card":45}]`)
+	var l []pDevice
+	if err := json.Unmarshal(uscite, &l); err != nil {
+		t.Fatal(err)
+	}
+	if l[0].Volume.percent() != 60 || len(l[0].Ports) != 2 || available(l[0].Ports[1].Availability) || l[0].Card != "45" {
+		t.Fatalf("uscita: %+v", l[0])
+	}
+	ingressi := []byte(`[{"index":57,"name":"alsa_output.x.monitor","monitor_of_sink":"alsa_output.x","mute":false,"volume":{},"properties":{"device.class":"monitor"},"ports":[],"active_port":null},
+	{"index":58,"name":"alsa_input.x","monitor_of_sink":"n/a","mute":true,"volume":{"mono":{"value":65536}},"properties":{},"ports":[],"active_port":null}]`)
+	l = nil
+	if err := json.Unmarshal(ingressi, &l); err != nil {
+		t.Fatal(err)
+	}
+	if l[0].MonitorOf == "" || l[1].MonitorOf != "" || l[1].Volume.percent() != 100 {
+		t.Fatalf("ingressi: %+v", l)
+	}
+}

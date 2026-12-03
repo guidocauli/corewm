@@ -15,7 +15,8 @@ Item {
         visible: pannello.senzaServer
         anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 8 }
         wrapMode: Text.Wrap
-        text: Core.tr("ui.audio_nessun_server_aiuto")
+        // con il motivo dato da corewmctl (comando mancante, errore del server)
+        text: Core.tr("ui.audio_nessun_server_aiuto") + (pannello.a.error ? "\n\n" + pannello.a.error : "")
         color: Core.c.dim_text
         font.family: Core.fontTitoli; font.pixelSize: 13
     }

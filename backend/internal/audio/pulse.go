@@ -9,26 +9,29 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"os/exec"
 	"sort"
 	"strconv"
 	"strings"
+
+	"corewm/internal/i18n"
 )
 
 type pulse struct{ bin string }
 
-func newPulse() Driver {
+func newPulse() (Driver, error) {
 	bin, err := exec.LookPath("pactl")
 	if err != nil {
-		return nil
+		return nil, errors.New("pactl: " + i18n.Msg("not installed"))
 	}
-	// serve il server e l'uscita JSON
+	// serve il server e l'uscita JSON (pactl 16 o successivo)
 	if _, err := run(bin, "-f", "json", "info"); err != nil {
-		return nil
+		return nil, err
 	}
-	return &pulse{bin: bin}
+	return &pulse{bin: bin}, nil
 }
 
 func (p *pulse) Name() string { return "pactl" }
@@ -81,8 +84,15 @@ type pDevice struct {
 	Sink         pIndex            `json:"sink"`
 	Source       pIndex            `json:"source"`
 	Corked       bool              `json:"corked"`
-	ActiveProf   string            `json:"active_profile"`
-	ProfilesCard map[string]struct {
+}
+
+// le schede hanno "ports" come oggetto (nome → porta), non come elenco
+type pCard struct {
+	Index      pIndex            `json:"index"`
+	Name       string            `json:"name"`
+	Properties map[string]string `json:"properties"`
+	ActiveProf string            `json:"active_profile"`
+	Profiles   map[string]struct {
 		Description string `json:"description"`
 		Available   bool   `json:"available"`
 		Priority    int    `json:"priority"`
@@ -197,10 +207,20 @@ func (p *pulse) State() (State, error) {
 			st.Record = append(st.Record, s)
 		}
 	}
-	cards, err := p.list("cards")
-	if err != nil {
-		return st, err
+	// le schede servono solo per i profili: un errore qui non toglie il resto
+	if out, err := run(p.bin, "-f", "json", "list", "cards"); err == nil {
+		st.Cards = ParsePulseCards(out)
 	}
+	return st, nil
+}
+
+// ParsePulseCards legge "pactl -f json list cards".
+func ParsePulseCards(out []byte) []Card {
+	var cards []pCard
+	if err := json.Unmarshal(out, &cards); err != nil {
+		return []Card{}
+	}
+	res := []Card{}
 	for _, c := range cards {
 		k := Card{ID: string(c.Index), Name: c.Name, Description: c.Properties["device.description"], Profile: c.ActiveProf}
 		if k.Description == "" {
@@ -211,7 +231,7 @@ func (p *pulse) State() (State, error) {
 			prio int
 		}
 		var l []pr
-		for n, x := range c.ProfilesCard {
+		for n, x := range c.Profiles {
 			d := x.Description
 			if d == "" {
 				d = n
@@ -228,9 +248,9 @@ func (p *pulse) State() (State, error) {
 		for _, x := range l {
 			k.Profiles = append(k.Profiles, x.Profile)
 		}
-		st.Cards = append(st.Cards, k)
+		res = append(res, k)
 	}
-	return st, nil
+	return res
 }
 
 // oggetto di pactl per tipo
