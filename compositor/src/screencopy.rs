@@ -230,20 +230,30 @@ where
     danni
         .render_output(r, &mut fb, 0, &elementi, st.tema.fondo.f32())
         .map_err(|e| format!("disegno: {e:?}"))?;
-    let zona = Rectangle::<i32, smithay::utils::Buffer>::new((c.zona.loc.x, c.zona.loc.y).into(), (c.zona.size.w, c.zona.size.h).into());
+    // Si legge sempre l'immagine intera e la zona si ritaglia qui: la lettura
+    // di una zona parte dall'origine del framebuffer (in basso a sinistra con
+    // OpenGL), che non coincide con quella dell'immagine quando le righe sono
+    // capovolte; così la zona corrisponde sempre alla cattura intera.
+    let intera = Rectangle::<i32, smithay::utils::Buffer>::from_size((dim.w, dim.h).into());
     // Argb8888 = byte B G R A in memoria, come XRGB8888 di wl_shm
-    let mappa = r.copy_framebuffer(&fb, zona, Fourcc::Argb8888).map_err(|e| format!("lettura: {e}"))?;
+    let mappa = r.copy_framebuffer(&fb, intera, Fourcc::Argb8888).map_err(|e| format!("lettura: {e}"))?;
     drop(fb);
     let capovolta = mappa.flipped() != R::CAPOVOLGI;
     let pixel = r.map_texture(&mappa).map_err(|e| format!("mappa: {e}"))?;
+    let (lw, lh) = (dim.w as usize, dim.h as usize);
+    let (zx, zy) = (c.zona.loc.x.max(0) as usize, c.zona.loc.y.max(0) as usize);
     let (l, a) = (c.zona.size.w as usize, c.zona.size.h as usize);
+    if zx + l > lw || zy + a > lh || pixel.len() < lw * lh * 4 {
+        return Err(format!("zona {l}x{a}+{zx}+{zy} fuori dall'uscita {lw}x{lh}"));
+    }
     with_buffer_contents_mut(&c.buffer, |ptr, lunghezza, b| {
         let passo = b.stride as usize;
         let dst = unsafe { std::slice::from_raw_parts_mut(ptr.add(b.offset as usize), lunghezza - b.offset as usize) };
         for y in 0..a {
-            let sorgente = if capovolta { a - 1 - y } else { y };
-            let riga = &pixel[sorgente * l * 4..(sorgente + 1) * l * 4];
-            dst[y * passo..y * passo + l * 4].copy_from_slice(riga);
+            let riga_img = zy + y;
+            let sorgente = if capovolta { lh - 1 - riga_img } else { riga_img };
+            let inizio = (sorgente * lw + zx) * 4;
+            dst[y * passo..y * passo + l * 4].copy_from_slice(&pixel[inizio..inizio + l * 4]);
         }
     })
     .map_err(|e| format!("buffer: {e}"))?;
