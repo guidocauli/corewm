@@ -202,6 +202,9 @@ pub struct Alimentazione {
     pub attenuato_da: Option<Instant>,
     /// Monitor a riposo (DPMS), per nome.
     pub riposo: HashSet<String>,
+    /// Sessione bloccata senza più nessuna schermata di sblocco viva (il
+    /// programma di blocco è terminato): da quando.
+    pub blocco_orfano: Option<Instant>,
     pub batteria: Option<Batteria>,
     letta: Option<Instant>,
     avvisato_basso: bool,
@@ -223,6 +226,7 @@ impl Default for Alimentazione {
             fasi: Fasi::default(),
             attenuato_da: None,
             riposo: HashSet::new(),
+            blocco_orfano: None,
             batteria: None,
             letta: None,
             avvisato_basso: false,
@@ -341,6 +345,25 @@ impl CoreWm {
     /// Ogni secondo: batteria (ogni 30 s) e soglie di inattività.
     pub fn passo_alimentazione(&mut self) {
         let ora = Instant::now();
+        // sessione bloccata ma il programma di blocco non c'è più (terminato,
+        // shell riavviata): la sessione resta bloccata, come vuole il
+        // protocollo, e dopo qualche secondo si riavvia il blocco, che si
+        // riprende la sessione con una schermata nuova
+        let orfano = self.blocco.as_ref().map(|b| !b.iter().any(|(_, l)| l.alive())).unwrap_or(false);
+        if !orfano {
+            self.alimentazione.blocco_orfano = None;
+        } else if let Some(t) = self.alimentazione.blocco_orfano {
+            if ora.duration_since(t) >= Duration::from_secs(3) {
+                tracing::warn!("sessione bloccata senza schermata di sblocco: riavvio il blocco");
+                self.alimentazione.blocco_orfano = Some(ora);
+                let c = self.alimentazione.comando_blocco.clone();
+                if !c.trim().is_empty() {
+                    self.esegui(&c);
+                }
+            }
+        } else {
+            self.alimentazione.blocco_orfano = Some(ora);
+        }
         if self.alimentazione.letta.map(|t| ora.duration_since(t) >= Duration::from_secs(30)).unwrap_or(true) {
             self.alimentazione.letta = Some(ora);
             self.alimentazione.batteria = leggi_batteria(Path::new("/sys/class/power_supply"));

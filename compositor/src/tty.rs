@@ -72,6 +72,13 @@ struct Schermo {
     spento: bool,
     /// A riposo (DPMS): CRTC spento, ma il monitor resta nella disposizione.
     riposo: bool,
+    /// Scollegato mentre era a riposo: molti monitor DisplayPort in standby
+    /// spariscono dal connettore e ricompaiono al risveglio. L'uscita resta
+    /// (finestre al loro posto, schermata di blocco della shell ancora lì) e al
+    /// ritorno del connettore si riprende la stessa.
+    dormiente: bool,
+    /// Risvegliato da dormiente: fin quando si aspetta che il connettore torni.
+    attesa_ritorno: Option<std::time::Instant>,
     /// Livelli della shell (nome, ingombro) all'ultimo fotogramma: quando un
     /// pannello compare o sparisce si ridisegna tutto lo schermo per qualche
     /// fotogramma, così nessuna zona resta indietro.
@@ -403,6 +410,12 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         for c in fermi {
             disegna(dati, c);
         }
+        // monitor dormienti risvegliati: si riguardano i connettori finché
+        // tornano o finisce l'attesa
+        let in_attesa = dati.tty.as_ref().map(|t| t.schermi.values().any(|s| s.dormiente && s.attesa_ritorno.is_some())).unwrap_or(false);
+        if in_attesa {
+            scansiona(dati);
+        }
         TimeoutAction::ToDuration(Duration::from_millis(500))
     })?;
 
@@ -422,6 +435,9 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
     }
     Ok(())
 }
+
+/// Quanto un monitor scollegato a riposo ha, dopo il risveglio, per ricomparire.
+const ATTESA_RITORNO: Duration = Duration::from_secs(10);
 
 /// Quanto il sistema ha dormito finora: /proc/uptime (CLOCK_BOOTTIME, conta
 /// anche la sospensione) meno il tempo monotono (che non la conta).
@@ -495,6 +511,17 @@ fn scansiona(dati: &mut Dati) {
         .map(|(c, _)| *c)
         .collect();
     for c in via {
+        // a riposo: si aspetta che torni (vedi Schermo::dormiente)
+        if let Some(s) = t.schermi.get_mut(&c) {
+            let in_attesa = s.dormiente && s.attesa_ritorno.map(|t| std::time::Instant::now() < t).unwrap_or(false);
+            if st.alimentazione.riposo.contains(&s.output.name()) || in_attesa {
+                if !s.dormiente {
+                    tracing::info!("monitor {} scollegato a riposo: resta in attesa del risveglio", s.output.name());
+                    s.dormiente = true;
+                }
+                continue;
+            }
+        }
         if let Some(s) = t.schermi.remove(&c) {
             tracing::info!("monitor scollegato: {}", s.output.name());
             st.specchi.remove(&s.output.name());
@@ -507,7 +534,52 @@ fn scansiona(dati: &mut Dati) {
     // nuovi (gli specchi si sistemano alla fine, quando ci sono le sorgenti)
     let mut specchi_voluti: Vec<(Output, String)> = Vec::new();
     for info in connessi {
-        if t.schermi.values().any(|s| s.connettore == info.handle()) {
+        if t.schermi.values().any(|s| s.connettore == info.handle() && !s.dormiente) {
+            continue;
+        }
+        // un monitor dormiente che torna: stessa uscita, DRM rifatto
+        let nome_c = format!("{}-{}", info.interface().as_str(), info.interface_id());
+        if let Some(c) = t.schermi.iter().find(|(_, s)| s.dormiente && s.output.name() == nome_c).map(|(c, _)| *c) {
+            let mut vecchio = t.schermi.remove(&c).expect("schermo dormiente");
+            let modo = vecchio
+                .output
+                .current_mode()
+                .and_then(|m| info.modes().iter().find(|x| ModoWl::from(**x) == m).copied())
+                .or_else(|| info.modes().iter().find(|m| m.mode_type().contains(ModeTypeFlags::PREFERRED)).copied())
+                .unwrap_or(info.modes()[0]);
+            // il compositore DRM vecchio libera il CRTC prima di rifarlo
+            let _ = vecchio.drm.with_compositor(|c| c.clear());
+            let crtc = scegli_crtc(t.gestore.device(), &info, &t.schermi).unwrap_or(c);
+            let rifatto = match &mut t.renderer {
+                Motore::Gles(r) => inizializza(&mut t.gestore, crtc, modo, info.handle(), &vecchio.output, r),
+                Motore::Pixman(r) => inizializza(&mut t.gestore, crtc, modo, info.handle(), &vecchio.output, r),
+            };
+            match rifatto {
+                Ok(drm) => {
+                    tracing::info!("monitor {} ricollegato", vecchio.output.name());
+                    vecchio.drm = drm;
+                    vecchio.connettore = info.handle();
+                    vecchio.modi_drm = info.modes().to_vec();
+                    vecchio.dormiente = false;
+                    vecchio.attesa_ritorno = None;
+                    vecchio.in_volo = false;
+                    vecchio.programmato = false;
+                    vecchio.ombra = None;
+                    vecchio.accodato = None;
+                    vecchio.pieni = 3;
+                    if vecchio.riposo || vecchio.spento {
+                        let _ = vecchio.drm.with_compositor(|c| c.clear());
+                    }
+                    t.schermi.insert(crtc, vecchio);
+                }
+                Err(e) => {
+                    tracing::warn!("monitor {} non ripreso: {e}", vecchio.output.name());
+                    st.specchi.remove(&vecchio.output.name());
+                    st.space.unmap_output(&vecchio.output);
+                    st.uscite_note.retain(|o| o != &vecchio.output);
+                    dh.remove_global::<CoreWm>(vecchio.globale);
+                }
+            }
             continue;
         }
         let Some(crtc) = scegli_crtc(t.gestore.device(), &info, &t.schermi) else {
@@ -609,6 +681,8 @@ fn scansiona(dati: &mut Dati) {
                         modi_drm: info.modes().to_vec(),
                         spento,
                         riposo: false,
+                        dormiente: false,
+                        attesa_ritorno: None,
                         firma_livelli: Vec::new(),
                         pieni: 2,
                         accodato: None,
@@ -882,6 +956,15 @@ pub fn riposo(dati: &mut Dati, o: &Output, a_riposo: bool) {
         return;
     }
     s.riposo = a_riposo;
+    if s.dormiente {
+        if !a_riposo {
+            // risvegliato: il monitor ha qualche secondo per ricomparire sul
+            // connettore (il timer lo riguarda); poi è scollegato davvero
+            s.attesa_ritorno = Some(std::time::Instant::now() + ATTESA_RITORNO);
+            scansiona(dati);
+        }
+        return;
+    }
     if s.spento || !attivo {
         return;
     }
@@ -923,7 +1006,7 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
     if t.attivo {
         if let Some(s) = t.schermi.get_mut(&crtc) {
             s.programmato = false;
-            if !s.in_volo && !s.spento && !s.riposo {
+            if !s.in_volo && !s.spento && !s.riposo && !s.dormiente {
                 let output = s.output.clone();
                 let firma: Vec<_> = {
                     let mappa = layer_map_for_output(&output);
