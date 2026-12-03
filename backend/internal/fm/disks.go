@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+
+	"corewm/internal/i18n"
 )
 
 // Dispositivo è un disco o una sua parte (partizione, volume LUKS o LVM).
@@ -333,7 +335,7 @@ func Disks() (Overview, error) {
 
 func udisks(args ...string) (string, error) {
 	if _, err := exec.LookPath("udisksctl"); err != nil {
-		return "", errors.New("udisksctl non disponibile (pacchetto udisks2)")
+		return "", i18n.Errorf("udisksctl not available (package udisks2)")
 	}
 	out, err := exec.Command("udisksctl", args...).CombinedOutput()
 	s := strings.TrimSpace(string(out))
@@ -351,7 +353,7 @@ var mountedAt = regexp.MustCompile(` at (.+?)\.?$`)
 // MontaDispositivo monta un file system con udisks e dice dove.
 func MountDevice(dev string) (string, error) {
 	if !strings.HasPrefix(dev, "/dev/") {
-		return "", errors.New("dispositivo non valido: " + dev)
+		return "", i18n.Errorf("invalid device: %s", dev)
 	}
 	out, err := udisks("mount", "-b", dev)
 	if err != nil {
@@ -366,7 +368,7 @@ func MountDevice(dev string) (string, error) {
 // SmontaDispositivo smonta un file system con udisks.
 func UnmountDevice(dev string) error {
 	if !strings.HasPrefix(dev, "/dev/") {
-		return errors.New("dispositivo non valido: " + dev)
+		return i18n.Errorf("invalid device: %s", dev)
 	}
 	_, err := udisks("unmount", "-b", dev)
 	return err
@@ -375,7 +377,7 @@ func UnmountDevice(dev string) error {
 // Espelli smonta le parti montate di un disco e lo spegne (chiavette, dischi USB).
 func Eject(disk string, parts []string) error {
 	if !strings.HasPrefix(disk, "/dev/") {
-		return errors.New("dispositivo non valido: " + disk)
+		return i18n.Errorf("invalid device: %s", disk)
 	}
 	for _, p := range parts {
 		if err := UnmountDevice(p); err != nil {

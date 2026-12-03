@@ -8,8 +8,6 @@
 package themes
 
 import (
-	"corewm/internal/compat"
-	"corewm/internal/i18n"
 	"embed"
 	"errors"
 	"fmt"
@@ -20,6 +18,9 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"corewm/internal/compat"
+	"corewm/internal/i18n"
 
 	"github.com/BurntSushi/toml"
 )
@@ -107,7 +108,7 @@ func validName(n string) bool {
 // I campi mancanti in un tema utente prendono i valori del tema "next".
 func Load(userDir, name string) (Theme, error) {
 	if !validName(name) {
-		return Theme{}, i18n.E("temi.nome_non_valido", name)
+		return Theme{}, i18n.E("themes.invalid_name", name)
 	}
 	var t Theme
 	base, err := builtin.ReadFile("themes/next.toml")
@@ -124,7 +125,7 @@ func Load(userDir, name string) (Theme, error) {
 	if b, err := os.ReadFile(filepath.Join(userDir, name+".toml")); err == nil {
 		md, err := compat.Decode(string(b), Schema, &t)
 		if err != nil {
-			return t, fmt.Errorf("tema %s: %w", name, err)
+			return t, i18n.Errorf("theme %s: %w", name, err)
 		}
 		if t.Name == "next" && name != "next" {
 			t.Name = name
@@ -142,7 +143,7 @@ func Load(userDir, name string) (Theme, error) {
 	}
 	b, err := builtin.ReadFile("themes/" + name + ".toml")
 	if err != nil {
-		return t, i18n.E("temi.non_trovato", name)
+		return t, i18n.E("themes.not_found", name)
 	}
 	md, err := compat.Decode(string(b), Schema, &t)
 	t.Scheme = DetectScheme(t)
@@ -315,7 +316,7 @@ func DetectScheme(t Theme) string {
 // poi il primo tema disponibile di quello schema (di serie: next e chiaro).
 func ForScheme(userDir string, current Theme, scheme string) (string, error) {
 	if scheme != Light && scheme != Dark {
-		return "", i18n.E("temi.schema_non_valido", scheme)
+		return "", i18n.E("themes.invalid_scheme", scheme)
 	}
 	if current.Scheme == scheme {
 		return current.Name, nil
@@ -334,7 +335,7 @@ func ForScheme(userDir string, current Theme, scheme string) (string, error) {
 			return n, nil
 		}
 	}
-	return "", i18n.E("temi.nessuno_per_schema", scheme)
+	return "", i18n.E("themes.none_for_scheme", scheme)
 }
 
 // Attivo legge il nome del tema scelto (file "tema" nella cartella di
@@ -366,10 +367,10 @@ func SetActive(configDir, userDir, name string) error {
 // sovrascrive (stesso nome).
 func Save(userDir, name, title string, t Theme) error {
 	if !validName(name) {
-		return i18n.E("temi.nome_non_valido", name)
+		return i18n.E("themes.invalid_name", name)
 	}
 	if _, err := builtin.ReadFile("themes/" + name + ".toml"); err == nil {
-		return i18n.E("temi.nome_di_serie", name)
+		return i18n.E("themes.builtin_name", name)
 	}
 	if strings.TrimSpace(title) == "" {
 		title = name
@@ -390,8 +391,8 @@ func Save(userDir, name, title string, t Theme) error {
 		return err
 	}
 	defer os.Remove(f.Name())
-	fmt.Fprintf(f, "# Tema %s — salvato da Core:WM (Guido Cauli <guido.cauli@gmail.com>)\n", t.Title)
-	fmt.Fprintln(f, "# primario e secondario: da loro si ricavano i colori non scritti qui")
+	i18n.Fprintf(f, "# Theme %s — saved by Core:WM (Guido Cauli <guido.cauli@gmail.com>)\n", t.Title)
+	i18n.Fprintln(f, "# primary and secondary: the colors not written here are derived from them")
 	if err := toml.NewEncoder(f).Encode(t); err != nil {
 		f.Close()
 		return err
@@ -405,11 +406,11 @@ func Save(userDir, name, title string, t Theme) error {
 // Elimina toglie un tema dell'utente; quelli di serie non si toccano.
 func Delete(userDir, name string) error {
 	if !validName(name) {
-		return i18n.E("temi.nome_non_valido", name)
+		return i18n.E("themes.invalid_name", name)
 	}
 	err := os.Remove(filepath.Join(userDir, name+".toml"))
 	if errors.Is(err, fs.ErrNotExist) {
-		return i18n.E("temi.non_trovato", name)
+		return i18n.E("themes.not_found", name)
 	}
 	return err
 }

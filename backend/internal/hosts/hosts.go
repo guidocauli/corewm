@@ -11,8 +11,6 @@
 package hosts
 
 import (
-	"corewm/internal/compat"
-	"corewm/internal/i18n"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -23,6 +21,9 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"corewm/internal/compat"
+	"corewm/internal/i18n"
 
 	"github.com/BurntSushi/toml"
 )
@@ -398,7 +399,7 @@ func (inv *Inventory) Set(name, field, value string) error {
 		c.Purpose = s
 	case "color":
 		if value != "" && !validColor(value) {
-			return i18n.E("hosts.colore_non_valido", value)
+			return i18n.E("hosts.invalid_color", value)
 		}
 		c.Color = s
 	case "group":
@@ -407,7 +408,7 @@ func (inv *Inventory) Set(name, field, value string) error {
 		c.Notes = s
 	case "key", "jump":
 		if strings.ContainsAny(value, " \n\"") {
-			return fmt.Errorf("%s: un solo valore senza spazi", field)
+			return i18n.Errorf("%s: a single value without spaces", field)
 		}
 		if field == "key" {
 			c.Key = s
@@ -418,7 +419,7 @@ func (inv *Inventory) Set(name, field, value string) error {
 		if value != "" {
 			v := strings.ToLower(value)
 			if !validProtocol(v) {
-				return i18n.E("hosts.protocollo_non_valido", value, strings.Join(Protocols, ", "))
+				return i18n.E("hosts.invalid_protocol", value, strings.Join(Protocols, ", "))
 			}
 			s = &v
 		}
@@ -430,7 +431,7 @@ func (inv *Inventory) Set(name, field, value string) error {
 		}
 		var p int
 		if _, err := fmt.Sscanf(value, "%d", &p); err != nil || p < 1 || p > 65535 {
-			return i18n.E("hosts.porta_non_valida", value)
+			return i18n.E("hosts.invalid_port", value)
 		}
 		c.Port = &p
 	case "maintenance":
@@ -446,10 +447,10 @@ func (inv *Inventory) Set(name, field, value string) error {
 			t := true
 			c.Maintenance = &t
 		default:
-			return i18n.E("hosts.manutenzione_valori")
+			return i18n.E("hosts.maintenance_values")
 		}
 	default:
-		return i18n.E("hosts.campo_sconosciuto", field, strings.Join(ValidFields, ", "))
+		return i18n.E("hosts.unknown_field", field, strings.Join(ValidFields, ", "))
 	}
 	if *c == (Fields{}) {
 		delete(inv.Local.Host, name)
@@ -480,8 +481,8 @@ func (inv *Inventory) SaveLocal() error {
 		return err
 	}
 	defer os.Remove(tmp.Name())
-	fmt.Fprintln(tmp, "# "+i18n.T("hosts.file_locale_1"))
-	fmt.Fprintln(tmp, "# "+i18n.T("hosts.file_locale_2"))
+	fmt.Fprintln(tmp, "# "+i18n.T("hosts.local_file_1"))
+	fmt.Fprintln(tmp, "# "+i18n.T("hosts.local_file_2"))
 	fmt.Fprintln(tmp)
 	if err := toml.NewEncoder(tmp).Encode(inv.Local); err != nil {
 		tmp.Close()

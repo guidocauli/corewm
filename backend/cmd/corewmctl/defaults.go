@@ -6,10 +6,10 @@
 package main
 
 import (
-	"errors"
 	"strings"
 
 	"corewm/internal/desktop"
+	"corewm/internal/i18n"
 	"corewm/internal/mime"
 )
 
@@ -52,12 +52,12 @@ func cmdDefaults(cmd string, args []string) error {
 		return printJSON(out)
 	case "default-get":
 		if len(args) != 1 || !strings.Contains(args[0], "/") {
-			return errors.New("default-get TIPO/MIME (es. application/pdf)")
+			return i18n.Errorf("default-get TYPE/MIME (e.g. application/pdf)")
 		}
 		return printJSON(describeDefault(desktop.All(), args[0], []string{args[0]}))
 	case "default-set":
 		if len(args) < 1 {
-			return errors.New("default-set CATEGORIA|TIPO/MIME [APP]")
+			return i18n.Errorf("default-set CATEGORY|TYPE/MIME [APP]")
 		}
 		kinds := []string{}
 		for _, c := range mime.Categories {
@@ -67,7 +67,7 @@ func cmdDefaults(cmd string, args []string) error {
 		}
 		if len(kinds) == 0 {
 			if !strings.Contains(args[0], "/") {
-				return errors.New("default-set: categoria sconosciuta o tipo MIME non valido")
+				return i18n.Errorf("default-set: unknown category or invalid MIME type")
 			}
 			kinds = []string{args[0]}
 		}

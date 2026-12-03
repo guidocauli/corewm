@@ -11,7 +11,6 @@
 package tunnel
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -24,6 +23,7 @@ import (
 	"time"
 
 	"corewm/internal/hosts"
+	"corewm/internal/i18n"
 	"corewm/internal/ssh"
 )
 
@@ -47,26 +47,26 @@ var (
 func Read(name, value string) (Tunnel, error) {
 	p := strings.Split(value, "|")
 	if len(p) != 3 {
-		return Tunnel{}, errors.New("HOST|L|8080:localhost:80 (o R, o D|1080)")
+		return Tunnel{}, i18n.Errorf("HOST|L|8080:localhost:80 (or R, or D|1080)")
 	}
 	t := Tunnel{Name: name, Host: strings.TrimSpace(p[0]), Kind: strings.ToUpper(strings.TrimSpace(p[1])), Spec: strings.TrimSpace(p[2])}
 	if !validName.MatchString(name) {
-		return t, errors.New("nome: lettere, cifre, . _ -")
+		return t, i18n.Errorf("name: letters, digits, . _ -")
 	}
 	if t.Host == "" || strings.ContainsAny(t.Host, " \"'") {
-		return t, errors.New("host mancante")
+		return t, i18n.Errorf("host missing")
 	}
 	switch t.Kind {
 	case "L", "R":
 		if !specLine.MatchString(t.Spec) {
-			return t, errors.New("spec: PORTA:DESTINAZIONE:PORTA (es. 8006:localhost:8006)")
+			return t, i18n.Errorf("spec: PORT:DESTINATION:PORT (e.g. 8006:localhost:8006)")
 		}
 	case "D":
 		if !specDir.MatchString(t.Spec) {
-			return t, errors.New("spec: PORTA (es. 1080)")
+			return t, i18n.Errorf("spec: PORT (e.g. 1080)")
 		}
 	default:
-		return t, errors.New("tipo: L, R o D")
+		return t, i18n.Errorf("type: L, R or D")
 	}
 	return t, nil
 }

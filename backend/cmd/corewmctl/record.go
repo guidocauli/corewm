@@ -18,6 +18,7 @@ import (
 
 	"corewm/internal/comp"
 	"corewm/internal/config"
+	"corewm/internal/i18n"
 )
 
 // statoRegistrazione è quello che si sa della registrazione in corso.
@@ -106,11 +107,11 @@ func cmdRecord(args []string) error {
 		return errors.New("record [status|start [screen|window|MONITOR] [--audio]|stop|toggle]")
 	}
 	if s.Activate {
-		return fmt.Errorf("c'è già una registrazione in corso: %s", s.File)
+		return i18n.Errorf("a recording is already running: %s", s.File)
 	}
 	rec, err := exec.LookPath("wf-recorder")
 	if err != nil {
-		return errors.New("serve wf-recorder (pacchetto wf-recorder)")
+		return i18n.Errorf("wf-recorder is required (package wf-recorder)")
 	}
 	g, err := config.Load()
 	if err != nil {
@@ -154,7 +155,7 @@ func cmdRecord(args []string) error {
 			}
 		}
 		if !foundOne {
-			return errors.New("nessuna finestra attiva da registrare")
+			return i18n.Errorf("no active window to record")
 		}
 	default:
 		argv = append(argv, "-o", what)
@@ -172,7 +173,7 @@ func cmdRecord(args []string) error {
 	case <-finished:
 		b, _ := os.ReadFile(filepath.Join(filepath.Dir(recordingStateFile()), "registrazione.log"))
 		rows := strings.Split(strings.TrimSpace(string(b)), "\n")
-		return fmt.Errorf("wf-recorder si è fermato: %s", rows[len(rows)-1])
+		return i18n.Errorf("wf-recorder stopped: %s", rows[len(rows)-1])
 	case <-time.After(800 * time.Millisecond):
 	}
 	ns := recordingState{Activate: true, File: file, Start: time.Now().Format(time.RFC3339), Pid: c.Process.Pid}
@@ -192,7 +193,7 @@ func cmdRecord(args []string) error {
 // schermo, con grim) o ne fa uno (PNG in $XDG_RUNTIME_DIR) dal testo.
 func cmdQR(args []string) error {
 	if len(args) == 0 {
-		return errors.New("qr read [FILE] | qr make TESTO")
+		return i18n.Errorf("qr read [FILE] | qr make TEXT")
 	}
 	switch args[0] {
 	case "read":
@@ -201,7 +202,7 @@ func cmdQR(args []string) error {
 			img = args[1]
 		} else {
 			if _, err := exec.LookPath("grim"); err != nil {
-				return errors.New("serve grim per leggere lo schermo")
+				return i18n.Errorf("grim is required to read the screen")
 			}
 			f, err := os.CreateTemp("", "corewm-qr-*.png")
 			if err != nil {
@@ -223,7 +224,7 @@ func cmdQR(args []string) error {
 			img = f.Name()
 		}
 		if _, err := exec.LookPath("zbarimg"); err != nil {
-			return errors.New("serve zbarimg (pacchetto zbar o zbar-tools)")
+			return i18n.Errorf("zbarimg is required (package zbar or zbar-tools)")
 		}
 		out, _ := exec.Command("zbarimg", "--quiet", "--raw", img).Output()
 		texts := []string{}
@@ -236,17 +237,17 @@ func cmdQR(args []string) error {
 			return printJSON(texts)
 		}
 		if len(texts) == 0 {
-			return errors.New("nessun codice QR trovato")
+			return i18n.Errorf("no QR code found")
 		}
 		fmt.Println(strings.Join(texts, "\n"))
 		return nil
 	case "make":
 		text := strings.Join(args[1:], " ")
 		if text == "" {
-			return errors.New("qr make TESTO")
+			return i18n.Errorf("qr make TEXT")
 		}
 		if _, err := exec.LookPath("qrencode"); err != nil {
-			return errors.New("serve qrencode (pacchetto qrencode)")
+			return i18n.Errorf("qrencode is required (package qrencode)")
 		}
 		dir := filepath.Dir(recordingStateFile())
 		os.MkdirAll(dir, 0o700)
@@ -260,5 +261,5 @@ func cmdQR(args []string) error {
 		fmt.Println(file)
 		return nil
 	}
-	return errors.New("qr read [FILE] | qr make TESTO")
+	return i18n.Errorf("qr read [FILE] | qr make TEXT")
 }

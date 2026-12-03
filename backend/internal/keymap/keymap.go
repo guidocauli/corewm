@@ -11,6 +11,8 @@ package keymap
 import (
 	"fmt"
 	"strings"
+
+	"corewm/internal/i18n"
 )
 
 // Predefinito è il tasto dell'anello: Super da solo.
@@ -44,24 +46,24 @@ func Parse(s string) (Combo, error) {
 	var c Combo
 	s = strings.TrimSpace(s)
 	if s == "" {
-		return c, fmt.Errorf("combinazione vuota")
+		return c, i18n.Errorf("empty key combination")
 	}
 	seen := map[string]bool{}
 	parts := strings.Split(s, "+")
 	for i, p := range parts {
 		p = strings.TrimSpace(p)
 		if p == "" {
-			return c, fmt.Errorf("combinazione non valida: %q", s)
+			return c, i18n.Errorf("invalid key combination: %q", s)
 		}
 		if m, ok := modifiers[strings.ToLower(p)]; ok {
 			if seen[m] {
-				return c, fmt.Errorf("%s ripetuto in %q", m, s)
+				return c, i18n.Errorf("%s repeated in %q", m, s)
 			}
 			seen[m] = true
 			continue
 		}
 		if i != len(parts)-1 {
-			return c, fmt.Errorf("in %q il tasto %q deve stare per ultimo", s, p)
+			return c, i18n.Errorf("in %q the key %q must come last", s, p)
 		}
 		t, err := keysym(p)
 		if err != nil {
@@ -75,10 +77,10 @@ func Parse(s string) (Combo, error) {
 		}
 	}
 	if c.Key == "" && len(c.Modifiers) != 1 {
-		return c, fmt.Errorf("da solo si può usare un modificatore alla volta: %q", s)
+		return c, i18n.Errorf("only one modifier at a time can be used alone: %q", s)
 	}
 	if c.Key != "" && len(c.Modifiers) == 0 && !keyAlone(c.Key) {
-		return c, fmt.Errorf("%q da solo interferirebbe con la scrittura: aggiungi un modificatore", s)
+		return c, i18n.Errorf("%q alone would interfere with typing: add a modifier", s)
 	}
 	return c, nil
 }
@@ -103,7 +105,7 @@ func keysym(p string) (string, error) {
 			return string(r + 32), nil
 		}
 	}
-	return "", fmt.Errorf("tasto sconosciuto: %q (esempi: Super, Super+Space, Menu, F12, Ctrl+Alt+H)", p)
+	return "", i18n.Errorf("unknown key: %q (examples: Super, Super+Space, Menu, F12, Ctrl+Alt+H)", p)
 }
 
 // tasti che si possono usare senza modificatori

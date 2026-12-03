@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"corewm/internal/comp"
+	"corewm/internal/i18n"
 )
 
 type monitorInfo struct {
@@ -52,19 +53,19 @@ func modeFrom(s string) (string, error) {
 	dim, f, hasRate := strings.Cut(s, "@")
 	w, h, ok := strings.Cut(dim, "x")
 	if !ok {
-		return "", fmt.Errorf("modo non valido: %s (es. 2560x1440@60)", s)
+		return "", i18n.Errorf("invalid mode: %s (e.g. 2560x1440@60)", s)
 	}
 	if _, err := strconv.Atoi(w); err != nil {
-		return "", fmt.Errorf("modo non valido: %s", s)
+		return "", i18n.Errorf("invalid mode: %s", s)
 	}
 	if _, err := strconv.Atoi(h); err != nil {
-		return "", fmt.Errorf("modo non valido: %s", s)
+		return "", i18n.Errorf("invalid mode: %s", s)
 	}
 	mhz := 0
 	if hasRate {
 		v, err := strconv.ParseFloat(f, 64)
 		if err != nil || v <= 0 {
-			return "", fmt.Errorf("frequenza non valida: %s", f)
+			return "", i18n.Errorf("invalid refresh rate: %s", f)
 		}
 		if v < 1000 { // in Hz
 			v *= 1000
@@ -98,13 +99,13 @@ func cmdMonitor(cmd string, args []string) error {
 		}
 	case "output-set":
 		if len(args) < 2 {
-			return errors.New("output-set NOME chiave=valore… (attivo, modo, pos, scala, rotazione, specchio)")
+			return i18n.Errorf("output-set NAME key=value… (active, mode, position, scale, rotation, mirror)")
 		}
 		m := map[string]any{"name": args[0]}
 		for _, a := range args[1:] {
 			k, v, ok := strings.Cut(a, "=")
 			if !ok {
-				return fmt.Errorf("%q: serve chiave=valore", a)
+				return i18n.Errorf("%q: key=value required", a)
 			}
 			switch k {
 			case "active", "attivo", "on":
@@ -120,7 +121,7 @@ func cmdMonitor(cmd string, args []string) error {
 				x, e1 := strconv.Atoi(strings.TrimSpace(xs))
 				y, e2 := strconv.Atoi(strings.TrimSpace(ys))
 				if !ok || e1 != nil || e2 != nil {
-					return fmt.Errorf("posizione non valida: %s (es. 1920,0)", v)
+					return i18n.Errorf("invalid position: %s (e.g. 1920,0)", v)
 				}
 				m["position"] = []int{x, y}
 			case "scale", "scala":
@@ -130,7 +131,7 @@ func cmdMonitor(cmd string, args []string) error {
 				}
 				f, err := strconv.ParseFloat(v, 64)
 				if err != nil {
-					return fmt.Errorf("scala non valida: %s", v)
+					return i18n.Errorf("invalid scale: %s", v)
 				}
 				m["scale"] = f
 			case "rotation", "rotazione", "transform":
@@ -141,7 +142,7 @@ func cmdMonitor(cmd string, args []string) error {
 				}
 				m["mirror"] = v
 			default:
-				return fmt.Errorf("chiave sconosciuta: %s", k)
+				return i18n.Errorf("unknown key: %s", k)
 			}
 		}
 		if err := ask(map[string]any{"cmd": "output-set", "outputs": []any{m}}); err != nil {
@@ -153,7 +154,7 @@ func cmdMonitor(cmd string, args []string) error {
 		}
 		var l []map[string]any
 		if err := json.Unmarshal([]byte(args[0]), &l); err != nil {
-			return fmt.Errorf("output-apply: JSON non valido: %w", err)
+			return i18n.Errorf("output-apply: invalid JSON: %w", err)
 		}
 		if err := ask(map[string]any{"cmd": "output-set", "outputs": l}); err != nil {
 			return err
@@ -168,7 +169,7 @@ func cmdMonitor(cmd string, args []string) error {
 		}
 	case "output-new":
 		if len(args) != 1 {
-			return errors.New("output-new destra|sinistra|sopra|sotto|duplica")
+			return i18n.Errorf("output-new right|left|above|below|duplicate")
 		}
 		if err := ask(map[string]any{"cmd": "output-new", "side": args[0]}); err != nil {
 			return err
@@ -204,7 +205,7 @@ func printMonitor(st monitorState) {
 		if m.Mode != nil {
 			mode = *m.Mode
 		}
-		fmt.Printf("%-10s %-14s %-22s %5d,%-5d scala %.2f %-8s%s\n", m.Name, state, mode, m.Position[0], m.Position[1], m.Scale, m.Rotation, marks)
+		i18n.Printf("%-10s %-14s %-22s %5d,%-5d scale %.2f %-8s%s\n", m.Name, state, mode, m.Position[0], m.Position[1], m.Scale, m.Rotation, marks)
 	}
-	fmt.Printf("monitor nuovi: %s\n", st.NewItems)
+	i18n.Printf("new outputs: %s\n", st.NewItems)
 }

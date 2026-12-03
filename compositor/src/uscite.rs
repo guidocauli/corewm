@@ -439,7 +439,7 @@ impl Dispatch<ZwlrOutputConfigurationHeadV1, std::sync::Arc<Mutex<Cambio>>> for 
                     return;
                 }
                 if width <= 0 || height <= 0 || refresh < 0 {
-                    r.post_error(conf_testa::Error::InvalidCustomMode, "modo non valido");
+                    r.post_error(conf_testa::Error::InvalidCustomMode, "invalid mode");
                     return;
                 }
                 c.modo = Some((width, height, refresh));
@@ -462,7 +462,7 @@ impl Dispatch<ZwlrOutputConfigurationHeadV1, std::sync::Arc<Mutex<Cambio>>> for 
                 };
                 match trasf_da(v) {
                     Some(t) => c.rotazione = Some(t),
-                    None => r.post_error(conf_testa::Error::InvalidTransform, "rotazione non valida"),
+                    None => r.post_error(conf_testa::Error::InvalidTransform, "invalid rotation"),
                 }
             }
             conf_testa::Request::SetScale { scale } => {
@@ -471,7 +471,7 @@ impl Dispatch<ZwlrOutputConfigurationHeadV1, std::sync::Arc<Mutex<Cambio>>> for 
                     return;
                 }
                 if !(0.25..=8.0).contains(&scale) {
-                    r.post_error(conf_testa::Error::InvalidScale, "scala non valida");
+                    r.post_error(conf_testa::Error::InvalidScale, "invalid scale");
                     return;
                 }
                 c.scala = Some(scale);

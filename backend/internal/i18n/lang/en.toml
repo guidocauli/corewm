@@ -2,15 +2,15 @@
 # Guido Cauli <guido.cauli@gmail.com>
 # Keys are the same in every language; %s, %d, %q are placeholders.
 
-[lingua]
-nome = "English"
+[language]
+name = "English"
 
 [cli]
-invio_chiude = "Press Enter to close…"
-chiave_sconosciuta = "key %q cannot be changed (valid: %s)"
-config_locale_1 = "Written by the Core:WM Settings window."
-config_locale_2 = "Overrides corewm.toml. Can be edited by hand."
-uso = """
+enter_closes = "Press Enter to close…"
+unknown_key = "key %q cannot be changed (valid: %s)"
+local_config_1 = "Written by the Core:WM Settings window."
+local_config_2 = "Overrides corewm.toml. Can be edited by hand."
+usage = """
 Usage: corewmctl [--json] <command> [arguments]
 
 Hosts
@@ -29,7 +29,7 @@ Hosts
   snippet [list|run NAME [HOST]] recurring commands from [snippet]; run executes them
                                 in the terminal, on the host (ssh -t) if given
   multi TARGETS -- COMMAND      run the command on several hosts in parallel (ssh):
-                                names (also with *), gruppo:NAME, ambiente:NAME, tutti;
+                                names (also with *), group:NAME, environment:NAME, all;
                                 --parallel N (8), --timeout S (60); with --json one
                                 line per event
 
@@ -62,9 +62,9 @@ Scenarios, themes and languages
   scenarios                     list scenarios
   scenario NAME                 open a scenario
   session-save                  remember the session's windows (the shell does it by itself)
-  session-restore [--force]     reopen them at login, with [servizi] sessione = "ripristina"
+  session-restore [--force]     reopen them at login, with [services] session = "restore"
   scenario-save NAME [DESCR]    save the open windows (workspaces, monitors, ssh sessions)
-                                as a scenario in scenari.local.toml
+                                as a scenario in scenarios.local.toml
   themes                        list themes
   themes-all                    all themes with their colours
   theme [NAME]                  show the active theme or the given one
@@ -80,8 +80,8 @@ Scenarios, themes and languages
   nest                          workspace nest (Super+Shift+Tab, middle button held)
   reload [--notify]             reload Core:WM after an update: configuration, theme,
                                 monitors and shell (Super+Shift+R)
-  action NAME                   an ION action as from the shortcuts (fuoco-destra,
-                                massimizza, spazio-3…)
+  action NAME                   an ION action as from the shortcuts (focus-right,
+                                maximize, workspace-3…)
   window ACTION ID              close, float, minimize, restore, maximize, fullscreen,
                                 group or focus on a window (id from windows)
   expose                        windows of the workspace in small (Super+Tab)
@@ -95,54 +95,54 @@ Scenarios, themes and languages
 
 Monitors
   outputs                       connected monitors: mode, position, scale, mirror, primary
-  output-set NAME KEY=VALUE     attivo=on|off modo=2560x1440@60 pos=X,Y scala=1.25|generale
-                                rotazione=normal|90|180|270|flipped… specchio=NAME|nessuno
+  output-set NAME KEY=VALUE     active=on|off mode=2560x1440@60 pos=X,Y scale=1.25|general
+                                rotation=normal|90|180|270|flipped… mirror=NAME|none
   output-primary [NAME]         primary monitor (without NAME: automatic)
-  output-new SIDE               where new monitors go: destra, sinistra, sopra, sotto, duplica
-  output-arrange [verticale]    put the active monitors side by side without gaps
+  output-new SIDE               where new monitors go: right, left, above, below, duplicate
+  output-arrange [vertical]     put the active monitors side by side without gaps
 
 Other
   config                        show the general configuration
-  config-get KEY                show a setting's value (e.g. icone, file.vista)
+  config-get KEY                show a setting's value (e.g. icons, file.view)
   config-set KEY [VALUE]        change a setting (without VALUE it is reset)
                                 keys: %s
   version                       version and credits
 
 Configuration: %s"""
-licenza = "License GPL-3.0"
-forma = "usage: corewmctl %s"
-batteria_bassa = "Battery low"
-batteria_bassa_testo = "Remaining charge: %d%%. Connect the power adapter."
-batteria_critica = "Battery critical"
-batteria_critica_testo = "Remaining charge: %d%%. The critical battery action is being executed."
-sconosciuto = "unknown command: %s"
-ion_assente = "ION is not running (COREWM_SOCK does not point to an active compositor)"
-numero_non_valido = "invalid number: %q"
-non_trovato_path = "%s not found in PATH"
-scenario_non_trovato = "scenario %q not found"
-scenario_non_locale = "scenario %q is hand-written in scenari.toml (or does not exist): remove it there"
-intestazione_hosts = "NAME\tADDRESS\tSTATE\tTYPE\tGROUP\tPURPOSE"
-lingua_non_trovata = "language %q not available"
+license = "License GPL-3.0"
+form = "usage: corewmctl %s"
+battery_low = "Battery low"
+battery_low_text = "Remaining charge: %d%%. Connect the power adapter."
+battery_critical = "Battery critical"
+battery_critical_text = "Remaining charge: %d%%. The critical battery action is being executed."
+unknown = "unknown command: %s"
+ion_missing = "ION is not running (COREWM_SOCK does not point to an active compositor)"
+invalid_number = "invalid number: %q"
+not_in_path = "%s not found in PATH"
+scenario_not_found = "scenario %q not found"
+scenario_not_local = "scenario %q is hand-written in scenarios.toml (or does not exist): remove it there"
+hosts_header = "NAME\tADDRESS\tSTATE\tTYPE\tGROUP\tPURPOSE"
+language_not_found = "language %q not available"
 
 [hosts]
-definito_principale = "%s is written in hosts.toml: remove it from that file"
-colore_non_valido = "invalid colour: %q (use #rrggbb)"
-porta_non_valida = "invalid port: %q"
-protocollo_non_valido = "invalid protocol: %q (valid: %s)"
-manutenzione_valori = "manutenzione: use on or off"
-campo_sconosciuto = "unknown field %q (valid: %s)"
-file_locale_1 = "Written by Core:WM from the tiles' context options."
-file_locale_2 = "Overrides hosts.toml. Can be edited by hand."
+defined_in_main = "%s is written in hosts.toml: remove it from that file"
+invalid_color = "invalid colour: %q (use #rrggbb)"
+invalid_port = "invalid port: %q"
+invalid_protocol = "invalid protocol: %q (valid: %s)"
+maintenance_values = "maintenance: use on or off"
+unknown_field = "unknown field %q (valid: %s)"
+local_file_1 = "Written by Core:WM from the tiles' context options."
+local_file_2 = "Overrides hosts.toml. Can be edited by hand."
 
-[scenari]
-workspace_non_valido = "step %d: the workspace must be a number from 1 to 99"
+[scenarios]
+invalid_workspace = "step %d: the workspace must be a number from 1 to 99"
 
-[temi]
-nome_non_valido = "invalid theme name: %q"
-non_trovato = "theme %q not found"
-nome_di_serie = "%q is a built-in theme name: use another name"
-schema_non_valido = "invalid scheme: %q (use chiaro or scuro)"
-nessuno_per_schema = "no %s theme available"
+[themes]
+invalid_name = "invalid theme name: %q"
+not_found = "theme %q not found"
+builtin_name = "%q is a built-in theme name: use another name"
+invalid_scheme = "invalid scheme: %q (use light or dark)"
+none_for_scheme = "no %s theme available"
 
 [ui]
 opt_disposizione = "WINDOW LAYOUT"
@@ -157,7 +157,7 @@ sugg_rete_out = "Upload: %s"
 sugg_finestre = "%s windows"
 sugg_ridotta = "minimised to the bar"
 opt_animazioni = "WINDOW ANIMATIONS"
-opt_animazioni_aiuto = "Opening, closing and moving windows. In corewm.toml also a duration in milliseconds (animazioni = 250)."
+opt_animazioni_aiuto = "Opening, closing and moving windows. In corewm.toml also a duration in milliseconds (animations = 250)."
 anim_spente = "Off"
 anim_veloci = "Fast"
 anim_normali = "Normal"
@@ -245,7 +245,7 @@ scenario_salva = "Save the current state"
 scenario_nome = "scenario name"
 scenario_salva_come = "Save as scenario: %s"
 scenario_salva_dettaglio = "current state"
-scenario_salvato = "Scenario saved with %d windows (scenari.local.toml)"
+scenario_salvato = "Scenario saved with %d windows (scenarios.local.toml)"
 opt_sessione = "SESSION WINDOWS"
 opt_sessione_aiuto = "Restore: at login the windows of the last session reopen (apps, ssh sessions, workspaces and monitors), remembered every 5 minutes and before leaving."
 opt_sessione_ripristina = "Restore"
@@ -280,7 +280,7 @@ blocco_errato = "Wrong password"
 blocco_pam = "PAM: %s"
 multi_titolo = "Command on several hosts"
 multi_bersagli = "Hosts"
-multi_bersagli_aiuto = "Names separated by commas (also with * and ?), gruppo:NAME, ambiente:NAME or tutti; the buttons add and remove."
+multi_bersagli_aiuto = "Names separated by commas (also with * and ?), group:NAME, environment:NAME or all; the buttons add and remove."
 multi_comando = "Command"
 multi_esegui = "Run"
 multi_ferma = "Stop"
@@ -293,7 +293,7 @@ multi_codice = "code %d"
 multi_vuoto = "The command runs on each host over ssh, without prompts (BatchMode): keys or the agent are needed. At most 8 hosts at a time, 2 minutes per host."
 host_multi = "Several hosts"
 regole_titolo = "APP RULES"
-regole_aiuto = "Where and how each window of an app opens: workspace, monitor, floating, tiled or maximized, column width. By hand in [regole] of corewm.toml, also by title and with * and ?."
+regole_aiuto = "Where and how each window of an app opens: workspace, monitor, floating, tiled or maximized, column width. By hand in [rules] of corewm.toml, also by title and with * and ?."
 regole_nessuna = "No rules."
 regola_app = "App"
 regola_modo = "How"
@@ -356,7 +356,7 @@ sc_personali = "PERSONAL SHORTCUTS"
 sc_personali_aiuto = "A combination (Super+B, Ctrl+Alt+T…) runs a command or an ION action; it wins over the built-in ones. With «-» a built-in shortcut is freed and the key reaches apps."
 sc_tasti = "KEYS"
 sc_valore = "COMMAND, ACTION OR -"
-sc_valore_aiuto = "Actions: azione:terminale, chiudi, fluttua, schermo-intero, massimizza, anello, esposizione, nido, scratch, larghezza, colonna-piena, centra, impila, estrai, disposizione, minimizza, fuoco-sinistra/destra/su/giu, sposta-…, allarga, stringi, piu-alta, piu-bassa, spazio-1…7, manda-1…7, notifiche, appunti, host, note, gruppo, rilascia, riavvia-shell, ricarica, esci."
+sc_valore_aiuto = "Actions: action:terminal, close, float, fullscreen, maximize, ring, launcher, expose, nest, scratch, width, full-column, center, stack, extract, layout, minimize, focus-left/right/up/down, move-…, widen, narrow, taller, shorter, workspace-1…7, send-1…7, notifications, clipboard, host, notes, group, clear-group, release, restart-shell, reload, exit."
 sc_liberata = "(freed: the key goes to the app)"
 sc_serie = "BUILT-IN SHORTCUTS"
 sc_terminale = "Terminal"
@@ -690,7 +690,7 @@ impostazioni_esci = "Log out"
 file_manager = "Open the file manager"
 file_recenti = "Recent files"
 file_recenti_quanti = "%d files"
-scenari_vuoto = "No scenarios. Add them in ~/.config/corewm/scenari.toml"
+scenari_vuoto = "No scenarios. Add them in ~/.config/corewm/scenarios.toml"
 documenti_vuoto = "No recent documents"
 panoramica = "OVERVIEW"
 panoramica_aiuto = "Super + Q W E / A S D moves · Shift moves the window"
@@ -878,7 +878,7 @@ colori_livelli_aiuto = "A notification's title takes the colour of its level: fr
 colore_nessuno = "None"
 colore_di_serie = "Default"
 opt_colori_tema = "Theme colours"
-opt_colori_tema_aiuto = "Primary and secondary work with any theme: panels, lines and text are derived from them. In theme files: primario and secondario in [colori]."
+opt_colori_tema_aiuto = "Primary and secondary work with any theme: panels, lines and text are derived from them. In theme files: primary and secondary in [colors]."
 colore_primario = "Primary"
 colore_secondario = "Secondary"
 colore_del_tema = "Theme default"
@@ -931,10 +931,10 @@ opt_gradiente_aiuto = "Light-to-dark shading of the same colour on window bars a
 gradiente_spento = "off"
 sez_scenari = "SCENARIOS"
 scenari_salva_attuale = "Save the current layout"
-scenari_aiuto = "A scenario remembers the open windows, their workspaces and the commands to reopen them. Hand-written ones in scenari.toml are edited there."
+scenari_aiuto = "A scenario remembers the open windows, their workspaces and the commands to reopen them. Hand-written ones in scenarios.toml are edited there."
 scenario_passi = "%d windows"
 scenario_locale = "saved by Core:WM"
-scenario_da_file = "scenari.toml"
+scenario_da_file = "scenarios.toml"
 avvia = "Start"
 spicchio_clic = "Click the slice or Shift+Enter: %s"
 azione_app = "all apps"

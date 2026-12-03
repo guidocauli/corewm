@@ -25,6 +25,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"corewm/internal/i18n"
 )
 
 // Avanzamento di un lavoro.
@@ -139,7 +141,7 @@ func (t *Transfer) Run(ctx context.Context) ([]string, error) {
 		p = path.Clean(p)
 		name := path.Base(p)
 		if same && (t.Folder == p || strings.HasPrefix(t.Folder+"/", p+"/")) {
-			return created, fmt.Errorf("%s: non si può mettere una cartella dentro sé stessa", name)
+			return created, i18n.Errorf("%s: a folder cannot be placed inside itself", name)
 		}
 		dest := path.Join(t.Folder, name)
 		if same && dest == p {
@@ -362,7 +364,7 @@ func EmptyTrash(ctx context.Context) error {
 func Restore(p string) (string, error) {
 	c := TrashFolder()
 	if filepath.Dir(p) != filepath.Join(c, "files") {
-		return "", errors.New("non è nel cestino")
+		return "", i18n.Errorf("not in the trash")
 	}
 	name := filepath.Base(p)
 	b, err := os.ReadFile(filepath.Join(c, "info", name+".trashinfo"))
@@ -376,7 +378,7 @@ func Restore(p string) (string, error) {
 		}
 	}
 	if origValue == "" {
-		return "", errors.New("percorso originale sconosciuto")
+		return "", i18n.Errorf("unknown original path")
 	}
 	if _, err := os.Lstat(origValue); err == nil {
 		origValue = filepath.Join(filepath.Dir(origValue), FreeName(Local{}, filepath.Dir(origValue), filepath.Base(origValue)))
@@ -475,7 +477,7 @@ func Checksum(ctx context.Context, f FS, p, algorithm string) (string, error) {
 func Mode(s string) (fs.FileMode, error) {
 	n, err := strconv.ParseUint(strings.TrimSpace(s), 8, 32)
 	if err != nil || n > 0o7777 {
-		return 0, fmt.Errorf("permessi non validi: %q (es. 644, 755)", s)
+		return 0, i18n.Errorf("invalid permissions: %q (e.g. 644, 755)", s)
 	}
 	m := fs.FileMode(n & 0o777)
 	if n&0o4000 != 0 {

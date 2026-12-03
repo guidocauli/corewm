@@ -3,10 +3,10 @@
 package main
 
 import (
-	"errors"
 	"strings"
 
 	"corewm/internal/config"
+	"corewm/internal/i18n"
 	"corewm/internal/notes"
 )
 
@@ -37,7 +37,7 @@ func cmdNotes(cmd string, args []string) error {
 		return printJSON(map[string]string{"path": p})
 	case "note-del":
 		if len(args) != 1 {
-			return errors.New("note-del PERCORSO")
+			return i18n.Errorf("note-del PATH")
 		}
 		if err := notes.Delete(dir, args[0]); err != nil {
 			return err

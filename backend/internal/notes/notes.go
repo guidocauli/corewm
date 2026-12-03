@@ -16,6 +16,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"corewm/internal/i18n"
 )
 
 // Nota è una voce dell'elenco.
@@ -188,7 +190,7 @@ func inside(dir, p string) error {
 	}
 	d, _ := filepath.Abs(dir)
 	if filepath.Dir(a) != d {
-		return fmt.Errorf("%s non è nella cartella delle note", p)
+		return i18n.Errorf("%s is not in the notes folder", p)
 	}
 	return nil
 }

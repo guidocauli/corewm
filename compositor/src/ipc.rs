@@ -264,16 +264,16 @@ fn monitor(st: &CoreWm) -> Value {
 
 /// Un monitor da configurare, dal JSON di output-set.
 fn cambio_da(x: &Value) -> Result<crate::uscite::Cambio, String> {
-    let nome = x["name"].as_str().filter(|s| !s.is_empty()).ok_or("monitor senza nome")?.to_string();
+    let nome = x["name"].as_str().filter(|s| !s.is_empty()).ok_or("monitor without name")?.to_string();
     let modo = match x["mode"].as_str().filter(|s| !s.is_empty()) {
         None => None,
         Some(m) => {
             let (dim, f) = m.split_once('@').unwrap_or((m, "0"));
-            let (w, h) = dim.split_once('x').ok_or(format!("modo non valido: {m}"))?;
+            let (w, h) = dim.split_once('x').ok_or(format!("invalid mode: {m}"))?;
             Some((
-                w.parse().map_err(|_| format!("modo non valido: {m}"))?,
-                h.parse().map_err(|_| format!("modo non valido: {m}"))?,
-                f.parse().map_err(|_| format!("modo non valido: {m}"))?,
+                w.parse().map_err(|_| format!("invalid mode: {m}"))?,
+                h.parse().map_err(|_| format!("invalid mode: {m}"))?,
+                f.parse().map_err(|_| format!("invalid mode: {m}"))?,
             ))
         }
     };
@@ -285,7 +285,7 @@ fn cambio_da(x: &Value) -> Result<crate::uscite::Cambio, String> {
     }
     let rotazione = match x["rotation"].as_str() {
         None => None,
-        Some(r) => Some(crate::uscite::trasf_da_nome(r).ok_or(format!("rotazione non valida: {r}"))?),
+        Some(r) => Some(crate::uscite::trasf_da_nome(r).ok_or(format!("invalid rotation: {r}"))?),
     };
     Ok(crate::uscite::Cambio {
         nome,
@@ -324,14 +324,14 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                 ));
                 ok
             }
-            _ => errore("place: app e rule"),
+            _ => errore("place: app and rule required"),
         },
         "go" => match numero {
             Some(n) if (1..=crate::state::SPAZI_MAX).contains(&n) => {
                 st.vai(n);
                 ok
             }
-            _ => errore("numero di spazio non valido"),
+            _ => errore("invalid workspace number"),
         },
         "move" => match numero {
             // con "stay" la finestra (id, o app e titolo, o l'attiva) va nello
@@ -341,48 +341,48 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                     st.manda_in(&w, n);
                     ok
                 }
-                None => errore("finestra non trovata"),
+                None => errore("window not found"),
             },
             Some(n) if (1..=crate::state::SPAZI_MAX).contains(&n) => {
                 st.sposta_in(n);
                 ok
             }
-            _ => errore("numero di spazio non valido"),
+            _ => errore("invalid workspace number"),
         },
         "focus" => match finestra_da(st, r) {
             Some(w) => {
                 st.dai_fuoco(Some(w));
                 ok
             }
-            None => errore("finestra non trovata"),
+            None => errore("window not found"),
         },
         "close" => match finestra_da(st, r) {
             Some(w) => {
                 st.chiudi(&w);
                 ok
             }
-            None => errore("finestra non trovata"),
+            None => errore("window not found"),
         },
         "float" => match finestra_da(st, r) {
             Some(w) => {
                 st.commuta_fluttuante(&w);
                 ok
             }
-            None => errore("finestra non trovata"),
+            None => errore("window not found"),
         },
         "group" => match finestra_da(st, r) {
             Some(w) => {
                 st.alterna_gruppo(&w);
                 ok
             }
-            None => errore("finestra non trovata"),
+            None => errore("window not found"),
         },
         "minimize" | "restore" => match finestra_da(st, r) {
             Some(w) => {
                 st.imposta_minimizzata(&w, cmd == "minimize");
                 ok
             }
-            None => errore("finestra non trovata"),
+            None => errore("window not found"),
         },
         "maximize" | "fullscreen" => match finestra_da(st, r) {
             Some(w) => {
@@ -397,7 +397,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                 }
                 ok
             }
-            None => errore("finestra non trovata"),
+            None => errore("window not found"),
         },
         "group-clear" => {
             st.svuota_gruppo();
@@ -409,7 +409,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                 st.esegui(c);
                 ok
             }
-            None => errore("comando mancante"),
+            None => errore("command missing"),
         },
         "scratch" => json!({ "ok": true, "exists": st.alterna_scratch() }),
         "action" => match r["name"].as_str().or(r["name"].as_str()).and_then(crate::input::azione_da_nome) {
@@ -417,7 +417,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                 st.esegui_azione(a);
                 ok
             }
-            None => errore("azione sconosciuta (vedi le azioni di [scorciatoie])"),
+            None => errore("unknown action (see the actions of [shortcuts])"),
         },
         "reload" => {
             let aggiornato = st.ricarica_tutto();
@@ -445,7 +445,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                 None => st.uscite_note.clone(),
             };
             if scelti.is_empty() {
-                return errore("monitor sconosciuto");
+                return errore("unknown monitor");
             }
             let modo = r["mode"].as_str().unwrap_or("status");
             for o in &scelti {
@@ -454,7 +454,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                     "on" | "accendi" => Some(false),
                     "toggle" | "alterna" => Some(!st.a_riposo(o)),
                     "status" | "state" => None,
-                    _ => return errore("modo: off, on, toggle o status"),
+                    _ => return errore("mode: off, on, toggle or status"),
                 };
                 match riposo {
                     Some(true) => {
@@ -485,7 +485,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
         }
         "outputs" => json!({ "ok": true, "monitor": monitor(st) }),
         "output-set" => {
-            let Some(l) = r["outputs"].as_array() else { return errore("manca l'elenco outputs") };
+            let Some(l) = r["outputs"].as_array() else { return errore("outputs list missing") };
             let mut cambi = Vec::new();
             for x in l {
                 match cambio_da(x) {
@@ -497,13 +497,13 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                 st.aggiorna_elenchi();
                 json!({ "ok": true, "monitor": monitor(st) })
             } else {
-                errore("configurazione dei monitor non applicabile (modo assente, specchio non valido o nessun monitor acceso)")
+                errore("monitor configuration not applicable (mode missing, invalid mirror or no monitor on)")
             }
         }
         "output-primary" => {
             let n = r["name"].as_str().unwrap_or("").trim().to_string();
             if !n.is_empty() && !st.uscite_note.iter().any(|o| o.name() == n) {
-                return errore("monitor sconosciuto");
+                return errore("unknown monitor");
             }
             st.imposta_primario(if n.is_empty() { None } else { Some(n) });
             json!({ "ok": true, "monitor": monitor(st) })
@@ -513,7 +513,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                 st.imposta_nuovi(n);
                 ok
             }
-            None => errore("lato: destra, sinistra, sopra, sotto o duplica"),
+            None => errore("side: right, left, above, below or duplicate"),
         },
         "output-arrange" => {
             st.affianca_uscite(r["vertical"].as_bool().unwrap_or(false));
@@ -524,8 +524,8 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             st.loop_signal.stop();
             ok
         }
-        "" => errore("manca cmd"),
-        altro => errore(&format!("comando sconosciuto: {altro}")),
+        "" => errore("cmd missing"),
+        altro => errore(&format!("unknown command: {altro}")),
     }
 }
 

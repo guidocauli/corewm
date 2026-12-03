@@ -10,7 +10,6 @@ import (
 	"bufio"
 	"encoding/binary"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -20,6 +19,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"corewm/internal/i18n"
 )
 
 const (
@@ -41,7 +42,7 @@ const (
 	fieldFds       = 9
 )
 
-var errFormat = errors.New("messaggio D-Bus non valido")
+var errFormat = i18n.Errorf("invalid D-Bus message")
 
 type order interface {
 	binary.ByteOrder
@@ -311,7 +312,7 @@ type Conn struct {
 
 // apriSocket interpreta un indirizzo D-Bus ("unix:path=…;unix:abstract=…").
 func openSocket(address string) (net.Conn, error) {
-	var lastOne error = fmt.Errorf("indirizzo D-Bus non supportato: %q", address)
+	var lastOne error = i18n.Errorf("unsupported D-Bus address: %q", address)
 	for _, entry := range strings.Split(address, ";") {
 		tr, rest, ok := strings.Cut(entry, ":")
 		if !ok || tr != "unix" {
@@ -375,7 +376,7 @@ func Open(address string) (*Conn, error) {
 	row, err := k.r.ReadString('\n')
 	if err != nil || !strings.HasPrefix(row, "OK ") {
 		c.Close()
-		return nil, fmt.Errorf("autenticazione D-Bus rifiutata: %q %v", strings.TrimSpace(row), err)
+		return nil, i18n.Errorf("D-Bus authentication rejected: %q %v", strings.TrimSpace(row), err)
 	}
 	if _, err := c.Write([]byte("BEGIN\r\n")); err != nil {
 		c.Close()
@@ -458,14 +459,14 @@ func (k *Conn) call(m *message, within time.Duration) (*message, error) {
 	select {
 	case r, ok := <-ch:
 		if !ok {
-			return nil, errors.New("connessione D-Bus chiusa")
+			return nil, i18n.Errorf("D-Bus connection closed")
 		}
 		return r, nil
 	case <-time.After(within):
 		k.mu.Lock()
 		delete(k.expectedList, s)
 		k.mu.Unlock()
-		return nil, errors.New("nessuna risposta dal bus")
+		return nil, i18n.Errorf("no reply from the bus")
 	}
 }
 

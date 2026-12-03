@@ -4,10 +4,10 @@ package bridge
 
 import (
 	"encoding/binary"
-	"errors"
-	"fmt"
 	"slices"
 	"sync"
+
+	"corewm/internal/i18n"
 )
 
 // Predefiniti sono i nomi inoltrati se non se ne scelgono altri: i portachiavi, che
@@ -15,10 +15,10 @@ import (
 var Defaults = []string{"org.freedesktop.secrets", "org.kde.kwalletd5", "org.kde.kwalletd6"}
 
 // ErrAssente: il nome non c'è sul bus dell'utente (né avviato né avviabile).
-var ErrMissing = errors.New("non presente sul bus dell'utente")
+var ErrMissing = i18n.Errorf("not present on the user bus")
 
 // ErrOccupato: sul bus della console il nome ha già un proprietario.
-var ErrBusy = errors.New("già servito sul bus della console")
+var ErrBusy = i18n.Errorf("already served on the console bus")
 
 // Ponte inoltra un nome dal bus dell'utente al bus della console.
 type Bridge struct {
@@ -31,11 +31,11 @@ type Bridge struct {
 // Prepara si collega ai due bus, verifica il nome e lo prende sul bus della console.
 func Prepare(name, ttyAddress, userAddress string) (*Bridge, error) {
 	if ttyAddress == userAddress {
-		return nil, errors.New("i due bus coincidono")
+		return nil, i18n.Errorf("the two buses are the same")
 	}
 	u, err := Open(userAddress)
 	if err != nil {
-		return nil, fmt.Errorf("bus dell'utente: %w", err)
+		return nil, i18n.Errorf("user bus: %w", err)
 	}
 	ok, err := present(u, name)
 	if err != nil || !ok {
@@ -48,7 +48,7 @@ func Prepare(name, ttyAddress, userAddress string) (*Bridge, error) {
 	t, err := Open(ttyAddress)
 	if err != nil {
 		u.Close()
-		return nil, fmt.Errorf("bus della console: %w", err)
+		return nil, i18n.Errorf("console bus: %w", err)
 	}
 	closeFn := func(e error) (*Bridge, error) { t.Close(); u.Close(); return nil, e }
 	// 4 = DBUS_NAME_FLAG_DO_NOT_QUEUE; 1 = proprietario principale
@@ -86,8 +86,8 @@ func (p *Bridge) Close() { p.tty.Close(); p.usr.Close() }
 // Servi inoltra finché uno dei due bus non si chiude.
 func (p *Bridge) Serve() error {
 	doneOne := make(chan error, 2)
-	go func() { p.fromConsole(); doneOne <- fmt.Errorf("bus della console chiuso: %v", p.tty.err) }()
-	go func() { p.fromUser(); doneOne <- fmt.Errorf("bus dell'utente chiuso: %v", p.usr.err) }()
+	go func() { p.fromConsole(); doneOne <- i18n.Errorf("console bus closed: %v", p.tty.err) }()
+	go func() { p.fromUser(); doneOne <- i18n.Errorf("user bus closed: %v", p.usr.err) }()
 	err := <-doneOne
 	p.Close()
 	return err
@@ -109,7 +109,7 @@ func (p *Bridge) fromConsole() {
 		if m.fds > 0 {
 			if !mute {
 				_ = p.tty.send(errMsg(m, "org.freedesktop.DBus.Error.NotSupported",
-					"il ponte di Core:WM non inoltra descrittori di file"), nil)
+					"the Core:WM bridge does not forward file descriptors"), nil)
 			}
 			continue
 		}
@@ -158,7 +158,7 @@ func (p *Bridge) fromUser() {
 			// nessuno dovrebbe chiamare il ponte sul bus utente
 			if m.flag&flagNoReply == 0 {
 				_ = p.usr.send(errMsg(m, "org.freedesktop.DBus.Error.UnknownMethod",
-					"ponte di Core:WM"), nil)
+					"Core:WM bridge"), nil)
 			}
 		}
 	}

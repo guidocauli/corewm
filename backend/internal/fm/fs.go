@@ -8,7 +8,6 @@
 package fm
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -18,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"corewm/internal/i18n"
 
 	"github.com/pkg/sftp"
 )
@@ -91,7 +92,7 @@ type Remote struct {
 // (vedi internal/ssh.Argomenti).
 func OpenRemote(name string, argv []string) (*Remote, error) {
 	if len(argv) < 2 {
-		return nil, errors.New("comando ssh non valido")
+		return nil, i18n.Errorf("invalid ssh command")
 	}
 	dest := argv[len(argv)-1]
 	args := append([]string{}, argv[1:len(argv)-1]...)
@@ -122,7 +123,7 @@ func OpenRemote(name string, argv []string) (*Remote, error) {
 	select {
 	case err = <-ready:
 	case <-time.After(30 * time.Second):
-		err = errors.New("nessuna risposta")
+		err = i18n.Errorf("no reply")
 	}
 	if err != nil {
 		r.cmd.Process.Kill()
@@ -133,11 +134,11 @@ func OpenRemote(name string, argv []string) (*Remote, error) {
 		}
 		switch {
 		case strings.Contains(msg, "Host key verification failed"):
-			msg += " — collegati una volta con SSH (linguetta Host) per accettare la chiave dell'host"
+			msg += i18n.Msg(" — connect once with SSH (Host tab) to accept the host key")
 		case strings.Contains(msg, "Permission denied"):
-			msg += " — serve una chiave o l'agente (Impostazioni → SSH, «Copia chiave»): qui non si può chiedere la password"
+			msg += i18n.Msg(" — a key or the agent is required (Settings → SSH, «Copy key»): the password cannot be asked here")
 		case strings.Contains(msg, "subsystem request failed"):
-			msg += " — sull'host manca il server sftp"
+			msg += i18n.Msg(" — the sftp server is missing on the host")
 		}
 		return nil, fmt.Errorf("%s: %s", name, msg)
 	}

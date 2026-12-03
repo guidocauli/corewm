@@ -12,6 +12,7 @@ package i18n
 import (
 	"embed"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -217,8 +218,51 @@ func All(code string) map[string]string {
 // Nome restituisce il nome di una lingua scritto in quella lingua
 // (chiave lingua.nome del suo catalogo), oppure il codice.
 func Name(code string) string {
-	if n, ok := catalog(code)["lingua.nome"]; ok {
+	if n, ok := catalog(code)["language.name"]; ok {
 		return n
 	}
 	return code
 }
+
+// Msg traduce un messaggio scritto in inglese: il testo è la chiave nella
+// sezione [msg] del catalogo; senza traduzione resta in inglese.
+func Msg(text string) string {
+	if t, ok := catalog(Activate())["msg."+text]; ok && t != "" {
+		return t
+	}
+	return text
+}
+
+// Errorf è fmt.Errorf con il formato (inglese) tradotto.
+func Errorf(format string, args ...any) error { return fmt.Errorf(Msg(format), args...) }
+
+// Sprintf è fmt.Sprintf con il formato (inglese) tradotto.
+func Sprintf(format string, args ...any) string { return fmt.Sprintf(Msg(format), args...) }
+
+// Printf è fmt.Printf con il formato (inglese) tradotto.
+func Printf(format string, args ...any) { fmt.Printf(Msg(format), args...) }
+
+// Fprintf è fmt.Fprintf con il formato (inglese) tradotto.
+func Fprintf(w io.Writer, format string, args ...any) { fmt.Fprintf(w, Msg(format), args...) }
+
+// trPrimo traduce il primo argomento se è un testo.
+func trPrimo(a []any) []any {
+	if len(a) > 0 {
+		if s, ok := a[0].(string); ok {
+			a[0] = Msg(s)
+		}
+	}
+	return a
+}
+
+// Println è fmt.Println con il primo argomento (inglese) tradotto.
+func Println(a ...any) { fmt.Println(trPrimo(a)...) }
+
+// Fprintln è fmt.Fprintln con il primo argomento (inglese) tradotto.
+func Fprintln(w io.Writer, a ...any) { fmt.Fprintln(w, trPrimo(a)...) }
+
+// Print è fmt.Print con il primo argomento (inglese) tradotto.
+func Print(a ...any) { fmt.Print(trPrimo(a)...) }
+
+// Fprint è fmt.Fprint con il primo argomento (inglese) tradotto.
+func Fprint(w io.Writer, a ...any) { fmt.Fprint(w, trPrimo(a)...) }

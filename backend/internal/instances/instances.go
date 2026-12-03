@@ -21,6 +21,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"corewm/internal/i18n"
 )
 
 // Processo è l'istanza principale di un programma in un'altra sessione.
@@ -142,7 +144,7 @@ func Separable(name string) bool { _, ok := rules[name]; return ok }
 func ProfileArgs(name string) ([]string, error) {
 	r, ok := rules[name]
 	if !ok {
-		return nil, fmt.Errorf("%s non permette un profilo separato", name)
+		return nil, i18n.Errorf("%s does not support a separate profile", name)
 	}
 	d := os.Getenv("XDG_DATA_HOME")
 	if d == "" {
@@ -371,5 +373,5 @@ func Close(c *Conflict, waiting time.Duration) error {
 		}
 		time.Sleep(150 * time.Millisecond)
 	}
-	return fmt.Errorf("%s non si è chiuso nell'altra sessione entro %s", c.Program, waiting)
+	return i18n.Errorf("%s did not close in the other session within %s", c.Program, waiting)
 }

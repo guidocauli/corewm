@@ -12,7 +12,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/url"
 	"os"
@@ -22,6 +21,7 @@ import (
 
 	"corewm/internal/comp"
 	"corewm/internal/fm"
+	"corewm/internal/i18n"
 	"corewm/internal/mime"
 )
 
@@ -81,7 +81,7 @@ func systemXdgOpen() string {
 func openWithSystem(arg string) error {
 	x := systemXdgOpen()
 	if x == "" {
-		return fmt.Errorf("nessuna app predefinita per %s e xdg-open non c'è", arg)
+		return i18n.Errorf("no default app for %s and xdg-open is missing", arg)
 	}
 	return detached(x, arg)
 }
@@ -110,12 +110,12 @@ func openWith(args []string) error {
 		}
 	}
 	if arg == "" {
-		return errors.New("open: manca il file o l'URL")
+		return i18n.Errorf("open: file or URL missing")
 	}
 	kind, target := kindOf(arg)
 	if kind == "" && !strings.Contains(arg, "://") && !strings.Contains(arg, ":") {
 		if _, err := os.Stat(target); err != nil {
-			return fmt.Errorf("%s: file non trovato", arg)
+			return i18n.Errorf("%s: file not found", arg)
 		}
 	}
 	id := ""

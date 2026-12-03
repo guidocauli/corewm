@@ -9,8 +9,6 @@ package main
 
 import (
 	"context"
-	"corewm/internal/instances"
-	"corewm/internal/switchuser"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,6 +22,9 @@ import (
 	"syscall"
 	"text/tabwriter"
 	"time"
+
+	"corewm/internal/instances"
+	"corewm/internal/switchuser"
 
 	"corewm/internal/appearance"
 	"corewm/internal/bridge"
@@ -45,7 +46,7 @@ const credits = "Guido Cauli <guido.cauli@gmail.com>"
 
 func usage() {
 	fmt.Fprintf(os.Stderr, "corewmctl %s — Core:WM\n%s\n\n", version, credits)
-	fmt.Fprintln(os.Stderr, i18n.T("cli.uso", strings.Join(hosts.ValidFields, ", "), strings.Join(config.EditableKeys, ", "), config.Dir()))
+	fmt.Fprintln(os.Stderr, i18n.T("cli.usage", strings.Join(hosts.ValidFields, ", "), strings.Join(config.EditableKeys, ", "), config.Dir()))
 }
 
 // impostaLingua sceglie la lingua: corewm.toml, poi LANG, poi inglese.
@@ -89,9 +90,9 @@ func main() {
 				_ = printJSON(map[string]any{"conflict": c.c})
 			} else {
 				there := c.c.Processes[0].Session
-				fmt.Fprintf(os.Stderr, "corewmctl: %s è già aperto su %s: --takeover lo chiude su %s e lo apre su %s", c.c.Program, there, there, c.c.Here)
+				i18n.Fprintf(os.Stderr, "corewmctl: %s is already open on %s: --takeover closes it on %s and opens it on %s", c.c.Program, there, there, c.c.Here)
 				if c.c.Separable {
-					fmt.Fprintf(os.Stderr, ", --separate lo apre su %s con un profilo a parte", c.c.Here)
+					i18n.Fprintf(os.Stderr, ", --separate opens it on %s with a separate profile", c.c.Here)
 				}
 				fmt.Fprintln(os.Stderr)
 			}
@@ -112,7 +113,7 @@ func printJSON(v any) error {
 
 func atLeast(args []string, n int, shape string) error {
 	if len(args) < n {
-		return i18n.E("cli.forma", shape)
+		return i18n.E("cli.form", shape)
 	}
 	return nil
 }
@@ -137,7 +138,7 @@ func run(cmd string, args []string) error {
 		if jsonOut {
 			return printJSON(map[string]string{"program": "corewmctl", "version": version, "credits": credits})
 		}
-		fmt.Printf("corewmctl %s — Core:WM\n%s\n%s\n", version, credits, i18n.T("cli.licenza"))
+		fmt.Printf("corewmctl %s — Core:WM\n%s\n%s\n", version, credits, i18n.T("cli.license"))
 		return nil
 
 	case "config":
@@ -157,7 +158,7 @@ func run(cmd string, args []string) error {
 			return printJSON(items)
 		}
 		w := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
-		fmt.Fprintln(w, i18n.T("cli.intestazione_hosts"))
+		fmt.Fprintln(w, i18n.T("cli.hosts_header"))
 		for _, h := range items {
 			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n", h.Name, h.Address, h.State, h.Kind, h.Group, h.Purpose)
 		}
@@ -209,7 +210,7 @@ func run(cmd string, args []string) error {
 		localOnly := len(args) > 1 && (args[1] == "--local" || args[1] == "--locale")
 		if err := inv.Delete(args[0], localOnly); err != nil {
 			if errors.Is(err, hosts.ErrMain) {
-				return i18n.E("hosts.definito_principale", args[0])
+				return i18n.E("hosts.defined_in_main", args[0])
 			}
 			return err
 		}
@@ -251,9 +252,9 @@ func run(cmd string, args []string) error {
 			return err
 		}
 		err := config.Set(args[0], strings.Join(args[1:], " "),
-			i18n.T("cli.config_locale_1"), i18n.T("cli.config_locale_2"))
+			i18n.T("cli.local_config_1"), i18n.T("cli.local_config_2"))
 		if errors.Is(err, config.ErrKey) {
-			return i18n.E("cli.chiave_sconosciuta", args[0], strings.Join(config.EditableKeys, ", "))
+			return i18n.E("cli.unknown_key", args[0], strings.Join(config.EditableKeys, ", "))
 		}
 		if err != nil {
 			return err
@@ -306,7 +307,7 @@ func run(cmd string, args []string) error {
 		if len(args) > 0 {
 			v, err := strconv.Atoi(args[0])
 			if err != nil || v < 1 {
-				return i18n.E("cli.numero_non_valido", args[0])
+				return i18n.E("cli.invalid_number", args[0])
 			}
 			n = v
 		}
@@ -345,7 +346,7 @@ func run(cmd string, args []string) error {
 			argv = strings.Fields(args[0])
 		}
 		if len(argv) == 0 {
-			return i18n.E("cli.forma", "term COMANDO...")
+			return i18n.E("cli.form", "term COMANDO...")
 		}
 		c := config.TerminalWith(g.Terminal, argv[0], argv...)
 		return detached(c[0], c[1:]...)
@@ -425,13 +426,13 @@ func run(cmd string, args []string) error {
 	case "task-rect":
 		// dalla barra: dov'è il tasto di una finestra che compare (app uscita x y l a)
 		if len(args) != 6 {
-			return errors.New("task-rect: servono app, uscita, x, y, larghezza, altezza")
+			return i18n.Errorf("task-rect: app, output, x, y, width, height required")
 		}
 		var n [4]float64
 		for k := range n {
 			v, err := strconv.ParseFloat(args[2+k], 64)
 			if err != nil {
-				return fmt.Errorf("task-rect: %q non è un numero", args[2+k])
+				return i18n.Errorf("task-rect: %q is not a number", args[2+k])
 			}
 			n[k] = v
 		}
@@ -450,11 +451,11 @@ func run(cmd string, args []string) error {
 		switch args[0] {
 		case "close", "float", "minimize", "restore", "maximize", "fullscreen", "group", "focus":
 		default:
-			return fmt.Errorf("window: azione sconosciuta %q", args[0])
+			return i18n.Errorf("window: unknown action %q", args[0])
 		}
 		id, err := strconv.Atoi(args[1])
 		if err != nil || id < 1 {
-			return i18n.E("cli.numero_non_valido", args[1])
+			return i18n.E("cli.invalid_number", args[1])
 		}
 		if err := requireION(); err != nil {
 			return err
@@ -479,9 +480,9 @@ func run(cmd string, args []string) error {
 				return printJSON(st)
 			}
 			if st.Possible {
-				fmt.Printf("cambio utente: sì (%s, %s)\n", st.Handler, st.Mode)
+				i18n.Printf("switch user: yes (%s, %s)\n", st.Handler, st.Mode)
 			} else {
-				fmt.Printf("cambio utente: no — %s\n", st.Reason)
+				i18n.Printf("switch user: no — %s\n", st.Reason)
 			}
 			return nil
 		}
@@ -498,7 +499,7 @@ func run(cmd string, args []string) error {
 		}
 		if !skip && !comp.Active() {
 			// senza ION non si può sapere se la sessione è bloccata
-			return errors.New("corewm-ion non risponde: non posso verificare il blocco della sessione (--no-lock per cambiare utente lo stesso)")
+			return i18n.Errorf("corewm-ion is not responding: the session lock cannot be verified (--no-lock switches user anyway)")
 		}
 		if !skip {
 			if lock {
@@ -519,7 +520,7 @@ func run(cmd string, args []string) error {
 				time.Sleep(150 * time.Millisecond)
 			}
 			if !locked {
-				return errors.New("la sessione non si è bloccata: cambio utente annullato")
+				return i18n.Errorf("the session did not lock: user switch cancelled")
 			}
 		}
 		return switchuser.Change()
@@ -537,9 +538,9 @@ func run(cmd string, args []string) error {
 		if err := comp.Ask(map[string]any{"cmd": "reload"}, &r); err != nil {
 			return err
 		}
-		msg := "Core:WM ricaricato: configurazione, tema, monitor e shell."
+		msg := i18n.Msg("Core:WM reloaded: configuration, theme, monitors and shell.")
 		if r.IONUpdated {
-			msg = "Core:WM ricaricato. corewm-ion è stato aggiornato: la versione nuova parte quando esci e rientri (in uso la " + r.Version + ")."
+			msg = i18n.Sprintf("Core:WM reloaded. corewm-ion has been updated: the new version starts when you log out and back in (%s in use).", r.Version)
 		}
 		if jsonOut {
 			return printJSON(map[string]any{"ion_updated": r.IONUpdated, "version": r.Version, "message": msg})
@@ -566,7 +567,7 @@ func run(cmd string, args []string) error {
 			ok = ok || a == args[0]
 		}
 		if !ok {
-			return fmt.Errorf("action: azione sconosciuta %q (%s)", args[0], strings.Join(config.ShortcutActions, ", "))
+			return i18n.Errorf("action: unknown action %q (%s)", args[0], strings.Join(config.ShortcutActions, ", "))
 		}
 		if err := requireION(); err != nil {
 			return err
@@ -697,7 +698,7 @@ func run(cmd string, args []string) error {
 		}
 		n, err := strconv.Atoi(args[0])
 		if err != nil || n < 1 || n > 99 {
-			return i18n.E("cli.numero_non_valido", args[0])
+			return i18n.E("cli.invalid_number", args[0])
 		}
 		if err := requireION(); err != nil {
 			return err
@@ -717,7 +718,7 @@ func run(cmd string, args []string) error {
 				if i+1 < len(args) {
 					id, err := strconv.Atoi(args[i+1])
 					if err != nil || id < 1 {
-						return i18n.E("cli.numero_non_valido", args[i+1])
+						return i18n.E("cli.invalid_number", args[i+1])
 					}
 					fields["id"] = id
 					i++
@@ -743,7 +744,7 @@ func run(cmd string, args []string) error {
 			return err
 		}
 		if !i18n.Exists(args[0]) {
-			return i18n.E("cli.lingua_non_trovata", args[0])
+			return i18n.E("cli.language_not_found", args[0])
 		}
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return err
@@ -815,7 +816,7 @@ func run(cmd string, args []string) error {
 		}
 		s, ok := scenarios.Find(l, strings.Join(args, " "))
 		if !ok {
-			return i18n.E("cli.scenario_non_trovato", strings.Join(args, " "))
+			return i18n.E("cli.scenario_not_found", strings.Join(args, " "))
 		}
 		if err := requireION(); err != nil {
 			return err
@@ -830,7 +831,7 @@ func run(cmd string, args []string) error {
 		name := strings.Join(args, " ")
 		if err := scenarios.Delete(config.Path("scenarios.local.toml"), name); err != nil {
 			if errors.Is(err, scenarios.ErrNotLocal) {
-				return i18n.E("cli.scenario_non_locale", name)
+				return i18n.E("cli.scenario_not_local", name)
 			}
 			return err
 		}
@@ -852,7 +853,7 @@ func run(cmd string, args []string) error {
 			return err
 		}
 		if len(s.Steps) == 0 {
-			return errors.New("nessuna finestra da salvare")
+			return i18n.Errorf("no windows to save")
 		}
 		if err := scenarios.Save(config.Path("scenarios.local.toml"), s); err != nil {
 			return err
@@ -860,7 +861,7 @@ func run(cmd string, args []string) error {
 		if jsonOut {
 			return printJSON(s)
 		}
-		fmt.Printf("scenario %q: %d finestre\n", s.Name, len(s.Steps))
+		i18n.Printf("scenario %q: %d windows\n", s.Name, len(s.Steps))
 		return nil
 
 	case "langs":
@@ -874,7 +875,7 @@ func run(cmd string, args []string) error {
 		code := i18n.Activate()
 		if len(args) > 0 {
 			if !i18n.Exists(args[0]) {
-				return i18n.E("cli.lingua_non_trovata", args[0])
+				return i18n.E("cli.language_not_found", args[0])
 			}
 			code = args[0]
 		}
@@ -1011,7 +1012,7 @@ func run(cmd string, args []string) error {
 		return printJSON(map[string]string{"theme": t.Name, "scheme": t.Scheme, "twin": t.Twin, "system": appearance.System()})
 	}
 	usage()
-	return i18n.E("cli.sconosciuto", cmd)
+	return i18n.E("cli.unknown", cmd)
 }
 
 // lancia trova la voce .desktop per ID e la avvia.
@@ -1021,7 +1022,7 @@ func launch(id, action string, file []string) error { return launchMode(id, acti
 type conflictErr struct{ c *instances.Conflict }
 
 func (e *conflictErr) Error() string {
-	return e.c.Program + " è già aperto in " + e.c.Processes[0].Session
+	return i18n.Sprintf("%s is already open on %s", e.c.Program, e.c.Processes[0].Session)
 }
 
 // lanciaModo lancia un'app guardando prima se è aperta in un'altra sessione
@@ -1075,7 +1076,7 @@ func launchMode(id, action string, file []string, mode string) error {
 	case "--separate":
 		extra, err := instances.ProfileArgs(name)
 		if err != nil || !c.Separable {
-			return fmt.Errorf("%s non permette un profilo separato", name)
+			return i18n.Errorf("%s does not support a separate profile", name)
 		}
 		return launchEntry(v, action, file, extra)
 	}
@@ -1085,7 +1086,7 @@ func launchMode(id, action string, file []string, mode string) error {
 // extra: argomenti aggiunti dopo il programma (profilo separato).
 func launchEntry(v *desktop.Entry, action string, file []string, extra []string) error {
 	if !v.Installed() {
-		return fmt.Errorf("%s: %s non è installato", v.ID, v.TryExec)
+		return i18n.Errorf("%s: %s is not installed", v.ID, v.TryExec)
 	}
 	g, _ := config.Load()
 	term := func(title string, argv ...string) []string {
@@ -1114,7 +1115,7 @@ func detached(name string, args ...string) error { return detachedIn("", name, a
 func detachedIn(dir, name string, args ...string) error {
 	path, err := exec.LookPath(name)
 	if err != nil {
-		return i18n.E("cli.non_trovato_path", filepath.Base(name))
+		return i18n.E("cli.not_in_path", filepath.Base(name))
 	}
 	c := exec.Command(path, args...)
 	if dir != "" {
@@ -1162,7 +1163,7 @@ func harmonize(t themes.Theme) []string {
 	}
 	icons, err := appearance.IconTheme(g.Icons)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "corewmctl: icone:", err)
+		i18n.Fprintln(os.Stderr, "corewmctl: icons:", err)
 	}
 	others = append(others, icons...)
 	if done == nil {
@@ -1217,7 +1218,7 @@ func requireION() error {
 	if comp.Active() {
 		return nil
 	}
-	return i18n.E("cli.ion_assente")
+	return i18n.E("cli.ion_missing")
 }
 
 // ponteDBus serve sul bus della console (DBUS_SESSION_BUS_ADDRESS) i nomi che devono
@@ -1230,7 +1231,7 @@ func dbusBridge(names []string) error {
 		usr = "unix:path=" + filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), "bus")
 	}
 	if tty == "" || usr == "" {
-		return errors.New("dbus-bridge: servono DBUS_SESSION_BUS_ADDRESS e il bus dell'utente")
+		return i18n.Errorf("dbus-bridge: DBUS_SESSION_BUS_ADDRESS and the user bus are required")
 	}
 	if len(names) == 0 {
 		names = strings.Fields(os.Getenv("COREWM_PONTE"))
@@ -1248,7 +1249,7 @@ func dbusBridge(names []string) error {
 			}
 			continue
 		}
-		fmt.Fprintf(os.Stderr, "corewmctl dbus-bridge: %s inoltrato dal bus dell'utente\n", n)
+		i18n.Fprintf(os.Stderr, "corewmctl dbus-bridge: %s forwarded from the user bus\n", n)
 		active++
 		go func() { done <- fmt.Sprintf("%s: %v", n, p.Serve()) }()
 	}

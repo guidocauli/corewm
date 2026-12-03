@@ -6,7 +6,6 @@
 package main
 
 import (
-	"corewm/internal/comp"
 	"errors"
 	"fmt"
 	"os"
@@ -15,6 +14,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"corewm/internal/comp"
 
 	"corewm/internal/config"
 	"corewm/internal/hosts"
@@ -31,7 +32,7 @@ func inTerminal(g config.General, title string, argv ...string) error {
 	for i, a := range argv {
 		q[i] = "'" + strings.ReplaceAll(a, "'", `'\''`) + "'"
 	}
-	press := strings.NewReplacer(`"`, "", "`", "", "$", "", `\`, "").Replace(i18n.T("cli.invio_chiude"))
+	press := strings.NewReplacer(`"`, "", "`", "", "$", "", `\`, "").Replace(i18n.T("cli.enter_closes"))
 	script := strings.Join(q, " ") + `; echo; printf '%s ' "` + press + `"; read -r _`
 	cmd := config.TerminalWith(g.Terminal, title, "sh", "-c", script)
 	return detached(cmd[0], cmd[1:]...)
@@ -44,7 +45,7 @@ func cmdSSH(dir, cmd string, args []string) error {
 	}
 	resolve := func() (hosts.Host, error) {
 		if len(args) < 1 {
-			return hosts.Host{}, fmt.Errorf("%s NOME", cmd)
+			return hosts.Host{}, i18n.Errorf("%s NAME", cmd)
 		}
 		inv, err := hosts.Load(dir)
 		if err != nil {
@@ -82,7 +83,7 @@ func cmdSSH(dir, cmd string, args []string) error {
 	case "ssh-failed":
 		// dal terminale di "ssh": la connessione non è riuscita
 		if len(args) < 1 {
-			return errors.New("ssh-failed NOME [MESSAGGIO]")
+			return i18n.Errorf("ssh-failed NAME [MESSAGE]")
 		}
 		msg := strings.TrimSpace(strings.Join(args[1:], " "))
 		if q, err := exec.LookPath("qs"); err == nil {
@@ -159,11 +160,11 @@ func cmdSSH(dir, cmd string, args []string) error {
 		return printJSON(k)
 	case "ssh-key-new":
 		if len(args) < 1 || !keyName.MatchString(args[0]) {
-			return errors.New("ssh-key-new NOME [COMMENTO]: nome del file (lettere, cifre, . _ -)")
+			return i18n.Errorf("ssh-key-new NAME [COMMENT]: file name (letters, digits, . _ -)")
 		}
 		path := ssh.Expand("~/.ssh/" + args[0])
 		if _, err := os.Stat(path); err == nil {
-			return fmt.Errorf("%s esiste già", path)
+			return i18n.Errorf("%s already exists", path)
 		}
 		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 			return err
@@ -178,7 +179,7 @@ func cmdSSH(dir, cmd string, args []string) error {
 		return inTerminal(g, "ssh-keygen", "ssh-keygen", "-t", "ed25519", "-a", "64", "-f", path, "-C", comment)
 	case "ssh-key-add":
 		if len(args) < 1 {
-			return errors.New("ssh-key-add PERCORSO")
+			return i18n.Errorf("ssh-key-add PATH")
 		}
 		path := ssh.Expand(args[0])
 		if _, err := ssh.EnsureAgent(); err != nil {

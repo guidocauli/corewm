@@ -6,9 +6,7 @@ package main
 
 import (
 	"context"
-	"corewm/internal/compat"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -19,6 +17,9 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"corewm/internal/compat"
+	"corewm/internal/i18n"
 
 	"corewm/internal/comp"
 	"corewm/internal/config"
@@ -43,14 +44,14 @@ func cmdMulti(dir string, args []string) error {
 		case a == "--parallel" && i+1 < len(args):
 			n, err := strconv.Atoi(args[i+1])
 			if err != nil || n < 1 || n > 64 {
-				return errors.New("--parallel da 1 a 64")
+				return i18n.Errorf("--parallel from 1 to 64")
 			}
 			parallel = n
 			i++
 		case a == "--timeout" && i+1 < len(args):
 			n, err := strconv.Atoi(args[i+1])
 			if err != nil || n < 1 || n > 3600 {
-				return errors.New("--timeout da 1 a 3600 secondi")
+				return i18n.Errorf("--timeout from 1 to 3600 seconds")
 			}
 			limit = time.Duration(n) * time.Second
 			i++
@@ -60,7 +61,7 @@ func cmdMulti(dir string, args []string) error {
 	}
 	// BERSAGLI [--] COMANDO...
 	if len(rest) < 2 {
-		return errors.New("multi BERSAGLI -- COMANDO")
+		return i18n.Errorf("multi TARGETS -- COMMAND")
 	}
 	choice := rest[0]
 	words := rest[1:]
@@ -69,7 +70,7 @@ func cmdMulti(dir string, args []string) error {
 	}
 	command := strings.TrimSpace(strings.Join(words, " "))
 	if command == "" {
-		return errors.New("multi BERSAGLI -- COMANDO: manca il comando")
+		return i18n.Errorf("multi TARGETS -- COMMAND: command missing")
 	}
 	g, err := config.Load()
 	if err != nil {
@@ -81,7 +82,7 @@ func cmdMulti(dir string, args []string) error {
 	}
 	items := multi.Targets(inv, choice)
 	if len(items) == 0 {
-		return fmt.Errorf("nessun host per %q", choice)
+		return i18n.Errorf("no host for %q", choice)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -109,7 +110,7 @@ func cmdMulti(dir string, args []string) error {
 		case e.End && e.Code == 0:
 			fmt.Printf("%s✓ (%d ms)\n", pre, e.Duration)
 		case e.End:
-			fmt.Printf("%s✗ codice %d (%d ms)\n", pre, e.Code, e.Duration)
+			i18n.Printf("%s✗ code %d (%d ms)\n", pre, e.Code, e.Duration)
 		case e.Error:
 			fmt.Fprintf(os.Stdout, "%s! %s\n", pre, e.Row)
 		default:
@@ -117,7 +118,7 @@ func cmdMulti(dir string, args []string) error {
 		}
 	})
 	if !jsonOut {
-		fmt.Printf("%d host, %d con errori\n", len(items), failed)
+		i18n.Printf("%d hosts, %d with errors\n", len(items), failed)
 	}
 	if failed > 0 {
 		os.Exit(1)
@@ -141,7 +142,7 @@ func cmdHostStatus(dir string, args []string) error {
 		if args[i] == "--watch" && i+1 < len(args) {
 			n, err := strconv.Atoi(args[i+1])
 			if err != nil || n < 15 || n > 3600 {
-				return errors.New("--watch da 15 a 3600 secondi")
+				return i18n.Errorf("--watch from 15 to 3600 seconds")
 			}
 			every = n
 			i++
@@ -208,18 +209,18 @@ func cmdTunnel(dir string, args []string) error {
 		for _, t := range l {
 			state := "off"
 			if t.Active {
-				state = fmt.Sprintf("attivo (pid %d)", t.Pid)
+				state = i18n.Sprintf("active (pid %d)", t.Pid)
 			}
 			fmt.Printf("%-16s %-12s %s %-24s %s\n", t.Name, t.Host, t.Kind, t.Spec, state)
 		}
 		return nil
 	}
 	if len(args) < 2 {
-		return errors.New("tunnel up|down|toggle NOME")
+		return i18n.Errorf("tunnel up|down|toggle NAME")
 	}
 	v, ok := g.Tunnel[args[1]]
 	if !ok {
-		return fmt.Errorf("tunnel %q non c'è in [tunnel]", args[1])
+		return i18n.Errorf("tunnel %q is not in [tunnel]", args[1])
 	}
 	t, err := tunnel.Read(args[1], v)
 	if err != nil {
@@ -248,7 +249,7 @@ func cmdTunnel(dir string, args []string) error {
 	case "down":
 		return tunnel.Close(t.Name)
 	}
-	return errors.New("tunnel up|down|toggle NOME")
+	return i18n.Errorf("tunnel up|down|toggle NAME")
 }
 
 // snippet [list] | run NOME [HOST]: i comandi di [snippet]; run li esegue
@@ -277,11 +278,11 @@ func cmdSnippet(dir string, args []string) error {
 		return nil
 	}
 	if args[0] != "run" || len(args) < 2 {
-		return errors.New("snippet [list] | run NOME [HOST]")
+		return i18n.Errorf("snippet [list] | run NAME [HOST]")
 	}
 	cmd, ok := g.Snippet[args[1]]
 	if !ok {
-		return fmt.Errorf("snippet %q non c'è in [snippet]", args[1])
+		return i18n.Errorf("snippet %q is not in [snippet]", args[1])
 	}
 	if len(args) >= 3 && args[2] != "" {
 		inv, err := hosts.Load(dir)

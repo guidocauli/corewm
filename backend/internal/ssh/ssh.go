@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"corewm/internal/hosts"
+	"corewm/internal/i18n"
 )
 
 // Espandi porta ~ alla home.
@@ -234,7 +235,7 @@ func EnsureAgent() (string, error) {
 	}
 	run := os.Getenv("XDG_RUNTIME_DIR")
 	if run == "" {
-		return "", errors.New("XDG_RUNTIME_DIR non impostata")
+		return "", i18n.Errorf("XDG_RUNTIME_DIR not set")
 	}
 	candidates := []string{
 		filepath.Join(run, "ssh-agent.socket"),
@@ -255,7 +256,7 @@ func EnsureAgent() (string, error) {
 	}
 	os.Remove(sock)
 	if _, err := exec.LookPath("ssh-agent"); err != nil {
-		return "", errors.New("ssh-agent non installato (pacchetto openssh)")
+		return "", i18n.Errorf("ssh-agent not installed (package openssh)")
 	}
 	// ssh-agent -a si stacca da solo e resta per tutte le sessioni dell'utente
 	if err := exec.Command("ssh-agent", "-a", sock).Run(); err != nil {
@@ -265,7 +266,7 @@ func EnsureAgent() (string, error) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	if !alive(sock) {
-		return "", errors.New("ssh-agent non risponde")
+		return "", i18n.Errorf("ssh-agent is not responding")
 	}
 	return sock, nil
 }

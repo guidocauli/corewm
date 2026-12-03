@@ -8,7 +8,6 @@ package desktop
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -16,6 +15,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"corewm/internal/i18n"
 )
 
 // Desktop è il valore di XDG_CURRENT_DESKTOP per Core:WM.
@@ -231,7 +232,7 @@ func Read(path, id string) (*Entry, error) {
 	}
 	g := groups["Desktop Entry"]
 	if g == nil {
-		return nil, fmt.Errorf("%s: manca il gruppo [Desktop Entry]", path)
+		return nil, i18n.Errorf("%s: the [Desktop Entry] group is missing", path)
 	}
 	locale := func(grp map[string]string, k string) string {
 		for _, l := range languages() {
@@ -352,7 +353,7 @@ func Find(id string) (*Entry, error) {
 			return Read(foundIt, id)
 		}
 	}
-	return nil, fmt.Errorf("nessuna applicazione %q", strings.TrimSuffix(id, ".desktop"))
+	return nil, i18n.Errorf("no application %q", strings.TrimSuffix(id, ".desktop"))
 }
 
 func fileExists(p string) bool {
@@ -389,7 +390,7 @@ func Split(exec string) ([]string, error) {
 		}
 	}
 	if inside {
-		return nil, errors.New("Exec: virgolette non chiuse")
+		return nil, i18n.Errorf("Exec: unclosed quotes")
 	}
 	if cur.Len() > 0 || begin {
 		arg = append(arg, cur.String())
@@ -407,7 +408,7 @@ func Expand(v *Entry, exec string, file []string) ([][]string, error) {
 		return nil, err
 	}
 	if len(arg) == 0 {
-		return nil, errors.New("Exec vuoto")
+		return nil, i18n.Errorf("empty Exec")
 	}
 	single := false
 	for _, a := range arg {
@@ -483,7 +484,7 @@ func Expand(v *Entry, exec string, file []string) ([][]string, error) {
 // terminale: term(titolo, argv...).
 func Commands(v *Entry, action string, file []string, term func(string, ...string) []string) ([][]string, error) {
 	if v.Kind != "" && v.Kind != "Application" {
-		return nil, fmt.Errorf("%s: tipo %q, non un'applicazione", v.ID, v.Kind)
+		return nil, i18n.Errorf("%s: type %q, not an application", v.ID, v.Kind)
 	}
 	execStr := v.Exec
 	if action != "" {
@@ -494,11 +495,11 @@ func Commands(v *Entry, action string, file []string, term func(string, ...strin
 			}
 		}
 		if !foundOne {
-			return nil, fmt.Errorf("%s: nessuna azione %q", v.ID, action)
+			return nil, i18n.Errorf("%s: no action %q", v.ID, action)
 		}
 	}
 	if execStr == "" {
-		return nil, fmt.Errorf("%s: manca Exec", v.ID)
+		return nil, i18n.Errorf("%s: Exec missing", v.ID)
 	}
 	cmds, err := Expand(v, execStr, file)
 	if err != nil {

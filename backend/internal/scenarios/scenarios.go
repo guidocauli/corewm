@@ -15,14 +15,15 @@
 package scenarios
 
 import (
-	"corewm/internal/compat"
-	"corewm/internal/i18n"
 	"errors"
 	"io/fs"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+
+	"corewm/internal/compat"
+	"corewm/internal/i18n"
 
 	"github.com/BurntSushi/toml"
 )
@@ -123,7 +124,7 @@ func Actions(s Scenario) ([]Action, error) {
 		if w := strings.TrimSpace(p.Workspace); w != "" {
 			n, err := strconv.Atoi(w)
 			if err != nil || n < 1 || n > 99 {
-				return nil, i18n.E("scenari.workspace_non_valido", i+1)
+				return nil, i18n.E("scenarios.invalid_workspace", i+1)
 			}
 			a.Space = n
 		}
@@ -224,7 +225,7 @@ func Save(path string, s Scenario) error {
 		f.Scenarios = append(f.Scenarios, s)
 	}
 	var b strings.Builder
-	b.WriteString("# Scenari di Core:WM: spazi di lavoro già disposti (corewmctl scenario NOME).\n")
+	b.WriteString("# Core:WM scenarios: prepared workspaces (corewmctl scenario NAME).\n")
 	if err := toml.NewEncoder(&b).Encode(f); err != nil {
 		return err
 	}
@@ -237,7 +238,7 @@ func Save(path string, s Scenario) error {
 
 // ErrNonLocale: lo scenario è scritto a mano in scenari.toml (o non esiste
 // tra quelli salvati da Core:WM): Core:WM non lo tocca.
-var ErrNotLocal = errors.New("non locale")
+var ErrNotLocal = i18n.Errorf("not local")
 
 // Elimina toglie uno scenario salvato da Core:WM (file locale).
 func Delete(path, name string) error {
@@ -259,7 +260,7 @@ func Delete(path, name string) error {
 	}
 	f.Scenarios = rest
 	var b strings.Builder
-	b.WriteString("# Scenari di Core:WM: spazi di lavoro già disposti (corewmctl scenario NOME).\n")
+	b.WriteString("# Core:WM scenarios: prepared workspaces (corewmctl scenario NAME).\n")
 	if err := toml.NewEncoder(&b).Encode(f); err != nil {
 		return err
 	}

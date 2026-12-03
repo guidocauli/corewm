@@ -19,6 +19,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"corewm/internal/i18n"
 )
 
 // Spazio di lavoro come lo vede la shell.
@@ -80,7 +82,7 @@ func Active() bool {
 func Ask(request map[string]any, out any) error {
 	s := Socket()
 	if s == "" {
-		return errors.New("corewm-ion non è in esecuzione (manca COREWM_SOCK)")
+		return i18n.Errorf("corewm-ion is not running (COREWM_SOCK missing)")
 	}
 	c, err := net.DialTimeout("unix", s, time.Second)
 	if err != nil {
@@ -101,10 +103,10 @@ func Ask(request map[string]any, out any) error {
 		Error string `json:"error"`
 	}
 	if err := json.Unmarshal(row, &outcome); err != nil {
-		return fmt.Errorf("risposta non valida da corewm-ion: %w", err)
+		return i18n.Errorf("invalid reply from corewm-ion: %w", err)
 	}
 	if !outcome.Ok {
-		return errors.New(outcome.Error)
+		return errors.New(trION(outcome.Error))
 	}
 	if out != nil {
 		return json.Unmarshal(row, out)
@@ -215,4 +217,18 @@ func ShellArgs(callMsg ...string) []string {
 		a = append(a, "--pid", strconv.Itoa(pid))
 	}
 	return append(append(a, "call"), callMsg...)
+}
+
+// trION traduce un errore di corewm-ion (in inglese): il testo intero o la
+// forma "prefisso: valore" (es. "invalid mode: 8x8").
+func trION(e string) string {
+	if t := i18n.Msg(e); t != e {
+		return t
+	}
+	if p, v, ok := strings.Cut(e, ": "); ok {
+		if t := i18n.Msg(p + ": %s"); t != p+": %s" {
+			return fmt.Sprintf(t, v)
+		}
+	}
+	return e
 }

@@ -21,6 +21,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"corewm/internal/i18n"
 )
 
 // Modi del cambio utente.
@@ -129,9 +131,9 @@ func Detect() State {
 	}
 	switch g {
 	case "greetd", "ly", "":
-		st.Reason = "il login manager non ha una schermata a cui tornare: apri un'altra sessione da un'altra console (Ctrl+Alt+F2…)"
+		st.Reason = i18n.Msg("the login manager has no screen to return to: open another session from another console (Ctrl+Alt+F2…)")
 	default:
-		st.Reason = g + " non permette il cambio utente da una sessione aperta"
+		st.Reason = i18n.Sprintf("%s does not allow switching user from an open session", g)
 	}
 	return st
 }
@@ -151,7 +153,7 @@ func callBus(dest, path, iface, method string) error {
 		}
 		return nil
 	}
-	return errors.New("servono busctl (systemd) o gdbus (glib2) per parlare con il login manager")
+	return i18n.Errorf("busctl (systemd) or gdbus (glib2) is required to talk to the login manager")
 }
 
 func errMsg(who string, err error) error {

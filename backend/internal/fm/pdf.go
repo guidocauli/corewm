@@ -10,7 +10,6 @@ import (
 	"context"
 	"crypto/sha1"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -20,6 +19,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"corewm/internal/i18n"
 )
 
 // le pagine dei PDF non visti da una settimana si buttano (una volta per avvio)
@@ -115,7 +116,7 @@ func renderPage(pdf string, page int, png string) error {
 		}
 		return nil
 	}
-	return errors.New("per l'anteprima dei PDF serve pdftoppm (pacchetto poppler-utils o poppler) o mutool")
+	return i18n.Errorf("PDF previews require pdftoppm (package poppler-utils or poppler) or mutool")
 }
 
 func firstLine(out []byte, err error) string {

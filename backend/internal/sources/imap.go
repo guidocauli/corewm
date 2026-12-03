@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"corewm/internal/config"
+	"corewm/internal/i18n"
 )
 
 // Posta è una mail nuova (le intestazioni che servono).
@@ -54,7 +55,7 @@ func (x *IMAPConn) readLiteral(l string) (string, error) {
 	}
 	n, err := strconv.Atoi(l[i+1 : len(l)-1])
 	if err != nil || n < 0 || n > 1<<20 {
-		return "", errors.New("letterale non valido")
+		return "", i18n.Errorf("invalid literal")
 	}
 	b := make([]byte, n)
 	if _, err := ioReadFull(x.r, b); err != nil {
@@ -135,7 +136,7 @@ func OpenIMAP(ctx context.Context, server, user, password, folder string, plaint
 	r, err := x.Command("EXAMINE " + quoted(folder))
 	if err != nil {
 		c.Close()
-		return nil, 0, fmt.Errorf("cartella %s: %v", folder, err)
+		return nil, 0, i18n.Errorf("folder %s: %v", folder, err)
 	}
 	following := 1
 	for _, l := range r {
@@ -289,7 +290,7 @@ func imapSource(ctx context.Context, f config.Source, u *Output) {
 	out, err := exec.CommandContext(ctx, "sh", "-c", cmdPw).Output()
 	pw := strings.TrimRight(string(out), "\r\n")
 	if err != nil || pw == "" {
-		errMsg("password: il comando non ha dato una password (" + cmdPw + ")")
+		errMsg(i18n.Sprintf("password: the command returned no password (%s)", cmdPw))
 		return
 	}
 	x, following, err := OpenIMAP(ctx, server, user, pw, folder, strings.HasSuffix(server, ":143"))

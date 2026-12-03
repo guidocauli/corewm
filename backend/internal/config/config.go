@@ -5,7 +5,6 @@
 package config
 
 import (
-	"corewm/internal/compat"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -13,6 +12,9 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"corewm/internal/compat"
+	"corewm/internal/i18n"
 
 	"corewm/internal/keymap"
 
@@ -543,7 +545,7 @@ func Set(key, value string, headerLine ...string) error {
 	switch key {
 	case "notes_dir":
 		if s != nil && !strings.HasPrefix(*s, "/") && !strings.HasPrefix(*s, "~/") {
-			return fmt.Errorf("note_dir: un percorso assoluto o che inizia con ~/")
+			return i18n.Errorf("notes_dir: an absolute path or one starting with ~/")
 		}
 		l.NotesDir = s
 	case "terminal":
@@ -561,12 +563,12 @@ func Set(key, value string, headerLine ...string) error {
 		}
 		n, err := strconv.Atoi(*s)
 		if err != nil || n < 0 || n > 1440 {
-			return fmt.Errorf("blocco_dopo: minuti da 0 (mai) a 1440, non %q", *s)
+			return i18n.Errorf("lock_after: minutes from 0 (never) to 1440, not %q", *s)
 		}
 		l.LockAfter = &n
 	case "layout":
 		if s != nil && *s != "columns" && *s != "stack" {
-			return fmt.Errorf("disposizione: colonne o pila, non %q", *s)
+			return i18n.Errorf("layout: columns or stack, not %q", *s)
 		}
 		l.Layout = s
 	case "gap":
@@ -600,7 +602,7 @@ func Set(key, value string, headerLine ...string) error {
 	case "icons":
 		// "sistema" = non toccare il tema di icone del sistema
 		if s != nil && strings.ContainsAny(*s, "/\\") {
-			return fmt.Errorf("icone: il nome di un tema di icone, non un percorso")
+			return i18n.Errorf("icons: the name of an icon theme, not a path")
 		}
 		if s != nil && *s == "system" {
 			empty := ""
@@ -611,7 +613,7 @@ func Set(key, value string, headerLine ...string) error {
 		if s != nil {
 			v := strings.ToLower(*s)
 			if !hexColor(v) {
-				return fmt.Errorf("%s: un colore #rrggbb, non %q", key, *s)
+				return i18n.Errorf("%s: a #rrggbb color, not %q", key, *s)
 			}
 			s = &v
 		}
@@ -639,7 +641,7 @@ func Set(key, value string, headerLine ...string) error {
 		}
 	case "group_tasks":
 		if s != nil && *s != "auto" && *s != "always" && *s != "never" {
-			return fmt.Errorf("raggruppa_task: auto, sempre o mai, non %q", *s)
+			return i18n.Errorf("group_tasks: auto, always or never, not %q", *s)
 		}
 		l.GroupTasks = s
 	case "scale":
@@ -662,7 +664,7 @@ func Set(key, value string, headerLine ...string) error {
 		l.ColumnWidth = s
 	case "decorations":
 		if s != nil && *s != "auto" && *s != "next" {
-			return fmt.Errorf("decorazioni: auto o next, non %q", *s)
+			return i18n.Errorf("decorations: auto or next, not %q", *s)
 		}
 		l.Decorations = s
 	case "adwaita":
@@ -680,7 +682,7 @@ func Set(key, value string, headerLine ...string) error {
 			}
 		}
 		if err != nil {
-			return fmt.Errorf("adwaita: true o false, non %q", *s)
+			return i18n.Errorf("adwaita: true or false, not %q", *s)
 		}
 		l.Adwaita = &b
 	case "ring_key":
@@ -696,7 +698,7 @@ func Set(key, value string, headerLine ...string) error {
 	case "bar":
 		// valore vuoto: la barra torna quella di corewm.toml o di serie
 		if value != "" {
-			return fmt.Errorf("barra: solo senza valore (ripristina); per le zone usa barra.sinistra, barra.centro, barra.destra, barra.lanciatori")
+			return i18n.Errorf("bar: only without a value (reset); for the zones use bar.left, bar.center, bar.right, bar.launchers")
 		}
 		l.Bar = nil
 	case "bar.left", "bar.center", "bar.right", "bar.launchers":
@@ -859,7 +861,7 @@ func ValidScale(v string) (string, error) {
 		n /= 100 // 125 = 125%
 	}
 	if !ok || n < 0.5 || n > 4 {
-		return "", fmt.Errorf("scala: auto o un numero da 0.5 a 4 (1.25, 150%%), non %q", v)
+		return "", i18n.Errorf("scale: auto or a number from 0.5 to 4 (1.25, 150%%), not %q", v)
 	}
 	return strconv.FormatFloat(n, 'f', -1, 64), nil
 }
@@ -875,7 +877,7 @@ func ValidWidth(v string) (string, error) {
 	}
 	n, ok := number(v)
 	if !ok || n < 0.1 || n > 1 {
-		return "", fmt.Errorf("larghezza_colonne: piena, auto o una frazione da 0.1 a 1 (0.5, 50%%), non %q", v)
+		return "", i18n.Errorf("column_width: full, auto or a fraction from 0.1 to 1 (0.5, 50%%), not %q", v)
 	}
 	return strconv.FormatFloat(n, 'f', -1, 64), nil
 }
@@ -915,7 +917,7 @@ func ValidAnimations(v string) (string, error) {
 	}
 	n, err := strconv.Atoi(strings.TrimSuffix(v, "ms"))
 	if err != nil || n < 0 || n > 2000 {
-		return "", fmt.Errorf("animazioni: spente, veloci, normali, lente o millisecondi (0…2000), non %q", v)
+		return "", i18n.Errorf("animations: off, fast, normal, slow or milliseconds (0…2000), not %q", v)
 	}
 	return strconv.Itoa(n), nil
 }
@@ -931,7 +933,7 @@ func ValidGradient(v string) (int, error) {
 	}
 	n, err := strconv.Atoi(t)
 	if err != nil || n < 0 || n > 200 {
-		return 0, fmt.Errorf("gradiente: percentuale da 0 (spento) a 200, non %q", v)
+		return 0, i18n.Errorf("gradient: percentage from 0 (off) to 200, not %q", v)
 	}
 	return n, nil
 }
@@ -944,7 +946,7 @@ func ValidGap(v string) (string, error) {
 	}
 	n, err := strconv.Atoi(v)
 	if err != nil || n < 0 || n > 64 {
-		return "", fmt.Errorf("fessura: tema o pixel da 0 a 64, non %q", v)
+		return "", i18n.Errorf("gap: theme or pixels from 0 to 64, not %q", v)
 	}
 	return strconv.Itoa(n), nil
 }
@@ -957,7 +959,7 @@ func ValidMargin(v string) (int, error) {
 	}
 	n, err := strconv.Atoi(t)
 	if err != nil || n < 0 || n > 200 {
-		return 0, fmt.Errorf("margine: pixel da 0 a 200, non %q", v)
+		return 0, i18n.Errorf("margin: pixels from 0 to 200, not %q", v)
 	}
 	return n, nil
 }

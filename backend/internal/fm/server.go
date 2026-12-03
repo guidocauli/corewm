@@ -2,13 +2,13 @@
 //
 // Il motore parla a righe JSON su stdin/stdout:
 //
-//	→ {"id":7,"op":"list","luogo":"","percorso":"~","nascosti":false}
-//	← {"id":7,"ok":true,"dati":{…}}            o  {"id":7,"ok":false,"errore":"…"}
-//	← {"evento":"lavoro","lavoro":{…}}           avanzamento dei lavori lunghi
-//	← {"evento":"trovato","id":9,"voce":{…}}     risultati della ricerca
-//	← {"evento":"cambiato","luogo":"","percorso":"/tmp"}  ricaricare quella cartella
+//	→ {"id":7,"op":"list","place":"","path":"~","hidden":false}
+//	← {"id":7,"ok":true,"data":{…}}            o  {"id":7,"ok":false,"error":"…"}
+//	← {"event":"job","job":{…}}                  avanzamento dei lavori lunghi
+//	← {"event":"found","id":9,"job":3,"entry":{…}}  risultati della ricerca
+//	← {"event":"changed","place":"","path":"/tmp"}  ricaricare quella cartella
 //
-// "luogo" è "" per questa macchina o il nome di un host di Core:WM (SFTP).
+// "place" è "" per questa macchina o il nome di un host di Core:WM (SFTP).
 
 package fm
 
@@ -30,6 +30,8 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf8"
+
+	"corewm/internal/i18n"
 )
 
 // Richiesta di QML.
@@ -60,7 +62,7 @@ type Job struct {
 	ID          int      `json:"id"`
 	Kind        string   `json:"type"`
 	Description string   `json:"description"`
-	State       string   `json:"state"` // corso, fatto, errore, annullato
+	State       string   `json:"state"` // running, done, error, cancelled
 	Error       string   `json:"error,omitempty"`
 	Progress    Progress `json:"progress"`
 	cancel      context.CancelFunc
@@ -119,11 +121,11 @@ func message(err error) string {
 	if errors.As(err, &pe) {
 		switch {
 		case errors.Is(pe.Err, fs.ErrPermission):
-			return pe.Path + ": permesso negato"
+			return i18n.Sprintf("%s: permission denied", pe.Path)
 		case errors.Is(pe.Err, fs.ErrNotExist):
-			return pe.Path + ": non esiste"
+			return i18n.Sprintf("%s: does not exist", pe.Path)
 		case errors.Is(pe.Err, fs.ErrExist):
-			return pe.Path + ": esiste già"
+			return i18n.Sprintf("%s: already exists", pe.Path)
 		}
 		return pe.Path + ": " + pe.Err.Error()
 	}
@@ -160,7 +162,7 @@ func (s *Server) fs(place string) (FS, error) {
 		return r, nil
 	}
 	if s.envVal.SSH == nil {
-		return nil, errors.New("SSH non disponibile")
+		return nil, i18n.Errorf("SSH not available")
 	}
 	argv, err := s.envVal.SSH(place)
 	if err != nil {
@@ -248,7 +250,7 @@ func (s *Server) Serve(in io.Reader) {
 	for sc.Scan() {
 		var r Request
 		if err := json.Unmarshal(sc.Bytes(), &r); err != nil {
-			s.send(map[string]any{"ok": false, "error": "richiesta non valida"})
+			s.send(map[string]any{"ok": false, "error": i18n.Msg("invalid request")})
 			continue
 		}
 		// senza bloccare le altre richieste (un host lento)
@@ -265,7 +267,7 @@ func (s *Server) Serve(in io.Reader) {
 func (s *Server) handle(r Request) {
 	defer func() {
 		if e := recover(); e != nil {
-			s.reply(r.ID, nil, fmt.Errorf("errore interno: %v", e))
+			s.reply(r.ID, nil, i18n.Errorf("internal error: %v", e))
 		}
 	}()
 	payload, err := s.op(r)
@@ -328,11 +330,11 @@ func (s *Server) op(r Request) (any, error) {
 		dir := Clean(f, r.Folder)
 		name := strings.TrimSpace(r.Name)
 		if name == "" || strings.Contains(name, "/") || name == "." || name == ".." {
-			return nil, errors.New("nome non valido")
+			return nil, i18n.Errorf("invalid name")
 		}
 		p := path.Join(dir, name)
 		if _, err := f.Lstat(p); err == nil {
-			return nil, fmt.Errorf("%s esiste già", name)
+			return nil, i18n.Errorf("%s already exists", name)
 		}
 		if r.Op == "mkdir" {
 			err = f.Mkdir(p, 0o755)
@@ -355,14 +357,14 @@ func (s *Server) op(r Request) (any, error) {
 		from := Clean(f, r.Path)
 		name := strings.TrimSpace(r.Name)
 		if name == "" || strings.Contains(name, "/") || name == "." || name == ".." {
-			return nil, errors.New("nome non valido")
+			return nil, i18n.Errorf("invalid name")
 		}
 		a := path.Join(path.Dir(from), name)
 		if a == from {
 			return map[string]string{"path": a}, nil
 		}
 		if _, err := f.Lstat(a); err == nil {
-			return nil, fmt.Errorf("%s esiste già", name)
+			return nil, i18n.Errorf("%s already exists", name)
 		}
 		if err := f.Rename(from, a); err != nil {
 			return nil, err
@@ -467,7 +469,7 @@ func (s *Server) op(r Request) (any, error) {
 			paths[i] = Clean(f, p)
 		}
 		trash := r.Trash && f.Local()
-		descr := fmt.Sprintf("%d %s", len(paths), map[bool]string{true: "nel cestino", false: "eliminati"}[trash])
+		descr := i18n.Sprintf(map[bool]string{true: "%d to the trash", false: "%d deleted"}[trash], len(paths))
 		if len(paths) == 1 {
 			descr = path.Base(paths[0])
 		}
@@ -512,7 +514,7 @@ func (s *Server) op(r Request) (any, error) {
 		s.changed("", filepath.Join(TrashFolder(), "files"))
 		return out, nil
 	case "empty_trash":
-		id := s.job("trash", "svuota il cestino", func(ctx context.Context, l *Job, advance func(Progress)) error {
+		id := s.job("trash", i18n.Msg("empty the trash"), func(ctx context.Context, l *Job, advance func(Progress)) error {
 			err := EmptyTrash(ctx)
 			s.changed("", filepath.Join(TrashFolder(), "files"))
 			return err
@@ -569,17 +571,17 @@ func (s *Server) op(r Request) (any, error) {
 		}
 		if r.Name != "" {
 			if s.envVal.OpenWith == nil {
-				return nil, errors.New("apertura non disponibile")
+				return nil, i18n.Errorf("opening not available")
 			}
 			return map[string]string{"local": locale}, s.envVal.OpenWith(r.Name, locale)
 		}
 		if s.envVal.Open == nil {
-			return nil, errors.New("apertura non disponibile")
+			return nil, i18n.Errorf("opening not available")
 		}
 		return map[string]string{"local": locale}, s.envVal.Open(locale)
 	case "terminal":
 		if s.envVal.Terminal == nil {
-			return nil, errors.New("terminale non disponibile")
+			return nil, i18n.Errorf("terminal not available")
 		}
 		if r.Place == "" {
 			p := Clean(Local{}, r.Path)
@@ -599,7 +601,7 @@ func (s *Server) op(r Request) (any, error) {
 	case "setacl":
 		entry := strings.TrimSpace(r.Entry)
 		if entry == "" || strings.ContainsAny(entry, " \n;|&$`") {
-			return nil, errors.New("voce ACL non valida (es. u:mario:rwx)")
+			return nil, i18n.Errorf("invalid ACL entry (e.g. u:mario:rwx)")
 		}
 		args := []string{"-m", entry, "--", r.Path}
 		if strings.HasPrefix(entry, "-x:") {
@@ -649,7 +651,7 @@ func (s *Server) op(r Request) (any, error) {
 		}
 		return true, Eject(r.Path, parts)
 	}
-	return nil, fmt.Errorf("operazione sconosciuta: %s", r.Op)
+	return nil, i18n.Errorf("unknown operation: %s", r.Op)
 }
 
 func prefix(place string) string {
@@ -729,7 +731,7 @@ func (s *Server) run(place, name string, args ...string) (string, error) {
 			msg = err.Error()
 		}
 		if strings.Contains(msg, "not found") || errors.Is(err, exec.ErrNotFound) {
-			msg = name + " non è installato (pacchetto acl)"
+			msg = i18n.Sprintf("%s is not installed (package acl)", name)
 		}
 		return "", errors.New(msg)
 	}
@@ -756,7 +758,7 @@ func (s *Server) download(f FS, place, p string) (string, error) {
 		return "", err
 	}
 	if i.IsDir() {
-		return "", errors.New("è una cartella")
+		return "", i18n.Errorf("is a folder")
 	}
 	if st, err := os.Stat(locale); err == nil && st.Size() == i.Size() && st.ModTime().Equal(i.ModTime()) {
 		return locale, nil
@@ -918,10 +920,10 @@ func sshfsPoint(host string) string {
 
 func (s *Server) mount(host, dir string) (any, error) {
 	if host == "" {
-		return nil, errors.New("sshfs serve un host")
+		return nil, i18n.Errorf("sshfs requires a host")
 	}
 	if _, err := exec.LookPath("sshfs"); err != nil {
-		return nil, errors.New("sshfs non è installato (pacchetto sshfs)")
+		return nil, i18n.Errorf("sshfs is not installed (package sshfs)")
 	}
 	argv, err := s.envVal.SSH(host)
 	if err != nil {
@@ -970,7 +972,7 @@ func unmount(host string) error {
 			return nil
 		}
 	}
-	return errors.New("fusermount non trovato")
+	return i18n.Errorf("fusermount not found")
 }
 
 func bookmark(p string, add bool) error {
@@ -1017,5 +1019,5 @@ func freeSpace(f FS, p string) (any, error) {
 		}
 		return map[string]uint64{"free": v.FreeSpace(), "total": v.TotalSpace()}, nil
 	}
-	return nil, errors.New("spazio libero non disponibile")
+	return nil, i18n.Errorf("free space not available")
 }

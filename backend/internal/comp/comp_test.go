@@ -39,7 +39,7 @@ func fake(t *testing.T) string {
 						c.Write([]byte(`{"ok":true,"workspaces":[{"number":1,"name":"1","active":true,"visible":true,"urgent":false,"windows":2},{"number":4,"name":"4","active":false,"visible":false,"urgent":true,"windows":1}]}` + "\n"))
 					case "go":
 						if req["number"].(float64) > 99 {
-							c.Write([]byte(`{"ok":false,"error":"numero di spazio non valido"}` + "\n"))
+							c.Write([]byte(`{"ok":false,"error":"invalid workspace number"}` + "\n"))
 						} else {
 							c.Write([]byte(`{"ok":true}` + "\n"))
 						}
@@ -66,7 +66,7 @@ func TestIPC(t *testing.T) {
 	if err := Command("go", map[string]any{"number": 3}); err != nil {
 		t.Fatal(err)
 	}
-	if err := Command("go", map[string]any{"number": 300}); err == nil || err.Error() != "numero di spazio non valido" {
+	if err := Command("go", map[string]any{"number": 300}); err == nil || err.Error() != "invalid workspace number" {
 		t.Fatalf("errore atteso, ho %v", err)
 	}
 	var seenOne State

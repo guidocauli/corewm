@@ -7,11 +7,13 @@
 package config
 
 import (
-	"corewm/internal/compat"
 	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"corewm/internal/compat"
+	"corewm/internal/i18n"
 
 	"corewm/internal/keymap"
 	"corewm/internal/tunnel"
@@ -97,13 +99,13 @@ func truth(v string) (string, error) {
 	case "0", "false", "no", "off", "falso":
 		return "false", nil
 	}
-	return "", fmt.Errorf("serve sì o no (true/false), non %q", v)
+	return "", i18n.Errorf("yes or no required (true/false), not %q", v)
 }
 
 func interval(v string, min, max int) (string, error) {
 	n, err := strconv.Atoi(strings.TrimSpace(v))
 	if err != nil || n < min || n > max {
-		return "", fmt.Errorf("serve un numero da %d a %d, non %q", min, max, v)
+		return "", i18n.Errorf("a number from %d to %d required, not %q", min, max, v)
 	}
 	return strconv.Itoa(n), nil
 }
@@ -118,7 +120,7 @@ func ValidateTable(table, key, value string) (string, string, error) {
 	case "input":
 		kind, ok := InputKeys[key]
 		if !ok {
-			return "", "", fmt.Errorf("input: chiave sconosciuta %q", key)
+			return "", "", i18n.Errorf("input: unknown key %q", key)
 		}
 		switch kind {
 		case "bool":
@@ -127,24 +129,24 @@ func ValidateTable(table, key, value string) (string, string, error) {
 		case "speed":
 			f, err := strconv.ParseFloat(value, 64)
 			if err != nil || f < -1 || f > 1 {
-				return "", "", fmt.Errorf("%s: un numero da -1 a 1, non %q", key, value)
+				return "", "", i18n.Errorf("%s: a number from -1 to 1, not %q", key, value)
 			}
 			return key, strconv.FormatFloat(f, 'f', -1, 64), nil
 		case "profile":
 			if value != "adaptive" && value != "flat" {
-				return "", "", fmt.Errorf("%s: adattivo o piatto", key)
+				return "", "", i18n.Errorf("%s: adaptive or flat", key)
 			}
 		case "click":
 			if value != "areas" && value != "fingers" {
-				return "", "", fmt.Errorf("%s: aree o dita", key)
+				return "", "", i18n.Errorf("%s: areas or fingers", key)
 			}
 		case "scroll":
 			if value != "fingers" && value != "edge" {
-				return "", "", fmt.Errorf("%s: dita o bordo", key)
+				return "", "", i18n.Errorf("%s: fingers or edge", key)
 			}
 		case "text":
 			if strings.ContainsAny(value, "\n\"'`$;") {
-				return "", "", fmt.Errorf("%s: valore non valido", key)
+				return "", "", i18n.Errorf("%s: invalid value", key)
 			}
 		default:
 			var a, b int
@@ -156,7 +158,7 @@ func ValidateTable(table, key, value string) (string, string, error) {
 	case "workspaces":
 		if key == "monitor" {
 			if value != "rows" && value != "separate" {
-				return "", "", fmt.Errorf("spazi.monitor: righe o separati")
+				return "", "", i18n.Errorf("workspaces.monitor: rows or separate")
 			}
 			return key, value, nil
 		}
@@ -165,27 +167,27 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			case "always", "background", "super", "off":
 				return key, value, nil
 			}
-			return "", "", fmt.Errorf("spazi.tasto_centrale: sempre, sfondo, super o spento")
+			return "", "", i18n.Errorf("workspaces.middle_click: always, background, super or off")
 		}
 		n, field, ok := strings.Cut(key, ".")
 		if !ok || len(n) != 1 || n < "1" || n > "7" {
-			return "", "", fmt.Errorf("spazi: chiavi N.nome, N.disposizione, N.monitor (N da 1 a 7), monitor o tasto_centrale")
+			return "", "", i18n.Errorf("workspaces: keys N.name, N.layout, N.monitor (N from 1 to 7), monitor or middle_click")
 		}
 		switch field {
 		case "name":
 			if len([]rune(value)) > 24 || strings.ContainsAny(value, "\n\"") {
-				return "", "", fmt.Errorf("spazi.%s: un nome breve (24 caratteri)", key)
+				return "", "", i18n.Errorf("workspaces.%s: a short name (24 characters)", key)
 			}
 		case "layout":
 			if value != "columns" && value != "stack" {
-				return "", "", fmt.Errorf("spazi.%s: colonne o pila", key)
+				return "", "", i18n.Errorf("workspaces.%s: columns or stack", key)
 			}
 		case "monitor":
 			if strings.ContainsAny(value, " \n\"") {
-				return "", "", fmt.Errorf("spazi.%s: il nome di un monitor (DP-1, HDMI-A-1…)", key)
+				return "", "", i18n.Errorf("workspaces.%s: the name of a monitor (DP-1, HDMI-A-1…)", key)
 			}
 		default:
-			return "", "", fmt.Errorf("spazi: campo sconosciuto %q", field)
+			return "", "", i18n.Errorf("workspaces: unknown field %q", field)
 		}
 		return key, value, nil
 	case "shortcuts":
@@ -194,7 +196,7 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			return "", "", err
 		}
 		if c.Key == "" {
-			return "", "", fmt.Errorf("scorciatoie: serve un tasto oltre ai modificatori (%s)", key)
+			return "", "", i18n.Errorf("shortcuts: a key besides the modifiers is required (%s)", key)
 		}
 		if strings.HasPrefix(value, "action:") {
 			a := strings.TrimPrefix(value, "action:")
@@ -203,7 +205,7 @@ func ValidateTable(table, key, value string) (string, string, error) {
 				ok = ok || x == a
 			}
 			if !ok {
-				return "", "", fmt.Errorf("scorciatoie: azione sconosciuta %q", a)
+				return "", "", i18n.Errorf("shortcuts: unknown action %q", a)
 			}
 		}
 		return c.String(), value, nil
@@ -211,7 +213,7 @@ func ValidateTable(table, key, value string) (string, string, error) {
 		switch key {
 		case "user", "key", "jump", "options":
 			if strings.ContainsAny(value, "\n\"") {
-				return "", "", fmt.Errorf("ssh.%s: valore non valido", key)
+				return "", "", i18n.Errorf("ssh.%s: invalid value", key)
 			}
 		case "port":
 			v, err := interval(value, 1, 65535)
@@ -223,13 +225,13 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			v, err := truth(value)
 			return key, v, err
 		default:
-			return "", "", fmt.Errorf("ssh: chiavi utente, porta, chiave, salto, keepalive, inoltro_agente, agente, multiplex, opzioni")
+			return "", "", i18n.Errorf("ssh: keys user, port, key, jump, keepalive, forward_agent, agent, multiplex, options")
 		}
 		return key, value, nil
 	case "file":
 		allowed, ok := FileKeys[key]
 		if !ok {
-			return "", "", fmt.Errorf("file: chiave sconosciuta %q", key)
+			return "", "", i18n.Errorf("file: unknown key %q", key)
 		}
 		if len(allowed) == 2 && allowed[0] == "true" {
 			v, err := truth(value)
@@ -243,19 +245,19 @@ func ValidateTable(table, key, value string) (string, string, error) {
 		return "", "", fmt.Errorf("file.%s: %s", key, strings.Join(allowed, ", "))
 	case "instances":
 		if !freeName.MatchString(key) {
-			return "", "", fmt.Errorf("istanze: l'id dell'app (firefox, org.mozilla.firefox…)")
+			return "", "", i18n.Errorf("instances: the app id (firefox, org.mozilla.firefox…)")
 		}
 		switch value {
 		case "close", "separate", "ask":
 			return key, value, nil
 		}
-		return "", "", fmt.Errorf("istanze.%s: chiudi, separato o chiedi", key)
+		return "", "", i18n.Errorf("instances.%s: close, separate or ask", key)
 	case "snippet":
 		if !freeName.MatchString(key) {
-			return "", "", fmt.Errorf("snippet: nome con lettere, cifre, . _ -")
+			return "", "", i18n.Errorf("snippet: name with letters, digits, . _ -")
 		}
 		if strings.TrimSpace(value) == "" || strings.ContainsAny(value, "\n\r") {
-			return "", "", fmt.Errorf("snippet.%s: un comando su una riga", key)
+			return "", "", i18n.Errorf("snippet.%s: a one-line command", key)
 		}
 		return key, value, nil
 	case "tunnel":
@@ -275,10 +277,10 @@ func ValidateTable(table, key, value string) (string, string, error) {
 		return key, value, nil
 	case "rules":
 		if key == "" || strings.ContainsAny(key, " \n\"=") {
-			return "", "", fmt.Errorf("regole: l'id dell'app o il titolo (con * e ?)")
+			return "", "", i18n.Errorf("rules: the app id or the title (with * and ?)")
 		}
 		if err := ValidateRule(value); err != nil {
-			return "", "", fmt.Errorf("regole.%s: %v", key, err)
+			return "", "", i18n.Errorf("rules.%s: %v", key, err)
 		}
 		return key, value, nil
 	case "theme_colors":
@@ -288,11 +290,11 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			ok = ok || c == key
 		}
 		if !ok {
-			return "", "", fmt.Errorf("colori_tema: un colore della tavolozza (%s)", strings.Join(PaletteColors, ", "))
+			return "", "", i18n.Errorf("theme_colors: a palette color (%s)", strings.Join(PaletteColors, ", "))
 		}
 		v := strings.ToLower(value)
 		if !colorHex.MatchString(v) {
-			return "", "", fmt.Errorf("colori_tema.%s: #rrggbb", key)
+			return "", "", i18n.Errorf("theme_colors.%s: #rrggbb", key)
 		}
 		return key, v, nil
 	case "notification_colors":
@@ -301,15 +303,15 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			ok = ok || l == key
 		}
 		if !ok {
-			return "", "", fmt.Errorf("colori_notifiche: un livello (%s)", strings.Join(NotificationLevels, ", "))
+			return "", "", i18n.Errorf("notification_colors: a level (%s)", strings.Join(NotificationLevels, ", "))
 		}
 		if value != "none" && !colorHex.MatchString(value) {
-			return "", "", fmt.Errorf("colori_notifiche.%s: #rrggbb o nessuno", key)
+			return "", "", i18n.Errorf("notification_colors.%s: #rrggbb or none", key)
 		}
 		return key, value, nil
 	case "wallpapers":
 		if key != "tutti" && (strings.ContainsAny(key, " \n\"") || key == "") {
-			return "", "", fmt.Errorf("sfondi: tutti o il nome di un monitor (DP-1, HDMI-A-1…)")
+			return "", "", i18n.Errorf("wallpapers: all or the name of a monitor (DP-1, HDMI-A-1…)")
 		}
 		if err := ValidateWallpaper(value); err != nil {
 			return "", "", err
@@ -317,7 +319,7 @@ func ValidateTable(table, key, value string) (string, string, error) {
 		return key, value, nil
 	case "notifications":
 		if !freeName.MatchString(key) {
-			return "", "", fmt.Errorf("notifiche: il nome della fonte (lettere, cifre, - _ .)")
+			return "", "", i18n.Errorf("notifications: the source name (letters, digits, - _ .)")
 		}
 		if err := ValidateSource(value); err != nil {
 			return "", "", err
@@ -346,67 +348,67 @@ func ValidateSource(v string) error {
 	switch p[0] {
 	case "journal":
 		if len(p) < 2 || len(p) > 3 {
-			return fmt.Errorf("journal|PRIORITÀ[|UNITÀ] (priorità: emerg, alert, crit, err, warning, notice, info)")
+			return i18n.Errorf("journal|PRIORITY[|UNIT] (priority: emerg, alert, crit, err, warning, notice, info)")
 		}
 		switch p[1] {
 		case "emerg", "alert", "crit", "err", "warning", "notice", "info", "0", "1", "2", "3", "4", "5", "6":
 		default:
-			return fmt.Errorf("journal: priorità sconosciuta %q", p[1])
+			return i18n.Errorf("journal: unknown priority %q", p[1])
 		}
 	case "command":
 		if len(p) < 3 {
-			return fmt.Errorf("comando|SECONDI|COMANDO")
+			return i18n.Errorf("command|SECONDS|COMMAND")
 		}
 		if _, err := interval(p[1], 5, 86400); err != nil {
-			return fmt.Errorf("comando: secondi da 5 a 86400")
+			return i18n.Errorf("command: seconds from 5 to 86400")
 		}
 		if strings.TrimSpace(strings.Join(p[2:], "|")) == "" {
-			return fmt.Errorf("comando: manca il comando")
+			return i18n.Errorf("command: command missing")
 		}
 	case "file":
 		if len(p) < 2 || !strings.HasPrefix(p[1], "/") && !strings.HasPrefix(p[1], "~/") {
-			return fmt.Errorf("file|PERCORSO[|ESPRESSIONE]: un percorso assoluto")
+			return i18n.Errorf("file|PATH[|REGEX]: an absolute path")
 		}
 		if len(p) > 2 && p[2] != "" {
 			if _, err := regexp.Compile(strings.Join(p[2:], "|")); err != nil {
-				return fmt.Errorf("file: espressione non valida: %v", err)
+				return i18n.Errorf("file: invalid regular expression: %v", err)
 			}
 		}
 	case "ntfy":
 		if len(p) != 2 || !(strings.HasPrefix(p[1], "https://") || strings.HasPrefix(p[1], "http://")) {
-			return fmt.Errorf("ntfy|URL (https://ntfy.sh/argomento)")
+			return i18n.Errorf("ntfy|URL (https://ntfy.sh/topic)")
 		}
 	case "webhook":
 		if len(p) < 2 || len(p) > 3 {
-			return fmt.Errorf("webhook|PORTA[|TOKEN] (o INDIRIZZO:PORTA)")
+			return i18n.Errorf("webhook|PORT[|TOKEN] (or ADDRESS:PORT)")
 		}
 		port := p[1]
 		if i := strings.LastIndex(port, ":"); i >= 0 {
 			if !strings.Contains(port[:i], ".") && port[:i] != "" && !strings.Contains(port[:i], "[") && port[:i] != "localhost" {
-				return fmt.Errorf("webhook: INDIRIZZO:PORTA (127.0.0.1:9099)")
+				return i18n.Errorf("webhook: ADDRESS:PORT (127.0.0.1:9099)")
 			}
 			port = port[i+1:]
 		}
 		if _, err := interval(port, 1024, 65535); err != nil {
-			return fmt.Errorf("webhook: porta da 1024 a 65535")
+			return i18n.Errorf("webhook: port from 1024 to 65535")
 		}
 		if len(p) == 3 && strings.ContainsAny(p[2], " \"'") {
-			return fmt.Errorf("webhook: token senza spazi né virgolette")
+			return i18n.Errorf("webhook: token without spaces or quotes")
 		}
 		if strings.Contains(p[1], ":") && !strings.HasPrefix(p[1], "127.") && !strings.HasPrefix(p[1], "localhost") && (len(p) < 3 || len(p[2]) < 12) {
-			return fmt.Errorf("webhook: su un indirizzo non locale serve un token di almeno 12 caratteri")
+			return i18n.Errorf("webhook: a non-local address requires a token of at least 12 characters")
 		}
 	case "imap":
 		if len(p) < 4 || p[1] == "" || p[2] == "" || strings.TrimSpace(p[3]) == "" {
-			return fmt.Errorf("imap|SERVER[:PORTA]|UTENTE|COMANDO_PASSWORD[|CARTELLA[|FILTRO]]")
+			return i18n.Errorf("imap|SERVER[:PORT]|USER|PASSWORD_COMMAND[|FOLDER[|FILTER]]")
 		}
 		if len(p) > 5 && p[5] != "" {
 			if _, err := regexp.Compile(strings.Join(p[5:], "|")); err != nil {
-				return fmt.Errorf("imap: filtro non valido: %v", err)
+				return i18n.Errorf("imap: invalid filter: %v", err)
 			}
 		}
 	default:
-		return fmt.Errorf("notifiche: tipi journal, comando, file, ntfy, webhook, imap")
+		return i18n.Errorf("notifications: types journal, command, file, ntfy, webhook, imap")
 	}
 	return nil
 }
@@ -570,16 +572,16 @@ func ValidateWallpaper(v string) error {
 	}
 	if strings.HasPrefix(v, "#") {
 		if !regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`).MatchString(v) {
-			return fmt.Errorf("sfondi: colore #rrggbb, non %q", v)
+			return i18n.Errorf("wallpapers: color #rrggbb, not %q", v)
 		}
 		return nil
 	}
 	path, mode, with := strings.Cut(v, "|")
 	if !strings.HasPrefix(path, "/") && !strings.HasPrefix(path, "~/") {
-		return fmt.Errorf("sfondi: un percorso assoluto a un'immagine (o ~/…), oppure #rrggbb")
+		return i18n.Errorf("wallpapers: an absolute path to an image (or ~/…), or #rrggbb")
 	}
 	if strings.ContainsAny(path, "\n\"") {
-		return fmt.Errorf("sfondi: percorso non valido")
+		return i18n.Errorf("wallpapers: invalid path")
 	}
 	if with {
 		for _, m := range WallpaperModes {
@@ -587,7 +589,7 @@ func ValidateWallpaper(v string) error {
 				return nil
 			}
 		}
-		return fmt.Errorf("sfondi: modo %s", strings.Join(WallpaperModes, ", "))
+		return i18n.Errorf("wallpapers: mode %s", strings.Join(WallpaperModes, ", "))
 	}
 	return nil
 }
@@ -610,15 +612,15 @@ func ValidateRule(v string) error {
 		case "workspace":
 			n, err := strconv.Atoi(val)
 			if err != nil || n < 1 || n > 99 {
-				return fmt.Errorf("spazio da 1 a 99")
+				return i18n.Errorf("workspace from 1 to 99")
 			}
 		case "monitor":
 			if val == "" || strings.ContainsAny(val, " \n\"") {
-				return fmt.Errorf("monitor=NOME (DP-1, HDMI-A-1…)")
+				return i18n.Errorf("monitor=NAME (DP-1, HDMI-A-1…)")
 			}
 		case "floating", "tile", "maximized":
 			if val != "" && val != "true" && val != "false" {
-				return fmt.Errorf("%s senza valore (o true/false)", k)
+				return i18n.Errorf("%s without a value (or true/false)", k)
 			}
 		case "width":
 			f, err := strconv.ParseFloat(strings.TrimSuffix(val, "%"), 64)
@@ -626,14 +628,14 @@ func ValidateRule(v string) error {
 				f /= 100
 			}
 			if err != nil || f < 0.1 || f > 1 {
-				return fmt.Errorf("larghezza da 0.1 a 1 (o da 10%% a 100%%)")
+				return i18n.Errorf("width from 0.1 to 1 (or from 10%% to 100%%)")
 			}
 		default:
-			return fmt.Errorf("voce sconosciuta %q (spazio, monitor, fluttuante, tessera, larghezza, massimizzata)", k)
+			return i18n.Errorf("unknown entry %q (workspace, monitor, floating, tile, width, maximized)", k)
 		}
 	}
 	if entries == 0 {
-		return fmt.Errorf("almeno una voce: spazio, monitor, fluttuante, tessera, larghezza, massimizzata")
+		return i18n.Errorf("at least one entry: workspace, monitor, floating, tile, width, maximized")
 	}
 	return nil
 }
@@ -651,7 +653,7 @@ func ValidateService(key, value string) error {
 	case "host_check":
 		n, err := strconv.Atoi(value)
 		if err != nil || (n != 0 && (n < 15 || n > 3600)) {
-			return fmt.Errorf("servizi.host_controllo: secondi da 15 a 3600, o 0 per spento")
+			return i18n.Errorf("services.host_check: seconds from 15 to 3600, or 0 for off")
 		}
 	case "do_not_disturb":
 		if value == "off" || value == "always" {
@@ -659,7 +661,7 @@ func ValidateService(key, value string) error {
 		}
 		from, a, ok := strings.Cut(value, "-")
 		if !ok || !clock.MatchString(strings.TrimSpace(from)) || !clock.MatchString(strings.TrimSpace(a)) {
-			return fmt.Errorf("servizi.non_disturbare: HH:MM-HH:MM (es. 22:00-07:00), sempre o spento")
+			return i18n.Errorf("services.do_not_disturb: HH:MM-HH:MM (e.g. 22:00-07:00), always or off")
 		}
 	case "min_level":
 		for _, l := range NotificationLevels {
@@ -667,17 +669,17 @@ func ValidateService(key, value string) error {
 				return nil
 			}
 		}
-		return fmt.Errorf("servizi.livello_minimo: %s", strings.Join(NotificationLevels, ", "))
+		return i18n.Errorf("services.min_level: %s", strings.Join(NotificationLevels, ", "))
 	case "recordings":
 		if !strings.HasPrefix(value, "/") && !strings.HasPrefix(value, "~/") {
-			return fmt.Errorf("servizi.registrazioni: un percorso assoluto (o ~/…)")
+			return i18n.Errorf("services.recordings: an absolute path (or ~/…)")
 		}
 	case "session":
 		if value != "restore" && value != "off" {
-			return fmt.Errorf("servizi.sessione: ripristina o spento")
+			return i18n.Errorf("services.session: restore or off")
 		}
 	default:
-		return fmt.Errorf("servizi: host_controllo, non_disturbare, livello_minimo, registrazioni o sessione")
+		return i18n.Errorf("services: host_check, do_not_disturb, min_level, recordings or session")
 	}
 	return nil
 }
@@ -701,7 +703,7 @@ func ValidatePower(key, value string) error {
 	between := func(min, max int) error {
 		n, err := strconv.Atoi(value)
 		if err != nil || n < min || n > max {
-			return fmt.Errorf("alimentazione.%s: un numero da %d a %d", key, min, max)
+			return i18n.Errorf("power.%s: a number from %d to %d", key, min, max)
 		}
 		return nil
 	}
@@ -711,7 +713,7 @@ func ValidatePower(key, value string) error {
 				return nil
 			}
 		}
-		return fmt.Errorf("alimentazione.%s: %s", key, strings.Join(valid, ", "))
+		return i18n.Errorf("power.%s: %s", key, strings.Join(valid, ", "))
 	}
 	switch key {
 	case "dim", "screen_off", "suspend":
@@ -729,7 +731,7 @@ func ValidatePower(key, value string) error {
 	case "lid_ac":
 		return in(append([]string{"inherit"}, LidActions...)...)
 	}
-	return fmt.Errorf("alimentazione: attenua, spegni_schermo, sospendi (anche _batteria), azione_inattivita, batteria_bassa, batteria_critica, azione_critica, coperchio o coperchio_alimentato")
+	return i18n.Errorf("power: dim, screen_off, suspend (also _battery), idle_action, battery_low, battery_critical, critical_action, lid or lid_ac")
 }
 
 // ValidaTunnel controlla una voce di [tunnel]: "HOST|L|8006:localhost:8006".
