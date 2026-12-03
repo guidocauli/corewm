@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -188,7 +189,7 @@ func Defaults() General {
 		Terminal:       "foot",
 		Monitor:        "btop",
 		FileManager:    "corewm-file",
-		Lock:           "swaylock",
+		Lock:           "corewm",
 		Theme:          "next",
 		Favorites:      []string{"foot", "firefox", "corewm-file", "org.gnome.TextEditor"},
 		RingKey:        keymap.Default,
@@ -507,7 +508,23 @@ func Load() (General, error) {
 			g.Language = c
 		}
 	}
+	g.Lock = EffectiveLock(g.Lock)
 	return g, nil
+}
+
+// EffectiveLock: il programma di blocco da usare. "corewm" (o vuoto) è il
+// blocco integrato; un comando il cui programma non è installato (swaylock,
+// default delle versioni precedenti, tolto dalle dipendenze) ripiega sul
+// blocco integrato invece di lasciare la sessione senza blocco.
+func EffectiveLock(lock string) string {
+	f := strings.Fields(lock)
+	if len(f) == 0 || f[0] == "corewm" {
+		return "corewm"
+	}
+	if _, err := exec.LookPath(f[0]); err != nil {
+		return "corewm"
+	}
+	return lock
 }
 
 func readLocal() (locale, error) {

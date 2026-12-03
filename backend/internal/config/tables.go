@@ -76,7 +76,7 @@ var InputKeys = map[string]string{
 }
 
 // AzioniScorciatoie: le azioni di ION a cui si può legare una combinazione
-// (valore "azione:NOME"); "-" toglie una scorciatoia di serie.
+// (valore "action:NOME"); "-" toglie una scorciatoia di serie.
 var ShortcutActions = []string{
 	"terminal", "close", "float", "fullscreen", "maximize", "exit", "ring", "launcher",
 	"expose", "nest", "scratch", "restart-shell", "reload", "release", "group", "clear-group",
@@ -86,7 +86,7 @@ var ShortcutActions = []string{
 	"widen", "narrow", "taller", "shorter",
 	"workspace-1", "workspace-2", "workspace-3", "workspace-4", "workspace-5", "workspace-6", "workspace-7",
 	"send-1", "send-2", "send-3", "send-4", "send-5", "send-6", "send-7",
-	"notifications", "clipboard", "host", "notes",
+	"notifications", "clipboard", "host", "notes", "lock",
 }
 
 var freeName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,40}$`)

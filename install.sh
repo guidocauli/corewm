@@ -162,7 +162,6 @@ make|make|make|make|1
 foot|foot|foot|foot|0
 wl-copy|wl-clipboard|wl-clipboard|wl-clipboard|0
 cliphist|cliphist|cliphist|cliphist|0
-swaylock|swaylock|swaylock|swaylock|0
 xdg-open|xdg-utils|xdg-utils|xdg-utils|0
 btop|btop|btop|btop|0
 fc-cache|fontconfig|fontconfig|fontconfig|1
@@ -299,6 +298,12 @@ else
         [ "$FAMIGLIA" = debian ] && avviso qs_sorgente
         chiedi qs_continua || { errore qs_obbligatorio; exit 1; }
     fi
+fi
+
+# il blocco dello schermo integrato (lock = "corewm") richiede il modulo PAM di Quickshell
+QS="$(command -v qs || command -v quickshell || true)"
+if [ -n "$QS" ] && command -v ldd >/dev/null && ! ldd "$(readlink -f "$QS")" 2>/dev/null | grep -q 'libpam\.so'; then
+    avviso qs_senza_pam
 fi
 
 # --- compilazione e file ------------------------------------------------------

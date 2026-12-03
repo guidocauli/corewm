@@ -54,11 +54,16 @@ install-session:
 	chmod 644 $(DESTDIR)$(SESSIONI)/corewm.desktop
 	install -Dm644 sessione/corewm-portals.conf $(DESTDIR)$(PORTALI)/corewm-portals.conf
 	rm -f $(DESTDIR)$(PORTALI)/CoreWM-portals.conf
+	# PAM per il blocco dello schermo integrato (solo autenticazione, come swaylock)
+	install -d $(DESTDIR)/etc/pam.d
+	if [ -e /etc/pam.d/common-auth ]; then echo '@include common-auth'; else echo 'auth include login'; fi \
+	    > $(DESTDIR)/etc/pam.d/corewm
+	chmod 644 $(DESTDIR)/etc/pam.d/corewm
 	@echo "Sessione Core:WM installata: sceglila nel greeter o scrivi corewm-session da una console."
 
 uninstall-session:
 	rm -f $(DESTDIR)$(SISTEMA)/bin/corewm-ion $(DESTDIR)$(SISTEMA)/bin/corewm-comp $(DESTDIR)$(SISTEMA)/bin/corewm-session
-	rm -f $(DESTDIR)$(SESSIONI)/corewm.desktop $(DESTDIR)$(PORTALI)/corewm-portals.conf $(DESTDIR)$(PORTALI)/CoreWM-portals.conf
+	rm -f $(DESTDIR)$(SESSIONI)/corewm.desktop $(DESTDIR)$(PORTALI)/corewm-portals.conf $(DESTDIR)$(PORTALI)/CoreWM-portals.conf $(DESTDIR)/etc/pam.d/corewm
 
 install: build
 	install -Dm755 bin/corewmctl $(PREFIX)/bin/corewmctl

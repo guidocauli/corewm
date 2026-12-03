@@ -500,8 +500,8 @@ Singleton {
             "$(command -v lxqt-policykit-agent) $(command -v lxpolkit); do " +
             "[ -x \"$a\" ] && exec \"$a\"; done"])
     }
-    // blocco = "corewm": la schermata della shell (Blocco.qml, se Quickshell ha
-    // PAM); altrimenti il comando (swaylock…)
+    // lock = "corewm" (default): la schermata della shell (Blocco.qml, se
+    // Quickshell ha PAM); altrimenti il comando scelto (swaylock…)
     property bool bloccoAttivo: false
     property bool bloccoIntegrato: false
     property string filePam: "login"
@@ -509,7 +509,7 @@ Singleton {
     property string utente: Quickshell.env("USER") || ""
     Process {
         running: true
-        command: ["sh", "-c", "test -e /etc/pam.d/swaylock && echo swaylock || echo login; cat /proc/sys/kernel/hostname; id -un"]
+        command: ["sh", "-c", "if test -e /etc/pam.d/corewm; then echo corewm; elif test -e /etc/pam.d/swaylock; then echo swaylock; else echo login; fi; cat /proc/sys/kernel/hostname; id -un"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.trim().split("\n")
@@ -520,7 +520,11 @@ Singleton {
     }
     function blocca() {
         if ((config.lock === "corewm" || config.lock === "") && bloccoIntegrato) bloccoAttivo = true
-        else Quickshell.execDetached(["sh", "-c", config.lock === "corewm" ? "swaylock" : config.lock])
+        else if (config.lock && config.lock !== "corewm") Quickshell.execDetached(["sh", "-c", config.lock])
+        // blocco integrato non disponibile (Quickshell senza PAM): swaylock se
+        // c'è, altrimenti un avviso, mai una sessione lasciata aperta in silenzio
+        else Quickshell.execDetached(["sh", "-c", "command -v swaylock >/dev/null && exec swaylock -f || exec notify-send -u critical -a Core:WM \"$1\" \"$2\"", "sh",
+                                      tr("ui.blocco_assente"), tr("ui.blocco_assente_testo")])
     }
 
     // --- cambio utente: si blocca la sessione e si torna al login manager ----

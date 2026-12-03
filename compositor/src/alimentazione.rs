@@ -307,7 +307,7 @@ impl CoreWm {
         }
     }
 
-    fn blocca_sessione(&mut self) {
+    pub fn blocca_sessione(&mut self) {
         if self.blocco.is_some() || self.alimentazione.comando_blocco.trim().is_empty() {
             return;
         }

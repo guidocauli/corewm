@@ -21,6 +21,7 @@ salto_pacchetti=Pacchetti di sistema saltati: installa a mano quelli mancanti.
 installazione_fallita=Installazione dei pacchetti non riuscita. Controlla i messaggi qui sopra.
 passo_quickshell=Quickshell
 qs_presente=Quickshell trovato: %s
+qs_senza_pam=Quickshell non ha il modulo PAM: il blocco dello schermo integrato non funzionerà. Installa un Quickshell compilato con PAM, oppure swaylock e lock = "swaylock -f" in corewm.toml.
 qs_aur=Quickshell è nell'AUR: lo installo con %s?
 qs_aur_manca=Quickshell è nell'AUR ma non trovo paru né yay. Installalo con il tuo helper AUR (pacchetto quickshell) e rilancia.
 qs_debian=Quickshell è nei repository di Debian testing: provo con apt?

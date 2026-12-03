@@ -163,7 +163,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 - **ION**, il compositore Wayland di Core:WM (`corewm-ion` 0.3.0), con la sessione `Core:WM` per GDM, SDDM, LightDM e greetd.
 - Funziona con e senza GPU: OpenGL ES su una scheda vera, disegno software con pixman su VM e schede senza 3D (display standard di Proxmox/QEMU, qxl, simpledrm, ast, mgag200).
-- Schermo intero e massimizzazione, blocco dello schermo e inattività (swaylock, swayidle, idle-inhibit), app X11 con xwayland-satellite.
+- Schermo intero e massimizzazione, blocco dello schermo integrato e inattività (swayidle, idle-inhibit), app X11 con xwayland-satellite.
 - Console remote e VM: cattura della tastiera, puntatore bloccato e movimento relativo; `Mod+Esc` rilascia sempre.
 - Screenshot e condivisione dello schermo (grim, wf-recorder, xdg-desktop-portal-wlr).
 - Contorno della finestra nel colore dell'ambiente dell'host, nodi esagonali alle giunzioni, input di gruppo (`Mod+G`).
@@ -190,7 +190,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Regole per app | Spazio, monitor, fluttuante o tessera, larghezza, massimizzata per ogni app (`[rules]`, Impostazioni → Spazi di lavoro) |
 | Sessione | Le finestre (app, sessioni ssh, spazi, monitor) si ricordano e si riaprono al login (`[services] session = "restore"`) |
 | Registrazione e QR | Registrazione dello schermo o della finestra (wf-recorder, ● REC nella barra), lettura di un QR dallo schermo, QR dal testo degli appunti |
-| Blocco integrato | `lock = "corewm"`: schermata di blocco della shell con PAM (se Quickshell ha il modulo), altrimenti swaylock |
+| Blocco dello schermo | Integrato e predefinito (`lock = "corewm"`, `Super+L`): schermata di blocco della shell con PAM (serve il modulo PAM di Quickshell). Con `lock = "swaylock -f"` o un altro comando si usa un programma esterno |
 | Finestre | Due disposizioni per spazio: colonne su una striscia che scorre, come Niri (predefinita), oppure principale + pila; fessure costanti e nodi esagonali alle giunzioni. Barra del titolo Next disegnata da ION: titolo a trapezio, ambiente dell'host, pulsanti ◇/◆ (fluttuante) e × (chiudi). Doppio clic sulla barra: tessera ↔ fluttuante. Trascinando la barra di una tessera la si scambia con quella su cui la si lascia; trascinando una fluttuante la si sposta. I dialoghi e le finestre a misura fissa nascono fluttuanti |
 | Ambienti | Il contorno della finestra prende il colore dell'ambiente dell'host (produzione, test, manutenzione) e la barra ne mostra il nome |
 | Sessione | Menu per bloccare, uscire, sospendere, riavviare e spegnere (`Super+Shift+Esc`) |
@@ -204,15 +204,15 @@ L'installatore controlla e installa tutto. A mano:
 
 ```
 Arch:    sudo pacman -S --needed go rust make pkgconf seatd libinput mesa pixman libxkbcommon systemd-libs wayland fontconfig
-         sudo pacman -S --needed foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr dbus glib2 dconf openssh sshfs acl poppler wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify
+         sudo pacman -S --needed foot wl-clipboard cliphist swayidle grim xdg-utils btop xwayland-satellite xdg-desktop-portal-wlr xdg-desktop-portal-gtk wlr-randr dbus glib2 dconf openssh sshfs acl poppler wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify
          paru -S quickshell        # dall'AUR (o quickshell-git)
 Debian:  sudo apt install golang cargo make pkg-config libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libpixman-1-dev libxkbcommon-dev libudev-dev libwayland-dev fontconfig
-         sudo apt install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon libglib2.0-bin dconf-cli openssh-client sshfs acl poppler-utils wf-recorder zbar-tools qrencode udisks2 util-linux iputils-ping xdg-user-dirs libnotify-bin
+         sudo apt install foot wl-clipboard cliphist swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon libglib2.0-bin dconf-cli openssh-client sshfs acl poppler-utils wf-recorder zbar-tools qrencode udisks2 util-linux iputils-ping xdg-user-dirs libnotify-bin
 Fedora:  sudo dnf install golang cargo make pkgconf-pkg-config libseat-devel libinput-devel mesa-libgbm-devel mesa-libEGL-devel libdrm-devel pixman-devel libxkbcommon-devel systemd-devel wayland-devel fontconfig
-         sudo dnf install foot wl-clipboard cliphist swaylock swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients fuse-sshfs acl poppler-utils wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify
+         sudo dnf install foot wl-clipboard cliphist swayidle grim xdg-utils btop xdg-desktop-portal-wlr xdg-desktop-portal-gtk dbus-daemon glib2 dconf openssh-clients fuse-sshfs acl poppler-utils wf-recorder zbar qrencode udisks2 util-linux iputils xdg-user-dirs libnotify
 ```
 
-Quickshell è nell'AUR su Arch, nei repository di Debian testing, in COPR su Fedora; altrove va compilato dal sorgente. `swaylock` e `swayidle` sono programmi a sé (blocco e inattività), non richiedono Sway. Per le app X11 serve `xwayland-satellite`. Serve Rust 1.80 o più recente: se quello della distribuzione è vecchio, usa rustup.
+Quickshell è nell'AUR su Arch, nei repository di Debian testing, in COPR su Fedora; altrove va compilato dal sorgente. `swayidle` è un programma a sé (blocco prima della sospensione), non richiede Sway. Il blocco dello schermo è quello integrato di Core:WM e usa il modulo PAM di Quickshell: l'installatore avvisa se manca. Per le app X11 serve `xwayland-satellite`. Serve Rust 1.80 o più recente: se quello della distribuzione è vecchio, usa rustup.
 
 Uso delle dipendenze facoltative:
 
@@ -220,7 +220,7 @@ Uso delle dipendenze facoltative:
 | --- | --- |
 | `foot` | Terminale predefinito e linguetta Terminale |
 | `wl-clipboard`, `cliphist` | Appunti e cronologia degli appunti |
-| `swaylock`, `swayidle` | Blocco dello schermo (senza il blocco integrato), blocco prima della sospensione |
+| `swayidle` | Blocco prima della sospensione |
 | `grim` | Screenshot, miniature, contagocce del selettore di colore |
 | `wf-recorder` | Registrazione dello schermo |
 | `zbar`, `qrencode` | Lettura e generazione dei codici QR |
@@ -297,6 +297,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | Tasto centrale su una finestra e trascina | Porta la finestra nello spazio dove la si lascia |
 | `Super+,` | Impostazioni |
 | `Super+O` | Opzioni dell'host della finestra attiva |
+| `Super+L` | Blocca lo schermo |
 | `Super+P` | Tutte le app a tutto schermo (azione `launcher`) |
 | `Super+F1…F5` | Linguette: terminale, notifiche, appunti, host, note |
 | `Super+Shift+X` | Chiude la finestra |
@@ -542,7 +543,7 @@ Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempr
 
 **Schermo intero e massimizzazione.** Su richiesta dell'app o con `Mod+F` / `Mod+M`. Lo schermo intero copre anche la barra della shell; una nuova finestra o il fuoco a un'altra lo tolgono.
 
-**Blocco, inattività e alimentazione.** ION supporta `ext-session-lock` (swaylock): da bloccato si vede e riceve input solo lo sblocco, e se il programma di blocco cade la sessione resta bloccata. ION conta l'inattività e, con i tempi di `[power]` e `lock_after` (Impostazioni → Alimentazione), attenua lo schermo, blocca la sessione con il comando di `lock`, mette i monitor in standby (DPMS: segnale spento, finestre invariate) ed esegue un'azione di sistema (sospensione, ibernazione, sospensione ibrida, spegnimento) con tempi propri a batteria. Il primo input risveglia i monitor. Video e presentazioni sospendono il conteggio (idle-inhibit). Batteria: notifica sotto `battery_low`, azione sotto `battery_critical`. Coperchio: di default lo gestisce logind; con un'azione propria (blocco, standby, sospensione…) ION prende l'inibitore `handle-lid-switch` e, con monitor esterni attivi, mette in standby solo il pannello interno. `swayidle` blocca prima della sospensione. Da riga di comando: `corewmctl dpms off|on|toggle|status [MONITOR]`, `corewmctl power`; i client possono usare `wlr-output-power-management` (wlopm, swayidle).
+**Blocco, inattività e alimentazione.** ION supporta `ext-session-lock`, usato dal blocco integrato (e da swaylock, se scelto): da bloccato si vede e riceve input solo lo sblocco, e se il programma di blocco cade la sessione resta bloccata. ION conta l'inattività e, con i tempi di `[power]` e `lock_after` (Impostazioni → Alimentazione), attenua lo schermo, blocca la sessione con il comando di `lock`, mette i monitor in standby (DPMS: segnale spento, finestre invariate) ed esegue un'azione di sistema (sospensione, ibernazione, sospensione ibrida, spegnimento) con tempi propri a batteria. Il primo input risveglia i monitor. Video e presentazioni sospendono il conteggio (idle-inhibit). Batteria: notifica sotto `battery_low`, azione sotto `battery_critical`. Coperchio: di default lo gestisce logind; con un'azione propria (blocco, standby, sospensione…) ION prende l'inibitore `handle-lid-switch` e, con monitor esterni attivi, mette in standby solo il pannello interno. `swayidle` blocca prima della sospensione. Da riga di comando: `corewmctl dpms off|on|toggle|status [MONITOR]`, `corewmctl power`; i client possono usare `wlr-output-power-management` (wlopm, swayidle).
 
 **Console remote e VM.** RDP, VNC e virt-viewer possono catturare la tastiera: tutti i tasti vanno alla macchina remota e la barra della finestra diventa magenta con la scritta TASTIERA. Restano sempre a ION `Ctrl+Alt+F1…F12` e **`Mod+Esc`**, che rilascia la tastiera e il mouse bloccato (premuto di nuovo riprende la cattura). Le VM e i giochi possono bloccare o confinare il puntatore e ricevere il movimento relativo.
 

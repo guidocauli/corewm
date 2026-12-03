@@ -2641,9 +2641,9 @@ impl CoreWm {
             }
             self.disponi();
         }
-        let mut blocco = config["lock"].as_str().unwrap_or("swaylock").to_string();
+        let mut blocco = config["lock"].as_str().unwrap_or("corewm").to_string();
         // blocco integrato: lo fa la shell (che ripiega su swaylock se non può)
-        if blocco == "corewm" {
+        if blocco == "corewm" || blocco.trim().is_empty() {
             blocco = "\"${COREWM_CTL:-corewmctl}\" shell-call lock lock".to_string();
         }
         if self.sessione {

@@ -21,6 +21,7 @@ salto_pacchetti=System packages skipped: install the missing ones by hand.
 installazione_fallita=Package installation failed. Check the messages above.
 passo_quickshell=Quickshell
 qs_presente=Quickshell found: %s
+qs_senza_pam=Quickshell has no PAM module: the built-in lock screen will not work. Install a Quickshell built with PAM, or swaylock and lock = "swaylock -f" in corewm.toml.
 qs_aur=Quickshell is in the AUR: install it with %s?
 qs_aur_manca=Quickshell is in the AUR but neither paru nor yay was found. Install it with your AUR helper (package quickshell) and run again.
 qs_debian=Quickshell is in the Debian testing repositories: try with apt?

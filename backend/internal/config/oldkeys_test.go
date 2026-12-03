@@ -86,3 +86,11 @@ func TestCurrentTableKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestEffectiveLock(t *testing.T) {
+	for in, want := range map[string]string{"": "corewm", "corewm": "corewm", "programma-che-non-esiste -f": "corewm", "sh -c true": "sh -c true"} {
+		if got := EffectiveLock(in); got != want {
+			t.Errorf("EffectiveLock(%q) = %q, atteso %q", in, got, want)
+		}
+	}
+}

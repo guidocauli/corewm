@@ -86,7 +86,9 @@ pub enum Azione {
     /// 1…7 vai, 10 Invio, 11 Esc, 20…23 frecce (su, destra, giù, sinistra).
     Nido,
     NidoTasto(i8),
-    /// Scorciatoia personale di [scorciatoie] (indice).
+    /// Mod+L: blocca la sessione con il programma di blocco scelto.
+    Blocca,
+    /// Scorciatoia personale di [shortcuts] (indice).
     Personale(u16),
     /// Il tasto è di ION ma non fa nulla.
     Niente,
@@ -124,6 +126,7 @@ pub fn azione_da_nome(n: &str) -> Option<Azione> {
         "expose" => Azione::Esposizione(0),
         "nest" => Azione::Nido,
         "scratch" => Azione::Scratch,
+        "lock" => Azione::Blocca,
         "restart-shell" => Azione::RiavviaShell,
         "reload" => Azione::Ricarica,
         "release" => Azione::RilasciaCattura,
@@ -190,6 +193,8 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Some('g') => return Some(if shift { Azione::SvuotaGruppo } else { Azione::Gruppo }),
         // tutte le app, a tutto schermo
         Some('p') if !shift => return Some(Azione::Shell("launcher toggle")),
+        // blocco dello schermo
+        Some('l') if !shift => return Some(Azione::Blocca),
         _ => {}
     }
     Some(match tasto {
@@ -600,6 +605,7 @@ impl CoreWm {
             Azione::Spazio(n) => self.vai(n),
             Azione::SpostaIn(n) => self.sposta_in(n),
             Azione::Shell(c) => self.esegui(&self.chiamata_shell(c)),
+            Azione::Blocca => self.blocca_sessione(),
             Azione::Scratch => {
                 if !self.alterna_scratch() {
                     let ctl = std::env::var("COREWM_CTL").unwrap_or_else(|_| "corewmctl".into());
@@ -1165,6 +1171,8 @@ mod test {
         assert_eq!(azione_da_nome("focus-down"), Some(Azione::Fuoco(0, 1)));
         assert_eq!(azione_da_nome("boh"), None);
         assert_eq!(azione_per(Keysym::F1, false), Some(Azione::Scratch));
+        assert_eq!(azione_per(Keysym::l, false), Some(Azione::Blocca));
+        assert_eq!(azione_da_nome("lock"), Some(Azione::Blocca));
         assert_eq!(azione_per(Keysym::f, false), Some(Azione::SchermoIntero));
         assert_eq!(azione_per(Keysym::m, false), Some(Azione::Massimizza));
         assert_eq!(azione_per(Keysym::Left, true), Some(Azione::Sposta(-1, 0)));

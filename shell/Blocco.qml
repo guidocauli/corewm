@@ -3,7 +3,7 @@
 // protocollo ext-session-lock di ION e PAM di Quickshell. Ogni monitor ha la
 // sua schermata, nello stile Next: ora, utente, password. Senza il modulo PAM
 // di Quickshell questo file non si carica e resta il comando esterno
-// (swaylock).
+// (swaylock, se installato).
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -15,7 +15,8 @@ Scope {
     property string errore: ""
     property bool verifica: false
 
-    // file PAM: COREWM_PAM, o quello di swaylock se c'è, altrimenti login
+    // file PAM: COREWM_PAM, o /etc/pam.d/corewm (make install-session), o quello
+    // di swaylock se c'è, altrimenti login
     readonly property string filePam: Quickshell.env("COREWM_PAM") || Core.filePam
 
     function prova() {

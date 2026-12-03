@@ -113,7 +113,7 @@ func printJSON(v any) error {
 
 func atLeast(args []string, n int, shape string) error {
 	if len(args) < n {
-		return i18n.E("cli.form", shape)
+		return i18n.E("cli.form", i18n.Msg(shape))
 	}
 	return nil
 }
@@ -165,7 +165,7 @@ func run(cmd string, args []string) error {
 		return w.Flush()
 
 	case "host":
-		if err := atLeast(args, 1, "host NOME"); err != nil {
+		if err := atLeast(args, 1, "host NAME"); err != nil {
 			return err
 		}
 		inv, err := hosts.Load(dir)
@@ -175,7 +175,7 @@ func run(cmd string, args []string) error {
 		return printJSON(inv.Resolve(args[0]))
 
 	case "host-set":
-		if err := atLeast(args, 2, "host-set NOME CAMPO [VALORE]"); err != nil {
+		if err := atLeast(args, 2, "host-set NAME FIELD [VALUE]"); err != nil {
 			return err
 		}
 		inv, err := hosts.Load(dir)
@@ -200,7 +200,7 @@ func run(cmd string, args []string) error {
 		return printJSON(inv2.Resolve(args[0]))
 
 	case "host-del":
-		if err := atLeast(args, 1, "host-del NOME"); err != nil {
+		if err := atLeast(args, 1, "host-del NAME"); err != nil {
 			return err
 		}
 		inv, err := hosts.Load(dir)
@@ -218,7 +218,7 @@ func run(cmd string, args []string) error {
 
 	case "config-get":
 		// il valore di una chiave, senza JSON (per gli script): icone, file.vista…
-		if err := atLeast(args, 1, "config-get CHIAVE"); err != nil {
+		if err := atLeast(args, 1, "config-get KEY"); err != nil {
 			return err
 		}
 		g, err := config.Load()
@@ -248,7 +248,7 @@ func run(cmd string, args []string) error {
 		return nil
 
 	case "config-set":
-		if err := atLeast(args, 1, "config-set CHIAVE [VALORE]"); err != nil {
+		if err := atLeast(args, 1, "config-set KEY [VALUE]"); err != nil {
 			return err
 		}
 		err := config.Set(args[0], strings.Join(args[1:], " "),
@@ -333,7 +333,7 @@ func run(cmd string, args []string) error {
 		return openWith(args)
 
 	case "term":
-		if err := atLeast(args, 1, "term COMANDO..."); err != nil {
+		if err := atLeast(args, 1, "term COMMAND..."); err != nil {
 			return err
 		}
 		g, err := config.Load()
@@ -346,7 +346,7 @@ func run(cmd string, args []string) error {
 			argv = strings.Fields(args[0])
 		}
 		if len(argv) == 0 {
-			return i18n.E("cli.form", "term COMANDO...")
+			return i18n.E("cli.form", i18n.Msg("term COMMAND..."))
 		}
 		c := config.TerminalWith(g.Terminal, argv[0], argv...)
 		return detached(c[0], c[1:]...)
@@ -465,7 +465,7 @@ func run(cmd string, args []string) error {
 	case "shell-call":
 		// chiama la shell di questa sessione (qs ipc call …), anche quando
 		// su altre console girano altre sessioni Core:WM
-		if err := atLeast(args, 2, "shell-call BERSAGLIO FUNZIONE [ARGOMENTI…]"); err != nil {
+		if err := atLeast(args, 2, "shell-call TARGET FUNCTION [ARGUMENTS…]"); err != nil {
 			return err
 		}
 		c := exec.Command("qs", comp.ShellArgs(args...)...)
@@ -504,7 +504,10 @@ func run(cmd string, args []string) error {
 		if !skip {
 			if lock {
 				g, _ := config.Load()
-				if g.Lock != "" {
+				if g.Lock == "" || g.Lock == "corewm" {
+					// blocco integrato: la schermata della shell
+					_ = exec.Command("qs", comp.ShellArgs("lock", "lock")...).Start()
+				} else {
 					_ = exec.Command("sh", "-c", g.Lock).Start()
 				}
 			}
@@ -559,7 +562,7 @@ func run(cmd string, args []string) error {
 
 	case "action":
 		// un'azione di ION, come dalle scorciatoie (fuoco-destra, massimizza…)
-		if err := atLeast(args, 1, "action NOME"); err != nil {
+		if err := atLeast(args, 1, "action NAME"); err != nil {
 			return err
 		}
 		ok := false
@@ -636,7 +639,7 @@ func run(cmd string, args []string) error {
 
 	case "battery-notify":
 		// usato da ION: avviso di batteria bassa o critica, con i testi tradotti
-		if err := atLeast(args, 2, "battery-notify low|critical PERCENTO"); err != nil {
+		if err := atLeast(args, 2, "battery-notify low|critical PERCENT"); err != nil {
 			return err
 		}
 		return batteryNotify(args[0], args[1])
@@ -740,7 +743,7 @@ func run(cmd string, args []string) error {
 		return printJSON(l)
 
 	case "lang-set":
-		if err := atLeast(args, 1, "lingua-set CODICE"); err != nil {
+		if err := atLeast(args, 1, "lang-set CODE"); err != nil {
 			return err
 		}
 		if !i18n.Exists(args[0]) {
@@ -758,7 +761,7 @@ func run(cmd string, args []string) error {
 	case "launch":
 		// lancia un'app dal suo .desktop (Exec con i codici di campo, Terminal,
 		// Path, TryExec, azioni):  launch ID [--action AZIONE] [FILE|URL...]
-		if err := atLeast(args, 1, "launch ID [--action AZIONE] [FILE|URL...]"); err != nil {
+		if err := atLeast(args, 1, "launch ID [--action ACTION] [FILE|URL...]"); err != nil {
 			return err
 		}
 		id, action, file := args[0], "", []string{}
@@ -807,7 +810,7 @@ func run(cmd string, args []string) error {
 		return printJSON(l)
 
 	case "scenario":
-		if err := atLeast(args, 1, "scenario NOME"); err != nil {
+		if err := atLeast(args, 1, "scenario NAME"); err != nil {
 			return err
 		}
 		l, err := scenarios.LoadAll(config.Path("scenarios.toml"), config.Path("scenarios.local.toml"))
@@ -825,7 +828,7 @@ func run(cmd string, args []string) error {
 
 	case "scenario-del":
 		// solo quelli salvati da Core:WM; quelli di scenari.toml si tolgono a mano
-		if err := atLeast(args, 1, "scenario-del NOME"); err != nil {
+		if err := atLeast(args, 1, "scenario-del NAME"); err != nil {
 			return err
 		}
 		name := strings.Join(args, " ")
@@ -842,7 +845,7 @@ func run(cmd string, args []string) error {
 		return printJSON(l)
 
 	case "scenario-save":
-		if err := atLeast(args, 1, "scenario-save NOME [DESCRIZIONE]"); err != nil {
+		if err := atLeast(args, 1, "scenario-save NAME [DESCRIPTION]"); err != nil {
 			return err
 		}
 		if err := requireION(); err != nil {
@@ -921,7 +924,7 @@ func run(cmd string, args []string) error {
 	case "theme-save":
 		// salva il tema attivo, con i colori scelti, come tema dell'utente e
 		// lo rende attivo: colore_primario e colore_secondario tornano vuoti
-		if err := atLeast(args, 1, "theme-save TITOLO [NOME]"); err != nil {
+		if err := atLeast(args, 1, "theme-save TITLE [NAME]"); err != nil {
 			return err
 		}
 		g, _ := config.Load()
@@ -953,7 +956,7 @@ func run(cmd string, args []string) error {
 		return printJSON(t)
 
 	case "theme-del":
-		if err := atLeast(args, 1, "theme-del NOME"); err != nil {
+		if err := atLeast(args, 1, "theme-del NAME"); err != nil {
 			return err
 		}
 		g, _ := config.Load()
@@ -975,7 +978,7 @@ func run(cmd string, args []string) error {
 		return printJSON(themes.Names(config.Path("themes")))
 
 	case "theme-set":
-		if err := atLeast(args, 1, "tema-set NOME"); err != nil {
+		if err := atLeast(args, 1, "theme-set NAME"); err != nil {
 			return err
 		}
 		if err := themes.SetActive(dir, config.Path("themes"), args[0]); err != nil {

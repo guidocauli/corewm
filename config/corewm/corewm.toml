@@ -4,7 +4,7 @@
 terminal = "foot"          # foot, alacritty, kitty, wezterm, gnome-terminal, konsole, xterm
 monitor = "btop"            # aperto dal pannello Sistema
 file_manager = "corewm-file"
-lock = "swaylock"
+lock = "corewm"             # blocco integrato (Mod+L); o un comando, es. "swaylock -f"
 layout = "columns"     # columns (come Niri) o stack (principale + pila); Mod+T cambia
 theme = "next"               # next, amber, contrast, light o un tema in themes/<nome>.toml
 # primary_color = "#39ff88"   # colori principali con qualunque tema: il resto
