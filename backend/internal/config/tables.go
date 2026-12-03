@@ -221,7 +221,7 @@ func ValidateTable(table, key, value string) (string, string, error) {
 		case "keepalive":
 			v, err := interval(value, 0, 3600)
 			return key, v, err
-		case "forward_agent", "agente", "multiplex":
+		case "forward_agent", "agent", "multiplex":
 			v, err := truth(value)
 			return key, v, err
 		default:

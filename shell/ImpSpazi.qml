@@ -90,10 +90,10 @@ Flickable {
                         smusso: 6
                         riempimento: Core.c.surface
                         linea: nome.activeFocus ? Core.c.accent : Core.c.inactive_line
-                        readonly property string salvato: { const v = Core.valoreConfig("spazi." + sp.modelData + ".nome"); return v ? String(v) : "" }
+                        readonly property string salvato: { const v = Core.valoreConfig("workspaces." + sp.modelData + ".name"); return v ? String(v) : "" }
                         function salva() {
                             const t = nome.text.trim()
-                            if (t !== salvato) Core.salvaConfig("spazi." + sp.modelData + ".nome", t)
+                            if (t !== salvato) Core.salvaConfig("workspaces." + sp.modelData + ".name", t)
                         }
                         TextInput {
                             id: nome
@@ -121,19 +121,19 @@ Flickable {
                     Tendina {
                         width: col.cResto
                         latoIcona: 0
-                        valore: { const v = Core.valoreConfig("spazi." + sp.modelData + ".disposizione"); return v ? String(v) : "" }
+                        valore: { const v = Core.valoreConfig("workspaces." + sp.modelData + ".layout"); return v ? String(v) : "" }
                         voci: [{ id: "", text: Core.tr("ui.spazio_come_altri") }, { id: "columns", text: Core.tr("ui.disposizione_colonne") },
                                { id: "stack", text: Core.tr("ui.disposizione_pila") }]
-                        onScelto: v => Core.salvaConfig("spazi." + sp.modelData + ".disposizione", v)
+                        onScelto: v => Core.salvaConfig("workspaces." + sp.modelData + ".layout", v)
                     }
                     Tendina {
                         width: col.cResto
                         // con una riga per monitor lo spazio è su tutti i monitor
                         enabled: Core.valoreConfig("workspaces.monitor") === "separate"
                         opacity: enabled ? 1 : 0.4
-                        valore: { const v = Core.valoreConfig("spazi." + sp.modelData + ".monitor"); return v ? String(v) : "" }
+                        valore: { const v = Core.valoreConfig("workspaces." + sp.modelData + ".monitor"); return v ? String(v) : "" }
                         voci: imp.monitor.map(m => ({ id: m.id, text: m.id === "" ? Core.tr(m.text) : m.text, icon: m.id === "" ? "" : "video-display" }))
-                        onScelto: v => Core.salvaConfig("spazi." + sp.modelData + ".monitor", v)
+                        onScelto: v => Core.salvaConfig("workspaces." + sp.modelData + ".monitor", v)
                     }
                     Text {
                         width: col.cFinestre; height: 34
@@ -180,7 +180,7 @@ Flickable {
         }
         Scelta {
             width: col.width
-            chiave: "workspaces.tasto_centrale"; etichetta: "ui.spazi_tasto"; aiuto: "ui.spazi_tasto_aiuto"; predefinito: "always"
+            chiave: "workspaces.middle_click"; etichetta: "ui.spazi_tasto"; aiuto: "ui.spazi_tasto_aiuto"; predefinito: "always"
             valori: [{ id: "always", text: "ui.spazi_tasto_sempre" }, { id: "background", text: "ui.spazi_tasto_sfondo" },
                      { id: "super", text: "ui.spazi_tasto_super" }, { id: "off", text: "ui.disattivo" }]
         }

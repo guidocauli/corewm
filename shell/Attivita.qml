@@ -119,7 +119,7 @@ Item {
         const spazi = []
         if (sposta) {
             for (let k = 1; k <= 7; k++) {
-                const nome = Core.config.workspaces ? Core.config.workspaces[k + ".nome"] : ""
+                const nome = Core.config.workspaces ? Core.config.workspaces[k + ".name"] : ""
                 spazi.push({ text: "   " + Core.tr("ui.spazio", k) + (nome ? " · " + nome : ""),
                              azione: () => Core.esegui(["move", String(k), "--stay", "--app", t.appId || "", "--title", t.title || ""]) })
             }

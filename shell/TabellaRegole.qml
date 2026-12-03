@@ -47,7 +47,7 @@ Column {
         return l.sort((a, b) => a.text.localeCompare(b.text))
     }
     readonly property var spazi: [{ id: "", text: Core.tr("ui.regola_come_sempre") }]
-        .concat([1, 2, 3, 4, 5, 6, 7].map(n => ({ id: String(n), text: n + ((Core.config.workspaces || {})[n + ".nome"] ? " · " + Core.config.workspaces[n + ".nome"] : "") })))
+        .concat([1, 2, 3, 4, 5, 6, 7].map(n => ({ id: String(n), text: n + ((Core.config.workspaces || {})[n + ".name"] ? " · " + Core.config.workspaces[n + ".name"] : "") })))
     readonly property var modi: [{ id: "", text: Core.tr("ui.regola_come_sempre") }, { id: "tile", text: Core.tr("ui.regola_tessera") },
         { id: "floating", text: Core.tr("ui.regola_fluttuante") }, { id: "maximized", text: Core.tr("ui.regola_massimizzata") }]
     readonly property var larghezze: [{ id: "", text: Core.tr("ui.regola_come_sempre") }, { id: "0.33", text: "1/3" },
@@ -87,7 +87,7 @@ Column {
         spacing: 8
         function salva() {
             if (nuova) return
-            Core.salvaConfig("regole." + app, tab.scrivi(riga) || "")
+            Core.salvaConfig("rules." + app, tab.scrivi(riga) || "")
         }
         Tendina {
             width: tab.cApp
@@ -107,10 +107,10 @@ Column {
             testo: Core.tr(riga.nuova ? "ui.fonte_aggiungi" : "ui.togli")
             accento: riga.nuova && riga.app !== "" && tab.scrivi(riga) !== ""
             onPremuto: {
-                if (!riga.nuova) { Core.salvaConfig("regole." + riga.app, ""); return }
+                if (!riga.nuova) { Core.salvaConfig("rules." + riga.app, ""); return }
                 const v = tab.scrivi(riga)
                 if (!riga.app || !v) return
-                Core.salvaConfig("regole." + riga.app, v)
+                Core.salvaConfig("rules." + riga.app, v)
                 riga.app = ""; riga.spazio = ""; riga.monitor = ""; riga.modo = ""; riga.larghezza = ""
             }
         }

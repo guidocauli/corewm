@@ -483,7 +483,7 @@ FloatingWindow {
                         }
                     }
                 }
-                // tutti i colori della tavolozza, uno per uno (colori_tema.*):
+                // tutti i colori della tavolozza, uno per uno (theme_colors.*):
                 // vincono sul tema e su primario e secondario
                 Pulsante {
                     id: apriTavolozza
@@ -505,7 +505,7 @@ FloatingWindow {
                         Column {
                             id: voceTav
                             required property var modelData
-                            readonly property string chiave: "colori_tema." + modelData[0]
+                            readonly property string chiave: "theme_colors." + modelData[0]
                             readonly property string scelto: Core.valoreConfig(chiave) || ""
                             readonly property string attuale: Core.tema.colors ? (Core.tema.colors[modelData[1]] || "") : ""
                             property bool aperto: false
@@ -787,7 +787,7 @@ FloatingWindow {
             readonly property var assenti: tutti.filter(c => zone.every(z => b[z].indexOf(c) < 0))
             readonly property real colonna: (width - 2 * 12) / 3
 
-            function salva(zona, elenco) { Core.salvaConfig("barra." + zona, elenco.join(",")) }
+            function salva(zona, elenco) { Core.salvaConfig("bar." + zona, elenco.join(",")) }
             function sposta(zona, i, d) {
                 const l = b[zona].slice(), j = i + d
                 if (j < 0 || j >= l.length) return

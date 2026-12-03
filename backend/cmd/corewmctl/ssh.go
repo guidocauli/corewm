@@ -197,7 +197,7 @@ func cmdSSH(dir, cmd string, args []string) error {
 		return printJSON(ssh.Agent())
 	case "ssh-agent-env":
 		// per corewm-session: export SSH_AUTH_SOCK=… (niente se [ssh] agente = false)
-		if g.SSH["agente"] == "false" {
+		if g.SSH["agent"] == "false" {
 			return nil
 		}
 		sock, err := ssh.EnsureAgent()

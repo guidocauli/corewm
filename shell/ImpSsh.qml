@@ -69,7 +69,7 @@ Flickable {
         }
         Scelta {
             width: col.width
-            chiave: "ssh.agente"; etichetta: "ui.ssh_opt_agente"; aiuto: "ui.ssh_opt_agente_aiuto"; predefinito: "true"
+            chiave: "ssh.agent"; etichetta: "ui.ssh_opt_agente"; aiuto: "ui.ssh_opt_agente_aiuto"; predefinito: "true"
             valori: [{ id: "true", text: "ui.attivo" }, { id: "false", text: "ui.disattivo" }]
         }
 

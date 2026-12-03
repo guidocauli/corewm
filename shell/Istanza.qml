@@ -35,7 +35,7 @@ PanelWindow {
     function scegli(modo, ricordato) {
         const x = c
         chiudi()
-        if (ricorda && ricordato) Core.salvaConfig("istanze." + x.id, ricordato)
+        if (ricorda && ricordato) Core.salvaConfig("instances." + x.id, ricordato)
         Core.lanciaId(x.id, x.azione, modo, x.file)
     }
 

@@ -412,21 +412,21 @@ Flickable {
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
         Repeater {
-            model: ["tutti"].concat(imp.elenco.map(m => m.name))
+            model: ["all"].concat(imp.elenco.map(m => m.name))
             Item {
                 id: rs
                 required property string modelData
-                readonly property bool tutti: modelData === "tutti"
+                readonly property bool tutti: modelData === "all"
                 readonly property string proprio: (Core.config.wallpapers || {})[modelData] || ""
                 // quello che si vede davvero: il proprio o quello per tutti
-                readonly property string voce: proprio || (Core.config.wallpapers || {})["tutti"] || ""
+                readonly property string voce: proprio || (Core.config.wallpapers || {})["all"] || ""
                 readonly property bool tinta: voce.indexOf("#") === 0
                 readonly property bool tema: voce === "theme"
                 // senza voce: lo sfondo di serie (la griglia di Core:WM)
                 readonly property string percorso: tinta || tema ? ""
                     : (voce || Core.sfondoDiSerie).split("|")[0].replace(/^file:\/\//, "")
                 readonly property string modo: voce.indexOf("|") > 0 ? voce.split("|")[1] : "fill"
-                function salva(v) { Core.salvaConfig("sfondi." + modelData, v) }
+                function salva(v) { Core.salvaConfig("wallpapers." + modelData, v) }
                 width: col.width; height: 64
                 Row {
                     spacing: 10

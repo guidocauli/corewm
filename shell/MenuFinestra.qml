@@ -80,7 +80,7 @@ PanelWindow {
         ]
         if (spazi)
             for (let k = 1; k <= 7; k++) {
-                const nome = Core.config.workspaces ? Core.config.workspaces[k + ".nome"] : ""
+                const nome = Core.config.workspaces ? Core.config.workspaces[k + ".name"] : ""
                 const n = k
                 v.push({ text: "    " + Core.tr("ui.spazio", k) + (nome ? " · " + nome : ""),
                          active: f.workspace !== k,

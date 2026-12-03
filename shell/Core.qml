@@ -347,7 +347,7 @@ Singleton {
         return config[chiave]
     }
 
-    // colore del titolo delle notifiche per livello (syslog): [colori_notifiche]
+    // colore del titolo delle notifiche per livello (syslog): [notification_colors]
     // di corewm.toml, "nessuno" per il colore normale; di serie errori rossi
     // e avvisi gialli
     readonly property var coloriLivelloDiSerie: ({ emerg: "#ff3b3b", alert: "#ff3b3b", crit: "#ff3b3b", err: "#ff3b3b", warning: "#ffd23f" })
@@ -725,13 +725,13 @@ Singleton {
     function togliEsterna(id) { esterne = esterne.filter(n => n.id !== id) }
     readonly property var livelli: ["emerg", "alert", "crit", "err", "warning", "notice", "info", "debug"]
 
-    // --- non disturbare ([servizi] non_disturbare: "22:00-07:00", "sempre") --
+    // --- non disturbare ([services] do_not_disturb: "22:00-07:00", "always") --
     // il pulsante del pannello lo forza acceso o spento fino al prossimo clic
     property var dndForzato: null
     property date adesso: new Date()
     Timer { interval: 30000; running: true; repeat: true; onTriggered: root.adesso = new Date() }
     readonly property bool dndOrario: {
-        const v = (config.services || {}).non_disturbare || ""
+        const v = (config.services || {}).do_not_disturb || ""
         if (v === "always") return true
         const m = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(v.replace(/\s/g, ""))
         if (!m) return false
@@ -744,8 +744,8 @@ Singleton {
 
     // { fonte, tipo, titolo, testo, urgenza, livello, ora }
     function aggiungiEsterna(n) {
-        // sotto il livello minimo ([servizi] livello_minimo) non si mostra
-        const min = livelli.indexOf((config.services || {}).livello_minimo || "")
+        // sotto il livello minimo ([services] min_level) non si mostra
+        const min = livelli.indexOf((config.services || {}).min_level || "")
         if (min >= 0 && n.level && livelli.indexOf(n.level) > min) return
         n.id = prossimaEsterna++
         if (!n.time) n.time = new Date().toISOString()
@@ -779,11 +779,11 @@ Singleton {
     // un tunnel può cadere da sé (rete, host riavviato): si ricontrolla
     Timer { interval: 15000; running: root.tunnel.length > 0; repeat: true; onTriggered: root.rileggiTunnel() }
 
-    // --- stato degli host ([servizi] host_controllo, secondi; 0 spento) ------
+    // --- stato degli host ([services] host_check, secondi; 0 spento) ------
     // { nome: { stato: "up"|"ping"|"down"|"manutenzione", ms } }
     property var statoHost: ({})
     readonly property int ogniControllo: {
-        const v = (config.services || {}).host_controllo
+        const v = (config.services || {}).host_check
         return v === undefined || v === "" ? 60 : Number(v)
     }
     function coloreStato(nome) {

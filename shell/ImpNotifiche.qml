@@ -131,7 +131,7 @@ Flickable {
         function salva() {
             if (nuova) return
             const v = imp.codifica(tipo, p1, p2)
-            if (v) Core.salvaConfig("notifiche." + nome, v)
+            if (v) Core.salvaConfig("notifications." + nome, v)
         }
         function aggiungi() {
             const n = campoNome.testo.trim()
@@ -142,7 +142,7 @@ Flickable {
                 else cP1.errore = true
                 return
             }
-            Core.salvaConfig("notifiche." + n, v)
+            Core.salvaConfig("notifications." + n, v)
             campoNome.testo = ""; const s = imp.diSerie(tipo); p1 = s.p1; p2 = s.p2
         }
         Row {
@@ -255,7 +255,7 @@ Flickable {
                 dimensione: 11
                 colore: Core.c.critical
                 testo: Core.tr("ui.togli")
-                onPremuto: Core.salvaConfig("notifiche." + riga.nome, "")
+                onPremuto: Core.salvaConfig("notifications." + riga.nome, "")
             }
             Pulsante {
                 visible: riga.nuova
@@ -340,7 +340,7 @@ Flickable {
                      { id: "warning", text: "ui.prio_warning" }, { id: "err", text: "ui.prio_err" }]
         }
 
-        // colore del titolo per livello ([colori_notifiche])
+        // colore del titolo per livello ([notification_colors])
         Item { width: 1; height: 6 }
         Titoletto { width: col.width; testo: "ui.colori_livelli" }
         Text {
@@ -355,7 +355,7 @@ Flickable {
                 id: rigaLiv
                 required property string modelData
                 width: col.width
-                readonly property string salvato: { const v = Core.valoreConfig("colori_notifiche." + modelData); return v ? String(v) : "" }
+                readonly property string salvato: { const v = Core.valoreConfig("notification_colors." + modelData); return v ? String(v) : "" }
                 readonly property string effettivo: Core.coloreLivello(modelData)
                 spacing: 8
                 // anteprima: il nome del livello nel suo colore
@@ -385,7 +385,7 @@ Flickable {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Core.salvaConfig("colori_notifiche." + rigaLiv.modelData, campione.modelData)
+                            onClicked: Core.salvaConfig("notification_colors." + rigaLiv.modelData, campione.modelData)
                         }
                     }
                 }
@@ -398,7 +398,7 @@ Flickable {
                     onFinito: {
                         const t = hexLiv.testo.trim()
                         if (t === "" || t === rigaLiv.salvato) return
-                        if (/^#[0-9A-Fa-f]{6}$/.test(t)) Core.salvaConfig("colori_notifiche." + rigaLiv.modelData, t)
+                        if (/^#[0-9A-Fa-f]{6}$/.test(t)) Core.salvaConfig("notification_colors." + rigaLiv.modelData, t)
                         else hexLiv.errore = true
                     }
                 }
@@ -409,7 +409,7 @@ Flickable {
                         implicitHeight: 24; dimensione: 11
                         testo: Core.tr("ui.colore_nessuno")
                         accento: rigaLiv.salvato === "none"
-                        onPremuto: Core.salvaConfig("colori_notifiche." + rigaLiv.modelData, "none")
+                        onPremuto: Core.salvaConfig("notification_colors." + rigaLiv.modelData, "none")
                     }
                 }
                 Item {
@@ -419,7 +419,7 @@ Flickable {
                         implicitHeight: 24; dimensione: 11
                         testo: Core.tr("ui.colore_di_serie")
                         accento: rigaLiv.salvato === ""
-                        onPremuto: Core.salvaConfig("colori_notifiche." + rigaLiv.modelData, "")
+                        onPremuto: Core.salvaConfig("notification_colors." + rigaLiv.modelData, "")
                     }
                 }
             }

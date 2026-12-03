@@ -41,7 +41,7 @@ PanelWindow {
         return bps + " B/s"
     }
     // salva una zona o i lanciatori ("sinistra", "centro", "destra", "lanciatori")
-    function salva(zona, elenco) { Core.salvaConfig("barra." + zona, elenco.join(",")) }
+    function salva(zona, elenco) { Core.salvaConfig("bar." + zona, elenco.join(",")) }
     function zonaDi(c) {
         for (const z of ["left", "center", "right"]) if (disp[z].indexOf(c) >= 0) return z
         return ""

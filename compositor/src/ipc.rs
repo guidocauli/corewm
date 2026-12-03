@@ -14,8 +14,8 @@
 //   {"cmd":"close","id":12}             chiude (senza id: quella attiva)
 //   {"cmd":"float","id":12}             tessera <-> fluttuante
 //   {"cmd":"minimize","id":12}          riduce nella barra ("restore" la riporta)
-//   {"cmd":"maximize","id":12}          massimizza o rimette a posto ("si":true|false per scegliere)
-//   {"cmd":"fullscreen","id":12}        schermo intero sì/no ("si" come sopra)
+//   {"cmd":"maximize","id":12}          massimizza o rimette a posto ("on":true|false per scegliere)
+//   {"cmd":"fullscreen","id":12}        schermo intero sì/no ("on" come sopra)
 //   {"cmd":"group","id":12}             dentro/fuori dal gruppo di input (senza id: l'attiva)
 //   {"cmd":"group-clear"}               nessuna finestra nel gruppo
 //   {"cmd":"exec","command":"foot"}     lancia un comando (scenari)
@@ -24,23 +24,21 @@
 //   {"cmd":"task-rect","app":"foot","output":"DP-1","x":0,"y":0,"w":160,"h":30}
 //                                      dov'è nella barra il tasto di una finestra che compare
 //   {"cmd":"nest"}                      nido degli spazi (apre o chiude)
-//   {"cmd":"action","name":"fuoco-destra"}  un'azione delle scorciatoie (vedi [scorciatoie])
+//   {"cmd":"action","name":"focus-right"}  un'azione delle scorciatoie (vedi [shortcuts])
 //   {"cmd":"reload"}                    ricarica tema, configurazione, monitor e shell;
-//                                       "ion_aggiornato": serve uscire e rientrare
+//                                       "ion_updated": serve uscire e rientrare
 //   {"cmd":"expose"}                    vista delle finestre dello spazio (Super+Tab)
 //   {"cmd":"lock"}                      sessione bloccata? superfici di sblocco vive
 //   {"cmd":"outputs"}                   monitor: modi, posizione, scala, specchio, principale
-//   {"cmd":"output-set","outputs":[{"nome":"DP-1","attivo":true,"modo":"2560x1440@59951",
-//          "posizione":[0,0],"scala":1.25,"rotazione":"normal","specchio":""}]}
-//                                      applica e ricorda (specchio "" smette di duplicare)
-//   {"cmd":"output-primary","nome":"DP-1"}   monitor principale ("" = automatico)
-//   {"cmd":"output-new","lato":"destra"}     dove vanno i monitor nuovi (o "duplica")
-//   {"cmd":"output-arrange","verticale":false}  affianca i monitor senza spazi
+//   {"cmd":"output-set","outputs":[{"name":"DP-1","active":true,"mode":"2560x1440@59951",
+//          "position":[0,0],"scale":1.25,"rotation":"normal","mirror":""}]}
+//                                      applica e ricorda (mirror "" smette di duplicare)
+//   {"cmd":"output-primary","name":"DP-1"}   monitor principale ("" = automatico)
+//   {"cmd":"output-new","side":"right"}     dove vanno i monitor nuovi (o "duplicate")
+//   {"cmd":"output-arrange","vertical":false}  affianca i monitor senza spazi
 //   {"cmd":"version"}
 //   {"cmd":"subscribe"}                 da qui in poi una riga a ogni cambio:
-//                                       {"evento":"stato","spazi":[…],"finestre":[…]}
-//
-// I nomi italiani delle versioni precedenti (spazi, vai, esci…) restano validi.
+//                                       {"event":"state","workspaces":[…],"windows":[…]}
 
 use std::{
     io::{Read, Write},
@@ -388,7 +386,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             Some(w) => {
                 let (m, si) = st.finestra(&w).map(|f| (f.massimizzata, f.schermo_intero)).unwrap_or((false, false));
                 let ora = if cmd == "maximize" { m } else { si };
-                let voluto = r["si"].as_bool().unwrap_or(!ora);
+                let voluto = r["on"].as_bool().or(r["si"].as_bool()).unwrap_or(!ora);
                 st.dai_fuoco(Some(w.clone()));
                 if cmd == "maximize" {
                     st.imposta_massimizzata(&w, voluto);

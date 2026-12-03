@@ -1,6 +1,6 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 // Sfondo di uno schermo, sul livello di fondo (sotto le finestre).
-// [sfondi] in corewm.toml: una voce per monitor (DP-1 = "…") e "tutti" per
+// [wallpapers] in corewm.toml: una voce per monitor (DP-1 = "…") e "all" per
 // gli altri. Valore: "#rrggbb" (tinta unita) o "PERCORSO[|modo]", modo
 // riempi (predefinito), adatta, estendi, centra, affianca. Senza voce c'è
 // lo sfondo di serie (sfondi/corewm-griglia.png, affiancato); "tema" usa
@@ -17,7 +17,7 @@ PanelWindow {
     // la voce del monitor, altrimenti quella per tutti
     readonly property string voce: {
         const t = Core.config.wallpapers || {}
-        const v = t[modelData.name] || t["tutti"] || ""
+        const v = t[modelData.name] || t["all"] || ""
         return v === "theme" ? "" : (v || Core.sfondoDiSerie)
     }
     readonly property bool tinta: voce.indexOf("#") === 0

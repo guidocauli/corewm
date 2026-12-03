@@ -28,7 +28,7 @@ Flickable {
         const t = tasti.testo.trim(), v = valore.testo.trim()
         if (!/^[A-Za-z0-9_+ -]+$/.test(t) || t.indexOf("+") < 0) { tasti.errore = true; return }
         if (!v) { valore.errore = true; return }
-        Core.salvaConfig("scorciatoie." + t, v)
+        Core.salvaConfig("shortcuts." + t, v)
         tasti.testo = ""; valore.testo = ""
     }
 
@@ -72,7 +72,7 @@ Flickable {
                     implicitHeight: 26; dimensione: 12
                     colore: Core.c.critical
                     testo: Core.tr("ui.togli")
-                    onPremuto: Core.salvaConfig("scorciatoie." + sp.modelData.tasti, "")
+                    onPremuto: Core.salvaConfig("shortcuts." + sp.modelData.tasti, "")
                 }
             }
         }

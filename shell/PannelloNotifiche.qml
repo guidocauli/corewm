@@ -7,7 +7,7 @@ import Quickshell.Services.Notifications
 Item {
     id: pannello
     // un elenco solo: { tipo: "dbus"|"fonte", rif, app, titolo, testo, critica, livello, ora, id }
-    // (livello come syslog: il titolo prende il suo colore, [colori_notifiche])
+    // (livello come syslog: il titolo prende il suo colore, [notification_colors])
     readonly property var voci: {
         const l = []
         const v = Core.notifiche.values
