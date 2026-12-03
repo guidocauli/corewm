@@ -399,6 +399,8 @@ pub struct CoreWm {
     pub rilevatore: crate::tasti::Rilevatore,
     /// Ctrl+Super da soli: apre e chiude il nido.
     pub accordo: crate::tasti::Accordo,
+    /// Tasto del volume tenuto premuto (tasto, giro della ripetizione).
+    pub ripeti_volume: Option<(smithay::input::keyboard::Keysym, u32)>,
     pub annidato: bool,
     /// Backend DRM/KMS quando si parte da TTY o da un greeter.
     pub tty: Option<Box<crate::tty::Tty>>,
@@ -606,6 +608,7 @@ impl CoreWm {
             elemento_trascina: None,
             rilevatore: Default::default(),
             accordo: Default::default(),
+            ripeti_volume: None,
             annidato,
             tty: None,
             spazi_attivi: Default::default(),

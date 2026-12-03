@@ -29,7 +29,7 @@ PanelWindow {
         return {
             left: b.left || ["ring", "workspaces", "launchers"],
             center: b.center || ["task"],
-            right: b.right || ["tray", "alarm", "resources", "network", "clock"],
+            right: b.right || ["tray", "alarm", "resources", "audio", "network", "clock"],
             launchers: b.launchers || []
         }
     }
@@ -161,7 +161,7 @@ PanelWindow {
                 Layout.alignment: Qt.AlignVCenter
                 sourceComponent: ({
                     ring: cAnello, workspaces: cSpazi, launchers: cLanciatori, tray: cTray, task: cTask,
-                    alarm: cAllarme, resources: cRisorse, network: cRete, clock: cOra
+                    alarm: cAllarme, resources: cRisorse, audio: cAudio, network: cRete, clock: cOra
                 })[modelData] || null
             }
         }
@@ -567,6 +567,94 @@ PanelWindow {
                         barra.giga(Core.risorse.mem_used), barra.giga(Core.risorse.mem_total),
                         barra.giga(Core.risorse.disk_used), barra.giga(Core.risorse.disk_total), Core.config.monitor))
                     : barra.nascondi(risorse)
+            }
+        }
+    }
+
+    // audio: altoparlante col livello dell'uscita predefinita, microfono se
+    // un'app registra; rotella volume, clic centrale muto, clic il mixer,
+    // clic destro l'uscita
+    Component {
+        id: cAudio
+        Item {
+            id: aud
+            implicitWidth: rigaAudio.implicitWidth
+            implicitHeight: rigaAudio.implicitHeight
+            readonly property var u: Core.uscita
+            readonly property bool presente: Core.audio.server !== "" && u !== null
+            opacity: presente ? 1 : 0.45
+            function testo() {
+                if (!presente) return Core.tr("ui.audio_nessun_server")
+                return Core.tr(u.mute ? "ui.sugg_audio_muto" : "ui.sugg_audio", u.volume, u.description)
+                    + (Core.microfonoInUso.length ? "\n" + Core.tr("ui.sugg_audio_mic", Core.microfonoInUso.map(x => x.app).join(", ")) : "")
+            }
+            Row {
+            id: rigaAudio
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+            Altoparlante {
+                id: altop
+                anchors.verticalCenter: parent.verticalCenter
+                lato: 18
+                muto: aud.presente && aud.u.mute
+                livello: !aud.presente ? 0 : aud.u.volume === 0 ? 0 : aud.u.volume < 34 ? 1 : aud.u.volume < 67 ? 2 : 3
+                colore: aud.presente && aud.u.volume > 100 ? Core.c.critical : Core.c.accent
+            }
+            // livello in verticale, come le barre della rete
+            Item {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 5; height: 18
+                visible: aud.presente
+                Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.accent, 0.18) }
+                Rectangle {
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    height: aud.presente ? parent.height * Math.min(1, aud.u.volume / 100) : 0
+                    color: aud.presente && aud.u.mute ? Core.c.dim_text : Core.c.accent
+                    Behavior on height { NumberAnimation { duration: 150 } }
+                }
+            }
+            // un'app sta registrando dal microfono
+            Altoparlante {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: Core.microfonoInUso.length > 0
+                microfono: true
+                lato: 16
+                muto: Core.ingresso !== null && Core.ingresso.mute
+                colore: Core.c.critical
+            }
+            }
+            MenuNext {
+                id: menuAudio
+                sopra: aud
+                titolo: Core.tr("ui.audio_uscita").toUpperCase()
+                larghezza: 280
+                voci: Core.audio.outputs.map(d => ({ text: d.description, spunta: d.default, azione: () => Core.audioPredefinito("output", d.id) }))
+                    .concat([{ separatore: true },
+                             { text: Core.tr("ui.audio_muto"), spunta: aud.presente && aud.u.mute, azione: () => Core.audioMuto("output", "@default") },
+                             { text: Core.tr("ui.audio_mixer"), spunta: false, azione: () => { Core.linguetta = "audio" } }])
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onClicked: m => {
+                    barra.nascondi(aud)
+                    if (m.button === Qt.RightButton) { if (aud.presente) menuAudio.alterna() }
+                    else if (m.button === Qt.MiddleButton) { if (aud.presente) Core.audioMuto("output", "@default") }
+                    else Core.alternaLinguetta("audio")
+                }
+                // a scatti di rotella (120): il touchpad manda tanti passi piccoli
+                property real accumulo: 0
+                onWheel: w => {
+                    if (!aud.presente) return
+                    accumulo += w.angleDelta.y
+                    const scatti = accumulo > 0 ? Math.floor(accumulo / 120) : Math.ceil(accumulo / 120)
+                    if (scatti === 0) return
+                    accumulo -= scatti * 120
+                    Core.audioVolume("output", "@default", (scatti > 0 ? "+" : "") + scatti * Core.audioPasso)
+                }
+                onContainsMouseChanged: containsMouse ? barra.suggerisci(aud, aud.testo()) : barra.nascondi(aud)
             }
         }
     }

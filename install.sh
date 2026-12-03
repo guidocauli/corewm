@@ -191,6 +191,8 @@ lsblk|util-linux|util-linux|util-linux|0
 ping|iputils|iputils-ping|iputils|0
 xdg-user-dir|xdg-user-dirs|xdg-user-dirs|xdg-user-dirs|0
 notify-send|libnotify|libnotify-bin|libnotify|0
+pactl|libpulse|pulseaudio-utils|pulseaudio-utils|0
+amixer|alsa-utils|alsa-utils|alsa-utils|0
 "
 # ION si compila da sorgente ("pc:" = libreria controllata con pkg-config)
 DIPENDENZE+="

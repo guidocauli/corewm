@@ -35,7 +35,7 @@ PanelWindow {
 
     readonly property var titoli: ({
         host: "ui.linguetta_host", notifications: "ui.linguetta_notifiche",
-        appunti: "ui.linguetta_appunti", notes: "ui.linguetta_note"
+        clipboard: "ui.linguetta_appunti", notes: "ui.linguetta_note", audio: "ui.linguetta_audio"
     })
 
     Smussato {
@@ -82,7 +82,8 @@ PanelWindow {
             source: Core.linguetta === "host" ? "PannelloHost.qml"
                   : Core.linguetta === "notifications" ? "PannelloNotifiche.qml"
                   : Core.linguetta === "clipboard" ? "PannelloAppunti.qml"
-                  : Core.linguetta === "notes" ? "PannelloNote.qml" : ""
+                  : Core.linguetta === "notes" ? "PannelloNote.qml"
+                  : Core.linguetta === "audio" ? "PannelloAudio.qml" : ""
         }
     }
 

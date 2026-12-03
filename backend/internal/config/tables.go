@@ -20,7 +20,7 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tables = []string{"input", "workspaces", "shortcuts", "ssh", "notifications", "file", "wallpapers", "instances", "notification_colors", "theme_colors", "rules", "services", "power", "tunnel", "snippet"}
+var Tables = []string{"input", "workspaces", "shortcuts", "ssh", "notifications", "file", "wallpapers", "instances", "notification_colors", "theme_colors", "rules", "services", "power", "audio", "tunnel", "snippet"}
 
 // LivelliNotifiche sono i livelli (come le priorità di syslog) a cui si può
 // dare un colore del titolo.
@@ -87,6 +87,8 @@ var ShortcutActions = []string{
 	"workspace-1", "workspace-2", "workspace-3", "workspace-4", "workspace-5", "workspace-6", "workspace-7",
 	"send-1", "send-2", "send-3", "send-4", "send-5", "send-6", "send-7",
 	"notifications", "clipboard", "host", "notes", "lock",
+	"volume-up", "volume-down", "mute", "mic-mute", "mixer",
+	"play-pause", "media-next", "media-previous", "media-stop",
 }
 
 var freeName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,40}$`)
@@ -272,6 +274,11 @@ func ValidateTable(table, key, value string) (string, string, error) {
 		return key, value, nil
 	case "power":
 		if err := ValidatePower(key, value); err != nil {
+			return "", "", err
+		}
+		return key, value, nil
+	case "audio":
+		if err := ValidateAudio(key, value); err != nil {
 			return "", "", err
 		}
 		return key, value, nil
@@ -463,6 +470,8 @@ func (g *General) table(name string) *map[string]string {
 		return &g.Services
 	case "power":
 		return &g.Power
+	case "audio":
+		return &g.Audio
 	case "tunnel":
 		return &g.Tunnel
 	case "snippet":
@@ -499,6 +508,8 @@ func (l *locale) table(name string) *map[string]string {
 		return &l.Services
 	case "power":
 		return &l.Power
+	case "audio":
+		return &l.Audio
 	case "tunnel":
 		return &l.Tunnel
 	case "snippet":
@@ -740,3 +751,29 @@ func ValidateTunnel(name, value string) error { return tunnel.Validate(name, val
 // ColoriTavolozza: i colori di un tema modificabili uno per uno (colori_tema).
 var PaletteColors = []string{"background", "surface", "panel", "inactive_line", "text", "dim_text",
 	"accent", "critical", "maintenance", "production", "test"}
+
+// ValidateAudio controlla le chiavi di [audio]:
+//   - step: passo dei tasti del volume e della rotella, da 1 a 25
+//   - max: volume massimo, 100 o 150 (oltre 100 il suono viene amplificato)
+//   - osd: true o false, l'indicatore a schermo dei tasti del volume
+func ValidateAudio(key, value string) error {
+	value = strings.TrimSpace(value)
+	switch key {
+	case "step":
+		if n, err := strconv.Atoi(value); err != nil || n < 1 || n > 25 {
+			return i18n.Errorf("audio.step: a number from 1 to 25")
+		}
+		return nil
+	case "max":
+		if value != "100" && value != "150" {
+			return i18n.Errorf("audio.max: 100 or 150")
+		}
+		return nil
+	case "osd":
+		if value != "true" && value != "false" {
+			return i18n.Errorf("audio.osd: true or false")
+		}
+		return nil
+	}
+	return i18n.Errorf("audio: step, max or osd")
+}

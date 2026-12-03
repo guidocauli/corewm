@@ -127,6 +127,23 @@ Singleton {
         "tab-clipboard": ["edit-paste"],
         "tab-host": ["network-server"],
         "tab-notes": ["accessories-text-editor"],
+        "tab-audio": ["multimedia-volume-control", "audio-volume-high"],
+        "audio-muted": ["audio-volume-muted", "audio-volume-muted-symbolic"],
+        "audio-low": ["audio-volume-low", "audio-volume-low-symbolic"],
+        "audio-medium": ["audio-volume-medium", "audio-volume-medium-symbolic"],
+        "audio-high": ["audio-volume-high", "audio-volume-high-symbolic"],
+        "audio-mic": ["audio-input-microphone", "audio-input-microphone-symbolic"],
+        "audio-mic-muted": ["microphone-sensitivity-muted", "audio-input-microphone-muted", "audio-input-microphone-muted-symbolic"],
+        "audio-headphones": ["audio-headphones", "audio-headphones-symbolic"],
+        "audio-bluetooth": ["bluetooth-active", "bluetooth", "preferences-system-bluetooth"],
+        "audio-hdmi": ["video-display", "video-display-symbolic"],
+        "audio-usb": ["audio-card", "drive-removable-media-usb"],
+        "audio-speaker": ["audio-speakers", "audio-card"],
+        "audio-card": ["audio-card"],
+        "media-play": ["media-playback-start", "media-playback-start-symbolic"],
+        "media-pause": ["media-playback-pause", "media-playback-pause-symbolic"],
+        "media-next": ["media-skip-forward", "media-skip-forward-symbolic"],
+        "media-previous": ["media-skip-backward", "media-skip-backward-symbolic"],
         "bar-ring": ["start-here"],
         "session-lock": ["system-lock-screen"],
         "session-exit": ["system-log-out"],
@@ -312,7 +329,7 @@ Singleton {
     function alternaAnello() { anelloAperto ? chiudiAnello() : apriAnello() }
 
     readonly property var nomiLinguette: ({ terminal: "terminal", notifications: "notifications",
-        clipboard: "clipboard", hosts: "host", notes: "notes" })
+        clipboard: "clipboard", hosts: "host", notes: "notes", mixer: "audio" })
     readonly property var nomiSezioni: ({ general: "generale", appearance: "appearance", apps: "app", hosts: "host",
         bar: "bar", workspaces: "workspaces", keyboard: "input", mouse: "input", shortcuts: "shortcuts",
         defaults: "defaults", notifications: "notifications", scenarios: "scenarios" })
@@ -674,6 +691,58 @@ Singleton {
         onExited: riavvioSpazi.start()
     }
     Timer { id: riavvioSpazi; interval: 2000; onTriggered: procSpazi.running = true }
+
+    // --- audio: stato da corewmctl audio status --follow ----------------------
+    // { server, driver, outputs, inputs, playback, record, cards }; server ""
+    // se non c'è un server audio (pactl, wpctl o amixer)
+    property var audio: ({ server: "", outputs: [], inputs: [], playback: [], record: [], cards: [] })
+    readonly property int audioPasso: Math.max(1, Math.min(25, Number(valoreConfig("audio.step")) || 5))
+    readonly property int audioMax: String(valoreConfig("audio.max")) === "150" ? 150 : 100
+    readonly property bool audioOsd: String(valoreConfig("audio.osd")) !== "false"
+    readonly property var uscita: audio.outputs.find(d => d.default) || audio.outputs[0] || null
+    readonly property var ingresso: audio.inputs.find(d => d.default) || audio.inputs[0] || null
+    // app che registrano da un ingresso vero (non dal monitor di un'uscita)
+    readonly property var microfonoInUso: audio.record.filter(s => s.device !== "")
+    // indicatore a schermo: { tipo: "output"|"input", quando }
+    property var osdAudio: null
+    Process {
+        id: procAudio
+        command: [root.ctl, "--json", "audio", "status", "--follow"]
+        running: true
+        stdout: SplitParser {
+            onRead: riga => {
+                try {
+                    const a = JSON.parse(riga)
+                    for (const k of ["outputs", "inputs", "playback", "record", "cards"]) a[k] = a[k] || []
+                    root.audio = a
+                } catch (e) { console.warn("corewm: stato audio non valido", e) }
+            }
+        }
+        onExited: riavvioAudio.start()
+    }
+    Timer { id: riavvioAudio; interval: 3000; onTriggered: procAudio.running = true }
+    function audioVolume(tipo, id, valore) { esegui(["audio", "volume", tipo, String(id), String(valore), "--max", String(audioMax)]) }
+    function audioMuto(tipo, id, op) { esegui(["audio", "mute", tipo, String(id), op || "toggle"]) }
+    function audioPredefinito(tipo, id) { esegui(["audio", "default", tipo, String(id)]) }
+    function audioSposta(tipo, flusso, dispositivo) { esegui(["audio", "move", tipo, String(flusso), String(dispositivo)]) }
+    function audioProfilo(scheda, profilo) { esegui(["audio", "profile", String(scheda), profilo]) }
+    function audioPorta(tipo, id, porta) { esegui(["audio", "port", tipo, String(id), porta]) }
+    // tasti multimediali (da ION): raise, lower, mute, mic-mute
+    function tastoAudio(azione) {
+        if (!audio.server) return
+        const tipo = azione === "mic-mute" ? "input" : "output"
+        if (azione === "raise") audioVolume("output", "@default", "+" + audioPasso)
+        else if (azione === "lower") audioVolume("output", "@default", "-" + audioPasso)
+        else if (azione === "mute" || azione === "mic-mute") audioMuto(tipo, "@default")
+        else return
+        if (audioOsd) osdAudio = { tipo: tipo, quando: Date.now() }
+    }
+    // icona del volume: muto, basso, medio, alto
+    function iconaVolume(d) {
+        if (!d || d.mute || d.volume === 0) return "audio-muted"
+        return d.volume < 34 ? "audio-low" : d.volume < 67 ? "audio-medium" : "audio-high"
+    }
+    function iconaDispositivo(d) { return d ? "audio-" + (d.icon || "speaker") : "audio-speaker" }
 
     function spazioAttivo() {
         void giroSpazi

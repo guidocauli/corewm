@@ -40,6 +40,16 @@ System
                                 xdg-open); --takeover and --separate as for launch
   record [start [screen|window|OUTPUT] [--audio]|stop|toggle|status]
                                 record the screen or the window (wf-recorder)
+  audio [status [--follow]]     audio state (PipeWire, PulseAudio or ALSA); with
+                                --follow one JSON line on every change
+  audio volume KIND ID VALUE    KIND output, input, playback, record; ID or @default;
+                                VALUE 50, +5, -5 (--max N, up to 150)
+  audio mute KIND ID [on|off|toggle]
+  audio default output|input ID default device
+  audio move playback|record STREAM DEVICE
+                                move an app's stream to another device
+  audio profile CARD PROFILE    card profile (analog stereo, HDMI, A2DP…)
+  audio port output|input ID PORT
   qr read [FILE] | qr make TEXT
                                 read the QR codes on screen (or in an image) or make one
   term COMMAND...               run a command in the configured terminal
@@ -382,6 +392,7 @@ sc_manda = "Send the window to workspace"
 sc_vicini = "Next workspace in the nest (Shift takes the window)"
 sc_esposizione = "Workspace windows in small"
 sc_nido = "Workspace nest"
+sc_multimediali = "Media keys: volume, mute, microphone, players"
 sc_linguette = "Terminal, notifications, clipboard, hosts, notes"
 sc_blocca = "Lock the screen"
 sc_lanciatore = "All apps"
@@ -652,6 +663,38 @@ linguetta_notifiche = "NOTIFICATIONS"
 linguetta_appunti = "CLIPBOARD"
 linguetta_host = "HOSTS"
 linguetta_note = "NOTES"
+linguetta_audio = "AUDIO"
+comp_audio = "Audio"
+sez_audio = "AUDIO"
+sugg_audio = "Volume %s%\n%s"
+sugg_audio_muto = "Audio muted\n%s"
+sugg_audio_mic = "Microphone in use: %s"
+audio_nessun_server = "No audio server"
+audio_nessun_server_aiuto = "No audio server reachable. Requires pactl (PulseAudio or PipeWire with pipewire-pulse), wpctl and pw-dump (PipeWire) or amixer (ALSA)."
+audio_uscita = "Audio output"
+audio_muto = "Mute"
+audio_mixer = "Mixer…"
+audio_uscite = "OUTPUTS"
+audio_ingressi = "INPUTS"
+audio_riproduzione = "PLAYBACK"
+audio_registrazione = "RECORDING"
+audio_schede = "CARD PROFILES"
+audio_non_disponibile = "not available"
+audio_predefinito = "Default"
+audio_muto_breve = "MUTE"
+audio_monitor = "Monitor of an output"
+audio_nessuno = "No device"
+audio_lettori = "MEDIA PLAYERS"
+audio_server = "AUDIO SERVER"
+audio_server_attivo = "%s (driver %s): %d outputs, %d inputs"
+audio_apri_mixer = "Open the mixer"
+audio_volume = "VOLUME"
+audio_passo = "VOLUME STEP"
+audio_passo_aiuto = "Change for each press of the volume keys and each wheel notch on the bar indicator."
+audio_massimo = "MAXIMUM VOLUME"
+audio_massimo_aiuto = "Above 100% the signal is amplified in software and may distort."
+audio_osd = "ON-SCREEN INDICATOR"
+audio_osd_aiuto = "Shows level and device when the volume or microphone keys are used."
 host_cerca = "SEARCH HOST, IP OR GROUP"
 host_ssh = "SSH IN TILE"
 host_opzioni = "OPTIONS"

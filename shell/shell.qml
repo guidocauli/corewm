@@ -44,6 +44,7 @@ ShellRoot {
             Sessione { screen: ui.modelData }
             ErroreSsh { screen: ui.modelData }
             Istanza { screen: ui.modelData }
+            OsdAudio { screen: ui.modelData }
         }
     }
 
@@ -54,6 +55,8 @@ ShellRoot {
         onStatusChanged: Core.bloccoIntegrato = status === Loader.Ready
     }
     Contagocce {}
+    // tasti multimediali per i lettori (serve il modulo Mpris di Quickshell)
+    Loader { source: "Media.qml" }
     Lanciatore {}
     Loader {
         id: polkit
@@ -100,7 +103,7 @@ ShellRoot {
     }
     IpcHandler {
         target: "tab"
-        // name: terminal notifications clipboard hosts notes
+        // name: terminal notifications clipboard hosts notes audio
         function toggle(name: string): void { Core.alternaLinguetta(name) }
         // clic su una finestra (da ION): si chiude la linguetta non fissata
         function close(): void { if (!Core.linguettaFissa) Core.linguetta = "" }
@@ -145,6 +148,15 @@ ShellRoot {
     IpcHandler {
         target: "options"
         function window(): void { Core.opzioniFinestraAttiva() }
+    }
+    IpcHandler {
+        target: "audio"
+        // tasti del volume (da ION): con l'indicatore a schermo
+        function raise(): void { Core.tastoAudio("raise") }
+        function lower(): void { Core.tastoAudio("lower") }
+        function mute(): void { Core.tastoAudio("mute") }
+        function micMute(): void { Core.tastoAudio("mic-mute") }
+        function mixer(): void { Core.alternaLinguetta("audio") }
     }
     IpcHandler {
         target: "data"

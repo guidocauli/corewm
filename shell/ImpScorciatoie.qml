@@ -22,7 +22,7 @@ Flickable {
         ["Mod+Frecce", "sc_fuoco"], ["Mod+Shift+Frecce", "sc_sposta"], ["Mod+1…7", "sc_spazio"], ["Mod+Shift+1…7", "sc_manda"],
         ["Mod+Q W E A S D", "sc_vicini"], ["Mod+Tab", "sc_esposizione"], ["Mod+Shift+Tab", "sc_nido"], ["Ctrl+Mod", "sc_nido"],
         ["Mod+F1…F5", "sc_linguette"], ["Mod+O", "sc_opzioni"], ["Mod+L", "sc_blocca"], ["Mod+P", "sc_lanciatore"], ["Mod+,", "sc_impostazioni"], ["Mod+G / Mod+Shift+G", "sc_gruppo"],
-        ["Mod+Esc", "sc_rilascia"], ["Mod+Shift+Esc", "sc_esci"], ["Mod+Shift+R", "sc_riavvia_shell"]
+        ["XF86Audio…", "sc_multimediali"], ["Mod+Esc", "sc_rilascia"], ["Mod+Shift+Esc", "sc_esci"], ["Mod+Shift+R", "sc_riavvia_shell"]
     ]
     function aggiungi() {
         const t = tasti.testo.trim(), v = valore.testo.trim()

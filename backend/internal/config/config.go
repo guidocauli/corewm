@@ -126,6 +126,9 @@ type General struct {
 	// minuti, anche _batteria), batteria e coperchio (vedi ValidaAlimentazione).
 	// Le usa ION; i default sono in compositor/src/alimentazione.rs.
 	Power map[string]string `toml:"power" json:"power"`
+	// Audio: passo del volume (step), volume massimo (max, 100 o 150) e
+	// indicatore a schermo (osd) per i tasti multimediali (vedi ValidateAudio).
+	Audio map[string]string `toml:"audio" json:"audio"`
 	// Tunnel: NOME = "HOST|L|8006:localhost:8006" (L, R o D|1080)
 	Tunnel map[string]string `toml:"tunnel" json:"tunnel"`
 	// Snippet: NOME = "comando ricorrente" (dalla ricerca: copia o esegui,
@@ -146,14 +149,14 @@ type Bar struct {
 }
 
 // ComponentiBarra sono i pezzi che si possono mettere nella barra.
-var BarComponents = []string{"ring", "workspaces", "launchers", "tray", "task", "alarm", "resources", "network", "clock"}
+var BarComponents = []string{"ring", "workspaces", "launchers", "tray", "task", "alarm", "resources", "audio", "network", "clock"}
 
 // BarraPredefinita: la disposizione di serie.
 func DefaultBar() Bar {
 	return Bar{
 		Left:      []string{"ring", "launchers"},
 		Center:    []string{"task"},
-		Right:     []string{"tray", "alarm", "resources", "network", "clock"},
+		Right:     []string{"tray", "alarm", "resources", "audio", "network", "clock"},
 		Launchers: []string{"foot", "firefox", "corewm-file"},
 	}
 }
@@ -258,12 +261,13 @@ type locale struct {
 	Rules              map[string]string `toml:"rules,omitempty"`
 	Services           map[string]string `toml:"services,omitempty"`
 	Power              map[string]string `toml:"power,omitempty"`
+	Audio              map[string]string `toml:"audio,omitempty"`
 	Tunnel             map[string]string `toml:"tunnel,omitempty"`
 	Snippet            map[string]string `toml:"snippet,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "tunnel.NAME", "snippet.NAME"}
+var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "tunnel.NAME", "snippet.NAME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.

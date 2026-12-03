@@ -39,7 +39,8 @@ PanelWindow {
         { id: "notifications", key: "ui.linguetta_notifiche" },
         { id: "clipboard",   key: "ui.linguetta_appunti" },
         { id: "host",      key: "ui.linguetta_host" },
-        { id: "notes",      key: "ui.linguetta_note" }
+        { id: "notes",      key: "ui.linguetta_note" },
+        { id: "audio",      key: "ui.linguetta_audio" }
     ]
 
     Column {

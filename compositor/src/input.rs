@@ -155,6 +155,50 @@ pub fn azione_da_nome(n: &str) -> Option<Azione> {
         "clipboard" => Azione::Shell("tab toggle clipboard"),
         "host" => Azione::Shell("tab toggle hosts"),
         "notes" => Azione::Shell("tab toggle notes"),
+        "volume-up" => Azione::Shell("audio raise"),
+        "volume-down" => Azione::Shell("audio lower"),
+        "mute" => Azione::Shell("audio mute"),
+        "mic-mute" => Azione::Shell("audio micMute"),
+        "mixer" => Azione::Shell("audio mixer"),
+        "play-pause" => Azione::Shell("media playPause"),
+        "media-next" => Azione::Shell("media next"),
+        "media-previous" => Azione::Shell("media previous"),
+        "media-stop" => Azione::Shell("media stop"),
+        _ => return None,
+    })
+}
+
+impl CoreWm {
+    /// Tasto del volume tenuto premuto: si ripete come la tastiera (le app
+    /// non lo vedono, quindi la ripetizione la fa ION).
+    fn ripeti_tasto_volume(&mut self, sym: Keysym, a: Azione) {
+        let giro = self.ripeti_volume.map(|(_, g)| g.wrapping_add(1)).unwrap_or(0);
+        self.ripeti_volume = Some((sym, giro));
+        let _ = self.ciclo.insert_source(
+            smithay::reexports::calloop::timer::Timer::from_duration(std::time::Duration::from_millis(400)),
+            move |_, _, st| {
+                if st.ripeti_volume != Some((sym, giro)) || st.blocco.is_some() {
+                    return smithay::reexports::calloop::timer::TimeoutAction::Drop;
+                }
+                st.esegui_azione(a);
+                smithay::reexports::calloop::timer::TimeoutAction::ToDuration(std::time::Duration::from_millis(90))
+            },
+        );
+    }
+}
+
+/// Tasti del volume e dei lettori: vanno alla shell (indicatore a schermo,
+/// MPRIS). Le scorciatoie personali li possono ridefinire.
+pub fn tasto_multimediale(k: Keysym) -> Option<Azione> {
+    Some(match k {
+        Keysym::XF86_AudioRaiseVolume => Azione::Shell("audio raise"),
+        Keysym::XF86_AudioLowerVolume => Azione::Shell("audio lower"),
+        Keysym::XF86_AudioMute => Azione::Shell("audio mute"),
+        Keysym::XF86_AudioMicMute => Azione::Shell("audio micMute"),
+        Keysym::XF86_AudioPlay | Keysym::XF86_AudioPause => Azione::Shell("media playPause"),
+        Keysym::XF86_AudioNext => Azione::Shell("media next"),
+        Keysym::XF86_AudioPrev => Azione::Shell("media previous"),
+        Keysym::XF86_AudioStop => Azione::Shell("media stop"),
         _ => return None,
     })
 }
@@ -366,6 +410,19 @@ impl CoreWm {
                                 crate::impostazioni_input::Personale::Comando(_) => FilterResult::Intercept(Azione::Personale(k as u16)),
                             };
                         }
+                    }
+                    // tasti multimediali, con o senza modificatori
+                    if let Some(a) = tasto_multimediale(sym) {
+                        if !premuto {
+                            if st.ripeti_volume.map(|(k, _)| k == sym).unwrap_or(false) {
+                                st.ripeti_volume = None;
+                            }
+                            return FilterResult::Forward;
+                        }
+                        if matches!(sym, Keysym::XF86_AudioRaiseVolume | Keysym::XF86_AudioLowerVolume) {
+                            st.ripeti_tasto_volume(sym, a);
+                        }
+                        return FilterResult::Intercept(a);
                     }
                     if let Some(c) = st.tasto_anello.clone() {
                         if st.rilevatore.tasto(&c, sym, premuto, Mods::da(mods)) {

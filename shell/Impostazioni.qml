@@ -33,6 +33,7 @@ FloatingWindow {
         { id: "workspaces",    key: "ui.sez_spazi" },
         { id: "input",    key: "ui.sez_input" },
         { id: "power", key: "ui.sez_alimentazione" },
+        { id: "audio", key: "ui.sez_audio" },
         { id: "shortcuts", key: "ui.sez_scorciatoie" },
         { id: "defaults", key: "ui.sez_predefinite" },
         { id: "notifications", key: "ui.sez_notifiche" },
@@ -43,7 +44,7 @@ FloatingWindow {
     // sezioni in file a parte
     readonly property var fileSezioni: ({ ssh: "ImpSsh.qml", schermi: "ImpSchermi.qml", workspaces: "ImpSpazi.qml", input: "ImpInput.qml",
         shortcuts: "ImpScorciatoie.qml", defaults: "ImpPredefinite.qml", notifications: "ImpNotifiche.qml",
-        scenarios: "ImpScenari.qml", power: "ImpAlimentazione.qml" })
+        scenarios: "ImpScenari.qml", power: "ImpAlimentazione.qml", audio: "ImpAudio.qml" })
 
     function chiudi() { Core.impostazioniAperte = false }
 
@@ -779,7 +780,7 @@ FloatingWindow {
         Item {
             id: sb
             readonly property var zone: ["left", "center", "right"]
-            readonly property var tutti: ["ring", "workspaces", "launchers", "tray", "task", "alarm", "resources", "network", "clock"]
+            readonly property var tutti: ["ring", "workspaces", "launchers", "tray", "task", "alarm", "resources", "audio", "network", "clock"]
             readonly property var b: {
                 const x = Core.config.bar || {}
                 return { left: x.left || [], center: x.center || [], right: x.right || [], launchers: x.launchers || [] }

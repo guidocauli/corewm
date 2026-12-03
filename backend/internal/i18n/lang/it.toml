@@ -40,6 +40,16 @@ Sistema
                                 di Core:WM); --takeover e --separate come per launch
   record [start [screen|window|MONITOR] [--audio]|stop|toggle|status]
                                 registrazione dello schermo o della finestra (wf-recorder)
+  audio [status [--follow]]     stato dell'audio (PipeWire, PulseAudio o ALSA); con
+                                --follow una riga JSON a ogni cambio
+  audio volume TIPO ID VALORE   TIPO output, input, playback, record; ID o @default;
+                                VALORE 50, +5, -5 (--max N, fino a 150)
+  audio mute TIPO ID [on|off|toggle]
+  audio default output|input ID dispositivo predefinito
+  audio move playback|record FLUSSO DISPOSITIVO
+                                sposta il flusso di un'app su un altro dispositivo
+  audio profile SCHEDA PROFILO  profilo della scheda (stereo analogico, HDMI, A2DP…)
+  audio port output|input ID PORTA
   qr read [FILE] | qr make TESTO
                                 legge i codici QR dello schermo (o di un'immagine) o ne fa uno
   term COMANDO...               esegue un comando nel terminale configurato
@@ -383,6 +393,7 @@ sc_manda = "Manda la finestra nello spazio"
 sc_vicini = "Spazio accanto nel nido (con Shift ci porta la finestra)"
 sc_esposizione = "Finestre dello spazio in piccolo"
 sc_nido = "Nido degli spazi"
+sc_multimediali = "Tasti multimediali: volume, muto, microfono, lettori"
 sc_linguette = "Terminale, notifiche, appunti, host, note"
 sc_blocca = "Blocca lo schermo"
 sc_lanciatore = "Tutte le app"
@@ -653,6 +664,38 @@ linguetta_notifiche = "NOTIFICHE"
 linguetta_appunti = "APPUNTI"
 linguetta_host = "HOST"
 linguetta_note = "NOTE"
+linguetta_audio = "AUDIO"
+comp_audio = "Audio"
+sez_audio = "AUDIO"
+sugg_audio = "Volume %s%\n%s"
+sugg_audio_muto = "Audio muto\n%s"
+sugg_audio_mic = "Microfono in uso: %s"
+audio_nessun_server = "Nessun server audio"
+audio_nessun_server_aiuto = "Nessun server audio raggiungibile. Servono pactl (PulseAudio o PipeWire con pipewire-pulse), wpctl e pw-dump (PipeWire) oppure amixer (ALSA)."
+audio_uscita = "Uscita audio"
+audio_muto = "Muto"
+audio_mixer = "Mixer…"
+audio_uscite = "USCITE"
+audio_ingressi = "INGRESSI"
+audio_riproduzione = "APP IN RIPRODUZIONE"
+audio_registrazione = "APP IN REGISTRAZIONE"
+audio_schede = "PROFILI DELLE SCHEDE"
+audio_non_disponibile = "non disponibile"
+audio_predefinito = "Predefinito"
+audio_muto_breve = "MUTO"
+audio_monitor = "Monitor di un'uscita"
+audio_nessuno = "Nessun dispositivo"
+audio_lettori = "LETTORI MULTIMEDIALI"
+audio_server = "SERVER AUDIO"
+audio_server_attivo = "%s (driver %s): %d uscite, %d ingressi"
+audio_apri_mixer = "Apri il mixer"
+audio_volume = "VOLUME"
+audio_passo = "PASSO DEL VOLUME"
+audio_passo_aiuto = "Variazione per ogni pressione dei tasti del volume e per ogni scatto della rotella sull'indicatore della barra."
+audio_massimo = "VOLUME MASSIMO"
+audio_massimo_aiuto = "Oltre il 100% il segnale viene amplificato via software e può distorcere."
+audio_osd = "INDICATORE A SCHERMO"
+audio_osd_aiuto = "Mostra livello e dispositivo quando si usano i tasti del volume o del microfono."
 host_cerca = "CERCA HOST, IP O GRUPPO"
 host_ssh = "SSH IN TESSERA"
 host_opzioni = "OPZIONI"
@@ -1536,3 +1579,23 @@ finestra_gruppo = "Nel gruppo di input"
 "not an OpenPGP file" = "non è un file OpenPGP"
 "BAD signature: the file was altered or is not from %s" = "firma NON VALIDA: il file è stato alterato o non è di %s"
 "a name and a valid email address are required" = "servono un nome e un indirizzo email valido"
+"no audio server: pactl, wpctl or amixer not available" = "nessun server audio: pactl, wpctl o amixer non disponibili"
+"operation not supported by this audio server" = "operazione non supportata da questo server audio"
+"invalid volume: %s (50, +5, -5)" = "volume non valido: %s (50, +5, -5)"
+"audio: %s %s not found" = "audio: %s %s non trovato"
+"audio: profile %s not found" = "audio: profilo %s non trovato"
+"audio: output or input" = "audio: output o input"
+"audio: output, input, playback or record" = "audio: output, input, playback o record"
+"audio: playback or record" = "audio: playback o record"
+"audio [status [--follow]] | volume KIND ID VALUE [--max N] | mute KIND ID [on|off|toggle] | default output|input ID | move playback|record STREAM DEVICE | profile CARD PROFILE | port output|input ID PORT" = "audio [status [--follow]] | volume TIPO ID VALORE [--max N] | mute TIPO ID [on|off|toggle] | default output|input ID | move playback|record FLUSSO DISPOSITIVO | profile SCHEDA PROFILO | port output|input ID PORTA"
+"no audio server" = "nessun server audio"
+"muted" = "muto"
+"Outputs" = "Uscite"
+"Inputs" = "Ingressi"
+"Playback" = "Riproduzione"
+"Recording" = "Registrazione"
+"Cards" = "Schede"
+"audio.step: a number from 1 to 25" = "audio.step: un numero da 1 a 25"
+"audio.max: 100 or 150" = "audio.max: 100 o 150"
+"audio.osd: true or false" = "audio.osd: true o false"
+"audio: step, max or osd" = "audio: step, max o osd"

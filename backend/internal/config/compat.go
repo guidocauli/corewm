@@ -52,6 +52,7 @@ var Schema = &schema{Children: map[string]*schema{
 	"input":               {Children: map[string]*schema{"*": enum()}},
 	"file":                {Keys: map[string]string{"data": "date"}, Children: map[string]*schema{"*": {Fn: fileValue}}},
 	"power":               {Children: map[string]*schema{"*": enum()}},
+	"audio":               {Children: map[string]*schema{"*": enum()}},
 	"services":            {Children: map[string]*schema{"*": enum()}},
 	"ssh":                 {},
 	"theme_colors":        {},
