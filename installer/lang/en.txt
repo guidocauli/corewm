@@ -3,7 +3,7 @@
 # Format: key=text; %s is replaced in order by the arguments.
 titolo=Core:WM installer %s
 crediti=Guido Cauli <guido.cauli@gmail.com>
-uso=Usage: ./install.sh [options]\n\n  --si               answer yes to every question\n  --prova            show what would be done, change nothing\n  --senza-pacchetti  do not install system packages\n  --disinstalla      remove Core:WM (keeps the configuration if you want)\n  --lingua CODE      message language (it, en)\n  --aiuto            this help
+uso=Usage: ./install.sh [options]\n\n  --si               answer yes to every question\n  --prova            show what would be done, change nothing\n  --senza-pacchetti  do not install system packages\n  --aggiorna         git pull, build and install without touching packages;\n                     restarts the shell\n  --disinstalla      remove Core:WM (keeps the configuration if you want)\n  --lingua CODE      message language (it, en)\n  --aiuto            this help
 opzione_sconosciuta=Unknown option: %s
 no_root=Run the installer as a normal user: the sudo password is asked only for packages.
 no_sorgenti=Run the script from the Core:WM source folder (%s is missing).
@@ -27,6 +27,15 @@ audio_installa=Install PipeWire with pipewire-pulse and WirePlumber (%s)?
 audio_sostituisci=PulseAudio is installed: replace it with PipeWire, pipewire-pulse and WirePlumber (%s)? PulseAudio will be removed; apps keep working through pipewire-pulse.
 audio_installato=PipeWire with pipewire-pulse installed. If PulseAudio was in use, log out and back in.
 audio_saltato=pipewire-pulse not installed: the mixer will use the audio server already present, if any.
+passo_aggiorna=Source update
+aggiorna_uguale=Sources already up to date (%s).
+aggiorna_fatto=Sources updated: %s → %s.
+aggiorna_git=git pull failed (local changes or diverging branches): check the source folder.
+aggiorna_senza_git=The source folder is not a git clone: building the sources as they are.
+sessione_aggiorno=ION or the session files changed: reinstalling the session (sudo).
+sessione_uguale=Session already up to date.
+aggiorna_shell=Shell restarted with the new version.
+aggiorna_ion=ION changed: the new version starts with the next session (log out and back in).
 passo_quickshell=Quickshell
 qs_presente=Quickshell found: %s
 qs_senza_pam=Quickshell has no PAM module: the built-in lock screen will not work. Install a Quickshell built with PAM, or swaylock and lock = "swaylock -f" in corewm.toml.

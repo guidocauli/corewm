@@ -3,7 +3,7 @@
 # Formato: chiave=testo; %s è sostituito in ordine dagli argomenti.
 titolo=Installatore di Core:WM %s
 crediti=Guido Cauli <guido.cauli@gmail.com>
-uso=Uso: ./install.sh [opzioni]\n\n  --si               risponde sì a tutte le domande\n  --prova            mostra cosa farebbe, senza cambiare nulla\n  --senza-pacchetti  non installa pacchetti di sistema\n  --disinstalla      toglie Core:WM (la configurazione resta, se vuoi)\n  --lingua CODICE    lingua dei messaggi (it, en)\n  --aiuto            questo aiuto
+uso=Uso: ./install.sh [opzioni]\n\n  --si               risponde sì a tutte le domande\n  --prova            mostra cosa farebbe, senza cambiare nulla\n  --senza-pacchetti  non installa pacchetti di sistema\n  --aggiorna         git pull, compila e installa senza toccare i pacchetti;\n                     riavvia la shell\n  --disinstalla      toglie Core:WM (la configurazione resta, se vuoi)\n  --lingua CODICE    lingua dei messaggi (it, en)\n  --aiuto            questo aiuto
 opzione_sconosciuta=Opzione sconosciuta: %s
 no_root=Esegui l'installatore come utente normale: la password di sudo verrà chiesta solo per i pacchetti.
 no_sorgenti=Avvia lo script dalla cartella dei sorgenti di Core:WM (manca %s).
@@ -27,6 +27,15 @@ audio_installa=Installo PipeWire con pipewire-pulse e WirePlumber (%s)?
 audio_sostituisci=PulseAudio è installato: lo sostituisco con PipeWire, pipewire-pulse e WirePlumber (%s)? PulseAudio verrà rimosso; le app continuano a funzionare attraverso pipewire-pulse.
 audio_installato=PipeWire con pipewire-pulse installato. Se prima c'era PulseAudio, chiudi e riapri la sessione.
 audio_saltato=pipewire-pulse non installato: il mixer userà il server audio presente, se c'è.
+passo_aggiorna=Aggiornamento dei sorgenti
+aggiorna_uguale=Sorgenti già aggiornati (%s).
+aggiorna_fatto=Sorgenti aggiornati: %s → %s.
+aggiorna_git=git pull non riuscito (modifiche locali o rami divergenti): controlla la cartella dei sorgenti.
+aggiorna_senza_git=La cartella dei sorgenti non è un clone git: compilo quelli presenti.
+sessione_aggiorno=ION o i file della sessione sono cambiati: reinstallo la sessione (sudo).
+sessione_uguale=Sessione già aggiornata.
+aggiorna_shell=Shell riavviata con la versione nuova.
+aggiorna_ion=ION è cambiato: la versione nuova parte alla prossima sessione (esci e rientra).
 passo_quickshell=Quickshell
 qs_presente=Quickshell trovato: %s
 qs_senza_pam=Quickshell non ha il modulo PAM: il blocco dello schermo integrato non funzionerà. Installa un Quickshell compilato con PAM, oppure swaylock e lock = "swaylock -f" in corewm.toml.

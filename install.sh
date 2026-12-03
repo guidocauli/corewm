@@ -15,7 +15,8 @@ QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PREFIX="${PREFIX:-$HOME/.local}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-SI=0; PROVA=0; SENZA_PACCHETTI=0; DISINSTALLA=0; LINGUA=""
+SI=0; PROVA=0; SENZA_PACCHETTI=0; DISINSTALLA=0; AGGIORNA=0; LINGUA=""
+ARGOMENTI=("$@")
 
 # --- messaggi ----------------------------------------------------------------
 declare -A MSG
@@ -85,6 +86,7 @@ while [ $# -gt 0 ]; do
         --prova|--dry-run) PROVA=1 ;;
         --senza-pacchetti|--no-packages) SENZA_PACCHETTI=1 ;;
         --disinstalla|--uninstall) DISINSTALLA=1 ;;
+        --aggiorna|--update) AGGIORNA=1; SENZA_PACCHETTI=1 ;;
         --sessione|--session) ;;   # la sessione si installa sempre (opzione rimasta per compatibilità)
         --lingua|--lang) shift ;;
         --aiuto|--help|-h) t titolo "$VERSIONE"; echo; t crediti; printf '\n\n'; t uso; echo; exit 0 ;;
@@ -93,8 +95,11 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-printf '%s' "$C_ACC"; t titolo "$VERSIONE"; printf '%s\n' "$C_0"
-printf '%s' "$C_TEN"; t crediti; printf '%s\n' "$C_0"
+# dopo l'aggiornamento lo script nuovo non ripete l'intestazione
+if [ "${COREWM_AGGIORNATO:-0}" != 1 ]; then
+    printf '%s' "$C_ACC"; t titolo "$VERSIONE"; printf '%s\n' "$C_0"
+    printf '%s' "$C_TEN"; t crediti; printf '%s\n' "$C_0"
+fi
 [ "$PROVA" = 1 ] && avviso modo_prova
 
 if [ "$(id -u)" = 0 ] && [ "${COREWM_ROOT_OK:-0}" != 1 ]; then
@@ -103,6 +108,25 @@ fi
 for f in Makefile backend/go.mod shell/shell.qml compositor/Cargo.toml sessione/corewm-session; do
     [ -e "$QUI/$f" ] || { errore no_sorgenti "$f"; exit 1; }
 done
+
+# --- aggiornamento: sorgenti nuovi da git, poi lo script nuovo -----------------
+if [ "$AGGIORNA" = 1 ] && [ "${COREWM_AGGIORNATO:-0}" != 1 ]; then
+    passo passo_aggiorna
+    if [ -d "$QUI/.git" ] && command -v git >/dev/null; then
+        prima="$(git -C "$QUI" rev-parse HEAD 2>/dev/null)"
+        if esegui git -C "$QUI" pull --ff-only; then
+            dopo="$(git -C "$QUI" rev-parse HEAD 2>/dev/null)"
+            if [ "$prima" = "$dopo" ]; then ok aggiorna_uguale "${dopo:0:7}"
+            else ok aggiorna_fatto "${prima:0:7}" "${dopo:0:7}"; fi
+            # lo script stesso può essere cambiato: si riparte con quello nuovo
+            [ "$PROVA" = 0 ] && COREWM_AGGIORNATO=1 exec bash "$QUI/install.sh" "${ARGOMENTI[@]}"
+        else
+            errore aggiorna_git; exit 1
+        fi
+    else
+        avviso aggiorna_senza_git
+    fi
+fi
 
 # Installazioni precedenti alla 0.6 aggiungevano Core:WM alla configurazione
 # di Sway: si toglie la riga (con copia di sicurezza) e il file incluso.
@@ -478,7 +502,23 @@ elif ! make -C "$QUI" install-comp PREFIX="$PREFIX" > "$LOG" 2>&1; then
 fi
 rm -f "$LOG"
 ok sessione_compilato "$PREFIX/bin/corewm-ion"
-if chiedi sessione_chiedi; then
+ION_CAMBIATO=0
+if [ "$AGGIORNA" = 1 ]; then
+    # aggiornamento: la sessione si reinstalla solo se c'è già e se è cambiata
+    # (ION della sessione sta in /usr/local/bin, la copia nella home no)
+    if [ -e /usr/share/wayland-sessions/corewm.desktop ]; then
+        cmp -s "$QUI/bin/corewm-ion" /usr/local/bin/corewm-ion || ION_CAMBIATO=1
+        if [ "$ION_CAMBIATO" = 1 ] || ! cmp -s "$QUI/sessione/corewm-session" /usr/local/bin/corewm-session \
+            || ! cmp -s "$QUI/sessione/corewm-portals.conf" /usr/share/xdg-desktop-portal/corewm-portals.conf; then
+            info sessione_aggiorno
+            esegui sudo make -C "$QUI" install-session >/dev/null && ok sessione_ok
+        else
+            ok sessione_uguale
+        fi
+    else
+        avviso sessione_saltata
+    fi
+elif chiedi sessione_chiedi; then
     esegui sudo make -C "$QUI" install-session && ok sessione_ok
 else
     avviso sessione_saltata
@@ -492,4 +532,12 @@ if [ "$PROVA" = 0 ]; then
     "$PREFIX/bin/corewm-ion" --version 2>/dev/null | head -1 | sed 's/^/  /'
 fi
 ok fatto
-info tasti
+if [ "$AGGIORNA" = 1 ]; then
+    # dentro una sessione Core:WM: la shell nuova subito; ION alla prossima sessione
+    if [ "$PROVA" = 0 ] && pgrep -x corewm-ion >/dev/null 2>&1 && "$PREFIX/bin/corewmctl" action restart-shell >/dev/null 2>&1; then
+        ok aggiorna_shell
+    fi
+    [ "$ION_CAMBIATO" = 1 ] && pgrep -x corewm-ion >/dev/null 2>&1 && info aggiorna_ion
+else
+    info tasti
+fi

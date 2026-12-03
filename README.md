@@ -33,6 +33,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
   - Barra: CPU, memoria e disco come grafici a torta (i valori nel suggerimento), su una riga o su più righe (tasto destro sul blocco).
   - Menu dei task: aggiungi o rimuovi l'app dai lanciatori della barra. Il menu dei task non si apriva più: corretto.
 - **Installatore**
+  - Opzione `--aggiorna`: `git pull`, compilazione e installazione di tutto (anche ION) senza domande sui pacchetti; alla fine riavvia la shell.
   - Un pacchetto assente dai repository non blocca più tutta l'installazione (su Debian, Ubuntu e Fedora la bloccava): i facoltativi assenti si saltano con un avviso.
   - RHEL, AlmaLinux, Rocky: abilita EPEL e CRB. Arch: Quickshell dai repository ufficiali. Debian: indici aggiornati prima dell'installazione.
   - Rust: serve la 1.85 (Cargo.lock reso compatibile con quella di Debian 13); se quella della distribuzione è più vecchia propone rustup. Go più vecchio di quello richiesto scarica da sé la versione giusta.
@@ -293,6 +294,7 @@ L'installatore riconosce la distribuzione (Arch, Debian/Ubuntu, Fedora/RHEL) e p
 | `--prova` | Mostra cosa farebbe, senza cambiare nulla |
 | `--si` | Risponde sì a tutte le domande |
 | `--senza-pacchetti` | Non installa pacchetti di sistema |
+| `--aggiorna` | Aggiornamento: `git pull`, compilazione e installazione senza pacchetti né domande; la sessione si reinstalla (sudo) solo se ION o i suoi file sono cambiati; dentro Core:WM riavvia la shell |
 | `--disinstalla` | Toglie Core:WM e, se vuoi, la sessione e la configurazione |
 | `--lingua it` / `en` | Lingua dei messaggi (predefinita: quella del sistema) |
 
