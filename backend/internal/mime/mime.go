@@ -15,13 +15,13 @@ import (
 )
 
 // Categoria raggruppa i tipi che di solito si aprono con la stessa app.
-type Categoria struct {
-	ID   string   `json:"id"`
-	Tipi []string `json:"tipi"`
+type Category struct {
+	ID    string   `json:"id"`
+	Types []string `json:"tipi"`
 }
 
 // Categorie proposte nelle Impostazioni.
-var Categorie = []Categoria{
+var Categories = []Category{
 	{"browser", []string{"x-scheme-handler/http", "x-scheme-handler/https", "text/html", "application/xhtml+xml"}},
 	{"posta", []string{"x-scheme-handler/mailto", "message/rfc822"}},
 	{"file", []string{"inode/directory"}},
@@ -40,7 +40,7 @@ var Categorie = []Categoria{
 func File() string { return filepath.Join(desktop.ConfigHome(), "mimeapps.list") }
 
 // letture: i file mimeapps.list in ordine di precedenza (il primo vince).
-func letture() []string {
+func readings() []string {
 	l := []string{
 		filepath.Join(desktop.ConfigHome(), "corewm-mimeapps.list"),
 		File(),
@@ -55,22 +55,22 @@ func letture() []string {
 	return l
 }
 
-func sezione(path, nome string) map[string][]string {
+func section(path, name string) map[string][]string {
 	m := map[string][]string{}
 	f, err := os.Open(path)
 	if err != nil {
 		return m
 	}
 	defer f.Close()
-	dentro := false
+	inside := false
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		r := strings.TrimSpace(sc.Text())
 		if strings.HasPrefix(r, "[") {
-			dentro = r == "["+nome+"]"
+			inside = r == "["+name+"]"
 			continue
 		}
-		if !dentro || r == "" || strings.HasPrefix(r, "#") {
+		if !inside || r == "" || strings.HasPrefix(r, "#") {
 			continue
 		}
 		k, v, ok := strings.Cut(r, "=")
@@ -87,11 +87,11 @@ func sezione(path, nome string) map[string][]string {
 }
 
 // Predefinita: l'app (id .desktop) che apre un tipo, o "".
-func Predefinita(tipo string) string {
-	for _, p := range letture() {
-		if l := sezione(p, "Default Applications")[tipo]; len(l) > 0 {
+func Default(kind string) string {
+	for _, p := range readings() {
+		if l := section(p, "Default Applications")[kind]; len(l) > 0 {
 			for _, id := range l {
-				if _, err := desktop.Trova(id); err == nil {
+				if _, err := desktop.Find(id); err == nil {
 					return id
 				}
 			}
@@ -103,17 +103,17 @@ func Predefinita(tipo string) string {
 // App che dichiarano di saper aprire almeno uno dei tipi.
 type App struct {
 	ID    string `json:"id"`
-	Nome  string `json:"nome"`
-	Icona string `json:"icona"`
-	Tipi  int    `json:"tipi"` // quanti dei tipi della categoria apre
+	Name  string `json:"nome"`
+	Icon  string `json:"icona"`
+	Types int    `json:"tipi"` // quanti dei tipi della categoria apre
 }
 
 // Candidate per un elenco di tipi, prima quelle che ne aprono di più.
-func Candidate(tutte []*desktop.Voce, tipi []string) []App {
+func Candidate(allOf []*desktop.Entry, kinds []string) []App {
 	var out []App
-	for _, v := range tutte {
+	for _, v := range allOf {
 		n := 0
-		for _, t := range tipi {
+		for _, t := range kinds {
 			for _, m := range v.Mime {
 				if m == t {
 					n++
@@ -121,22 +121,22 @@ func Candidate(tutte []*desktop.Voce, tipi []string) []App {
 				}
 			}
 		}
-		if n > 0 && v.Installata() {
-			out = append(out, App{ID: v.ID, Nome: v.Nome, Icona: v.Icona, Tipi: n})
+		if n > 0 && v.Installed() {
+			out = append(out, App{ID: v.ID, Name: v.Name, Icon: v.Icon, Types: n})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
-		if out[i].Tipi != out[j].Tipi {
-			return out[i].Tipi > out[j].Tipi
+		if out[i].Types != out[j].Types {
+			return out[i].Types > out[j].Types
 		}
-		return strings.ToLower(out[i].Nome) < strings.ToLower(out[j].Nome)
+		return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
 	})
 	return out
 }
 
 // Imposta scrive l'app predefinita per i tipi in ~/.config/mimeapps.list,
 // lasciando il resto del file com'è. id vuoto toglie la scelta.
-func Imposta(tipi []string, id string) error {
+func Set(kinds []string, id string) error {
 	if id != "" && !strings.HasSuffix(id, ".desktop") {
 		id += ".desktop"
 	}
@@ -145,60 +145,60 @@ func Imposta(tipi []string, id string) error {
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	righe := strings.Split(strings.TrimRight(string(b), "\n"), "\n")
+	rows := strings.Split(strings.TrimRight(string(b), "\n"), "\n")
 	if len(b) == 0 {
-		righe = nil
+		rows = nil
 	}
-	da := map[string]bool{}
-	for _, t := range tipi {
-		da[t] = true
+	from := map[string]bool{}
+	for _, t := range kinds {
+		from[t] = true
 	}
 	var out []string
-	inizio, dentro, fatto := -1, false, false
-	for _, r := range righe {
+	begin, inside, doneOne := -1, false, false
+	for _, r := range rows {
 		t := strings.TrimSpace(r)
 		if strings.HasPrefix(t, "[") {
-			if dentro && !fatto {
+			if inside && !doneOne {
 				// prima delle righe vuote che chiudono la sezione
-				vuote := 0
-				for len(out) > inizio+1 && strings.TrimSpace(out[len(out)-1]) == "" {
+				empties := 0
+				for len(out) > begin+1 && strings.TrimSpace(out[len(out)-1]) == "" {
 					out = out[:len(out)-1]
-					vuote++
+					empties++
 				}
-				out = append(out, nuove(tipi, id)...)
-				for ; vuote > 0; vuote-- {
+				out = append(out, newOnes(kinds, id)...)
+				for ; empties > 0; empties-- {
 					out = append(out, "")
 				}
-				fatto = true
+				doneOne = true
 			}
-			dentro = t == "[Default Applications]"
-			if dentro {
-				inizio = len(out)
+			inside = t == "[Default Applications]"
+			if inside {
+				begin = len(out)
 			}
 			out = append(out, r)
 			continue
 		}
-		if dentro {
-			if k, _, ok := strings.Cut(t, "="); ok && da[strings.TrimSpace(k)] {
+		if inside {
+			if k, _, ok := strings.Cut(t, "="); ok && from[strings.TrimSpace(k)] {
 				continue // sostituita
 			}
 		}
 		out = append(out, r)
 	}
-	if dentro && !fatto {
+	if inside && !doneOne {
 		// la sezione è l'ultima: si toglie una eventuale riga vuota finale
-		for len(out) > inizio+1 && strings.TrimSpace(out[len(out)-1]) == "" {
+		for len(out) > begin+1 && strings.TrimSpace(out[len(out)-1]) == "" {
 			out = out[:len(out)-1]
 		}
-		out = append(out, nuove(tipi, id)...)
-		fatto = true
+		out = append(out, newOnes(kinds, id)...)
+		doneOne = true
 	}
-	if !fatto && id != "" {
+	if !doneOne && id != "" {
 		if len(out) > 0 {
 			out = append(out, "")
 		}
 		out = append(out, "[Default Applications]")
-		out = append(out, nuove(tipi, id)...)
+		out = append(out, newOnes(kinds, id)...)
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
@@ -210,12 +210,12 @@ func Imposta(tipi []string, id string) error {
 	return os.Rename(tmp, path)
 }
 
-func nuove(tipi []string, id string) []string {
+func newOnes(kinds []string, id string) []string {
 	if id == "" {
 		return nil
 	}
-	l := make([]string, 0, len(tipi))
-	for _, t := range tipi {
+	l := make([]string, 0, len(kinds))
+	for _, t := range kinds {
 		l = append(l, t+"="+id+";")
 	}
 	return l

@@ -22,48 +22,48 @@ import (
 )
 
 // Spazio di lavoro come lo vede la shell.
-type Spazio struct {
-	Numero   int    `json:"numero"`
-	Nome     string `json:"nome"`
-	Attivo   bool   `json:"attivo"`
-	Visibile bool   `json:"visibile"`
+type Space struct {
+	Number  int    `json:"numero"`
+	Name    string `json:"nome"`
+	Active  bool   `json:"attivo"`
+	Visible bool   `json:"visibile"`
 	// Uscita: il monitor che lo mostra; Principale: è il monitor principale.
-	Uscita     string `json:"uscita,omitempty"`
-	Principale bool   `json:"principale,omitempty"`
+	Output string `json:"uscita,omitempty"`
+	Main   bool   `json:"principale,omitempty"`
 	// Uscite: tutti i monitor che lo mostrano (con una riga per monitor).
-	Uscite   []string `json:"uscite,omitempty"`
-	Urgente  bool     `json:"urgente"`
-	Finestre int      `json:"finestre,omitempty"`
+	Outputs []string `json:"uscite,omitempty"`
+	Urgent  bool     `json:"urgente"`
+	Windows int      `json:"finestre,omitempty"`
 }
 
 // Finestra del compositore.
-type Finestra struct {
-	ID         uint64 `json:"id"`
-	Titolo     string `json:"titolo"`
-	App        string `json:"app"`
-	Spazio     int    `json:"spazio"`
-	Fluttuante bool   `json:"fluttuante"`
+type Window struct {
+	ID       uint64 `json:"id"`
+	Title    string `json:"titolo"`
+	App      string `json:"app"`
+	Space    int    `json:"spazio"`
+	Floating bool   `json:"fluttuante"`
 	// Monitor della riga della finestra; Massimizzata e Minimizzata come in ION.
-	Monitor      string `json:"monitor,omitempty"`
-	Massimizzata bool   `json:"massimizzata,omitempty"`
-	Minimizzata  bool   `json:"minimizzata,omitempty"`
+	Monitor   string `json:"monitor,omitempty"`
+	Maximized bool   `json:"massimizzata,omitempty"`
+	Minimized bool   `json:"minimizzata,omitempty"`
 	// Corpo: dove si vede il contenuto [x, y, w, h] (coordinate globali)
-	Corpo   []int `json:"corpo,omitempty"`
-	Attiva  bool  `json:"attiva"`
-	Urgente bool  `json:"urgente"`
+	Body     []int `json:"corpo,omitempty"`
+	Activate bool  `json:"attiva"`
+	Urgent   bool  `json:"urgente"`
 }
 
 // Stato è l'evento mandato a chi segue il compositore.
-type Stato struct {
-	Spazi    []Spazio   `json:"spazi"`
-	Finestre []Finestra `json:"finestre"`
+type State struct {
+	Workspaces []Space  `json:"spazi"`
+	Windows    []Window `json:"finestre"`
 }
 
 // Socket restituisce il percorso dell'IPC, o "" fuori da corewm-ion.
 func Socket() string { return os.Getenv("COREWM_SOCK") }
 
 // Attivo dice se si sta girando dentro corewm-ion (socket raggiungibile).
-func Attivo() bool {
+func Active() bool {
 	s := Socket()
 	if s == "" {
 		return false
@@ -77,7 +77,7 @@ func Attivo() bool {
 }
 
 // Chiedi manda una richiesta e decodifica la risposta in out (se non è nil).
-func Chiedi(richiesta map[string]any, out any) error {
+func Ask(request map[string]any, out any) error {
 	s := Socket()
 	if s == "" {
 		return errors.New("corewm-ion non è in esecuzione (manca COREWM_SOCK)")
@@ -88,59 +88,59 @@ func Chiedi(richiesta map[string]any, out any) error {
 	}
 	defer c.Close()
 	_ = c.SetDeadline(time.Now().Add(5 * time.Second))
-	b, _ := json.Marshal(richiesta)
+	b, _ := json.Marshal(request)
 	if _, err := c.Write(append(b, '\n')); err != nil {
 		return err
 	}
-	riga, err := bufio.NewReader(c).ReadBytes('\n')
+	row, err := bufio.NewReader(c).ReadBytes('\n')
 	if err != nil {
 		return err
 	}
-	var esito struct {
-		Ok     bool   `json:"ok"`
-		Errore string `json:"errore"`
+	var outcome struct {
+		Ok    bool   `json:"ok"`
+		Error string `json:"errore"`
 	}
-	if err := json.Unmarshal(riga, &esito); err != nil {
+	if err := json.Unmarshal(row, &outcome); err != nil {
 		return fmt.Errorf("risposta non valida da corewm-ion: %w", err)
 	}
-	if !esito.Ok {
-		return errors.New(esito.Errore)
+	if !outcome.Ok {
+		return errors.New(outcome.Error)
 	}
 	if out != nil {
-		return json.Unmarshal(riga, out)
+		return json.Unmarshal(row, out)
 	}
 	return nil
 }
 
 // Comando manda una richiesta senza risultato.
-func Comando(cmd string, campi map[string]any) error {
+func Command(cmd string, fields map[string]any) error {
 	r := map[string]any{"cmd": cmd}
-	for k, v := range campi {
+	for k, v := range fields {
 		r[k] = v
 	}
-	return Chiedi(r, nil)
+	return Ask(r, nil)
 }
 
 // Spazi restituisce gli spazi visibili o con finestre.
-func Spazi() ([]Spazio, error) {
+func Workspaces() ([]Space, error) {
 	var r struct {
-		Spazi []Spazio `json:"spazi"`
+		Workspaces []Space `json:"spazi"`
 	}
-	err := Chiedi(map[string]any{"cmd": "workspaces"}, &r)
-	return r.Spazi, err
+	err := Ask(map[string]any{"cmd": "workspaces"}, &r)
+	return r.Workspaces, err
 }
 
 // Finestre restituisce le finestre del compositore.
-func Finestre() ([]Finestra, error) {
+func Windows() ([]Window, error) {
 	var r struct {
-		Finestre []Finestra `json:"finestre"`
+		Windows []Window `json:"finestre"`
 	}
-	err := Chiedi(map[string]any{"cmd": "windows"}, &r)
-	return r.Finestre, err
+	err := Ask(map[string]any{"cmd": "windows"}, &r)
+	return r.Windows, err
 }
 
 // Segui chiama fn a ogni cambio di stato; ritorna quando il compositore chiude.
-func Segui(fn func(Stato)) error {
+func Follow(fn func(State)) error {
 	c, err := net.Dial("unix", Socket())
 	if err != nil {
 		return err
@@ -152,7 +152,7 @@ func Segui(fn func(Stato)) error {
 	s := bufio.NewScanner(c)
 	s.Buffer(make([]byte, 0, 1<<16), 1<<24)
 	for s.Scan() {
-		var st Stato
+		var st State
 		if json.Unmarshal(s.Bytes(), &st) == nil {
 			fn(st)
 		}
@@ -164,15 +164,15 @@ func Segui(fn func(Stato)) error {
 // o quickshell dell'utente con il nostro WAYLAND_DISPLAY; 0 se non c'è.
 // Con più sessioni Core:WM (più console) "qs ipc" senza --pid parla con la
 // shell più vecchia, cioè con quella di un'altra console.
-func PidShell() int {
+func ShellPid() int {
 	display := os.Getenv("WAYLAND_DISPLAY")
 	if display == "" {
 		return 0
 	}
-	voci, _ := os.ReadDir("/proc")
+	entries, _ := os.ReadDir("/proc")
 	uid := os.Getuid()
-	migliore := 0
-	for _, v := range voci {
+	best := 0
+	for _, v := range entries {
 		pid, err := strconv.Atoi(v.Name())
 		if err != nil {
 			continue
@@ -199,20 +199,20 @@ func PidShell() int {
 		}
 		env, _ := os.ReadFile(filepath.Join(dir, "environ"))
 		for _, r := range strings.Split(string(env), "\x00") {
-			if r == "WAYLAND_DISPLAY="+display && pid > migliore {
-				migliore = pid
+			if r == "WAYLAND_DISPLAY="+display && pid > best {
+				best = pid
 			}
 		}
 	}
-	return migliore
+	return best
 }
 
 // ArgomentiShell: gli argomenti di qs per chiamare la shell di questa
 // sessione (qs ARGOMENTI…).
-func ArgomentiShell(chiamata ...string) []string {
+func ShellArgs(callMsg ...string) []string {
 	a := []string{"-c", "corewm", "ipc"}
-	if pid := PidShell(); pid > 0 {
+	if pid := ShellPid(); pid > 0 {
 		a = append(a, "--pid", strconv.Itoa(pid))
 	}
-	return append(append(a, "call"), chiamata...)
+	return append(append(a, "call"), callMsg...)
 }

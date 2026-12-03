@@ -10,7 +10,7 @@ import (
 )
 
 // finto compositore: risponde come corewm-ion
-func finto(t *testing.T) string {
+func fake(t *testing.T) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "corewm.sock")
 	l, err := net.Listen("unix", p)
@@ -28,12 +28,12 @@ func finto(t *testing.T) string {
 				defer c.Close()
 				r := bufio.NewReader(c)
 				for {
-					riga, err := r.ReadBytes('\n')
+					row, err := r.ReadBytes('\n')
 					if err != nil {
 						return
 					}
 					var req map[string]any
-					json.Unmarshal(riga, &req)
+					json.Unmarshal(row, &req)
 					switch req["cmd"] {
 					case "workspaces":
 						c.Write([]byte(`{"ok":true,"spazi":[{"numero":1,"nome":"1","attivo":true,"visibile":true,"urgente":false,"finestre":2},{"numero":4,"nome":"4","attivo":false,"visibile":false,"urgente":true,"finestre":1}]}` + "\n"))
@@ -55,35 +55,35 @@ func finto(t *testing.T) string {
 }
 
 func TestIPC(t *testing.T) {
-	t.Setenv("COREWM_SOCK", finto(t))
-	if !Attivo() {
+	t.Setenv("COREWM_SOCK", fake(t))
+	if !Active() {
 		t.Fatal("il socket c'è")
 	}
-	s, err := Spazi()
-	if err != nil || len(s) != 2 || !s[0].Attivo || !s[1].Urgente {
+	s, err := Workspaces()
+	if err != nil || len(s) != 2 || !s[0].Active || !s[1].Urgent {
 		t.Fatalf("%v %+v", err, s)
 	}
-	if err := Comando("go", map[string]any{"number": 3}); err != nil {
+	if err := Command("go", map[string]any{"number": 3}); err != nil {
 		t.Fatal(err)
 	}
-	if err := Comando("go", map[string]any{"number": 300}); err == nil || err.Error() != "numero di spazio non valido" {
+	if err := Command("go", map[string]any{"number": 300}); err == nil || err.Error() != "numero di spazio non valido" {
 		t.Fatalf("errore atteso, ho %v", err)
 	}
-	var visto Stato
-	if err := Segui(func(s Stato) { visto = s }); err != nil {
+	var seenOne State
+	if err := Follow(func(s State) { seenOne = s }); err != nil {
 		t.Fatal(err)
 	}
-	if len(visto.Spazi) != 1 || visto.Spazi[0].Numero != 2 {
-		t.Fatalf("%+v", visto)
+	if len(seenOne.Workspaces) != 1 || seenOne.Workspaces[0].Number != 2 {
+		t.Fatalf("%+v", seenOne)
 	}
 }
 
-func TestSenzaCompositore(t *testing.T) {
+func TestWithoutCompositor(t *testing.T) {
 	t.Setenv("COREWM_SOCK", "")
-	if Attivo() {
+	if Active() {
 		t.Fatal("senza socket non è attivo")
 	}
-	if _, err := Spazi(); err == nil {
+	if _, err := Workspaces(); err == nil {
 		t.Fatal("errore atteso")
 	}
 }

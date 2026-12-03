@@ -7,293 +7,293 @@ import (
 	"testing"
 )
 
-func TestImpostaLocaleVinceELasciaIntattoIlPrincipale(t *testing.T) {
+func TestSetLocalWinsAndKeepsMain(t *testing.T) {
 	d := t.TempDir()
 	t.Setenv("COREWM_CONFIG", d)
-	principale := "# mio commento\nterminale = \"alacritty\"\npreferiti = [\"a\"]\n"
-	os.WriteFile(filepath.Join(d, "corewm.toml"), []byte(principale), 0o644)
+	mainOne := "# mio commento\nterminale = \"alacritty\"\npreferiti = [\"a\"]\n"
+	os.WriteFile(filepath.Join(d, "corewm.toml"), []byte(mainOne), 0o644)
 
-	g, err := Carica()
-	if err != nil || g.Terminale != "alacritty" || g.Monitor != "btop" {
+	g, err := Load()
+	if err != nil || g.Terminal != "alacritty" || g.Monitor != "btop" {
 		t.Fatalf("lettura iniziale: %+v %v", g, err)
 	}
-	if err := Imposta("terminale", "kitty", "intestazione"); err != nil {
+	if err := Set("terminale", "kitty", "intestazione"); err != nil {
 		t.Fatal(err)
 	}
-	if err := Imposta("preferiti", " foot, ,firefox "); err != nil {
+	if err := Set("preferiti", " foot, ,firefox "); err != nil {
 		t.Fatal(err)
 	}
-	g, _ = Carica()
-	if g.Terminale != "kitty" || strings.Join(g.Preferiti, "|") != "foot|firefox" {
+	g, _ = Load()
+	if g.Terminal != "kitty" || strings.Join(g.Favorites, "|") != "foot|firefox" {
 		t.Fatalf("locale non applicato: %+v", g)
 	}
 	b, _ := os.ReadFile(filepath.Join(d, "corewm.toml"))
-	if string(b) != principale {
+	if string(b) != mainOne {
 		t.Fatal("corewm.toml modificato")
 	}
 	// ripristino: torna al valore di corewm.toml
-	Imposta("terminale", "")
-	g, _ = Carica()
-	if g.Terminale != "alacritty" {
-		t.Fatalf("ripristino fallito: %s", g.Terminale)
+	Set("terminale", "")
+	g, _ = Load()
+	if g.Terminal != "alacritty" {
+		t.Fatalf("ripristino fallito: %s", g.Terminal)
 	}
 	// preferiti vuoti espliciti restano vuoti? valore "" = ripristino
-	Imposta("preferiti", "")
-	g, _ = Carica()
-	if strings.Join(g.Preferiti, "|") != "a" {
-		t.Fatalf("ripristino preferiti fallito: %v", g.Preferiti)
+	Set("preferiti", "")
+	g, _ = Load()
+	if strings.Join(g.Favorites, "|") != "a" {
+		t.Fatalf("ripristino preferiti fallito: %v", g.Favorites)
 	}
-	if err := Imposta("boh", "x"); err != ErrChiave {
+	if err := Set("boh", "x"); err != ErrKey {
 		t.Fatal("chiave sconosciuta accettata")
 	}
 }
 
-func TestTerminaleCon(t *testing.T) {
-	c := TerminaleCon("foot", "root@pve-01", "ssh", "root@10.0.1.1")
+func TestTerminalWith(t *testing.T) {
+	c := TerminalWith("foot", "root@pve-01", "ssh", "root@10.0.1.1")
 	if strings.Join(c, " ") != "foot -T root@pve-01 -e ssh root@10.0.1.1" {
 		t.Fatal(c)
 	}
-	c = TerminaleCon("kitty", "x", "btop")
+	c = TerminalWith("kitty", "x", "btop")
 	if strings.Join(c, " ") != "kitty --title x btop" {
 		t.Fatal(c)
 	}
 }
 
-func TestTastoAnello(t *testing.T) {
+func TestRingKey(t *testing.T) {
 	t.Setenv("COREWM_CONFIG", t.TempDir())
-	g, _ := Carica()
-	if g.TastoAnello != "Super" {
-		t.Fatalf("predefinito: %q", g.TastoAnello)
+	g, _ := Load()
+	if g.RingKey != "Super" {
+		t.Fatalf("predefinito: %q", g.RingKey)
 	}
-	if err := Imposta("tasto_anello", "super+space"); err != nil {
+	if err := Set("tasto_anello", "super+space"); err != nil {
 		t.Fatal(err)
 	}
-	if g, _ = Carica(); g.TastoAnello != "Super+Space" {
-		t.Fatalf("dopo Imposta: %q", g.TastoAnello)
+	if g, _ = Load(); g.RingKey != "Super+Space" {
+		t.Fatalf("dopo Imposta: %q", g.RingKey)
 	}
-	if err := Imposta("tasto_anello", "Super+Super"); err == nil {
+	if err := Set("tasto_anello", "Super+Super"); err == nil {
 		t.Fatal("combinazione sbagliata accettata")
 	}
-	if err := Imposta("tasto_anello", ""); err != nil {
+	if err := Set("tasto_anello", ""); err != nil {
 		t.Fatal(err)
 	}
-	if g, _ = Carica(); g.TastoAnello != "Super" {
-		t.Fatalf("ripristino: %q", g.TastoAnello)
+	if g, _ = Load(); g.RingKey != "Super" {
+		t.Fatalf("ripristino: %q", g.RingKey)
 	}
 }
 
-func TestBloccoDopo(t *testing.T) {
+func TestLockAfter(t *testing.T) {
 	t.Setenv("COREWM_CONFIG", t.TempDir())
-	if g, _ := Carica(); g.BloccoDopo != 10 {
-		t.Fatalf("predefinito: %d", g.BloccoDopo)
+	if g, _ := Load(); g.LockAfter != 10 {
+		t.Fatalf("predefinito: %d", g.LockAfter)
 	}
-	if err := Imposta("blocco_dopo", "0"); err != nil {
+	if err := Set("blocco_dopo", "0"); err != nil {
 		t.Fatal(err)
 	}
-	if g, _ := Carica(); g.BloccoDopo != 0 {
-		t.Fatalf("0 = mai, ho %d", g.BloccoDopo)
+	if g, _ := Load(); g.LockAfter != 0 {
+		t.Fatalf("0 = mai, ho %d", g.LockAfter)
 	}
 	for _, v := range []string{"-1", "dieci", "2000"} {
-		if err := Imposta("blocco_dopo", v); err == nil {
+		if err := Set("blocco_dopo", v); err == nil {
 			t.Fatalf("%q accettato", v)
 		}
 	}
 }
 
-func TestDisposizione(t *testing.T) {
+func TestLayout(t *testing.T) {
 	t.Setenv("COREWM_CONFIG", t.TempDir())
-	if g, _ := Carica(); g.Disposizione != "colonne" {
-		t.Fatalf("predefinita: %q", g.Disposizione)
+	if g, _ := Load(); g.Layout != "colonne" {
+		t.Fatalf("predefinita: %q", g.Layout)
 	}
-	if err := Imposta("disposizione", "pila"); err != nil {
+	if err := Set("disposizione", "pila"); err != nil {
 		t.Fatal(err)
 	}
-	if g, _ := Carica(); g.Disposizione != "pila" {
-		t.Fatalf("ho %q", g.Disposizione)
+	if g, _ := Load(); g.Layout != "pila" {
+		t.Fatalf("ho %q", g.Layout)
 	}
-	if err := Imposta("disposizione", "griglia"); err == nil {
+	if err := Set("disposizione", "griglia"); err == nil {
 		t.Fatal("valore non valido accettato")
 	}
-	if err := Imposta("disposizione", ""); err != nil {
+	if err := Set("disposizione", ""); err != nil {
 		t.Fatal(err)
 	}
-	if g, _ := Carica(); g.Disposizione != "colonne" {
-		t.Fatalf("ripristino: %q", g.Disposizione)
+	if g, _ := Load(); g.Layout != "colonne" {
+		t.Fatalf("ripristino: %q", g.Layout)
 	}
 }
 
-func TestScalaELarghezza(t *testing.T) {
+func TestScaleAndWidth(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	os.MkdirAll(filepath.Join(dir, "corewm"), 0o755)
 	os.WriteFile(filepath.Join(dir, "corewm", "corewm.toml"), []byte("scala = 1.5\nlarghezza_colonne = 0.5\n"), 0o644)
-	g, err := Carica()
-	if err != nil || g.Scala != "1.5" || g.LarghezzaColonne != "0.5" {
-		t.Fatalf("%v %q %q", err, g.Scala, g.LarghezzaColonne)
+	g, err := Load()
+	if err != nil || g.Scale != "1.5" || g.ColumnWidth != "0.5" {
+		t.Fatalf("%v %q %q", err, g.Scale, g.ColumnWidth)
 	}
-	if err := Imposta("scala", "125%"); err != nil {
+	if err := Set("scala", "125%"); err != nil {
 		t.Fatal(err)
 	}
-	if err := Imposta("larghezza_colonne", "auto"); err != nil {
+	if err := Set("larghezza_colonne", "auto"); err != nil {
 		t.Fatal(err)
 	}
-	g, _ = Carica()
-	if g.Scala != "1.25" || g.LarghezzaColonne != "auto" {
-		t.Fatalf("%q %q", g.Scala, g.LarghezzaColonne)
+	g, _ = Load()
+	if g.Scale != "1.25" || g.ColumnWidth != "auto" {
+		t.Fatalf("%q %q", g.Scale, g.ColumnWidth)
 	}
-	if Imposta("scala", "9") == nil || Imposta("larghezza_colonne", "2") == nil {
+	if Set("scala", "9") == nil || Set("larghezza_colonne", "2") == nil {
 		t.Fatal("valori sbagliati accettati")
 	}
 }
 
-func TestBarra(t *testing.T) {
+func TestBar(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
-	g, _ := Carica()
-	if len(g.Barra.Centro) != 1 || g.Barra.Centro[0] != "task" {
-		t.Fatalf("predefinita: %+v", g.Barra)
+	g, _ := Load()
+	if len(g.Bar.Center) != 1 || g.Bar.Center[0] != "task" {
+		t.Fatalf("predefinita: %+v", g.Bar)
 	}
 	// spostare il tray a destra lo toglie da sinistra; i nomi sconosciuti spariscono
-	if err := Imposta("barra.destra", "tray,ora,boh"); err != nil {
+	if err := Set("barra.destra", "tray,ora,boh"); err != nil {
 		t.Fatal(err)
 	}
-	g, _ = Carica()
-	for _, c := range g.Barra.Sinistra {
+	g, _ = Load()
+	for _, c := range g.Bar.Left {
 		if c == "tray" {
-			t.Fatalf("tray doppio: %+v", g.Barra)
+			t.Fatalf("tray doppio: %+v", g.Bar)
 		}
 	}
-	if strings.Join(g.Barra.Destra, ",") != "tray,ora" {
-		t.Fatalf("destra: %+v", g.Barra.Destra)
+	if strings.Join(g.Bar.Right, ",") != "tray,ora" {
+		t.Fatalf("destra: %+v", g.Bar.Right)
 	}
-	Imposta("barra.lanciatori", "foot, firefox")
-	g, _ = Carica()
-	if strings.Join(g.Barra.Lanciatori, ",") != "foot,firefox" {
-		t.Fatalf("lanciatori: %+v", g.Barra.Lanciatori)
+	Set("barra.lanciatori", "foot, firefox")
+	g, _ = Load()
+	if strings.Join(g.Bar.Launchers, ",") != "foot,firefox" {
+		t.Fatalf("lanciatori: %+v", g.Bar.Launchers)
 	}
-	Imposta("barra", "")
-	g, _ = Carica()
-	if strings.Join(g.Barra.Destra, ",") != "tray,allarme,risorse,rete,ora" {
-		t.Fatalf("ripristino: %+v", g.Barra)
+	Set("barra", "")
+	g, _ = Load()
+	if strings.Join(g.Bar.Right, ",") != "tray,allarme,risorse,rete,ora" {
+		t.Fatalf("ripristino: %+v", g.Bar)
 	}
 }
 
-func TestValidaSfondo(t *testing.T) {
-	buoni := []string{"tema", "#112233", "/usr/share/sfondi/a.png", "~/Immagini/b.jpg|affianca", "/x.png|riempi"}
-	cattivi := []string{"", "#12", "relativo.png", "/x.png|storto", "#gggggg"}
-	for _, v := range buoni {
-		if err := ValidaSfondo(v); err != nil {
+func TestValidateWallpaper(t *testing.T) {
+	good := []string{"tema", "#112233", "/usr/share/sfondi/a.png", "~/Immagini/b.jpg|affianca", "/x.png|riempi"}
+	bad := []string{"", "#12", "relativo.png", "/x.png|storto", "#gggggg"}
+	for _, v := range good {
+		if err := ValidateWallpaper(v); err != nil {
 			t.Errorf("%q rifiutato: %v", v, err)
 		}
 	}
-	for _, v := range cattivi {
-		if ValidaSfondo(v) == nil {
+	for _, v := range bad {
+		if ValidateWallpaper(v) == nil {
 			t.Errorf("%q accettato", v)
 		}
 	}
-	if _, _, err := ValidaTabella("sfondi", "DP 1", "#112233"); err == nil {
+	if _, _, err := ValidateTable("sfondi", "DP 1", "#112233"); err == nil {
 		t.Error("monitor con spazio accettato")
 	}
 }
 
-func TestValidaRegola(t *testing.T) {
+func TestValidateRule(t *testing.T) {
 	for _, v := range []string{"spazio=2", "spazio=3, monitor=DP-1, larghezza=50%", "fluttuante", "tessera, larghezza=0.33", "massimizzata"} {
-		if err := ValidaRegola(v); err != nil {
+		if err := ValidateRule(v); err != nil {
 			t.Errorf("%q: %v", v, err)
 		}
 	}
 	for _, v := range []string{"", "spazio=0", "spazio=x", "larghezza=2", "volare", "monitor="} {
-		if err := ValidaRegola(v); err == nil {
+		if err := ValidateRule(v); err == nil {
 			t.Errorf("%q: accettata", v)
 		}
 	}
 }
 
-func TestValidaFontiNuove(t *testing.T) {
+func TestValidateNewSources(t *testing.T) {
 	for _, v := range []string{"webhook|9099", "webhook|9099|abc", "webhook|127.0.0.1:9099", "webhook|0.0.0.0:9099|un-token-lungo", "imap|mail.example.org|guido|pass show mail", "imap|mail.example.org:993|guido|secret-tool lookup imap guido|INBOX|CRITICAL|Proxmox"} {
-		if err := ValidaFonte(v); err != nil {
+		if err := ValidateSource(v); err != nil {
 			t.Errorf("%q: %v", v, err)
 		}
 	}
 	for _, v := range []string{"webhook|80", "webhook|0.0.0.0:9099", "webhook|x", "imap|server|utente", "imap|s|u|cmd|INBOX|(["} {
-		if err := ValidaFonte(v); err == nil {
+		if err := ValidateSource(v); err == nil {
 			t.Errorf("%q accettata", v)
 		}
 	}
-	g := Generale{Notifiche: map[string]string{"posta": "imap|s|u|cmd|INBOX|a|b"}}
-	f := g.Fonti()
-	if len(f) != 1 || len(f[0].Parametri) != 5 || f[0].Parametri[4] != "a|b" {
+	g := General{Notifications: map[string]string{"posta": "imap|s|u|cmd|INBOX|a|b"}}
+	f := g.Sources()
+	if len(f) != 1 || len(f[0].Params) != 5 || f[0].Params[4] != "a|b" {
 		t.Errorf("parametri imap: %+v", f)
 	}
 }
 
-func TestColoriDelTema(t *testing.T) {
+func TestThemeColors(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	os.MkdirAll(filepath.Join(dir, "corewm"), 0o755)
-	if err := Imposta("colore_primario", "#39FF88"); err != nil {
+	if err := Set("colore_primario", "#39FF88"); err != nil {
 		t.Fatal(err)
 	}
-	if Imposta("colore_secondario", "verde") == nil || Imposta("colore_secondario", "#12345") == nil {
+	if Set("colore_secondario", "verde") == nil || Set("colore_secondario", "#12345") == nil {
 		t.Fatal("colori non validi accettati")
 	}
-	g, _ := Carica()
-	if g.ColorePrimario != "#39ff88" || g.ColoreSecondario != "" {
-		t.Fatalf("%q %q", g.ColorePrimario, g.ColoreSecondario)
+	g, _ := Load()
+	if g.PrimaryColor != "#39ff88" || g.SecondaryColor != "" {
+		t.Fatalf("%q %q", g.PrimaryColor, g.SecondaryColor)
 	}
-	_ = Imposta("colore_primario", "")
-	if g, _ = Carica(); g.ColorePrimario != "" {
+	_ = Set("colore_primario", "")
+	if g, _ = Load(); g.PrimaryColor != "" {
 		t.Fatal("ripristino non riuscito")
 	}
 }
 
-func TestGradiente(t *testing.T) {
+func TestGradient(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	os.MkdirAll(filepath.Join(dir, "corewm"), 0o755)
-	if g, _ := Carica(); g.Gradiente != 100 {
-		t.Fatalf("di serie: %d", g.Gradiente)
+	if g, _ := Load(); g.Gradient != 100 {
+		t.Fatalf("di serie: %d", g.Gradient)
 	}
 	os.WriteFile(filepath.Join(dir, "corewm", "corewm.toml"), []byte("gradiente = 40\n"), 0o644)
-	if g, _ := Carica(); g.Gradiente != 40 {
-		t.Fatalf("dal file: %d", g.Gradiente)
+	if g, _ := Load(); g.Gradient != 40 {
+		t.Fatalf("dal file: %d", g.Gradient)
 	}
-	if err := Imposta("gradiente", "spento"); err != nil {
+	if err := Set("gradiente", "spento"); err != nil {
 		t.Fatal(err)
 	}
-	if g, _ := Carica(); g.Gradiente != 0 {
-		t.Fatalf("spento: %d", g.Gradiente)
+	if g, _ := Load(); g.Gradient != 0 {
+		t.Fatalf("spento: %d", g.Gradient)
 	}
-	if Imposta("gradiente", "300") == nil || Imposta("gradiente", "tanto") == nil {
+	if Set("gradiente", "300") == nil || Set("gradiente", "tanto") == nil {
 		t.Fatal("valori sbagliati accettati")
 	}
-	_ = Imposta("gradiente", "")
-	if g, _ := Carica(); g.Gradiente != 40 {
-		t.Fatalf("ripristino al file: %d", g.Gradiente)
+	_ = Set("gradiente", "")
+	if g, _ := Load(); g.Gradient != 40 {
+		t.Fatalf("ripristino al file: %d", g.Gradient)
 	}
 }
 
-func TestColoriTemaEGradienti(t *testing.T) {
+func TestThemeColorsAndGradients(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	os.MkdirAll(filepath.Join(dir, "corewm"), 0o755)
-	if err := Imposta("colori_tema.pannello", "#ABCDEF"); err != nil {
+	if err := Set("colori_tema.pannello", "#ABCDEF"); err != nil {
 		t.Fatal(err)
 	}
-	if Imposta("colori_tema.sconosciuto", "#000000") == nil || Imposta("colori_tema.testo", "blu") == nil {
+	if Set("colori_tema.sconosciuto", "#000000") == nil || Set("colori_tema.testo", "blu") == nil {
 		t.Fatal("valori sbagliati accettati")
 	}
-	g, _ := Carica()
-	if g.ColoriTema["pannello"] != "#abcdef" || g.GradientePulsanti != -1 || g.GradienteFinestre != -1 {
-		t.Fatalf("%v %d %d", g.ColoriTema, g.GradientePulsanti, g.GradienteFinestre)
+	g, _ := Load()
+	if g.ThemeColors["pannello"] != "#abcdef" || g.ButtonGradient != -1 || g.WindowGradient != -1 {
+		t.Fatalf("%v %d %d", g.ThemeColors, g.ButtonGradient, g.WindowGradient)
 	}
-	_ = Imposta("gradiente_pulsanti", "0")
-	_ = Imposta("gradiente_finestre", "150")
-	if g, _ = Carica(); g.GradientePulsanti != 0 || g.GradienteFinestre != 150 {
-		t.Fatalf("%d %d", g.GradientePulsanti, g.GradienteFinestre)
+	_ = Set("gradiente_pulsanti", "0")
+	_ = Set("gradiente_finestre", "150")
+	if g, _ = Load(); g.ButtonGradient != 0 || g.WindowGradient != 150 {
+		t.Fatalf("%d %d", g.ButtonGradient, g.WindowGradient)
 	}
-	_ = Imposta("gradiente_pulsanti", "")
-	if g, _ = Carica(); g.GradientePulsanti != -1 {
-		t.Fatalf("ripristino: %d", g.GradientePulsanti)
+	_ = Set("gradiente_pulsanti", "")
+	if g, _ = Load(); g.ButtonGradient != -1 {
+		t.Fatalf("ripristino: %d", g.ButtonGradient)
 	}
 }

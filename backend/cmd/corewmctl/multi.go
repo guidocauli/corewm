@@ -24,192 +24,192 @@ import (
 	"corewm/internal/desktop"
 	"corewm/internal/hosts"
 	"corewm/internal/multi"
-	"corewm/internal/scenari"
+	"corewm/internal/scenarios"
 	"corewm/internal/ssh"
-	"corewm/internal/stato"
+	"corewm/internal/status"
 	"corewm/internal/tunnel"
 )
 
-func comandoMulti(dir string, args []string) error {
-	parallelo, limite := 8, 60*time.Second
-	var resto []string
+func cmdMulti(dir string, args []string) error {
+	parallel, limit := 8, 60*time.Second
+	var rest []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch {
 		case a == "--":
-			resto = append(resto, args[i:]...)
+			rest = append(rest, args[i:]...)
 			i = len(args)
 		case a == "--parallel" && i+1 < len(args):
 			n, err := strconv.Atoi(args[i+1])
 			if err != nil || n < 1 || n > 64 {
 				return errors.New("--parallel da 1 a 64")
 			}
-			parallelo = n
+			parallel = n
 			i++
 		case a == "--timeout" && i+1 < len(args):
 			n, err := strconv.Atoi(args[i+1])
 			if err != nil || n < 1 || n > 3600 {
 				return errors.New("--timeout da 1 a 3600 secondi")
 			}
-			limite = time.Duration(n) * time.Second
+			limit = time.Duration(n) * time.Second
 			i++
 		default:
-			resto = append(resto, a)
+			rest = append(rest, a)
 		}
 	}
 	// BERSAGLI [--] COMANDO...
-	if len(resto) < 2 {
+	if len(rest) < 2 {
 		return errors.New("multi BERSAGLI -- COMANDO")
 	}
-	scelta := resto[0]
-	parole := resto[1:]
-	if len(parole) > 0 && parole[0] == "--" {
-		parole = parole[1:]
+	choice := rest[0]
+	words := rest[1:]
+	if len(words) > 0 && words[0] == "--" {
+		words = words[1:]
 	}
-	comando := strings.TrimSpace(strings.Join(parole, " "))
-	if comando == "" {
+	command := strings.TrimSpace(strings.Join(words, " "))
+	if command == "" {
 		return errors.New("multi BERSAGLI -- COMANDO: manca il comando")
 	}
-	g, err := config.Carica()
+	g, err := config.Load()
 	if err != nil {
 		return err
 	}
-	inv, err := hosts.Carica(dir)
+	inv, err := hosts.Load(dir)
 	if err != nil {
 		return err
 	}
-	elenco := multi.Bersagli(inv, scelta)
-	if len(elenco) == 0 {
-		return fmt.Errorf("nessun host per %q", scelta)
+	items := multi.Targets(inv, choice)
+	if len(items) == 0 {
+		return fmt.Errorf("nessun host per %q", choice)
 	}
-	ctx, ferma := signal.NotifyContext(context.Background(), os.Interrupt)
-	defer ferma()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
 
 	enc := json.NewEncoder(os.Stdout)
 	if jsonOut {
 		// prima riga: gli host scelti, così la shell li mostra subito
-		enc.Encode(map[string]any{"host": nomi(elenco), "comando": comando})
+		enc.Encode(map[string]any{"host": names(items), "comando": command})
 	}
-	largo := 0
-	for _, h := range elenco {
-		largo = max(largo, len(h.Nome))
+	wide := 0
+	for _, h := range items {
+		wide = max(wide, len(h.Name))
 	}
-	falliti := 0
-	multi.Esegui(ctx, elenco, g.SSH, comando, parallelo, limite, func(e multi.Evento) {
-		if e.Fine && e.Codice != 0 {
-			falliti++
+	failed := 0
+	multi.Run(ctx, items, g.SSH, command, parallel, limit, func(e multi.Event) {
+		if e.End && e.Code != 0 {
+			failed++
 		}
 		if jsonOut {
 			enc.Encode(e)
 			return
 		}
-		pre := fmt.Sprintf("%-*s │ ", largo, e.Host)
+		pre := fmt.Sprintf("%-*s │ ", wide, e.Host)
 		switch {
-		case e.Fine && e.Codice == 0:
-			fmt.Printf("%s✓ (%d ms)\n", pre, e.Durata)
-		case e.Fine:
-			fmt.Printf("%s✗ codice %d (%d ms)\n", pre, e.Codice, e.Durata)
-		case e.Errore:
-			fmt.Fprintf(os.Stdout, "%s! %s\n", pre, e.Riga)
+		case e.End && e.Code == 0:
+			fmt.Printf("%s✓ (%d ms)\n", pre, e.Duration)
+		case e.End:
+			fmt.Printf("%s✗ codice %d (%d ms)\n", pre, e.Code, e.Duration)
+		case e.Error:
+			fmt.Fprintf(os.Stdout, "%s! %s\n", pre, e.Row)
 		default:
-			fmt.Printf("%s%s\n", pre, e.Riga)
+			fmt.Printf("%s%s\n", pre, e.Row)
 		}
 	})
 	if !jsonOut {
-		fmt.Printf("%d host, %d con errori\n", len(elenco), falliti)
+		fmt.Printf("%d host, %d con errori\n", len(items), failed)
 	}
-	if falliti > 0 {
+	if failed > 0 {
 		os.Exit(1)
 	}
 	return nil
 }
 
-func nomi(l []hosts.Host) []string {
+func names(l []hosts.Host) []string {
 	out := make([]string, len(l))
 	for i, h := range l {
-		out[i] = h.Nome
+		out[i] = h.Name
 	}
 	return out
 }
 
 // hosts-status [--watch S]: se gli host rispondono (ssh, poi ping). Con
 // --watch ripete ogni S secondi e scrive un JSON per riga con tutti gli stati.
-func comandoStatoHost(dir string, args []string) error {
-	ogni := 0
+func cmdHostStatus(dir string, args []string) error {
+	every := 0
 	for i := 0; i < len(args); i++ {
 		if args[i] == "--watch" && i+1 < len(args) {
 			n, err := strconv.Atoi(args[i+1])
 			if err != nil || n < 15 || n > 3600 {
 				return errors.New("--watch da 15 a 3600 secondi")
 			}
-			ogni = n
+			every = n
 			i++
 		}
 	}
-	g, err := config.Carica()
+	g, err := config.Load()
 	if err != nil {
 		return err
 	}
-	portaSerie, _ := strconv.Atoi(g.SSH["porta"])
-	giro := func() ([]stato.Stato, error) {
-		inv, err := hosts.Carica(dir)
+	defaultPort, _ := strconv.Atoi(g.SSH["porta"])
+	round := func() ([]status.State, error) {
+		inv, err := hosts.Load(dir)
 		if err != nil {
 			return nil, err
 		}
-		var elenco []hosts.Host
-		for _, h := range inv.Elenco() {
-			if h.Noto {
-				elenco = append(elenco, h)
+		var items []hosts.Host
+		for _, h := range inv.List() {
+			if h.Known {
+				items = append(items, h)
 			}
 		}
-		return stato.Predefinita.Tutti(context.Background(), elenco, portaSerie), nil
+		return status.Default.All(context.Background(), items, defaultPort), nil
 	}
-	if ogni == 0 {
-		r, err := giro()
+	if every == 0 {
+		r, err := round()
 		if err != nil {
 			return err
 		}
 		if jsonOut {
-			return stampaJSON(r)
+			return printJSON(r)
 		}
 		for _, s := range r {
-			fmt.Printf("%-20s %-13s %d ms\n", s.Host, s.Stato, s.Ms)
+			fmt.Printf("%-20s %-13s %d ms\n", s.Host, s.State, s.Ms)
 		}
 		return nil
 	}
-	legaAlGenitore()
+	bindToParent()
 	enc := json.NewEncoder(os.Stdout)
 	for {
-		r, err := giro()
+		r, err := round()
 		if err == nil {
 			if enc.Encode(r) != nil {
 				return nil // la shell ha chiuso
 			}
 		}
-		time.Sleep(time.Duration(ogni) * time.Second)
+		time.Sleep(time.Duration(every) * time.Second)
 	}
 }
 
 // tunnel [list] | up NOME | down NOME | toggle NOME: i tunnel di [tunnel].
-func comandoTunnel(dir string, args []string) error {
-	g, err := config.Carica()
+func cmdTunnel(dir string, args []string) error {
+	g, err := config.Load()
 	if err != nil {
 		return err
 	}
 	if len(args) == 0 || args[0] == "list" {
-		l := tunnel.Elenco(g.Tunnel)
+		l := tunnel.List(g.Tunnel)
 		if jsonOut {
 			if l == nil {
 				l = []tunnel.Tunnel{}
 			}
-			return stampaJSON(l)
+			return printJSON(l)
 		}
 		for _, t := range l {
-			stato := "spento"
-			if t.Attivo {
-				stato = fmt.Sprintf("attivo (pid %d)", t.Pid)
+			state := "spento"
+			if t.Active {
+				state = fmt.Sprintf("attivo (pid %d)", t.Pid)
 			}
-			fmt.Printf("%-16s %-12s %s %-24s %s\n", t.Nome, t.Host, t.Tipo, t.Spec, stato)
+			fmt.Printf("%-16s %-12s %s %-24s %s\n", t.Name, t.Host, t.Kind, t.Spec, state)
 		}
 		return nil
 	}
@@ -220,58 +220,58 @@ func comandoTunnel(dir string, args []string) error {
 	if !ok {
 		return fmt.Errorf("tunnel %q non c'è in [tunnel]", args[1])
 	}
-	t, err := tunnel.Leggi(args[1], v)
+	t, err := tunnel.Read(args[1], v)
 	if err != nil {
 		return err
 	}
-	attivo := false
-	for _, x := range tunnel.Elenco(g.Tunnel) {
-		if x.Nome == t.Nome {
-			attivo = x.Attivo
+	isActive := false
+	for _, x := range tunnel.List(g.Tunnel) {
+		if x.Name == t.Name {
+			isActive = x.Active
 		}
 	}
-	azione := args[0]
-	if azione == "toggle" {
-		azione = "up"
-		if attivo {
-			azione = "down"
+	action := args[0]
+	if action == "toggle" {
+		action = "up"
+		if isActive {
+			action = "down"
 		}
 	}
-	switch azione {
+	switch action {
 	case "up":
-		inv, err := hosts.Carica(dir)
+		inv, err := hosts.Load(dir)
 		if err != nil {
 			return err
 		}
-		return tunnel.Apri(t, inv.Risolvi(t.Host), g.SSH)
+		return tunnel.Open(t, inv.Resolve(t.Host), g.SSH)
 	case "down":
-		return tunnel.Chiudi(t.Nome)
+		return tunnel.Close(t.Name)
 	}
 	return errors.New("tunnel up|down|toggle NOME")
 }
 
 // snippet [list] | run NOME [HOST]: i comandi di [snippet]; run li esegue
 // in un terminale, sull'host (ssh -t) se c'è, e il terminale resta aperto.
-func comandoSnippet(dir string, args []string) error {
-	g, err := config.Carica()
+func cmdSnippet(dir string, args []string) error {
+	g, err := config.Load()
 	if err != nil {
 		return err
 	}
 	if len(args) == 0 || args[0] == "list" {
-		type voce struct {
-			Nome    string `json:"nome"`
-			Comando string `json:"comando"`
+		type entry struct {
+			Name    string `json:"nome"`
+			Command string `json:"comando"`
 		}
-		l := []voce{}
+		l := []entry{}
 		for n, c := range g.Snippet {
-			l = append(l, voce{n, c})
+			l = append(l, entry{n, c})
 		}
-		sort.Slice(l, func(i, j int) bool { return l[i].Nome < l[j].Nome })
+		sort.Slice(l, func(i, j int) bool { return l[i].Name < l[j].Name })
 		if jsonOut {
-			return stampaJSON(l)
+			return printJSON(l)
 		}
 		for _, v := range l {
-			fmt.Printf("%-20s %s\n", v.Nome, v.Comando)
+			fmt.Printf("%-20s %s\n", v.Name, v.Command)
 		}
 		return nil
 	}
@@ -283,51 +283,51 @@ func comandoSnippet(dir string, args []string) error {
 		return fmt.Errorf("snippet %q non c'è in [snippet]", args[1])
 	}
 	if len(args) >= 3 && args[2] != "" {
-		inv, err := hosts.Carica(dir)
+		inv, err := hosts.Load(dir)
 		if err != nil {
 			return err
 		}
-		h := inv.Risolvi(args[2])
-		argv := ssh.Argomenti(h, g.SSH)
+		h := inv.Resolve(args[2])
+		argv := ssh.Args(h, g.SSH)
 		dest := argv[len(argv)-1]
 		argv = append(argv[:len(argv)-1:len(argv)-1], "-t", dest, cmd+`; exec "${SHELL:-sh}" -l`)
-		titolo := h.Nome
-		if u := h.Utente; u != "" {
-			titolo = u + "@" + h.Nome
+		title := h.Name
+		if u := h.User; u != "" {
+			title = u + "@" + h.Name
 		} else if u := g.SSH["utente"]; u != "" {
-			titolo = u + "@" + h.Nome
+			title = u + "@" + h.Name
 		}
-		t := config.TerminaleCon(g.Terminale, titolo, argv...)
-		return staccato(t[0], t[1:]...)
+		t := config.TerminalWith(g.Terminal, title, argv...)
+		return detached(t[0], t[1:]...)
 	}
-	t := config.TerminaleCon(g.Terminale, args[1], "sh", "-c", cmd+`; exec "${SHELL:-sh}"`)
-	return staccato(t[0], t[1:]...)
+	t := config.TerminalWith(g.Terminal, args[1], "sh", "-c", cmd+`; exec "${SHELL:-sh}"`)
+	return detached(t[0], t[1:]...)
 }
 
 // scenarioDaFinestre: lo stato attuale (finestre, spazi, monitor) come
 // scenario. Le sessioni ssh si riaprono con "corewmctl ssh HOST", le app
 // dalla loro voce .desktop; le finestre della shell si saltano.
-func scenarioDaFinestre(nome, descrizione string) (scenari.Scenario, error) {
-	l, err := comp.Finestre()
+func scenarioFromWindows(name, description string) (scenarios.Scenario, error) {
+	l, err := comp.Windows()
 	if err != nil {
-		return scenari.Scenario{}, err
+		return scenarios.Scenario{}, err
 	}
-	var f []scenari.Finestra
+	var f []scenarios.Window
 	for _, x := range l {
-		if strings.HasPrefix(x.Titolo, "Core:WM — ") || x.App == "org.quickshell" || x.App == "" {
+		if strings.HasPrefix(x.Title, "Core:WM — ") || x.App == "org.quickshell" || x.App == "" {
 			continue
 		}
-		f = append(f, scenari.Finestra{App: x.App, Titolo: x.Titolo, Monitor: x.Monitor, Spazio: x.Spazio,
-			Fluttuante: x.Fluttuante, Massimizzata: x.Massimizzata, Min: x.Minimizzata})
+		f = append(f, scenarios.Window{App: x.App, Title: x.Title, Monitor: x.Monitor, Space: x.Space,
+			Floating: x.Floating, Maximized: x.Maximized, Min: x.Minimized})
 	}
-	return scenari.DaFinestre(nome, descrizione, f, comandoPerRiaprire), nil
+	return scenarios.FromWindows(name, description, f, reopenCommand), nil
 }
 
-func comandoPerRiaprire(f scenari.Finestra) string {
-	if h := hosts.DaTitolo(f.Titolo); h != "" {
+func reopenCommand(f scenarios.Window) string {
+	if h := hosts.FromTitle(f.Title); h != "" {
 		return "corewmctl ssh " + h
 	}
-	if v, err := desktop.Trova(f.App); err == nil && v != nil {
+	if v, err := desktop.Find(f.App); err == nil && v != nil {
 		return "corewmctl launch " + strings.TrimSuffix(v.ID, ".desktop")
 	}
 	if p, err := exec.LookPath(f.App); err == nil {
@@ -337,7 +337,7 @@ func comandoPerRiaprire(f scenari.Finestra) string {
 }
 
 // fileSessione: dove si ricordano le finestre della sessione.
-func fileSessione() string {
+func sessionFile() string {
 	d := os.Getenv("XDG_STATE_HOME")
 	if d == "" {
 		h, _ := os.UserHomeDir()
@@ -349,59 +349,59 @@ func fileSessione() string {
 // session-save | session-restore [--force]: le finestre della sessione si
 // ricordano (la shell lo fa ogni tanto e all'uscita) e si riaprono al login
 // se [servizi] sessione = "ripristina" (--force lo fa comunque).
-func comandoSessione(cmd string, args []string) error {
-	if err := richiediION(); err != nil {
+func cmdSession(cmd string, args []string) error {
+	if err := requireION(); err != nil {
 		return err
 	}
 	switch cmd {
 	case "session-save":
-		s, err := scenarioDaFinestre("sessione", time.Now().Format(time.RFC3339))
+		s, err := scenarioFromWindows("sessione", time.Now().Format(time.RFC3339))
 		if err != nil {
 			return err
 		}
-		if len(s.Passi) == 0 {
+		if len(s.Steps) == 0 {
 			return nil // niente da ricordare: si tiene la sessione precedente
 		}
-		if err := os.MkdirAll(filepath.Dir(fileSessione()), 0o700); err != nil {
+		if err := os.MkdirAll(filepath.Dir(sessionFile()), 0o700); err != nil {
 			return err
 		}
-		os.Remove(fileSessione())
-		return scenari.Salva(fileSessione(), s)
+		os.Remove(sessionFile())
+		return scenarios.Save(sessionFile(), s)
 	case "session-restore":
-		g, err := config.Carica()
+		g, err := config.Load()
 		if err != nil {
 			return err
 		}
-		forza := len(args) > 0 && args[0] == "--force"
-		if g.Servizi["sessione"] != "ripristina" && !forza {
+		force := len(args) > 0 && args[0] == "--force"
+		if g.Services["sessione"] != "ripristina" && !force {
 			return nil
 		}
-		l, err := scenari.Carica(fileSessione())
+		l, err := scenarios.Load(sessionFile())
 		if err != nil || len(l) == 0 {
 			return err
 		}
 		// le app già aperte (avvio automatico) non si raddoppiano; le sessioni
 		// ssh sì, una per finestra salvata
-		aperte := map[string]int{}
-		if f, err := comp.Finestre(); err == nil {
+		opened := map[string]int{}
+		if f, err := comp.Windows(); err == nil {
 			for _, x := range f {
-				aperte[x.App]++
+				opened[x.App]++
 			}
 		}
-		for _, p := range l[0].Passi {
-			if p.App != "" && aperte[p.App] > 0 && !strings.HasPrefix(p.Exec, "corewmctl ssh ") && !terminali[strings.ToLower(p.App)] {
-				aperte[p.App]--
+		for _, p := range l[0].Steps {
+			if p.App != "" && opened[p.App] > 0 && !strings.HasPrefix(p.Exec, "corewmctl ssh ") && !terminals[strings.ToLower(p.App)] {
+				opened[p.App]--
 				continue
 			}
-			regola := p.Posto
+			rule := p.Placement
 			if p.Workspace != "" {
-				regola = strings.TrimPrefix(strings.Join([]string{"spazio=" + p.Workspace, regola}, ", "), ", ")
-				regola = strings.TrimSuffix(regola, ", ")
+				rule = strings.TrimPrefix(strings.Join([]string{"spazio=" + p.Workspace, rule}, ", "), ", ")
+				rule = strings.TrimSuffix(rule, ", ")
 			}
-			if p.App != "" && regola != "" {
-				comp.Comando("place", map[string]any{"app": p.App, "rule": regola, "timeout": 30})
+			if p.App != "" && rule != "" {
+				comp.Command("place", map[string]any{"app": p.App, "rule": rule, "timeout": 30})
 			}
-			if err := comp.Comando("exec", map[string]any{"command": p.Exec}); err != nil {
+			if err := comp.Command("exec", map[string]any{"command": p.Exec}); err != nil {
 				return err
 			}
 			time.Sleep(400 * time.Millisecond)
@@ -412,7 +412,7 @@ func comandoSessione(cmd string, args []string) error {
 
 // terminali: di questi se ne aprono quanti erano (non si raddoppiano le app
 // a finestra unica, aperte magari dall'avvio automatico).
-var terminali = map[string]bool{
+var terminals = map[string]bool{
 	"foot": true, "footclient": true, "kitty": true, "alacritty": true, "org.wezfurlong.wezterm": true,
 	"xterm": true, "org.kde.konsole": true, "konsole": true, "org.gnome.terminal": true, "gnome-terminal-server": true,
 	"org.gnome.ptyxis": true, "com.mitchellh.ghostty": true, "ghostty": true, "xfce4-terminal": true, "terminator": true,
@@ -421,7 +421,7 @@ var terminali = map[string]bool{
 // legaAlGenitore: i comandi che restano accesi per la shell (fonti delle
 // notifiche, stato degli host, spazi) finiscono quando finisce lei, anche se
 // cade o viene riavviata senza chiuderli (niente processi orfani).
-func legaAlGenitore() {
+func bindToParent() {
 	syscall.Syscall(syscall.SYS_PRCTL, syscall.PR_SET_PDEATHSIG, uintptr(syscall.SIGTERM), 0)
 	// il genitore potrebbe essere già morto tra l'avvio e qui
 	if os.Getppid() == 1 {

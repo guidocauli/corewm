@@ -15,47 +15,47 @@ import (
 )
 
 // Risorse è un'istantanea dello stato della macchina.
-type Risorse struct {
-	CPU        float64 `json:"cpu"`         // percentuale 0-100
-	MemUsata   uint64  `json:"mem_usata"`   // byte
-	MemTotale  uint64  `json:"mem_totale"`  // byte
-	DiscoUsato uint64  `json:"disco_usato"` // byte, filesystem di /
-	DiscoTot   uint64  `json:"disco_totale"`
-	Carico     float64 `json:"carico"` // load average a 1 minuto
-	RxBps      uint64  `json:"rx_bps"` // byte/s ricevuti (escluso lo)
-	TxBps      uint64  `json:"tx_bps"`
-	Batteria   int     `json:"batteria"` // -1 se assente
-	InCarica   bool    `json:"in_carica"`
+type Resources struct {
+	CPU       float64 `json:"cpu"`         // percentuale 0-100
+	MemUsed   uint64  `json:"mem_usata"`   // byte
+	MemTotal  uint64  `json:"mem_totale"`  // byte
+	DiskUsed  uint64  `json:"disco_usato"` // byte, filesystem di /
+	DiskTotal uint64  `json:"disco_totale"`
+	LoadAvg   float64 `json:"carico"` // load average a 1 minuto
+	RxBps     uint64  `json:"rx_bps"` // byte/s ricevuti (escluso lo)
+	TxBps     uint64  `json:"tx_bps"`
+	Battery   int     `json:"batteria"` // -1 se assente
+	Charging  bool    `json:"in_carica"`
 }
 
-type cpuCampione struct{ attivo, totale uint64 }
+type cpuSample struct{ isActive, total uint64 }
 
-func leggiCPU(root string) (cpuCampione, error) {
+func readCPU(root string) (cpuSample, error) {
 	f, err := os.Open(filepath.Join(root, "proc/stat"))
 	if err != nil {
-		return cpuCampione{}, err
+		return cpuSample{}, err
 	}
 	defer f.Close()
 	s := bufio.NewScanner(f)
 	for s.Scan() {
-		campi := strings.Fields(s.Text())
-		if len(campi) < 5 || campi[0] != "cpu" {
+		fields := strings.Fields(s.Text())
+		if len(fields) < 5 || fields[0] != "cpu" {
 			continue
 		}
 		var tot, idle uint64
-		for i, c := range campi[1:] {
+		for i, c := range fields[1:] {
 			v, _ := strconv.ParseUint(c, 10, 64)
 			tot += v
 			if i == 3 || i == 4 { // idle, iowait
 				idle += v
 			}
 		}
-		return cpuCampione{attivo: tot - idle, totale: tot}, nil
+		return cpuSample{isActive: tot - idle, total: tot}, nil
 	}
-	return cpuCampione{}, s.Err()
+	return cpuSample{}, s.Err()
 }
 
-func leggiRete(root string) (rx, tx uint64) {
+func readNet(root string) (rx, tx uint64) {
 	f, err := os.Open(filepath.Join(root, "proc/net/dev"))
 	if err != nil {
 		return 0, 0
@@ -63,16 +63,16 @@ func leggiRete(root string) (rx, tx uint64) {
 	defer f.Close()
 	s := bufio.NewScanner(f)
 	for s.Scan() {
-		riga := s.Text()
-		i := strings.IndexByte(riga, ':')
+		row := s.Text()
+		i := strings.IndexByte(row, ':')
 		if i < 0 {
 			continue
 		}
-		nome := strings.TrimSpace(riga[:i])
-		if nome == "lo" {
+		name := strings.TrimSpace(row[:i])
+		if name == "lo" {
 			continue
 		}
-		c := strings.Fields(riga[i+1:])
+		c := strings.Fields(row[i+1:])
 		if len(c) < 9 {
 			continue
 		}
@@ -84,7 +84,7 @@ func leggiRete(root string) (rx, tx uint64) {
 	return rx, tx
 }
 
-func leggiMem(root string) (usata, totale uint64) {
+func readMem(root string) (used, total uint64) {
 	f, err := os.Open(filepath.Join(root, "proc/meminfo"))
 	if err != nil {
 		return 0, 0
@@ -100,18 +100,18 @@ func leggiMem(root string) (usata, totale uint64) {
 		v, _ := strconv.ParseUint(c[1], 10, 64)
 		switch c[0] {
 		case "MemTotal:":
-			totale = v * 1024
+			total = v * 1024
 		case "MemAvailable:":
 			disp = v * 1024
 		}
 	}
-	if totale >= disp {
-		usata = totale - disp
+	if total >= disp {
+		used = total - disp
 	}
-	return usata, totale
+	return used, total
 }
 
-func leggiCarico(root string) float64 {
+func readLoad(root string) float64 {
 	b, err := os.ReadFile(filepath.Join(root, "proc/loadavg"))
 	if err != nil {
 		return 0
@@ -124,7 +124,7 @@ func leggiCarico(root string) float64 {
 	return v
 }
 
-func leggiBatteria(root string) (int, bool) {
+func readBattery(root string) (int, bool) {
 	dirs, _ := filepath.Glob(filepath.Join(root, "sys/class/power_supply/BAT*"))
 	for _, d := range dirs {
 		b, err := os.ReadFile(filepath.Join(d, "capacity"))
@@ -136,29 +136,29 @@ func leggiBatteria(root string) (int, bool) {
 			continue
 		}
 		st, _ := os.ReadFile(filepath.Join(d, "status"))
-		stato := strings.TrimSpace(string(st))
-		return v, stato == "Charging" || stato == "Full"
+		state := strings.TrimSpace(string(st))
+		return v, state == "Charging" || state == "Full"
 	}
 	return -1, false
 }
 
 // Leggi misura le risorse. CPU e rete richiedono due campioni a distanza di
 // intervallo. root vale "/" sul sistema reale (diverso solo nei test).
-func Leggi(root string, intervallo time.Duration) (Risorse, error) {
-	c1, err := leggiCPU(root)
+func Read(root string, interval time.Duration) (Resources, error) {
+	c1, err := readCPU(root)
 	if err != nil {
-		return Risorse{}, err
+		return Resources{}, err
 	}
-	rx1, tx1 := leggiRete(root)
-	time.Sleep(intervallo)
-	c2, _ := leggiCPU(root)
-	rx2, tx2 := leggiRete(root)
+	rx1, tx1 := readNet(root)
+	time.Sleep(interval)
+	c2, _ := readCPU(root)
+	rx2, tx2 := readNet(root)
 
-	var r Risorse
-	if dt := c2.totale - c1.totale; dt > 0 && c2.totale >= c1.totale {
-		r.CPU = float64(c2.attivo-c1.attivo) / float64(dt) * 100
+	var r Resources
+	if dt := c2.total - c1.total; dt > 0 && c2.total >= c1.total {
+		r.CPU = float64(c2.isActive-c1.isActive) / float64(dt) * 100
 	}
-	sec := intervallo.Seconds()
+	sec := interval.Seconds()
 	if sec > 0 {
 		if rx2 >= rx1 {
 			r.RxBps = uint64(float64(rx2-rx1) / sec)
@@ -167,14 +167,14 @@ func Leggi(root string, intervallo time.Duration) (Risorse, error) {
 			r.TxBps = uint64(float64(tx2-tx1) / sec)
 		}
 	}
-	r.MemUsata, r.MemTotale = leggiMem(root)
-	r.Carico = leggiCarico(root)
+	r.MemUsed, r.MemTotal = readMem(root)
+	r.LoadAvg = readLoad(root)
 	var fs syscall.Statfs_t
 	if err := syscall.Statfs(filepath.Join(root, "."), &fs); err == nil {
 		bs := uint64(fs.Bsize)
-		r.DiscoTot = fs.Blocks * bs
-		r.DiscoUsato = (fs.Blocks - fs.Bfree) * bs
+		r.DiskTotal = fs.Blocks * bs
+		r.DiskUsed = (fs.Blocks - fs.Bfree) * bs
 	}
-	r.Batteria, r.InCarica = leggiBatteria(root)
+	r.Battery, r.Charging = readBattery(root)
 	return r, nil
 }

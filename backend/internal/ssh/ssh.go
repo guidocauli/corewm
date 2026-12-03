@@ -21,7 +21,7 @@ import (
 )
 
 // Espandi porta ~ alla home.
-func Espandi(p string) string {
+func Expand(p string) string {
 	if p == "~" || strings.HasPrefix(p, "~/") {
 		if h, err := os.UserHomeDir(); err == nil {
 			return filepath.Join(h, strings.TrimPrefix(p, "~"))
@@ -32,32 +32,32 @@ func Espandi(p string) string {
 
 // Argomenti costruisce "ssh …" per un host: prima i valori dell'host, poi
 // quelli di [ssh]. ~/.ssh/config vale comunque per tutto il resto.
-func Argomenti(h hosts.Host, imp map[string]string) []string {
+func Args(h hosts.Host, imp map[string]string) []string {
 	argv := []string{"ssh"}
-	utente := h.Utente
-	if utente == "" {
-		utente = imp["utente"]
+	user := h.User
+	if user == "" {
+		user = imp["utente"]
 	}
-	porta := h.Porta
-	if porta == 0 {
-		porta, _ = strconv.Atoi(imp["porta"])
+	port := h.Port
+	if port == 0 {
+		port, _ = strconv.Atoi(imp["porta"])
 	}
-	if porta > 0 && porta != 22 {
-		argv = append(argv, "-p", strconv.Itoa(porta))
+	if port > 0 && port != 22 {
+		argv = append(argv, "-p", strconv.Itoa(port))
 	}
-	chiave := h.Chiave
-	if chiave == "" {
-		chiave = imp["chiave"]
+	key := h.Key
+	if key == "" {
+		key = imp["chiave"]
 	}
-	if chiave != "" && chiave != "-" {
-		argv = append(argv, "-i", Espandi(chiave))
+	if key != "" && key != "-" {
+		argv = append(argv, "-i", Expand(key))
 	}
-	salto := h.Salto
-	if salto == "" {
-		salto = imp["salto"]
+	jump := h.Jump
+	if jump == "" {
+		jump = imp["salto"]
 	}
-	if salto != "" && salto != "-" {
-		argv = append(argv, "-J", salto)
+	if jump != "" && jump != "-" {
+		argv = append(argv, "-J", jump)
 	}
 	if n, _ := strconv.Atoi(imp["keepalive"]); n > 0 {
 		argv = append(argv, "-o", "ServerAliveInterval="+strconv.Itoa(n))
@@ -75,68 +75,68 @@ func Argomenti(h hosts.Host, imp map[string]string) []string {
 	if o := strings.Fields(imp["opzioni"]); len(o) > 0 {
 		argv = append(argv, o...)
 	}
-	dest := h.Indirizzo
+	dest := h.Address
 	if dest == "" {
-		dest = h.Nome
+		dest = h.Name
 	}
-	if utente != "" {
-		dest = utente + "@" + dest
+	if user != "" {
+		dest = user + "@" + dest
 	}
 	return append(argv, dest)
 }
 
 // URISftp: indirizzo sftp:// per il file manager.
 func URISftp(h hosts.Host, imp map[string]string) string {
-	utente := h.Utente
-	if utente == "" {
-		utente = imp["utente"]
+	user := h.User
+	if user == "" {
+		user = imp["utente"]
 	}
-	porta := h.Porta
-	if porta == 0 {
-		porta, _ = strconv.Atoi(imp["porta"])
+	port := h.Port
+	if port == 0 {
+		port, _ = strconv.Atoi(imp["porta"])
 	}
-	dest := h.Indirizzo
+	dest := h.Address
 	if dest == "" {
-		dest = h.Nome
+		dest = h.Name
 	}
 	if strings.Contains(dest, ":") && !strings.HasPrefix(dest, "[") {
 		dest = "[" + dest + "]"
 	}
-	if utente != "" {
-		dest = utente + "@" + dest
+	if user != "" {
+		dest = user + "@" + dest
 	}
-	if porta > 0 && porta != 22 {
-		dest += ":" + strconv.Itoa(porta)
+	if port > 0 && port != 22 {
+		dest += ":" + strconv.Itoa(port)
 	}
 	return "sftp://" + dest + "/"
 }
 
 // Chiave è una chiave in ~/.ssh.
-type Chiave struct {
-	Nome       string `json:"nome"`
-	Percorso   string `json:"percorso"`
-	Tipo       string `json:"tipo"`
-	Bit        int    `json:"bit"`
-	Commento   string `json:"commento"`
-	Impronta   string `json:"impronta"`
-	NellAgente bool   `json:"nell_agente"`
-	Pubblica   string `json:"pubblica"`
-	Protetta   bool   `json:"protetta"`
+type Key struct {
+	Name        string `json:"nome"`
+	Path        string `json:"percorso"`
+	Kind        string `json:"tipo"`
+	Bit         int    `json:"bit"`
+	Comment     string `json:"commento"`
+	Fingerprint string `json:"impronta"`
+	InAgent     bool   `json:"nell_agente"`
+	Public      string `json:"pubblica"`
+	Protected   bool   `json:"protetta"`
 }
 
 // Chiavi elenca le coppie di chiavi in ~/.ssh (i file con un .pub accanto).
-func Chiavi() ([]Chiave, error) {
-	dir := Espandi("~/.ssh")
-	voci, err := os.ReadDir(dir)
+func Keys() ([]Key, error) {
+	dir := Expand("~/.ssh")
+	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
-		return []Chiave{}, nil
+		return []Key{}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	caricate := ImpronteAgente()
-	out := []Chiave{}
-	for _, v := range voci {
+	loaded := AgentFingerprints()
+	out := []Key{}
+	for _, v := range entries {
 		if v.IsDir() || !strings.HasSuffix(v.Name(), ".pub") {
 			continue
 		}
@@ -145,28 +145,28 @@ func Chiavi() ([]Chiave, error) {
 			continue
 		}
 		pub, _ := os.ReadFile(filepath.Join(dir, v.Name()))
-		k := Chiave{Nome: filepath.Base(priv), Percorso: priv, Pubblica: strings.TrimSpace(string(pub))}
+		k := Key{Name: filepath.Base(priv), Path: priv, Public: strings.TrimSpace(string(pub))}
 		// ssh-keygen -lf: "256 SHA256:… commento (ED25519)"
 		if o, err := exec.Command("ssh-keygen", "-lf", priv+".pub").Output(); err == nil {
 			c := strings.Fields(strings.TrimSpace(string(o)))
 			if len(c) >= 3 {
 				k.Bit, _ = strconv.Atoi(c[0])
-				k.Impronta = c[1]
-				k.Tipo = strings.Trim(c[len(c)-1], "()")
-				k.Commento = strings.Join(c[2:len(c)-1], " ")
+				k.Fingerprint = c[1]
+				k.Kind = strings.Trim(c[len(c)-1], "()")
+				k.Comment = strings.Join(c[2:len(c)-1], " ")
 			}
 		}
-		k.NellAgente = caricate[k.Impronta]
+		k.InAgent = loaded[k.Fingerprint]
 		// protetta da passphrase: ssh-keygen -y con passphrase vuota fallisce
-		k.Protetta = exec.Command("ssh-keygen", "-y", "-P", "", "-f", priv).Run() != nil
+		k.Protected = exec.Command("ssh-keygen", "-y", "-P", "", "-f", priv).Run() != nil
 		out = append(out, k)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Nome < out[j].Nome })
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
 }
 
 // ImpronteAgente: le impronte delle chiavi caricate nell'agente.
-func ImpronteAgente() map[string]bool {
+func AgentFingerprints() map[string]bool {
 	m := map[string]bool{}
 	o, err := exec.Command("ssh-add", "-l").Output()
 	if err != nil {
@@ -181,14 +181,14 @@ func ImpronteAgente() map[string]bool {
 }
 
 // StatoAgente descrive l'agente raggiungibile da SSH_AUTH_SOCK.
-type StatoAgente struct {
-	Socket  string `json:"socket"`
-	Attivo  bool   `json:"attivo"`
-	Chiavi  int    `json:"chiavi"`
-	Origine string `json:"origine"`
+type AgentState struct {
+	Socket string `json:"socket"`
+	Active bool   `json:"attivo"`
+	Keys   int    `json:"chiavi"`
+	Origin string `json:"origine"`
 }
 
-func vivo(sock string) bool {
+func alive(sock string) bool {
 	if sock == "" {
 		return false
 	}
@@ -201,17 +201,17 @@ func vivo(sock string) bool {
 }
 
 // Agente restituisce lo stato dell'agente attuale.
-func Agente() StatoAgente {
-	s := StatoAgente{Socket: os.Getenv("SSH_AUTH_SOCK")}
-	s.Attivo = vivo(s.Socket)
-	if s.Attivo {
-		s.Chiavi = len(ImpronteAgente())
-		s.Origine = origine(s.Socket)
+func Agent() AgentState {
+	s := AgentState{Socket: os.Getenv("SSH_AUTH_SOCK")}
+	s.Active = alive(s.Socket)
+	if s.Active {
+		s.Keys = len(AgentFingerprints())
+		s.Origin = origin(s.Socket)
 	}
 	return s
 }
 
-func origine(sock string) string {
+func origin(sock string) string {
 	switch {
 	case strings.Contains(sock, "/gcr/"), strings.Contains(sock, "/keyring/"):
 		return "gnome-keyring"
@@ -228,15 +228,15 @@ func origine(sock string) string {
 // AssicuraAgente trova un agente vivo (quello dell'ambiente, di systemd, di
 // gnome-keyring o gpg) o ne avvia uno di Core:WM in $XDG_RUNTIME_DIR/corewm.
 // Restituisce il socket.
-func AssicuraAgente() (string, error) {
-	if s := os.Getenv("SSH_AUTH_SOCK"); vivo(s) {
+func EnsureAgent() (string, error) {
+	if s := os.Getenv("SSH_AUTH_SOCK"); alive(s) {
 		return s, nil
 	}
 	run := os.Getenv("XDG_RUNTIME_DIR")
 	if run == "" {
 		return "", errors.New("XDG_RUNTIME_DIR non impostata")
 	}
-	candidati := []string{
+	candidates := []string{
 		filepath.Join(run, "ssh-agent.socket"),
 		filepath.Join(run, "openssh_agent"),
 		filepath.Join(run, "gcr", "ssh"),
@@ -244,8 +244,8 @@ func AssicuraAgente() (string, error) {
 		filepath.Join(run, "gnupg", "S.gpg-agent.ssh"),
 		filepath.Join(run, "corewm", "ssh-agent.sock"),
 	}
-	for _, c := range candidati {
-		if vivo(c) {
+	for _, c := range candidates {
+		if alive(c) {
 			return c, nil
 		}
 	}
@@ -261,30 +261,30 @@ func AssicuraAgente() (string, error) {
 	if err := exec.Command("ssh-agent", "-a", sock).Run(); err != nil {
 		return "", fmt.Errorf("ssh-agent: %w", err)
 	}
-	for i := 0; i < 20 && !vivo(sock); i++ {
+	for i := 0; i < 20 && !alive(sock); i++ {
 		time.Sleep(50 * time.Millisecond)
 	}
-	if !vivo(sock) {
+	if !alive(sock) {
 		return "", errors.New("ssh-agent non risponde")
 	}
 	return sock, nil
 }
 
 // VoceConfig è un host di ~/.ssh/config.
-type VoceConfig struct {
-	Nome, Indirizzo, Utente, Chiave, Salto string
-	Porta                                  int
+type ConfigEntry struct {
+	Name, Address, User, Key, Jump string
+	Port                           int
 }
 
 // LeggiConfig legge gli Host di ~/.ssh/config (senza caratteri jolly).
-func LeggiConfig(path string) ([]VoceConfig, error) {
-	f, err := os.Open(Espandi(path))
+func ReadConfig(path string) ([]ConfigEntry, error) {
+	f, err := os.Open(Expand(path))
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	var out []VoceConfig
-	var attuali []int
+	var out []ConfigEntry
+	var currentItems []int
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		r := strings.TrimSpace(sc.Text())
@@ -296,38 +296,38 @@ func LeggiConfig(path string) ([]VoceConfig, error) {
 		v = strings.Trim(strings.TrimSpace(v), "\"")
 		switch k {
 		case "host":
-			attuali = nil
+			currentItems = nil
 			for _, n := range strings.Fields(v) {
 				if strings.ContainsAny(n, "*?!") {
 					continue
 				}
-				out = append(out, VoceConfig{Nome: n})
-				attuali = append(attuali, len(out)-1)
+				out = append(out, ConfigEntry{Name: n})
+				currentItems = append(currentItems, len(out)-1)
 			}
 		case "match":
-			attuali = nil
+			currentItems = nil
 		case "hostname":
-			for _, i := range attuali {
-				out[i].Indirizzo = v
+			for _, i := range currentItems {
+				out[i].Address = v
 			}
 		case "user":
-			for _, i := range attuali {
-				out[i].Utente = v
+			for _, i := range currentItems {
+				out[i].User = v
 			}
 		case "port":
 			p, _ := strconv.Atoi(v)
-			for _, i := range attuali {
-				out[i].Porta = p
+			for _, i := range currentItems {
+				out[i].Port = p
 			}
 		case "identityfile":
-			for _, i := range attuali {
-				if out[i].Chiave == "" {
-					out[i].Chiave = v
+			for _, i := range currentItems {
+				if out[i].Key == "" {
+					out[i].Key = v
 				}
 			}
 		case "proxyjump":
-			for _, i := range attuali {
-				out[i].Salto = v
+			for _, i := range currentItems {
+				out[i].Jump = v
 			}
 		}
 	}

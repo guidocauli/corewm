@@ -28,149 +28,149 @@ import (
 
 // Campi è l'insieme dei valori che una regola o una voce possono impostare.
 // I puntatori distinguono "non impostato" da "vuoto".
-type Campi struct {
-	Indirizzo    *string `toml:"indirizzo,omitempty"`
-	Utente       *string `toml:"utente,omitempty"`
-	Porta        *int    `toml:"porta,omitempty"`
-	Ambiente     *string `toml:"ambiente,omitempty"`
-	Tipo         *string `toml:"tipo,omitempty"`
-	Scopo        *string `toml:"scopo,omitempty"`
-	Colore       *string `toml:"colore,omitempty"`
-	Gruppo       *string `toml:"gruppo,omitempty"`
-	Note         *string `toml:"note,omitempty"`
-	Manutenzione *bool   `toml:"manutenzione,omitempty"`
+type Fields struct {
+	Address     *string `toml:"indirizzo,omitempty"`
+	User        *string `toml:"utente,omitempty"`
+	Port        *int    `toml:"porta,omitempty"`
+	Environment *string `toml:"ambiente,omitempty"`
+	Kind        *string `toml:"tipo,omitempty"`
+	Purpose     *string `toml:"scopo,omitempty"`
+	Color       *string `toml:"colore,omitempty"`
+	Group       *string `toml:"gruppo,omitempty"`
+	Notes       *string `toml:"note,omitempty"`
+	Maintenance *bool   `toml:"manutenzione,omitempty"`
 	// Chiave: file della chiave privata SSH (~/.ssh/id_ed25519); Salto: host
 	// di passaggio (ProxyJump), "-" per nessuno anche se c'è quello di serie.
-	Chiave *string `toml:"chiave,omitempty"`
-	Salto  *string `toml:"salto,omitempty"`
+	Key  *string `toml:"chiave,omitempty"`
+	Jump *string `toml:"salto,omitempty"`
 	// Protocollo: ssh (di serie), sftp, ftp, http, https. Gli host web si
 	// aprono col browser predefinito, ftp e sftp col file manager.
-	Protocollo *string `toml:"protocollo,omitempty"`
+	Protocol *string `toml:"protocollo,omitempty"`
 }
 
 // Regola applica dei campi a tutti gli host il cui nome corrisponde a Match
 // (sintassi glob: * ? [abc]).
-type Regola struct {
+type Rule struct {
 	Match string `toml:"match"`
-	Campi
+	Fields
 }
 
 // File è la forma di hosts.toml e hosts.local.toml.
 type File struct {
-	Regole []Regola          `toml:"rule,omitempty"`
-	Host   map[string]*Campi `toml:"host,omitempty"`
+	Rules []Rule             `toml:"rule,omitempty"`
+	Host  map[string]*Fields `toml:"host,omitempty"`
 }
 
 // Host è un host risolto, pronto per la shell.
 type Host struct {
-	Nome         string `json:"nome"`
-	Indirizzo    string `json:"indirizzo"`
-	Utente       string `json:"utente"`
-	Porta        int    `json:"porta"`
-	Ambiente     string `json:"ambiente"`
-	Tipo         string `json:"tipo"`
-	Scopo        string `json:"scopo"`
-	Colore       string `json:"colore"`
-	Gruppo       string `json:"gruppo"`
-	Note         string `json:"note"`
-	Manutenzione bool   `json:"manutenzione"`
-	Chiave       string `json:"chiave"`
-	Salto        string `json:"salto"`
+	Name        string `json:"nome"`
+	Address     string `json:"indirizzo"`
+	User        string `json:"utente"`
+	Port        int    `json:"porta"`
+	Environment string `json:"ambiente"`
+	Kind        string `json:"tipo"`
+	Purpose     string `json:"scopo"`
+	Color       string `json:"colore"`
+	Group       string `json:"gruppo"`
+	Notes       string `json:"note"`
+	Maintenance bool   `json:"manutenzione"`
+	Key         string `json:"chiave"`
+	Jump        string `json:"salto"`
 	// Protocollo effettivo (ssh se non indicato né dedotto dall'indirizzo) e
 	// URL da aprire per gli host non ssh ("" per ssh).
-	Protocollo string `json:"protocollo"`
-	URL        string `json:"url"`
+	Protocol string `json:"protocollo"`
+	URL      string `json:"url"`
 	// Stato è l'ambiente effettivo per il colore: "manutenzione" se il flag
 	// è acceso, altrimenti Ambiente.
-	Stato string `json:"stato"`
+	State string `json:"stato"`
 	// Noto è vero se l'host compare esplicitamente in uno dei file.
-	Noto bool `json:"noto"`
+	Known bool `json:"noto"`
 	// Origine: "principale" (hosts.toml), "locale" (solo hosts.local.toml),
 	// "entrambi", oppure "" se l'host non è elencato.
-	Origine string `json:"origine"`
+	Origin string `json:"origine"`
 }
 
 // Inventario tiene insieme i due file.
-type Inventario struct {
-	Principale File
-	Locale     File
-	dir        string
+type Inventory struct {
+	Main  File
+	Local File
+	dir   string
 }
 
 // Carica legge hosts.toml e hosts.local.toml da dir. I file mancanti sono vuoti.
-func Carica(dir string) (*Inventario, error) {
-	inv := &Inventario{dir: dir}
-	if err := leggi(filepath.Join(dir, "hosts.toml"), &inv.Principale); err != nil {
+func Load(dir string) (*Inventory, error) {
+	inv := &Inventory{dir: dir}
+	if err := read(filepath.Join(dir, "hosts.toml"), &inv.Main); err != nil {
 		return nil, err
 	}
-	if err := leggi(filepath.Join(dir, "hosts.local.toml"), &inv.Locale); err != nil {
+	if err := read(filepath.Join(dir, "hosts.local.toml"), &inv.Local); err != nil {
 		return nil, err
 	}
 	return inv, nil
 }
 
-func leggi(path string, f *File) error {
+func read(path string, f *File) error {
 	_, err := toml.DecodeFile(path, f)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("%s: %w", path, err)
 	}
 	if f.Host == nil {
-		f.Host = map[string]*Campi{}
+		f.Host = map[string]*Fields{}
 	}
 	return nil
 }
 
 // applica copia sui campi di dst quelli impostati in src.
-func applica(dst *Host, src *Campi) {
+func apply(dst *Host, src *Fields) {
 	if src == nil {
 		return
 	}
-	if src.Indirizzo != nil {
-		dst.Indirizzo = *src.Indirizzo
+	if src.Address != nil {
+		dst.Address = *src.Address
 	}
-	if src.Utente != nil {
-		dst.Utente = *src.Utente
+	if src.User != nil {
+		dst.User = *src.User
 	}
-	if src.Porta != nil {
-		dst.Porta = *src.Porta
+	if src.Port != nil {
+		dst.Port = *src.Port
 	}
-	if src.Ambiente != nil {
-		dst.Ambiente = *src.Ambiente
+	if src.Environment != nil {
+		dst.Environment = *src.Environment
 	}
-	if src.Tipo != nil {
-		dst.Tipo = *src.Tipo
+	if src.Kind != nil {
+		dst.Kind = *src.Kind
 	}
-	if src.Scopo != nil {
-		dst.Scopo = *src.Scopo
+	if src.Purpose != nil {
+		dst.Purpose = *src.Purpose
 	}
-	if src.Colore != nil {
-		dst.Colore = *src.Colore
+	if src.Color != nil {
+		dst.Color = *src.Color
 	}
-	if src.Gruppo != nil {
-		dst.Gruppo = *src.Gruppo
+	if src.Group != nil {
+		dst.Group = *src.Group
 	}
-	if src.Note != nil {
-		dst.Note = *src.Note
+	if src.Notes != nil {
+		dst.Notes = *src.Notes
 	}
-	if src.Manutenzione != nil {
-		dst.Manutenzione = *src.Manutenzione
+	if src.Maintenance != nil {
+		dst.Maintenance = *src.Maintenance
 	}
-	if src.Chiave != nil {
-		dst.Chiave = *src.Chiave
+	if src.Key != nil {
+		dst.Key = *src.Key
 	}
-	if src.Salto != nil {
-		dst.Salto = *src.Salto
+	if src.Jump != nil {
+		dst.Jump = *src.Jump
 	}
-	if src.Protocollo != nil {
-		dst.Protocollo = *src.Protocollo
+	if src.Protocol != nil {
+		dst.Protocol = *src.Protocol
 	}
 }
 
 // Protocolli accettati nel campo protocollo.
-var Protocolli = []string{"ssh", "sftp", "ftp", "http", "https"}
+var Protocols = []string{"ssh", "sftp", "ftp", "http", "https"}
 
-func protocolloValido(p string) bool {
-	for _, x := range Protocolli {
+func validProtocol(p string) bool {
+	for _, x := range Protocols {
 		if x == p {
 			return true
 		}
@@ -179,8 +179,8 @@ func protocolloValido(p string) bool {
 }
 
 // PortaDi è la porta di serie di un protocollo.
-func PortaDi(protocollo string) int {
-	switch protocollo {
+func PortOf(protocol string) int {
+	switch protocol {
 	case "ftp":
 		return 21
 	case "http":
@@ -193,87 +193,87 @@ func PortaDi(protocollo string) int {
 
 // completa deduce protocollo e URL. Un indirizzo con lo schema
 // ("https://wiki.lan/pagina") dà il protocollo e si apre così com'è.
-func completa(h *Host) {
-	h.Protocollo = strings.ToLower(strings.TrimSpace(h.Protocollo))
+func complete(h *Host) {
+	h.Protocol = strings.ToLower(strings.TrimSpace(h.Protocol))
 	// solo gli schemi gestiti: "rdp://…" resta un indirizzo qualsiasi
-	if u, err := url.Parse(h.Indirizzo); err == nil && u.Host != "" && protocolloValido(strings.ToLower(u.Scheme)) {
-		h.Protocollo = strings.ToLower(u.Scheme)
-		h.URL = h.Indirizzo
+	if u, err := url.Parse(h.Address); err == nil && u.Host != "" && validProtocol(strings.ToLower(u.Scheme)) {
+		h.Protocol = strings.ToLower(u.Scheme)
+		h.URL = h.Address
 		return
 	}
-	if !protocolloValido(h.Protocollo) {
-		h.Protocollo = "ssh"
+	if !validProtocol(h.Protocol) {
+		h.Protocol = "ssh"
 	}
-	if h.Protocollo == "ssh" {
+	if h.Protocol == "ssh" {
 		return
 	}
-	dest := h.Indirizzo
+	dest := h.Address
 	if dest == "" {
-		dest = h.Nome
+		dest = h.Name
 	}
 	// IPv6 tra parentesi; "nome:porta" scritto nell'indirizzo resta com'è
 	if strings.Count(dest, ":") > 1 && !strings.HasPrefix(dest, "[") {
 		dest = "[" + dest + "]"
 	}
-	if h.Porta != 0 && h.Porta != PortaDi(h.Protocollo) {
-		dest += ":" + strconv.Itoa(h.Porta)
+	if h.Port != 0 && h.Port != PortOf(h.Protocol) {
+		dest += ":" + strconv.Itoa(h.Port)
 	}
-	if h.Utente != "" && (h.Protocollo == "ftp" || h.Protocollo == "sftp") {
-		dest = url.PathEscape(h.Utente) + "@" + dest
+	if h.User != "" && (h.Protocol == "ftp" || h.Protocol == "sftp") {
+		dest = url.PathEscape(h.User) + "@" + dest
 	}
-	h.URL = h.Protocollo + "://" + dest + "/"
+	h.URL = h.Protocol + "://" + dest + "/"
 }
 
 // Destinazione: nome di rete e porta da controllare (porta 0 = quella di
 // serie di ssh, decisa da chi chiama).
-func (h Host) Destinazione() (string, int) {
-	dest := h.Indirizzo
+func (h Host) Destination() (string, int) {
+	dest := h.Address
 	if dest == "" {
-		dest = h.Nome
+		dest = h.Name
 	}
-	porta := h.Porta
-	if u, err := url.Parse(h.Indirizzo); err == nil && u.Host != "" && protocolloValido(strings.ToLower(u.Scheme)) {
+	port := h.Port
+	if u, err := url.Parse(h.Address); err == nil && u.Host != "" && validProtocol(strings.ToLower(u.Scheme)) {
 		dest = u.Hostname()
 		if p, err := strconv.Atoi(u.Port()); err == nil {
-			porta = p
+			port = p
 		}
 	}
 	// ssh e sftp: porta 0 = quella di serie di SSH (Impostazioni → SSH)
-	if porta == 0 && h.Protocollo != "" && h.Protocollo != "ssh" && h.Protocollo != "sftp" {
-		porta = PortaDi(h.Protocollo)
+	if port == 0 && h.Protocol != "" && h.Protocol != "ssh" && h.Protocol != "sftp" {
+		port = PortOf(h.Protocol)
 	}
-	return dest, porta
+	return dest, port
 }
 
 // corrisponde confronta il nome con un glob; senza distinzione maiuscole.
 // Un nome completo (ldap01.elixirservices.lan) corrisponde anche se il glob
 // descrive solo il nome breve.
-func corrisponde(glob, nome string) bool {
+func matches(glob, name string) bool {
 	glob = strings.ToLower(glob)
-	nome = strings.ToLower(nome)
-	if ok, _ := filepath.Match(glob, nome); ok {
+	name = strings.ToLower(name)
+	if ok, _ := filepath.Match(glob, name); ok {
 		return true
 	}
-	if i := strings.IndexByte(nome, '.'); i > 0 {
-		ok, _ := filepath.Match(glob, nome[:i])
+	if i := strings.IndexByte(name, '.'); i > 0 {
+		ok, _ := filepath.Match(glob, name[:i])
 		return ok
 	}
 	return false
 }
 
 // voce cerca una voce esplicita per nome, anche per nome breve.
-func voce(m map[string]*Campi, nome string) *Campi {
-	if c, ok := m[nome]; ok {
+func entry(m map[string]*Fields, name string) *Fields {
+	if c, ok := m[name]; ok {
 		return c
 	}
-	l := strings.ToLower(nome)
+	l := strings.ToLower(name)
 	for k, c := range m {
 		if strings.ToLower(k) == l {
 			return c
 		}
 	}
-	if i := strings.IndexByte(nome, '.'); i > 0 {
-		return voce(m, nome[:i])
+	if i := strings.IndexByte(name, '.'); i > 0 {
+		return entry(m, name[:i])
 	}
 	return nil
 }
@@ -281,182 +281,182 @@ func voce(m map[string]*Campi, nome string) *Campi {
 // Risolvi calcola i valori di un host qualsiasi, anche non elencato:
 // regole del file principale, poi regole locali, poi voce principale, poi voce
 // locale. L'ultima che imposta un campo vince.
-func (inv *Inventario) Risolvi(nome string) Host {
-	h := Host{Nome: nome, Indirizzo: nome}
-	for i := range inv.Principale.Regole {
-		if corrisponde(inv.Principale.Regole[i].Match, nome) {
-			applica(&h, &inv.Principale.Regole[i].Campi)
+func (inv *Inventory) Resolve(name string) Host {
+	h := Host{Name: name, Address: name}
+	for i := range inv.Main.Rules {
+		if matches(inv.Main.Rules[i].Match, name) {
+			apply(&h, &inv.Main.Rules[i].Fields)
 		}
 	}
-	for i := range inv.Locale.Regole {
-		if corrisponde(inv.Locale.Regole[i].Match, nome) {
-			applica(&h, &inv.Locale.Regole[i].Campi)
+	for i := range inv.Local.Rules {
+		if matches(inv.Local.Rules[i].Match, name) {
+			apply(&h, &inv.Local.Rules[i].Fields)
 		}
 	}
-	if c := voce(inv.Principale.Host, nome); c != nil {
-		applica(&h, c)
-		h.Noto = true
+	if c := entry(inv.Main.Host, name); c != nil {
+		apply(&h, c)
+		h.Known = true
 	}
-	if c := voce(inv.Locale.Host, nome); c != nil {
-		applica(&h, c)
-		h.Noto = true
+	if c := entry(inv.Local.Host, name); c != nil {
+		apply(&h, c)
+		h.Known = true
 	}
-	inP := voce(inv.Principale.Host, nome) != nil
-	inL := voce(inv.Locale.Host, nome) != nil
+	inP := entry(inv.Main.Host, name) != nil
+	inL := entry(inv.Local.Host, name) != nil
 	switch {
 	case inP && inL:
-		h.Origine = "entrambi"
+		h.Origin = "entrambi"
 	case inP:
-		h.Origine = "principale"
+		h.Origin = "principale"
 	case inL:
-		h.Origine = "locale"
+		h.Origin = "locale"
 	}
-	completa(&h)
-	h.Stato = h.Ambiente
-	if h.Manutenzione {
-		h.Stato = "manutenzione"
+	complete(&h)
+	h.State = h.Environment
+	if h.Maintenance {
+		h.State = "manutenzione"
 	}
 	return h
 }
 
 // Elenco restituisce tutti gli host esplicitamente noti, risolti e ordinati
 // per gruppo e poi per nome.
-func (inv *Inventario) Elenco() []Host {
-	nomi := map[string]bool{}
-	for k := range inv.Principale.Host {
-		nomi[k] = true
+func (inv *Inventory) List() []Host {
+	names := map[string]bool{}
+	for k := range inv.Main.Host {
+		names[k] = true
 	}
-	for k := range inv.Locale.Host {
-		if voce(inv.Principale.Host, k) == nil {
-			nomi[k] = true
+	for k := range inv.Local.Host {
+		if entry(inv.Main.Host, k) == nil {
+			names[k] = true
 		}
 	}
-	out := make([]Host, 0, len(nomi))
-	for n := range nomi {
-		out = append(out, inv.Risolvi(n))
+	out := make([]Host, 0, len(names))
+	for n := range names {
+		out = append(out, inv.Resolve(n))
 	}
 	sort.Slice(out, func(i, j int) bool {
-		if out[i].Gruppo != out[j].Gruppo {
-			return out[i].Gruppo < out[j].Gruppo
+		if out[i].Group != out[j].Group {
+			return out[i].Group < out[j].Group
 		}
-		return out[i].Nome < out[j].Nome
+		return out[i].Name < out[j].Name
 	})
 	return out
 }
 
 // ErrPrincipale indica un host scritto in hosts.toml, che Core:WM non modifica.
-var ErrPrincipale = errors.New("principale")
+var ErrMain = errors.New("principale")
 
 // Elimina toglie un host aggiunto da Core:WM (hosts.local.toml). Gli host di
 // hosts.toml vanno tolti a mano da quel file: si restituisce ErrPrincipale.
 // Con soloLocale=true, per un host presente in entrambi i file, toglie solo
 // le modifiche locali.
-func (inv *Inventario) Elimina(nome string, soloLocale bool) error {
-	if voce(inv.Principale.Host, nome) != nil && !soloLocale {
-		return ErrPrincipale
+func (inv *Inventory) Delete(name string, localOnly bool) error {
+	if entry(inv.Main.Host, name) != nil && !localOnly {
+		return ErrMain
 	}
-	trovato := false
-	for k := range inv.Locale.Host {
-		if strings.EqualFold(k, nome) {
-			delete(inv.Locale.Host, k)
-			trovato = true
+	foundIt := false
+	for k := range inv.Local.Host {
+		if strings.EqualFold(k, name) {
+			delete(inv.Local.Host, k)
+			foundIt = true
 		}
 	}
-	if !trovato {
+	if !foundIt {
 		return nil
 	}
-	return inv.SalvaLocale()
+	return inv.SaveLocal()
 }
 
 // CampiValidi sono le chiavi accettate da Imposta.
-var CampiValidi = []string{"indirizzo", "utente", "porta", "ambiente", "tipo", "scopo", "colore", "gruppo", "note", "manutenzione", "chiave", "salto", "protocollo"}
+var ValidFields = []string{"indirizzo", "utente", "porta", "ambiente", "tipo", "scopo", "colore", "gruppo", "note", "manutenzione", "chiave", "salto", "protocollo"}
 
 // Imposta modifica un campo dell'host nel file locale e lo salva.
 // valore vuoto = rimuove l'impostazione locale per quel campo.
-func (inv *Inventario) Imposta(nome, campo, valore string) error {
-	c := inv.Locale.Host[nome]
+func (inv *Inventory) Set(name, field, value string) error {
+	c := inv.Local.Host[name]
 	if c == nil {
-		c = &Campi{}
-		inv.Locale.Host[nome] = c
+		c = &Fields{}
+		inv.Local.Host[name] = c
 	}
 	var s *string
-	if valore != "" {
-		v := valore
+	if value != "" {
+		v := value
 		s = &v
 	}
-	switch campo {
+	switch field {
 	case "indirizzo":
-		c.Indirizzo = s
+		c.Address = s
 	case "utente":
-		c.Utente = s
+		c.User = s
 	case "ambiente":
-		c.Ambiente = s
+		c.Environment = s
 	case "tipo":
-		c.Tipo = s
+		c.Kind = s
 	case "scopo":
-		c.Scopo = s
+		c.Purpose = s
 	case "colore":
-		if valore != "" && !coloreValido(valore) {
-			return i18n.E("hosts.colore_non_valido", valore)
+		if value != "" && !validColor(value) {
+			return i18n.E("hosts.colore_non_valido", value)
 		}
-		c.Colore = s
+		c.Color = s
 	case "gruppo":
-		c.Gruppo = s
+		c.Group = s
 	case "note":
-		c.Note = s
+		c.Notes = s
 	case "chiave", "salto":
-		if strings.ContainsAny(valore, " \n\"") {
-			return fmt.Errorf("%s: un solo valore senza spazi", campo)
+		if strings.ContainsAny(value, " \n\"") {
+			return fmt.Errorf("%s: un solo valore senza spazi", field)
 		}
-		if campo == "chiave" {
-			c.Chiave = s
+		if field == "chiave" {
+			c.Key = s
 		} else {
-			c.Salto = s
+			c.Jump = s
 		}
 	case "protocollo":
-		if valore != "" {
-			v := strings.ToLower(valore)
-			if !protocolloValido(v) {
-				return i18n.E("hosts.protocollo_non_valido", valore, strings.Join(Protocolli, ", "))
+		if value != "" {
+			v := strings.ToLower(value)
+			if !validProtocol(v) {
+				return i18n.E("hosts.protocollo_non_valido", value, strings.Join(Protocols, ", "))
 			}
 			s = &v
 		}
-		c.Protocollo = s
+		c.Protocol = s
 	case "porta":
-		if valore == "" {
-			c.Porta = nil
+		if value == "" {
+			c.Port = nil
 			break
 		}
 		var p int
-		if _, err := fmt.Sscanf(valore, "%d", &p); err != nil || p < 1 || p > 65535 {
-			return i18n.E("hosts.porta_non_valida", valore)
+		if _, err := fmt.Sscanf(value, "%d", &p); err != nil || p < 1 || p > 65535 {
+			return i18n.E("hosts.porta_non_valida", value)
 		}
-		c.Porta = &p
+		c.Port = &p
 	case "manutenzione":
-		switch strings.ToLower(valore) {
+		switch strings.ToLower(value) {
 		case "", "off", "false", "no", "0":
-			if valore == "" {
-				c.Manutenzione = nil
+			if value == "" {
+				c.Maintenance = nil
 			} else {
 				f := false
-				c.Manutenzione = &f
+				c.Maintenance = &f
 			}
 		case "on", "true", "si", "sì", "1":
 			t := true
-			c.Manutenzione = &t
+			c.Maintenance = &t
 		default:
 			return i18n.E("hosts.manutenzione_valori")
 		}
 	default:
-		return i18n.E("hosts.campo_sconosciuto", campo, strings.Join(CampiValidi, ", "))
+		return i18n.E("hosts.campo_sconosciuto", field, strings.Join(ValidFields, ", "))
 	}
-	if *c == (Campi{}) {
-		delete(inv.Locale.Host, nome)
+	if *c == (Fields{}) {
+		delete(inv.Local.Host, name)
 	}
-	return inv.SalvaLocale()
+	return inv.SaveLocal()
 }
 
-func coloreValido(s string) bool {
+func validColor(s string) bool {
 	if len(s) != 7 || s[0] != '#' {
 		return false
 	}
@@ -469,7 +469,7 @@ func coloreValido(s string) bool {
 }
 
 // SalvaLocale riscrive hosts.local.toml in modo atomico.
-func (inv *Inventario) SalvaLocale() error {
+func (inv *Inventory) SaveLocal() error {
 	if err := os.MkdirAll(inv.dir, 0o755); err != nil {
 		return err
 	}
@@ -482,7 +482,7 @@ func (inv *Inventario) SalvaLocale() error {
 	fmt.Fprintln(tmp, "# "+i18n.T("hosts.file_locale_1"))
 	fmt.Fprintln(tmp, "# "+i18n.T("hosts.file_locale_2"))
 	fmt.Fprintln(tmp)
-	if err := toml.NewEncoder(tmp).Encode(inv.Locale); err != nil {
+	if err := toml.NewEncoder(tmp).Encode(inv.Local); err != nil {
 		tmp.Close()
 		return err
 	}
@@ -497,8 +497,8 @@ var reHost = regexp.MustCompile(`[A-Za-z0-9._-]+@([A-Za-z0-9][A-Za-z0-9.-]*[A-Za
 // DaTitolo estrae il nome dell'host da un titolo di finestra come
 // "root@pve-01: ~" o "ssh guido@ldap01.elixirservices.lan". Vuoto se assente.
 // corewm-ion usa la stessa regola (ambienti.rs).
-func DaTitolo(titolo string) string {
-	m := reHost.FindStringSubmatch(titolo)
+func FromTitle(title string) string {
+	m := reHost.FindStringSubmatch(title)
 	if m == nil {
 		return ""
 	}

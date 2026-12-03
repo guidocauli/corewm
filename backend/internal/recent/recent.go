@@ -16,11 +16,11 @@ import (
 )
 
 // Documento è un file recente.
-type Documento struct {
-	Nome     string    `json:"nome"`
-	Percorso string    `json:"percorso"`
-	Cartella string    `json:"cartella"`
-	Data     time.Time `json:"data"`
+type Document struct {
+	Name   string    `json:"nome"`
+	Path   string    `json:"percorso"`
+	Folder string    `json:"cartella"`
+	Data   time.Time `json:"data"`
 }
 
 type xbel struct {
@@ -42,11 +42,11 @@ func File() string {
 
 // Leggi restituisce al massimo limite documenti locali ancora esistenti,
 // dal più recente.
-func Leggi(path string, limite int) ([]Documento, error) {
+func Read(path string, limit int) ([]Document, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return []Documento{}, nil
+			return []Document{}, nil
 		}
 		return nil, err
 	}
@@ -54,39 +54,39 @@ func Leggi(path string, limite int) ([]Documento, error) {
 	if err := xml.Unmarshal(data, &x); err != nil {
 		return nil, err
 	}
-	out := []Documento{}
-	visti := map[string]bool{}
+	out := []Document{}
+	seen := map[string]bool{}
 	for _, b := range x.Bookmarks {
 		if !strings.HasPrefix(b.Href, "file://") {
 			continue
 		}
 		u, err := url.Parse(b.Href)
-		if err != nil || u.Path == "" || visti[u.Path] {
+		if err != nil || u.Path == "" || seen[u.Path] {
 			continue
 		}
 		if st, err := os.Stat(u.Path); err != nil || st.IsDir() {
 			continue
 		}
-		visti[u.Path] = true
-		t := parseData(b.Visited)
-		if m := parseData(b.Modified); m.After(t) {
+		seen[u.Path] = true
+		t := parseDate(b.Visited)
+		if m := parseDate(b.Modified); m.After(t) {
 			t = m
 		}
-		out = append(out, Documento{
-			Nome:     filepath.Base(u.Path),
-			Percorso: u.Path,
-			Cartella: filepath.Dir(u.Path),
-			Data:     t,
+		out = append(out, Document{
+			Name:   filepath.Base(u.Path),
+			Path:   u.Path,
+			Folder: filepath.Dir(u.Path),
+			Data:   t,
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Data.After(out[j].Data) })
-	if limite > 0 && len(out) > limite {
-		out = out[:limite]
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
 	}
 	return out, nil
 }
 
-func parseData(s string) time.Time {
+func parseDate(s string) time.Time {
 	for _, f := range []string{time.RFC3339Nano, time.RFC3339} {
 		if t, err := time.Parse(f, s); err == nil {
 			return t

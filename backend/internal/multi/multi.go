@@ -23,27 +23,27 @@ import (
 )
 
 // Evento è una riga di uscita di un host (Riga) o la sua fine (Fine).
-type Evento struct {
-	Host   string `json:"host"`
-	Riga   string `json:"riga,omitempty"`
-	Errore bool   `json:"errore,omitempty"` // la riga viene da stderr
-	Fine   bool   `json:"fine,omitempty"`
-	Codice int    `json:"codice"`
-	Durata int64  `json:"durata_ms,omitempty"`
+type Event struct {
+	Host     string `json:"host"`
+	Row      string `json:"riga,omitempty"`
+	Error    bool   `json:"errore,omitempty"` // la riga viene da stderr
+	End      bool   `json:"fine,omitempty"`
+	Code     int    `json:"codice"`
+	Duration int64  `json:"durata_ms,omitempty"`
 }
 
 // Bersagli risolve la scelta in un elenco di host noti, in ordine e senza doppi.
-func Bersagli(inv *hosts.Inventario, scelta string) []hosts.Host {
-	tutti := inv.Elenco()
-	visti := map[string]bool{}
+func Targets(inv *hosts.Inventory, choice string) []hosts.Host {
+	everyone := inv.List()
+	seen := map[string]bool{}
 	var out []hosts.Host
-	aggiungi := func(h hosts.Host) {
-		if !visti[h.Nome] {
-			visti[h.Nome] = true
+	add := func(h hosts.Host) {
+		if !seen[h.Name] {
+			seen[h.Name] = true
 			out = append(out, h)
 		}
 	}
-	for _, p := range strings.Split(scelta, ",") {
+	for _, p := range strings.Split(choice, ",") {
 		p = strings.TrimSpace(p)
 		if p == "" {
 			continue
@@ -51,41 +51,41 @@ func Bersagli(inv *hosts.Inventario, scelta string) []hosts.Host {
 		k, v, ha := strings.Cut(p, ":")
 		switch {
 		case p == "tutti" || p == "all":
-			for _, h := range tutti {
-				aggiungi(h)
+			for _, h := range everyone {
+				add(h)
 			}
 		case ha && (k == "gruppo" || k == "group"):
-			for _, h := range tutti {
-				if strings.EqualFold(h.Gruppo, v) {
-					aggiungi(h)
+			for _, h := range everyone {
+				if strings.EqualFold(h.Group, v) {
+					add(h)
 				}
 			}
 		case ha && (k == "ambiente" || k == "env"):
-			for _, h := range tutti {
-				if strings.EqualFold(h.Ambiente, v) || strings.EqualFold(h.Stato, v) {
-					aggiungi(h)
+			for _, h := range everyone {
+				if strings.EqualFold(h.Environment, v) || strings.EqualFold(h.State, v) {
+					add(h)
 				}
 			}
 		default:
-			trovato := false
-			for _, h := range tutti {
-				if ok, _ := path.Match(p, h.Nome); ok {
-					aggiungi(h)
-					trovato = true
+			foundIt := false
+			for _, h := range everyone {
+				if ok, _ := path.Match(p, h.Name); ok {
+					add(h)
+					foundIt = true
 				}
 			}
 			// il nome di un gruppo da solo vale come gruppo
-			if !trovato {
-				for _, h := range tutti {
-					if strings.EqualFold(h.Gruppo, p) {
-						aggiungi(h)
-						trovato = true
+			if !foundIt {
+				for _, h := range everyone {
+					if strings.EqualFold(h.Group, p) {
+						add(h)
+						foundIt = true
 					}
 				}
 			}
 			// un host non elencato si prova lo stesso (inv.Risolvi applica le regole)
-			if !trovato && !strings.ContainsAny(p, "*?[") {
-				aggiungi(inv.Risolvi(p))
+			if !foundIt && !strings.ContainsAny(p, "*?[") {
+				add(inv.Resolve(p))
 			}
 		}
 	}
@@ -94,82 +94,82 @@ func Bersagli(inv *hosts.Inventario, scelta string) []hosts.Host {
 
 // Argomenti: ssh senza domande (BatchMode), con un tempo massimo per la
 // connessione, e il comando da eseguire sull'host.
-func Argomenti(h hosts.Host, imp map[string]string, comando string) []string {
-	argv := ssh.Argomenti(h, imp)
+func Args(h hosts.Host, imp map[string]string, command string) []string {
+	argv := ssh.Args(h, imp)
 	dest := argv[len(argv)-1]
 	out := append([]string{}, argv[:len(argv)-1]...)
-	out = append(out, "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "StrictHostKeyChecking=accept-new", "-T", dest, "--", comando)
+	out = append(out, "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "StrictHostKeyChecking=accept-new", "-T", dest, "--", command)
 	return out
 }
 
 // Esegui lancia il comando su tutti gli host, al massimo `parallelo` alla
 // volta, e manda gli eventi a `invia` (chiamata da una goroutine alla volta).
-func Esegui(ctx context.Context, elenco []hosts.Host, imp map[string]string, comando string, parallelo int, limite time.Duration, invia func(Evento)) {
-	if parallelo < 1 {
-		parallelo = 8
+func Run(ctx context.Context, items []hosts.Host, imp map[string]string, command string, parallel int, limit time.Duration, send func(Event)) {
+	if parallel < 1 {
+		parallel = 8
 	}
 	var mu sync.Mutex
-	manda := func(e Evento) {
+	dispatch := func(e Event) {
 		mu.Lock()
 		defer mu.Unlock()
-		invia(e)
+		send(e)
 	}
-	posti := make(chan struct{}, parallelo)
+	spots := make(chan struct{}, parallel)
 	var wg sync.WaitGroup
-	for _, h := range elenco {
+	for _, h := range items {
 		wg.Add(1)
 		go func(h hosts.Host) {
 			defer wg.Done()
-			posti <- struct{}{}
-			defer func() { <-posti }()
-			inizio := time.Now()
-			c, annulla := context.WithTimeout(ctx, limite)
-			defer annulla()
-			argv := Argomenti(h, imp, comando)
+			spots <- struct{}{}
+			defer func() { <-spots }()
+			begin := time.Now()
+			c, cancel := context.WithTimeout(ctx, limit)
+			defer cancel()
+			argv := Args(h, imp, command)
 			cmd := exec.CommandContext(c, argv[0], argv[1:]...)
 			out, _ := cmd.StdoutPipe()
 			errp, _ := cmd.StderrPipe()
 			if err := cmd.Start(); err != nil {
-				manda(Evento{Host: h.Nome, Riga: err.Error(), Errore: true})
-				manda(Evento{Host: h.Nome, Fine: true, Codice: 127, Durata: time.Since(inizio).Milliseconds()})
+				dispatch(Event{Host: h.Name, Row: err.Error(), Error: true})
+				dispatch(Event{Host: h.Name, End: true, Code: 127, Duration: time.Since(begin).Milliseconds()})
 				return
 			}
-			var letture sync.WaitGroup
-			leggi := func(r io.Reader, errore bool) {
-				defer letture.Done()
+			var readings sync.WaitGroup
+			read := func(r io.Reader, errMsg bool) {
+				defer readings.Done()
 				sc := bufio.NewScanner(r)
 				sc.Buffer(make([]byte, 64*1024), 1024*1024)
 				for sc.Scan() {
-					manda(Evento{Host: h.Nome, Riga: sc.Text(), Errore: errore})
+					dispatch(Event{Host: h.Name, Row: sc.Text(), Error: errMsg})
 				}
 			}
-			letture.Add(2)
-			go leggi(out, false)
-			go leggi(errp, true)
-			letture.Wait()
+			readings.Add(2)
+			go read(out, false)
+			go read(errp, true)
+			readings.Wait()
 			err := cmd.Wait()
-			codice := 0
+			code := 0
 			if c.Err() == context.DeadlineExceeded {
-				manda(Evento{Host: h.Nome, Riga: "tempo scaduto (" + limite.String() + ")", Errore: true})
-				codice = 124
+				dispatch(Event{Host: h.Name, Row: "tempo scaduto (" + limit.String() + ")", Error: true})
+				code = 124
 			} else if err != nil {
-				codice = 1
+				code = 1
 				if ee, ok := err.(*exec.ExitError); ok {
-					codice = ee.ExitCode()
+					code = ee.ExitCode()
 				}
 			}
-			manda(Evento{Host: h.Nome, Fine: true, Codice: codice, Durata: time.Since(inizio).Milliseconds()})
+			dispatch(Event{Host: h.Name, End: true, Code: code, Duration: time.Since(begin).Milliseconds()})
 		}(h)
 	}
 	wg.Wait()
 }
 
 // Gruppi elenca i gruppi degli host noti, in ordine.
-func Gruppi(inv *hosts.Inventario) []string {
+func Groups(inv *hosts.Inventory) []string {
 	m := map[string]bool{}
-	for _, h := range inv.Elenco() {
-		if h.Gruppo != "" {
-			m[h.Gruppo] = true
+	for _, h := range inv.List() {
+		if h.Group != "" {
+			m[h.Group] = true
 		}
 	}
 	out := make([]string, 0, len(m))

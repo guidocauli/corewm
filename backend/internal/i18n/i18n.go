@@ -23,45 +23,45 @@ import (
 )
 
 //go:embed lang/*.toml
-var diSerie embed.FS
+var builtin embed.FS
 
 // Riserva è la lingua usata quando una chiave manca.
-const Riserva = "en"
+const Fallback = "en"
 
 var (
-	mu        sync.RWMutex
-	lingua    = Riserva
-	cataloghi = map[string]map[string]string{}
-	dirUtente string
+	mu       sync.RWMutex
+	language = Fallback
+	catalogs = map[string]map[string]string{}
+	userDir  string
 )
 
 // appiattisci trasforma tabelle annidate in chiavi puntate: [ui] a = "x" -> "ui.a".
-func appiattisci(prefisso string, m map[string]any, out map[string]string) {
+func flatten(prefix string, m map[string]any, out map[string]string) {
 	for k, v := range m {
-		chiave := k
-		if prefisso != "" {
-			chiave = prefisso + "." + k
+		key := k
+		if prefix != "" {
+			key = prefix + "." + k
 		}
 		switch t := v.(type) {
 		case string:
-			out[chiave] = t
+			out[key] = t
 		case map[string]any:
-			appiattisci(chiave, t, out)
+			flatten(key, t, out)
 		}
 	}
 }
 
-func decodifica(testo string) (map[string]string, error) {
+func decode(text string) (map[string]string, error) {
 	var m map[string]any
-	if _, err := toml.Decode(testo, &m); err != nil {
+	if _, err := toml.Decode(text, &m); err != nil {
 		return nil, err
 	}
 	out := map[string]string{}
-	appiattisci("", m, out)
+	flatten("", m, out)
 	return out, nil
 }
 
-func codiceValido(c string) bool {
+func validCode(c string) bool {
 	if len(c) < 2 || len(c) > 8 {
 		return false
 	}
@@ -74,24 +74,24 @@ func codiceValido(c string) bool {
 }
 
 // catalogo carica (una volta) la lingua indicata, unendo serie e utente.
-func catalogo(codice string) map[string]string {
+func catalog(code string) map[string]string {
 	mu.RLock()
-	c, ok := cataloghi[codice]
+	c, ok := catalogs[code]
 	mu.RUnlock()
 	if ok {
 		return c
 	}
 	c = map[string]string{}
-	if b, err := diSerie.ReadFile("lang/" + codice + ".toml"); err == nil {
-		if m, err := decodifica(string(b)); err == nil {
+	if b, err := builtin.ReadFile("lang/" + code + ".toml"); err == nil {
+		if m, err := decode(string(b)); err == nil {
 			for k, v := range m {
 				c[k] = v
 			}
 		}
 	}
-	if dirUtente != "" && codiceValido(codice) {
-		if b, err := os.ReadFile(filepath.Join(dirUtente, codice+".toml")); err == nil {
-			if m, err := decodifica(string(b)); err == nil {
+	if userDir != "" && validCode(code) {
+		if b, err := os.ReadFile(filepath.Join(userDir, code+".toml")); err == nil {
+			if m, err := decode(string(b)); err == nil {
 				for k, v := range m {
 					c[k] = v
 				}
@@ -99,14 +99,14 @@ func catalogo(codice string) map[string]string {
 		}
 	}
 	mu.Lock()
-	cataloghi[codice] = c
+	catalogs[code] = c
 	mu.Unlock()
 	return c
 }
 
 // DaAmbiente ricava il codice lingua da LC_ALL, LC_MESSAGES o LANG
 // (es. "it_IT.UTF-8" -> "it").
-func DaAmbiente() string {
+func FromEnv() string {
 	for _, v := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
 		s := os.Getenv(v)
 		if s == "" || s == "C" || s == "POSIX" {
@@ -116,58 +116,58 @@ func DaAmbiente() string {
 		if i := strings.IndexAny(s, "_.@"); i > 0 {
 			s = s[:i]
 		}
-		if codiceValido(s) {
+		if validCode(s) {
 			return s
 		}
 	}
-	return Riserva
+	return Fallback
 }
 
 // Imposta sceglie la lingua attiva e la cartella delle lingue utente.
 // Se la lingua non esiste si usa la riserva.
-func Imposta(codice, dirLingueUtente string) {
+func Set(code, userLangDir string) {
 	mu.Lock()
-	dirUtente = dirLingueUtente
-	cataloghi = map[string]map[string]string{}
+	userDir = userLangDir
+	catalogs = map[string]map[string]string{}
 	mu.Unlock()
-	if !Esiste(codice) {
-		codice = Riserva
+	if !Exists(code) {
+		code = Fallback
 	}
 	mu.Lock()
-	lingua = codice
+	language = code
 	mu.Unlock()
 }
 
 // Attiva restituisce il codice della lingua in uso.
-func Attiva() string {
+func Activate() string {
 	mu.RLock()
 	defer mu.RUnlock()
-	return lingua
+	return language
 }
 
 // Esiste dice se per il codice c'è almeno un catalogo.
-func Esiste(codice string) bool {
-	if !codiceValido(codice) {
+func Exists(code string) bool {
+	if !validCode(code) {
 		return false
 	}
-	return len(catalogo(codice)) > 0
+	return len(catalog(code)) > 0
 }
 
 // Disponibili elenca le lingue di serie e dell'utente.
-func Disponibili() []string {
+func Available() []string {
 	set := map[string]bool{}
-	voci, _ := fs.ReadDir(diSerie, "lang")
-	for _, v := range voci {
+	entries, _ := fs.ReadDir(builtin, "lang")
+	for _, v := range entries {
 		set[strings.TrimSuffix(v.Name(), ".toml")] = true
 	}
 	mu.RLock()
-	d := dirUtente
+	d := userDir
 	mu.RUnlock()
 	if d != "" {
 		m, _ := filepath.Glob(filepath.Join(d, "*.toml"))
 		for _, p := range m {
 			c := strings.TrimSuffix(filepath.Base(p), ".toml")
-			if codiceValido(c) {
+			if validCode(c) {
 				set[c] = true
 			}
 		}
@@ -182,33 +182,33 @@ func Disponibili() []string {
 
 // T restituisce il testo della chiave nella lingua attiva, con i segnaposto
 // riempiti da args.
-func T(chiave string, args ...any) string {
-	testo, ok := catalogo(Attiva())[chiave]
+func T(key string, args ...any) string {
+	text, ok := catalog(Activate())[key]
 	if !ok {
-		testo, ok = catalogo(Riserva)[chiave]
+		text, ok = catalog(Fallback)[key]
 	}
 	if !ok {
-		testo = chiave
+		text = key
 	}
 	if len(args) > 0 {
-		return fmt.Sprintf(testo, args...)
+		return fmt.Sprintf(text, args...)
 	}
-	return testo
+	return text
 }
 
 // E è T che restituisce un errore.
-func E(chiave string, args ...any) error {
-	return fmt.Errorf("%s", T(chiave, args...))
+func E(key string, args ...any) error {
+	return fmt.Errorf("%s", T(key, args...))
 }
 
 // Tutti restituisce il catalogo completo di una lingua, con le chiavi mancanti
 // riempite dalla riserva: è quello che la shell carica all'avvio.
-func Tutti(codice string) map[string]string {
+func All(code string) map[string]string {
 	out := map[string]string{}
-	for k, v := range catalogo(Riserva) {
+	for k, v := range catalog(Fallback) {
 		out[k] = v
 	}
-	for k, v := range catalogo(codice) {
+	for k, v := range catalog(code) {
 		out[k] = v
 	}
 	return out
@@ -216,9 +216,9 @@ func Tutti(codice string) map[string]string {
 
 // Nome restituisce il nome di una lingua scritto in quella lingua
 // (chiave lingua.nome del suo catalogo), oppure il codice.
-func Nome(codice string) string {
-	if n, ok := catalogo(codice)["lingua.nome"]; ok {
+func Name(code string) string {
+	if n, ok := catalog(code)["lingua.nome"]; ok {
 		return n
 	}
-	return codice
+	return code
 }

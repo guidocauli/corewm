@@ -15,48 +15,48 @@ import (
 	"corewm/internal/ssh"
 )
 
-func fmServi(dir string) error {
-	amb := fm.Ambiente{
-		SSH: func(nome string) ([]string, error) {
-			inv, err := hosts.Carica(dir)
+func fmServe(dir string) error {
+	envVal := fm.Environment{
+		SSH: func(name string) ([]string, error) {
+			inv, err := hosts.Load(dir)
 			if err != nil {
 				return nil, err
 			}
-			g, _ := config.Carica()
-			return ssh.Argomenti(inv.Risolvi(nome), g.SSH), nil
+			g, _ := config.Load()
+			return ssh.Args(inv.Resolve(name), g.SSH), nil
 		},
-		Terminale: func(titolo, cartella string, argv ...string) error {
-			g, _ := config.Carica()
+		Terminal: func(title, folder string, argv ...string) error {
+			g, _ := config.Load()
 			if len(argv) == 0 || argv[0] == "" {
 				argv = []string{"sh"}
 			}
-			c := config.TerminaleCon(g.Terminale, titolo, argv...)
-			return staccatoIn(cartella, c[0], c[1:]...)
+			c := config.TerminalWith(g.Terminal, title, argv...)
+			return detachedIn(folder, c[0], c[1:]...)
 		},
-		Apri: func(p string) error {
+		Open: func(p string) error {
 			if _, err := exec.LookPath("xdg-open"); err != nil {
 				return err
 			}
-			return staccato("xdg-open", p)
+			return detached("xdg-open", p)
 		},
-		ApriCon: func(app, p string) error { return lancia(app, "", []string{p}) },
+		OpenWith: func(app, p string) error { return launch(app, "", []string{p}) },
 		Host: func() []map[string]string {
-			inv, err := hosts.Carica(dir)
+			inv, err := hosts.Load(dir)
 			if err != nil {
 				return nil
 			}
 			out := []map[string]string{}
-			for _, h := range inv.Elenco() {
+			for _, h := range inv.List() {
 				// Core:File li apre via SFTP: niente host web o ftp
-				if h.Protocollo != "ssh" && h.Protocollo != "sftp" {
+				if h.Protocol != "ssh" && h.Protocol != "sftp" {
 					continue
 				}
-				out = append(out, map[string]string{"nome": h.Nome, "gruppo": h.Gruppo, "indirizzo": h.Indirizzo, "stato": h.Stato, "tipo": h.Tipo})
+				out = append(out, map[string]string{"nome": h.Name, "gruppo": h.Group, "indirizzo": h.Address, "stato": h.State, "tipo": h.Kind})
 			}
 			return out
 		},
 	}
-	s := fm.NuovoServer(amb, os.Stdout)
-	s.Servi(os.Stdin)
+	s := fm.NewServer(envVal, os.Stdout)
+	s.Serve(os.Stdin)
 	return nil
 }

@@ -1,0 +1,733 @@
+// tabelle.go — Guido Cauli <guido.cauli@gmail.com>
+//
+// Tabelle di corewm.toml con chiavi libere: [input], [spazi], [scorciatoie],
+// [ssh] e [notifiche]. Si cambiano con config-set SEZIONE.CHIAVE VALORE;
+// senza valore la chiave torna a quella di corewm.toml (o sparisce).
+
+package config
+
+import (
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"corewm/internal/keymap"
+	"corewm/internal/tunnel"
+)
+
+// Tabelle sono i nomi delle sezioni a chiavi libere.
+var Tables = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "colori_tema", "regole", "servizi", "alimentazione", "tunnel", "snippet"}
+
+// LivelliNotifiche sono i livelli (come le priorità di syslog) a cui si può
+// dare un colore del titolo.
+var NotificationLevels = []string{"emerg", "alert", "crit", "err", "warning", "notice", "info", "debug"}
+
+// ChiaviFile: opzioni di Core:File (il file manager) con i valori ammessi.
+var FileKeys = map[string][]string{
+	"vista":            {"lista", "icone", "compatta"},
+	"icone":            {"16", "24", "32", "48", "64", "96", "128"},
+	"nascosti":         {"true", "false"},
+	"ordine":           {"nome", "dimensione", "data", "tipo"},
+	"decrescente":      {"true", "false"},
+	"cartelle_prima":   {"true", "false"},
+	"doppio":           {"true", "false"},
+	"anteprima":        {"true", "false"},
+	"miniature":        {"true", "false"},
+	"clic":             {"doppio", "singolo"},
+	"conferma":         {"true", "false"},
+	"cestino":          {"true", "false"},
+	"data":             {"relativa", "completa", "iso"},
+	"dimensioni":       {"leggibili", "byte"},
+	"col_dimensione":   {"true", "false"},
+	"col_data":         {"true", "false"},
+	"col_permessi":     {"true", "false"},
+	"col_proprietario": {"true", "false"},
+	"col_tipo":         {"true", "false"},
+	"barra_laterale":   {"true", "false"},
+}
+
+// ChiaviInput sono le voci di [input] con il loro tipo.
+var InputKeys = map[string]string{
+	"tastiera_layout":      "testo",    // it, us, "it,us"
+	"tastiera_variante":    "testo",    // nodeadkeys…
+	"tastiera_opzioni":     "testo",    // caps:escape,grp:alt_shift_toggle
+	"tastiera_modello":     "testo",    // pc105
+	"tastiera_ritardo":     "100-1000", // ms prima della ripetizione
+	"tastiera_velocita":    "5-100",    // ripetizioni al secondo
+	"bloc_num":             "bool",     // tastierino numerico acceso all'avvio
+	"mouse_velocita":       "velocita", // -1…1
+	"mouse_profilo":        "profilo",  // adattivo | piatto
+	"mouse_mancino":        "bool",
+	"mouse_naturale":       "bool",
+	"touchpad_velocita":    "velocita",
+	"touchpad_profilo":     "profilo",
+	"touchpad_tocco":       "bool",
+	"touchpad_naturale":    "bool",
+	"touchpad_dwt":         "bool", // disattivo mentre si scrive
+	"touchpad_clic":        "clic", // aree | dita
+	"touchpad_trascina":    "bool", // tocca e trascina
+	"touchpad_gesti":       "bool", // gesture a tre e quattro dita
+	"touchpad_mancino":     "bool",
+	"touchpad_scorrimento": "scorrimento", // dita | bordo
+}
+
+// AzioniScorciatoie: le azioni di ION a cui si può legare una combinazione
+// (valore "azione:NOME"); "-" toglie una scorciatoia di serie.
+var ShortcutActions = []string{
+	"terminale", "chiudi", "fluttua", "schermo-intero", "massimizza", "esci", "anello", "lanciatore",
+	"esposizione", "nido", "scratch", "riavvia-shell", "ricarica", "rilascia", "gruppo", "svuota-gruppo",
+	"larghezza", "colonna-piena", "centra", "impila", "estrai", "disposizione", "minimizza",
+	"fuoco-sinistra", "fuoco-destra", "fuoco-su", "fuoco-giu",
+	"sposta-sinistra", "sposta-destra", "sposta-su", "sposta-giu",
+	"allarga", "stringi", "piu-alta", "piu-bassa",
+	"spazio-1", "spazio-2", "spazio-3", "spazio-4", "spazio-5", "spazio-6", "spazio-7",
+	"manda-1", "manda-2", "manda-3", "manda-4", "manda-5", "manda-6", "manda-7",
+	"notifiche", "appunti", "host", "note",
+}
+
+var freeName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,40}$`)
+var colorHex = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
+
+func truth(v string) (string, error) {
+	switch strings.ToLower(v) {
+	case "1", "true", "si", "sì", "on", "yes", "vero":
+		return "true", nil
+	case "0", "false", "no", "off", "falso":
+		return "false", nil
+	}
+	return "", fmt.Errorf("serve sì o no (true/false), non %q", v)
+}
+
+func interval(v string, min, max int) (string, error) {
+	n, err := strconv.Atoi(strings.TrimSpace(v))
+	if err != nil || n < min || n > max {
+		return "", fmt.Errorf("serve un numero da %d a %d, non %q", min, max, v)
+	}
+	return strconv.Itoa(n), nil
+}
+
+// ValidaTabella controlla (e normalizza) una voce di una tabella.
+func ValidateTable(table, key, value string) (string, string, error) {
+	switch table {
+	case "input":
+		kind, ok := InputKeys[key]
+		if !ok {
+			return "", "", fmt.Errorf("input: chiave sconosciuta %q", key)
+		}
+		switch kind {
+		case "bool":
+			v, err := truth(value)
+			return key, v, err
+		case "velocita":
+			f, err := strconv.ParseFloat(value, 64)
+			if err != nil || f < -1 || f > 1 {
+				return "", "", fmt.Errorf("%s: un numero da -1 a 1, non %q", key, value)
+			}
+			return key, strconv.FormatFloat(f, 'f', -1, 64), nil
+		case "profilo":
+			if value != "adattivo" && value != "piatto" {
+				return "", "", fmt.Errorf("%s: adattivo o piatto", key)
+			}
+		case "clic":
+			if value != "aree" && value != "dita" {
+				return "", "", fmt.Errorf("%s: aree o dita", key)
+			}
+		case "scorrimento":
+			if value != "dita" && value != "bordo" {
+				return "", "", fmt.Errorf("%s: dita o bordo", key)
+			}
+		case "testo":
+			if strings.ContainsAny(value, "\n\"'`$;") {
+				return "", "", fmt.Errorf("%s: valore non valido", key)
+			}
+		default:
+			var a, b int
+			fmt.Sscanf(kind, "%d-%d", &a, &b)
+			v, err := interval(value, a, b)
+			return key, v, err
+		}
+		return key, value, nil
+	case "spazi":
+		if key == "monitor" {
+			if value != "righe" && value != "separati" {
+				return "", "", fmt.Errorf("spazi.monitor: righe o separati")
+			}
+			return key, value, nil
+		}
+		if key == "tasto_centrale" {
+			switch value {
+			case "sempre", "sfondo", "super", "spento":
+				return key, value, nil
+			}
+			return "", "", fmt.Errorf("spazi.tasto_centrale: sempre, sfondo, super o spento")
+		}
+		n, field, ok := strings.Cut(key, ".")
+		if !ok || len(n) != 1 || n < "1" || n > "7" {
+			return "", "", fmt.Errorf("spazi: chiavi N.nome, N.disposizione, N.monitor (N da 1 a 7), monitor o tasto_centrale")
+		}
+		switch field {
+		case "nome":
+			if len([]rune(value)) > 24 || strings.ContainsAny(value, "\n\"") {
+				return "", "", fmt.Errorf("spazi.%s: un nome breve (24 caratteri)", key)
+			}
+		case "disposizione":
+			if value != "colonne" && value != "pila" {
+				return "", "", fmt.Errorf("spazi.%s: colonne o pila", key)
+			}
+		case "monitor":
+			if strings.ContainsAny(value, " \n\"") {
+				return "", "", fmt.Errorf("spazi.%s: il nome di un monitor (DP-1, HDMI-A-1…)", key)
+			}
+		default:
+			return "", "", fmt.Errorf("spazi: campo sconosciuto %q", field)
+		}
+		return key, value, nil
+	case "scorciatoie":
+		c, err := keymap.Parse(key)
+		if err != nil {
+			return "", "", err
+		}
+		if c.Key == "" {
+			return "", "", fmt.Errorf("scorciatoie: serve un tasto oltre ai modificatori (%s)", key)
+		}
+		if strings.HasPrefix(value, "azione:") {
+			a := strings.TrimPrefix(value, "azione:")
+			ok := false
+			for _, x := range ShortcutActions {
+				ok = ok || x == a
+			}
+			if !ok {
+				return "", "", fmt.Errorf("scorciatoie: azione sconosciuta %q", a)
+			}
+		}
+		return c.String(), value, nil
+	case "ssh":
+		switch key {
+		case "utente", "chiave", "salto", "opzioni":
+			if strings.ContainsAny(value, "\n\"") {
+				return "", "", fmt.Errorf("ssh.%s: valore non valido", key)
+			}
+		case "porta":
+			v, err := interval(value, 1, 65535)
+			return key, v, err
+		case "keepalive":
+			v, err := interval(value, 0, 3600)
+			return key, v, err
+		case "inoltro_agente", "agente", "multiplex":
+			v, err := truth(value)
+			return key, v, err
+		default:
+			return "", "", fmt.Errorf("ssh: chiavi utente, porta, chiave, salto, keepalive, inoltro_agente, agente, multiplex, opzioni")
+		}
+		return key, value, nil
+	case "file":
+		allowed, ok := FileKeys[key]
+		if !ok {
+			return "", "", fmt.Errorf("file: chiave sconosciuta %q", key)
+		}
+		if len(allowed) == 2 && allowed[0] == "true" {
+			v, err := truth(value)
+			return key, v, err
+		}
+		for _, a := range allowed {
+			if a == value {
+				return key, value, nil
+			}
+		}
+		return "", "", fmt.Errorf("file.%s: %s", key, strings.Join(allowed, ", "))
+	case "istanze":
+		if !freeName.MatchString(key) {
+			return "", "", fmt.Errorf("istanze: l'id dell'app (firefox, org.mozilla.firefox…)")
+		}
+		switch value {
+		case "chiudi", "separato", "chiedi":
+			return key, value, nil
+		}
+		return "", "", fmt.Errorf("istanze.%s: chiudi, separato o chiedi", key)
+	case "snippet":
+		if !freeName.MatchString(key) {
+			return "", "", fmt.Errorf("snippet: nome con lettere, cifre, . _ -")
+		}
+		if strings.TrimSpace(value) == "" || strings.ContainsAny(value, "\n\r") {
+			return "", "", fmt.Errorf("snippet.%s: un comando su una riga", key)
+		}
+		return key, value, nil
+	case "tunnel":
+		if err := ValidateTunnel(key, value); err != nil {
+			return "", "", fmt.Errorf("tunnel.%s: %v", key, err)
+		}
+		return key, value, nil
+	case "servizi":
+		if err := ValidateService(key, value); err != nil {
+			return "", "", err
+		}
+		return key, value, nil
+	case "alimentazione":
+		if err := ValidatePower(key, value); err != nil {
+			return "", "", err
+		}
+		return key, value, nil
+	case "regole":
+		if key == "" || strings.ContainsAny(key, " \n\"=") {
+			return "", "", fmt.Errorf("regole: l'id dell'app o il titolo (con * e ?)")
+		}
+		if err := ValidateRule(value); err != nil {
+			return "", "", fmt.Errorf("regole.%s: %v", key, err)
+		}
+		return key, value, nil
+	case "colori_tema":
+		// un colore della tavolozza del tema, sopra il tema scelto
+		ok := false
+		for _, c := range PaletteColors {
+			ok = ok || c == key
+		}
+		if !ok {
+			return "", "", fmt.Errorf("colori_tema: un colore della tavolozza (%s)", strings.Join(PaletteColors, ", "))
+		}
+		v := strings.ToLower(value)
+		if !colorHex.MatchString(v) {
+			return "", "", fmt.Errorf("colori_tema.%s: #rrggbb", key)
+		}
+		return key, v, nil
+	case "colori_notifiche":
+		ok := false
+		for _, l := range NotificationLevels {
+			ok = ok || l == key
+		}
+		if !ok {
+			return "", "", fmt.Errorf("colori_notifiche: un livello (%s)", strings.Join(NotificationLevels, ", "))
+		}
+		if value != "nessuno" && !colorHex.MatchString(value) {
+			return "", "", fmt.Errorf("colori_notifiche.%s: #rrggbb o nessuno", key)
+		}
+		return key, value, nil
+	case "sfondi":
+		if key != "tutti" && (strings.ContainsAny(key, " \n\"") || key == "") {
+			return "", "", fmt.Errorf("sfondi: tutti o il nome di un monitor (DP-1, HDMI-A-1…)")
+		}
+		if err := ValidateWallpaper(value); err != nil {
+			return "", "", err
+		}
+		return key, value, nil
+	case "notifiche":
+		if !freeName.MatchString(key) {
+			return "", "", fmt.Errorf("notifiche: il nome della fonte (lettere, cifre, - _ .)")
+		}
+		if err := ValidateSource(value); err != nil {
+			return "", "", err
+		}
+		return key, value, nil
+	}
+	return "", "", ErrKey
+}
+
+// Fonte è una fonte di notifiche oltre al servizio D-Bus. Il valore in
+// [notifiche] è "tipo|parametro|parametro…":
+//
+//	journal|err[|unità]             righe del journal fino a quella priorità
+//	comando|SECONDI|comando         ogni riga nuova dell'uscita è una notifica
+//	file|PERCORSO[|espressione]     righe nuove del file (che corrispondono)
+//	ntfy|URL                        argomento ntfy (https://ntfy.sh/argomento)
+type Source struct {
+	Name   string
+	Kind   string
+	Params []string
+}
+
+// ValidaFonte controlla la descrizione di una fonte.
+func ValidateSource(v string) error {
+	p := strings.Split(v, "|")
+	switch p[0] {
+	case "journal":
+		if len(p) < 2 || len(p) > 3 {
+			return fmt.Errorf("journal|PRIORITÀ[|UNITÀ] (priorità: emerg, alert, crit, err, warning, notice, info)")
+		}
+		switch p[1] {
+		case "emerg", "alert", "crit", "err", "warning", "notice", "info", "0", "1", "2", "3", "4", "5", "6":
+		default:
+			return fmt.Errorf("journal: priorità sconosciuta %q", p[1])
+		}
+	case "comando":
+		if len(p) < 3 {
+			return fmt.Errorf("comando|SECONDI|COMANDO")
+		}
+		if _, err := interval(p[1], 5, 86400); err != nil {
+			return fmt.Errorf("comando: secondi da 5 a 86400")
+		}
+		if strings.TrimSpace(strings.Join(p[2:], "|")) == "" {
+			return fmt.Errorf("comando: manca il comando")
+		}
+	case "file":
+		if len(p) < 2 || !strings.HasPrefix(p[1], "/") && !strings.HasPrefix(p[1], "~/") {
+			return fmt.Errorf("file|PERCORSO[|ESPRESSIONE]: un percorso assoluto")
+		}
+		if len(p) > 2 && p[2] != "" {
+			if _, err := regexp.Compile(strings.Join(p[2:], "|")); err != nil {
+				return fmt.Errorf("file: espressione non valida: %v", err)
+			}
+		}
+	case "ntfy":
+		if len(p) != 2 || !(strings.HasPrefix(p[1], "https://") || strings.HasPrefix(p[1], "http://")) {
+			return fmt.Errorf("ntfy|URL (https://ntfy.sh/argomento)")
+		}
+	case "webhook":
+		if len(p) < 2 || len(p) > 3 {
+			return fmt.Errorf("webhook|PORTA[|TOKEN] (o INDIRIZZO:PORTA)")
+		}
+		port := p[1]
+		if i := strings.LastIndex(port, ":"); i >= 0 {
+			if !strings.Contains(port[:i], ".") && port[:i] != "" && !strings.Contains(port[:i], "[") && port[:i] != "localhost" {
+				return fmt.Errorf("webhook: INDIRIZZO:PORTA (127.0.0.1:9099)")
+			}
+			port = port[i+1:]
+		}
+		if _, err := interval(port, 1024, 65535); err != nil {
+			return fmt.Errorf("webhook: porta da 1024 a 65535")
+		}
+		if len(p) == 3 && strings.ContainsAny(p[2], " \"'") {
+			return fmt.Errorf("webhook: token senza spazi né virgolette")
+		}
+		if strings.Contains(p[1], ":") && !strings.HasPrefix(p[1], "127.") && !strings.HasPrefix(p[1], "localhost") && (len(p) < 3 || len(p[2]) < 12) {
+			return fmt.Errorf("webhook: su un indirizzo non locale serve un token di almeno 12 caratteri")
+		}
+	case "imap":
+		if len(p) < 4 || p[1] == "" || p[2] == "" || strings.TrimSpace(p[3]) == "" {
+			return fmt.Errorf("imap|SERVER[:PORTA]|UTENTE|COMANDO_PASSWORD[|CARTELLA[|FILTRO]]")
+		}
+		if len(p) > 5 && p[5] != "" {
+			if _, err := regexp.Compile(strings.Join(p[5:], "|")); err != nil {
+				return fmt.Errorf("imap: filtro non valido: %v", err)
+			}
+		}
+	default:
+		return fmt.Errorf("notifiche: tipi journal, comando, file, ntfy, webhook, imap")
+	}
+	return nil
+}
+
+// Fonti restituisce le fonti di notifiche valide della configurazione.
+func (g General) Sources() []Source {
+	var l []Source
+	for name, v := range g.Notifications {
+		if ValidateSource(v) != nil {
+			continue
+		}
+		p := strings.Split(v, "|")
+		f := Source{Name: name, Kind: p[0], Params: p[1:]}
+		// comando e espressione possono contenere "|"
+		if (f.Kind == "comando" || f.Kind == "file") && len(p) > 3 {
+			f.Params = []string{p[1], strings.Join(p[2:], "|")}
+		}
+		if f.Kind == "imap" && len(p) > 6 {
+			f.Params = append(append([]string{}, p[1:5]...), strings.Join(p[5:], "|"))
+		}
+		l = append(l, f)
+	}
+	return l
+}
+
+// tabella dà la mappa di una sezione della configurazione.
+func (g *General) table(name string) *map[string]string {
+	switch name {
+	case "input":
+		return &g.Input
+	case "spazi":
+		return &g.Workspaces
+	case "scorciatoie":
+		return &g.Shortcuts
+	case "ssh":
+		return &g.SSH
+	case "notifiche":
+		return &g.Notifications
+	case "file":
+		return &g.File
+	case "sfondi":
+		return &g.Wallpapers
+	case "istanze":
+		return &g.Instances
+	case "colori_notifiche":
+		return &g.NotificationColors
+	case "colori_tema":
+		return &g.ThemeColors
+	case "regole":
+		return &g.Rules
+	case "servizi":
+		return &g.Services
+	case "alimentazione":
+		return &g.Power
+	case "tunnel":
+		return &g.Tunnel
+	case "snippet":
+		return &g.Snippet
+	}
+	return nil
+}
+
+func (l *locale) table(name string) *map[string]string {
+	switch name {
+	case "input":
+		return &l.Input
+	case "spazi":
+		return &l.Workspaces
+	case "scorciatoie":
+		return &l.Shortcuts
+	case "ssh":
+		return &l.SSH
+	case "notifiche":
+		return &l.Notifications
+	case "file":
+		return &l.File
+	case "sfondi":
+		return &l.Wallpapers
+	case "istanze":
+		return &l.Instances
+	case "colori_notifiche":
+		return &l.NotificationColors
+	case "colori_tema":
+		return &l.ThemeColors
+	case "regole":
+		return &l.Rules
+	case "servizi":
+		return &l.Services
+	case "alimentazione":
+		return &l.Power
+	case "tunnel":
+		return &l.Tunnel
+	case "snippet":
+		return &l.Snippet
+	}
+	return nil
+}
+
+// unisciTabelle porta in g le tabelle di corewm.toml e poi di corewm.local.toml.
+func mergeTables(g *General, readOne General, loc locale) {
+	for _, t := range Tables {
+		dst := g.table(t)
+		if *dst == nil {
+			*dst = map[string]string{}
+		}
+		for k, v := range *readOne.table(t) {
+			(*dst)[k] = v
+		}
+		for k, v := range *loc.table(t) {
+			if v == "" {
+				delete(*dst, k)
+				continue
+			}
+			(*dst)[k] = v
+		}
+	}
+}
+
+// impostaTabella gestisce config-set SEZIONE.CHIAVE [VALORE].
+func setTable(l *locale, key, value string) (bool, error) {
+	sect, k, ok := strings.Cut(key, ".")
+	if !ok {
+		return false, nil
+	}
+	m := l.table(sect)
+	if m == nil {
+		return false, nil
+	}
+	if *m == nil {
+		*m = map[string]string{}
+	}
+	if value == "" {
+		// via dal locale; per le fonti e le scorciatoie scritte a mano in
+		// corewm.toml si può spegnere con "-"
+		if sect == "scorciatoie" {
+			if c, err := keymap.Parse(k); err == nil {
+				k = c.String()
+			}
+		}
+		delete(*m, k)
+		return true, nil
+	}
+	k2, v2, err := ValidateTable(sect, k, value)
+	if err != nil {
+		return true, err
+	}
+	(*m)[k2] = v2
+	return true, nil
+}
+
+// ModiSfondo: come l'immagine riempie lo schermo.
+var WallpaperModes = []string{"riempi", "adatta", "estendi", "centra", "affianca"}
+
+// ValidaSfondo controlla uno sfondo di [sfondi]: "#rrggbb" (tinta unita) o
+// "PERCORSO[|modo]" con un percorso assoluto (o ~/…) a un'immagine, o
+// "tema" (solo il colore di fondo del tema, senza lo sfondo di serie).
+func ValidateWallpaper(v string) error {
+	if v == "tema" {
+		return nil
+	}
+	if strings.HasPrefix(v, "#") {
+		if !regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`).MatchString(v) {
+			return fmt.Errorf("sfondi: colore #rrggbb, non %q", v)
+		}
+		return nil
+	}
+	path, mode, with := strings.Cut(v, "|")
+	if !strings.HasPrefix(path, "/") && !strings.HasPrefix(path, "~/") {
+		return fmt.Errorf("sfondi: un percorso assoluto a un'immagine (o ~/…), oppure #rrggbb")
+	}
+	if strings.ContainsAny(path, "\n\"") {
+		return fmt.Errorf("sfondi: percorso non valido")
+	}
+	if with {
+		for _, m := range WallpaperModes {
+			if m == mode {
+				return nil
+			}
+		}
+		return fmt.Errorf("sfondi: modo %s", strings.Join(WallpaperModes, ", "))
+	}
+	return nil
+}
+
+// ValidaRegola controlla una regola di [regole]: voci separate da virgole,
+// spazio=1…99, monitor=NOME, fluttuante, tessera, larghezza=0.1…1 (o 10%…100%),
+// massimizzata.
+func ValidateRule(v string) error {
+	entries := 0
+	for _, p := range strings.Split(v, ",") {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		entries++
+		k, val, _ := strings.Cut(p, "=")
+		k, val = strings.TrimSpace(k), strings.TrimSpace(val)
+		switch k {
+		case "spazio":
+			n, err := strconv.Atoi(val)
+			if err != nil || n < 1 || n > 99 {
+				return fmt.Errorf("spazio da 1 a 99")
+			}
+		case "monitor":
+			if val == "" || strings.ContainsAny(val, " \n\"") {
+				return fmt.Errorf("monitor=NOME (DP-1, HDMI-A-1…)")
+			}
+		case "fluttuante", "tessera", "massimizzata":
+			if val != "" && val != "true" && val != "false" {
+				return fmt.Errorf("%s senza valore (o true/false)", k)
+			}
+		case "larghezza":
+			f, err := strconv.ParseFloat(strings.TrimSuffix(val, "%"), 64)
+			if strings.HasSuffix(val, "%") || f > 1 {
+				f /= 100
+			}
+			if err != nil || f < 0.1 || f > 1 {
+				return fmt.Errorf("larghezza da 0.1 a 1 (o da 10%% a 100%%)")
+			}
+		default:
+			return fmt.Errorf("voce sconosciuta %q (spazio, monitor, fluttuante, tessera, larghezza, massimizzata)", k)
+		}
+	}
+	if entries == 0 {
+		return fmt.Errorf("almeno una voce: spazio, monitor, fluttuante, tessera, larghezza, massimizzata")
+	}
+	return nil
+}
+
+var clock = regexp.MustCompile(`^([01]?\d|2[0-3]):[0-5]\d$`)
+
+// ValidaServizio controlla una voce di [servizi]:
+//   - host_controllo: secondi tra due controlli degli host (0 = spento, 15…3600)
+//   - non_disturbare: "22:00-07:00" (fascia di ogni giorno) o "" / "spento"
+//   - livello_minimo: livello sotto cui le notifiche delle fonti non si mostrano
+//   - registrazioni: cartella delle registrazioni dello schermo
+//   - sessione: "ripristina" o "spento" (riapertura delle finestre al login)
+func ValidateService(key, value string) error {
+	switch key {
+	case "host_controllo":
+		n, err := strconv.Atoi(value)
+		if err != nil || (n != 0 && (n < 15 || n > 3600)) {
+			return fmt.Errorf("servizi.host_controllo: secondi da 15 a 3600, o 0 per spento")
+		}
+	case "non_disturbare":
+		if value == "spento" || value == "sempre" {
+			return nil
+		}
+		from, a, ok := strings.Cut(value, "-")
+		if !ok || !clock.MatchString(strings.TrimSpace(from)) || !clock.MatchString(strings.TrimSpace(a)) {
+			return fmt.Errorf("servizi.non_disturbare: HH:MM-HH:MM (es. 22:00-07:00), sempre o spento")
+		}
+	case "livello_minimo":
+		for _, l := range NotificationLevels {
+			if l == value {
+				return nil
+			}
+		}
+		return fmt.Errorf("servizi.livello_minimo: %s", strings.Join(NotificationLevels, ", "))
+	case "registrazioni":
+		if !strings.HasPrefix(value, "/") && !strings.HasPrefix(value, "~/") {
+			return fmt.Errorf("servizi.registrazioni: un percorso assoluto (o ~/…)")
+		}
+	case "sessione":
+		if value != "ripristina" && value != "spento" {
+			return fmt.Errorf("servizi.sessione: ripristina o spento")
+		}
+	default:
+		return fmt.Errorf("servizi: host_controllo, non_disturbare, livello_minimo, registrazioni o sessione")
+	}
+	return nil
+}
+
+// AzioniInattivita, AzioniCritiche, AzioniCoperchio: valori delle azioni di [alimentazione].
+var (
+	IdleActions     = []string{"sospendi", "iberna", "ibrida", "spegni"}
+	CriticalActions = []string{"nessuna", "sospendi", "iberna", "ibrida", "spegni"}
+	LidActions      = []string{"default", "nessuna", "blocca", "spegni_schermo", "sospendi", "iberna", "ibrida", "spegni"}
+)
+
+// ValidaAlimentazione controlla una voce di [alimentazione]:
+//   - attenua, spegni_schermo, sospendi: minuti di inattività (0 = mai, fino a 1440);
+//     con _batteria i minuti a batteria (-1 = come con l'alimentatore)
+//   - azione_inattivita: sospendi, iberna, ibrida, spegni
+//   - batteria_bassa, batteria_critica: percentuali (0 = spento); azione_critica
+//   - coperchio, coperchio_alimentato: default (logind) o un'azione; per
+//     coperchio_alimentato anche eredita (come a batteria)
+func ValidatePower(key, value string) error {
+	value = strings.TrimSpace(value)
+	between := func(min, max int) error {
+		n, err := strconv.Atoi(value)
+		if err != nil || n < min || n > max {
+			return fmt.Errorf("alimentazione.%s: un numero da %d a %d", key, min, max)
+		}
+		return nil
+	}
+	in := func(valid ...string) error {
+		for _, v := range valid {
+			if v == value {
+				return nil
+			}
+		}
+		return fmt.Errorf("alimentazione.%s: %s", key, strings.Join(valid, ", "))
+	}
+	switch key {
+	case "attenua", "spegni_schermo", "sospendi":
+		return between(0, 1440)
+	case "attenua_batteria", "spegni_schermo_batteria", "sospendi_batteria":
+		return between(-1, 1440)
+	case "batteria_bassa", "batteria_critica":
+		return between(0, 100)
+	case "azione_inattivita":
+		return in(IdleActions...)
+	case "azione_critica":
+		return in(CriticalActions...)
+	case "coperchio":
+		return in(LidActions...)
+	case "coperchio_alimentato":
+		return in(append([]string{"eredita"}, LidActions...)...)
+	}
+	return fmt.Errorf("alimentazione: attenua, spegni_schermo, sospendi (anche _batteria), azione_inattivita, batteria_bassa, batteria_critica, azione_critica, coperchio o coperchio_alimentato")
+}
+
+// ValidaTunnel controlla una voce di [tunnel]: "HOST|L|8006:localhost:8006".
+func ValidateTunnel(name, value string) error { return tunnel.Validate(name, value) }
+
+// ColoriTavolozza: i colori di un tema modificabili uno per uno (colori_tema).
+var PaletteColors = []string{"fondo", "superficie", "pannello", "linea_inattiva", "testo", "testo_tenue",
+	"accento", "critico", "manutenzione", "produzione", "test"}

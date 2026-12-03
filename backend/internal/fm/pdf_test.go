@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestAnteprimaPDF(t *testing.T) {
+func TestPDFPreview(t *testing.T) {
 	if _, err := exec.LookPath("pdftoppm"); err != nil {
 		t.Skip("pdftoppm assente")
 	}
@@ -17,7 +17,7 @@ func TestAnteprimaPDF(t *testing.T) {
 		t.Skip("COREWM_PROVA_PDF non impostata")
 	}
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	d, err := anteprimaPDF(pdf, 2)
+	d, err := previewPDF(pdf, 2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func TestAnteprimaPDF(t *testing.T) {
 		t.Fatalf("png assente: %v", err)
 	}
 	// oltre l'ultima si resta sull'ultima
-	if d, _ = anteprimaPDF(pdf, 99); d["pagina"] != 3 {
+	if d, _ = previewPDF(pdf, 99); d["pagina"] != 3 {
 		t.Fatalf("pagina oltre la fine: %v", d)
 	}
 }

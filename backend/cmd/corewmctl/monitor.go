@@ -24,32 +24,32 @@ import (
 )
 
 type monitorInfo struct {
-	Nome        string   `json:"nome"`
-	Descrizione string   `json:"descrizione"`
-	Attivo      bool     `json:"attivo"`
-	Specchio    *string  `json:"specchio"`
-	Modo        *string  `json:"modo"`
-	Modi        []string `json:"modi"`
-	Posizione   [2]int   `json:"posizione"`
-	Logica      [2]int   `json:"logica"`
-	Scala       float64  `json:"scala"`
+	Name        string   `json:"nome"`
+	Description string   `json:"descrizione"`
+	Active      bool     `json:"attivo"`
+	Mirror      *string  `json:"specchio"`
+	Mode        *string  `json:"modo"`
+	Modes       []string `json:"modi"`
+	Position    [2]int   `json:"posizione"`
+	Logical     [2]int   `json:"logica"`
+	Scale       float64  `json:"scala"`
 	// ScalaPropria: scelta per questo monitor (altrimenti vale quella generale)
-	ScalaPropria bool   `json:"scala_propria"`
-	Rotazione    string `json:"rotazione"`
-	Spazio       *int   `json:"spazio"`
+	OwnScale bool   `json:"scala_propria"`
+	Rotation string `json:"rotazione"`
+	Space    *int   `json:"spazio"`
 }
 
-type statoMonitor struct {
-	Primario       *string       `json:"primario"`
-	PrimarioScelto *string       `json:"primario_scelto"`
-	Nuovi          string        `json:"nuovi"`
-	Annidato       bool          `json:"annidato"`
-	Elenco         []monitorInfo `json:"elenco"`
+type monitorState struct {
+	Primary       *string       `json:"primario"`
+	PrimaryChosen *string       `json:"primario_scelto"`
+	NewItems      string        `json:"nuovi"`
+	Nested        bool          `json:"annidato"`
+	List          []monitorInfo `json:"elenco"`
 }
 
 // modoDa: "2560x1440", "2560x1440@60", "2560x1440@59.95" o "…@59951" (mHz).
-func modoDa(s string) (string, error) {
-	dim, f, ha := strings.Cut(s, "@")
+func modeFrom(s string) (string, error) {
+	dim, f, hasRate := strings.Cut(s, "@")
 	w, h, ok := strings.Cut(dim, "x")
 	if !ok {
 		return "", fmt.Errorf("modo non valido: %s (es. 2560x1440@60)", s)
@@ -61,7 +61,7 @@ func modoDa(s string) (string, error) {
 		return "", fmt.Errorf("modo non valido: %s", s)
 	}
 	mhz := 0
-	if ha {
+	if hasRate {
 		v, err := strconv.ParseFloat(f, 64)
 		if err != nil || v <= 0 {
 			return "", fmt.Errorf("frequenza non valida: %s", f)
@@ -74,26 +74,26 @@ func modoDa(s string) (string, error) {
 	return fmt.Sprintf("%sx%s@%d", w, h, mhz), nil
 }
 
-func comandoMonitor(cmd string, args []string) error {
-	if err := richiediION(); err != nil {
+func cmdMonitor(cmd string, args []string) error {
+	if err := requireION(); err != nil {
 		return err
 	}
-	var st statoMonitor
-	chiedi := func(r map[string]any) error {
-		var risposta struct {
-			Monitor *statoMonitor `json:"monitor"`
+	var st monitorState
+	ask := func(r map[string]any) error {
+		var response struct {
+			Monitor *monitorState `json:"monitor"`
 		}
-		if err := comp.Chiedi(r, &risposta); err != nil {
+		if err := comp.Ask(r, &response); err != nil {
 			return err
 		}
-		if risposta.Monitor != nil {
-			st = *risposta.Monitor
+		if response.Monitor != nil {
+			st = *response.Monitor
 		}
 		return nil
 	}
 	switch cmd {
 	case "outputs":
-		if err := chiedi(map[string]any{"cmd": "outputs"}); err != nil {
+		if err := ask(map[string]any{"cmd": "outputs"}); err != nil {
 			return err
 		}
 	case "output-set":
@@ -110,7 +110,7 @@ func comandoMonitor(cmd string, args []string) error {
 			case "attivo", "on":
 				m["attivo"] = v != "off" && v != "false" && v != "no" && v != "0"
 			case "modo", "mode":
-				mo, err := modoDa(v)
+				mo, err := modeFrom(v)
 				if err != nil {
 					return err
 				}
@@ -144,7 +144,7 @@ func comandoMonitor(cmd string, args []string) error {
 				return fmt.Errorf("chiave sconosciuta: %s", k)
 			}
 		}
-		if err := chiedi(map[string]any{"cmd": "output-set", "outputs": []any{m}}); err != nil {
+		if err := ask(map[string]any{"cmd": "output-set", "outputs": []any{m}}); err != nil {
 			return err
 		}
 	case "output-apply":
@@ -155,56 +155,56 @@ func comandoMonitor(cmd string, args []string) error {
 		if err := json.Unmarshal([]byte(args[0]), &l); err != nil {
 			return fmt.Errorf("output-apply: JSON non valido: %w", err)
 		}
-		if err := chiedi(map[string]any{"cmd": "output-set", "outputs": l}); err != nil {
+		if err := ask(map[string]any{"cmd": "output-set", "outputs": l}); err != nil {
 			return err
 		}
 	case "output-primary":
-		nome := ""
+		name := ""
 		if len(args) > 0 {
-			nome = args[0]
+			name = args[0]
 		}
-		if err := chiedi(map[string]any{"cmd": "output-primary", "nome": nome}); err != nil {
+		if err := ask(map[string]any{"cmd": "output-primary", "nome": name}); err != nil {
 			return err
 		}
 	case "output-new":
 		if len(args) != 1 {
 			return errors.New("output-new destra|sinistra|sopra|sotto|duplica")
 		}
-		if err := chiedi(map[string]any{"cmd": "output-new", "lato": args[0]}); err != nil {
+		if err := ask(map[string]any{"cmd": "output-new", "lato": args[0]}); err != nil {
 			return err
 		}
-		return chiedi(map[string]any{"cmd": "outputs"})
+		return ask(map[string]any{"cmd": "outputs"})
 	case "output-arrange":
-		vert := len(args) > 0 && (args[0] == "verticale" || args[0] == "vertical")
-		if err := chiedi(map[string]any{"cmd": "output-arrange", "verticale": vert}); err != nil {
+		vertical := len(args) > 0 && (args[0] == "verticale" || args[0] == "vertical")
+		if err := ask(map[string]any{"cmd": "output-arrange", "verticale": vertical}); err != nil {
 			return err
 		}
 	}
 	if jsonOut {
-		return stampaJSON(st)
+		return printJSON(st)
 	}
-	stampaMonitor(st)
+	printMonitor(st)
 	return nil
 }
 
-func stampaMonitor(st statoMonitor) {
-	for _, m := range st.Elenco {
-		segni := ""
-		if st.Primario != nil && *st.Primario == m.Nome {
-			segni += " principale"
+func printMonitor(st monitorState) {
+	for _, m := range st.List {
+		marks := ""
+		if st.Primary != nil && *st.Primary == m.Name {
+			marks += " principale"
 		}
-		stato := "spento"
-		if m.Attivo {
-			stato = "acceso"
+		state := "spento"
+		if m.Active {
+			state = "acceso"
 		}
-		if m.Specchio != nil {
-			stato = "duplica " + *m.Specchio
+		if m.Mirror != nil {
+			state = "duplica " + *m.Mirror
 		}
-		modo := "-"
-		if m.Modo != nil {
-			modo = *m.Modo
+		mode := "-"
+		if m.Mode != nil {
+			mode = *m.Mode
 		}
-		fmt.Printf("%-10s %-14s %-22s %5d,%-5d scala %.2f %-8s%s\n", m.Nome, stato, modo, m.Posizione[0], m.Posizione[1], m.Scala, m.Rotazione, segni)
+		fmt.Printf("%-10s %-14s %-22s %5d,%-5d scala %.2f %-8s%s\n", m.Name, state, mode, m.Position[0], m.Position[1], m.Scale, m.Rotation, marks)
 	}
-	fmt.Printf("monitor nuovi: %s\n", st.Nuovi)
+	fmt.Printf("monitor nuovi: %s\n", st.NewItems)
 }

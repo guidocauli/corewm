@@ -29,67 +29,67 @@ type FS interface {
 	Stat(p string) (fs.FileInfo, error)
 	ReadDir(p string) ([]fs.FileInfo, error)
 	Open(p string) (io.ReadCloser, error)
-	Create(p string, modo fs.FileMode) (io.WriteCloser, error)
-	Mkdir(p string, modo fs.FileMode) error
+	Create(p string, mode fs.FileMode) (io.WriteCloser, error)
+	Mkdir(p string, mode fs.FileMode) error
 	Remove(p string) error // file, link o cartella vuota
-	Rename(da, a string) error
+	Rename(from, a string) error
 	Symlink(dest, p string) error
 	Readlink(p string) (string, error)
-	Chmod(p string, modo fs.FileMode) error
+	Chmod(p string, mode fs.FileMode) error
 	Chtimes(p string, t time.Time) error
 	Home() string
 	// Locale: il percorso è anche un percorso del disco (per aprire i file).
-	Locale() bool
+	Local() bool
 }
 
 // ---------------------------------------------------------------- locale
 
-type Locale struct{}
+type Local struct{}
 
-func (Locale) Lstat(p string) (fs.FileInfo, error) { return os.Lstat(p) }
-func (Locale) Stat(p string) (fs.FileInfo, error)  { return os.Stat(p) }
-func (Locale) ReadDir(p string) ([]fs.FileInfo, error) {
-	voci, err := os.ReadDir(p)
+func (Local) Lstat(p string) (fs.FileInfo, error) { return os.Lstat(p) }
+func (Local) Stat(p string) (fs.FileInfo, error)  { return os.Stat(p) }
+func (Local) ReadDir(p string) ([]fs.FileInfo, error) {
+	entries, err := os.ReadDir(p)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]fs.FileInfo, 0, len(voci))
-	for _, v := range voci {
+	out := make([]fs.FileInfo, 0, len(entries))
+	for _, v := range entries {
 		if i, err := v.Info(); err == nil {
 			out = append(out, i)
 		}
 	}
 	return out, nil
 }
-func (Locale) Open(p string) (io.ReadCloser, error) { return os.Open(p) }
-func (Locale) Create(p string, modo fs.FileMode) (io.WriteCloser, error) {
-	return os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, modo.Perm()|0o200)
+func (Local) Open(p string) (io.ReadCloser, error) { return os.Open(p) }
+func (Local) Create(p string, mode fs.FileMode) (io.WriteCloser, error) {
+	return os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode.Perm()|0o200)
 }
-func (Locale) Mkdir(p string, modo fs.FileMode) error { return os.Mkdir(p, modo.Perm()|0o700) }
-func (Locale) Remove(p string) error                  { return os.Remove(p) }
-func (Locale) Rename(da, a string) error              { return os.Rename(da, a) }
-func (Locale) Symlink(dest, p string) error           { return os.Symlink(dest, p) }
-func (Locale) Readlink(p string) (string, error)      { return os.Readlink(p) }
-func (Locale) Chmod(p string, modo fs.FileMode) error { return os.Chmod(p, modo) }
-func (Locale) Chtimes(p string, t time.Time) error    { return os.Chtimes(p, t, t) }
-func (Locale) Home() string                           { h, _ := os.UserHomeDir(); return h }
-func (Locale) Locale() bool                           { return true }
+func (Local) Mkdir(p string, mode fs.FileMode) error { return os.Mkdir(p, mode.Perm()|0o700) }
+func (Local) Remove(p string) error                  { return os.Remove(p) }
+func (Local) Rename(from, a string) error            { return os.Rename(from, a) }
+func (Local) Symlink(dest, p string) error           { return os.Symlink(dest, p) }
+func (Local) Readlink(p string) (string, error)      { return os.Readlink(p) }
+func (Local) Chmod(p string, mode fs.FileMode) error { return os.Chmod(p, mode) }
+func (Local) Chtimes(p string, t time.Time) error    { return os.Chtimes(p, t, t) }
+func (Local) Home() string                           { h, _ := os.UserHomeDir(); return h }
+func (Local) Local() bool                            { return true }
 
 // ---------------------------------------------------------------- SFTP
 
 // Remoto è un host raggiunto con "ssh -s HOST sftp": vale tutto ciò che vale
 // per ssh (chiavi, agente, ProxyJump, ~/.ssh/config, ControlMaster).
-type Remoto struct {
-	Nome   string
+type Remote struct {
+	Name   string
 	cmd    *exec.Cmd
 	client *sftp.Client
 	home   string
-	errori strings.Builder
+	errs   strings.Builder
 }
 
 // ApriRemoto avvia ssh in modalità sottosistema sftp. argv è "ssh … DEST"
 // (vedi internal/ssh.Argomenti).
-func ApriRemoto(nome string, argv []string) (*Remoto, error) {
+func OpenRemote(name string, argv []string) (*Remote, error) {
 	if len(argv) < 2 {
 		return nil, errors.New("comando ssh non valido")
 	}
@@ -97,9 +97,9 @@ func ApriRemoto(nome string, argv []string) (*Remoto, error) {
 	args := append([]string{}, argv[1:len(argv)-1]...)
 	// senza terminale niente password: servono chiave o agente
 	args = append(args, "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-s", dest, "sftp")
-	r := &Remoto{Nome: nome}
+	r := &Remote{Name: name}
 	r.cmd = exec.Command(argv[0], args...)
-	r.cmd.Stderr = &limitato{b: &r.errori, max: 4096}
+	r.cmd.Stderr = &limited{b: &r.errs, max: 4096}
 	in, err := r.cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -111,23 +111,23 @@ func ApriRemoto(nome string, argv []string) (*Remoto, error) {
 	if err := r.cmd.Start(); err != nil {
 		return nil, err
 	}
-	pronto := make(chan error, 1)
+	ready := make(chan error, 1)
 	go func() {
 		c, err := sftp.NewClientPipe(out, in)
 		if err == nil {
 			r.client = c
 		}
-		pronto <- err
+		ready <- err
 	}()
 	select {
-	case err = <-pronto:
+	case err = <-ready:
 	case <-time.After(30 * time.Second):
 		err = errors.New("nessuna risposta")
 	}
 	if err != nil {
 		r.cmd.Process.Kill()
 		r.cmd.Wait()
-		msg := strings.TrimSpace(r.errori.String())
+		msg := strings.TrimSpace(r.errs.String())
 		if msg == "" {
 			msg = err.Error()
 		}
@@ -139,7 +139,7 @@ func ApriRemoto(nome string, argv []string) (*Remoto, error) {
 		case strings.Contains(msg, "subsystem request failed"):
 			msg += " — sull'host manca il server sftp"
 		}
-		return nil, fmt.Errorf("%s: %s", nome, msg)
+		return nil, fmt.Errorf("%s: %s", name, msg)
 	}
 	if h, err := r.client.Getwd(); err == nil {
 		r.home = h
@@ -149,13 +149,13 @@ func ApriRemoto(nome string, argv []string) (*Remoto, error) {
 	return r, nil
 }
 
-type limitato struct {
+type limited struct {
 	mu  sync.Mutex
 	b   *strings.Builder
 	max int
 }
 
-func (l *limitato) Write(p []byte) (int, error) {
+func (l *limited) Write(p []byte) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.b.Len() < l.max {
@@ -164,7 +164,7 @@ func (l *limitato) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func (r *Remoto) Chiudi() {
+func (r *Remote) Close() {
 	if r.client != nil {
 		r.client.Close()
 	}
@@ -174,24 +174,24 @@ func (r *Remoto) Chiudi() {
 	}
 }
 
-func (r *Remoto) Lstat(p string) (fs.FileInfo, error)     { return r.client.Lstat(p) }
-func (r *Remoto) Stat(p string) (fs.FileInfo, error)      { return r.client.Stat(p) }
-func (r *Remoto) ReadDir(p string) ([]fs.FileInfo, error) { return r.client.ReadDir(p) }
-func (r *Remoto) Open(p string) (io.ReadCloser, error)    { return r.client.Open(p) }
-func (r *Remoto) Create(p string, modo fs.FileMode) (io.WriteCloser, error) {
+func (r *Remote) Lstat(p string) (fs.FileInfo, error)     { return r.client.Lstat(p) }
+func (r *Remote) Stat(p string) (fs.FileInfo, error)      { return r.client.Stat(p) }
+func (r *Remote) ReadDir(p string) ([]fs.FileInfo, error) { return r.client.ReadDir(p) }
+func (r *Remote) Open(p string) (io.ReadCloser, error)    { return r.client.Open(p) }
+func (r *Remote) Create(p string, mode fs.FileMode) (io.WriteCloser, error) {
 	f, err := r.client.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC)
 	if err == nil {
-		_ = r.client.Chmod(p, modo.Perm()|0o200)
+		_ = r.client.Chmod(p, mode.Perm()|0o200)
 	}
 	return f, err
 }
-func (r *Remoto) Mkdir(p string, modo fs.FileMode) error {
+func (r *Remote) Mkdir(p string, mode fs.FileMode) error {
 	if err := r.client.Mkdir(p); err != nil {
 		return err
 	}
-	return r.client.Chmod(p, modo.Perm()|0o700)
+	return r.client.Chmod(p, mode.Perm()|0o700)
 }
-func (r *Remoto) Remove(p string) error {
+func (r *Remote) Remove(p string) error {
 	st, err := r.client.Lstat(p)
 	if err != nil {
 		return err
@@ -201,21 +201,21 @@ func (r *Remoto) Remove(p string) error {
 	}
 	return r.client.Remove(p)
 }
-func (r *Remoto) Rename(da, a string) error {
-	if err := r.client.PosixRename(da, a); err != nil {
-		return r.client.Rename(da, a)
+func (r *Remote) Rename(from, a string) error {
+	if err := r.client.PosixRename(from, a); err != nil {
+		return r.client.Rename(from, a)
 	}
 	return nil
 }
-func (r *Remoto) Symlink(dest, p string) error           { return r.client.Symlink(dest, p) }
-func (r *Remoto) Readlink(p string) (string, error)      { return r.client.ReadLink(p) }
-func (r *Remoto) Chmod(p string, modo fs.FileMode) error { return r.client.Chmod(p, modo) }
-func (r *Remoto) Chtimes(p string, t time.Time) error    { return r.client.Chtimes(p, t, t) }
-func (r *Remoto) Home() string                           { return r.home }
-func (r *Remoto) Locale() bool                           { return false }
+func (r *Remote) Symlink(dest, p string) error           { return r.client.Symlink(dest, p) }
+func (r *Remote) Readlink(p string) (string, error)      { return r.client.ReadLink(p) }
+func (r *Remote) Chmod(p string, mode fs.FileMode) error { return r.client.Chmod(p, mode) }
+func (r *Remote) Chtimes(p string, t time.Time) error    { return r.client.Chtimes(p, t, t) }
+func (r *Remote) Home() string                           { return r.home }
+func (r *Remote) Local() bool                            { return false }
 
 // Pulisci rende assoluto e pulito un percorso ("~" = home del file system).
-func Pulisci(f FS, p string) string {
+func Clean(f FS, p string) string {
 	p = strings.TrimSpace(p)
 	if p == "" || p == "~" {
 		return f.Home()

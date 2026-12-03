@@ -33,88 +33,88 @@ import (
 )
 
 // Richiesta di QML.
-type Richiesta struct {
-	ID        int      `json:"id"`
-	Op        string   `json:"op"`
-	Luogo     string   `json:"luogo"`
-	Percorso  string   `json:"percorso"`
-	Percorsi  []string `json:"percorsi"`
-	Nascosti  bool     `json:"nascosti"`
-	A         string   `json:"a"`
-	ALuogo    string   `json:"a_luogo"`
-	Cartella  string   `json:"cartella"`
-	Nome      string   `json:"nome"`
-	Testo     string   `json:"testo"`
-	Modo      string   `json:"modo"`
-	Ricorsivo bool     `json:"ricorsivo"`
-	Cestino   bool     `json:"cestino"`
-	Conflitto string   `json:"conflitto"`
-	Algoritmo string   `json:"algoritmo"`
-	Lavoro    int      `json:"lavoro"`
-	Voce      string   `json:"voce"`
-	Pagina    int      `json:"pagina"`
+type Request struct {
+	ID         int      `json:"id"`
+	Op         string   `json:"op"`
+	Place      string   `json:"luogo"`
+	Path       string   `json:"percorso"`
+	Paths      []string `json:"percorsi"`
+	ShowHidden bool     `json:"nascosti"`
+	A          string   `json:"a"`
+	ToPlace    string   `json:"a_luogo"`
+	Folder     string   `json:"cartella"`
+	Name       string   `json:"nome"`
+	Text       string   `json:"testo"`
+	Mode       string   `json:"modo"`
+	Recursive  bool     `json:"ricorsivo"`
+	Trash      bool     `json:"cestino"`
+	Conflict   string   `json:"conflitto"`
+	Algorithm  string   `json:"algoritmo"`
+	Job        int      `json:"lavoro"`
+	Entry      string   `json:"voce"`
+	Page       int      `json:"pagina"`
 }
 
 // Lavoro è un'operazione lunga (copia, spostamento, eliminazione, ricerca…).
-type Lavoro struct {
-	ID          int         `json:"id"`
-	Tipo        string      `json:"tipo"`
-	Descrizione string      `json:"descrizione"`
-	Stato       string      `json:"stato"` // corso, fatto, errore, annullato
-	Errore      string      `json:"errore,omitempty"`
-	Avanzamento Avanzamento `json:"avanzamento"`
-	annulla     context.CancelFunc
+type Job struct {
+	ID          int      `json:"id"`
+	Kind        string   `json:"tipo"`
+	Description string   `json:"descrizione"`
+	State       string   `json:"stato"` // corso, fatto, errore, annullato
+	Error       string   `json:"errore,omitempty"`
+	Progress    Progress `json:"avanzamento"`
+	cancel      context.CancelFunc
 }
 
 // Ambiente: ciò che il motore chiede a corewmctl.
-type Ambiente struct {
+type Environment struct {
 	// SSH: "ssh … DEST" per un host di Core:WM.
 	SSH func(host string) ([]string, error)
 	// Terminale: apre il terminale configurato con un comando, in una cartella.
-	Terminale func(titolo, dir string, argv ...string) error
+	Terminal func(title, dir string, argv ...string) error
 	// Apri: apre un file locale con l'app predefinita.
-	Apri func(p string) error
+	Open func(p string) error
 	// ApriCon: apre un file locale con un'app scelta (ID del .desktop).
-	ApriCon func(app, p string) error
+	OpenWith func(app, p string) error
 	// Host: elenco degli host di Core:WM (nome, gruppo, indirizzo).
 	Host func() []map[string]string
 }
 
 // Server è il motore.
 type Server struct {
-	amb      Ambiente
-	out      io.Writer
-	scrivi   sync.Mutex
-	mu       sync.Mutex
-	remoti   map[string]*Remoto
-	lavori   map[int]*Lavoro
-	prossimo int
+	envVal    Environment
+	out       io.Writer
+	write     sync.Mutex
+	mu        sync.Mutex
+	remotes   map[string]*Remote
+	jobs      map[int]*Job
+	following int
 }
 
-func NuovoServer(amb Ambiente, out io.Writer) *Server {
-	return &Server{amb: amb, out: out, remoti: map[string]*Remoto{}, lavori: map[int]*Lavoro{}}
+func NewServer(envVal Environment, out io.Writer) *Server {
+	return &Server{envVal: envVal, out: out, remotes: map[string]*Remote{}, jobs: map[int]*Job{}}
 }
 
-func (s *Server) invia(v any) {
+func (s *Server) send(v any) {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return
 	}
-	s.scrivi.Lock()
+	s.write.Lock()
 	s.out.Write(append(b, '\n'))
-	s.scrivi.Unlock()
+	s.write.Unlock()
 }
 
-func (s *Server) rispondi(id int, dati any, err error) {
+func (s *Server) reply(id int, payload any, err error) {
 	if err != nil {
-		s.invia(map[string]any{"id": id, "ok": false, "errore": messaggio(err)})
+		s.send(map[string]any{"id": id, "ok": false, "errore": message(err)})
 		return
 	}
-	s.invia(map[string]any{"id": id, "ok": true, "dati": dati})
+	s.send(map[string]any{"id": id, "ok": true, "dati": payload})
 }
 
 // messaggio toglie il rumore degli errori di Go ("open /x: permission denied").
-func messaggio(err error) string {
+func message(err error) string {
 	var pe *fs.PathError
 	if errors.As(err, &pe) {
 		switch {
@@ -135,204 +135,204 @@ func messaggio(err error) string {
 }
 
 // Chiudi chiude le connessioni.
-func (s *Server) Chiudi() {
+func (s *Server) Close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, l := range s.lavori {
-		if l.annulla != nil {
-			l.annulla()
+	for _, l := range s.jobs {
+		if l.cancel != nil {
+			l.cancel()
 		}
 	}
-	for _, r := range s.remoti {
-		r.Chiudi()
+	for _, r := range s.remotes {
+		r.Close()
 	}
 }
 
 // fs dà il file system di un luogo, collegandosi se serve.
-func (s *Server) fs(luogo string) (FS, error) {
-	if luogo == "" {
-		return Locale{}, nil
+func (s *Server) fs(place string) (FS, error) {
+	if place == "" {
+		return Local{}, nil
 	}
 	s.mu.Lock()
-	r := s.remoti[luogo]
+	r := s.remotes[place]
 	s.mu.Unlock()
 	if r != nil {
 		return r, nil
 	}
-	if s.amb.SSH == nil {
+	if s.envVal.SSH == nil {
 		return nil, errors.New("SSH non disponibile")
 	}
-	argv, err := s.amb.SSH(luogo)
+	argv, err := s.envVal.SSH(place)
 	if err != nil {
 		return nil, err
 	}
-	r, err = ApriRemoto(luogo, argv)
+	r, err = OpenRemote(place, argv)
 	if err != nil {
 		return nil, err
 	}
 	s.mu.Lock()
-	if vecchio := s.remoti[luogo]; vecchio != nil {
+	if oldOne := s.remotes[place]; oldOne != nil {
 		s.mu.Unlock()
-		r.Chiudi()
-		return vecchio, nil
+		r.Close()
+		return oldOne, nil
 	}
-	s.remoti[luogo] = r
+	s.remotes[place] = r
 	s.mu.Unlock()
 	return r, nil
 }
 
 // caduto: la connessione a un host non risponde più; la prossima richiesta
 // si ricollega.
-func (s *Server) caduto(luogo string, err error) {
-	if luogo == "" || err == nil {
+func (s *Server) fallen(place string, err error) {
+	if place == "" || err == nil {
 		return
 	}
 	if errors.Is(err, io.EOF) || strings.Contains(err.Error(), "connection lost") || strings.Contains(err.Error(), "broken pipe") {
 		s.mu.Lock()
-		if r := s.remoti[luogo]; r != nil {
-			r.Chiudi()
-			delete(s.remoti, luogo)
+		if r := s.remotes[place]; r != nil {
+			r.Close()
+			delete(s.remotes, place)
 		}
 		s.mu.Unlock()
 	}
 }
 
-func (s *Server) cambiato(luogo, dir string) {
-	s.invia(map[string]any{"evento": "cambiato", "luogo": luogo, "percorso": dir})
+func (s *Server) changed(place, dir string) {
+	s.send(map[string]any{"evento": "cambiato", "luogo": place, "percorso": dir})
 }
 
 // lavoro avvia un'operazione lunga in sottofondo.
-func (s *Server) lavoro(tipo, descrizione string, f func(ctx context.Context, l *Lavoro, avanza func(Avanzamento)) error) int {
-	ctx, annulla := context.WithCancel(context.Background())
+func (s *Server) job(kind, description string, f func(ctx context.Context, l *Job, advance func(Progress)) error) int {
+	ctx, cancel := context.WithCancel(context.Background())
 	s.mu.Lock()
-	s.prossimo++
-	l := &Lavoro{ID: s.prossimo, Tipo: tipo, Descrizione: descrizione, Stato: "corso", annulla: annulla}
-	s.lavori[l.ID] = l
+	s.following++
+	l := &Job{ID: s.following, Kind: kind, Description: description, State: "corso", cancel: cancel}
+	s.jobs[l.ID] = l
 	s.mu.Unlock()
-	manda := func() {
+	dispatch := func() {
 		s.mu.Lock()
-		copia := *l
+		copyOf := *l
 		s.mu.Unlock()
-		s.invia(map[string]any{"evento": "lavoro", "lavoro": copia})
+		s.send(map[string]any{"evento": "lavoro", "lavoro": copyOf})
 	}
-	manda()
+	dispatch()
 	go func() {
-		err := f(ctx, l, func(a Avanzamento) {
+		err := f(ctx, l, func(a Progress) {
 			s.mu.Lock()
-			l.Avanzamento = a
+			l.Progress = a
 			s.mu.Unlock()
-			manda()
+			dispatch()
 		})
 		s.mu.Lock()
 		switch {
 		case errors.Is(err, context.Canceled):
-			l.Stato = "annullato"
+			l.State = "annullato"
 		case err != nil:
-			l.Stato, l.Errore = "errore", messaggio(err)
+			l.State, l.Error = "errore", message(err)
 		default:
-			l.Stato = "fatto"
+			l.State = "fatto"
 		}
-		delete(s.lavori, l.ID)
+		delete(s.jobs, l.ID)
 		s.mu.Unlock()
-		annulla()
-		manda()
+		cancel()
+		dispatch()
 	}()
 	return l.ID
 }
 
 // Servi legge le richieste finché stdin non si chiude.
-func (s *Server) Servi(in io.Reader) {
+func (s *Server) Serve(in io.Reader) {
 	sc := bufio.NewScanner(in)
 	sc.Buffer(make([]byte, 64*1024), 16*1024*1024)
-	var attese sync.WaitGroup
+	var expectedList sync.WaitGroup
 	for sc.Scan() {
-		var r Richiesta
+		var r Request
 		if err := json.Unmarshal(sc.Bytes(), &r); err != nil {
-			s.invia(map[string]any{"ok": false, "errore": "richiesta non valida"})
+			s.send(map[string]any{"ok": false, "errore": "richiesta non valida"})
 			continue
 		}
 		// senza bloccare le altre richieste (un host lento)
-		attese.Add(1)
+		expectedList.Add(1)
 		go func() {
-			defer attese.Done()
-			s.gestisci(r)
+			defer expectedList.Done()
+			s.handle(r)
 		}()
 	}
-	attese.Wait()
-	s.Chiudi()
+	expectedList.Wait()
+	s.Close()
 }
 
-func (s *Server) gestisci(r Richiesta) {
+func (s *Server) handle(r Request) {
 	defer func() {
 		if e := recover(); e != nil {
-			s.rispondi(r.ID, nil, fmt.Errorf("errore interno: %v", e))
+			s.reply(r.ID, nil, fmt.Errorf("errore interno: %v", e))
 		}
 	}()
-	dati, err := s.op(r)
+	payload, err := s.op(r)
 	if err != nil {
-		s.caduto(r.Luogo, err)
+		s.fallen(r.Place, err)
 	}
-	s.rispondi(r.ID, dati, err)
+	s.reply(r.ID, payload, err)
 }
 
-func (s *Server) op(r Richiesta) (any, error) {
+func (s *Server) op(r Request) (any, error) {
 	switch r.Op {
 	case "ciao":
-		return map[string]any{"programma": "corewm-fm", "home": Locale{}.Home()}, nil
+		return map[string]any{"programma": "corewm-fm", "home": Local{}.Home()}, nil
 	case "luoghi":
-		return s.luoghi(), nil
+		return s.places(), nil
 	case "list":
-		f, err := s.fs(r.Luogo)
+		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		p := Pulisci(f, r.Percorso)
-		voci, err := Elenco(f, p, r.Nascosti)
+		p := Clean(f, r.Path)
+		entries, err := List(f, p, r.ShowHidden)
 		if err != nil {
 			return nil, err
 		}
-		scrivibile := true
-		if f.Locale() {
-			scrivibile = accessibile(p)
+		writable := true
+		if f.Local() {
+			writable = accessible(p)
 		}
-		return map[string]any{"luogo": r.Luogo, "percorso": p, "voci": voci, "scrivibile": scrivibile}, nil
+		return map[string]any{"luogo": r.Place, "percorso": p, "voci": entries, "scrivibile": writable}, nil
 	case "stat":
-		f, err := s.fs(r.Luogo)
+		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		out := []Voce{}
-		for _, p := range r.Percorsi {
-			p = Pulisci(f, p)
+		out := []Entry{}
+		for _, p := range r.Paths {
+			p = Clean(f, p)
 			i, err := f.Lstat(p)
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, Descrivi(f, path.Dir(p), i))
+			out = append(out, Describe(f, path.Dir(p), i))
 		}
 		return out, nil
 	case "dimensione":
-		f, err := s.fs(r.Luogo)
+		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		ctx, ferma := context.WithTimeout(context.Background(), 5*time.Minute)
-		defer ferma()
-		file, cartelle, byte, err := Conteggio(ctx, f, r.Percorsi)
-		return map[string]any{"file": file, "cartelle": cartelle, "byte": byte}, err
+		ctx, stop := context.WithTimeout(context.Background(), 5*time.Minute)
+		defer stop()
+		file, folders, byte, err := Count(ctx, f, r.Paths)
+		return map[string]any{"file": file, "cartelle": folders, "byte": byte}, err
 	case "mkdir", "touch":
-		f, err := s.fs(r.Luogo)
+		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		dir := Pulisci(f, r.Cartella)
-		nome := strings.TrimSpace(r.Nome)
-		if nome == "" || strings.Contains(nome, "/") || nome == "." || nome == ".." {
+		dir := Clean(f, r.Folder)
+		name := strings.TrimSpace(r.Name)
+		if name == "" || strings.Contains(name, "/") || name == "." || name == ".." {
 			return nil, errors.New("nome non valido")
 		}
-		p := path.Join(dir, nome)
+		p := path.Join(dir, name)
 		if _, err := f.Lstat(p); err == nil {
-			return nil, fmt.Errorf("%s esiste già", nome)
+			return nil, fmt.Errorf("%s esiste già", name)
 		}
 		if r.Op == "mkdir" {
 			err = f.Mkdir(p, 0o755)
@@ -344,324 +344,324 @@ func (s *Server) op(r Richiesta) (any, error) {
 			}
 		}
 		if err == nil {
-			s.cambiato(r.Luogo, dir)
+			s.changed(r.Place, dir)
 		}
 		return map[string]string{"percorso": p}, err
 	case "rinomina":
-		f, err := s.fs(r.Luogo)
+		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		da := Pulisci(f, r.Percorso)
-		nome := strings.TrimSpace(r.Nome)
-		if nome == "" || strings.Contains(nome, "/") || nome == "." || nome == ".." {
+		from := Clean(f, r.Path)
+		name := strings.TrimSpace(r.Name)
+		if name == "" || strings.Contains(name, "/") || name == "." || name == ".." {
 			return nil, errors.New("nome non valido")
 		}
-		a := path.Join(path.Dir(da), nome)
-		if a == da {
+		a := path.Join(path.Dir(from), name)
+		if a == from {
 			return map[string]string{"percorso": a}, nil
 		}
 		if _, err := f.Lstat(a); err == nil {
-			return nil, fmt.Errorf("%s esiste già", nome)
+			return nil, fmt.Errorf("%s esiste già", name)
 		}
-		if err := f.Rename(da, a); err != nil {
+		if err := f.Rename(from, a); err != nil {
 			return nil, err
 		}
-		s.cambiato(r.Luogo, path.Dir(da))
+		s.changed(r.Place, path.Dir(from))
 		return map[string]string{"percorso": a}, nil
 	case "collega":
 		// collegamento simbolico a ogni percorso nella cartella (stesso luogo)
-		f, err := s.fs(r.Luogo)
+		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		dir := Pulisci(f, r.Cartella)
-		creati := []string{}
-		for _, p := range r.Percorsi {
-			p = Pulisci(f, p)
-			nome := path.Base(p)
+		dir := Clean(f, r.Folder)
+		created := []string{}
+		for _, p := range r.Paths {
+			p = Clean(f, p)
+			name := path.Base(p)
 			if path.Dir(p) == dir {
-				nome = "collegamento a " + nome
+				name = "collegamento a " + name
 			}
-			dest := path.Join(dir, NomeLibero(f, dir, nome))
+			dest := path.Join(dir, FreeName(f, dir, name))
 			if err := f.Symlink(p, dest); err != nil {
-				return creati, err
+				return created, err
 			}
-			creati = append(creati, dest)
+			created = append(created, dest)
 		}
-		s.cambiato(r.Luogo, dir)
-		return creati, nil
+		s.changed(r.Place, dir)
+		return created, nil
 	case "chmod":
-		f, err := s.fs(r.Luogo)
+		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		m, err := Modo(r.Modo)
+		m, err := Mode(r.Mode)
 		if err != nil {
 			return nil, err
 		}
-		for _, p := range r.Percorsi {
-			p = Pulisci(f, p)
-			if err := chmod(f, p, m, r.Ricorsivo); err != nil {
+		for _, p := range r.Paths {
+			p = Clean(f, p)
+			if err := chmod(f, p, m, r.Recursive); err != nil {
 				return nil, err
 			}
-			s.cambiato(r.Luogo, path.Dir(p))
+			s.changed(r.Place, path.Dir(p))
 		}
 		return true, nil
 	case "conflitti":
 		// nomi già presenti nella destinazione (prima di copiare o spostare)
-		a, err := s.fs(r.ALuogo)
+		a, err := s.fs(r.ToPlace)
 		if err != nil {
 			return nil, err
 		}
-		dir := Pulisci(a, r.Cartella)
+		dir := Clean(a, r.Folder)
 		l := []string{}
-		for _, p := range r.Percorsi {
-			nome := path.Base(path.Clean(p))
-			if r.ALuogo == r.Luogo && path.Dir(path.Clean(p)) == dir {
+		for _, p := range r.Paths {
+			name := path.Base(path.Clean(p))
+			if r.ToPlace == r.Place && path.Dir(path.Clean(p)) == dir {
 				continue // stessa cartella: copia con un nome nuovo
 			}
-			if _, err := a.Lstat(path.Join(dir, nome)); err == nil {
-				l = append(l, nome)
+			if _, err := a.Lstat(path.Join(dir, name)); err == nil {
+				l = append(l, name)
 			}
 		}
 		return l, nil
 	case "copia", "sposta":
-		da, err := s.fs(r.Luogo)
+		from, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		a, err := s.fs(r.ALuogo)
+		a, err := s.fs(r.ToPlace)
 		if err != nil {
 			return nil, err
 		}
-		dir := Pulisci(a, r.Cartella)
-		percorsi := make([]string, len(r.Percorsi))
-		for i, p := range r.Percorsi {
-			percorsi[i] = Pulisci(da, p)
+		dir := Clean(a, r.Folder)
+		paths := make([]string, len(r.Paths))
+		for i, p := range r.Paths {
+			paths[i] = Clean(from, p)
 		}
-		sposta := r.Op == "sposta"
-		descr := fmt.Sprintf("%d → %s%s", len(percorsi), prefisso(r.ALuogo), dir)
-		if len(percorsi) == 1 {
-			descr = path.Base(percorsi[0]) + " → " + prefisso(r.ALuogo) + dir
+		move := r.Op == "sposta"
+		descr := fmt.Sprintf("%d → %s%s", len(paths), prefix(r.ToPlace), dir)
+		if len(paths) == 1 {
+			descr = path.Base(paths[0]) + " → " + prefix(r.ToPlace) + dir
 		}
-		id := s.lavoro(r.Op, descr, func(ctx context.Context, l *Lavoro, avanza func(Avanzamento)) error {
-			t := &Trasferimento{Da: da, A: a, Percorsi: percorsi, Cartella: dir, Sposta: sposta, Conflitto: r.Conflitto, Avanza: avanza}
-			_, err := t.Esegui(ctx)
-			s.cambiato(r.ALuogo, dir)
-			if sposta {
-				for _, p := range percorsi {
-					s.cambiato(r.Luogo, path.Dir(p))
+		id := s.job(r.Op, descr, func(ctx context.Context, l *Job, advance func(Progress)) error {
+			t := &Transfer{From: from, A: a, Paths: paths, Folder: dir, Move: move, Conflict: r.Conflict, Advance: advance}
+			_, err := t.Run(ctx)
+			s.changed(r.ToPlace, dir)
+			if move {
+				for _, p := range paths {
+					s.changed(r.Place, path.Dir(p))
 				}
 			}
 			return err
 		})
 		return map[string]int{"lavoro": id}, nil
 	case "elimina":
-		f, err := s.fs(r.Luogo)
+		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		percorsi := make([]string, len(r.Percorsi))
-		for i, p := range r.Percorsi {
-			percorsi[i] = Pulisci(f, p)
+		paths := make([]string, len(r.Paths))
+		for i, p := range r.Paths {
+			paths[i] = Clean(f, p)
 		}
-		cestino := r.Cestino && f.Locale()
-		descr := fmt.Sprintf("%d %s", len(percorsi), map[bool]string{true: "nel cestino", false: "eliminati"}[cestino])
-		if len(percorsi) == 1 {
-			descr = path.Base(percorsi[0])
+		trash := r.Trash && f.Local()
+		descr := fmt.Sprintf("%d %s", len(paths), map[bool]string{true: "nel cestino", false: "eliminati"}[trash])
+		if len(paths) == 1 {
+			descr = path.Base(paths[0])
 		}
-		id := s.lavoro(map[bool]string{true: "cestino", false: "elimina"}[cestino], descr, func(ctx context.Context, l *Lavoro, avanza func(Avanzamento)) error {
-			a := Avanzamento{Totale: len(percorsi)}
+		id := s.job(map[bool]string{true: "cestino", false: "elimina"}[trash], descr, func(ctx context.Context, l *Job, advance func(Progress)) error {
+			a := Progress{Total: len(paths)}
 			defer func() {
-				for _, p := range percorsi {
-					s.cambiato(r.Luogo, path.Dir(p))
+				for _, p := range paths {
+					s.changed(r.Place, path.Dir(p))
 				}
 			}()
-			for _, p := range percorsi {
+			for _, p := range paths {
 				if ctx.Err() != nil {
 					return ctx.Err()
 				}
-				a.Corrente = path.Base(p)
-				avanza(a)
+				a.Current = path.Base(p)
+				advance(a)
 				var err error
-				if cestino {
-					err = NelCestino(p)
+				if trash {
+					err = InTrash(p)
 				} else {
-					err = Elimina(ctx, f, p, nil)
+					err = Delete(ctx, f, p, nil)
 				}
 				if err != nil {
 					return err
 				}
-				a.Fatti++
-				avanza(a)
+				a.Done++
+				advance(a)
 			}
 			return nil
 		})
 		return map[string]int{"lavoro": id}, nil
 	case "ripristina":
 		out := []string{}
-		for _, p := range r.Percorsi {
-			o, err := Ripristina(p)
+		for _, p := range r.Paths {
+			o, err := Restore(p)
 			if err != nil {
 				return out, err
 			}
 			out = append(out, o)
-			s.cambiato("", filepath.Dir(o))
+			s.changed("", filepath.Dir(o))
 		}
-		s.cambiato("", filepath.Join(CartellaCestino(), "files"))
+		s.changed("", filepath.Join(TrashFolder(), "files"))
 		return out, nil
 	case "svuota_cestino":
-		id := s.lavoro("cestino", "svuota il cestino", func(ctx context.Context, l *Lavoro, avanza func(Avanzamento)) error {
-			err := SvuotaCestino(ctx)
-			s.cambiato("", filepath.Join(CartellaCestino(), "files"))
+		id := s.job("cestino", "svuota il cestino", func(ctx context.Context, l *Job, advance func(Progress)) error {
+			err := EmptyTrash(ctx)
+			s.changed("", filepath.Join(TrashFolder(), "files"))
 			return err
 		})
 		return map[string]int{"lavoro": id}, nil
 	case "annulla":
 		s.mu.Lock()
-		l := s.lavori[r.Lavoro]
+		l := s.jobs[r.Job]
 		s.mu.Unlock()
-		if l != nil && l.annulla != nil {
-			l.annulla()
+		if l != nil && l.cancel != nil {
+			l.cancel()
 		}
 		return true, nil
 	case "cerca":
-		f, err := s.fs(r.Luogo)
+		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		dir := Pulisci(f, r.Percorso)
-		id := s.lavoro("cerca", r.Testo+" in "+prefisso(r.Luogo)+dir, func(ctx context.Context, l *Lavoro, avanza func(Avanzamento)) error {
+		dir := Clean(f, r.Path)
+		id := s.job("cerca", r.Text+" in "+prefix(r.Place)+dir, func(ctx context.Context, l *Job, advance func(Progress)) error {
 			n := 0
-			return Cerca(ctx, f, dir, r.Testo, r.Nascosti, func(v Voce) {
+			return Find(ctx, f, dir, r.Text, r.ShowHidden, func(v Entry) {
 				n++
 				if n <= 2000 {
-					s.invia(map[string]any{"evento": "trovato", "id": r.ID, "lavoro": l.ID, "voce": v})
+					s.send(map[string]any{"evento": "trovato", "id": r.ID, "lavoro": l.ID, "voce": v})
 				}
 			})
 		})
 		return map[string]int{"lavoro": id}, nil
 	case "checksum":
-		f, err := s.fs(r.Luogo)
+		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		ctx, ferma := context.WithTimeout(context.Background(), 30*time.Minute)
-		defer ferma()
-		h, err := Checksum(ctx, f, Pulisci(f, r.Percorso), r.Algoritmo)
-		return map[string]string{"algoritmo": r.Algoritmo, "valore": h}, err
+		ctx, stop := context.WithTimeout(context.Background(), 30*time.Minute)
+		defer stop()
+		h, err := Checksum(ctx, f, Clean(f, r.Path), r.Algorithm)
+		return map[string]string{"algoritmo": r.Algorithm, "valore": h}, err
 	case "anteprima":
-		return s.anteprima(r)
+		return s.preview(r)
 	case "apri":
-		f, err := s.fs(r.Luogo)
+		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		p := Pulisci(f, r.Percorso)
+		p := Clean(f, r.Path)
 		locale := p
-		if !f.Locale() {
+		if !f.Local() {
 			// una copia locale (le modifiche non tornano sull'host: per quello sshfs)
-			locale, err = s.scarica(f, r.Luogo, p)
+			locale, err = s.download(f, r.Place, p)
 			if err != nil {
 				return nil, err
 			}
 		}
-		if r.Nome != "" {
-			if s.amb.ApriCon == nil {
+		if r.Name != "" {
+			if s.envVal.OpenWith == nil {
 				return nil, errors.New("apertura non disponibile")
 			}
-			return map[string]string{"locale": locale}, s.amb.ApriCon(r.Nome, locale)
+			return map[string]string{"locale": locale}, s.envVal.OpenWith(r.Name, locale)
 		}
-		if s.amb.Apri == nil {
+		if s.envVal.Open == nil {
 			return nil, errors.New("apertura non disponibile")
 		}
-		return map[string]string{"locale": locale}, s.amb.Apri(locale)
+		return map[string]string{"locale": locale}, s.envVal.Open(locale)
 	case "terminale":
-		if s.amb.Terminale == nil {
+		if s.envVal.Terminal == nil {
 			return nil, errors.New("terminale non disponibile")
 		}
-		if r.Luogo == "" {
-			p := Pulisci(Locale{}, r.Percorso)
-			return true, s.amb.Terminale(path.Base(p), p, os.Getenv("SHELL"))
+		if r.Place == "" {
+			p := Clean(Local{}, r.Path)
+			return true, s.envVal.Terminal(path.Base(p), p, os.Getenv("SHELL"))
 		}
-		argv, err := s.amb.SSH(r.Luogo)
+		argv, err := s.envVal.SSH(r.Place)
 		if err != nil {
 			return nil, err
 		}
 		dest := argv[len(argv)-1]
 		cmd := append([]string{}, argv[:len(argv)-1]...)
-		cmd = append(cmd, "-t", dest, "cd "+quota(r.Percorso)+" && exec \"$SHELL\" -l")
-		return true, s.amb.Terminale(dest, "", cmd...)
+		cmd = append(cmd, "-t", dest, "cd "+quota(r.Path)+" && exec \"$SHELL\" -l")
+		return true, s.envVal.Terminal(dest, "", cmd...)
 	case "acl":
-		out, err := s.esegui(r.Luogo, "getfacl", "-p", "--", r.Percorso)
+		out, err := s.run(r.Place, "getfacl", "-p", "--", r.Path)
 		return map[string]string{"testo": out}, err
 	case "setacl":
-		voce := strings.TrimSpace(r.Voce)
-		if voce == "" || strings.ContainsAny(voce, " \n;|&$`") {
+		entry := strings.TrimSpace(r.Entry)
+		if entry == "" || strings.ContainsAny(entry, " \n;|&$`") {
 			return nil, errors.New("voce ACL non valida (es. u:mario:rwx)")
 		}
-		args := []string{"-m", voce, "--", r.Percorso}
-		if strings.HasPrefix(voce, "-x:") {
-			args = []string{"-x", strings.TrimPrefix(voce, "-x:"), "--", r.Percorso}
+		args := []string{"-m", entry, "--", r.Path}
+		if strings.HasPrefix(entry, "-x:") {
+			args = []string{"-x", strings.TrimPrefix(entry, "-x:"), "--", r.Path}
 		}
-		if r.Ricorsivo {
+		if r.Recursive {
 			args = append([]string{"-R"}, args...)
 		}
-		_, err := s.esegui(r.Luogo, "setfacl", args...)
+		_, err := s.run(r.Place, "setfacl", args...)
 		return true, err
 	case "segnalibro":
 		// aggiunge o toglie una cartella locale dai segnalibri GTK
-		return true, segnalibro(Pulisci(Locale{}, r.Percorso), r.Testo != "togli")
+		return true, bookmark(Clean(Local{}, r.Path), r.Text != "togli")
 	case "libero":
-		f, err := s.fs(r.Luogo)
+		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
-		return spazioLibero(f, Pulisci(f, r.Percorso))
+		return freeSpace(f, Clean(f, r.Path))
 	case "monta":
-		return s.monta(r.Luogo, r.Percorso)
+		return s.mount(r.Place, r.Path)
 	case "smonta":
-		return true, smonta(r.Luogo)
+		return true, unmount(r.Place)
 	case "dischi":
-		return Dischi()
+		return Disks()
 	case "monta_disp":
-		punto, err := MontaDispositivo(r.Percorso)
-		return map[string]string{"percorso": punto}, err
+		point, err := MountDevice(r.Path)
+		return map[string]string{"percorso": point}, err
 	case "smonta_disp":
-		return true, SmontaDispositivo(r.Percorso)
+		return true, UnmountDevice(r.Path)
 	case "espelli":
 		// le parti montate del disco si smontano prima di spegnerlo
-		p, err := Dischi()
+		p, err := Disks()
 		if err != nil {
 			return nil, err
 		}
-		parti := []string{}
-		for _, d := range p.Dischi {
-			if d.Percorso != r.Percorso {
+		parts := []string{}
+		for _, d := range p.Disks {
+			if d.Path != r.Path {
 				continue
 			}
-			for _, x := range d.Parti {
-				if len(x.Montaggi) > 0 {
-					parti = append(parti, x.Percorso)
+			for _, x := range d.Parts {
+				if len(x.Mounts) > 0 {
+					parts = append(parts, x.Path)
 				}
 			}
 		}
-		return true, Espelli(r.Percorso, parti)
+		return true, Eject(r.Path, parts)
 	}
 	return nil, fmt.Errorf("operazione sconosciuta: %s", r.Op)
 }
 
-func prefisso(luogo string) string {
-	if luogo == "" {
+func prefix(place string) string {
+	if place == "" {
 		return ""
 	}
-	return luogo + ":"
+	return place + ":"
 }
 
 func quota(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
-func accessibile(p string) bool {
+func accessible(p string) bool {
 	f, err := os.CreateTemp(p, ".corewm-prova-*")
 	if err != nil {
 		return false
@@ -671,7 +671,7 @@ func accessibile(p string) bool {
 	return true
 }
 
-func chmod(f FS, p string, m fs.FileMode, ricorsivo bool) error {
+func chmod(f FS, p string, m fs.FileMode, recursive bool) error {
 	i, err := f.Lstat(p)
 	if err != nil {
 		return err
@@ -681,7 +681,7 @@ func chmod(f FS, p string, m fs.FileMode, ricorsivo bool) error {
 	}
 	mm := m
 	// le cartelle restano attraversabili se si dà la lettura (come chmod -R X)
-	if i.IsDir() && ricorsivo {
+	if i.IsDir() && recursive {
 		for _, b := range []fs.FileMode{0o400, 0o040, 0o004} {
 			if mm&b != 0 {
 				mm |= b >> 2
@@ -691,12 +691,12 @@ func chmod(f FS, p string, m fs.FileMode, ricorsivo bool) error {
 	if err := f.Chmod(p, mm); err != nil {
 		return err
 	}
-	if i.IsDir() && ricorsivo {
-		figli, err := f.ReadDir(p)
+	if i.IsDir() && recursive {
+		children, err := f.ReadDir(p)
 		if err != nil {
 			return err
 		}
-		for _, c := range figli {
+		for _, c := range children {
 			if err := chmod(f, path.Join(p, c.Name()), m, true); err != nil {
 				return err
 			}
@@ -706,12 +706,12 @@ func chmod(f FS, p string, m fs.FileMode, ricorsivo bool) error {
 }
 
 // esegui lancia un comando qui o sull'host (ssh … DEST -- cmd).
-func (s *Server) esegui(luogo, nome string, args ...string) (string, error) {
+func (s *Server) run(place, name string, args ...string) (string, error) {
 	var c *exec.Cmd
-	if luogo == "" {
-		c = exec.Command(nome, args...)
+	if place == "" {
+		c = exec.Command(name, args...)
 	} else {
-		argv, err := s.amb.SSH(luogo)
+		argv, err := s.envVal.SSH(place)
 		if err != nil {
 			return "", err
 		}
@@ -719,7 +719,7 @@ func (s *Server) esegui(luogo, nome string, args ...string) (string, error) {
 		for i, a := range args {
 			q[i] = quota(a)
 		}
-		full := append(append([]string{}, argv[1:len(argv)-1]...), "-o", "BatchMode=yes", argv[len(argv)-1], "--", nome+" "+strings.Join(q, " "))
+		full := append(append([]string{}, argv[1:len(argv)-1]...), "-o", "BatchMode=yes", argv[len(argv)-1], "--", name+" "+strings.Join(q, " "))
 		c = exec.Command(argv[0], full...)
 	}
 	out, err := c.CombinedOutput()
@@ -729,7 +729,7 @@ func (s *Server) esegui(luogo, nome string, args ...string) (string, error) {
 			msg = err.Error()
 		}
 		if strings.Contains(msg, "not found") || errors.Is(err, exec.ErrNotFound) {
-			msg = nome + " non è installato (pacchetto acl)"
+			msg = name + " non è installato (pacchetto acl)"
 		}
 		return "", errors.New(msg)
 	}
@@ -737,17 +737,17 @@ func (s *Server) esegui(luogo, nome string, args ...string) (string, error) {
 }
 
 // cartellaCache: le copie locali dei file remoti aperti o visti in anteprima.
-func cartellaCache(luogo string) string {
+func cacheFolder(place string) string {
 	d := os.Getenv("XDG_CACHE_HOME")
 	if d == "" {
 		h, _ := os.UserHomeDir()
 		d = filepath.Join(h, ".cache")
 	}
-	return filepath.Join(d, "corewm", "file", luogo)
+	return filepath.Join(d, "corewm", "file", place)
 }
 
-func (s *Server) scarica(f FS, luogo, p string) (string, error) {
-	locale := filepath.Join(cartellaCache(luogo), filepath.FromSlash(p))
+func (s *Server) download(f FS, place, p string) (string, error) {
+	locale := filepath.Join(cacheFolder(place), filepath.FromSlash(p))
 	if err := os.MkdirAll(filepath.Dir(locale), 0o700); err != nil {
 		return "", err
 	}
@@ -761,20 +761,20 @@ func (s *Server) scarica(f FS, luogo, p string) (string, error) {
 	if st, err := os.Stat(locale); err == nil && st.Size() == i.Size() && st.ModTime().Equal(i.ModTime()) {
 		return locale, nil
 	}
-	t := &Trasferimento{Da: f, A: Locale{}, Percorsi: []string{p}, Cartella: filepath.Dir(locale), Conflitto: Sostituisci}
-	if _, err := t.Esegui(context.Background()); err != nil {
+	t := &Transfer{From: f, A: Local{}, Paths: []string{p}, Folder: filepath.Dir(locale), Conflict: Replace}
+	if _, err := t.Run(context.Background()); err != nil {
 		return "", err
 	}
 	return locale, nil
 }
 
 // anteprima: testo (i primi 64 KB) o immagine (percorso locale).
-func (s *Server) anteprima(r Richiesta) (any, error) {
-	f, err := s.fs(r.Luogo)
+func (s *Server) preview(r Request) (any, error) {
+	f, err := s.fs(r.Place)
 	if err != nil {
 		return nil, err
 	}
-	p := Pulisci(f, r.Percorso)
+	p := Clean(f, r.Path)
 	i, err := f.Stat(p)
 	if err != nil {
 		return nil, err
@@ -782,11 +782,11 @@ func (s *Server) anteprima(r Richiesta) (any, error) {
 	if i.IsDir() {
 		return map[string]any{"tipo": "cartella"}, nil
 	}
-	t, _ := Tipo(path.Base(p), false, false, i.Mode())
+	t, _ := Kind(path.Base(p), false, false, i.Mode())
 	if strings.HasPrefix(t, "image/") && i.Size() < 40<<20 {
 		locale := p
-		if !f.Locale() {
-			if locale, err = s.scarica(f, r.Luogo, p); err != nil {
+		if !f.Local() {
+			if locale, err = s.download(f, r.Place, p); err != nil {
 				return nil, err
 			}
 		}
@@ -794,12 +794,12 @@ func (s *Server) anteprima(r Richiesta) (any, error) {
 	}
 	if t == "application/pdf" && i.Size() < 300<<20 {
 		locale := p
-		if !f.Locale() {
-			if locale, err = s.scarica(f, r.Luogo, p); err != nil {
+		if !f.Local() {
+			if locale, err = s.download(f, r.Place, p); err != nil {
 				return nil, err
 			}
 		}
-		return anteprimaPDF(locale, r.Pagina)
+		return previewPDF(locale, r.Page)
 	}
 	in, err := f.Open(p)
 	if err != nil {
@@ -815,11 +815,11 @@ func (s *Server) anteprima(r Richiesta) (any, error) {
 		}
 		var sb strings.Builder
 		for o := 0; o < n; o += 16 {
-			fine := o + 16
-			if fine > n {
-				fine = n
+			end := o + 16
+			if end > n {
+				end = n
 			}
-			fmt.Fprintf(&sb, "%08x  % x\n", o, b[o:fine])
+			fmt.Fprintf(&sb, "%08x  % x\n", o, b[o:end])
 		}
 		return map[string]any{"tipo": "binario", "testo": sb.String(), "mime": t}, nil
 	}
@@ -828,69 +828,69 @@ func (s *Server) anteprima(r Richiesta) (any, error) {
 
 // --------------------------------------------------------------- luoghi
 
-func (s *Server) luoghi() map[string]any {
-	h := Locale{}.Home()
-	luoghi := []map[string]string{{"nome": "home", "percorso": h, "icona": "user-home"}}
-	for _, d := range []struct{ chiave, icona string }{{"DESKTOP", "user-desktop"}, {"DOCUMENTS", "folder-documents"}, {"DOWNLOAD", "folder-download"},
+func (s *Server) places() map[string]any {
+	h := Local{}.Home()
+	places := []map[string]string{{"nome": "home", "percorso": h, "icona": "user-home"}}
+	for _, d := range []struct{ key, icon string }{{"DESKTOP", "user-desktop"}, {"DOCUMENTS", "folder-documents"}, {"DOWNLOAD", "folder-download"},
 		{"PICTURES", "folder-pictures"}, {"MUSIC", "folder-music"}, {"VIDEOS", "folder-videos"}} {
-		if o, err := exec.Command("xdg-user-dir", d.chiave).Output(); err == nil {
+		if o, err := exec.Command("xdg-user-dir", d.key).Output(); err == nil {
 			p := strings.TrimSpace(string(o))
 			if p != "" && p != h {
 				if st, err := os.Stat(p); err == nil && st.IsDir() {
-					luoghi = append(luoghi, map[string]string{"nome": filepath.Base(p), "percorso": p, "icona": d.icona})
+					places = append(places, map[string]string{"nome": filepath.Base(p), "percorso": p, "icona": d.icon})
 				}
 			}
 		}
 	}
-	luoghi = append(luoghi, map[string]string{"nome": "/", "percorso": "/", "icona": "drive-harddisk"})
-	luoghi = append(luoghi, map[string]string{"nome": "cestino", "percorso": filepath.Join(CartellaCestino(), "files"), "icona": "user-trash"})
+	places = append(places, map[string]string{"nome": "/", "percorso": "/", "icona": "drive-harddisk"})
+	places = append(places, map[string]string{"nome": "cestino", "percorso": filepath.Join(TrashFolder(), "files"), "icona": "user-trash"})
 	// segnalibri GTK (gli stessi di Thunar, Nautilus, Nemo)
-	segnalibri := []map[string]string{}
+	bookmarkList := []map[string]string{}
 	if b, err := os.ReadFile(filepath.Join(h, ".config", "gtk-3.0", "bookmarks")); err == nil {
 		for _, r := range strings.Split(string(b), "\n") {
-			uri, nome, _ := strings.Cut(strings.TrimSpace(r), " ")
+			uri, name, _ := strings.Cut(strings.TrimSpace(r), " ")
 			if p, ok := strings.CutPrefix(uri, "file://"); ok {
-				p = decodifica(p)
-				if nome == "" {
-					nome = filepath.Base(p)
+				p = decode(p)
+				if name == "" {
+					name = filepath.Base(p)
 				}
-				segnalibri = append(segnalibri, map[string]string{"nome": nome, "percorso": p, "icona": "folder"})
+				bookmarkList = append(bookmarkList, map[string]string{"nome": name, "percorso": p, "icona": "folder"})
 			}
 		}
 	}
 	// volumi montati: /run/media/UTENTE, /media, /mnt e sshfs di Core:WM
-	volumi := []map[string]string{}
+	volumes := []map[string]string{}
 	if b, err := os.ReadFile("/proc/self/mounts"); err == nil {
 		for _, r := range strings.Split(string(b), "\n") {
 			c := strings.Fields(r)
 			if len(c) < 3 {
 				continue
 			}
-			punto := decodifica(strings.ReplaceAll(c[1], `\040`, " "))
-			if strings.HasPrefix(punto, "/run/media/") || strings.HasPrefix(punto, "/media/") || strings.HasPrefix(punto, "/mnt/") || strings.Contains(punto, "/corewm/sshfs/") {
-				icona := "drive-removable-media"
+			point := decode(strings.ReplaceAll(c[1], `\040`, " "))
+			if strings.HasPrefix(point, "/run/media/") || strings.HasPrefix(point, "/media/") || strings.HasPrefix(point, "/mnt/") || strings.Contains(point, "/corewm/sshfs/") {
+				icon := "drive-removable-media"
 				if c[2] == "fuse.sshfs" {
-					icona = "folder-remote"
+					icon = "folder-remote"
 				}
-				volumi = append(volumi, map[string]string{"nome": filepath.Base(punto), "percorso": punto, "icona": icona, "tipo": c[2]})
+				volumes = append(volumes, map[string]string{"nome": filepath.Base(point), "percorso": point, "icona": icon, "tipo": c[2]})
 			}
 		}
 	}
 	host := []map[string]string{}
-	if s.amb.Host != nil {
-		host = s.amb.Host()
+	if s.envVal.Host != nil {
+		host = s.envVal.Host()
 	}
 	s.mu.Lock()
-	collegati := []string{}
-	for n := range s.remoti {
-		collegati = append(collegati, n)
+	linked := []string{}
+	for n := range s.remotes {
+		linked = append(linked, n)
 	}
 	s.mu.Unlock()
-	return map[string]any{"luoghi": luoghi, "segnalibri": segnalibri, "volumi": volumi, "host": host, "collegati": collegati,
-		"cestino": filepath.Join(CartellaCestino(), "files")}
+	return map[string]any{"luoghi": places, "segnalibri": bookmarkList, "volumi": volumes, "host": host, "collegati": linked,
+		"cestino": filepath.Join(TrashFolder(), "files")}
 }
 
-func decodifica(p string) string {
+func decode(p string) string {
 	var b strings.Builder
 	for i := 0; i < len(p); i++ {
 		if p[i] == '%' && i+2 < len(p) {
@@ -908,7 +908,7 @@ func decodifica(p string) string {
 
 // ---------------------------------------------------------------- sshfs
 
-func puntoSshfs(host string) string {
+func sshfsPoint(host string) string {
 	d := os.Getenv("XDG_RUNTIME_DIR")
 	if d == "" {
 		d = os.TempDir()
@@ -916,22 +916,22 @@ func puntoSshfs(host string) string {
 	return filepath.Join(d, "corewm", "sshfs", host)
 }
 
-func (s *Server) monta(host, dir string) (any, error) {
+func (s *Server) mount(host, dir string) (any, error) {
 	if host == "" {
 		return nil, errors.New("sshfs serve un host")
 	}
 	if _, err := exec.LookPath("sshfs"); err != nil {
 		return nil, errors.New("sshfs non è installato (pacchetto sshfs)")
 	}
-	argv, err := s.amb.SSH(host)
+	argv, err := s.envVal.SSH(host)
 	if err != nil {
 		return nil, err
 	}
-	punto := puntoSshfs(host)
-	if montato(punto) {
-		return map[string]string{"percorso": punto}, nil
+	point := sshfsPoint(host)
+	if mounted(point) {
+		return map[string]string{"percorso": point}, nil
 	}
-	if err := os.MkdirAll(punto, 0o700); err != nil {
+	if err := os.MkdirAll(point, 0o700); err != nil {
 		return nil, err
 	}
 	if dir == "" {
@@ -940,28 +940,28 @@ func (s *Server) monta(host, dir string) (any, error) {
 	dest := argv[len(argv)-1]
 	// le opzioni di ssh passano come ssh_command
 	sshCmd := strings.Join(argv[:len(argv)-1], " ")
-	args := []string{dest + ":" + dir, punto, "-o", "ssh_command=" + sshCmd + " -o BatchMode=yes", "-o", "reconnect,ServerAliveInterval=15,follow_symlinks"}
+	args := []string{dest + ":" + dir, point, "-o", "ssh_command=" + sshCmd + " -o BatchMode=yes", "-o", "reconnect,ServerAliveInterval=15,follow_symlinks"}
 	if out, err := exec.Command("sshfs", args...).CombinedOutput(); err != nil {
 		return nil, errors.New(strings.TrimSpace(string(out)))
 	}
-	return map[string]string{"percorso": punto}, nil
+	return map[string]string{"percorso": point}, nil
 }
 
-func montato(p string) bool {
+func mounted(p string) bool {
 	b, err := os.ReadFile("/proc/self/mounts")
 	if err != nil {
 		return false
 	}
 	for _, r := range strings.Split(string(b), "\n") {
-		if c := strings.Fields(r); len(c) > 1 && decodifica(strings.ReplaceAll(c[1], `\040`, " ")) == p {
+		if c := strings.Fields(r); len(c) > 1 && decode(strings.ReplaceAll(c[1], `\040`, " ")) == p {
 			return true
 		}
 	}
 	return false
 }
 
-func smonta(host string) error {
-	p := puntoSshfs(host)
+func unmount(host string) error {
+	p := sshfsPoint(host)
 	for _, c := range [][]string{{"fusermount3", "-u", p}, {"fusermount", "-u", p}, {"umount", p}} {
 		if _, err := exec.LookPath(c[0]); err == nil {
 			if out, err := exec.Command(c[0], c[1:]...).CombinedOutput(); err != nil {
@@ -973,44 +973,44 @@ func smonta(host string) error {
 	return errors.New("fusermount non trovato")
 }
 
-func segnalibro(p string, aggiungi bool) error {
-	h := Locale{}.Home()
+func bookmark(p string, add bool) error {
+	h := Local{}.Home()
 	file := filepath.Join(h, ".config", "gtk-3.0", "bookmarks")
 	b, _ := os.ReadFile(file)
 	uri := "file://" + (&url.URL{Path: p}).EscapedPath()
-	var righe []string
-	presente := false
+	var rows []string
+	present := false
 	for _, r := range strings.Split(strings.TrimRight(string(b), "\n"), "\n") {
 		if r == "" {
 			continue
 		}
 		u, _, _ := strings.Cut(r, " ")
 		if u == uri {
-			presente = true
-			if !aggiungi {
+			present = true
+			if !add {
 				continue
 			}
 		}
-		righe = append(righe, r)
+		rows = append(rows, r)
 	}
-	if aggiungi && !presente {
-		righe = append(righe, uri)
+	if add && !present {
+		rows = append(rows, uri)
 	}
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(file, []byte(strings.Join(righe, "\n")+"\n"), 0o644)
+	return os.WriteFile(file, []byte(strings.Join(rows, "\n")+"\n"), 0o644)
 }
 
-func spazioLibero(f FS, p string) (any, error) {
+func freeSpace(f FS, p string) (any, error) {
 	switch x := f.(type) {
-	case Locale:
+	case Local:
 		var st syscall.Statfs_t
 		if err := syscall.Statfs(p, &st); err != nil {
 			return nil, err
 		}
 		return map[string]uint64{"libero": st.Bavail * uint64(st.Bsize), "totale": st.Blocks * uint64(st.Bsize)}, nil
-	case *Remoto:
+	case *Remote:
 		v, err := x.client.StatVFS(p)
 		if err != nil {
 			return nil, err
