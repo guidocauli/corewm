@@ -109,7 +109,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "-b" | "--backend" => {
                 annidato = match args.next().as_deref() {
                     Some("tty") | Some("drm") => false,
-                    Some("annidato") | Some("winit") => true,
+                    Some("nested") | Some("winit") => true,
                     Some("auto") => c_e_display,
                     altro => {
                         eprintln!("corewm-ion: backend non valido: {altro:?} (auto, tty, annidato)");
@@ -180,7 +180,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         cartella.join("hosts.toml"),
         cartella.join("hosts.local.toml"),
     ];
-    let data = |p: &std::path::Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+    // il file del tema si chiamava "tema" nelle versioni precedenti
+    let data = |p: &std::path::Path| {
+        let vecchio = p.file_name().is_some_and(|n| n == "theme").then(|| p.with_file_name("tema"));
+        std::fs::metadata(p)
+            .or_else(|e| vecchio.as_ref().map(std::fs::metadata).unwrap_or(Err(e)))
+            .and_then(|m| m.modified())
+            .ok()
+    };
     let mut ultima_tema = data(&file_tema);
     let mut ultima_config: Vec<_> = file_config.iter().map(|p| data(p)).collect();
     event_loop.handle().insert_source(

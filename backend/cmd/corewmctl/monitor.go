@@ -24,27 +24,27 @@ import (
 )
 
 type monitorInfo struct {
-	Name        string   `json:"nome"`
-	Description string   `json:"descrizione"`
-	Active      bool     `json:"attivo"`
-	Mirror      *string  `json:"specchio"`
-	Mode        *string  `json:"modo"`
-	Modes       []string `json:"modi"`
-	Position    [2]int   `json:"posizione"`
-	Logical     [2]int   `json:"logica"`
-	Scale       float64  `json:"scala"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Active      bool     `json:"active"`
+	Mirror      *string  `json:"mirror"`
+	Mode        *string  `json:"mode"`
+	Modes       []string `json:"modes"`
+	Position    [2]int   `json:"position"`
+	Logical     [2]int   `json:"logical"`
+	Scale       float64  `json:"scale"`
 	// ScalaPropria: scelta per questo monitor (altrimenti vale quella generale)
-	OwnScale bool   `json:"scala_propria"`
-	Rotation string `json:"rotazione"`
-	Space    *int   `json:"spazio"`
+	OwnScale bool   `json:"own_scale"`
+	Rotation string `json:"rotation"`
+	Space    *int   `json:"workspace"`
 }
 
 type monitorState struct {
-	Primary       *string       `json:"primario"`
-	PrimaryChosen *string       `json:"primario_scelto"`
-	NewItems      string        `json:"nuovi"`
-	Nested        bool          `json:"annidato"`
-	List          []monitorInfo `json:"elenco"`
+	Primary       *string       `json:"primary"`
+	PrimaryChosen *string       `json:"primary_chosen"`
+	NewItems      string        `json:"new_outputs"`
+	Nested        bool          `json:"nested"`
+	List          []monitorInfo `json:"list"`
 }
 
 // modoDa: "2560x1440", "2560x1440@60", "2560x1440@59.95" o "…@59951" (mHz).
@@ -100,46 +100,46 @@ func cmdMonitor(cmd string, args []string) error {
 		if len(args) < 2 {
 			return errors.New("output-set NOME chiave=valore… (attivo, modo, pos, scala, rotazione, specchio)")
 		}
-		m := map[string]any{"nome": args[0]}
+		m := map[string]any{"name": args[0]}
 		for _, a := range args[1:] {
 			k, v, ok := strings.Cut(a, "=")
 			if !ok {
 				return fmt.Errorf("%q: serve chiave=valore", a)
 			}
 			switch k {
-			case "attivo", "on":
-				m["attivo"] = v != "off" && v != "false" && v != "no" && v != "0"
-			case "modo", "mode":
+			case "active", "attivo", "on":
+				m["active"] = v != "off" && v != "false" && v != "no" && v != "0"
+			case "mode", "modo":
 				mo, err := modeFrom(v)
 				if err != nil {
 					return err
 				}
-				m["modo"] = mo
-			case "pos", "posizione":
+				m["mode"] = mo
+			case "pos", "position", "posizione":
 				xs, ys, ok := strings.Cut(v, ",")
 				x, e1 := strconv.Atoi(strings.TrimSpace(xs))
 				y, e2 := strconv.Atoi(strings.TrimSpace(ys))
 				if !ok || e1 != nil || e2 != nil {
 					return fmt.Errorf("posizione non valida: %s (es. 1920,0)", v)
 				}
-				m["posizione"] = []int{x, y}
-			case "scala", "scale":
-				if v == "generale" || v == "auto" {
-					m["scala"] = "generale" // quella di Impostazioni → Aspetto
+				m["position"] = []int{x, y}
+			case "scale", "scala":
+				if v == "general" || v == "generale" || v == "auto" {
+					m["scale"] = "general" // quella di Impostazioni → Aspetto
 					break
 				}
 				f, err := strconv.ParseFloat(v, 64)
 				if err != nil {
 					return fmt.Errorf("scala non valida: %s", v)
 				}
-				m["scala"] = f
-			case "rotazione", "transform":
-				m["rotazione"] = v
-			case "specchio", "mirror":
-				if v == "nessuno" || v == "none" || v == "off" {
+				m["scale"] = f
+			case "rotation", "rotazione", "transform":
+				m["rotation"] = v
+			case "mirror", "specchio":
+				if v == "none" || v == "nessuno" || v == "off" {
 					v = ""
 				}
-				m["specchio"] = v
+				m["mirror"] = v
 			default:
 				return fmt.Errorf("chiave sconosciuta: %s", k)
 			}
@@ -163,20 +163,20 @@ func cmdMonitor(cmd string, args []string) error {
 		if len(args) > 0 {
 			name = args[0]
 		}
-		if err := ask(map[string]any{"cmd": "output-primary", "nome": name}); err != nil {
+		if err := ask(map[string]any{"cmd": "output-primary", "name": name}); err != nil {
 			return err
 		}
 	case "output-new":
 		if len(args) != 1 {
 			return errors.New("output-new destra|sinistra|sopra|sotto|duplica")
 		}
-		if err := ask(map[string]any{"cmd": "output-new", "lato": args[0]}); err != nil {
+		if err := ask(map[string]any{"cmd": "output-new", "side": args[0]}); err != nil {
 			return err
 		}
 		return ask(map[string]any{"cmd": "outputs"})
 	case "output-arrange":
-		vertical := len(args) > 0 && (args[0] == "verticale" || args[0] == "vertical")
-		if err := ask(map[string]any{"cmd": "output-arrange", "verticale": vertical}); err != nil {
+		vertical := len(args) > 0 && (args[0] == "vertical" || args[0] == "verticale")
+		if err := ask(map[string]any{"cmd": "output-arrange", "vertical": vertical}); err != nil {
 			return err
 		}
 	}
@@ -193,9 +193,9 @@ func printMonitor(st monitorState) {
 		if st.Primary != nil && *st.Primary == m.Name {
 			marks += " principale"
 		}
-		state := "spento"
+		state := "off"
 		if m.Active {
-			state = "acceso"
+			state = "on"
 		}
 		if m.Mirror != nil {
 			state = "duplica " + *m.Mirror

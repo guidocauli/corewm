@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"corewm/internal/compat"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -88,7 +89,7 @@ func cmdMulti(dir string, args []string) error {
 	enc := json.NewEncoder(os.Stdout)
 	if jsonOut {
 		// prima riga: gli host scelti, così la shell li mostra subito
-		enc.Encode(map[string]any{"host": names(items), "comando": command})
+		enc.Encode(map[string]any{"host": names(items), "command": command})
 	}
 	wide := 0
 	for _, h := range items {
@@ -150,7 +151,7 @@ func cmdHostStatus(dir string, args []string) error {
 	if err != nil {
 		return err
 	}
-	defaultPort, _ := strconv.Atoi(g.SSH["porta"])
+	defaultPort, _ := strconv.Atoi(g.SSH["port"])
 	round := func() ([]status.State, error) {
 		inv, err := hosts.Load(dir)
 		if err != nil {
@@ -205,7 +206,7 @@ func cmdTunnel(dir string, args []string) error {
 			return printJSON(l)
 		}
 		for _, t := range l {
-			state := "spento"
+			state := "off"
 			if t.Active {
 				state = fmt.Sprintf("attivo (pid %d)", t.Pid)
 			}
@@ -259,8 +260,8 @@ func cmdSnippet(dir string, args []string) error {
 	}
 	if len(args) == 0 || args[0] == "list" {
 		type entry struct {
-			Name    string `json:"nome"`
-			Command string `json:"comando"`
+			Name    string `json:"name"`
+			Command string `json:"command"`
 		}
 		l := []entry{}
 		for n, c := range g.Snippet {
@@ -294,7 +295,7 @@ func cmdSnippet(dir string, args []string) error {
 		title := h.Name
 		if u := h.User; u != "" {
 			title = u + "@" + h.Name
-		} else if u := g.SSH["utente"]; u != "" {
+		} else if u := g.SSH["user"]; u != "" {
 			title = u + "@" + h.Name
 		}
 		t := config.TerminalWith(g.Terminal, title, argv...)
@@ -343,7 +344,8 @@ func sessionFile() string {
 		h, _ := os.UserHomeDir()
 		d = filepath.Join(h, ".local", "state")
 	}
-	return filepath.Join(d, "corewm", "sessione.toml")
+	compat.Rename(filepath.Join(d, "corewm"), map[string]string{"sessione.toml": "session.toml"})
+	return filepath.Join(d, "corewm", "session.toml")
 }
 
 // session-save | session-restore [--force]: le finestre della sessione si
@@ -355,7 +357,7 @@ func cmdSession(cmd string, args []string) error {
 	}
 	switch cmd {
 	case "session-save":
-		s, err := scenarioFromWindows("sessione", time.Now().Format(time.RFC3339))
+		s, err := scenarioFromWindows("session", time.Now().Format(time.RFC3339))
 		if err != nil {
 			return err
 		}
@@ -373,7 +375,7 @@ func cmdSession(cmd string, args []string) error {
 			return err
 		}
 		force := len(args) > 0 && args[0] == "--force"
-		if g.Services["sessione"] != "ripristina" && !force {
+		if g.Services["session"] != "restore" && !force {
 			return nil
 		}
 		l, err := scenarios.Load(sessionFile())
@@ -395,7 +397,7 @@ func cmdSession(cmd string, args []string) error {
 			}
 			rule := p.Placement
 			if p.Workspace != "" {
-				rule = strings.TrimPrefix(strings.Join([]string{"spazio=" + p.Workspace, rule}, ", "), ", ")
+				rule = strings.TrimPrefix(strings.Join([]string{"workspace=" + p.Workspace, rule}, ", "), ", ")
 				rule = strings.TrimSuffix(rule, ", ")
 			}
 			if p.App != "" && rule != "" {

@@ -22,21 +22,21 @@ Singleton {
 
     // --- tema (valori Next finché corewmctl non risponde) ---------------
     property var tema: ({
-        nome: "next", titolo: "Next",
-        colori: {
-            fondo: "#06080e", superficie: "#0a1018", pannello: "#0f2a36",
-            lineaInattiva: "#1f3242", testo: "#d8f6ff", testoTenue: "#7f97ab",
-            accento: "#19f0ff", critico: "#ff2bd6", manutenzione: "#ffb020",
-            produzione: "#ff2bd6", test: "#19f0ff"
+        name: "next", title: "Next",
+        colors: {
+            background: "#06080e", surface: "#0a1018", panel: "#0f2a36",
+            inactive_line: "#1f3242", text: "#d8f6ff", dim_text: "#7f97ab",
+            accent: "#19f0ff", critical: "#ff2bd6", maintenance: "#ffb020",
+            production: "#ff2bd6", test: "#19f0ff"
         },
-        forme: { fessura: 8, linea: 1, smusso: 9, animazioneMs: 120, trasparenza: 0, particelle: true },
-        caratteri: { titoli: "CoreHack Mono", mono: "CoreHack Mono" }
+        shapes: { gap: 8, line: 1, bevel: 9, animation_ms: 120, transparency: 0, particles: true },
+        fonts: { titles: "CoreHack Mono", mono: "CoreHack Mono" }
     })
-    readonly property var c: tema.colori
-    readonly property var forme: tema.forme
-    readonly property string fontTitoli: tema.caratteri.titoli
-    readonly property string fontMono: tema.caratteri.mono
-    readonly property int anim: forme.animazioneMs
+    readonly property var c: tema.colors
+    readonly property var forme: tema.shapes
+    readonly property string fontTitoli: tema.fonts.titles
+    readonly property string fontMono: tema.fonts.mono
+    readonly property int anim: forme.animation_ms
 
     // --- icone Core:WM (stile Core:Hack) -------------------------------------
     // File SVG o PNG con nomi fissi, in ~/.config/corewm/icone (vincono) o
@@ -79,8 +79,8 @@ Singleton {
         "spicchio-app": ["applications-all", "view-app-grid"],
         "spicchio-file": ["folder-documents", "system-file-manager"],
         "spicchio-host": ["network-server", "network-workgroup"],
-        "spicchio-sistema": ["utilities-system-monitor", "computer"],
-        "spicchio-scenari": ["folder-projects", "view-app-grid"],
+        "spicchio-system": ["utilities-system-monitor", "computer"],
+        "spicchio-scenarios": ["folder-projects", "view-app-grid"],
         "spicchio-impostazioni": ["preferences-system", "system-settings"],
         "sistema-cpu": ["cpu", "indicator-cpufreq", "computer", "system"],
         "sistema-memoria": ["media-memory"],
@@ -101,7 +101,7 @@ Singleton {
         "calcolo": ["accessories-calculator", "calc"],
         "registra": ["media-record", "camera-video"],
         "qr": ["view-barcode-qr", "qrcode", "insert-image"],
-        "comando": ["utilities-terminal"],
+        "command": ["utilities-terminal"],
         "host": ["network-server"],
         "host-ssh": ["utilities-terminal", "network-server"],
         "host-sftp": ["folder-remote", "folder-network"],
@@ -118,11 +118,11 @@ Singleton {
         "host-rete": ["network-wired"],
         "host-firewall": ["security-high"],
         "host-workstation": ["computer"],
-        "linguetta-terminale": ["utilities-terminal"],
-        "linguetta-notifiche": ["indicator-messages-new", "mail-unread"],
-        "linguetta-appunti": ["edit-paste"],
+        "linguetta-terminal": ["utilities-terminal"],
+        "linguetta-notifications": ["indicator-messages-new", "mail-unread"],
+        "linguetta-clipboard": ["edit-paste"],
         "linguetta-host": ["network-server"],
-        "linguetta-note": ["accessories-text-editor"],
+        "linguetta-notes": ["accessories-text-editor"],
         "barra-anello": ["start-here"],
         "sessione-blocca": ["system-lock-screen"],
         "sessione-esci": ["system-log-out"],
@@ -179,21 +179,21 @@ Singleton {
 
     // Colore di stato di un host (override colore > stato).
     function coloreHost(h) {
-        if (!h) return c.lineaInattiva
-        if (h.colore) return h.colore
-        if (h.stato === "produzione") return c.produzione
-        if (h.stato === "test") return c.test
-        if (h.stato === "manutenzione") return c.manutenzione
-        return c.lineaInattiva
+        if (!h) return c.inactive_line
+        if (h.color) return h.color
+        if (h.state === "production") return c.production
+        if (h.state === "test") return c.test
+        if (h.state === "maintenance") return c.maintenance
+        return c.inactive_line
     }
 
     // --- dati ---------------------------------------------------------------
-    property var config: ({ terminale: "foot", monitor: "btop", file_manager: "corewm-file", preferiti: [] })
+    property var config: ({ terminal: "foot", monitor: "btop", file_manager: "corewm-file", favorites: [] })
     property var hosts: []
     property var recenti: []
     property var scenari: []
-    property var risorse: ({ cpu: 0, mem_usata: 0, mem_totale: 1, disco_usato: 0, disco_totale: 1,
-                             carico: 0, rx_bps: 0, tx_bps: 0, batteria: -1, in_carica: false })
+    property var risorse: ({ cpu: 0, mem_used: 0, mem_total: 1, disk_used: 0, disk_total: 1,
+                             load: 0, rx_bps: 0, tx_bps: 0, battery: -1, charging: false })
 
     // --- interfaccia ---------------------------------------------------------
     property bool anelloAperto: false
@@ -222,8 +222,8 @@ Singleton {
     // impostazioni e finestre modali; cambia quando cambia il principale
     readonly property string schermoPrincipale: {
         void giroSpazi
-        const s = spazi.find(x => x.principale)
-        return s && s.uscita ? s.uscita : ""
+        const s = spazi.find(x => x.primary)
+        return s && s.output ? s.output : ""
     }
     // Lo schermo dell'interfaccia cambia solo quando il principale cambia
     // davvero: finché ION non ha detto qual è non si sceglie (le finestre
@@ -234,10 +234,10 @@ Singleton {
     property var schermoUI: null
 
     // intensità del gradiente chiaro-scuro (corewm.toml gradiente: 0 = spento, 100 = di serie)
-    readonly property real gradiente: (config.gradiente === undefined || config.gradiente === null ? 100 : Number(config.gradiente)) / 100
+    readonly property real gradiente: (config.gradient === undefined || config.gradient === null ? 100 : Number(config.gradient)) / 100
     // pulsanti: gradiente_pulsanti, -1 = come il gradiente generale
-    readonly property real gradientePulsanti: (config.gradiente_pulsanti === undefined || config.gradiente_pulsanti === null
-        || Number(config.gradiente_pulsanti) < 0) ? gradiente : Number(config.gradiente_pulsanti) / 100
+    readonly property real gradientePulsanti: (config.button_gradient === undefined || config.button_gradient === null
+        || Number(config.button_gradient) < 0) ? gradiente : Number(config.button_gradient) / 100
     function piuChiaro(c, k) { return Qt.lighter(c, 1 + 0.14 * (k === undefined ? gradiente : k)) }
     function piuScuro(c, k) { return Qt.darker(c, 1 + 0.25 * (k === undefined ? gradiente : k)) }
 
@@ -307,15 +307,15 @@ Singleton {
     function chiudiAnello() { anelloAperto = false }
     function alternaAnello() { anelloAperto ? chiudiAnello() : apriAnello() }
 
-    readonly property var nomiLinguette: ({ terminal: "terminale", notifications: "notifiche",
-        clipboard: "appunti", hosts: "host", notes: "note" })
-    readonly property var nomiSezioni: ({ general: "generale", appearance: "aspetto", apps: "app", hosts: "host",
-        bar: "barra", workspaces: "spazi", keyboard: "input", mouse: "input", shortcuts: "scorciatoie",
-        defaults: "predefinite", notifications: "notifiche", scenarios: "scenari" })
+    readonly property var nomiLinguette: ({ terminal: "terminal", notifications: "notifications",
+        clipboard: "clipboard", hosts: "host", notes: "notes" })
+    readonly property var nomiSezioni: ({ general: "generale", appearance: "appearance", apps: "app", hosts: "host",
+        bar: "bar", workspaces: "workspaces", keyboard: "input", mouse: "input", shortcuts: "shortcuts",
+        defaults: "defaults", notifications: "notifications", scenarios: "scenarios" })
     function alternaLinguetta(nome) {
         nome = nomiLinguette[nome] || nome
         // la linguetta Terminale apre un terminale normale, quello predefinito
-        if (nome === "terminale") { apriTerminale(); return }
+        if (nome === "terminal") { apriTerminale(); return }
         if (linguetta === nome) { linguetta = ""; linguettaFissa = false }
         else { linguetta = nome; if (nome === "host") procHosts.avvia() }
     }
@@ -350,8 +350,8 @@ Singleton {
     readonly property var coloriTitolo: ["#ff3b3b", "#ff8a1f", "#ffd23f", "#39ff88", "#00e5ff", "#4d8bff", "#b36bff", "#ff2e97"]
     function coloreLivello(liv) {
         if (!liv) return ""
-        const v = (config.colori_notifiche || {})[liv]
-        if (v === "nessuno") return ""
+        const v = (config.notification_colors || {})[liv]
+        if (v === "none") return ""
         return v || coloriLivelloDiSerie[liv] || ""
     }
 
@@ -390,37 +390,37 @@ Singleton {
     property var erroreSsh: null
     function apriSSH(h) {
         procSsh.running = false
-        procSsh.nome = h.nome
-        procSsh.command = [ctl, "ssh", h.nome]
+        procSsh.nome = h.name
+        procSsh.command = [ctl, "ssh", h.name]
         procSsh.running = true
     }
     Process {
         id: procSsh
         property string nome: ""
         stderr: StdioCollector {
-            onStreamFinished: if (text.trim()) root.erroreSsh = { host: procSsh.nome, messaggio: text.trim().replace(/^corewmctl:\s*/, "") }
+            onStreamFinished: if (text.trim()) root.erroreSsh = { host: procSsh.nome, message: text.trim().replace(/^corewmctl:\s*/, "") }
         }
     }
     // apre un host secondo il protocollo: ssh nel terminale, http e https col
     // browser predefinito, sftp e ftp col file manager (o l'app di quello schema)
     function apriHost(h) {
-        const p = h.protocollo || "ssh"
+        const p = h.protocol || "ssh"
         if (p === "ssh") { apriSSH(h); return }
         // sftp per nome: Core:File usa le impostazioni SSH di Core:WM
-        if (p === "sftp" && String(h.indirizzo || "").indexOf("://") < 0) { esegui(["sftp", h.nome]); return }
+        if (p === "sftp" && String(h.address || "").indexOf("://") < 0) { esegui(["sftp", h.name]); return }
         if (h.url) esegui(["open", h.url])
     }
     // icona del protocollo dell'host (ssh, http, https, ftp, sftp)
     function iconaHost(h) {
-        return icona("host-" + ((h && h.protocollo) || "ssh")) || icona("host-" + ((h && h.tipo) || "")) || icona("host")
+        return icona("host-" + ((h && h.protocol) || "ssh")) || icona("host-" + ((h && h.type) || "")) || icona("host")
     }
     function apriDocumento(p) { esegui(["open", p]) }
-    function apriScenario(s) { esegui(["scenario", s.nome]) }
+    function apriScenario(s) { esegui(["scenario", s.name]) }
     function eliminaScenario(nome) { procScenarioDel.command = [ctl, "--json", "scenario-del", nome]; procScenarioDel.avvia() }
     function apriMonitor() { esegui(["term", config.monitor]) }
     // i comandi configurati possono avere argomenti: passano dalla shell
     function apriFileManager() { Quickshell.execDetached(["sh", "-c", config.file_manager]) }
-    function apriTerminale() { Quickshell.execDetached(["sh", "-c", config.terminale || "foot"]) }
+    function apriTerminale() { Quickshell.execDetached(["sh", "-c", config.terminal || "foot"]) }
     property bool sessioneAperta: false
 
     // Avvia un'app dal suo .desktop con corewmctl launch, che segue la
@@ -437,7 +437,7 @@ Singleton {
         try {
             const d = JSON.parse(json)
             const a = app(d.id)
-            conflittoIstanza = { id: d.id, azione: "", file: d.file || [], nome: a && a.name ? a.name : d.id, conflitto: d.conflitto }
+            conflittoIstanza = { id: d.id, azione: "", file: d.file || [], name: a && a.name ? a.name : d.id, conflict: d.conflict }
         } catch (e) { console.warn("corewm: richiesta di core-open non valida", e) }
     }
     // Lancia un'app; se è aperta in un'altra sessione (un'altra console)
@@ -461,11 +461,11 @@ Singleton {
             function finito() { if (++fatti === 3) pl.destroy() }
             stdout: StdioCollector {
                 onStreamFinished: {
-                    if (text.indexOf("conflitto") >= 0) {
+                    if (text.indexOf("conflict") >= 0) {
                         try {
                             const d = JSON.parse(text)
                             const a = root.app(pl.idApp)
-                            root.conflittoIstanza = { id: pl.idApp, azione: pl.azione, file: pl.file, nome: a && a.name ? a.name : pl.idApp, conflitto: d.conflitto }
+                            root.conflittoIstanza = { id: pl.idApp, azione: pl.azione, file: pl.file, name: a && a.name ? a.name : pl.idApp, conflict: d.conflict }
                         } catch (e) {}
                     }
                     pl.finito()
@@ -515,13 +515,13 @@ Singleton {
         }
     }
     function blocca() {
-        if ((config.blocco === "corewm" || config.blocco === "") && bloccoIntegrato) bloccoAttivo = true
-        else Quickshell.execDetached(["sh", "-c", config.blocco === "corewm" ? "swaylock" : config.blocco])
+        if ((config.lock === "corewm" || config.lock === "") && bloccoIntegrato) bloccoAttivo = true
+        else Quickshell.execDetached(["sh", "-c", config.lock === "corewm" ? "swaylock" : config.lock])
     }
 
     // --- cambio utente: si blocca la sessione e si torna al login manager ----
     // (LightDM, SDDM, GDM; con greetd o dalla console non c'è)
-    property var cambioUtente: ({ possibile: false })
+    property var cambioUtente: ({ possible: false })
     Process {
         id: procCambioCheck
         command: [root.ctl, "--json", "switch-user", "--check"]
@@ -546,7 +546,7 @@ Singleton {
     }
 
     function alternaManutenzione(h) {
-        salvaHost(h.nome, { manutenzione: h.manutenzione ? "off" : "on" })
+        salvaHost(h.name, { maintenance: h.maintenance ? "off" : "on" })
     }
 
     // salva il tema attivo (con i colori scelti) come tema proprio e lo sceglie
@@ -578,8 +578,8 @@ Singleton {
     // i temi dello schema attivo (scuro o chiaro, quello che il sistema segue):
     // passando al successivo si resta nello stesso schema
     function temiDelloSchema() {
-        const schema = tema.schema || "scuro"
-        const l = (temiTutti || []).filter(t => (t.schema || "scuro") === schema).map(t => t.nome)
+        const schema = tema.scheme || "dark"
+        const l = (temiTutti || []).filter(t => (t.scheme || "dark") === schema).map(t => t.name)
         return l.length ? l : temi
     }
     function prossimo(lista, attuale) {
@@ -670,7 +670,7 @@ Singleton {
     function spazioAttivo() {
         void giroSpazi
         for (let i = 0; i < spazi.length; i++)
-            if (spazi[i].attivo) return spazi[i].numero
+            if (spazi[i].active) return spazi[i].number
         return 1
     }
 
@@ -678,8 +678,8 @@ Singleton {
     function infoSpazio(n) {
         void giroSpazi
         for (let i = 0; i < spazi.length; i++)
-            if (spazi[i].numero === n)
-                return { number: n, name: spazi[i].nome, focused: spazi[i].attivo, urgent: spazi[i].urgente }
+            if (spazi[i].number === n)
+                return { number: n, name: spazi[i].name, focused: spazi[i].active, urgent: spazi[i].urgent }
         return null
     }
 
@@ -707,7 +707,7 @@ Singleton {
         for (let i = 0; i < v.length; i++)
             if (v[i].urgency === NotificationUrgency.Critical) n++
         for (let i = 0; i < esterne.length; i++)
-            if (esterne[i].urgenza === "critica") n++
+            if (esterne[i].urgency === "critical") n++
         return n
     }
     // tutte le notifiche: quelle D-Bus e quelle delle altre fonti
@@ -727,8 +727,8 @@ Singleton {
     property date adesso: new Date()
     Timer { interval: 30000; running: true; repeat: true; onTriggered: root.adesso = new Date() }
     readonly property bool dndOrario: {
-        const v = (config.servizi || {}).non_disturbare || ""
-        if (v === "sempre") return true
+        const v = (config.services || {}).non_disturbare || ""
+        if (v === "always") return true
         const m = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(v.replace(/\s/g, ""))
         if (!m) return false
         const ora = adesso.getHours() * 60 + adesso.getMinutes()
@@ -741,12 +741,12 @@ Singleton {
     // { fonte, tipo, titolo, testo, urgenza, livello, ora }
     function aggiungiEsterna(n) {
         // sotto il livello minimo ([servizi] livello_minimo) non si mostra
-        const min = livelli.indexOf((config.servizi || {}).livello_minimo || "")
-        if (min >= 0 && n.livello && livelli.indexOf(n.livello) > min) return
+        const min = livelli.indexOf((config.services || {}).livello_minimo || "")
+        if (min >= 0 && n.level && livelli.indexOf(n.level) > min) return
         n.id = prossimaEsterna++
-        if (!n.ora) n.ora = new Date().toISOString()
+        if (!n.time) n.time = new Date().toISOString()
         // la stessa riga della stessa fonte (fonte ripartita) non si ripete
-        const prima = esterne.filter(x => !(x.fonte === n.fonte && x.testo === n.testo))
+        const prima = esterne.filter(x => !(x.source === n.source && x.text === n.text))
         const l = prima.concat([n])
         esterne = l.length > 200 ? l.slice(l.length - 200) : l
     }
@@ -768,7 +768,7 @@ Singleton {
         id: procTunnelAzione
         stderr: StdioCollector {
             onStreamFinished: if (text.trim())
-                root.aggiungiEsterna({ fonte: "tunnel", tipo: "ssh", titolo: root.tr("ui.tunnel_errore"), testo: text.trim().replace(/^corewmctl: /, ""), urgenza: "normale", livello: "err" })
+                root.aggiungiEsterna({ source: "tunnel", type: "ssh", title: root.tr("ui.tunnel_errore"), text: text.trim().replace(/^corewmctl: /, ""), urgency: "normal", level: "err" })
         }
         onExited: root.rileggiTunnel()
     }
@@ -776,15 +776,15 @@ Singleton {
     Timer { interval: 15000; running: root.tunnel.length > 0; repeat: true; onTriggered: root.rileggiTunnel() }
 
     // --- stato degli host ([servizi] host_controllo, secondi; 0 spento) ------
-    // { nome: { stato: "su"|"ping"|"giu"|"manutenzione", ms } }
+    // { nome: { stato: "up"|"ping"|"down"|"manutenzione", ms } }
     property var statoHost: ({})
     readonly property int ogniControllo: {
-        const v = (config.servizi || {}).host_controllo
+        const v = (config.services || {}).host_controllo
         return v === undefined || v === "" ? 60 : Number(v)
     }
     function coloreStato(nome) {
-        const s = (statoHost[nome] || {}).stato
-        return s === "su" ? "#39ff88" : s === "ping" ? "#ffd23f" : s === "giu" ? "#ff3b3b" : "transparent"
+        const s = (statoHost[nome] || {}).state
+        return s === "up" ? "#39ff88" : s === "ping" ? "#ffd23f" : s === "down" ? "#ff3b3b" : "transparent"
     }
     Process {
         id: procStato
@@ -799,11 +799,11 @@ Singleton {
                     nuovo[s.host] = s
                     const prima = root.statoHost[s.host]
                     // un cambio (non al primo giro): una notifica
-                    if (!prima || prima.stato === s.stato || s.stato === "manutenzione" || prima.stato === "manutenzione") continue
-                    if (s.stato === "giu")
-                        root.aggiungiEsterna({ fonte: "host", tipo: "stato", titolo: s.host, testo: root.tr("ui.stato_giu", s.host), urgenza: "critica", livello: "err" })
-                    else if (prima.stato === "giu")
-                        root.aggiungiEsterna({ fonte: "host", tipo: "stato", titolo: s.host, testo: root.tr("ui.stato_su", s.host), urgenza: "normale", livello: "notice" })
+                    if (!prima || prima.state === s.state || s.state === "maintenance" || prima.state === "maintenance") continue
+                    if (s.state === "down")
+                        root.aggiungiEsterna({ source: "host", type: "state", title: s.host, text: root.tr("ui.stato_giu", s.host), urgency: "critical", level: "err" })
+                    else if (prima.state === "down")
+                        root.aggiungiEsterna({ source: "host", type: "state", title: s.host, text: root.tr("ui.stato_su", s.host), urgency: "normal", level: "notice" })
                 }
                 root.statoHost = nuovo
             }
@@ -836,7 +836,7 @@ Singleton {
     property string firmaFonti: ""
     onConfigChanged: {
         rileggiTunnel()
-        const f = JSON.stringify(config.notifiche || {})
+        const f = JSON.stringify(config.notifications || {})
         if (firmaFonti !== "" && f !== firmaFonti) { procFonti.running = false; riavvioFonti.restart() }
         firmaFonti = f
     }
@@ -880,7 +880,7 @@ Singleton {
     Chiamata {
         id: procTesti
         command: [root.ctl, "--json", "texts"]
-        alRisultato: function (d) { root.testi = d.testi; root.lingua = d.lingua }
+        alRisultato: function (d) { root.testi = d.texts; root.lingua = d.language }
     }
     Chiamata {
         id: procConfig
@@ -915,7 +915,7 @@ Singleton {
     Chiamata {
         id: procLingue
         command: [root.ctl, "--json", "langs"]
-        alRisultato: function (d) { root.lingue = d.disponibili || []; root.nomiLingue = d.nomi || {} }
+        alRisultato: function (d) { root.lingue = d.available || []; root.nomiLingue = d.names || {} }
     }
     Chiamata {
         id: procTemiTutti
@@ -958,7 +958,7 @@ Singleton {
     }
     Chiamata {
         id: procSchema
-        alRisultato: function (d) { if (d && d.tema) root.scegliTema(d.tema) }
+        alRisultato: function (d) { if (d && d.theme) root.scegliTema(d.theme) }
     }
     Chiamata {
         id: procLinguaSet
@@ -966,7 +966,7 @@ Singleton {
     }
     Chiamata {
         id: procHostNome
-        alRisultato: function (d) { if (d && d.nome) root.apriOpzioni(d) }
+        alRisultato: function (d) { if (d && d.name) root.apriOpzioni(d) }
     }
 
     // --- sessione: le finestre si ricordano ogni 5 minuti e prima di uscire;
@@ -984,23 +984,23 @@ Singleton {
     }
 
     // --- registrazione dello schermo (corewmctl record, wf-recorder) ---------
-    property var registrazione: ({ attiva: false })
+    property var registrazione: ({ active: false })
     function registra(cosa) { procRegistra.command = [ctl, "--json", "record", "start", cosa]; procRegistra.avvia() }
     function fermaRegistrazione() { procRegistra.command = [ctl, "--json", "record", "stop"]; procRegistra.avvia() }
     Chiamata {
         id: procRegistra
         alRisultato: function (s) {
-            if (s.attiva) root.registrazione = s
+            if (s.active) root.registrazione = s
             else {
-                root.registrazione = { attiva: false }
-                if (s.file) root.aggiungiEsterna({ fonte: "registrazione", tipo: "video", titolo: root.tr("ui.registrazione_salvata"), testo: s.file, urgenza: "bassa", livello: "info" })
+                root.registrazione = { active: false }
+                if (s.file) root.aggiungiEsterna({ source: "registrazione", type: "video", title: root.tr("ui.registrazione_salvata"), text: s.file, urgency: "low", level: "info" })
             }
         }
     }
     Chiamata {
         id: procStatoRegistrazione
         command: [root.ctl, "--json", "record"]
-        alRisultato: function (s) { root.registrazione = s.attiva ? s : { attiva: false } }
+        alRisultato: function (s) { root.registrazione = s.active ? s : { active: false } }
     }
     // anche una registrazione avviata da una scorciatoia o da un terminale
     Timer { interval: 4000; running: true; repeat: true; triggeredOnStart: true; onTriggered: procStatoRegistrazione.avvia() }
@@ -1013,11 +1013,11 @@ Singleton {
         id: procQR
         alRisultato: function (l) {
             if (!l || !l.length) {
-                root.aggiungiEsterna({ fonte: "qr", tipo: "lettura", titolo: root.tr("ui.qr_nessuno"), testo: "", urgenza: "bassa", livello: "notice" })
+                root.aggiungiEsterna({ source: "qr", type: "lettura", title: root.tr("ui.qr_nessuno"), text: "", urgency: "low", level: "notice" })
                 return
             }
             Quickshell.execDetached(["wl-copy", "--", l.join("\n")])
-            root.aggiungiEsterna({ fonte: "qr", tipo: "lettura", titolo: root.tr("ui.qr_letto"), testo: l.join("\n"), urgenza: "bassa", livello: "info" })
+            root.aggiungiEsterna({ source: "qr", type: "lettura", title: root.tr("ui.qr_letto"), text: l.join("\n"), urgency: "low", level: "info" })
         }
     }
     function qrDagliAppunti() {
@@ -1034,7 +1034,7 @@ Singleton {
     Chiamata {
         id: procSalvaScenario
         alRisultato: function (s) {
-            root.aggiungiEsterna({ fonte: "scenari", tipo: "salvato", titolo: s.nome, testo: root.tr("ui.scenario_salvato", s.passi ? s.passi.length : 0), urgenza: "bassa", livello: "info" })
+            root.aggiungiEsterna({ source: "scenarios", type: "salvato", title: s.name, text: root.tr("ui.scenario_salvato", s.steps ? s.steps.length : 0), urgency: "low", level: "info" })
             procScenari.avvia()
         }
     }
@@ -1045,13 +1045,13 @@ Singleton {
     Chiamata {
         id: procHostFinestra
         command: [root.ctl, "--json", "focus"]
-        alRisultato: function (d) { root.hostFinestra = d && d.nome ? d.nome : "" }
+        alRisultato: function (d) { root.hostFinestra = d && d.name ? d.name : "" }
     }
 
     Chiamata {
         id: procFocus
         command: [root.ctl, "--json", "focus"]
-        alRisultato: function (d) { if (d && d.nome) root.apriOpzioni(d) }
+        alRisultato: function (d) { if (d && d.name) root.apriOpzioni(d) }
     }
 
     Timer {
@@ -1065,12 +1065,12 @@ Singleton {
     // una dopo l'altra le parti caricate a richiesta, così i loro errori QML
     // finiscono nel registro ----------------------------------------------
     readonly property var passiProva: [
-        () => { linguetta = "notifiche" }, () => { linguetta = "appunti" }, () => { linguetta = "host" }, () => { linguetta = "note" },
+        () => { linguetta = "notifications" }, () => { linguetta = "clipboard" }, () => { linguetta = "host" }, () => { linguetta = "notes" },
         () => { linguetta = ""; apriAnello() }, () => { cercaNellAnello("2+2") }, () => { cercaNellAnello("!") }, () => { chiudiAnello() },
-        () => { apriImpostazioni("generale") }, () => { sezione = "aspetto" }, () => { sezione = "app" }, () => { sezione = "barra" },
-        () => { sezione = "schermi" }, () => { sezione = "spazi" }, () => { sezione = "input" }, () => { sezione = "scorciatoie" },
-        () => { sezione = "predefinite" }, () => { sezione = "notifiche" }, () => { sezione = "host" }, () => { sezione = "ssh" },
-        () => { impostazioniAperte = false; apriMulti("tutti", "") }, () => { multiAperto = false; sessioneAperta = true },
+        () => { apriImpostazioni("generale") }, () => { sezione = "appearance" }, () => { sezione = "app" }, () => { sezione = "bar" },
+        () => { sezione = "schermi" }, () => { sezione = "workspaces" }, () => { sezione = "input" }, () => { sezione = "shortcuts" },
+        () => { sezione = "defaults" }, () => { sezione = "notifications" }, () => { sezione = "host" }, () => { sezione = "ssh" },
+        () => { impostazioniAperte = false; apriMulti("all", "") }, () => { multiAperto = false; sessioneAperta = true },
         () => { sessioneAperta = false; console.log("corewm: prova della shell finita") }
     ]
     property int passoProva: 0

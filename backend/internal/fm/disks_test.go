@@ -57,14 +57,14 @@ func TestParseMountinfo(t *testing.T) {
 	if len(m) != 7 {
 		t.Fatalf("montaggi: %v", points)
 	}
-	if cat["/"] != "disco" || cat["/run/media/guido/Chiavetta Blu"] != "rimovibile" || cat["/mnt/dati"] != "rete" ||
-		cat["/home/guido/remoto"] != "rete" || cat["/tmp"] != "memoria" || cat["/run/media/guido/Café"] != "rimovibile" {
+	if cat["/"] != "disk" || cat["/run/media/guido/Chiavetta Blu"] != "removable" || cat["/mnt/dati"] != "network" ||
+		cat["/home/guido/remoto"] != "network" || cat["/tmp"] != "memory" || cat["/run/media/guido/Café"] != "removable" {
 		t.Fatalf("categorie: %v", cat)
 	}
 	if _, c := cat["/run/lock"]; c {
 		t.Fatal("tmpfs di sistema mostrato")
 	}
-	if m[0].Category != "disco" || m[len(m)-1].Category != "memoria" {
+	if m[0].Category != "disk" || m[len(m)-1].Category != "memory" {
 		t.Fatalf("ordine: %v", points)
 	}
 	for _, x := range m {

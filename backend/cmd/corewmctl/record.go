@@ -22,9 +22,9 @@ import (
 
 // statoRegistrazione è quello che si sa della registrazione in corso.
 type recordingState struct {
-	Activate bool   `json:"attiva"`
+	Activate bool   `json:"active"`
 	File     string `json:"file,omitempty"`
-	Start    string `json:"inizio,omitempty"`
+	Start    string `json:"start,omitempty"`
 	Pid      int    `json:"pid,omitempty"`
 }
 
@@ -51,7 +51,7 @@ func readRecording() recordingState {
 
 // cartellaVideo: [servizi] registrazioni, o la cartella dei video (XDG), o ~/Video.
 func videoFolder(g config.General) string {
-	if d := g.Services["registrazioni"]; d != "" {
+	if d := g.Services["recordings"]; d != "" {
 		if strings.HasPrefix(d, "~/") {
 			h, _ := os.UserHomeDir()
 			d = filepath.Join(h, d[2:])
@@ -255,7 +255,7 @@ func cmdQR(args []string) error {
 			return fmt.Errorf("qrencode: %s", strings.TrimSpace(string(out)))
 		}
 		if jsonOut {
-			return printJSON(map[string]string{"file": file, "testo": text})
+			return printJSON(map[string]string{"file": file, "text": text})
 		}
 		fmt.Println(file)
 		return nil

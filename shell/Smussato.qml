@@ -5,10 +5,10 @@ import QtQuick.Shapes
 
 Item {
     id: pannello
-    property color riempimento: Core.c.superficie
-    property color linea: Core.c.lineaInattiva
-    property real spessore: Core.forme.linea
-    property real smusso: Core.forme.smusso
+    property color riempimento: Core.c.surface
+    property color linea: Core.c.inactive_line
+    property real spessore: Core.forme.line
+    property real smusso: Core.forme.bevel
     // gradiente chiaro-scuro del riempimento (tessere del dock, menu)
     property bool sfumato: false
     default property alias contenuto: interno.data

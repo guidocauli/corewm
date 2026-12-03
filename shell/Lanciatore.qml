@@ -12,7 +12,7 @@ PanelWindow {
     visible: Core.lanciatoreAperto
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
-    color: Core.alfa(Core.c.fondo, 0.94)
+    color: Core.alfa(Core.c.background, 0.94)
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "corewm-lanciatore"
@@ -21,7 +21,7 @@ PanelWindow {
     readonly property var categorie: ["Network", "Office", "Development", "Graphics", "AudioVideo", "Game",
         "Education", "Science", "Utility", "System", "Settings"]
     property string filtro: ""          // categoria scelta ("" = tutte)
-    property string ordine: "categoria" // "categoria" o "nome"
+    property string ordine: "category" // "categoria" o "nome"
     property int indice: 0
 
     function categoriaDi(e) {
@@ -45,10 +45,10 @@ PanelWindow {
             && (!q || c(e.name) || c(e.genericName) || c(e.id) || c(e.comment) || (e.keywords && e.keywords.some(k => c(k))))
             && (!filtro || categoriaDi(e) === filtro))
             .sort((a, b) => a.name.localeCompare(b.name))
-        if (ordine === "nome" || q) return tutte.length ? [{ nome: "", app: tutte }] : []
+        if (ordine === "name" || q) return tutte.length ? [{ name: "", app: tutte }] : []
         const per = {}
         for (const e of tutte) { const k = categoriaDi(e); (per[k] = per[k] || []).push(e) }
-        return categorie.concat(["Other"]).filter(k => per[k]).map(k => ({ nome: nomeCategoria(k), app: per[k] }))
+        return categorie.concat(["Other"]).filter(k => per[k]).map(k => ({ name: nomeCategoria(k), app: per[k] }))
     }
     // le app in fila, per la tastiera
     readonly property var piatte: {
@@ -104,15 +104,15 @@ PanelWindow {
         Smussato {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(560, parent.width); height: 44
-            riempimento: Core.c.superficie
-            linea: Core.c.accento
+            riempimento: Core.c.surface
+            linea: Core.c.accent
             smusso: 9
             TextInput {
                 id: ricerca
                 anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
                 verticalAlignment: TextInput.AlignVCenter
-                color: Core.c.testo
-                selectionColor: Core.alfa(Core.c.accento, 0.4)
+                color: Core.c.text
+                selectionColor: Core.alfa(Core.c.accent, 0.4)
                 font.family: Core.fontMono; font.pixelSize: 16
                 clip: true
                 onTextChanged: lan.indice = 0
@@ -120,7 +120,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !ricerca.text
                     text: Core.tr("ui.lanciatore_cerca")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font: ricerca.font
                 }
                 Keys.onPressed: event => {
@@ -162,7 +162,7 @@ PanelWindow {
             }
             Item { width: 18; height: 1 }
             Repeater {
-                model: [["categoria", "ui.ordine_categoria"], ["nome", "ui.ordine_nome"]]
+                model: [["category", "ui.ordine_categoria"], ["name", "ui.ordine_nome"]]
                 Pulsante {
                     required property var modelData
                     implicitHeight: 28; dimensione: 12
@@ -203,9 +203,9 @@ PanelWindow {
                     width: griglia.width
                     spacing: 10
                     Text {
-                        visible: gruppo.modelData.nome !== ""
-                        text: gruppo.modelData.nome.toUpperCase()
-                        color: Core.c.testoTenue
+                        visible: gruppo.modelData.name !== ""
+                        text: gruppo.modelData.name.toUpperCase()
+                        color: Core.c.dim_text
                         font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 2
                     }
                     Flow {
@@ -224,8 +224,8 @@ PanelWindow {
                                 Smussato {
                                     anchors.fill: parent
                                     smusso: 10
-                                    riempimento: voce.scelta ? Core.alfa(Core.c.accento, 0.18) : Core.c.pannello
-                                    linea: voce.scelta ? Core.c.accento : "transparent"
+                                    riempimento: voce.scelta ? Core.alfa(Core.c.accent, 0.18) : Core.c.panel
+                                    linea: voce.scelta ? Core.c.accent : "transparent"
                                     spessore: voce.scelta ? 2 : 1
                                     scale: voce.scelta ? 1.05 : 1
                                     Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
@@ -241,12 +241,12 @@ PanelWindow {
                                     visible: !iconaApp.visible
                                     anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 20 }
                                     width: 54; height: 47
-                                    riempimento: Core.alfa(Core.c.accento, 0.18)
-                                    tratto: Core.c.accento; spessore: 1
+                                    riempimento: Core.alfa(Core.c.accent, 0.18)
+                                    tratto: Core.c.accent; spessore: 1
                                     Text {
                                         anchors.centerIn: parent
                                         text: String(voce.modelData.name || "?").charAt(0).toUpperCase()
-                                        color: Core.c.accento
+                                        color: Core.c.accent
                                         font.family: Core.fontTitoli; font.pixelSize: 24; font.weight: Font.Bold
                                     }
                                 }
@@ -259,7 +259,7 @@ PanelWindow {
                                     maximumLineCount: 2
                                     elide: Text.ElideRight
                                     text: voce.modelData.name
-                                    color: voce.scelta ? Core.c.accento : Core.c.testo
+                                    color: voce.scelta ? Core.c.accent : Core.c.text
                                     font.family: Core.fontMono; font.pixelSize: 12
                                 }
                                 MouseArea {
@@ -296,7 +296,7 @@ PanelWindow {
         id: azioni
         titolo: lan.appAzioni ? lan.appAzioni.name : ""
         voci: lan.appAzioni ? (lan.appAzioni.actions || []).map(a => ({
-            testo: a.name,
+            text: a.name,
             azione: () => { const e = lan.appAzioni; Core.lanciatoreAperto = false; Core.lanciaApp(e, a.id) }
         })) : []
     }
@@ -309,7 +309,7 @@ PanelWindow {
         elide: Text.ElideRight
         readonly property var e: lan.piatte[lan.indice]
         text: e ? e.name + (e.genericName ? " · " + e.genericName : "") + (e.comment ? " — " + e.comment : "") : Core.tr("ui.nessun_risultato")
-        color: Core.c.testoTenue
+        color: Core.c.dim_text
         font.family: Core.fontMono; font.pixelSize: 12
     }
 }

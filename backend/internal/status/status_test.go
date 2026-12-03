@@ -23,11 +23,11 @@ func TestCheck(t *testing.T) {
 		h     hosts.Host
 		state string
 	}{
-		{hosts.Host{Name: "a", Address: "10.0.0.1"}, "su"},
+		{hosts.Host{Name: "a", Address: "10.0.0.1"}, "up"},
 		{hosts.Host{Name: "b", Address: "10.0.0.2"}, "ping"},
-		{hosts.Host{Name: "c", Address: "10.0.0.3", Port: 2222}, "su"},
-		{hosts.Host{Name: "d", Address: "10.0.0.4"}, "giu"},
-		{hosts.Host{Name: "e", Address: "10.0.0.1", Maintenance: true}, "manutenzione"},
+		{hosts.Host{Name: "c", Address: "10.0.0.3", Port: 2222}, "up"},
+		{hosts.Host{Name: "d", Address: "10.0.0.4"}, "down"},
+		{hosts.Host{Name: "e", Address: "10.0.0.1", Maintenance: true}, "maintenance"},
 	}
 	var items []hosts.Host
 	for _, c := range cases {

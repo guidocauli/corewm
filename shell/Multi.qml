@@ -14,7 +14,7 @@ FloatingWindow {
     implicitWidth: 960
     implicitHeight: 680
     minimumSize: Qt.size(640, 420)
-    color: Core.c.fondo
+    color: Core.c.background
     onApertoChanged: {
         visible = aperto
         if (aperto) {
@@ -26,22 +26,22 @@ FloatingWindow {
     onVisibleChanged: if (!visible && aperto) Core.multiAperto = false
     Component.onCompleted: visible = aperto
 
-    // [{ host, righe: [{ t, e }], stato: "corso"|"ok"|"errore", codice, durata }]
+    // [{ host, righe: [{ t, e }], stato: "running"|"ok"|"errore", codice, durata }]
     property var risultati: []
     property bool inCorso: false
     property string ultimoComando: ""
-    readonly property int falliti: risultati.filter(r => r.stato === "errore").length
-    readonly property int finiti: risultati.filter(r => r.stato !== "corso").length
+    readonly property int falliti: risultati.filter(r => r.state === "error").length
+    readonly property int finiti: risultati.filter(r => r.state !== "running").length
 
     readonly property var scelte: {
         const g = {}, a = {}
         for (const h of Core.hosts) {
-            if (h.gruppo) g[h.gruppo] = true
-            if (h.ambiente) a[h.ambiente] = true
+            if (h.group) g[h.group] = true
+            if (h.environment) a[h.environment] = true
         }
-        return [{ id: "tutti", testo: Core.tr("ui.multi_tutti") }]
-            .concat(Object.keys(g).sort().map(x => ({ id: "gruppo:" + x, testo: x })))
-            .concat(Object.keys(a).sort().map(x => ({ id: "ambiente:" + x, testo: x, ambiente: x })))
+        return [{ id: "tutti", text: Core.tr("ui.multi_tutti") }]
+            .concat(Object.keys(g).sort().map(x => ({ id: "group:" + x, text: x })))
+            .concat(Object.keys(a).sort().map(x => ({ id: "environment:" + x, text: x, environment: x })))
     }
 
     function avvia() {
@@ -59,33 +59,33 @@ FloatingWindow {
         let o
         try { o = JSON.parse(riga) } catch (e) { return }
         if (Array.isArray(o.host)) {
-            risultati = o.host.map(h => ({ host: h, righe: [], stato: "corso", codice: 0, durata: 0 }))
+            risultati = o.host.map(h => ({ host: h, righe: [], state: "running", code: 0, durata: 0 }))
             return
         }
         const l = risultati.slice()
         let i = l.findIndex(r => r.host === o.host)
-        if (i < 0) { l.push({ host: o.host, righe: [], stato: "corso", codice: 0, durata: 0 }); i = l.length - 1 }
+        if (i < 0) { l.push({ host: o.host, righe: [], state: "running", code: 0, durata: 0 }); i = l.length - 1 }
         const r = Object.assign({}, l[i])
-        if (o.fine) {
-            r.stato = o.codice === 0 ? "ok" : "errore"
-            r.codice = o.codice
-            r.durata = o.durata_ms || 0
+        if (o.end) {
+            r.state = o.code === 0 ? "ok" : "error"
+            r.code = o.code
+            r.durata = o.duration_ms || 0
         } else if (r.righe.length < 2000) {
-            r.righe = r.righe.concat([{ t: o.riga, e: !!o.errore }])
+            r.righe = r.righe.concat([{ t: o.line, e: !!o.error }])
         }
         l[i] = r
         risultati = l
     }
     function testoDi(r) { return r.righe.map(x => x.t).join("\n") }
     function copiaTutto() {
-        const t = risultati.map(r => "== " + r.host + " (" + (r.stato === "ok" ? "ok" : "codice " + r.codice) + ")\n" + testoDi(r)).join("\n\n")
+        const t = risultati.map(r => "== " + r.host + " (" + (r.state === "ok" ? "ok" : "codice " + r.code) + ")\n" + testoDi(r)).join("\n\n")
         Quickshell.execDetached(["wl-copy", "--", t])
     }
 
     Process {
         id: proc
         stdout: SplitParser { onRead: riga => mw.evento(riga) }
-        stderr: StdioCollector { onStreamFinished: if (text.trim() && mw.risultati.length === 0) mw.risultati = [{ host: "corewmctl", righe: [{ t: text.trim(), e: true }], stato: "errore", codice: 1, durata: 0 }] }
+        stderr: StdioCollector { onStreamFinished: if (text.trim() && mw.risultati.length === 0) mw.risultati = [{ host: "corewmctl", righe: [{ t: text.trim(), e: true }], state: "error", code: 1, durata: 0 }] }
         onExited: mw.inCorso = false
     }
 
@@ -113,8 +113,8 @@ FloatingWindow {
                     Pulsante {
                         required property var modelData
                         implicitHeight: 24; dimensione: 11
-                        testo: modelData.testo
-                        colore: modelData.ambiente ? Core.coloreHost({ stato: modelData.ambiente }) : Core.c.accento
+                        testo: modelData.text
+                        colore: modelData.environment ? Core.coloreHost({ state: modelData.environment }) : Core.c.accent
                         accento: campoBersagli.testo.split(",").map(x => x.trim()).indexOf(modelData.id) >= 0
                         onPremuto: {
                             const l = campoBersagli.testo.split(",").map(x => x.trim()).filter(x => x)
@@ -139,7 +139,7 @@ FloatingWindow {
                     anchors.bottom: parent.bottom
                     implicitHeight: 34; implicitWidth: 120
                     accento: !mw.inCorso
-                    colore: mw.inCorso ? Core.c.critico : Core.c.accento
+                    colore: mw.inCorso ? Core.c.critical : Core.c.accent
                     testo: Core.tr(mw.inCorso ? "ui.multi_ferma" : "ui.multi_esegui")
                     onPremuto: mw.inCorso ? mw.ferma() : mw.avvia()
                 }
@@ -151,7 +151,7 @@ FloatingWindow {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr("ui.multi_stato", mw.finiti, mw.risultati.length, mw.falliti)
-                    color: mw.falliti ? Core.c.critico : Core.c.testoTenue
+                    color: mw.falliti ? Core.c.critical : Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 12
                 }
                 Pulsante {
@@ -164,7 +164,7 @@ FloatingWindow {
                     visible: mw.falliti > 0 && !mw.inCorso
                     testo: Core.tr("ui.multi_riprova")
                     onPremuto: {
-                        campoBersagli.testo = mw.risultati.filter(r => r.stato === "errore").map(r => r.host).join(", ")
+                        campoBersagli.testo = mw.risultati.filter(r => r.state === "error").map(r => r.host).join(", ")
                         mw.avvia()
                     }
                 }
@@ -184,8 +184,8 @@ FloatingWindow {
                 width: elenco.width
                 height: colVoce.implicitHeight + 16
                 smusso: 8
-                riempimento: Core.c.superficie
-                linea: modelData.stato === "errore" ? Core.c.critico : modelData.stato === "ok" ? Core.alfa(Core.c.accento, 0.5) : Core.c.lineaInattiva
+                riempimento: Core.c.surface
+                linea: modelData.state === "error" ? Core.c.critical : modelData.state === "ok" ? Core.alfa(Core.c.accent, 0.5) : Core.c.inactive_line
                 Column {
                     id: colVoce
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; leftMargin: 12; rightMargin: 12 }
@@ -196,15 +196,15 @@ FloatingWindow {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: (voce.chiusa ? "▸ " : "▾ ") + voce.modelData.host
-                            color: Core.c.testo
+                            color: Core.c.text
                             font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
                         }
                         Text {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                            text: voce.modelData.stato === "corso" ? Core.tr("ui.multi_in_corso")
-                                : voce.modelData.stato === "ok" ? "✓ " + voce.modelData.durata + " ms"
-                                : "✗ " + Core.tr("ui.multi_codice", voce.modelData.codice)
-                            color: voce.modelData.stato === "errore" ? Core.c.critico : voce.modelData.stato === "ok" ? Core.c.accento : Core.c.testoTenue
+                            text: voce.modelData.state === "running" ? Core.tr("ui.multi_in_corso")
+                                : voce.modelData.state === "ok" ? "✓ " + voce.modelData.durata + " ms"
+                                : "✗ " + Core.tr("ui.multi_codice", voce.modelData.code)
+                            color: voce.modelData.state === "error" ? Core.c.critical : voce.modelData.state === "ok" ? Core.c.accent : Core.c.dim_text
                             font.family: Core.fontMono; font.pixelSize: 12
                         }
                     }
@@ -216,8 +216,8 @@ FloatingWindow {
                         wrapMode: TextEdit.WrapAnywhere
                         textFormat: TextEdit.PlainText
                         text: mw.testoDi(voce.modelData)
-                        color: voce.modelData.righe.length && voce.modelData.righe.every(x => x.e) ? Core.c.critico : Core.c.testo
-                        selectionColor: Core.alfa(Core.c.accento, 0.4)
+                        color: voce.modelData.righe.length && voce.modelData.righe.every(x => x.e) ? Core.c.critical : Core.c.text
+                        selectionColor: Core.alfa(Core.c.accent, 0.4)
                         font.family: Core.fontMono; font.pixelSize: 12
                     }
                 }
@@ -230,7 +230,7 @@ FloatingWindow {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             text: Core.tr(mw.inCorso ? "ui.multi_in_corso" : "ui.multi_vuoto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 12
         }
     }

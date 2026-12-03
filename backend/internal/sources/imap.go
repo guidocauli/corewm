@@ -317,9 +317,9 @@ func imapSource(ctx context.Context, f config.Source, u *Output) {
 			if lvl == "" {
 				lvl = "notice"
 			}
-			urg := "normale"
+			urg := "normal"
 			if lvl == "emerg" || lvl == "alert" || lvl == "crit" {
-				urg = "critica"
+				urg = "critical"
 			}
 			u.Send(Notify{Source: f.Name, Kind: "imap", Title: m.Subject, Text: m.From, Urgency: urg, Level: lvl})
 		}

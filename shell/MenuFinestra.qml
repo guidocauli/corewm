@@ -17,7 +17,7 @@ PanelWindow {
 
     // Come l'anello: sempre sulla scena, 1×1 e trasparente finché è chiuso.
     readonly property var richiesta: Core.menuFinestra
-    readonly property bool aperto: !!richiesta && richiesta.uscita === modelData.name
+    readonly property bool aperto: !!richiesta && richiesta.output === modelData.name
     visible: true
     anchors { top: true; left: true; bottom: mf.aperto; right: mf.aperto }
     implicitWidth: 1
@@ -63,34 +63,34 @@ PanelWindow {
     }
     function host() {
         if (!f) return null
-        const m = (f.titolo || "").match(/(?:^|\s)[\w.-]+@([\w.-]+)/)
+        const m = (f.title || "").match(/(?:^|\s)[\w.-]+@([\w.-]+)/)
         if (!m) return null
-        return Core.hosts.find(x => x.nome === m[1] || x.nome.split(".")[0] === m[1]) || { nome: m[1] }
+        return Core.hosts.find(x => x.name === m[1] || x.name.split(".")[0] === m[1]) || { name: m[1] }
     }
 
     readonly property var voci: {
         if (!f) return []
         const v = [
-            { testo: Core.tr("ui.task_riduci"), azione: () => fai("minimize") },
-            { testo: f.massimizzata ? Core.tr("ui.task_demassimizza") : Core.tr("ui.task_massimizza"), azione: () => fai("maximize") },
-            { testo: Core.tr("ui.finestra_fluttuante"), spunta: f.fluttuante ? true : undefined, azione: () => fai("float") },
-            { testo: Core.tr("ui.finestra_schermo_intero"), spunta: f.schermo_intero ? true : undefined, azione: () => fai("fullscreen") },
+            { text: Core.tr("ui.task_riduci"), azione: () => fai("minimize") },
+            { text: f.maximized ? Core.tr("ui.task_demassimizza") : Core.tr("ui.task_massimizza"), azione: () => fai("maximize") },
+            { text: Core.tr("ui.finestra_fluttuante"), spunta: f.floating ? true : undefined, azione: () => fai("float") },
+            { text: Core.tr("ui.finestra_schermo_intero"), spunta: f.fullscreen ? true : undefined, azione: () => fai("fullscreen") },
             { separatore: true },
-            { testo: Core.tr("ui.finestra_invia") + (spazi ? "  ▾" : "  ▸"), resta: true, azione: () => { mf.spazi = !mf.spazi } }
+            { text: Core.tr("ui.finestra_invia") + (spazi ? "  ▾" : "  ▸"), resta: true, azione: () => { mf.spazi = !mf.spazi } }
         ]
         if (spazi)
             for (let k = 1; k <= 7; k++) {
-                const nome = Core.config.spazi ? Core.config.spazi[k + ".nome"] : ""
+                const nome = Core.config.workspaces ? Core.config.workspaces[k + ".nome"] : ""
                 const n = k
-                v.push({ testo: "    " + Core.tr("ui.spazio", k) + (nome ? " · " + nome : ""),
-                         attivo: f.spazio !== k,
+                v.push({ text: "    " + Core.tr("ui.spazio", k) + (nome ? " · " + nome : ""),
+                         active: f.workspace !== k,
                          azione: () => { const id = String(mf.richiesta.id); mf.chiudi(); Core.esegui(["move", String(n), "--stay", "--id", id]) } })
             }
-        v.push({ testo: Core.tr("ui.finestra_gruppo"), spunta: f.gruppo ? true : undefined, azione: () => fai("group") })
+        v.push({ text: Core.tr("ui.finestra_gruppo"), spunta: f.group ? true : undefined, azione: () => fai("group") })
         const h = host()
-        if (h) v.push({ testo: Core.tr("ui.task_host"), azione: () => { mf.chiudi(); Core.apriOpzioniHost(h.nome) } })
+        if (h) v.push({ text: Core.tr("ui.task_host"), azione: () => { mf.chiudi(); Core.apriOpzioniHost(h.name) } })
         v.push({ separatore: true })
-        v.push({ testo: Core.tr("ui.task_chiudi"), pericolo: true, azione: () => fai("close") })
+        v.push({ text: Core.tr("ui.task_chiudi"), pericolo: true, azione: () => fai("close") })
         return v
     }
 
@@ -114,8 +114,8 @@ PanelWindow {
         // al punto del clic, dentro lo schermo
         x: mf.richiesta ? Math.max(4, Math.min(mf.richiesta.x, mf.width - width - 4)) : 0
         y: mf.richiesta ? Math.max(4, Math.min(mf.richiesta.y, mf.height - height - 4)) : 0
-        riempimento: Core.c.fondo
-        linea: Core.c.accento
+        riempimento: Core.c.background
+        linea: Core.c.accent
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // i clic sul menu non lo chiudono
         Column {
             id: colonna
@@ -124,9 +124,9 @@ PanelWindow {
             Text {
                 width: colonna.width
                 leftPadding: 4
-                text: mf.f ? (mf.f.titolo || mf.f.app || "").toUpperCase() : ""
+                text: mf.f ? (mf.f.title || mf.f.app || "").toUpperCase() : ""
                 elide: Text.ElideRight
-                color: Core.c.testoTenue
+                color: Core.c.dim_text
                 font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
             }
             Repeater {
@@ -140,17 +140,17 @@ PanelWindow {
                         visible: voce.modelData.separatore === true
                         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 4 }
                         height: 1
-                        color: Core.c.lineaInattiva
+                        color: Core.c.inactive_line
                     }
                     Pulsante {
                         visible: voce.modelData.separatore !== true
                         anchors.fill: parent
                         dimensione: 13
-                        enabled: voce.modelData.attivo !== false
+                        enabled: voce.modelData.active !== false
                         opacity: enabled ? 1 : 0.45
                         testo: (voce.modelData.spunta === true ? "✓ " : voce.modelData.spunta === false ? "   " : "")
-                               + (voce.modelData.testo || "")
-                        colore: voce.modelData.pericolo ? Core.c.critico : Core.c.accento
+                               + (voce.modelData.text || "")
+                        colore: voce.modelData.pericolo ? Core.c.critical : Core.c.accent
                         onPremuto: if (voce.modelData.azione) voce.modelData.azione()
                     }
                 }

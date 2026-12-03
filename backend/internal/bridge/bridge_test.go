@@ -64,7 +64,7 @@ func TestBridge(t *testing.T) {
 		t.Skip("manca dbus-daemon")
 	}
 	dir := t.TempDir()
-	usr := startBus(t, dir, "utente")
+	usr := startBus(t, dir, "user")
 	tty := startBus(t, dir, "tty")
 	const name = "org.example.Prova"
 

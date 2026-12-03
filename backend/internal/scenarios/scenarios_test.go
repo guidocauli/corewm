@@ -10,7 +10,7 @@ import (
 
 func TestCommands(t *testing.T) {
 	d := t.TempDir()
-	p := filepath.Join(d, "scenari.toml")
+	p := filepath.Join(d, "scenarios.toml")
 	os.WriteFile(p, []byte(`
 [[scenario]]
 nome = "Incidente cluster"
@@ -63,14 +63,14 @@ func TestFromWindowsAndSave(t *testing.T) {
 		{App: "foot", Title: "root@pve-01: ~", Space: 2, Monitor: "DP-1"},
 		{App: "firefox", Title: "Proxmox", Space: 3, Monitor: "HDMI-A-1", Maximized: true},
 		{App: "pavucontrol", Space: 1, Floating: true},
-		{App: "nascosta", Space: 1, Min: true},
-		{App: "ignota", Space: 1},
+		{App: "hidden", Space: 1, Min: true},
+		{App: "unknown", Space: 1},
 	}
 	s := FromWindows("Lavoro", "salvato", f, func(x Window) string {
 		switch x.App {
 		case "foot":
 			return "corewmctl ssh pve-01"
-		case "ignota":
+		case "unknown":
 			return ""
 		}
 		return "corewmctl launch " + x.App
@@ -78,7 +78,7 @@ func TestFromWindowsAndSave(t *testing.T) {
 	if len(s.Steps) != 3 {
 		t.Fatalf("passi: %+v", s.Steps)
 	}
-	if s.Steps[1].Placement != "monitor=HDMI-A-1, massimizzata" || s.Steps[1].Workspace != "3" {
+	if s.Steps[1].Placement != "monitor=HDMI-A-1, maximized" || s.Steps[1].Workspace != "3" {
 		t.Errorf("passo 2: %+v", s.Steps[1])
 	}
 	path := t.TempDir() + "/scenari.toml"
@@ -98,7 +98,7 @@ func TestFromWindowsAndSave(t *testing.T) {
 		done = append(done, fmt.Sprint(cmd, " ", fields))
 		return nil
 	})
-	if len(done) != 9 || !strings.Contains(done[1], "place map[app:foot rule:spazio=2, monitor=DP-1]") {
+	if len(done) != 9 || !strings.Contains(done[1], "place map[app:foot rule:workspace=2, monitor=DP-1]") {
 		t.Errorf("comandi: %q", done)
 	}
 }
@@ -120,8 +120,8 @@ func TestLoadAll(t *testing.T) {
 
 func TestDeleteLocal(t *testing.T) {
 	dir := t.TempDir()
-	loc := filepath.Join(dir, "scenari.local.toml")
-	pri := filepath.Join(dir, "scenari.toml")
+	loc := filepath.Join(dir, "scenarios.local.toml")
+	pri := filepath.Join(dir, "scenarios.toml")
 	os.WriteFile(pri, []byte("[[scenario]]\nnome = \"mano\"\n"), 0o644)
 	if err := Save(loc, Scenario{Name: "uno"}); err != nil {
 		t.Fatal(err)

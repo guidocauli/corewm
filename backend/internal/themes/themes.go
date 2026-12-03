@@ -8,6 +8,7 @@
 package themes
 
 import (
+	"corewm/internal/compat"
 	"corewm/internal/i18n"
 	"embed"
 	"errors"
@@ -23,57 +24,57 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-//go:embed temi/*.toml
+//go:embed themes/*.toml
 var builtin embed.FS
 
 // Tema descrive l'aspetto di Core:WM.
 type Theme struct {
-	Name  string `toml:"nome" json:"nome"`
-	Title string `toml:"titolo" json:"titolo"`
+	Name  string `toml:"name" json:"name"`
+	Title string `toml:"title" json:"title"`
 	// Schema: "chiaro" o "scuro". Se il tema non lo dichiara, lo si
 	// riconosce dalla luminosità del colore di fondo.
-	Scheme string `toml:"schema" json:"schema"`
+	Scheme string `toml:"scheme" json:"scheme"`
 	// Gemello: il tema da usare passando allo schema opposto.
-	Twin string `toml:"gemello" json:"gemello"`
+	Twin string `toml:"twin" json:"twin"`
 	// Utente: il tema sta in ~/.config/corewm/temi (si può eliminare).
-	User   bool `toml:"-" json:"utente"`
+	User   bool `toml:"-" json:"user"`
 	Colors struct {
 		// Primario e Secondario: da questi due (e dal fondo) si ricava il
 		// resto della tavolozza; i colori scritti esplicitamente nel tema
 		// vincono. Primario: accento, test, linee e pannelli; secondario:
 		// critico e produzione.
-		Primary      string `toml:"primario" json:"primario"`
-		Secondary    string `toml:"secondario" json:"secondario"`
-		Background   string `toml:"fondo" json:"fondo"`
-		Surface      string `toml:"superficie" json:"superficie"`
-		Panel        string `toml:"pannello" json:"pannello"`
-		InactiveLine string `toml:"linea_inattiva" json:"lineaInattiva"`
-		Text         string `toml:"testo" json:"testo"`
-		DimText      string `toml:"testo_tenue" json:"testoTenue"`
-		Accent       string `toml:"accento" json:"accento"`
-		Critical     string `toml:"critico" json:"critico"`
-		Maintenance  string `toml:"manutenzione" json:"manutenzione"`
-		Production   string `toml:"produzione" json:"produzione"`
+		Primary      string `toml:"primary" json:"primary"`
+		Secondary    string `toml:"secondary" json:"secondary"`
+		Background   string `toml:"background" json:"background"`
+		Surface      string `toml:"surface" json:"surface"`
+		Panel        string `toml:"panel" json:"panel"`
+		InactiveLine string `toml:"inactive_line" json:"inactive_line"`
+		Text         string `toml:"text" json:"text"`
+		DimText      string `toml:"dim_text" json:"dim_text"`
+		Accent       string `toml:"accent" json:"accent"`
+		Critical     string `toml:"critical" json:"critical"`
+		Maintenance  string `toml:"maintenance" json:"maintenance"`
+		Production   string `toml:"production" json:"production"`
 		Test         string `toml:"test" json:"test"`
-	} `toml:"colori" json:"colori"`
+	} `toml:"colors" json:"colors"`
 	Shapes struct {
-		Gap          int     `toml:"fessura" json:"fessura"`
-		Line         int     `toml:"linea" json:"linea"`
-		Bevel        int     `toml:"smusso" json:"smusso"`
-		AnimationMs  int     `toml:"animazione_ms" json:"animazioneMs"`
-		Transparency float64 `toml:"trasparenza" json:"trasparenza"`
-		Particles    bool    `toml:"particelle" json:"particelle"`
-	} `toml:"forme" json:"forme"`
+		Gap          int     `toml:"gap" json:"gap"`
+		Line         int     `toml:"line" json:"line"`
+		Bevel        int     `toml:"bevel" json:"bevel"`
+		AnimationMs  int     `toml:"animation_ms" json:"animation_ms"`
+		Transparency float64 `toml:"transparency" json:"transparency"`
+		Particles    bool    `toml:"particles" json:"particles"`
+	} `toml:"shapes" json:"shapes"`
 	Chars struct {
-		Titles string `toml:"titoli" json:"titoli"`
+		Titles string `toml:"titles" json:"titles"`
 		Mono   string `toml:"mono" json:"mono"`
-	} `toml:"caratteri" json:"caratteri"`
+	} `toml:"fonts" json:"fonts"`
 }
 
 // Nomi elenca i temi disponibili (di serie e dell'utente), ordinati.
 func Names(userDir string) []string {
 	set := map[string]bool{}
-	entries, _ := fs.ReadDir(builtin, "temi")
+	entries, _ := fs.ReadDir(builtin, "themes")
 	for _, v := range entries {
 		set[strings.TrimSuffix(v.Name(), ".toml")] = true
 	}
@@ -109,11 +110,11 @@ func Load(userDir, name string) (Theme, error) {
 		return Theme{}, i18n.E("temi.nome_non_valido", name)
 	}
 	var t Theme
-	base, err := builtin.ReadFile("temi/next.toml")
+	base, err := builtin.ReadFile("themes/next.toml")
 	if err != nil {
 		return t, err
 	}
-	if _, err := toml.Decode(string(base), &t); err != nil {
+	if _, err := compat.Decode(string(base), Schema, &t); err != nil {
 		return t, err
 	}
 	// schema e gemello non si ereditano da "next": vanno dichiarati o riconosciuti
@@ -121,7 +122,7 @@ func Load(userDir, name string) (Theme, error) {
 	// i colori primario e secondario vengono solo dal tema scelto
 	t.Colors.Primary, t.Colors.Secondary = "", ""
 	if b, err := os.ReadFile(filepath.Join(userDir, name+".toml")); err == nil {
-		md, err := toml.Decode(string(b), &t)
+		md, err := compat.Decode(string(b), Schema, &t)
 		if err != nil {
 			return t, fmt.Errorf("tema %s: %w", name, err)
 		}
@@ -135,11 +136,15 @@ func Load(userDir, name string) (Theme, error) {
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return t, err
 	}
-	b, err := builtin.ReadFile("temi/" + name + ".toml")
+	// nomi dei temi di serie nelle versioni precedenti
+	if n, ok := oldBuiltin[name]; ok {
+		name = n
+	}
+	b, err := builtin.ReadFile("themes/" + name + ".toml")
 	if err != nil {
 		return t, i18n.E("temi.non_trovato", name)
 	}
-	md, err := toml.Decode(string(b), &t)
+	md, err := compat.Decode(string(b), Schema, &t)
 	t.Scheme = DetectScheme(t)
 	deriveFromFile(&t, md)
 	return t, err
@@ -151,7 +156,7 @@ func deriveFromFile(t *Theme, md toml.MetaData) {
 	if t.Colors.Primary == "" && t.Colors.Secondary == "" {
 		return
 	}
-	derive(t, t.Colors.Primary, t.Colors.Secondary, func(k string) bool { return md.IsDefined("colori", k) })
+	derive(t, t.Colors.Primary, t.Colors.Secondary, func(k string) bool { return md.IsDefined("colors", k) })
 }
 
 // Personalizza applica i colori primario e secondario scelti dall'utente
@@ -181,16 +186,16 @@ func Customize(t *Theme, primary, secondary string) {
 func Override(t *Theme, colors map[string]string) {
 	c := &t.Colors
 	fields := map[string]*string{
-		"fondo": &c.Background, "superficie": &c.Surface, "pannello": &c.Panel,
-		"linea_inattiva": &c.InactiveLine, "testo": &c.Text, "testo_tenue": &c.DimText,
-		"accento": &c.Accent, "critico": &c.Critical, "manutenzione": &c.Maintenance,
-		"produzione": &c.Production, "test": &c.Test,
+		"background": &c.Background, "surface": &c.Surface, "panel": &c.Panel,
+		"inactive_line": &c.InactiveLine, "text": &c.Text, "dim_text": &c.DimText,
+		"accent": &c.Accent, "critical": &c.Critical, "maintenance": &c.Maintenance,
+		"production": &c.Production, "test": &c.Test,
 	}
 	changed := false
 	for k, v := range colors {
 		if p, ok := fields[k]; ok && ValidColor(v) {
 			*p = strings.ToLower(v)
-			changed = changed || k == "fondo"
+			changed = changed || k == "background"
 		}
 	}
 	// un fondo scelto può cambiare lo schema (chiaro/scuro)
@@ -243,30 +248,30 @@ func derive(t *Theme, primary, secondary string, keep func(string) bool) {
 	}
 	light := DetectScheme(*t) == Light
 	if ValidColor(primary) {
-		put("accento", &c.Accent, primary)
+		put("accent", &c.Accent, primary)
 		put("test", &c.Test, primary)
 		if light {
-			put("superficie", &c.Surface, mix(c.Background, "#ffffff", 0.5))
-			put("pannello", &c.Panel, mix(c.Background, primary, 0.10))
-			put("linea_inattiva", &c.InactiveLine, mix(c.Background, primary, 0.38))
-			put("testo", &c.Text, mix("#050a10", primary, 0.12))
+			put("surface", &c.Surface, mix(c.Background, "#ffffff", 0.5))
+			put("panel", &c.Panel, mix(c.Background, primary, 0.10))
+			put("inactive_line", &c.InactiveLine, mix(c.Background, primary, 0.38))
+			put("text", &c.Text, mix("#050a10", primary, 0.12))
 		} else {
-			put("superficie", &c.Surface, mix(c.Background, primary, 0.03))
-			put("pannello", &c.Panel, mix(c.Background, primary, 0.15))
-			put("linea_inattiva", &c.InactiveLine, mix(mix(c.Background, primary, 0.12), "#8090a0", 0.12))
-			put("testo", &c.Text, mix("#ffffff", primary, 0.15))
+			put("surface", &c.Surface, mix(c.Background, primary, 0.03))
+			put("panel", &c.Panel, mix(c.Background, primary, 0.15))
+			put("inactive_line", &c.InactiveLine, mix(mix(c.Background, primary, 0.12), "#8090a0", 0.12))
+			put("text", &c.Text, mix("#ffffff", primary, 0.15))
 		}
-		put("testo_tenue", &c.DimText, mix(c.Text, c.Background, 0.42))
+		put("dim_text", &c.DimText, mix(c.Text, c.Background, 0.42))
 	}
 	if ValidColor(secondary) {
-		put("critico", &c.Critical, secondary)
-		put("produzione", &c.Production, secondary)
+		put("critical", &c.Critical, secondary)
+		put("production", &c.Production, secondary)
 	}
 }
 
 const (
-	Light = "chiaro"
-	Dark  = "scuro"
+	Light = "light"
+	Dark  = "dark"
 )
 
 // Luminanza relativa (sRGB, WCAG) di un colore "#rrggbb"; -1 se non valido.
@@ -293,9 +298,9 @@ func Luminance(hexadecimal string) float64 {
 // altrimenti chiaro quando il fondo è luminoso.
 func DetectScheme(t Theme) string {
 	switch strings.ToLower(strings.TrimSpace(t.Scheme)) {
-	case Light, "light":
+	case Light, "chiaro":
 		return Light
-	case Dark, "dark":
+	case Dark, "scuro":
 		return Dark
 	}
 	// 0,179 è la soglia in cui il testo nero e quello bianco hanno lo stesso contrasto
@@ -320,7 +325,7 @@ func ForScheme(userDir string, current Theme, scheme string) (string, error) {
 			return g.Name, nil
 		}
 	}
-	defaultValue := map[string]string{Light: "chiaro", Dark: "next"}[scheme]
+	defaultValue := map[string]string{Light: "light", Dark: "next"}[scheme]
 	if g, err := Load(userDir, defaultValue); err == nil && g.Scheme == scheme {
 		return defaultValue, nil
 	}
@@ -335,7 +340,7 @@ func ForScheme(userDir string, current Theme, scheme string) (string, error) {
 // Attivo legge il nome del tema scelto (file "tema" nella cartella di
 // configurazione), altrimenti restituisce predefinito.
 func Active(configDir, defaultValue string) string {
-	b, err := os.ReadFile(filepath.Join(configDir, "tema"))
+	b, err := os.ReadFile(filepath.Join(configDir, "theme"))
 	if err == nil {
 		if n := strings.TrimSpace(string(b)); validName(n) {
 			return n
@@ -352,7 +357,7 @@ func SetActive(configDir, userDir, name string) error {
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(configDir, "tema"), []byte(name+"\n"), 0o644)
+	return os.WriteFile(filepath.Join(configDir, "theme"), []byte(name+"\n"), 0o644)
 }
 
 // Salva scrive un tema dell'utente (~/.config/corewm/temi/<nome>.toml) con
@@ -363,7 +368,7 @@ func Save(userDir, name, title string, t Theme) error {
 	if !validName(name) {
 		return i18n.E("temi.nome_non_valido", name)
 	}
-	if _, err := builtin.ReadFile("temi/" + name + ".toml"); err == nil {
+	if _, err := builtin.ReadFile("themes/" + name + ".toml"); err == nil {
 		return i18n.E("temi.nome_di_serie", name)
 	}
 	if strings.TrimSpace(title) == "" {
@@ -441,3 +446,10 @@ func NameFrom(title string) string {
 	}
 	return n
 }
+
+// Schema: temi delle versioni precedenti (chiavi, schema e gemello in italiano).
+var Schema = &compat.Schema{Children: map[string]*compat.Schema{
+	"scheme": {Values: true}, "twin": {Values: true}, "name": {Values: true},
+}}
+
+var oldBuiltin = map[string]string{"ambra": "amber", "contrasto": "contrast", "chiaro": "light"}

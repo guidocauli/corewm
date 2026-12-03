@@ -19,20 +19,20 @@ PanelWindow {
 
     anchors { left: true; right: true; bottom: true }
     implicitHeight: 52
-    color: Core.c.superficie
+    color: Core.c.surface
     WlrLayershell.namespace: "corewm-barra"
 
     // disposizione (con i valori di serie finché corewmctl non risponde)
     readonly property var disp: {
-        const b = Core.config.barra || {}
+        const b = Core.config.bar || {}
         return {
-            sinistra: b.sinistra || ["anello", "spazi", "lanciatori"],
-            centro: b.centro || ["task"],
-            destra: b.destra || ["tray", "allarme", "risorse", "rete", "ora"],
-            lanciatori: b.lanciatori || []
+            left: b.left || ["ring", "workspaces", "launchers"],
+            center: b.center || ["task"],
+            right: b.right || ["tray", "alarm", "resources", "network", "clock"],
+            launchers: b.launchers || []
         }
     }
-    readonly property bool conTask: disp.sinistra.indexOf("task") >= 0 || disp.centro.indexOf("task") >= 0 || disp.destra.indexOf("task") >= 0
+    readonly property bool conTask: disp.left.indexOf("task") >= 0 || disp.center.indexOf("task") >= 0 || disp.right.indexOf("task") >= 0
 
     function giga(b) { return (b / 1073741824).toFixed(1) }
     function velocita(bps) {
@@ -43,23 +43,23 @@ PanelWindow {
     // salva una zona o i lanciatori ("sinistra", "centro", "destra", "lanciatori")
     function salva(zona, elenco) { Core.salvaConfig("barra." + zona, elenco.join(",")) }
     function zonaDi(c) {
-        for (const z of ["sinistra", "centro", "destra"]) if (disp[z].indexOf(c) >= 0) return z
+        for (const z of ["left", "center", "right"]) if (disp[z].indexOf(c) >= 0) return z
         return ""
     }
     // sposta un lanciatore di un passo (-1 a sinistra, 1 a destra)
     function spostaLanciatore(id, passo) {
-        const l = disp.lanciatori.slice()
+        const l = disp.launchers.slice()
         const i = l.indexOf(id), j = i + passo
         if (i < 0 || j < 0 || j >= l.length) return
         l[i] = l[j]; l[j] = id
-        salva("lanciatori", l)
+        salva("launchers", l)
     }
-    function togliLanciatore(id) { salva("lanciatori", disp.lanciatori.filter(x => x !== id)) }
+    function togliLanciatore(id) { salva("launchers", disp.launchers.filter(x => x !== id)) }
 
     Rectangle {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: 1
-        color: Core.alfa(Core.c.accento, 0.35)
+        color: Core.alfa(Core.c.accent, 0.35)
     }
 
     // clic destro su un punto vuoto: personalizza
@@ -75,7 +75,7 @@ PanelWindow {
         sopra: puntoMenu
         titolo: Core.tr("ui.barra_titolo")
         voci: [
-            { testo: Core.tr("ui.barra_personalizza"), azione: () => Core.apriImpostazioni("barra") }
+            { text: Core.tr("ui.barra_personalizza"), azione: () => Core.apriImpostazioni("bar") }
         ]
     }
 
@@ -83,7 +83,7 @@ PanelWindow {
     property var candidato: null
     function suggerisci(elemento, testo) {
         if (!testo) return
-        candidato = { elemento: elemento, testo: testo }
+        candidato = { elemento: elemento, text: testo }
         if (suggerimento.visible) mostraSuggerimento()
         else attesaSuggerimento.restart()
     }
@@ -97,7 +97,7 @@ PanelWindow {
         if (!candidato) return
         suggerimento.visible = false
         suggerimento.sopra = candidato.elemento
-        suggerimento.testo = candidato.testo
+        suggerimento.testo = candidato.text
         suggerimento.visible = true
     }
     Timer { id: attesaSuggerimento; interval: 550; onTriggered: barra.mostraSuggerimento() }
@@ -116,15 +116,15 @@ PanelWindow {
         Smussato {
             anchors.fill: parent
             smusso: 6
-            riempimento: Core.c.fondo
-            linea: Core.c.accento
+            riempimento: Core.c.background
+            linea: Core.c.accent
             Text {
                 id: testoSugg
                 x: 11; y: 7
                 width: Math.min(implicitWidth, 398)
                 wrapMode: Text.Wrap
                 text: suggerimento.testo
-                color: Core.c.testo
+                color: Core.c.text
                 font.family: Core.fontMono; font.pixelSize: 12
             }
         }
@@ -133,11 +133,11 @@ PanelWindow {
     RowLayout {
         anchors { fill: parent; leftMargin: 20; rightMargin: 20 }
         spacing: 22
-        Zona { elenco: barra.disp.sinistra }
+        Zona { elenco: barra.disp.left }
         Item { Layout.fillWidth: !barra.conTask; implicitWidth: 0 }
-        Zona { elenco: barra.disp.centro }
+        Zona { elenco: barra.disp.center }
         Item { Layout.fillWidth: !barra.conTask; implicitWidth: 0 }
-        Zona { elenco: barra.disp.destra }
+        Zona { elenco: barra.disp.right }
     }
 
     // una zona: i componenti in fila; si allarga se contiene il task manager
@@ -159,8 +159,8 @@ PanelWindow {
                 Layout.preferredHeight: modelData === "task" ? -1 : (item ? item.implicitHeight : 0)
                 Layout.alignment: Qt.AlignVCenter
                 sourceComponent: ({
-                    anello: cAnello, spazi: cSpazi, lanciatori: cLanciatori, tray: cTray, task: cTask,
-                    allarme: cAllarme, risorse: cRisorse, rete: cRete, ora: cOra
+                    ring: cAnello, workspaces: cSpazi, launchers: cLanciatori, tray: cTray, task: cTask,
+                    alarm: cAllarme, resources: cRisorse, network: cRete, clock: cOra
                 })[modelData] || null
             }
         }
@@ -177,7 +177,7 @@ PanelWindow {
             implicitWidth: 44; implicitHeight: 38
             Hex {
                 anchors.fill: parent
-                riempimento: areaAnello.containsMouse ? Core.c.accento : Core.c.critico
+                riempimento: areaAnello.containsMouse ? Core.c.accent : Core.c.critical
             }
             Icona {
                 anchors.centerIn: parent
@@ -213,10 +213,10 @@ PanelWindow {
                     width: 14; height: 12
                     x: 15 + pos[0] * 11.3
                     y: 14 + (pos[1] + pos[0] / 2) * 13
-                    riempimento: info && info.focused ? Core.c.accento
-                               : info && info.urgent ? Core.c.critico
-                               : info ? Core.c.testoTenue
-                               : Core.c.lineaInattiva
+                    riempimento: info && info.focused ? Core.c.accent
+                               : info && info.urgent ? Core.c.critical
+                               : info ? Core.c.dim_text
+                               : Core.c.inactive_line
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
@@ -243,7 +243,7 @@ PanelWindow {
         Row {
             spacing: 6
             Repeater {
-                model: barra.disp.lanciatori
+                model: barra.disp.launchers
                 Item {
                     id: lanciatore
                     required property var modelData
@@ -254,8 +254,8 @@ PanelWindow {
                     Smussato {
                         anchors.fill: parent
                         smusso: 6
-                        riempimento: areaL.containsMouse ? Core.alfa(Core.c.accento, 0.18) : "transparent"
-                        linea: areaL.containsMouse ? Core.c.accento : "transparent"
+                        riempimento: areaL.containsMouse ? Core.alfa(Core.c.accent, 0.18) : "transparent"
+                        linea: areaL.containsMouse ? Core.c.accent : "transparent"
                     }
                     Icona {
                         anchors.centerIn: parent
@@ -267,7 +267,7 @@ PanelWindow {
                         visible: !lanciatore.app
                         anchors.centerIn: parent
                         text: String(lanciatore.modelData).charAt(0).toUpperCase()
-                        color: Core.c.testoTenue
+                        color: Core.c.dim_text
                         font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true
                     }
                     MouseArea {
@@ -292,15 +292,15 @@ PanelWindow {
                         sopra: lanciatore
                         titolo: (lanciatore.app ? lanciatore.app.name : lanciatore.modelData).toUpperCase()
                         voci: [
-                            { testo: Core.tr("ui.lanciatore_apri"), attivo: !!lanciatore.app, azione: () => Core.lanciaApp(lanciatore.app) },
+                            { text: Core.tr("ui.lanciatore_apri"), active: !!lanciatore.app, azione: () => Core.lanciaApp(lanciatore.app) },
                             { separatore: true },
-                            { testo: "◂ " + Core.tr("ui.sposta_sinistra"), attivo: lanciatore.index > 0,
+                            { text: "◂ " + Core.tr("ui.sposta_sinistra"), active: lanciatore.index > 0,
                               azione: () => barra.spostaLanciatore(lanciatore.modelData, -1) },
-                            { testo: Core.tr("ui.sposta_destra") + " ▸", attivo: lanciatore.index < barra.disp.lanciatori.length - 1,
+                            { text: Core.tr("ui.sposta_destra") + " ▸", active: lanciatore.index < barra.disp.launchers.length - 1,
                               azione: () => barra.spostaLanciatore(lanciatore.modelData, 1) },
-                            { testo: Core.tr("ui.lanciatore_togli"), pericolo: true, azione: () => barra.togliLanciatore(lanciatore.modelData) },
+                            { text: Core.tr("ui.lanciatore_togli"), pericolo: true, azione: () => barra.togliLanciatore(lanciatore.modelData) },
                             { separatore: true },
-                            { testo: Core.tr("ui.barra_personalizza"), azione: () => Core.apriImpostazioni("barra") }
+                            { text: Core.tr("ui.barra_personalizza"), azione: () => Core.apriImpostazioni("bar") }
                         ]
                     }
                 }
@@ -372,15 +372,15 @@ PanelWindow {
                         voci: {
                             const v = []
                             if (voceTray.pila.length > 0)
-                                v.push({ testo: "◂ " + Core.tr("ui.indietro"), resta: true, azione: () => {
+                                v.push({ text: "◂ " + Core.tr("ui.indietro"), resta: true, azione: () => {
                                     voceTray.pila = voceTray.pila.slice(0, -1)
                                 } })
                             for (const e of voceTray.corrente.children.values) {
                                 if (e.isSeparator) { v.push({ separatore: true }); continue }
                                 const conSpunta = e.buttonType !== QsMenuButtonType.None
                                 v.push({
-                                    testo: (e.text || "").replace(/_(?=[^_])/, "") + (e.hasChildren ? "  ▸" : ""),
-                                    attivo: e.enabled,
+                                    text: (e.text || "").replace(/_(?=[^_])/, "") + (e.hasChildren ? "  ▸" : ""),
+                                    active: e.enabled,
                                     spunta: conSpunta ? e.checkState === Qt.Checked : undefined,
                                     resta: e.hasChildren,
                                     azione: e.hasChildren
@@ -413,7 +413,7 @@ PanelWindow {
                 Rectangle {
                     required property int index
                     width: 6; height: 6; radius: 3
-                    color: Core.c.critico
+                    color: Core.c.critical
                     x: 12 + 11 * Math.cos(index * Math.PI / 3 + rotazione.angolo)
                     y: 12 + 11 * Math.sin(index * Math.PI / 3 + rotazione.angolo)
                     opacity: 0.4 + 0.6 * ((index + 1) / 6)
@@ -429,7 +429,7 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 hoverEnabled: true
-                onClicked: Core.alternaLinguetta("notifiche")
+                onClicked: Core.alternaLinguetta("notifications")
                 onContainsMouseChanged: containsMouse
                     ? barra.suggerisci(allarme, Core.tr("ui.sugg_allarme", Core.critiche)) : barra.nascondi(allarme)
             }
@@ -440,7 +440,7 @@ PanelWindow {
     component Indicatore: Row {
         property string icona: ""
         property string valore: ""
-        property color colore: Core.c.testoTenue
+        property color colore: Core.c.dim_text
         spacing: 5
         Icona {
             anchors.verticalCenter: parent.verticalCenter
@@ -463,20 +463,20 @@ PanelWindow {
             id: risorse
             implicitWidth: fila.implicitWidth; implicitHeight: fila.implicitHeight
             readonly property real cpu: Math.round(Core.risorse.cpu)
-            readonly property real mem: Math.round(100 * Core.risorse.mem_usata / Math.max(1, Core.risorse.mem_totale))
-            readonly property real disco: Math.round(100 * Core.risorse.disco_usato / Math.max(1, Core.risorse.disco_totale))
+            readonly property real mem: Math.round(100 * Core.risorse.mem_used / Math.max(1, Core.risorse.mem_total))
+            readonly property real disco: Math.round(100 * Core.risorse.disk_used / Math.max(1, Core.risorse.disk_total))
             // oltre il 90% il valore si accende
-            function colore(p) { return p >= 90 ? Core.c.critico : Core.c.testoTenue }
+            function colore(p) { return p >= 90 ? Core.c.critical : Core.c.dim_text }
             Row {
             id: fila
             spacing: 14
             Indicatore { icona: "sistema-cpu"; valore: risorse.cpu + "%"; colore: risorse.colore(risorse.cpu) }
-            Indicatore { icona: "sistema-memoria"; valore: barra.giga(Core.risorse.mem_usata) + "/" + barra.giga(Core.risorse.mem_totale) + "G"; colore: risorse.colore(risorse.mem) }
+            Indicatore { icona: "sistema-memoria"; valore: barra.giga(Core.risorse.mem_used) + "/" + barra.giga(Core.risorse.mem_total) + "G"; colore: risorse.colore(risorse.mem) }
             Indicatore { icona: "sistema-disco"; valore: risorse.disco + "%"; colore: risorse.colore(risorse.disco) }
             Indicatore {
-                visible: Core.risorse.batteria >= 0
-                icona: "sistema-batteria"; valore: Core.risorse.batteria + "%"
-                colore: Core.risorse.batteria <= 10 ? Core.c.critico : Core.c.testoTenue
+                visible: Core.risorse.battery >= 0
+                icona: "sistema-batteria"; valore: Core.risorse.battery + "%"
+                colore: Core.risorse.battery <= 10 ? Core.c.critical : Core.c.dim_text
             }
             }
             MouseArea {
@@ -486,9 +486,9 @@ PanelWindow {
                 onClicked: Core.apriMonitor()
                 onContainsMouseChanged: containsMouse
                     ? barra.suggerisci(risorse, Core.tr("ui.sugg_risorse",
-                        Math.round(Core.risorse.cpu), Core.risorse.carico.toFixed(2),
-                        barra.giga(Core.risorse.mem_usata), barra.giga(Core.risorse.mem_totale),
-                        barra.giga(Core.risorse.disco_usato), barra.giga(Core.risorse.disco_totale), Core.config.monitor))
+                        Math.round(Core.risorse.cpu), Core.risorse.load.toFixed(2),
+                        barra.giga(Core.risorse.mem_used), barra.giga(Core.risorse.mem_total),
+                        barra.giga(Core.risorse.disk_used), barra.giga(Core.risorse.disk_total), Core.config.monitor))
                     : barra.nascondi(risorse)
             }
         }
@@ -526,18 +526,18 @@ PanelWindow {
                         id: colonnaRete
                         required property int index
                         readonly property var modelData: index === 0
-                            ? { bps: Core.risorse.rx_bps, colore: Core.c.accento, chiave: "ui.sugg_rete_in" }
-                            : { bps: Core.risorse.tx_bps, colore: Core.c.critico, chiave: "ui.sugg_rete_out" }
+                            ? { bps: Core.risorse.rx_bps, color: Core.c.accent, key: "ui.sugg_rete_in" }
+                            : { bps: Core.risorse.tx_bps, color: Core.c.critical, key: "ui.sugg_rete_out" }
                         anchors.verticalCenter: parent.verticalCenter
                         width: 5; height: 18
                         Rectangle {
                             anchors.fill: parent
-                            color: Core.alfa(colonnaRete.modelData.colore, 0.18)
+                            color: Core.alfa(colonnaRete.modelData.color, 0.18)
                         }
                         Rectangle {
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                             height: Math.max(colonnaRete.modelData.bps > 0 ? 2 : 0, parent.height * rete.livello(colonnaRete.modelData.bps))
-                            color: colonnaRete.modelData.colore
+                            color: colonnaRete.modelData.color
                             Behavior on height { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
                         }
                         // area del suggerimento un po' più larga della barra
@@ -545,7 +545,7 @@ PanelWindow {
                             anchors { fill: parent; leftMargin: -2; rightMargin: -2; topMargin: -4; bottomMargin: -4 }
                             HoverHandler {
                                 onHoveredChanged: hovered
-                                    ? barra.suggerisci(colonnaRete, Core.tr(colonnaRete.modelData.chiave, barra.velocita(colonnaRete.modelData.bps)))
+                                    ? barra.suggerisci(colonnaRete, Core.tr(colonnaRete.modelData.key, barra.velocita(colonnaRete.modelData.bps)))
                                     : barra.nascondi(colonnaRete)
                             }
                         }
@@ -555,11 +555,11 @@ PanelWindow {
             // registrazione in corso: clic la ferma
             Text {
                 id: rec
-                visible: Core.registrazione.attiva
+                visible: Core.registrazione.active
                 anchors.verticalCenter: parent.verticalCenter
-                readonly property int secondi: Core.registrazione.attiva ? Math.max(0, Math.round((orologioRec.adesso - new Date(Core.registrazione.inizio)) / 1000)) : 0
+                readonly property int secondi: Core.registrazione.active ? Math.max(0, Math.round((orologioRec.adesso - new Date(Core.registrazione.start)) / 1000)) : 0
                 text: "● REC " + Math.floor(secondi / 60) + ":" + String(secondi % 60).padStart(2, "0")
-                color: Core.c.critico
+                color: Core.c.critical
                 font.family: Core.fontMono; font.pixelSize: 13; font.weight: Font.Bold
                 QtObject { id: orologioRec; property date adesso: new Date() }
                 Timer { interval: 1000; running: rec.visible; repeat: true; onTriggered: orologioRec.adesso = new Date() }
@@ -574,11 +574,11 @@ PanelWindow {
             // tunnel SSH aperti: quanti; clic: la linguetta Host
             Text {
                 id: tunnelAttivi
-                readonly property var attivi: Core.tunnel.filter(t => t.attivo)
+                readonly property var attivi: Core.tunnel.filter(t => t.active)
                 visible: attivi.length > 0
                 anchors.verticalCenter: parent.verticalCenter
                 text: "⇄ " + attivi.length
-                color: Core.c.accento
+                color: Core.c.accent
                 font.family: Core.fontMono; font.pixelSize: 13; font.weight: Font.Bold
                 MouseArea {
                     anchors.fill: parent
@@ -586,7 +586,7 @@ PanelWindow {
                     hoverEnabled: true
                     onClicked: Core.alternaLinguetta("host")
                     onContainsMouseChanged: containsMouse
-                        ? barra.suggerisci(tunnelAttivi, Core.tr("ui.sugg_tunnel", tunnelAttivi.attivi.map(t => t.nome + " (" + t.tipo + " " + t.spec + ")").join(", ")))
+                        ? barra.suggerisci(tunnelAttivi, Core.tr("ui.sugg_tunnel", tunnelAttivi.attivi.map(t => t.name + " (" + t.type + " " + t.spec + ")").join(", ")))
                         : barra.nascondi(tunnelAttivi)
                 }
             }
@@ -596,7 +596,7 @@ PanelWindow {
     Component {
         id: cOra
         Text {
-            color: Core.c.accento
+            color: Core.c.accent
             font.family: Core.fontMono
             font.pixelSize: 14
             font.weight: Font.DemiBold

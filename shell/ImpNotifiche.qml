@@ -14,24 +14,24 @@ Flickable {
     clip: true
 
     readonly property var fonti: {
-        const m = Core.config.notifiche || {}
+        const m = Core.config.notifications || {}
         return Object.keys(m).sort().map(k => {
             const p = String(m[k]).split("|")
-            return { nome: k, tipo: p[0], p1: p[1] || "", p2: p.slice(2).join("|") }
+            return { name: k, type: p[0], p1: p[1] || "", p2: p.slice(2).join("|") }
         })
     }
     readonly property var tipi: [
-        { id: "journal", testo: Core.tr("ui.fonte_journal"), icona: "utilities-system-monitor" },
-        { id: "comando", testo: Core.tr("ui.fonte_comando"), icona: "utilities-terminal" },
-        { id: "file",    testo: Core.tr("ui.fonte_file"), icona: "text-x-generic" },
-        { id: "ntfy",    testo: Core.tr("ui.fonte_ntfy"), icona: "network-wireless" },
-        { id: "webhook", testo: Core.tr("ui.fonte_webhook"), icona: "network-server" },
-        { id: "imap",    testo: Core.tr("ui.fonte_imap"), icona: "mail-unread" }
+        { id: "journal", text: Core.tr("ui.fonte_journal"), icon: "utilities-system-monitor" },
+        { id: "command", text: Core.tr("ui.fonte_comando"), icon: "utilities-terminal" },
+        { id: "file",    text: Core.tr("ui.fonte_file"), icon: "text-x-generic" },
+        { id: "ntfy",    text: Core.tr("ui.fonte_ntfy"), icon: "network-wireless" },
+        { id: "webhook", text: Core.tr("ui.fonte_webhook"), icon: "network-server" },
+        { id: "imap",    text: Core.tr("ui.fonte_imap"), icon: "mail-unread" }
     ]
     readonly property var priorita: ["emerg", "alert", "crit", "err", "warning", "notice", "info"]
-        .map(p => ({ id: p, testo: Core.tr("ui.prio_" + p), dettaglio: p }))
+        .map(p => ({ id: p, text: Core.tr("ui.prio_" + p), dettaglio: p }))
     readonly property var intervalli: [30, 60, 300, 900, 1800, 3600, 21600, 86400]
-        .map(s => ({ id: String(s), testo: imp.durata(s) }))
+        .map(s => ({ id: String(s), text: imp.durata(s) }))
     function durata(s) {
         s = Number(s)
         if (s === 3600) return Core.tr("ui.ogni_ora")
@@ -49,14 +49,14 @@ Flickable {
             onStreamFinished: imp.unita = text.split("\n").map(r => r.trim().split(/\s+/)[0]).filter(u => u && u.indexOf(".") > 0).sort()
         }
     }
-    readonly property var vociUnita: [{ id: "", testo: Core.tr("ui.fonte_tutte_unita") }].concat(imp.unita.map(u => ({ id: u, testo: u })))
+    readonly property var vociUnita: [{ id: "", text: Core.tr("ui.fonte_tutte_unita") }].concat(imp.unita.map(u => ({ id: u, text: u })))
 
     // valore salvato di una fonte; "" se mancano dati
     function codifica(tipo, p1, p2) {
         p1 = String(p1).trim(); p2 = String(p2).trim()
         switch (tipo) {
         case "journal": return "journal|" + (p1 || "err") + (p2 ? "|" + p2 : "")
-        case "comando": return p2 ? "comando|" + (p1 || "300") + "|" + p2 : ""
+        case "command": return p2 ? "comando|" + (p1 || "300") + "|" + p2 : ""
         case "file": return p1 ? "file|" + p1 + (p2 ? "|" + p2 : "") : ""
         case "ntfy": return /^https?:\/\//.test(p1) ? "ntfy|" + p1 : ""
         case "webhook": return /^([0-9a-z.\[\]:]+:)?\d{4,5}$/i.test(p1) ? "webhook|" + p1 + (p2 ? "|" + p2 : "") : ""
@@ -68,7 +68,7 @@ Flickable {
     function diSerie(tipo) {
         switch (tipo) {
         case "journal": return { p1: "err", p2: "" }
-        case "comando": return { p1: "300", p2: "" }
+        case "command": return { p1: "300", p2: "" }
         }
         return { p1: "", p2: "" }
     }
@@ -89,14 +89,14 @@ Flickable {
         property bool mono: true
         signal finito()
         height: 34; smusso: 6
-        riempimento: Core.c.superficie
-        linea: errore ? Core.c.critico : (inp.activeFocus ? Core.c.accento : Core.c.lineaInattiva)
+        riempimento: Core.c.surface
+        linea: errore ? Core.c.critical : (inp.activeFocus ? Core.c.accent : Core.c.inactive_line)
         TextInput {
             id: inp
             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
             verticalAlignment: TextInput.AlignVCenter
-            color: Core.c.testo
-            selectionColor: Core.alfa(Core.c.accento, 0.4)
+            color: Core.c.text
+            selectionColor: Core.alfa(Core.c.accent, 0.4)
             font.family: cella.mono ? Core.fontMono : Core.fontTitoli; font.pixelSize: 12
             selectByMouse: true
             clip: true
@@ -109,7 +109,7 @@ Flickable {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width; elide: Text.ElideRight
                 text: cella.suggerimento
-                color: Core.c.testoTenue
+                color: Core.c.dim_text
                 font: parent.font
             }
         }
@@ -126,7 +126,7 @@ Flickable {
         property int indice: 0
         width: col.width
         height: celle.height + 10
-        color: nuova ? Core.alfa(Core.c.accento, 0.05) : (indice % 2 ? Core.alfa(Core.c.testo, 0.03) : "transparent")
+        color: nuova ? Core.alfa(Core.c.accent, 0.05) : (indice % 2 ? Core.alfa(Core.c.text, 0.03) : "transparent")
         // salva subito le righe esistenti; la nuova aspetta "Aggiungi"
         function salva() {
             if (nuova) return
@@ -135,10 +135,10 @@ Flickable {
         }
         function aggiungi() {
             const n = campoNome.testo.trim()
-            if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(n) || imp.fonti.some(f => f.nome === n)) { campoNome.errore = true; return }
+            if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(n) || imp.fonti.some(f => f.name === n)) { campoNome.errore = true; return }
             const v = imp.codifica(tipo, p1, p2)
             if (!v) {
-                if (tipo === "comando") cP2.errore = true
+                if (tipo === "command") cP2.errore = true
                 else cP1.errore = true
                 return
             }
@@ -157,7 +157,7 @@ Flickable {
                     anchors { left: parent.left; leftMargin: 4; right: parent.right; verticalCenter: parent.verticalCenter }
                     elide: Text.ElideRight
                     text: riga.nome
-                    color: Core.c.accento
+                    color: Core.c.accent
                     font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
                 }
                 Cella {
@@ -185,13 +185,13 @@ Flickable {
                 width: imp.cP1; height: Math.max(34, p1Lista.height)
                 Tendina {
                     id: p1Lista
-                    visible: riga.tipo === "journal" || riga.tipo === "comando"
+                    visible: riga.tipo === "journal" || riga.tipo === "command"
                     width: parent.width
                     latoIcona: 0
                     voci: {
                         if (riga.tipo === "journal") return imp.priorita
                         const l = imp.intervalli.slice()
-                        if (riga.p1 && !l.some(x => x.id === riga.p1)) l.push({ id: riga.p1, testo: imp.durata(riga.p1) })
+                        if (riga.p1 && !l.some(x => x.id === riga.p1)) l.push({ id: riga.p1, text: imp.durata(riga.p1) })
                         return l
                     }
                     valore: riga.p1
@@ -226,17 +226,17 @@ Flickable {
                     latoIcona: 0
                     voci: {
                         const l = imp.vociUnita
-                        return riga.p2 && !l.some(x => x.id === riga.p2) ? l.concat([{ id: riga.p2, testo: riga.p2 }]) : l
+                        return riga.p2 && !l.some(x => x.id === riga.p2) ? l.concat([{ id: riga.p2, text: riga.p2 }]) : l
                     }
                     valore: riga.p2
                     onScelto: v => { riga.p2 = v; riga.salva() }
                 }
                 Cella {
                     id: cP2
-                    visible: riga.tipo === "comando" || riga.tipo === "file" || riga.tipo === "webhook" || riga.tipo === "imap"
+                    visible: riga.tipo === "command" || riga.tipo === "file" || riga.tipo === "webhook" || riga.tipo === "imap"
                     width: parent.width
                     testo: riga.p2
-                    suggerimento: riga.tipo === "comando" ? Core.tr("ui.fonte_comando_esempio") : riga.tipo === "webhook" ? Core.tr("ui.fonte_webhook_esempio")
+                    suggerimento: riga.tipo === "command" ? Core.tr("ui.fonte_comando_esempio") : riga.tipo === "webhook" ? Core.tr("ui.fonte_webhook_esempio")
                         : riga.tipo === "imap" ? Core.tr("ui.fonte_imap_esempio") : Core.tr("ui.fonte_regex_esempio")
                     onFinito: if (testo.trim() !== riga.p2) { riga.p2 = testo.trim(); riga.salva() }
                 }
@@ -245,7 +245,7 @@ Flickable {
                     anchors.verticalCenter: parent.verticalCenter
                     x: 4
                     text: "—"
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                 }
             }
             // azioni
@@ -253,7 +253,7 @@ Flickable {
                 visible: !riga.nuova
                 implicitWidth: imp.cAzioni; implicitHeight: 32; y: 1
                 dimensione: 11
-                colore: Core.c.critico
+                colore: Core.c.critical
                 testo: Core.tr("ui.togli")
                 onPremuto: Core.salvaConfig("notifiche." + riga.nome, "")
             }
@@ -277,7 +277,7 @@ Flickable {
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.fonti_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
         // intestazione
@@ -291,16 +291,16 @@ Flickable {
                     width: modelData[0]
                     elide: Text.ElideRight
                     text: modelData[1] ? Core.tr(modelData[1]).toUpperCase() : ""
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
                 }
             }
         }
-        Rectangle { width: col.width; height: 1; color: Core.alfa(Core.c.accento, 0.4) }
+        Rectangle { width: col.width; height: 1; color: Core.alfa(Core.c.accent, 0.4) }
         Text {
             visible: imp.fonti.length === 0
             text: Core.tr("ui.fonti_nessuna")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 12
         }
         Repeater {
@@ -309,18 +309,18 @@ Flickable {
                 required property var modelData
                 required property int index
                 indice: index
-                nome: modelData.nome
-                tipo: modelData.tipo
+                nome: modelData.name
+                tipo: modelData.type
                 p1: modelData.p1
                 p2: modelData.p2
             }
         }
-        Rectangle { width: col.width; height: 1; color: Core.c.lineaInattiva }
+        Rectangle { width: col.width; height: 1; color: Core.c.inactive_line }
         Riga { nuova: true }
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.fonte_aiuto_tabella")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
 
@@ -329,15 +329,15 @@ Flickable {
         Titoletto { width: col.width; testo: "ui.non_disturbare_titolo" }
         CampoConfig {
             width: col.width
-            chiave: "servizi.non_disturbare"
+            chiave: "services.do_not_disturb"
             etichetta: Core.tr("ui.non_disturbare_orario")
             aiuto: Core.tr("ui.non_disturbare_aiuto")
         }
         Scelta {
             width: col.width
-            chiave: "servizi.livello_minimo"; etichetta: "ui.livello_minimo"; aiuto: "ui.livello_minimo_aiuto"; predefinito: ""
-            valori: [{ id: "", testo: "ui.livello_tutti" }, { id: "info", testo: "ui.prio_info" }, { id: "notice", testo: "ui.prio_notice" },
-                     { id: "warning", testo: "ui.prio_warning" }, { id: "err", testo: "ui.prio_err" }]
+            chiave: "services.min_level"; etichetta: "ui.livello_minimo"; aiuto: "ui.livello_minimo_aiuto"; predefinito: ""
+            valori: [{ id: "", text: "ui.livello_tutti" }, { id: "info", text: "ui.prio_info" }, { id: "notice", text: "ui.prio_notice" },
+                     { id: "warning", text: "ui.prio_warning" }, { id: "err", text: "ui.prio_err" }]
         }
 
         // colore del titolo per livello ([colori_notifiche])
@@ -346,7 +346,7 @@ Flickable {
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.colori_livelli_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
         Repeater {
@@ -363,7 +363,7 @@ Flickable {
                     width: 120; height: 34; verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
                     text: Core.tr("ui.prio_" + rigaLiv.modelData)
-                    color: rigaLiv.effettivo || Core.c.testo
+                    color: rigaLiv.effettivo || Core.c.text
                     font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
                 }
                 Row {
@@ -380,7 +380,7 @@ Flickable {
                             width: 22; height: 22; radius: 11
                             color: campione.modelData
                             border.width: campione.scelto ? 3 : 1
-                            border.color: campione.scelto ? Core.c.testo : Core.c.lineaInattiva
+                            border.color: campione.scelto ? Core.c.text : Core.c.inactive_line
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -408,8 +408,8 @@ Flickable {
                         anchors.verticalCenter: parent.verticalCenter
                         implicitHeight: 24; dimensione: 11
                         testo: Core.tr("ui.colore_nessuno")
-                        accento: rigaLiv.salvato === "nessuno"
-                        onPremuto: Core.salvaConfig("colori_notifiche." + rigaLiv.modelData, "nessuno")
+                        accento: rigaLiv.salvato === "none"
+                        onPremuto: Core.salvaConfig("colori_notifiche." + rigaLiv.modelData, "none")
                     }
                 }
                 Item {

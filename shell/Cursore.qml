@@ -55,7 +55,7 @@ Column {
     Text {
         visible: text !== ""
         text: Core.tr(cursore.etichetta)
-        color: Core.c.testoTenue
+        color: Core.c.dim_text
         font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
     }
     Row {
@@ -66,7 +66,7 @@ Column {
             Pulsante {
                 required property var modelData
                 anchors.verticalCenter: parent.verticalCenter
-                testo: Core.tr(modelData.testo)
+                testo: Core.tr(modelData.text)
                 accento: cursore.attuale === modelData.id
                 // { vuoto: true }: la scelta toglie la voce (torna al valore di serie)
                 onPremuto: Core.salvaConfig(cursore.chiave, modelData.vuoto ? "" : modelData.id)
@@ -87,20 +87,20 @@ Column {
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 9; rightMargin: 9 }
                 height: 4
                 radius: 2
-                color: Core.c.lineaInattiva
+                color: Core.c.inactive_line
                 Rectangle {
                     width: parent.width * Math.max(0, Math.min(1, barra.frazione))
                     height: parent.height
                     radius: 2
-                    color: Core.c.accento
+                    color: Core.c.accent
                 }
             }
             Hex {
                 width: 18; height: 16
                 x: binario.x + binario.width * Math.max(0, Math.min(1, barra.frazione)) - width / 2
                 anchors.verticalCenter: parent.verticalCenter
-                riempimento: zona.pressed || barra.activeFocus ? Core.c.accento : Core.c.testo
-                tratto: Core.c.fondo
+                riempimento: zona.pressed || barra.activeFocus ? Core.c.accent : Core.c.text
+                tratto: Core.c.background
                 spessore: 1
             }
             MouseArea {
@@ -130,7 +130,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             horizontalAlignment: Text.AlignRight
             text: cursore.numerico || !isNaN(cursore.anteprima) ? cursore.testoDi(cursore.valore) : "—"
-            color: !isNaN(cursore.anteprima) ? Core.c.accento : Core.c.testo
+            color: !isNaN(cursore.anteprima) ? Core.c.accent : Core.c.text
             font.family: Core.fontMono; font.pixelSize: 13
         }
     }
@@ -139,7 +139,7 @@ Column {
         width: cursore.width
         wrapMode: Text.Wrap
         text: cursore.aiuto ? Core.tr(cursore.aiuto) : ""
-        color: Core.c.testoTenue
+        color: Core.c.dim_text
         font.family: Core.fontTitoli; font.pixelSize: 11
     }
 }

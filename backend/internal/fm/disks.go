@@ -22,48 +22,48 @@ import (
 
 // Dispositivo è un disco o una sua parte (partizione, volume LUKS o LVM).
 type Device struct {
-	Name      string   `json:"nome"`
-	Path      string   `json:"percorso"`
-	Kind      string   `json:"tipo"` // disk, part, crypt, lvm, rom, loop…
+	Name      string   `json:"name"`
+	Path      string   `json:"path"`
+	Kind      string   `json:"type"` // disk, part, crypt, lvm, rom, loop…
 	FS        string   `json:"fs"`
-	Label     string   `json:"etichetta"`
-	Model     string   `json:"modello"`
-	Transport string   `json:"trasporto"` // usb, sata, nvme, virtio…
-	Size      uint64   `json:"dimensione"`
-	Removable bool     `json:"rimovibile"`
-	ReadOnly  bool     `json:"sola_lettura"`
-	Mounts    []string `json:"montaggi"`
+	Label     string   `json:"label"`
+	Model     string   `json:"model"`
+	Transport string   `json:"transport"` // usb, sata, nvme, virtio…
+	Size      uint64   `json:"size"`
+	Removable bool     `json:"removable"`
+	ReadOnly  bool     `json:"read_only"`
+	Mounts    []string `json:"mounts"`
 	// spazio del file system (se montato)
-	Used  uint64 `json:"usato"`
-	Total uint64 `json:"totale"`
+	Used  uint64 `json:"used"`
+	Total uint64 `json:"total"`
 	// Livello: 0 il disco, 1 le partizioni, 2 LUKS/LVM dentro una partizione…
-	Level int `json:"livello"`
+	Level int `json:"level"`
 }
 
 // Disco con le sue parti in ordine (albero appiattito, con Livello).
 type Disk struct {
 	Device
-	Parts []Device `json:"parti"`
+	Parts []Device `json:"parts"`
 }
 
 // Montaggio è un file system montato.
 type Mount struct {
-	Point    string `json:"punto"`
-	Source   string `json:"sorgente"`
+	Point    string `json:"point"`
+	Source   string `json:"source"`
 	FS       string `json:"fs"`
-	Category string `json:"categoria"` // disco, rimovibile, rete, memoria, altro
-	Used     uint64 `json:"usato"`
-	Free     uint64 `json:"libero"`
-	Total    uint64 `json:"totale"`
-	ReadOnly bool   `json:"sola_lettura"`
+	Category string `json:"category"` // disco, rimovibile, rete, memoria, altro
+	Used     uint64 `json:"used"`
+	Free     uint64 `json:"free"`
+	Total    uint64 `json:"total"`
+	ReadOnly bool   `json:"read_only"`
 }
 
 // Panoramica di dischi e montaggi, con il totale dei file system dei dischi.
 type Overview struct {
-	Disks  []Disk  `json:"dischi"`
-	Mounts []Mount `json:"montaggi"`
-	Used   uint64  `json:"usato"`
-	Total  uint64  `json:"totale"`
+	Disks  []Disk  `json:"disks"`
+	Mounts []Mount `json:"mounts"`
+	Used   uint64  `json:"used"`
+	Total  uint64  `json:"total"`
 	Udisks bool    `json:"udisks"`
 }
 
@@ -86,16 +86,16 @@ var fsNetwork = map[string]bool{
 func Category(fs, source string, removables map[string]bool) string {
 	switch {
 	case fsNetwork[fs]:
-		return "rete"
+		return "network"
 	case fs == "tmpfs":
-		return "memoria"
+		return "memory"
 	case strings.HasPrefix(source, "/dev/") && !strings.HasPrefix(source, "/dev/loop"):
 		if removables[source] {
-			return "rimovibile"
+			return "removable"
 		}
-		return "disco"
+		return "disk"
 	}
-	return "altro"
+	return "other"
 }
 
 // lsblk -J: i campi cambiano tra le versioni (numeri o testo, mountpoint o
@@ -269,7 +269,7 @@ func ParseMountinfo(payload string, removables map[string]bool, space func(strin
 		}
 		out = append(out, m)
 	}
-	order := map[string]int{"disco": 0, "rimovibile": 1, "rete": 2, "memoria": 3, "altro": 4}
+	order := map[string]int{"disk": 0, "removable": 1, "network": 2, "memory": 3, "other": 4}
 	sort.SliceStable(out, func(i, j int) bool {
 		if order[out[i].Category] != order[out[j].Category] {
 			return order[out[i].Category] < order[out[j].Category]
@@ -322,7 +322,7 @@ func Disks() (Overview, error) {
 	// totale dei file system su disco, una volta per dispositivo
 	counted := map[string]bool{}
 	for _, m := range p.Mounts {
-		if (m.Category == "disco" || m.Category == "rimovibile") && !counted[m.Source] {
+		if (m.Category == "disk" || m.Category == "removable") && !counted[m.Source] {
 			counted[m.Source] = true
 			p.Used += m.Used
 			p.Total += m.Total

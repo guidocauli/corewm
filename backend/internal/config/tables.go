@@ -7,6 +7,7 @@
 package config
 
 import (
+	"corewm/internal/compat"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -17,7 +18,7 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tables = []string{"input", "spazi", "scorciatoie", "ssh", "notifiche", "file", "sfondi", "istanze", "colori_notifiche", "colori_tema", "regole", "servizi", "alimentazione", "tunnel", "snippet"}
+var Tables = []string{"input", "workspaces", "shortcuts", "ssh", "notifications", "file", "wallpapers", "instances", "notification_colors", "theme_colors", "rules", "services", "power", "tunnel", "snippet"}
 
 // LivelliNotifiche sono i livelli (come le priorità di syslog) a cui si può
 // dare un colore del titolo.
@@ -25,65 +26,65 @@ var NotificationLevels = []string{"emerg", "alert", "crit", "err", "warning", "n
 
 // ChiaviFile: opzioni di Core:File (il file manager) con i valori ammessi.
 var FileKeys = map[string][]string{
-	"vista":            {"lista", "icone", "compatta"},
-	"icone":            {"16", "24", "32", "48", "64", "96", "128"},
-	"nascosti":         {"true", "false"},
-	"ordine":           {"nome", "dimensione", "data", "tipo"},
-	"decrescente":      {"true", "false"},
-	"cartelle_prima":   {"true", "false"},
-	"doppio":           {"true", "false"},
-	"anteprima":        {"true", "false"},
-	"miniature":        {"true", "false"},
-	"clic":             {"doppio", "singolo"},
-	"conferma":         {"true", "false"},
-	"cestino":          {"true", "false"},
-	"data":             {"relativa", "completa", "iso"},
-	"dimensioni":       {"leggibili", "byte"},
-	"col_dimensione":   {"true", "false"},
-	"col_data":         {"true", "false"},
-	"col_permessi":     {"true", "false"},
-	"col_proprietario": {"true", "false"},
-	"col_tipo":         {"true", "false"},
-	"barra_laterale":   {"true", "false"},
+	"view":            {"list", "icons", "compact"},
+	"icons":           {"16", "24", "32", "48", "64", "96", "128"},
+	"hidden":          {"true", "false"},
+	"order":           {"name", "size", "date", "type"},
+	"descending":      {"true", "false"},
+	"folders_first":   {"true", "false"},
+	"dual":            {"true", "false"},
+	"preview":         {"true", "false"},
+	"thumbnails":      {"true", "false"},
+	"click":           {"double", "single"},
+	"confirm":         {"true", "false"},
+	"trash":           {"true", "false"},
+	"date":            {"relative", "full_date", "iso"},
+	"sizes":           {"readable", "byte"},
+	"col_size":        {"true", "false"},
+	"col_date":        {"true", "false"},
+	"col_permissions": {"true", "false"},
+	"col_owner":       {"true", "false"},
+	"col_type":        {"true", "false"},
+	"sidebar":         {"true", "false"},
 }
 
 // ChiaviInput sono le voci di [input] con il loro tipo.
 var InputKeys = map[string]string{
-	"tastiera_layout":      "testo",    // it, us, "it,us"
-	"tastiera_variante":    "testo",    // nodeadkeys…
-	"tastiera_opzioni":     "testo",    // caps:escape,grp:alt_shift_toggle
-	"tastiera_modello":     "testo",    // pc105
-	"tastiera_ritardo":     "100-1000", // ms prima della ripetizione
-	"tastiera_velocita":    "5-100",    // ripetizioni al secondo
-	"bloc_num":             "bool",     // tastierino numerico acceso all'avvio
-	"mouse_velocita":       "velocita", // -1…1
-	"mouse_profilo":        "profilo",  // adattivo | piatto
-	"mouse_mancino":        "bool",
-	"mouse_naturale":       "bool",
-	"touchpad_velocita":    "velocita",
-	"touchpad_profilo":     "profilo",
-	"touchpad_tocco":       "bool",
-	"touchpad_naturale":    "bool",
-	"touchpad_dwt":         "bool", // disattivo mentre si scrive
-	"touchpad_clic":        "clic", // aree | dita
-	"touchpad_trascina":    "bool", // tocca e trascina
-	"touchpad_gesti":       "bool", // gesture a tre e quattro dita
-	"touchpad_mancino":     "bool",
-	"touchpad_scorrimento": "scorrimento", // dita | bordo
+	"keyboard_layout":      "text",     // it, us, "it,us"
+	"keyboard_variant":     "text",     // nodeadkeys…
+	"keyboard_options":     "text",     // caps:escape,grp:alt_shift_toggle
+	"keyboard_model":       "text",     // pc105
+	"keyboard_delay":       "100-1000", // ms prima della ripetizione
+	"keyboard_rate":        "5-100",    // ripetizioni al secondo
+	"num_lock":             "bool",     // tastierino numerico acceso all'avvio
+	"mouse_speed":          "speed",    // -1…1
+	"mouse_profile":        "profile",  // adattivo | piatto
+	"mouse_left_handed":    "bool",
+	"mouse_natural":        "bool",
+	"touchpad_speed":       "speed",
+	"touchpad_profile":     "profile",
+	"touchpad_tap":         "bool",
+	"touchpad_natural":     "bool",
+	"touchpad_dwt":         "bool",  // disattivo mentre si scrive
+	"touchpad_click":       "click", // aree | dita
+	"touchpad_drag":        "bool",  // tocca e trascina
+	"touchpad_gestures":    "bool",  // gesture a tre e quattro dita
+	"touchpad_left_handed": "bool",
+	"touchpad_scroll":      "scroll", // dita | bordo
 }
 
 // AzioniScorciatoie: le azioni di ION a cui si può legare una combinazione
 // (valore "azione:NOME"); "-" toglie una scorciatoia di serie.
 var ShortcutActions = []string{
-	"terminale", "chiudi", "fluttua", "schermo-intero", "massimizza", "esci", "anello", "lanciatore",
-	"esposizione", "nido", "scratch", "riavvia-shell", "ricarica", "rilascia", "gruppo", "svuota-gruppo",
-	"larghezza", "colonna-piena", "centra", "impila", "estrai", "disposizione", "minimizza",
-	"fuoco-sinistra", "fuoco-destra", "fuoco-su", "fuoco-giu",
-	"sposta-sinistra", "sposta-destra", "sposta-su", "sposta-giu",
-	"allarga", "stringi", "piu-alta", "piu-bassa",
-	"spazio-1", "spazio-2", "spazio-3", "spazio-4", "spazio-5", "spazio-6", "spazio-7",
-	"manda-1", "manda-2", "manda-3", "manda-4", "manda-5", "manda-6", "manda-7",
-	"notifiche", "appunti", "host", "note",
+	"terminal", "close", "float", "fullscreen", "maximize", "exit", "ring", "launcher",
+	"expose", "nest", "scratch", "restart-shell", "reload", "release", "group", "clear-group",
+	"width", "full-column", "center", "stack", "extract", "layout", "minimize",
+	"focus-left", "focus-right", "focus-up", "focus-down",
+	"move-left", "move-right", "move-up", "move-down",
+	"widen", "narrow", "taller", "shorter",
+	"workspace-1", "workspace-2", "workspace-3", "workspace-4", "workspace-5", "workspace-6", "workspace-7",
+	"send-1", "send-2", "send-3", "send-4", "send-5", "send-6", "send-7",
+	"notifications", "clipboard", "host", "notes",
 }
 
 var freeName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,40}$`)
@@ -109,6 +110,10 @@ func interval(v string, min, max int) (string, error) {
 
 // ValidaTabella controlla (e normalizza) una voce di una tabella.
 func ValidateTable(table, key, value string) (string, string, error) {
+	if p, v := Schema.Entry(table+"."+key, value); strings.Count(p, ".") >= 1 {
+		table, key, _ = strings.Cut(p, ".")
+		value = v
+	}
 	switch table {
 	case "input":
 		kind, ok := InputKeys[key]
@@ -119,25 +124,25 @@ func ValidateTable(table, key, value string) (string, string, error) {
 		case "bool":
 			v, err := truth(value)
 			return key, v, err
-		case "velocita":
+		case "speed":
 			f, err := strconv.ParseFloat(value, 64)
 			if err != nil || f < -1 || f > 1 {
 				return "", "", fmt.Errorf("%s: un numero da -1 a 1, non %q", key, value)
 			}
 			return key, strconv.FormatFloat(f, 'f', -1, 64), nil
-		case "profilo":
-			if value != "adattivo" && value != "piatto" {
+		case "profile":
+			if value != "adaptive" && value != "flat" {
 				return "", "", fmt.Errorf("%s: adattivo o piatto", key)
 			}
-		case "clic":
-			if value != "aree" && value != "dita" {
+		case "click":
+			if value != "areas" && value != "fingers" {
 				return "", "", fmt.Errorf("%s: aree o dita", key)
 			}
-		case "scorrimento":
-			if value != "dita" && value != "bordo" {
+		case "scroll":
+			if value != "fingers" && value != "edge" {
 				return "", "", fmt.Errorf("%s: dita o bordo", key)
 			}
-		case "testo":
+		case "text":
 			if strings.ContainsAny(value, "\n\"'`$;") {
 				return "", "", fmt.Errorf("%s: valore non valido", key)
 			}
@@ -148,16 +153,16 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			return key, v, err
 		}
 		return key, value, nil
-	case "spazi":
+	case "workspaces":
 		if key == "monitor" {
-			if value != "righe" && value != "separati" {
+			if value != "rows" && value != "separate" {
 				return "", "", fmt.Errorf("spazi.monitor: righe o separati")
 			}
 			return key, value, nil
 		}
-		if key == "tasto_centrale" {
+		if key == "middle_click" {
 			switch value {
-			case "sempre", "sfondo", "super", "spento":
+			case "always", "background", "super", "off":
 				return key, value, nil
 			}
 			return "", "", fmt.Errorf("spazi.tasto_centrale: sempre, sfondo, super o spento")
@@ -167,12 +172,12 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			return "", "", fmt.Errorf("spazi: chiavi N.nome, N.disposizione, N.monitor (N da 1 a 7), monitor o tasto_centrale")
 		}
 		switch field {
-		case "nome":
+		case "name":
 			if len([]rune(value)) > 24 || strings.ContainsAny(value, "\n\"") {
 				return "", "", fmt.Errorf("spazi.%s: un nome breve (24 caratteri)", key)
 			}
-		case "disposizione":
-			if value != "colonne" && value != "pila" {
+		case "layout":
+			if value != "columns" && value != "stack" {
 				return "", "", fmt.Errorf("spazi.%s: colonne o pila", key)
 			}
 		case "monitor":
@@ -183,7 +188,7 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			return "", "", fmt.Errorf("spazi: campo sconosciuto %q", field)
 		}
 		return key, value, nil
-	case "scorciatoie":
+	case "shortcuts":
 		c, err := keymap.Parse(key)
 		if err != nil {
 			return "", "", err
@@ -191,8 +196,8 @@ func ValidateTable(table, key, value string) (string, string, error) {
 		if c.Key == "" {
 			return "", "", fmt.Errorf("scorciatoie: serve un tasto oltre ai modificatori (%s)", key)
 		}
-		if strings.HasPrefix(value, "azione:") {
-			a := strings.TrimPrefix(value, "azione:")
+		if strings.HasPrefix(value, "action:") {
+			a := strings.TrimPrefix(value, "action:")
 			ok := false
 			for _, x := range ShortcutActions {
 				ok = ok || x == a
@@ -204,17 +209,17 @@ func ValidateTable(table, key, value string) (string, string, error) {
 		return c.String(), value, nil
 	case "ssh":
 		switch key {
-		case "utente", "chiave", "salto", "opzioni":
+		case "user", "key", "jump", "options":
 			if strings.ContainsAny(value, "\n\"") {
 				return "", "", fmt.Errorf("ssh.%s: valore non valido", key)
 			}
-		case "porta":
+		case "port":
 			v, err := interval(value, 1, 65535)
 			return key, v, err
 		case "keepalive":
 			v, err := interval(value, 0, 3600)
 			return key, v, err
-		case "inoltro_agente", "agente", "multiplex":
+		case "forward_agent", "agente", "multiplex":
 			v, err := truth(value)
 			return key, v, err
 		default:
@@ -236,12 +241,12 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			}
 		}
 		return "", "", fmt.Errorf("file.%s: %s", key, strings.Join(allowed, ", "))
-	case "istanze":
+	case "instances":
 		if !freeName.MatchString(key) {
 			return "", "", fmt.Errorf("istanze: l'id dell'app (firefox, org.mozilla.firefox…)")
 		}
 		switch value {
-		case "chiudi", "separato", "chiedi":
+		case "close", "separate", "ask":
 			return key, value, nil
 		}
 		return "", "", fmt.Errorf("istanze.%s: chiudi, separato o chiedi", key)
@@ -258,17 +263,17 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			return "", "", fmt.Errorf("tunnel.%s: %v", key, err)
 		}
 		return key, value, nil
-	case "servizi":
+	case "services":
 		if err := ValidateService(key, value); err != nil {
 			return "", "", err
 		}
 		return key, value, nil
-	case "alimentazione":
+	case "power":
 		if err := ValidatePower(key, value); err != nil {
 			return "", "", err
 		}
 		return key, value, nil
-	case "regole":
+	case "rules":
 		if key == "" || strings.ContainsAny(key, " \n\"=") {
 			return "", "", fmt.Errorf("regole: l'id dell'app o il titolo (con * e ?)")
 		}
@@ -276,7 +281,7 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			return "", "", fmt.Errorf("regole.%s: %v", key, err)
 		}
 		return key, value, nil
-	case "colori_tema":
+	case "theme_colors":
 		// un colore della tavolozza del tema, sopra il tema scelto
 		ok := false
 		for _, c := range PaletteColors {
@@ -290,7 +295,7 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			return "", "", fmt.Errorf("colori_tema.%s: #rrggbb", key)
 		}
 		return key, v, nil
-	case "colori_notifiche":
+	case "notification_colors":
 		ok := false
 		for _, l := range NotificationLevels {
 			ok = ok || l == key
@@ -298,11 +303,11 @@ func ValidateTable(table, key, value string) (string, string, error) {
 		if !ok {
 			return "", "", fmt.Errorf("colori_notifiche: un livello (%s)", strings.Join(NotificationLevels, ", "))
 		}
-		if value != "nessuno" && !colorHex.MatchString(value) {
+		if value != "none" && !colorHex.MatchString(value) {
 			return "", "", fmt.Errorf("colori_notifiche.%s: #rrggbb o nessuno", key)
 		}
 		return key, value, nil
-	case "sfondi":
+	case "wallpapers":
 		if key != "tutti" && (strings.ContainsAny(key, " \n\"") || key == "") {
 			return "", "", fmt.Errorf("sfondi: tutti o il nome di un monitor (DP-1, HDMI-A-1…)")
 		}
@@ -310,7 +315,7 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			return "", "", err
 		}
 		return key, value, nil
-	case "notifiche":
+	case "notifications":
 		if !freeName.MatchString(key) {
 			return "", "", fmt.Errorf("notifiche: il nome della fonte (lettere, cifre, - _ .)")
 		}
@@ -348,7 +353,7 @@ func ValidateSource(v string) error {
 		default:
 			return fmt.Errorf("journal: priorità sconosciuta %q", p[1])
 		}
-	case "comando":
+	case "command":
 		if len(p) < 3 {
 			return fmt.Errorf("comando|SECONDI|COMANDO")
 		}
@@ -416,7 +421,7 @@ func (g General) Sources() []Source {
 		p := strings.Split(v, "|")
 		f := Source{Name: name, Kind: p[0], Params: p[1:]}
 		// comando e espressione possono contenere "|"
-		if (f.Kind == "comando" || f.Kind == "file") && len(p) > 3 {
+		if (f.Kind == "command" || f.Kind == "file") && len(p) > 3 {
 			f.Params = []string{p[1], strings.Join(p[2:], "|")}
 		}
 		if f.Kind == "imap" && len(p) > 6 {
@@ -432,29 +437,29 @@ func (g *General) table(name string) *map[string]string {
 	switch name {
 	case "input":
 		return &g.Input
-	case "spazi":
+	case "workspaces":
 		return &g.Workspaces
-	case "scorciatoie":
+	case "shortcuts":
 		return &g.Shortcuts
 	case "ssh":
 		return &g.SSH
-	case "notifiche":
+	case "notifications":
 		return &g.Notifications
 	case "file":
 		return &g.File
-	case "sfondi":
+	case "wallpapers":
 		return &g.Wallpapers
-	case "istanze":
+	case "instances":
 		return &g.Instances
-	case "colori_notifiche":
+	case "notification_colors":
 		return &g.NotificationColors
-	case "colori_tema":
+	case "theme_colors":
 		return &g.ThemeColors
-	case "regole":
+	case "rules":
 		return &g.Rules
-	case "servizi":
+	case "services":
 		return &g.Services
-	case "alimentazione":
+	case "power":
 		return &g.Power
 	case "tunnel":
 		return &g.Tunnel
@@ -468,29 +473,29 @@ func (l *locale) table(name string) *map[string]string {
 	switch name {
 	case "input":
 		return &l.Input
-	case "spazi":
+	case "workspaces":
 		return &l.Workspaces
-	case "scorciatoie":
+	case "shortcuts":
 		return &l.Shortcuts
 	case "ssh":
 		return &l.SSH
-	case "notifiche":
+	case "notifications":
 		return &l.Notifications
 	case "file":
 		return &l.File
-	case "sfondi":
+	case "wallpapers":
 		return &l.Wallpapers
-	case "istanze":
+	case "instances":
 		return &l.Instances
-	case "colori_notifiche":
+	case "notification_colors":
 		return &l.NotificationColors
-	case "colori_tema":
+	case "theme_colors":
 		return &l.ThemeColors
-	case "regole":
+	case "rules":
 		return &l.Rules
-	case "servizi":
+	case "services":
 		return &l.Services
-	case "alimentazione":
+	case "power":
 		return &l.Power
 	case "tunnel":
 		return &l.Tunnel
@@ -536,7 +541,7 @@ func setTable(l *locale, key, value string) (bool, error) {
 	if value == "" {
 		// via dal locale; per le fonti e le scorciatoie scritte a mano in
 		// corewm.toml si può spegnere con "-"
-		if sect == "scorciatoie" {
+		if sect == "shortcuts" {
 			if c, err := keymap.Parse(k); err == nil {
 				k = c.String()
 			}
@@ -553,13 +558,14 @@ func setTable(l *locale, key, value string) (bool, error) {
 }
 
 // ModiSfondo: come l'immagine riempie lo schermo.
-var WallpaperModes = []string{"riempi", "adatta", "estendi", "centra", "affianca"}
+var WallpaperModes = []string{"fill", "fit", "stretch", "center", "tile"}
 
 // ValidaSfondo controlla uno sfondo di [sfondi]: "#rrggbb" (tinta unita) o
 // "PERCORSO[|modo]" con un percorso assoluto (o ~/…) a un'immagine, o
 // "tema" (solo il colore di fondo del tema, senza lo sfondo di serie).
 func ValidateWallpaper(v string) error {
-	if v == "tema" {
+	v = compat.Last(compat.Value(v))
+	if v == "theme" {
 		return nil
 	}
 	if strings.HasPrefix(v, "#") {
@@ -590,6 +596,7 @@ func ValidateWallpaper(v string) error {
 // spazio=1…99, monitor=NOME, fluttuante, tessera, larghezza=0.1…1 (o 10%…100%),
 // massimizzata.
 func ValidateRule(v string) error {
+	v = compat.Rule(v)
 	entries := 0
 	for _, p := range strings.Split(v, ",") {
 		p = strings.TrimSpace(p)
@@ -600,7 +607,7 @@ func ValidateRule(v string) error {
 		k, val, _ := strings.Cut(p, "=")
 		k, val = strings.TrimSpace(k), strings.TrimSpace(val)
 		switch k {
-		case "spazio":
+		case "workspace":
 			n, err := strconv.Atoi(val)
 			if err != nil || n < 1 || n > 99 {
 				return fmt.Errorf("spazio da 1 a 99")
@@ -609,11 +616,11 @@ func ValidateRule(v string) error {
 			if val == "" || strings.ContainsAny(val, " \n\"") {
 				return fmt.Errorf("monitor=NOME (DP-1, HDMI-A-1…)")
 			}
-		case "fluttuante", "tessera", "massimizzata":
+		case "floating", "tile", "maximized":
 			if val != "" && val != "true" && val != "false" {
 				return fmt.Errorf("%s senza valore (o true/false)", k)
 			}
-		case "larghezza":
+		case "width":
 			f, err := strconv.ParseFloat(strings.TrimSuffix(val, "%"), 64)
 			if strings.HasSuffix(val, "%") || f > 1 {
 				f /= 100
@@ -641,32 +648,32 @@ var clock = regexp.MustCompile(`^([01]?\d|2[0-3]):[0-5]\d$`)
 //   - sessione: "ripristina" o "spento" (riapertura delle finestre al login)
 func ValidateService(key, value string) error {
 	switch key {
-	case "host_controllo":
+	case "host_check":
 		n, err := strconv.Atoi(value)
 		if err != nil || (n != 0 && (n < 15 || n > 3600)) {
 			return fmt.Errorf("servizi.host_controllo: secondi da 15 a 3600, o 0 per spento")
 		}
-	case "non_disturbare":
-		if value == "spento" || value == "sempre" {
+	case "do_not_disturb":
+		if value == "off" || value == "always" {
 			return nil
 		}
 		from, a, ok := strings.Cut(value, "-")
 		if !ok || !clock.MatchString(strings.TrimSpace(from)) || !clock.MatchString(strings.TrimSpace(a)) {
 			return fmt.Errorf("servizi.non_disturbare: HH:MM-HH:MM (es. 22:00-07:00), sempre o spento")
 		}
-	case "livello_minimo":
+	case "min_level":
 		for _, l := range NotificationLevels {
 			if l == value {
 				return nil
 			}
 		}
 		return fmt.Errorf("servizi.livello_minimo: %s", strings.Join(NotificationLevels, ", "))
-	case "registrazioni":
+	case "recordings":
 		if !strings.HasPrefix(value, "/") && !strings.HasPrefix(value, "~/") {
 			return fmt.Errorf("servizi.registrazioni: un percorso assoluto (o ~/…)")
 		}
-	case "sessione":
-		if value != "ripristina" && value != "spento" {
+	case "session":
+		if value != "restore" && value != "off" {
 			return fmt.Errorf("servizi.sessione: ripristina o spento")
 		}
 	default:
@@ -677,9 +684,9 @@ func ValidateService(key, value string) error {
 
 // AzioniInattivita, AzioniCritiche, AzioniCoperchio: valori delle azioni di [alimentazione].
 var (
-	IdleActions     = []string{"sospendi", "iberna", "ibrida", "spegni"}
-	CriticalActions = []string{"nessuna", "sospendi", "iberna", "ibrida", "spegni"}
-	LidActions      = []string{"default", "nessuna", "blocca", "spegni_schermo", "sospendi", "iberna", "ibrida", "spegni"}
+	IdleActions     = []string{"suspend", "hibernate", "hybrid_sleep", "poweroff"}
+	CriticalActions = []string{"none", "suspend", "hibernate", "hybrid_sleep", "poweroff"}
+	LidActions      = []string{"default", "none", "lock", "screen_off", "suspend", "hibernate", "hybrid_sleep", "poweroff"}
 )
 
 // ValidaAlimentazione controlla una voce di [alimentazione]:
@@ -707,20 +714,20 @@ func ValidatePower(key, value string) error {
 		return fmt.Errorf("alimentazione.%s: %s", key, strings.Join(valid, ", "))
 	}
 	switch key {
-	case "attenua", "spegni_schermo", "sospendi":
+	case "dim", "screen_off", "suspend":
 		return between(0, 1440)
-	case "attenua_batteria", "spegni_schermo_batteria", "sospendi_batteria":
+	case "dim_battery", "screen_off_battery", "suspend_battery":
 		return between(-1, 1440)
-	case "batteria_bassa", "batteria_critica":
+	case "battery_low", "battery_critical":
 		return between(0, 100)
-	case "azione_inattivita":
+	case "idle_action":
 		return in(IdleActions...)
-	case "azione_critica":
+	case "critical_action":
 		return in(CriticalActions...)
-	case "coperchio":
+	case "lid":
 		return in(LidActions...)
-	case "coperchio_alimentato":
-		return in(append([]string{"eredita"}, LidActions...)...)
+	case "lid_ac":
+		return in(append([]string{"inherit"}, LidActions...)...)
 	}
 	return fmt.Errorf("alimentazione: attenua, spegni_schermo, sospendi (anche _batteria), azione_inattivita, batteria_bassa, batteria_critica, azione_critica, coperchio o coperchio_alimentato")
 }
@@ -729,5 +736,5 @@ func ValidatePower(key, value string) error {
 func ValidateTunnel(name, value string) error { return tunnel.Validate(name, value) }
 
 // ColoriTavolozza: i colori di un tema modificabili uno per uno (colori_tema).
-var PaletteColors = []string{"fondo", "superficie", "pannello", "linea_inattiva", "testo", "testo_tenue",
-	"accento", "critico", "manutenzione", "produzione", "test"}
+var PaletteColors = []string{"background", "surface", "panel", "inactive_line", "text", "dim_text",
+	"accent", "critical", "maintenance", "production", "test"}

@@ -106,7 +106,7 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm) -> std::io::Res
                             continue;
                         }
                         let richiesta: Value = serde_json::from_str(&testo).unwrap_or_else(|_| json!({ "cmd": testo }));
-                        if nome_comando(richiesta["cmd"].as_str().unwrap_or("")) == "subscribe" {
+                        if richiesta["cmd"].as_str().unwrap_or("") == "subscribe" {
                             if let Ok(copia) = (&**flusso).try_clone() {
                                 let _ = copia.set_nonblocking(false);
                                 // chi non legge non deve bloccare il compositore
@@ -146,16 +146,16 @@ fn spazi(st: &CoreWm) -> Value {
                 uscite.sort_by_key(|u| Some(u) != primario.as_ref());
                 let uscita = uscite.first().cloned();
                 json!({
-                    "numero": n,
-                    "nome": st.nomi_spazi.get(&n).cloned().unwrap_or_else(|| n.to_string()),
-                    "attivo": n == attivo,
-                    "visibile": uscita.is_some(),
+                    "number": n,
+                    "name": st.nomi_spazi.get(&n).cloned().unwrap_or_else(|| n.to_string()),
+                    "active": n == attivo,
+                    "visible": uscita.is_some(),
                     // lo spazio sul monitor principale: lì va l'interfaccia della shell
-                    "principale": uscita.is_some() && uscita == primario,
-                    "uscita": uscita,
-                    "uscite": uscite,
-                    "urgente": st.finestre.iter().any(|f| numero(f.spazio) == n && f.urgente),
-                    "finestre": st.finestre.iter().filter(|f| numero(f.spazio) == n).count(),
+                    "primary": uscita.is_some() && uscita == primario,
+                    "output": uscita,
+                    "outputs": uscite,
+                    "urgent": st.finestre.iter().any(|f| numero(f.spazio) == n && f.urgente),
+                    "windows": st.finestre.iter().filter(|f| numero(f.spazio) == n).count(),
                 })
             })
             .collect(),
@@ -179,26 +179,26 @@ fn finestre(st: &CoreWm) -> Value {
                 let (min, max) = crate::state::misure(&f.window);
                 let g = f.window.geometry();
                 json!({
-                    "misura": [g.size.w, g.size.h],
-                    "minima": [min.w, min.h],
-                    "massima": [max.w, max.h],
+                    "size_mm": [g.size.w, g.size.h],
+                    "min": [min.w, min.h],
+                    "max": [max.w, max.h],
                     "id": f.id,
-                    "titolo": titolo,
+                    "title": titolo,
                     "app": app,
-                    "spazio": crate::state::numero(f.spazio),
+                    "workspace": crate::state::numero(f.spazio),
                     // dove si vede il contenuto (coordinate globali, logiche)
-                    "corpo": [f.corpo().x, f.corpo().y, f.corpo().w, f.corpo().h],
+                    "body": [f.corpo().x, f.corpo().y, f.corpo().w, f.corpo().h],
                     "monitor": st.uscita_di_riga(f.spazio),
-                    "fluttuante": f.fluttuante,
-                    "massimizzata": f.massimizzata,
-                    "minimizzata": f.minimizzata,
-                    "barra_propria": f.csd,
-                    "schermo_intero": f.schermo_intero,
-                    "catturata": catturate.contains(&f.id),
-                    "gruppo": f.gruppo,
-                    "attiva": attiva.as_ref() == Some(&f.window),
-                    "urgente": f.urgente,
-                    "tessera": { "x": f.tessera.x, "y": f.tessera.y, "width": f.tessera.w, "height": f.tessera.h },
+                    "floating": f.fluttuante,
+                    "maximized": f.massimizzata,
+                    "minimized": f.minimizzata,
+                    "own_bar": f.csd,
+                    "fullscreen": f.schermo_intero,
+                    "captured": catturate.contains(&f.id),
+                    "group": f.gruppo,
+                    "active": attiva.as_ref() == Some(&f.window),
+                    "urgent": f.urgente,
+                    "tile": { "x": f.tessera.x, "y": f.tessera.y, "width": f.tessera.w, "height": f.tessera.h },
                 })
             })
             .collect(),
@@ -206,7 +206,7 @@ fn finestre(st: &CoreWm) -> Value {
 }
 
 pub fn stato(st: &CoreWm) -> Value {
-    json!({ "evento": "stato", "spazi": spazi(st), "finestre": finestre(st) })
+    json!({ "event": "state", "workspaces": spazi(st), "windows": finestre(st) })
 }
 
 fn finestra_da(st: &CoreWm, r: &Value) -> Option<smithay::desktop::Window> {
@@ -233,30 +233,30 @@ fn monitor(st: &CoreWm) -> Value {
     let primario = st.primario().map(|o| o.name());
     let descr = st.descrivi_uscite();
     json!({
-        "primario": primario,
-        "primario_scelto": st.monitor_generale.primario,
-        "nuovi": st.monitor_generale.nuovi.nome(),
-        "annidato": st.tty.is_none(),
-        "elenco": descr.iter().map(|d| {
+        "primary": primario,
+        "primary_chosen": st.monitor_generale.primario,
+        "new_outputs": st.monitor_generale.nuovi.nome(),
+        "nested": st.tty.is_none(),
+        "list": descr.iter().map(|d| {
             let (lw, lh) = st.uscite_note.iter().find(|o| o.name() == d.nome).map(|o| st.misura_logica(o)).unwrap_or((0, 0));
             json!({
-                "nome": d.nome,
-                "descrizione": d.descrizione,
-                "marca": d.marca,
-                "modello": d.modello,
+                "name": d.nome,
+                "description": d.descrizione,
+                "make": d.marca,
+                "model": d.modello,
                 "mm": [d.mm.0, d.mm.1],
-                "attivo": d.attivo,
-                "specchio": st.specchi.get(&d.nome),
-                "modo": d.corrente.map(|m| format!("{}x{}@{}", m.size.w, m.size.h, m.refresh)),
-                "preferito": d.preferito.map(|m| format!("{}x{}@{}", m.size.w, m.size.h, m.refresh)),
-                "modi": d.modi.iter().map(|m| format!("{}x{}@{}", m.size.w, m.size.h, m.refresh)).collect::<Vec<_>>(),
-                "posizione": [d.posizione.0, d.posizione.1],
-                "logica": [lw, lh],
-                "scala": d.scala,
+                "active": d.attivo,
+                "mirror": st.specchi.get(&d.nome),
+                "mode": d.corrente.map(|m| format!("{}x{}@{}", m.size.w, m.size.h, m.refresh)),
+                "preferred": d.preferito.map(|m| format!("{}x{}@{}", m.size.w, m.size.h, m.refresh)),
+                "modes": d.modi.iter().map(|m| format!("{}x{}@{}", m.size.w, m.size.h, m.refresh)).collect::<Vec<_>>(),
+                "position": [d.posizione.0, d.posizione.1],
+                "logical": [lw, lh],
+                "scale": d.scala,
                 // scala scelta per questo monitor (monitor.toml) o quella generale
-                "scala_propria": crate::uscite::ricordata(&d.nome).and_then(|r| r.scala).is_some(),
-                "rotazione": crate::uscite::trasf_nome(d.rotazione),
-                "spazio": st.spazi_attivi.get(&d.nome).map(|k| crate::state::numero(*k)),
+                "own_scale": crate::uscite::ricordata(&d.nome).and_then(|r| r.scala).is_some(),
+                "rotation": crate::uscite::trasf_nome(d.rotazione),
+                "workspace": st.spazi_attivi.get(&d.nome).map(|k| crate::state::numero(*k)),
             })
         }).collect::<Vec<_>>(),
     })
@@ -264,8 +264,8 @@ fn monitor(st: &CoreWm) -> Value {
 
 /// Un monitor da configurare, dal JSON di output-set.
 fn cambio_da(x: &Value) -> Result<crate::uscite::Cambio, String> {
-    let nome = x["nome"].as_str().filter(|s| !s.is_empty()).ok_or("monitor senza nome")?.to_string();
-    let modo = match x["modo"].as_str().filter(|s| !s.is_empty()) {
+    let nome = x["name"].as_str().filter(|s| !s.is_empty()).ok_or("monitor senza nome")?.to_string();
+    let modo = match x["mode"].as_str().filter(|s| !s.is_empty()) {
         None => None,
         Some(m) => {
             let (dim, f) = m.split_once('@').unwrap_or((m, "0"));
@@ -277,66 +277,42 @@ fn cambio_da(x: &Value) -> Result<crate::uscite::Cambio, String> {
             ))
         }
     };
-    let posizione = x["posizione"].as_array().and_then(|a| Some((a.first()?.as_f64()? as i32, a.get(1)?.as_f64()? as i32)));
-    // "generale": il monitor torna alla scala di corewm.toml (o automatica)
-    let scala = if x["scala"].as_str() == Some("generale") { Some(0.0) } else { x["scala"].as_f64().filter(|s| (0.25..=8.0).contains(s)) };
-    if x["scala"].is_number() && scala.is_none() {
+    let posizione = x["position"].as_array().and_then(|a| Some((a.first()?.as_f64()? as i32, a.get(1)?.as_f64()? as i32)));
+    // "general": il monitor torna alla scala di corewm.toml (o automatica)
+    let scala = if x["scale"].as_str() == Some("general") { Some(0.0) } else { x["scale"].as_f64().filter(|s| (0.25..=8.0).contains(s)) };
+    if x["scale"].is_number() && scala.is_none() {
         return Err("scala fuori misura (0.25–8)".into());
     }
-    let rotazione = match x["rotazione"].as_str() {
+    let rotazione = match x["rotation"].as_str() {
         None => None,
         Some(r) => Some(crate::uscite::trasf_da_nome(r).ok_or(format!("rotazione non valida: {r}"))?),
     };
     Ok(crate::uscite::Cambio {
         nome,
-        attivo: x["attivo"].as_bool().unwrap_or(true),
+        attivo: x["active"].as_bool().unwrap_or(true),
         modo,
         posizione,
         rotazione,
         scala,
-        specchio: x["specchio"].as_str().map(|s| s.to_string()),
+        specchio: x["mirror"].as_str().map(|s| s.to_string()),
     })
-}
-
-/// I nomi italiani dei comandi (fino alla 0.6) restano accettati.
-fn nome_comando(c: &str) -> &str {
-    match c {
-        "versione" => "version",
-        "spazi" => "workspaces",
-        "blocco" => "lock",
-        "finestre" => "windows",
-        "vai" => "go",
-        "sposta" => "move",
-        "fuoco" => "focus",
-        "chiudi" => "close",
-        "fluttua" => "float",
-        "gruppo" => "group",
-        "gruppo-svuota" => "group-clear",
-        "minimizza" => "minimize",
-        "ripristina" => "restore",
-        "esegui" => "exec",
-        "esci" => "exit",
-        "segui" => "subscribe",
-        "nido" => "nest",
-        altro => altro,
-    }
 }
 
 fn esegui(st: &mut CoreWm, r: &Value) -> Value {
     let ok = json!({ "ok": true });
-    let errore = |e: &str| json!({ "ok": false, "errore": e });
-    let numero = r["number"].as_u64().or(r["numero"].as_u64()).map(|n| n as u32);
-    let cmd = nome_comando(r["cmd"].as_str().unwrap_or(""));
+    let errore = |e: &str| json!({ "ok": false, "error": e });
+    let numero = r["number"].as_u64().or(r["number"].as_u64()).map(|n| n as u32);
+    let cmd = r["cmd"].as_str().unwrap_or("");
     match cmd {
-        "version" => json!({ "ok": true, "programma": "corewm-ion", "versione": env!("CARGO_PKG_VERSION") }),
-        "workspaces" => json!({ "ok": true, "spazi": spazi(st) }),
+        "version" => json!({ "ok": true, "program": "corewm-ion", "version": env!("CARGO_PKG_VERSION") }),
+        "workspaces" => json!({ "ok": true, "workspaces": spazi(st) }),
         "lock" => json!({
             "ok": true,
-            "bloccato": st.blocco.is_some(),
-            "superfici": st.blocco.as_ref().map(|b| b.iter().filter(|(_, l)| l.alive()).count()).unwrap_or(0),
-            "inibito": !st.inibitori.is_empty(),
+            "locked": st.blocco.is_some(),
+            "surfaces": st.blocco.as_ref().map(|b| b.iter().filter(|(_, l)| l.alive()).count()).unwrap_or(0),
+            "inhibited": !st.inibitori.is_empty(),
         }),
-        "windows" => json!({ "ok": true, "finestre": finestre(st) }),
+        "windows" => json!({ "ok": true, "windows": finestre(st) }),
         // posto per la prossima finestra di un'app (ripristino della sessione):
         // {"cmd":"place","app":"firefox","rule":"spazio=2, monitor=DP-1"}
         "place" => match (r["app"].as_str(), r["rule"].as_str()) {
@@ -428,15 +404,15 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             ok
         }
         // lancia un comando nell'ambiente della sessione (scenari)
-        "exec" => match r["command"].as_str().or(r["comando"].as_str()).map(str::trim).filter(|c| !c.is_empty()) {
+        "exec" => match r["command"].as_str().or(r["command"].as_str()).map(str::trim).filter(|c| !c.is_empty()) {
             Some(c) => {
                 st.esegui(c);
                 ok
             }
             None => errore("comando mancante"),
         },
-        "scratch" => json!({ "ok": true, "esiste": st.alterna_scratch() }),
-        "action" => match r["name"].as_str().or(r["nome"].as_str()).and_then(crate::input::azione_da_nome) {
+        "scratch" => json!({ "ok": true, "exists": st.alterna_scratch() }),
+        "action" => match r["name"].as_str().or(r["name"].as_str()).and_then(crate::input::azione_da_nome) {
             Some(a) => {
                 st.esegui_azione(a);
                 ok
@@ -445,18 +421,18 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
         },
         "reload" => {
             let aggiornato = st.ricarica_tutto();
-            json!({ "ok": true, "ion_aggiornato": aggiornato, "versione": env!("CARGO_PKG_VERSION") })
+            json!({ "ok": true, "ion_updated": aggiornato, "version": env!("CARGO_PKG_VERSION") })
         }
         "nest" => {
             st.esegui_azione(crate::input::Azione::Nido);
-            json!({ "ok": true, "aperto": st.nido.is_some() })
+            json!({ "ok": true, "open": st.nido.is_some() })
         }
         "task-rect" => {
             let n = |k: &str| r[k].as_f64().unwrap_or(0.0).round() as i32;
             let app = r["app"].as_str().unwrap_or("");
             let uscita = r["output"].as_str().unwrap_or("");
             let ok = st.origine_da_barra(app, uscita, Rett::new(n("x"), n("y"), n("w"), n("h")));
-            json!({ "ok": true, "usato": ok })
+            json!({ "ok": true, "used": ok })
         }
         "expose" => {
             st.alterna_esposizione();
@@ -474,10 +450,10 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             let modo = r["mode"].as_str().unwrap_or("status");
             for o in &scelti {
                 let riposo = match modo {
-                    "off" | "spegni" => Some(true),
+                    "off" | "poweroff" => Some(true),
                     "on" | "accendi" => Some(false),
                     "toggle" | "alterna" => Some(!st.a_riposo(o)),
-                    "status" | "stato" => None,
+                    "status" | "state" => None,
                     _ => return errore("modo: off, on, toggle o status"),
                 };
                 match riposo {
@@ -493,18 +469,18 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                 }
             }
             let stato: serde_json::Map<String, Value> = st.uscite_note.iter().map(|o| (o.name(), json!(!st.a_riposo(o)))).collect();
-            json!({ "ok": true, "acceso": stato })
+            json!({ "ok": true, "on": stato })
         }
         "power" => {
             let b = st.alimentazione.batteria;
             json!({
                 "ok": true,
-                "inattivo_s": st.secondi_inattivo(),
-                "inibito": !st.inibitori.is_empty(),
-                "attenuato": st.alimentazione.attenuato_da.is_some(),
-                "a_riposo": st.alimentazione.riposo.iter().cloned().collect::<Vec<_>>(),
-                "coperchio_chiuso": st.alimentazione.coperchio_chiuso,
-                "batteria": b.map(|b| json!({ "percento": b.percento, "a_batteria": b.a_batteria })),
+                "idle_s": st.secondi_inattivo(),
+                "inhibited": !st.inibitori.is_empty(),
+                "dimmed": st.alimentazione.attenuato_da.is_some(),
+                "standby": st.alimentazione.riposo.iter().cloned().collect::<Vec<_>>(),
+                "lid_closed": st.alimentazione.coperchio_chiuso,
+                "battery": b.map(|b| json!({ "percent": b.percento, "on_battery": b.a_batteria })),
             })
         }
         "outputs" => json!({ "ok": true, "monitor": monitor(st) }),
@@ -525,14 +501,14 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             }
         }
         "output-primary" => {
-            let n = r["nome"].as_str().unwrap_or("").trim().to_string();
+            let n = r["name"].as_str().unwrap_or("").trim().to_string();
             if !n.is_empty() && !st.uscite_note.iter().any(|o| o.name() == n) {
                 return errore("monitor sconosciuto");
             }
             st.imposta_primario(if n.is_empty() { None } else { Some(n) });
             json!({ "ok": true, "monitor": monitor(st) })
         }
-        "output-new" => match crate::uscite::Nuovi::da_nome(r["lato"].as_str().unwrap_or("")) {
+        "output-new" => match crate::uscite::Nuovi::da_nome(r["side"].as_str().unwrap_or("")) {
             Some(n) => {
                 st.imposta_nuovi(n);
                 ok
@@ -540,7 +516,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             None => errore("lato: destra, sinistra, sopra, sotto o duplica"),
         },
         "output-arrange" => {
-            st.affianca_uscite(r["verticale"].as_bool().unwrap_or(false));
+            st.affianca_uscite(r["vertical"].as_bool().unwrap_or(false));
             st.aggiorna_elenchi();
             json!({ "ok": true, "monitor": monitor(st) })
         }

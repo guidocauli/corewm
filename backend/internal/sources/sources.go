@@ -25,15 +25,15 @@ import (
 
 // Notifica è una riga dell'uscita.
 type Notify struct {
-	Source  string `json:"fonte"`
-	Kind    string `json:"tipo"`
-	Title   string `json:"titolo"`
-	Text    string `json:"testo"`
-	Urgency string `json:"urgenza"` // bassa, normale, critica
+	Source  string `json:"source"`
+	Kind    string `json:"type"`
+	Title   string `json:"title"`
+	Text    string `json:"text"`
+	Urgency string `json:"urgency"` // bassa, normale, critica
 	// Livello come le priorità di syslog (emerg … debug), "" se non si sa:
 	// la shell ne colora il titolo ([colori_notifiche]).
-	Level string `json:"livello,omitempty"`
-	Now   string `json:"ora"`
+	Level string `json:"level,omitempty"`
+	Now   string `json:"time"`
 }
 
 // livelloSyslog sono i livelli nell'ordine delle priorità di syslog (0…7).
@@ -94,7 +94,7 @@ func (u *Output) Send(n Notify) {
 	}
 	u.tallies[n.Source] = append(recents, now)
 	if n.Urgency == "" {
-		n.Urgency = "normale"
+		n.Urgency = "normal"
 	}
 	n.Now = now.Format(time.RFC3339)
 	if r := []rune(n.Text); len(r) > 600 {
@@ -116,7 +116,7 @@ func Start(ctx context.Context, l []config.Source, u *Output) {
 				switch f.Kind {
 				case "journal":
 					journal(ctx, f, u)
-				case "comando":
+				case "command":
 					command(ctx, f, u)
 				case "file":
 					file(ctx, f, u)
@@ -175,9 +175,9 @@ func journal(ctx context.Context, f config.Source, u *Output) {
 			title = strings.TrimSuffix(strVal(r["_SYSTEMD_UNIT"]), ".service")
 		}
 		pr, err := strconv.Atoi(strVal(r["PRIORITY"]))
-		urg := "normale"
+		urg := "normal"
 		if pr <= 2 {
-			urg = "critica"
+			urg = "critical"
 		}
 		lvl := ""
 		if err == nil && pr >= 0 && pr < len(syslogLevel) {
@@ -229,16 +229,16 @@ func command(ctx context.Context, f config.Source, u *Output) {
 			}
 			now[r] = true
 			if !first[r] {
-				urg := "normale"
+				urg := "normal"
 				l := strings.ToLower(r)
-				if strings.Contains(l, "critical") || strings.Contains(l, "critico") || strings.HasPrefix(l, "!") {
-					urg = "critica"
+				if strings.Contains(l, "critical") || strings.Contains(l, "critical") || strings.HasPrefix(l, "!") {
+					urg = "critical"
 				}
 				lvl := LevelOf(r)
 				if lvl == "" && strings.HasPrefix(r, "!") {
 					lvl = "crit"
 				}
-				u.Send(Notify{Source: f.Name, Kind: "comando", Title: f.Name, Text: strings.TrimPrefix(r, "!"), Urgency: urg, Level: lvl})
+				u.Send(Notify{Source: f.Name, Kind: "command", Title: f.Name, Text: strings.TrimPrefix(r, "!"), Urgency: urg, Level: lvl})
 			}
 		}
 		first = now
@@ -285,10 +285,10 @@ func file(ctx context.Context, f config.Source, u *Output) {
 						if r == "" || (re != nil && !re.MatchString(r)) {
 							continue
 						}
-						urg := "normale"
+						urg := "normal"
 						l := strings.ToLower(r)
 						if strings.Contains(l, "crit") || strings.Contains(l, "fatal") || strings.Contains(l, "emerg") {
-							urg = "critica"
+							urg = "critical"
 						}
 						u.Send(Notify{Source: f.Name, Kind: "file", Title: f.Name, Text: r, Urgency: urg, Level: LevelOf(r)})
 					}
@@ -334,12 +334,12 @@ func ntfy(ctx context.Context, f config.Source, u *Output) {
 		if title == "" {
 			title = m.Topic
 		}
-		urg := "normale"
+		urg := "normal"
 		switch {
 		case m.Priority >= 5:
-			urg = "critica"
+			urg = "critical"
 		case m.Priority > 0 && m.Priority <= 2:
-			urg = "bassa"
+			urg = "low"
 		}
 		// priorità di ntfy: 5 massima, 4 alta, 3 normale, 2 bassa, 1 minima
 		lvl := map[int]string{5: "crit", 4: "warning", 3: "notice", 2: "info", 1: "info"}[m.Priority]

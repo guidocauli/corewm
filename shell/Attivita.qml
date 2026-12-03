@@ -48,7 +48,7 @@ Item {
             for (const t of attivita.daSegnalare) {
                 for (let k = 0; k < riga.children.length; k++) {
                     const c = riga.children[k]
-                    if (!c.gruppo || c.gruppo.indexOf(t) < 0) continue
+                    if (!c.group || c.group.indexOf(t) < 0) continue
                     const p = c.mapToItem(null, 0, 0)
                     Core.esegui(["task-rect", t.appId || "", attivita.schermo ? attivita.schermo.name : "",
                                  String(Math.round(p.x)), String(Math.round(p.y)),
@@ -61,23 +61,23 @@ Item {
     }
 
     readonly property string modo: {
-        const m = Core.config.raggruppa_task
-        return m === "sempre" || m === "mai" ? m : "auto"
+        const m = Core.config.group_tasks
+        return m === "always" || m === "never" ? m : "auto"
     }
     // in "auto" si raggruppa quando i tasselli non starebbero nemmeno come icone
-    readonly property bool raggruppa: modo === "sempre"
+    readonly property bool raggruppa: modo === "always"
         || (modo === "auto" && finestre.length * (minimo + spazio) - spazio > width)
 
     // le voci della barra: una per finestra o una per app (nell'ordine di apertura)
     readonly property var voci: {
         if (!raggruppa)
-            return finestre.map(t => ({ chiave: "f", finestre: [t] }))
+            return finestre.map(t => ({ key: "f", windows: [t] }))
         const gruppi = []
         const indice = {}
         for (const t of finestre) {
             const k = (t.appId || t.title || "?").toLowerCase()
-            if (indice[k] === undefined) { indice[k] = gruppi.length; gruppi.push({ chiave: k, finestre: [] }) }
-            gruppi[indice[k]].finestre.push(t)
+            if (indice[k] === undefined) { indice[k] = gruppi.length; gruppi.push({ key: k, windows: [] }) }
+            gruppi[indice[k]].windows.push(t)
         }
         return gruppi
     }
@@ -97,12 +97,12 @@ Item {
         const m = (t.title || "").match(/(?:^|\s)[\w.-]+@([\w.-]+)/)
         if (!m) return null
         const nome = m[1]
-        const h = Core.hosts.find(x => x.nome === nome || x.nome.split(".")[0] === nome)
-        return h || { nome: nome }
+        const h = Core.hosts.find(x => x.name === nome || x.name.split(".")[0] === nome)
+        return h || { name: nome }
     }
 
     function etichetta(t, h) {
-        if (h) return h.nome.split(".")[0]
+        if (h) return h.name.split(".")[0]
         const a = Core.app(t.appId)
         if (t.title && t.title.length <= 24) return t.title
         return a && a.name ? a.name : (t.appId || t.title || "?")
@@ -119,29 +119,29 @@ Item {
         const spazi = []
         if (sposta) {
             for (let k = 1; k <= 7; k++) {
-                const nome = Core.config.spazi ? Core.config.spazi[k + ".nome"] : ""
-                spazi.push({ testo: "   " + Core.tr("ui.spazio", k) + (nome ? " · " + nome : ""),
+                const nome = Core.config.workspaces ? Core.config.workspaces[k + ".nome"] : ""
+                spazi.push({ text: "   " + Core.tr("ui.spazio", k) + (nome ? " · " + nome : ""),
                              azione: () => Core.esegui(["move", String(k), "--stay", "--app", t.appId || "", "--title", t.title || ""]) })
             }
         }
         return [
-            { testo: t.minimized ? Core.tr("ui.task_ripristina") : Core.tr("ui.task_riduci"), azione: () => { t.minimized = !t.minimized } },
-            { testo: t.maximized ? Core.tr("ui.task_demassimizza") : Core.tr("ui.task_massimizza"), azione: () => { t.maximized = !t.maximized } },
-            { testo: Core.tr("ui.task_sposta") + (sposta ? " ▾" : " ▸"), resta: true, azione: () => { if (rifai) rifai(!sposta) } },
-            ...spazi,
-            ...(h ? [{ testo: Core.tr("ui.task_host"), azione: () => Core.apriOpzioniHost(h.nome) }] : []),
-            { testo: Core.tr("ui.task_chiudi"), pericolo: true, azione: () => t.close() }
+            { text: t.minimized ? Core.tr("ui.task_ripristina") : Core.tr("ui.task_riduci"), azione: () => { t.minimized = !t.minimized } },
+            { text: t.maximized ? Core.tr("ui.task_demassimizza") : Core.tr("ui.task_massimizza"), azione: () => { t.maximized = !t.maximized } },
+            { text: Core.tr("ui.task_sposta") + (sposta ? " ▾" : " ▸"), resta: true, azione: () => { if (rifai) rifai(!sposta) } },
+            ...workspaces,
+            ...(h ? [{ text: Core.tr("ui.task_host"), azione: () => Core.apriOpzioniHost(h.name) }] : []),
+            { text: Core.tr("ui.task_chiudi"), pericolo: true, azione: () => t.close() }
         ]
     }
 
     // elenco delle finestre di un gruppo, con "chiudi tutte"
     function vociGruppo(g) {
-        const v = g.finestre.map(t => ({
-            testo: (t.activated ? "▸ " : "") + (t.title || nomeApp(t)) + (t.minimized ? " ·" : ""),
+        const v = g.windows.map(t => ({
+            text: (t.activated ? "▸ " : "") + (t.title || nomeApp(t)) + (t.minimized ? " ·" : ""),
             azione: () => attivita.alterna(t)
         }))
         v.push({ separatore: true })
-        v.push({ testo: Core.tr("ui.task_chiudi_tutte"), pericolo: true, azione: () => g.finestre.forEach(t => t.close()) })
+        v.push({ text: Core.tr("ui.task_chiudi_tutte"), pericolo: true, azione: () => g.windows.forEach(t => t.close()) })
         return v
     }
 
@@ -168,7 +168,7 @@ Item {
                 Item {
                     id: tassello
                     required property var modelData
-                    readonly property var gruppo: modelData.finestre
+                    readonly property var gruppo: modelData.windows
                     readonly property bool multiplo: gruppo.length > 1
                     readonly property var primo: gruppo[0]
                     readonly property var h: multiplo ? null : attivita.host(primo)
@@ -177,8 +177,8 @@ Item {
                     readonly property var app: Core.app(primo.appId)
                     readonly property bool sopra: area.containsMouse
                     // colore del bordo: host (ambiente), attiva, sotto il mouse, normale
-                    readonly property color tinta: h && h.stato ? Core.coloreHost(h)
-                        : attiva ? Core.c.accento : sopra ? Core.alfa(Core.c.accento, 0.7) : Core.c.lineaInattiva
+                    readonly property color tinta: h && h.state ? Core.coloreHost(h)
+                        : attiva ? Core.c.accent : sopra ? Core.alfa(Core.c.accent, 0.7) : Core.c.inactive_line
                     width: attivita.larghezza
                     height: 30
                     readonly property real taglio: 7
@@ -189,9 +189,9 @@ Item {
                         anchors.fill: parent
                         preferredRendererType: Shape.CurveRenderer
                         ShapePath {
-                            fillColor: tassello.attiva ? Core.alfa(Core.c.accento, 0.16)
-                                     : tassello.sopra ? Core.alfa(Core.c.pannello, 0.95)
-                                     : tassello.tutteRidotte ? "transparent" : Core.alfa(Core.c.pannello, 0.45)
+                            fillColor: tassello.attiva ? Core.alfa(Core.c.accent, 0.16)
+                                     : tassello.sopra ? Core.alfa(Core.c.panel, 0.95)
+                                     : tassello.tutteRidotte ? "transparent" : Core.alfa(Core.c.panel, 0.45)
                             strokeColor: tassello.tutteRidotte && !tassello.sopra ? Core.alfa(tassello.tinta, 0.55) : tassello.tinta
                             strokeWidth: 1
                             strokeStyle: tassello.tutteRidotte ? ShapePath.DashLine : ShapePath.SolidLine
@@ -206,7 +206,7 @@ Item {
                         }
                         // cella dell'icona, più scura, con il lato destro inclinato
                         ShapePath {
-                            fillColor: tassello.attiva ? Core.alfa(Core.c.accento, 0.28) : Core.alfa(Core.c.fondo, 0.55)
+                            fillColor: tassello.attiva ? Core.alfa(Core.c.accent, 0.28) : Core.alfa(Core.c.background, 0.55)
                             strokeColor: "transparent"
                             PathPolyline {
                                 path: [Qt.point(tassello.taglio + 1, 1), Qt.point(31, 1), Qt.point(26, tassello.height - 1),
@@ -227,25 +227,25 @@ Item {
                         visible: !icona.visible
                         x: 9; anchors.verticalCenter: parent.verticalCenter
                         text: String(tassello.primo.appId || tassello.primo.title || "?").charAt(0).toUpperCase()
-                        color: tassello.attiva ? Core.c.accento : Core.c.testoTenue
+                        color: tassello.attiva ? Core.c.accent : Core.c.dim_text
                         font.family: Core.fontTitoli; font.pixelSize: 13; font.bold: true
                     }
                     Row {
                         anchors { left: parent.left; leftMargin: 36; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                         spacing: 7
                         Hex {
-                            visible: tassello.h !== null && !!tassello.h.stato && tassello.width > 60
+                            visible: tassello.h !== null && !!tassello.h.state && tassello.width > 60
                             width: 11; height: 10
                             anchors.verticalCenter: parent.verticalCenter
                             riempimento: Core.coloreHost(tassello.h)
                         }
                         Text {
                             visible: tassello.width > 70
-                            width: tassello.width - 46 - (tassello.h && tassello.h.stato ? 18 : 0) - (tassello.multiplo ? 22 : 0)
+                            width: tassello.width - 46 - (tassello.h && tassello.h.state ? 18 : 0) - (tassello.multiplo ? 22 : 0)
                             anchors.verticalCenter: parent.verticalCenter
                             text: tassello.multiplo ? attivita.nomeApp(tassello.primo) : attivita.etichetta(tassello.primo, tassello.h)
                             elide: Text.ElideRight
-                            color: tassello.attiva ? Core.c.testo : tassello.tutteRidotte ? Core.alfa(Core.c.testoTenue, 0.7) : Core.c.testoTenue
+                            color: tassello.attiva ? Core.c.text : tassello.tutteRidotte ? Core.alfa(Core.c.dim_text, 0.7) : Core.c.dim_text
                             font.family: Core.fontMono
                             font.pixelSize: 12
                             font.italic: tassello.tutteRidotte
@@ -256,12 +256,12 @@ Item {
                         visible: tassello.multiplo
                         anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
                         width: Math.max(18, numero.implicitWidth + 8); height: 16
-                        riempimento: tassello.attiva ? Core.c.accento : Core.c.lineaInattiva
+                        riempimento: tassello.attiva ? Core.c.accent : Core.c.inactive_line
                         Text {
                             id: numero
                             anchors.centerIn: parent
                             text: tassello.gruppo.length
-                            color: tassello.attiva ? Core.c.fondo : Core.c.testo
+                            color: tassello.attiva ? Core.c.background : Core.c.text
                             font.family: Core.fontMono; font.pixelSize: 10; font.bold: true
                         }
                     }
@@ -271,7 +271,7 @@ Item {
                         anchors { left: parent.left; bottom: parent.bottom; leftMargin: 1 }
                         width: parent.width - tassello.taglio - 1
                         height: 2
-                        color: Core.c.accento
+                        color: Core.c.accent
                     }
 
                     MouseArea {

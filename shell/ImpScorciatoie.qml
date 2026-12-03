@@ -10,8 +10,8 @@ Flickable {
     clip: true
 
     readonly property var personali: {
-        const m = Core.config.scorciatoie || {}
-        return Object.keys(m).sort().map(k => ({ tasti: k, valore: m[k] }))
+        const m = Core.config.shortcuts || {}
+        return Object.keys(m).sort().map(k => ({ tasti: k, value: m[k] }))
     }
     // scorciatoie di serie (Mod = Super, o Alt annidato)
     readonly property var diSerie: [
@@ -41,7 +41,7 @@ Flickable {
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.sc_personali_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
         Repeater {
@@ -50,27 +50,27 @@ Flickable {
                 id: sp
                 required property var modelData
                 width: col.width; height: 40; smusso: 6
-                riempimento: Core.c.superficie
-                linea: Core.c.lineaInattiva
+                riempimento: Core.c.surface
+                linea: Core.c.inactive_line
                 Text {
                     x: 12; anchors.verticalCenter: parent.verticalCenter
                     width: 200; elide: Text.ElideRight
                     text: sp.modelData.tasti
-                    color: Core.c.accento
+                    color: Core.c.accent
                     font.family: Core.fontMono; font.pixelSize: 13; font.weight: Font.Bold
                 }
                 Text {
                     x: 220; anchors.verticalCenter: parent.verticalCenter
                     width: sp.width - 220 - togli.width - 24; elide: Text.ElideRight
-                    text: sp.modelData.valore === "-" ? Core.tr("ui.sc_liberata") : sp.modelData.valore
-                    color: Core.c.testo
+                    text: sp.modelData.value === "-" ? Core.tr("ui.sc_liberata") : sp.modelData.value
+                    color: Core.c.text
                     font.family: Core.fontMono; font.pixelSize: 12
                 }
                 Pulsante {
                     id: togli
                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     implicitHeight: 26; dimensione: 12
-                    colore: Core.c.critico
+                    colore: Core.c.critical
                     testo: Core.tr("ui.togli")
                     onPremuto: Core.salvaConfig("scorciatoie." + sp.modelData.tasti, "")
                 }
@@ -86,7 +86,7 @@ Flickable {
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.sc_valore_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 11
         }
 
@@ -104,13 +104,13 @@ Flickable {
                     Text {
                         width: 150
                         text: parent.modelData[0]
-                        color: Core.c.accento
+                        color: Core.c.accent
                         font.family: Core.fontMono; font.pixelSize: 12
                     }
                     Text {
                         width: parent.width - 158; elide: Text.ElideRight
                         text: Core.tr("ui." + parent.modelData[1])
-                        color: Core.c.testo
+                        color: Core.c.text
                         font.family: Core.fontTitoli; font.pixelSize: 12
                     }
                 }

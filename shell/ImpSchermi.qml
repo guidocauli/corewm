@@ -15,14 +15,14 @@ Flickable {
     clip: true
 
     property var stato: null
-    readonly property var elenco: stato ? stato.elenco : []
-    readonly property var attivi: elenco.filter(m => m.attivo && !m.specchio)
+    readonly property var elenco: (stato && stato.list) || []
+    readonly property var attivi: elenco.filter(m => m.active && !m.mirror)
     property string scelto: ""
     // prova di una modifica rischiosa (risoluzione, scala, rotazione, uso):
     // { nome, prima: {…}, secondi }
     property var prova: null
 
-    function monitor(n) { return elenco.find(m => m.nome === n) || null }
+    function monitor(n) { return elenco.find(m => m.name === n) || null }
     function ricarica() { procElenco.running = false; procElenco.running = true }
     function esegui(argv) {
         procCmd.command = [Core.ctl, "--json"].concat(argv)
@@ -33,17 +33,17 @@ Flickable {
     function applica(nome, campi, conConferma) {
         const m = monitor(nome)
         if (conConferma && m)
-            prova = { nome: nome, secondi: 15,
-                      prima: { attivo: m.attivo, specchio: m.specchio || "", modo: m.modo || "", scala: m.scala_propria ? m.scala : "generale", rotazione: m.rotazione } }
-        esegui(["output-apply", JSON.stringify([Object.assign({ nome: nome }, campi)])])
+            prova = { name: nome, secondi: 15,
+                      prima: { active: m.active, mirror: m.mirror || "", mode: m.mode || "", scale: m.own_scale ? m.scale : "generale", rotation: m.rotation } }
+        esegui(["output-apply", JSON.stringify([Object.assign({ name: nome }, campi)])])
     }
     function ripristina() {
         if (!prova) return
         const p = prova
         prova = null
-        const c = { nome: p.nome, attivo: p.prima.attivo, specchio: p.prima.specchio, rotazione: p.prima.rotazione }
-        if (p.prima.modo) c.modo = p.prima.modo
-        if (!p.prima.specchio) c.scala = p.prima.scala
+        const c = { name: p.name, active: p.prima.active, mirror: p.prima.mirror, rotation: p.prima.rotation }
+        if (p.prima.mode) c.mode = p.prima.mode
+        if (!p.prima.mirror) c.scale = p.prima.scale
         esegui(["output-apply", JSON.stringify([c])])
     }
 
@@ -91,10 +91,10 @@ Flickable {
     function vociModi(m) {
         const visti = {}
         const l = []
-        for (const s of m.modi || []) {
+        for (const s of m.modes || []) {
             if (visti[s]) continue
             visti[s] = true
-            l.push({ id: s, testo: nomeModo(s), dettaglio: "Hz" + (s === m.preferito ? " · " + Core.tr("ui.schermo_preferito") : "") })
+            l.push({ id: s, text: nomeModo(s), dettaglio: "Hz" + (s === m.preferred ? " · " + Core.tr("ui.schermo_preferito") : "") })
         }
         const px = s => { const x = /^(\d+)x(\d+)@(\d+)$/.exec(s); return x ? [Number(x[1]) * Number(x[2]), Number(x[3])] : [0, 0] }
         l.sort((a, b) => { const p = px(a.id), q = px(b.id); return q[0] - p[0] || q[1] - p[1] })
@@ -103,35 +103,35 @@ Flickable {
     readonly property var scale: [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
     function vociScala(m) {
         // "generale": la scala di Impostazioni → Aspetto (o automatica)
-        const l = [{ id: "generale", testo: Core.tr("ui.schermo_scala_generale") }]
-            .concat(scale.map(s => ({ id: String(s), testo: Math.round(s * 100) + "%" })))
-        const att = String(Math.round(m.scala * 1000) / 1000)
-        if (!m.specchio && !l.some(x => Number(x.id) === Number(att))) l.push({ id: att, testo: Math.round(m.scala * 100) + "%" })
+        const l = [{ id: "generale", text: Core.tr("ui.schermo_scala_generale") }]
+            .concat(scale.map(s => ({ id: String(s), text: Math.round(s * 100) + "%" })))
+        const att = String(Math.round(m.scale * 1000) / 1000)
+        if (!m.mirror && !l.some(x => Number(x.id) === Number(att))) l.push({ id: att, text: Math.round(m.scale * 100) + "%" })
         return l
     }
     readonly property var rotazioni: ["normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270"]
-        .map(r => ({ id: r, testo: Core.tr("ui.rotazione_" + r.replace("-", "_")) }))
+        .map(r => ({ id: r, text: Core.tr("ui.rotazione_" + r.replace("-", "_")) }))
     function vociUso(m) {
-        const l = [{ id: "esteso", testo: Core.tr("ui.schermo_esteso"), icona: "video-display" }]
+        const l = [{ id: "esteso", text: Core.tr("ui.schermo_esteso"), icon: "video-display" }]
         for (const x of elenco)
-            if (x.nome !== m.nome && !x.specchio && x.attivo)
-                l.push({ id: "specchio:" + x.nome, testo: Core.tr("ui.schermo_duplica", x.nome), icona: "video-display" })
-        l.push({ id: "spento", testo: Core.tr("ui.schermo_spento") })
+            if (x.name !== m.name && !x.mirror && x.active)
+                l.push({ id: "specchio:" + x.name, text: Core.tr("ui.schermo_duplica", x.name), icon: "video-display" })
+        l.push({ id: "off", text: Core.tr("ui.schermo_spento") })
         return l
     }
-    function uso(m) { return !m.attivo ? "spento" : (m.specchio ? "specchio:" + m.specchio : "esteso") }
+    function uso(m) { return !m.active ? "off" : (m.mirror ? "specchio:" + m.mirror : "esteso") }
 
     // --- aggancio ai bordi: la posizione libera più vicina accanto a un altro monitor
     function aggancia(nome, x, y) {
         const m = monitor(nome)
-        const w = m.logica[0], h = m.logica[1]
-        const altri = attivi.filter(o => o.nome !== nome)
+        const w = m.logical[0], h = m.logical[1]
+        const altri = attivi.filter(o => o.name !== nome)
         if (altri.length === 0) return [0, 0]
-        const sovrapposto = (px, py) => altri.some(o => px < o.posizione[0] + o.logica[0] && px + w > o.posizione[0]
-                                                    && py < o.posizione[1] + o.logica[1] && py + h > o.posizione[1])
+        const sovrapposto = (px, py) => altri.some(o => px < o.position[0] + o.logical[0] && px + w > o.position[0]
+                                                    && py < o.position[1] + o.logical[1] && py + h > o.position[1])
         const cand = []
         for (const o of altri) {
-            const ox = o.posizione[0], oy = o.posizione[1], ow = o.logica[0], oh = o.logica[1]
+            const ox = o.position[0], oy = o.position[1], ow = o.logical[0], oh = o.logical[1]
             // lungo il bordo: allineato a un lato se ci si è vicini, altrimenti dove lasciato
             const vicino = (v, l, d) => l.reduce((a, c) => Math.abs(c - v) < d && Math.abs(c - v) < Math.abs(a - v) ? c : a, v)
             const ys = [oy, oy + oh - h, vicino(Math.max(oy - h + 1, Math.min(y, oy + oh - 1)), [oy, oy + oh - h, oy + (oh - h) / 2], h * 0.15)]
@@ -145,19 +145,19 @@ Flickable {
             const dd = Math.hypot(c[0] - x, c[1] - y)
             if (dd < d) { d = dd; meglio = [Math.round(c[0]), Math.round(c[1])] }
         }
-        return meglio || [m.posizione[0], m.posizione[1]]
+        return meglio || [m.position[0], m.position[1]]
     }
     // posiziona un monitor e riporta tutti ad avere l'angolo in alto a sinistra in 0,0
     function sposta(nome, pos) {
         const nuove = {}
-        for (const o of attivi) nuove[o.nome] = o.nome === nome ? pos : o.posizione
+        for (const o of attivi) nuove[o.name] = o.name === nome ? pos : o.position
         let mx = Infinity, my = Infinity
         for (const k in nuove) { mx = Math.min(mx, nuove[k][0]); my = Math.min(my, nuove[k][1]) }
         const l = []
         for (const k in nuove) {
             const p = [nuove[k][0] - mx, nuove[k][1] - my]
             const o = monitor(k)
-            if (p[0] !== o.posizione[0] || p[1] !== o.posizione[1]) l.push({ nome: k, posizione: p })
+            if (p[0] !== o.position[0] || p[1] !== o.position[1]) l.push({ name: k, position: p })
         }
         if (l.length) esegui(["output-apply", JSON.stringify(l)])
     }
@@ -171,14 +171,14 @@ Flickable {
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.schermi_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
         Text {
-            visible: !!imp.stato && imp.stato.annidato
+            visible: !!imp.stato && imp.stato.nested
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.schermi_annidato")
-            color: Core.c.manutenzione
+            color: Core.c.maintenance
             font.family: Core.fontMono; font.pixelSize: 11
         }
 
@@ -186,14 +186,14 @@ Flickable {
         Smussato {
             visible: imp.prova !== null
             width: col.width; height: 52; smusso: 7
-            riempimento: Core.alfa(Core.c.manutenzione, 0.12)
-            linea: Core.c.manutenzione
+            riempimento: Core.alfa(Core.c.maintenance, 0.12)
+            linea: Core.c.maintenance
             Text {
                 x: 14; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - bottoniProva.width - 40
                 wrapMode: Text.Wrap
-                text: imp.prova ? Core.tr("ui.schermi_conferma", imp.prova.nome, imp.prova.secondi) : ""
-                color: Core.c.testo
+                text: imp.prova ? Core.tr("ui.schermi_conferma", imp.prova.name, imp.prova.secondi) : ""
+                color: Core.c.text
                 font.family: Core.fontTitoli; font.pixelSize: 12
             }
             Row {
@@ -209,8 +209,8 @@ Flickable {
         Rectangle {
             id: mappa
             width: col.width; height: 240
-            color: Core.alfa(Core.c.fondo, 0.6)
-            border.width: 1; border.color: Core.c.lineaInattiva
+            color: Core.alfa(Core.c.background, 0.6)
+            border.width: 1; border.color: Core.c.inactive_line
             property bool trascinando: false
             // area occupata dai monitor accesi, in coordinate logiche
             readonly property var box: {
@@ -218,8 +218,8 @@ Flickable {
                 if (l.length === 0) return { x: 0, y: 0, w: 1920, h: 1080 }
                 let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
                 for (const m of l) {
-                    x0 = Math.min(x0, m.posizione[0]); y0 = Math.min(y0, m.posizione[1])
-                    x1 = Math.max(x1, m.posizione[0] + m.logica[0]); y1 = Math.max(y1, m.posizione[1] + m.logica[1])
+                    x0 = Math.min(x0, m.position[0]); y0 = Math.min(y0, m.position[1])
+                    x1 = Math.max(x1, m.position[0] + m.logical[0]); y1 = Math.max(y1, m.position[1] + m.logical[1])
                 }
                 return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
             }
@@ -231,40 +231,40 @@ Flickable {
                 visible: imp.elenco.length === 0
                 anchors.centerIn: parent
                 text: Core.tr("ui.schermi_nessuno")
-                color: Core.c.testoTenue
+                color: Core.c.dim_text
                 font.family: Core.fontMono; font.pixelSize: 12
             }
             Repeater {
-                model: imp.elenco.filter(m => m.attivo)
+                model: imp.elenco.filter(m => m.active)
                 Rectangle {
                     id: rm
                     required property var modelData
-                    readonly property bool specchio: !!modelData.specchio
-                    readonly property var base: specchio ? (imp.monitor(modelData.specchio) || modelData) : modelData
-                    readonly property bool principale: imp.stato && imp.stato.primario === modelData.nome
+                    readonly property bool specchio: !!modelData.mirror
+                    readonly property var base: specchio ? (imp.monitor(modelData.mirror) || modelData) : modelData
+                    readonly property bool principale: imp.stato && imp.stato.primary === modelData.name
                     // gli specchi stanno sopra la sorgente, un po' spostati
-                    x: mappa.ox + (base.posizione[0] - mappa.box.x) * mappa.f + (specchio ? 10 : 0)
-                    y: mappa.oy + (base.posizione[1] - mappa.box.y) * mappa.f + (specchio ? 10 : 0)
-                    width: Math.max(30, base.logica[0] * mappa.f)
-                    height: Math.max(20, base.logica[1] * mappa.f)
+                    x: mappa.ox + (base.position[0] - mappa.box.x) * mappa.f + (specchio ? 10 : 0)
+                    y: mappa.oy + (base.position[1] - mappa.box.y) * mappa.f + (specchio ? 10 : 0)
+                    width: Math.max(30, base.logical[0] * mappa.f)
+                    height: Math.max(20, base.logical[1] * mappa.f)
                     z: area.drag.active ? 10 : (specchio ? 2 : 1)
-                    color: imp.scelto === modelData.nome ? Core.alfa(Core.c.accento, 0.3) : Core.alfa(specchio ? Core.c.manutenzione : Core.c.superficie, specchio ? 0.12 : 0.95)
-                    border.width: principale || imp.scelto === modelData.nome ? 2 : 1
-                    border.color: principale ? Core.c.accento : (specchio ? Core.c.manutenzione : Core.c.lineaInattiva)
+                    color: imp.scelto === modelData.name ? Core.alfa(Core.c.accent, 0.3) : Core.alfa(specchio ? Core.c.maintenance : Core.c.surface, specchio ? 0.12 : 0.95)
+                    border.width: principale || imp.scelto === modelData.name ? 2 : 1
+                    border.color: principale ? Core.c.accent : (specchio ? Core.c.maintenance : Core.c.inactive_line)
                     Column {
                         anchors.centerIn: parent
                         spacing: 2
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: (rm.principale ? "★ " : "") + rm.modelData.nome
-                            color: Core.c.testo
+                            text: (rm.principale ? "★ " : "") + rm.modelData.name
+                            color: Core.c.text
                             font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: rm.specchio ? "= " + rm.modelData.specchio
-                                  : rm.modelData.logica[0] + "×" + rm.modelData.logica[1] + (rm.modelData.spazio ? "  ·  " + rm.modelData.spazio : "")
-                            color: rm.specchio ? Core.c.manutenzione : Core.c.testoTenue
+                            text: rm.specchio ? "= " + rm.modelData.mirror
+                                  : rm.modelData.logical[0] + "×" + rm.modelData.logical[1] + (rm.modelData.workspace ? "  ·  " + rm.modelData.workspace : "")
+                            color: rm.specchio ? Core.c.maintenance : Core.c.dim_text
                             font.family: Core.fontMono; font.pixelSize: 10
                         }
                     }
@@ -274,7 +274,7 @@ Flickable {
                         cursorShape: rm.specchio ? Qt.PointingHandCursor : Qt.OpenHandCursor
                         drag.target: rm.specchio ? null : rm
                         preventStealing: true
-                        onPressed: imp.scelto = rm.modelData.nome
+                        onPressed: imp.scelto = rm.modelData.name
                         onPositionChanged: if (drag.active) mappa.trascinando = true
                         onReleased: {
                             if (!mappa.trascinando) return
@@ -282,7 +282,7 @@ Flickable {
                             // dalla mappa alle coordinate logiche, poi aggancio
                             const lx = Math.round((rm.x - mappa.ox) / mappa.f + mappa.box.x)
                             const ly = Math.round((rm.y - mappa.oy) / mappa.f + mappa.box.y)
-                            imp.sposta(rm.modelData.nome, imp.aggancia(rm.modelData.nome, lx, ly))
+                            imp.sposta(rm.modelData.name, imp.aggancia(rm.modelData.name, lx, ly))
                         }
                     }
                 }
@@ -292,7 +292,7 @@ Flickable {
         Row {
             spacing: 8
             Pulsante { implicitHeight: 30; dimensione: 11; testo: Core.tr("ui.schermi_affianca_o"); onPremuto: imp.esegui(["output-arrange"]) }
-            Pulsante { implicitHeight: 30; dimensione: 11; testo: Core.tr("ui.schermi_affianca_v"); onPremuto: imp.esegui(["output-arrange", "verticale"]) }
+            Pulsante { implicitHeight: 30; dimensione: 11; testo: Core.tr("ui.schermi_affianca_v"); onPremuto: imp.esegui(["output-arrange", "vertical"]) }
             Pulsante { implicitHeight: 30; dimensione: 11; testo: Core.tr("ui.schermi_rileggi"); onPremuto: imp.ricarica() }
         }
 
@@ -310,12 +310,12 @@ Flickable {
                     width: modelData[0]
                     elide: Text.ElideRight
                     text: Core.tr(modelData[1]).toUpperCase()
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
                 }
             }
         }
-        Rectangle { width: col.width; height: 1; color: Core.alfa(Core.c.accento, 0.4) }
+        Rectangle { width: col.width; height: 1; color: Core.alfa(Core.c.accent, 0.4) }
         Column {
             width: col.width
             Repeater {
@@ -324,12 +324,12 @@ Flickable {
                     id: riga
                     required property var modelData
                     required property int index
-                    readonly property bool principale: imp.stato && imp.stato.primario === modelData.nome
+                    readonly property bool principale: imp.stato && imp.stato.primary === modelData.name
                     width: col.width
                     height: celle.height + 10
-                    color: imp.scelto === modelData.nome ? Core.alfa(Core.c.accento, 0.08)
-                         : (index % 2 ? Core.alfa(Core.c.testo, 0.03) : "transparent")
-                    MouseArea { anchors.fill: parent; onClicked: imp.scelto = riga.modelData.nome }
+                    color: imp.scelto === modelData.name ? Core.alfa(Core.c.accent, 0.08)
+                         : (index % 2 ? Core.alfa(Core.c.text, 0.03) : "transparent")
+                    MouseArea { anchors.fill: parent; onClicked: imp.scelto = riga.modelData.name }
                     Row {
                         id: celle
                         y: 5
@@ -339,14 +339,14 @@ Flickable {
                             topPadding: 3
                             Text {
                                 width: parent.width; elide: Text.ElideRight
-                                text: (riga.principale ? "★ " : "") + riga.modelData.nome
-                                color: riga.modelData.attivo ? Core.c.accento : Core.c.testoTenue
+                                text: (riga.principale ? "★ " : "") + riga.modelData.name
+                                color: riga.modelData.active ? Core.c.accent : Core.c.dim_text
                                 font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
                             }
                             Text {
                                 width: parent.width; elide: Text.ElideRight
-                                text: riga.modelData.descrizione || ""
-                                color: Core.c.testoTenue
+                                text: riga.modelData.description || ""
+                                color: Core.c.dim_text
                                 font.family: Core.fontMono; font.pixelSize: 9
                             }
                         }
@@ -358,9 +358,9 @@ Flickable {
                             valore: imp.uso(riga.modelData)
                             onScelto: v => {
                                 if (v === imp.uso(riga.modelData)) return
-                                if (v === "spento") imp.applica(riga.modelData.nome, { attivo: false }, true)
-                                else if (v === "esteso") imp.applica(riga.modelData.nome, { attivo: true, specchio: "" }, true)
-                                else imp.applica(riga.modelData.nome, { attivo: true, specchio: v.slice(9) }, true)
+                                if (v === "off") imp.applica(riga.modelData.name, { active: false }, true)
+                                else if (v === "esteso") imp.applica(riga.modelData.name, { active: true, mirror: "" }, true)
+                                else imp.applica(riga.modelData.name, { active: true, mirror: v.slice(9) }, true)
                             }
                         }
                         Tendina {
@@ -368,35 +368,35 @@ Flickable {
                             larghezzaElenco: 230
                             latoIcona: 0
                             voci: imp.vociModi(riga.modelData)
-                            valore: riga.modelData.modo || ""
-                            onScelto: v => { if (v !== riga.modelData.modo) imp.applica(riga.modelData.nome, { modo: v }, true) }
+                            valore: riga.modelData.mode || ""
+                            onScelto: v => { if (v !== riga.modelData.mode) imp.applica(riga.modelData.name, { mode: v }, true) }
                         }
                         Tendina {
                             width: col.cResto
                             larghezzaElenco: 230
                             latoIcona: 0
-                            opacity: riga.modelData.specchio ? 0.5 : 1
+                            opacity: riga.modelData.mirror ? 0.5 : 1
                             voci: imp.vociScala(riga.modelData)
-                            valore: riga.modelData.scala_propria ? String(Math.round(riga.modelData.scala * 1000) / 1000) : "generale"
-                            vuoto: Math.round(riga.modelData.scala * 100) + "%"
-                            onScelto: v => { if (!riga.modelData.specchio) imp.applica(riga.modelData.nome, { scala: v === "generale" ? "generale" : Number(v) }, true) }
+                            valore: riga.modelData.own_scale ? String(Math.round(riga.modelData.scale * 1000) / 1000) : "generale"
+                            vuoto: Math.round(riga.modelData.scale * 100) + "%"
+                            onScelto: v => { if (!riga.modelData.mirror) imp.applica(riga.modelData.name, { scale: v === "generale" ? "generale" : Number(v) }, true) }
                         }
                         Tendina {
                             width: col.cResto
                             larghezzaElenco: 230
                             latoIcona: 0
                             voci: imp.rotazioni
-                            valore: riga.modelData.rotazione
-                            onScelto: v => { if (v !== riga.modelData.rotazione) imp.applica(riga.modelData.nome, { rotazione: v }, true) }
+                            valore: riga.modelData.rotation
+                            onScelto: v => { if (v !== riga.modelData.rotation) imp.applica(riga.modelData.name, { rotation: v }, true) }
                         }
                         Pulsante {
                             implicitWidth: col.cPrinc; implicitHeight: 32; y: 1
                             dimensione: 11
-                            enabled: riga.modelData.attivo && !riga.modelData.specchio
+                            enabled: riga.modelData.active && !riga.modelData.mirror
                             opacity: enabled ? 1 : 0.4
                             accento: riga.principale
                             testo: riga.principale ? "★ " + Core.tr("ui.schermo_principale") : Core.tr("ui.schermo_rendi_principale")
-                            onPremuto: imp.esegui(["output-primary", riga.modelData.nome])
+                            onPremuto: imp.esegui(["output-primary", riga.modelData.name])
                         }
                     }
                 }
@@ -408,24 +408,24 @@ Flickable {
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.sfondi_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
         Repeater {
-            model: ["tutti"].concat(imp.elenco.map(m => m.nome))
+            model: ["tutti"].concat(imp.elenco.map(m => m.name))
             Item {
                 id: rs
                 required property string modelData
                 readonly property bool tutti: modelData === "tutti"
-                readonly property string proprio: (Core.config.sfondi || {})[modelData] || ""
+                readonly property string proprio: (Core.config.wallpapers || {})[modelData] || ""
                 // quello che si vede davvero: il proprio o quello per tutti
-                readonly property string voce: proprio || (Core.config.sfondi || {})["tutti"] || ""
+                readonly property string voce: proprio || (Core.config.wallpapers || {})["tutti"] || ""
                 readonly property bool tinta: voce.indexOf("#") === 0
-                readonly property bool tema: voce === "tema"
+                readonly property bool tema: voce === "theme"
                 // senza voce: lo sfondo di serie (la griglia di Core:WM)
                 readonly property string percorso: tinta || tema ? ""
                     : (voce || Core.sfondoDiSerie).split("|")[0].replace(/^file:\/\//, "")
-                readonly property string modo: voce.indexOf("|") > 0 ? voce.split("|")[1] : "riempi"
+                readonly property string modo: voce.indexOf("|") > 0 ? voce.split("|")[1] : "fill"
                 function salva(v) { Core.salvaConfig("sfondi." + modelData, v) }
                 width: col.width; height: 64
                 Row {
@@ -434,8 +434,8 @@ Flickable {
                     // anteprima
                     Smussato {
                         width: 96; height: 54; smusso: 6
-                        riempimento: rs.tinta ? rs.voce : Core.c.fondo
-                        linea: rs.proprio || rs.tutti ? Core.c.accento : Core.c.lineaInattiva
+                        riempimento: rs.tinta ? rs.voce : Core.c.background
+                        linea: rs.proprio || rs.tutti ? Core.c.accent : Core.c.inactive_line
                         Image {
                             anchors { fill: parent; margins: 3 }
                             visible: rs.percorso !== ""
@@ -452,7 +452,7 @@ Flickable {
                         Text {
                             width: parent.width; elide: Text.ElideRight
                             text: rs.tutti ? Core.tr("ui.sfondi_tutti") : rs.modelData
-                            color: Core.c.accento
+                            color: Core.c.accent
                             font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
                         }
                         Text {
@@ -460,7 +460,7 @@ Flickable {
                             text: (!rs.proprio && !rs.tutti ? Core.tr("ui.sfondi_come_tutti") + " · " : "")
                                 + (!rs.voce ? Core.tr("ui.sfondi_serie") : rs.tema ? Core.tr("ui.sfondi_tema")
                                    : rs.tinta ? rs.voce : rs.percorso.replace(/^.*\//, ""))
-                            color: Core.c.testoTenue
+                            color: Core.c.dim_text
                             font.family: Core.fontMono; font.pixelSize: 10
                         }
                     }
@@ -480,7 +480,7 @@ Flickable {
                         latoIcona: 0
                         enabled: rs.proprio !== "" && rs.percorso !== ""
                         opacity: enabled ? 1 : 0.4
-                        voci: ["riempi", "adatta", "estendi", "centra", "affianca"].map(x => ({ id: x, testo: Core.tr("ui.sfondi_modo_" + x) }))
+                        voci: ["fill", "fit", "stretch", "center", "tile"].map(x => ({ id: x, text: Core.tr("ui.sfondi_modo_" + x) }))
                         valore: rs.modo
                         onScelto: v => { if (v !== rs.modo) rs.salva(rs.proprio.split("|")[0] + "|" + v) }
                     }
@@ -500,7 +500,7 @@ Flickable {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: colore.testo === "" && !colore.input.activeFocus
                             text: "#rrggbb ⏎"
-                            color: Core.c.testoTenue
+                            color: Core.c.dim_text
                             font.family: Core.fontMono; font.pixelSize: 12
                         }
                     }
@@ -517,10 +517,10 @@ Flickable {
                         implicitWidth: 70; implicitHeight: 32
                         anchors.verticalCenter: parent.verticalCenter
                         dimensione: 11
-                        enabled: rs.proprio !== "tema"
+                        enabled: rs.proprio !== "theme"
                         opacity: enabled ? 1 : 0.4
                         testo: Core.tr("ui.sfondi_nessuno")
-                        onPremuto: rs.salva("tema")
+                        onPremuto: rs.salva("theme")
                     }
                 }
             }
@@ -535,21 +535,21 @@ Flickable {
                 width: (col.width - 16) / 2
                 Text {
                     text: Core.tr("ui.schermi_principale_scelta").toUpperCase()
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
                 }
                 Tendina {
                     width: parent.width
                     latoIcona: 16
-                    voci: [{ id: "", testo: Core.tr("ui.schermi_automatico") }]
-                        .concat(imp.elenco.map(m => ({ id: m.nome, testo: m.nome, dettaglio: m.attivo ? "" : Core.tr("ui.schermo_spento"), icona: "video-display" })))
-                    valore: imp.stato && imp.stato.primario_scelto ? imp.stato.primario_scelto : ""
+                    voci: [{ id: "", text: Core.tr("ui.schermi_automatico") }]
+                        .concat(imp.elenco.map(m => ({ id: m.name, text: m.name, dettaglio: m.active ? "" : Core.tr("ui.schermo_spento"), icon: "video-display" })))
+                    valore: imp.stato && imp.stato.primary_chosen ? imp.stato.primary_chosen : ""
                     onScelto: v => imp.esegui(["output-primary"].concat(v ? [v] : []))
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: Core.tr("ui.schermi_principale_aiuto")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 11
                 }
             }
@@ -558,20 +558,20 @@ Flickable {
                 width: (col.width - 16) / 2
                 Text {
                     text: Core.tr("ui.schermi_nuovi").toUpperCase()
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
                 }
                 Tendina {
                     width: parent.width
                     latoIcona: 0
-                    voci: ["destra", "sinistra", "sopra", "sotto", "duplica"].map(x => ({ id: x, testo: Core.tr("ui.schermi_nuovi_" + x) }))
-                    valore: imp.stato ? imp.stato.nuovi : "destra"
+                    voci: ["right", "left", "above", "below", "duplicate"].map(x => ({ id: x, text: Core.tr("ui.schermi_nuovi_" + x) }))
+                    valore: imp.stato ? imp.stato.new_outputs : "right"
                     onScelto: v => imp.esegui(["output-new", v])
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: Core.tr("ui.schermi_nuovi_aiuto")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 11
                 }
             }
@@ -579,7 +579,7 @@ Flickable {
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.schermi_ripiego")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
         Item { width: 1; height: 10 }

@@ -86,7 +86,7 @@ func main() {
 		if errors.As(err, &c) {
 			// l'app è aperta in un'altra sessione: la shell chiede cosa fare
 			if jsonOut {
-				_ = printJSON(map[string]any{"conflitto": c.c})
+				_ = printJSON(map[string]any{"conflict": c.c})
 			} else {
 				there := c.c.Processes[0].Session
 				fmt.Fprintf(os.Stderr, "corewmctl: %s è già aperto su %s: --takeover lo chiude su %s e lo apre su %s", c.c.Program, there, there, c.c.Here)
@@ -117,35 +117,25 @@ func atLeast(args []string, n int, shape string) error {
 	return nil
 }
 
-// aliasItaliani: i nomi dei comandi fino alla 0.6, ancora accettati.
-var italianAliases = map[string]string{
-	"aspetto": "appearance",
-	"apri":    "open", "esci": "exit", "finestre": "windows", "spazi": "workspaces",
-	"vai": "go", "sposta": "move", "ambiente": "environment", "lingua-set": "lang-set",
-	"scenari": "scenarios", "lingue": "langs", "testi": "texts", "temi": "themes",
-	"temi-tutti": "themes-all", "note": "notes", "fonti-notifiche": "notify-sources", "nido": "nest", "cambia-utente": "switch-user", "predefinite": "defaults", "predefinita": "default-get", "predefinita-set": "default-set", "nota-nuova": "note-new", "nota-elimina": "note-del", "ponte-dbus": "dbus-bridge", "tema": "theme", "tema-set": "theme-set", "tema-salva": "theme-save", "scenario-elimina": "scenario-del", "tema-elimina": "theme-del", "schema": "scheme",
-}
-
 // schemaDa accetta light/dark oltre a chiaro/scuro.
 func schemeFrom(s string) string {
 	switch s {
 	case "light":
-		return "chiaro"
+		return "light"
 	case "dark":
-		return "scuro"
+		return "dark"
 	}
 	return s
 }
 
 func run(cmd string, args []string) error {
-	if en, ok := italianAliases[cmd]; ok {
-		cmd = en
-	}
 	dir := config.Dir()
+	// file con i nomi delle versioni precedenti (temi, tema, lingua, scenari)
+	config.Migrate()
 	switch cmd {
 	case "version":
 		if jsonOut {
-			return printJSON(map[string]string{"programma": "corewmctl", "versione": version, "crediti": credits})
+			return printJSON(map[string]string{"program": "corewmctl", "version": version, "credits": credits})
 		}
 		fmt.Printf("corewmctl %s — Core:WM\n%s\n%s\n", version, credits, i18n.T("cli.licenza"))
 		return nil
@@ -223,7 +213,7 @@ func run(cmd string, args []string) error {
 			}
 			return err
 		}
-		return printJSON(map[string]any{"eliminato": args[0]})
+		return printJSON(map[string]any{"deleted": args[0]})
 
 	case "config-get":
 		// il valore di una chiave, senza JSON (per gli script): icone, file.vista…
@@ -273,11 +263,11 @@ func run(cmd string, args []string) error {
 			return err
 		}
 		// colori del tema: ION rilegge il tema quando il file "tema" cambia
-		themeColors := args[0] == "colore_primario" || args[0] == "colore_secondario" || strings.HasPrefix(args[0], "colori_tema.")
+		themeColors := args[0] == "primary_color" || args[0] == "secondary_color" || strings.HasPrefix(args[0], "colori_tema.")
 		if themeColors {
-			_ = themes.SetActive(dir, config.Path("temi"), themes.Active(dir, g.Theme))
+			_ = themes.SetActive(dir, config.Path("themes"), themes.Active(dir, g.Theme))
 		}
-		if args[0] == "adwaita" || args[0] == "icone" || themeColors {
+		if args[0] == "adwaita" || args[0] == "icons" || themeColors {
 			if t, err := loadTheme(g, themes.Active(dir, g.Theme)); err == nil {
 				harmonize(t)
 			}
@@ -366,7 +356,7 @@ func run(cmd string, args []string) error {
 			return err
 		}
 		var r struct {
-			Exists bool `json:"esiste"`
+			Exists bool `json:"exists"`
 		}
 		if err := comp.Ask(map[string]any{"cmd": "scratch"}, &r); err == nil && r.Exists {
 			return nil
@@ -520,7 +510,7 @@ func run(cmd string, args []string) error {
 			locked := false
 			for i := 0; i < 40 && !locked; i++ {
 				var st struct {
-					Locked bool `json:"bloccato"`
+					Locked bool `json:"locked"`
 				}
 				if comp.Ask(map[string]any{"cmd": "lock"}, &st) == nil && st.Locked {
 					locked = true
@@ -541,8 +531,8 @@ func run(cmd string, args []string) error {
 			return err
 		}
 		var r struct {
-			IONUpdated bool   `json:"ion_aggiornato"`
-			Version    string `json:"versione"`
+			IONUpdated bool   `json:"ion_updated"`
+			Version    string `json:"version"`
 		}
 		if err := comp.Ask(map[string]any{"cmd": "reload"}, &r); err != nil {
 			return err
@@ -552,7 +542,7 @@ func run(cmd string, args []string) error {
 			msg = "Core:WM ricaricato. corewm-ion è stato aggiornato: la versione nuova parte quando esci e rientri (in uso la " + r.Version + ")."
 		}
 		if jsonOut {
-			return printJSON(map[string]any{"ion_aggiornato": r.IONUpdated, "versione": r.Version, "messaggio": msg})
+			return printJSON(map[string]any{"ion_updated": r.IONUpdated, "version": r.Version, "message": msg})
 		}
 		fmt.Println(msg)
 		// --notify: lo dice anche con una notifica, quando la shell è ripartita
@@ -610,7 +600,7 @@ func run(cmd string, args []string) error {
 			output = args[1]
 		}
 		var r struct {
-			On map[string]bool `json:"acceso"`
+			On map[string]bool `json:"on"`
 		}
 		if err := comp.Ask(map[string]any{"cmd": "dpms", "mode": mode, "output": output}, &r); err != nil {
 			return err
@@ -663,7 +653,7 @@ func run(cmd string, args []string) error {
 			return err
 		}
 		var r struct {
-			Windows json.RawMessage `json:"finestre"`
+			Windows json.RawMessage `json:"windows"`
 		}
 		if err := comp.Ask(map[string]any{"cmd": "windows"}, &r); err != nil {
 			return err
@@ -758,11 +748,11 @@ func run(cmd string, args []string) error {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return err
 		}
-		if err := os.WriteFile(config.Path("lingua"), []byte(args[0]+"\n"), 0o644); err != nil {
+		if err := os.WriteFile(config.Path("language"), []byte(args[0]+"\n"), 0o644); err != nil {
 			return err
 		}
 		i18n.Set(args[0], config.Path("lang"))
-		return printJSON(map[string]any{"attiva": i18n.Activate()})
+		return printJSON(map[string]any{"active": i18n.Activate()})
 
 	case "launch":
 		// lancia un'app dal suo .desktop (Exec con i codici di campo, Terminal,
@@ -809,7 +799,7 @@ func run(cmd string, args []string) error {
 		return nil
 
 	case "scenarios":
-		l, err := scenarios.LoadAll(config.Path("scenari.toml"), config.Path("scenari.local.toml"))
+		l, err := scenarios.LoadAll(config.Path("scenarios.toml"), config.Path("scenarios.local.toml"))
 		if err != nil {
 			return err
 		}
@@ -819,7 +809,7 @@ func run(cmd string, args []string) error {
 		if err := atLeast(args, 1, "scenario NOME"); err != nil {
 			return err
 		}
-		l, err := scenarios.LoadAll(config.Path("scenari.toml"), config.Path("scenari.local.toml"))
+		l, err := scenarios.LoadAll(config.Path("scenarios.toml"), config.Path("scenarios.local.toml"))
 		if err != nil {
 			return err
 		}
@@ -838,13 +828,13 @@ func run(cmd string, args []string) error {
 			return err
 		}
 		name := strings.Join(args, " ")
-		if err := scenarios.Delete(config.Path("scenari.local.toml"), name); err != nil {
+		if err := scenarios.Delete(config.Path("scenarios.local.toml"), name); err != nil {
 			if errors.Is(err, scenarios.ErrNotLocal) {
 				return i18n.E("cli.scenario_non_locale", name)
 			}
 			return err
 		}
-		l, err := scenarios.LoadAll(config.Path("scenari.toml"), config.Path("scenari.local.toml"))
+		l, err := scenarios.LoadAll(config.Path("scenarios.toml"), config.Path("scenarios.local.toml"))
 		if err != nil {
 			return err
 		}
@@ -864,7 +854,7 @@ func run(cmd string, args []string) error {
 		if len(s.Steps) == 0 {
 			return errors.New("nessuna finestra da salvare")
 		}
-		if err := scenarios.Save(config.Path("scenari.local.toml"), s); err != nil {
+		if err := scenarios.Save(config.Path("scenarios.local.toml"), s); err != nil {
 			return err
 		}
 		if jsonOut {
@@ -878,7 +868,7 @@ func run(cmd string, args []string) error {
 		for _, c := range i18n.Available() {
 			names[c] = i18n.Name(c)
 		}
-		return printJSON(map[string]any{"attiva": i18n.Activate(), "disponibili": i18n.Available(), "nomi": names})
+		return printJSON(map[string]any{"active": i18n.Activate(), "available": i18n.Available(), "names": names})
 
 	case "texts":
 		code := i18n.Activate()
@@ -888,15 +878,15 @@ func run(cmd string, args []string) error {
 			}
 			code = args[0]
 		}
-		return printJSON(map[string]any{"lingua": code, "testi": i18n.All(code)})
+		return printJSON(map[string]any{"language": code, "texts": i18n.All(code)})
 
 	case "themes":
-		return printJSON(themes.Names(config.Path("temi")))
+		return printJSON(themes.Names(config.Path("themes")))
 
 	case "themes-all":
 		out := []themes.Theme{}
-		for _, n := range themes.Names(config.Path("temi")) {
-			if t, err := themes.Load(config.Path("temi"), n); err == nil {
+		for _, n := range themes.Names(config.Path("themes")) {
+			if t, err := themes.Load(config.Path("themes"), n); err == nil {
 				out = append(out, t)
 			}
 		}
@@ -923,7 +913,7 @@ func run(cmd string, args []string) error {
 			if v.NoDisplay || !v.Visible() || !v.Installed() {
 				continue
 			}
-			out = append(out, map[string]any{"id": v.ID, "nome": v.Name, "categorie": v.Categories})
+			out = append(out, map[string]any{"id": v.ID, "name": v.Name, "categories": v.Categories})
 		}
 		return printJSON(out)
 
@@ -942,15 +932,15 @@ func run(cmd string, args []string) error {
 		if len(args) > 1 {
 			name = args[1]
 		}
-		if err := themes.Save(config.Path("temi"), name, args[0], t); err != nil {
+		if err := themes.Save(config.Path("themes"), name, args[0], t); err != nil {
 			return err
 		}
-		_ = config.Set("colore_primario", "")
-		_ = config.Set("colore_secondario", "")
+		_ = config.Set("primary_color", "")
+		_ = config.Set("secondary_color", "")
 		for k := range g.ThemeColors {
 			_ = config.Set("colori_tema."+k, "")
 		}
-		if err := themes.SetActive(dir, config.Path("temi"), name); err != nil {
+		if err := themes.SetActive(dir, config.Path("themes"), name); err != nil {
 			return err
 		}
 		g, _ = config.Load()
@@ -967,27 +957,27 @@ func run(cmd string, args []string) error {
 		}
 		g, _ := config.Load()
 		isActive := themes.Active(dir, g.Theme)
-		if err := themes.Delete(config.Path("temi"), args[0]); err != nil {
+		if err := themes.Delete(config.Path("themes"), args[0]); err != nil {
 			return err
 		}
 		// era quello attivo: si torna a Next (o al tema di serie con lo stesso nome)
 		if isActive == args[0] {
 			name := args[0]
-			if _, err := themes.Load(config.Path("temi"), name); err != nil {
+			if _, err := themes.Load(config.Path("themes"), name); err != nil {
 				name = "next"
 			}
-			_ = themes.SetActive(dir, config.Path("temi"), name)
+			_ = themes.SetActive(dir, config.Path("themes"), name)
 			if t, err := loadTheme(g, name); err == nil {
 				harmonize(t)
 			}
 		}
-		return printJSON(themes.Names(config.Path("temi")))
+		return printJSON(themes.Names(config.Path("themes")))
 
 	case "theme-set":
 		if err := atLeast(args, 1, "tema-set NOME"); err != nil {
 			return err
 		}
-		if err := themes.SetActive(dir, config.Path("temi"), args[0]); err != nil {
+		if err := themes.SetActive(dir, config.Path("themes"), args[0]); err != nil {
 			return err
 		}
 		g, _ := config.Load()
@@ -1006,11 +996,11 @@ func run(cmd string, args []string) error {
 			return err
 		}
 		if len(args) > 0 {
-			name, err := themes.ForScheme(config.Path("temi"), t, schemeFrom(args[0]))
+			name, err := themes.ForScheme(config.Path("themes"), t, schemeFrom(args[0]))
 			if err != nil {
 				return err
 			}
-			if err := themes.SetActive(dir, config.Path("temi"), name); err != nil {
+			if err := themes.SetActive(dir, config.Path("themes"), name); err != nil {
 				return err
 			}
 			if t, err = loadTheme(g, name); err != nil {
@@ -1018,7 +1008,7 @@ func run(cmd string, args []string) error {
 			}
 			harmonize(t)
 		}
-		return printJSON(map[string]string{"tema": t.Name, "schema": t.Scheme, "gemello": t.Twin, "sistema": appearance.System()})
+		return printJSON(map[string]string{"theme": t.Name, "scheme": t.Scheme, "twin": t.Twin, "system": appearance.System()})
 	}
 	usage()
 	return i18n.E("cli.sconosciuto", cmd)
@@ -1068,9 +1058,9 @@ func launchMode(id, action string, file []string, mode string) error {
 			choice = g.Instances[v.ID]
 		}
 		switch choice {
-		case "chiudi":
+		case "close":
 			mode = "--takeover"
-		case "separato":
+		case "separate":
 			if c.Separable {
 				mode = "--separate"
 			}
@@ -1147,7 +1137,7 @@ func detachedIn(dir, name string, args ...string) error {
 // Gli errori si segnalano ma non fermano il comando.
 // caricaTema: il tema con i colori primario e secondario dell'utente.
 func loadTheme(g config.General, name string) (themes.Theme, error) {
-	t, err := themes.Load(config.Path("temi"), name)
+	t, err := themes.Load(config.Path("themes"), name)
 	if err == nil {
 		themes.Customize(&t, g.PrimaryColor, g.SecondaryColor)
 		themes.Override(&t, g.ThemeColors)
@@ -1183,11 +1173,11 @@ func harmonize(t themes.Theme) []string {
 
 type Environment struct {
 	Host       string `json:"host"`
-	State      string `json:"stato"`
-	Kind       string `json:"tipo"`
-	Color      string `json:"colore"`
-	Background string `json:"fondo"`
-	Label      string `json:"etichetta"`
+	State      string `json:"state"`
+	Kind       string `json:"type"`
+	Color      string `json:"color"`
+	Background string `json:"background"`
+	Label      string `json:"label"`
 }
 
 func environmentOf(dir string, inv *hosts.Inventory, name string) Environment {
@@ -1197,11 +1187,11 @@ func environmentOf(dir string, inv *hosts.Inventory, name string) Environment {
 	a := Environment{Host: name, State: h.State, Kind: h.Kind, Color: h.Color, Background: t.Colors.Background}
 	if a.Color == "" {
 		switch h.State {
-		case "produzione":
+		case "production":
 			a.Color = t.Colors.Production
 		case "test":
 			a.Color = t.Colors.Test
-		case "manutenzione":
+		case "maintenance":
 			a.Color = t.Colors.Maintenance
 		}
 	}

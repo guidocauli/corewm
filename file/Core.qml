@@ -19,21 +19,21 @@ Singleton {
 
     // --- tema e testi (come la shell) ---------------------------------------
     property var tema: ({
-        nome: "next",
-        colori: {
-            fondo: "#06080e", superficie: "#0a1018", pannello: "#0f2a36",
-            lineaInattiva: "#1f3242", testo: "#d8f6ff", testoTenue: "#7f97ab",
-            accento: "#19f0ff", critico: "#ff2bd6", manutenzione: "#ffb020",
-            produzione: "#ff2bd6", test: "#19f0ff"
+        name: "next",
+        colors: {
+            background: "#06080e", surface: "#0a1018", panel: "#0f2a36",
+            inactive_line: "#1f3242", text: "#d8f6ff", dim_text: "#7f97ab",
+            accent: "#19f0ff", critical: "#ff2bd6", maintenance: "#ffb020",
+            production: "#ff2bd6", test: "#19f0ff"
         },
-        forme: { fessura: 8, linea: 1, smusso: 9, animazioneMs: 120, trasparenza: 0, particelle: true },
-        caratteri: { titoli: "CoreHack Mono", mono: "CoreHack Mono" }
+        shapes: { gap: 8, line: 1, bevel: 9, animation_ms: 120, transparency: 0, particles: true },
+        fonts: { titles: "CoreHack Mono", mono: "CoreHack Mono" }
     })
-    readonly property var c: tema.colori
-    readonly property var forme: tema.forme
-    readonly property string fontTitoli: tema.caratteri.titoli
-    readonly property string fontMono: tema.caratteri.mono
-    readonly property int anim: forme.animazioneMs
+    readonly property var c: tema.colors
+    readonly property var forme: tema.shapes
+    readonly property string fontTitoli: tema.fonts.titles
+    readonly property string fontMono: tema.fonts.mono
+    readonly property int anim: forme.animation_ms
     property var testi: ({})
     property string lingua: "it"
     property var config: ({ file: {} })
@@ -41,9 +41,9 @@ Singleton {
 
     function alfa(colore, a) { const q = Qt.color(colore); return Qt.rgba(q.r, q.g, q.b, a) }
     // gradiente chiaro-scuro, come nella shell (gradiente, gradiente_pulsanti)
-    readonly property real gradiente: (config.gradiente === undefined || config.gradiente === null ? 100 : Number(config.gradiente)) / 100
-    readonly property real gradientePulsanti: (config.gradiente_pulsanti === undefined || config.gradiente_pulsanti === null
-        || Number(config.gradiente_pulsanti) < 0) ? gradiente : Number(config.gradiente_pulsanti) / 100
+    readonly property real gradiente: (config.gradient === undefined || config.gradient === null ? 100 : Number(config.gradient)) / 100
+    readonly property real gradientePulsanti: (config.button_gradient === undefined || config.button_gradient === null
+        || Number(config.button_gradient) < 0) ? gradiente : Number(config.button_gradient) / 100
     function piuChiaro(c, k) { return Qt.lighter(c, 1 + 0.14 * (k === undefined ? gradiente : k)) }
     function piuScuro(c, k) { return Qt.darker(c, 1 + 0.25 * (k === undefined ? gradiente : k)) }
     property int giroForme: 0
@@ -84,10 +84,10 @@ Singleton {
         procConfigSet.avvia()
     }
     // opzioni di Core:File con i valori di serie
-    readonly property var serie: ({ vista: "lista", icone: "32", nascosti: "false", ordine: "nome", decrescente: "false",
-        cartelle_prima: "true", doppio: "false", anteprima: "false", miniature: "true", clic: "doppio", conferma: "true",
-        cestino: "true", data: "relativa", dimensioni: "leggibili", col_dimensione: "true", col_data: "true",
-        col_permessi: "true", col_proprietario: "false", col_tipo: "false", barra_laterale: "true" })
+    readonly property var serie: ({ view: "list", icons: "32", hidden: "false", order: "name", descending: "false",
+        folders_first: "true", dual: "false", preview: "false", thumbnails: "true", click: "double", confirm: "true",
+        trash: "true", date: "relative", sizes: "readable", col_size: "true", col_date: "true",
+        col_permissions: "true", col_owner: "false", col_type: "false", sidebar: "true" })
     function opz(k) { const v = (config.file || {})[k]; return (v === undefined || v === "") ? serie[k] : v }
     function opzSi(k) { return opz(k) === "true" }
 
@@ -109,7 +109,7 @@ Singleton {
         if (j !== _config) { _config = j; config = d }
     }
     Chiamata { id: procTema; command: [root.ctl, "--json", "theme"]; fatto: d => { const j = JSON.stringify(d); if (j !== root._tema) { root._tema = j; root.tema = d } } }
-    Chiamata { id: procTesti; command: [root.ctl, "--json", "texts"]; fatto: d => { root.testi = d.testi; root.lingua = d.lingua } }
+    Chiamata { id: procTesti; command: [root.ctl, "--json", "texts"]; fatto: d => { root.testi = d.texts; root.lingua = d.language } }
     Chiamata { id: procConfig; command: [root.ctl, "--json", "config"]; fatto: d => root.nuovaConfig(d) }
     Chiamata { id: procConfigSet; fatto: d => { root.nuovaConfig(d); root.errore = "" } }
     // il tema e le opzioni possono cambiare dalla shell: si rileggono
@@ -123,18 +123,18 @@ Singleton {
     function iconaDi(v, lato) {
         if (!v) return ""
         if (v.dir) {
-            const n = v.nome
-            if (v.percorso === home) return Quickshell.iconPath("user-home", true) || Quickshell.iconPath("folder", true)
-            if (v.tipo === "link") return Quickshell.iconPath("folder-remote", true) || Quickshell.iconPath("folder", true)
+            const n = v.name
+            if (v.path === home) return Quickshell.iconPath("user-home", true) || Quickshell.iconPath("folder", true)
+            if (v.type === "link") return Quickshell.iconPath("folder-remote", true) || Quickshell.iconPath("folder", true)
             return Quickshell.iconPath("folder", true)
         }
-        let p = Quickshell.iconPath(v.icona, true)
+        let p = Quickshell.iconPath(v.icon, true)
         if (p) return p
         const m = v.mime || ""
         const gen = m.indexOf("image/") === 0 ? "image-x-generic" : m.indexOf("video/") === 0 ? "video-x-generic"
             : m.indexOf("audio/") === 0 ? "audio-x-generic"
             : /zip|tar|compress|rar|7z|xz|bzip|zstd/.test(m) ? "package-x-generic"
-            : (v.eseguibile || /executable|shellscript/.test(m)) ? "application-x-executable"
+            : (v.executable || /executable|shellscript/.test(m)) ? "application-x-executable"
             : "text-x-generic"
         return Quickshell.iconPath(gen, true) || Quickshell.iconPath("text-x-generic", true)
     }
@@ -156,7 +156,7 @@ Singleton {
 
     // --- formati ---------------------------------------------------------------
     function misura(n) {
-        if (opz("dimensioni") === "byte") return Number(n).toLocaleString(Qt.locale(), "f", 0)
+        if (opz("sizes") === "byte") return Number(n).toLocaleString(Qt.locale(), "f", 0)
         const u = ["B", "KB", "MB", "GB", "TB"]
         let i = 0, x = Number(n)
         while (x >= 1024 && i < u.length - 1) { x /= 1024; i++ }
@@ -164,9 +164,9 @@ Singleton {
     }
     function data(sec) {
         const d = new Date(sec * 1000)
-        const f = opz("data")
+        const f = opz("date")
         if (f === "iso") return Qt.formatDateTime(d, "yyyy-MM-dd hh:mm")
-        if (f === "completa") return Qt.formatDateTime(d, "d MMM yyyy hh:mm")
+        if (f === "full_date") return Qt.formatDateTime(d, "d MMM yyyy hh:mm")
         const ora = new Date()
         const giorni = Math.floor((ora - d) / 86400000)
         if (d.toDateString() === ora.toDateString()) return tr("ui.fm_oggi") + " " + Qt.formatTime(d, "hh:mm")
@@ -194,7 +194,7 @@ Singleton {
     }
     property bool motoreVivo: false
     property var inCoda: []
-    function annullaLavoro(id) { richiesta("annulla", { lavoro: id }) }
+    function annullaLavoro(id) { richiesta("cancel", { job: id }) }
     function togliLavoro(id) { lavori = lavori.filter(l => l.id !== id) }
     Process {
         id: motore
@@ -205,21 +205,21 @@ Singleton {
             onRead: riga => {
                 let m
                 try { m = JSON.parse(riga) } catch (e) { return }
-                if (m.evento === "cambiato") { root.cambiato(m.luogo, m.percorso); return }
-                if (m.evento === "trovato") { root.trovato(m.id, m.voce); return }
-                if (m.evento === "lavoro") {
-                    const l = m.lavoro
+                if (m.event === "changed") { root.cambiato(m.place, m.path); return }
+                if (m.event === "found") { root.trovato(m.id, m.entry); return }
+                if (m.event === "job") {
+                    const l = m.job
                     const altri = root.lavori.filter(x => x.id !== l.id)
                     root.lavori = altri.concat([l])
-                    if (l.stato === "fatto" || l.stato === "annullato") pulisci.restart()
+                    if (l.state === "done" || l.state === "cancelled") pulisci.restart()
                     return
                 }
                 const a = root.attese[m.id]
                 if (!a) return
                 delete root.attese[m.id]
-                if (m.ok) { if (a.fatto) a.fatto(m.dati) }
-                else if (a.sbagliato) a.sbagliato(m.errore)
-                else root.errore = m.errore
+                if (m.ok) { if (a.fatto) a.fatto(m.payload) }
+                else if (a.sbagliato) a.sbagliato(m.error)
+                else root.errore = m.error
             }
         }
         stderr: SplitParser { onRead: riga => console.warn("corewm-fm:", riga) }
@@ -235,7 +235,7 @@ Singleton {
             const a = root.attese
             root.attese = {}
             for (const k in a) if (a[k].sbagliato) a[k].sbagliato(root.tr("ui.fm_motore_caduto"))
-            root.lavori = root.lavori.map(l => l.stato === "corso" ? Object.assign({}, l, { stato: "errore", errore: root.tr("ui.fm_motore_caduto") }) : l)
+            root.lavori = root.lavori.map(l => l.state === "running" ? Object.assign({}, l, { state: "error", error: root.tr("ui.fm_motore_caduto") }) : l)
             riavvio.start()
         }
     }
@@ -244,14 +244,14 @@ Singleton {
     Timer {
         id: pulisci
         interval: 4000
-        onTriggered: root.lavori = root.lavori.filter(l => l.stato === "corso" || l.stato === "errore")
+        onTriggered: root.lavori = root.lavori.filter(l => l.state === "running" || l.state === "error")
     }
 
     // --- appunti -------------------------------------------------------------
     // { op: "copia"|"taglia", luogo, percorsi }
     property var appunti: null
     function metti(op, luogo, percorsi) {
-        appunti = { op: op, luogo: luogo, percorsi: percorsi }
+        appunti = { op: op, place: luogo, paths: percorsi }
         // anche negli appunti di sistema (per le altre app), se sono file locali
         if (luogo === "") {
             const uri = percorsi.map(p => "file://" + encodeURI(p)).join("\n")

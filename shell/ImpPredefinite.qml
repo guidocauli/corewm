@@ -40,17 +40,17 @@ Flickable {
         spacing: 6
         Text {
             text: sc.titolo
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
         }
         Tendina {
             width: Math.min(sc.width, 520)
-            valore: sc.voce && sc.voce.attuale ? sc.voce.attuale.replace(/\.desktop$/, "") : ""
+            valore: sc.voce && sc.voce.current ? sc.voce.current.replace(/\.desktop$/, "") : ""
             vuoto: sc.voce && sc.voce.candidate.length === 0 ? Core.tr("ui.mime_nessuna_app") : Core.tr("ui.mime_nessuna")
             voci: !sc.voce ? [] : sc.voce.candidate.map(a => {
                 const id = a.id.replace(/\.desktop$/, "")
                 const e = Core.app(id)
-                return { id: id, testo: a.nome, icona: (e ? Core.iconaApp(e) : "") || a.icona || "" }
+                return { id: id, text: a.name, icon: (e ? Core.iconaApp(e) : "") || a.icon || "" }
             })
             onScelto: v => procImposta.avvia([Core.ctl, "--json", "default-set", sc.voce.id, v])
         }
@@ -73,11 +73,11 @@ Flickable {
             const cmd = comandoDi(e)
             if (!cmd || visti[cmd]) continue
             visti[cmd] = true
-            l.push({ id: cmd, testo: e.name, icona: Core.iconaApp(e), dettaglio: cmd })
+            l.push({ id: cmd, text: e.name, icon: Core.iconaApp(e), dettaglio: cmd })
         }
-        l.sort((a, b) => a.testo.localeCompare(b.testo))
-        if (attuale && !visti[attuale]) l.unshift({ id: attuale, testo: attuale, dettaglio: Core.tr("ui.comando_personale") })
-        l.push({ id: "\u0001altro", testo: Core.tr("ui.altro_comando") })
+        l.sort((a, b) => a.text.localeCompare(b.text))
+        if (attuale && !visti[attuale]) l.unshift({ id: attuale, text: attuale, dettaglio: Core.tr("ui.comando_personale") })
+        l.push({ id: "\u0001altro", text: Core.tr("ui.altro_comando") })
         return l
     }
     component Programma: Column {
@@ -92,7 +92,7 @@ Flickable {
         spacing: 6
         Text {
             text: Core.tr(pr.etichetta).toUpperCase()
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
         }
         Tendina {
@@ -115,7 +115,7 @@ Flickable {
         Text {
             width: pr.width; wrapMode: Text.Wrap
             text: Core.tr(pr.aiuto)
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
     }
@@ -126,7 +126,7 @@ Flickable {
         spacing: 16
 
         Titoletto { width: col.width; testo: "ui.programmi_corewm" }
-        Programma { width: col.width; chiave: "terminale"; etichetta: "ui.opt_terminale"; aiuto: "ui.opt_terminale_aiuto"; categorie: ["TerminalEmulator"] }
+        Programma { width: col.width; chiave: "terminal"; etichetta: "ui.opt_terminale"; aiuto: "ui.opt_terminale_aiuto"; categorie: ["TerminalEmulator"] }
         Programma { width: col.width; chiave: "monitor"; etichetta: "ui.opt_monitor"; aiuto: "ui.opt_monitor_aiuto"; categorie: ["Monitor"]; terminale: true }
         Programma { width: col.width; chiave: "file_manager"; etichetta: "ui.opt_file_manager"; aiuto: "ui.opt_file_manager_aiuto"; categorie: ["FileManager"] }
 
@@ -134,7 +134,7 @@ Flickable {
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.mime_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
         Repeater {
@@ -147,7 +147,7 @@ Flickable {
             }
         }
 
-        Titoletto { width: col.width; testo: "ui.mime_altro" }
+        Titoletto { width: col.width; testo: "ui.mime_other" }
         Row {
             width: col.width
             spacing: 10

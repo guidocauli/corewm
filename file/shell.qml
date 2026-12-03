@@ -10,7 +10,7 @@ ShellRoot {
     FloatingWindow {
         id: finestra
         title: "Core:File"
-        color: Core.c.fondo
+        color: Core.c.background
         implicitWidth: 1180
         implicitHeight: 740
         visible: true

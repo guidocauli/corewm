@@ -33,13 +33,13 @@ Item {
         conteggio = null; dettagli = null; acl = ""; erroreAcl = ""; somma = ""; calcolo = false; ricorsivo = false
         aperto = true
         tasti.forceActiveFocus()
-        const percorsi = v.map(x => x.percorso)
-        Core.richiesta("stat", { luogo: l, percorsi: percorsi }, d => {
+        const percorsi = v.map(x => x.path)
+        Core.richiesta("stat", { place: l, paths: percorsi }, d => {
             pr.dettagli = d
-            pr.modo = pr.modoIniziale = d[0].modo
+            pr.modo = pr.modoIniziale = d[0].mode
             ottale.testo = pr.modo
         }, e => pr.finestra.avviso(e))
-        Core.richiesta("dimensione", { luogo: l, percorsi: percorsi }, d => pr.conteggio = d, e => pr.conteggio = { errore: e })
+        Core.richiesta("size", { place: l, paths: percorsi }, d => pr.conteggio = d, e => pr.conteggio = { error: e })
     }
     function chiudi() { aperto = false; chiuso() }
     onApertoChanged: if (aperto) Core.risincronizza()
@@ -47,12 +47,12 @@ Item {
     onModoChanged: if (ottale.testo !== modo) ottale.testo = modo
     function caricaAcl() {
         erroreAcl = ""
-        Core.richiesta("acl", { luogo: luogo, percorso: prima.percorso }, d => pr.acl = d.testo, e => pr.erroreAcl = e)
+        Core.richiesta("acl", { place: luogo, path: prima.path }, d => pr.acl = d.text, e => pr.erroreAcl = e)
     }
     function calcola(a) {
         algoritmo = a; somma = ""; calcolo = true
-        const p = prima.percorso
-        Core.richiesta("checksum", { luogo: luogo, percorso: p, algoritmo: a }, d => { if (pr.prima && pr.prima.percorso === p && pr.algoritmo === d.algoritmo) { pr.somma = d.valore; pr.calcolo = false } },
+        const p = prima.path
+        Core.richiesta("checksum", { place: luogo, path: p, algorithm: a }, d => { if (pr.prima && pr.prima.path === p && pr.algoritmo === d.algorithm) { pr.somma = d.value; pr.calcolo = false } },
                        e => { pr.calcolo = false; pr.somma = ""; pr.finestra.avviso(e) })
     }
     // un bit della griglia dei permessi
@@ -64,11 +64,11 @@ Item {
         modo = s + t.join("")
     }
     function applicaModo() {
-        Core.richiesta("chmod", { luogo: luogo, percorsi: voci.map(v => v.percorso), modo: modo, ricorsivo: ricorsivo },
+        Core.richiesta("chmod", { place: luogo, paths: voci.map(v => v.path), mode: modo, recursive: ricorsivo },
             () => { pr.modoIniziale = pr.modo; pr.finestra.avviso(Core.tr("ui.fm_permessi_applicati"), true) }, e => pr.finestra.avviso(e))
     }
 
-    Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.fondo, 0.6) }
+    Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.background, 0.6) }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: pr.chiudi(); onWheel: w => w.accepted = true }
     Item { id: tasti; Keys.onEscapePressed: pr.chiudi() }
     Keys.onEscapePressed: chiudi()
@@ -77,8 +77,8 @@ Item {
         anchors.centerIn: parent
         width: Math.min(parent.width - 40, 600)
         height: Math.min(parent.height - 40, 520)
-        riempimento: Core.c.superficie
-        linea: Core.alfa(Core.c.accento, 0.8)
+        riempimento: Core.c.surface
+        linea: Core.alfa(Core.c.accent, 0.8)
         MouseArea { anchors.fill: parent }
 
         // testata
@@ -93,15 +93,15 @@ Item {
                 Text {
                     width: parent.width
                     elide: Text.ElideMiddle
-                    text: pr.una ? pr.prima.nome : Core.trN("ui.fm_n_elementi", pr.voci.length)
-                    color: Core.c.accento
+                    text: pr.una ? pr.prima.name : Core.trN("ui.fm_n_elementi", pr.voci.length)
+                    color: Core.c.accent
                     font.family: Core.fontMono; font.pixelSize: 15; font.bold: true
                 }
                 Text {
                     width: parent.width
                     elide: Text.ElideLeft
-                    text: (pr.luogo ? pr.luogo + ":" : "") + (pr.prima ? (pr.prima.percorso.replace(/\/[^\/]*$/, "") || "/") : "")
-                    color: Core.c.testoTenue
+                    text: (pr.luogo ? pr.luogo + ":" : "") + (pr.prima ? (pr.prima.path.replace(/\/[^\/]*$/, "") || "/") : "")
+                    color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 11
                 }
             }
@@ -112,11 +112,11 @@ Item {
             x: 18; y: testa.y + testa.height + 12
             spacing: 6
             Repeater {
-                model: [{ id: "generale", t: "ui.fm_generale" }, { id: "permessi", t: "ui.fm_permessi" },
+                model: [{ id: "generale", t: "ui.fm_generale" }, { id: "permissions", t: "ui.fm_permessi" },
                         { id: "acl", t: "ui.fm_acl" }, { id: "checksum", t: "ui.fm_checksum" }]
                 Pulsante {
                     required property var modelData
-                    visible: modelData.id === "generale" || modelData.id === "permessi" || (pr.una && (modelData.id === "acl" || !pr.prima.dir))
+                    visible: modelData.id === "generale" || modelData.id === "permissions" || (pr.una && (modelData.id === "acl" || !pr.prima.dir))
                     implicitHeight: 28; dimensione: 11
                     testo: Core.tr(modelData.t)
                     accento: pr.scheda === modelData.id
@@ -127,7 +127,7 @@ Item {
                 }
             }
         }
-        Rectangle { x: 18; y: schede.y + schede.height + 8; width: parent.width - 36; height: 1; color: Core.c.lineaInattiva }
+        Rectangle { x: 18; y: schede.y + schede.height + 8; width: parent.width - 36; height: 1; color: Core.c.inactive_line }
 
         Item {
             id: corpo
@@ -145,19 +145,19 @@ Item {
                         if (!pr.prima) return []
                         const v = pr.dettagli && pr.una ? pr.dettagli[0] : pr.prima
                         const c = pr.conteggio
-                        const dim = !c ? Core.tr("ui.fm_calcolo") : c.errore ? c.errore
+                        const dim = !c ? Core.tr("ui.fm_calcolo") : c.error ? c.error
                             : Core.misura(c.byte) + "  (" + Number(c.byte).toLocaleString(Qt.locale(), "f", 0) + " B)"
-                              + (c.cartelle || c.file > 1 ? "  ·  " + Core.tr("ui.fm_file_cartelle", c.file, c.cartelle) : "")
+                              + (c.folders || c.file > 1 ? "  ·  " + Core.tr("ui.fm_file_cartelle", c.file, c.folders) : "")
                         const r = []
                         if (pr.una) {
-                            r.push([Core.tr("ui.fm_col_tipo"), v.dir ? Core.tr("ui.fm_cartella") + (v.tipo === "link" ? " (link)" : "") : v.mime])
-                            if (v.destinazione) r.push([Core.tr("ui.fm_destinazione"), v.destinazione + (v.rotto ? "  ✕" : "")])
+                            r.push([Core.tr("ui.fm_col_type"), v.dir ? Core.tr("ui.fm_cartella") + (v.type === "link" ? " (link)" : "") : v.mime])
+                            if (v.destination) r.push([Core.tr("ui.fm_destinazione"), v.destination + (v.broken ? "  ✕" : "")])
                         }
-                        r.push([Core.tr("ui.fm_col_dimensione"), dim])
+                        r.push([Core.tr("ui.fm_col_size"), dim])
                         if (pr.una) {
-                            r.push([Core.tr("ui.fm_col_data"), Qt.formatDateTime(new Date(v.modificato * 1000), "yyyy-MM-dd hh:mm:ss")])
-                            r.push([Core.tr("ui.fm_col_proprietario"), v.proprietario + ":" + v.gruppo])
-                            r.push([Core.tr("ui.fm_col_permessi"), v.permessi + "  (" + v.modo + ")"])
+                            r.push([Core.tr("ui.fm_col_date"), Qt.formatDateTime(new Date(v.changed * 1000), "yyyy-MM-dd hh:mm:ss")])
+                            r.push([Core.tr("ui.fm_col_owner"), v.owner + ":" + v.group])
+                            r.push([Core.tr("ui.fm_col_permissions"), v.permissions + "  (" + v.mode + ")"])
                         }
                         r.push([Core.tr("ui.fm_luogo"), pr.luogo || Core.tr("ui.fm_questo_pc")])
                         return r
@@ -171,7 +171,7 @@ Item {
                             width: index === 0 ? 130 : corpo.width - 150
                             wrapMode: Text.WrapAnywhere
                             text: index === 0 ? modelData.toUpperCase() : modelData
-                            color: index === 0 ? Core.c.testoTenue : Core.c.testo
+                            color: index === 0 ? Core.c.dim_text : Core.c.text
                             font.family: index === 0 ? Core.fontTitoli : Core.fontMono
                             font.pixelSize: index === 0 ? 10 : 12
                             font.letterSpacing: index === 0 ? 2 : 0
@@ -182,7 +182,7 @@ Item {
 
             // --- permessi ---
             Column {
-                visible: pr.scheda === "permessi"
+                visible: pr.scheda === "permissions"
                 width: corpo.width
                 spacing: 10
                 Grid {
@@ -206,16 +206,16 @@ Item {
                                 visible: !parent.casella
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: parent.modelData ? Core.tr(parent.modelData).toUpperCase() : ""
-                                color: Core.c.testoTenue
+                                color: Core.c.dim_text
                                 font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
                             }
                             Rectangle {
                                 visible: parent.casella
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 20; height: 20
-                                color: parent.casella && pr.bit(parent.chi, parent.quale) ? Core.c.accento : "transparent"
+                                color: parent.casella && pr.bit(parent.chi, parent.quale) ? Core.c.accent : "transparent"
                                 border.width: 1
-                                border.color: Core.c.accento
+                                border.color: Core.c.accent
                                 MouseArea {
                                     anchors { fill: parent; margins: -4 }
                                     cursorShape: Qt.PointingHandCursor
@@ -242,13 +242,13 @@ Item {
                             Rectangle {
                                 width: 16; height: 16
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: pr.ricorsivo ? Core.c.accento : "transparent"
-                                border.width: 1; border.color: Core.c.accento
+                                color: pr.ricorsivo ? Core.c.accent : "transparent"
+                                border.width: 1; border.color: Core.c.accent
                                 MouseArea { anchors.fill: parent; onClicked: pr.ricorsivo = !pr.ricorsivo }
                             }
                             Text {
                                 text: Core.tr("ui.fm_ricorsivo")
-                                color: Core.c.testo
+                                color: Core.c.text
                                 font.family: Core.fontMono; font.pixelSize: 12
                             }
                         }
@@ -264,7 +264,7 @@ Item {
                     width: corpo.width
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_permessi_aiuto")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 10
                 }
             }
@@ -278,7 +278,7 @@ Item {
                     width: corpo.width
                     height: 160
                     smusso: 6
-                    riempimento: Core.c.fondo
+                    riempimento: Core.c.background
                     Flickable {
                         anchors { fill: parent; margins: 10 }
                         contentHeight: testoAcl.implicitHeight
@@ -287,7 +287,7 @@ Item {
                         Text {
                             id: testoAcl
                             text: pr.erroreAcl || pr.acl || Core.tr("ui.fm_calcolo")
-                            color: pr.erroreAcl ? Core.c.critico : Core.c.testo
+                            color: pr.erroreAcl ? Core.c.critical : Core.c.text
                             font.family: Core.fontMono; font.pixelSize: 12
                         }
                     }
@@ -304,15 +304,15 @@ Item {
                         anchors.top: parent.top; anchors.topMargin: 20
                         implicitHeight: 32; dimensione: 11
                         testo: Core.tr("ui.fm_aggiungi")
-                        onPremuto: Core.richiesta("setacl", { luogo: pr.luogo, percorso: pr.prima.percorso, voce: voceAcl.testo, ricorsivo: pr.ricorsivo },
+                        onPremuto: Core.richiesta("setacl", { place: pr.luogo, path: pr.prima.path, entry: voceAcl.testo, recursive: pr.ricorsivo },
                             () => { voceAcl.testo = ""; pr.caricaAcl() }, e => pr.erroreAcl = e)
                     }
                     Pulsante {
                         anchors.top: parent.top; anchors.topMargin: 20
                         implicitHeight: 32; dimensione: 11
-                        colore: Core.c.critico
+                        colore: Core.c.critical
                         testo: Core.tr("ui.fm_togli")
-                        onPremuto: Core.richiesta("setacl", { luogo: pr.luogo, percorso: pr.prima.percorso, voce: "-x:" + voceAcl.testo.replace(/:[rwxX-]*$/, ""), ricorsivo: pr.ricorsivo },
+                        onPremuto: Core.richiesta("setacl", { place: pr.luogo, path: pr.prima.path, entry: "-x:" + voceAcl.testo.replace(/:[rwxX-]*$/, ""), recursive: pr.ricorsivo },
                             () => { voceAcl.testo = ""; pr.caricaAcl() }, e => pr.erroreAcl = e)
                     }
                 }
@@ -340,14 +340,14 @@ Item {
                     width: corpo.width
                     height: Math.max(40, valore.implicitHeight + 20)
                     smusso: 6
-                    riempimento: Core.c.fondo
+                    riempimento: Core.c.background
                     Text {
                         id: valore
                         x: 10; width: parent.width - 20
                         anchors.verticalCenter: parent.verticalCenter
                         wrapMode: Text.WrapAnywhere
                         text: pr.calcolo ? Core.tr("ui.fm_calcolo") : (pr.somma || Core.tr("ui.fm_scegli_algoritmo"))
-                        color: pr.somma ? Core.c.testo : Core.c.testoTenue
+                        color: pr.somma ? Core.c.text : Core.c.dim_text
                         font.family: Core.fontMono; font.pixelSize: 12
                     }
                 }
@@ -369,7 +369,7 @@ Item {
                 Text {
                     visible: confronto.testo.trim() !== "" && pr.somma !== ""
                     text: confronto.testo.trim().toLowerCase() === pr.somma ? "✓ " + Core.tr("ui.fm_coincide") : "✕ " + Core.tr("ui.fm_non_coincide")
-                    color: confronto.testo.trim().toLowerCase() === pr.somma ? Core.c.accento : Core.c.critico
+                    color: confronto.testo.trim().toLowerCase() === pr.somma ? Core.c.accent : Core.c.critical
                     font.family: Core.fontMono; font.pixelSize: 12; font.bold: true
                 }
             }

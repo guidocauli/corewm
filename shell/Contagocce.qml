@@ -160,23 +160,23 @@ PanelWindow {
         Smussato {
             anchors.fill: vetro
             riempimento: "transparent"
-            linea: Core.c.accento
+            linea: Core.c.accent
             spessore: 2
             smusso: 10
         }
         Rectangle {
             y: vetro.height + 6
             width: 168; height: 28
-            color: Core.c.fondo
-            border.width: 1; border.color: Core.c.accento
+            color: Core.c.background
+            border.width: 1; border.color: Core.c.accent
             Row {
                 anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }
                 spacing: 8
-                Rectangle { width: 18; height: 18; color: cg.colore; border.width: 1; border.color: Core.c.testo }
+                Rectangle { width: 18; height: 18; color: cg.colore; border.width: 1; border.color: Core.c.text }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: cg.colore.toUpperCase()
-                    color: Core.c.testo
+                    color: Core.c.text
                     font.family: Core.fontMono; font.pixelSize: 13; font.weight: Font.Bold
                 }
             }
@@ -187,15 +187,15 @@ PanelWindow {
     Rectangle {
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 14 }
         width: aiuto.implicitWidth + 24; height: 28
-        color: Core.alfa(Core.c.fondo, 0.9)
-        border.width: 1; border.color: Core.c.accento
+        color: Core.alfa(Core.c.background, 0.9)
+        border.width: 1; border.color: Core.c.accent
         // non sotto la lente
         opacity: lente.y < y + height + 10 && lente.x + lente.width > x && lente.x < x + width ? 0.15 : 1
         Text {
             id: aiuto
             anchors.centerIn: parent
             text: Core.tr("ui.contagocce_aiuto")
-            color: Core.c.testo
+            color: Core.c.text
             font.family: Core.fontMono; font.pixelSize: 12
         }
     }

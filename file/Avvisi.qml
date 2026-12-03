@@ -12,15 +12,15 @@ Smussato {
     width: Math.min(640, Math.max(240, t.implicitWidth + 40))
     height: t.implicitHeight + 20
     smusso: 7
-    riempimento: Core.alfa(Core.c.superficie, 0.97)
-    linea: buono ? Core.c.accento : Core.c.critico
+    riempimento: Core.alfa(Core.c.surface, 0.97)
+    linea: buono ? Core.c.accent : Core.c.critical
     Text {
         id: t
         anchors.centerIn: parent
         width: Math.min(600, implicitWidth)
         wrapMode: Text.Wrap
         text: a.testo
-        color: Core.c.testo
+        color: Core.c.text
         font.family: Core.fontMono; font.pixelSize: 12
     }
     Timer { id: via; interval: 6000; onTriggered: a.visible = false }

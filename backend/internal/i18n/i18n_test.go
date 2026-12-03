@@ -38,7 +38,7 @@ func TestFallbackAndKey(t *testing.T) {
 	if T("ui.salva") != "SALVA" {
 		t.Fatal("testo italiano errato")
 	}
-	if T("non.esiste") != "non.esiste" {
+	if T("non.exists") != "non.exists" {
 		t.Fatal("chiave mancante non restituita")
 	}
 	if T("cli.sconosciuto", "x") != "comando sconosciuto: x" {

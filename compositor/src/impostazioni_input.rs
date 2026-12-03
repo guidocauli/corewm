@@ -40,11 +40,11 @@ impl Input {
     }
     /// Gesture a tre e quattro dita (di serie accese).
     pub fn gesti(&self) -> bool {
-        self.vero("touchpad_gesti").unwrap_or(true)
+        self.vero("touchpad_gestures").unwrap_or(true)
     }
     /// La parte della tastiera (mappa e ripetizione).
     fn tastiera(&self) -> Vec<Option<&str>> {
-        ["tastiera_layout", "tastiera_variante", "tastiera_opzioni", "tastiera_modello", "tastiera_ritardo", "tastiera_velocita"]
+        ["keyboard_layout", "keyboard_variant", "keyboard_options", "keyboard_model", "keyboard_delay", "keyboard_rate"]
             .iter()
             .map(|k| self.testo(k))
             .collect()
@@ -64,25 +64,25 @@ pub fn configura(d: &mut Device, imp: &Input) {
     let p = if tp { "touchpad_" } else { "mouse_" };
     if tp {
         // di serie: tocco = clic e niente touchpad mentre si scrive
-        let _ = d.config_tap_set_enabled(imp.vero("touchpad_tocco").unwrap_or(true));
+        let _ = d.config_tap_set_enabled(imp.vero("touchpad_tap").unwrap_or(true));
         let _ = d.config_dwt_set_enabled(imp.vero("touchpad_dwt").unwrap_or(true));
-        if let Some(t) = imp.vero("touchpad_trascina") {
+        if let Some(t) = imp.vero("touchpad_drag") {
             let _ = d.config_tap_set_drag_enabled(t);
         }
-        match imp.testo("touchpad_clic") {
-            Some("dita") => {
+        match imp.testo("touchpad_click") {
+            Some("fingers") => {
                 let _ = d.config_click_set_method(ClickMethod::Clickfinger);
             }
-            Some("aree") => {
+            Some("areas") => {
                 let _ = d.config_click_set_method(ClickMethod::ButtonAreas);
             }
             _ => {}
         }
-        match imp.testo("touchpad_scorrimento") {
-            Some("bordo") => {
+        match imp.testo("touchpad_scroll") {
+            Some("edge") => {
                 let _ = d.config_scroll_set_method(ScrollMethod::Edge);
             }
-            Some("dita") => {
+            Some("fingers") => {
                 let _ = d.config_scroll_set_method(ScrollMethod::TwoFinger);
             }
             _ => {}
@@ -92,10 +92,10 @@ pub fn configura(d: &mut Device, imp: &Input) {
         let v = imp.numero(&format!("{p}velocita")).unwrap_or(0.0).clamp(-1.0, 1.0);
         let _ = d.config_accel_set_speed(v);
         match imp.testo(&format!("{p}profilo")) {
-            Some("piatto") => {
+            Some("flat") => {
                 let _ = d.config_accel_set_profile(AccelProfile::Flat);
             }
-            Some("adattivo") => {
+            Some("adaptive") => {
                 let _ = d.config_accel_set_profile(AccelProfile::Adaptive);
             }
             _ => {}
@@ -114,7 +114,7 @@ pub fn configura(d: &mut Device, imp: &Input) {
 pub enum Personale {
     /// Toglie la scorciatoia di serie: il tasto arriva all'app.
     Niente,
-    /// Un'azione di ION ("azione:NOME").
+    /// Un'azione di ION ("action:NAME").
     Azione(crate::input::Azione),
     /// Un comando.
     Comando(String),
@@ -132,7 +132,7 @@ pub fn scorciatoie(v: &serde_json::Value) -> Vec<(Mods, Keysym, Personale)> {
         };
         let p = if valore == "-" {
             Personale::Niente
-        } else if let Some(a) = valore.strip_prefix("azione:") {
+        } else if let Some(a) = valore.strip_prefix("action:") {
             match crate::input::azione_da_nome(a) {
                 Some(a) => Personale::Azione(a),
                 None => {
@@ -175,12 +175,12 @@ impl CoreWm {
             return;
         }
         let var = |n: &str, d: &str| std::env::var(n).unwrap_or_else(|_| d.to_string());
-        let layout = self.input.testo("tastiera_layout").map(String::from).unwrap_or_else(|| var("XKB_DEFAULT_LAYOUT", "it"));
-        let variante = self.input.testo("tastiera_variante").map(String::from).unwrap_or_else(|| var("XKB_DEFAULT_VARIANT", ""));
-        let opzioni = self.input.testo("tastiera_opzioni").map(String::from).unwrap_or_else(|| var("XKB_DEFAULT_OPTIONS", ""));
-        let modello = self.input.testo("tastiera_modello").map(String::from).unwrap_or_else(|| var("XKB_DEFAULT_MODEL", ""));
-        let ritardo = self.input.numero("tastiera_ritardo").map(|n| n as i32).unwrap_or(300).clamp(100, 1000);
-        let velocita = self.input.numero("tastiera_velocita").map(|n| n as i32).unwrap_or(30).clamp(5, 100);
+        let layout = self.input.testo("keyboard_layout").map(String::from).unwrap_or_else(|| var("XKB_DEFAULT_LAYOUT", "it"));
+        let variante = self.input.testo("keyboard_variant").map(String::from).unwrap_or_else(|| var("XKB_DEFAULT_VARIANT", ""));
+        let opzioni = self.input.testo("keyboard_options").map(String::from).unwrap_or_else(|| var("XKB_DEFAULT_OPTIONS", ""));
+        let modello = self.input.testo("keyboard_model").map(String::from).unwrap_or_else(|| var("XKB_DEFAULT_MODEL", ""));
+        let ritardo = self.input.numero("keyboard_delay").map(|n| n as i32).unwrap_or(300).clamp(100, 1000);
+        let velocita = self.input.numero("keyboard_rate").map(|n| n as i32).unwrap_or(30).clamp(5, 100);
         let Some(kb) = self.seat.get_keyboard() else { return };
         let xkb = XkbConfig {
             layout: &layout,
@@ -204,7 +204,7 @@ mod test {
 
     #[test]
     fn scorciatoie_personali() {
-        let v = serde_json::json!({"Super+B": "firefox", "Super+Q": "-", "Ctrl+Alt+T": "azione:terminale", "Super": "x", "Super+Z": "azione:boh"});
+        let v = serde_json::json!({"Super+B": "firefox", "Super+Q": "-", "Ctrl+Alt+T": "action:terminal", "Super": "x", "Super+Z": "action:boh"});
         let l = scorciatoie(&v);
         assert_eq!(l.len(), 3);
         let b = l.iter().find(|(_, s, _)| *s == Keysym::b).unwrap();
@@ -218,9 +218,9 @@ mod test {
 
     #[test]
     fn input_da_config() {
-        let i = Input::da_config(&serde_json::json!({"touchpad_gesti": "false", "mouse_velocita": "0.3"}));
+        let i = Input::da_config(&serde_json::json!({"touchpad_gestures": "false", "mouse_speed": "0.3"}));
         assert!(!i.gesti());
-        assert_eq!(i.numero("mouse_velocita"), Some(0.3));
+        assert_eq!(i.numero("mouse_speed"), Some(0.3));
         assert!(Input::default().gesti());
     }
 }

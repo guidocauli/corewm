@@ -83,10 +83,10 @@ impl Ambienti {
         }
         if let Some(serde_json::Value::Array(l)) = risposta {
             for v in l {
-                let (Some(h), Some(c)) = (v["host"].as_str(), v["colore"].as_str().and_then(Colore::da_esadecimale)) else {
+                let (Some(h), Some(c)) = (v["host"].as_str(), v["color"].as_str().and_then(Colore::da_esadecimale)) else {
                     continue;
                 };
-                let etichetta = v["etichetta"].as_str().unwrap_or("").to_string();
+                let etichetta = v["label"].as_str().unwrap_or("").to_string();
                 self.noti.insert(h.to_string(), Some(Ambiente { colore: c, etichetta }));
             }
         }

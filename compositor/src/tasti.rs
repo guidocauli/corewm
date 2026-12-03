@@ -80,8 +80,8 @@ pub fn analizza(s: &str) -> Option<Combinazione> {
             }
             None if i == n - 1 => {
                 let nome = match p.to_lowercase().as_str() {
-                    "space" | "spazio" => "space".to_string(),
-                    "invio" | "enter" => "Return".to_string(),
+                    "space" | "workspace" => "space".to_string(),
+                    "enter" => "Return".to_string(),
                     "esc" => "Escape".to_string(),
                     "stamp" => "Print".to_string(),
                     _ => p.to_string(),

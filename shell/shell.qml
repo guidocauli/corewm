@@ -65,7 +65,7 @@ ShellRoot {
     IpcHandler {
         target: "ssh"
         // dal terminale di corewmctl ssh: la connessione non è riuscita
-        function failed(host: string, message: string): void { Core.erroreSsh = { host: host, messaggio: message } }
+        function failed(host: string, message: string): void { Core.erroreSsh = { host: host, message: message } }
     }
     IpcHandler {
         target: "ring"
@@ -113,14 +113,14 @@ ShellRoot {
         target: "notifications"
         // una notifica nel pannello da uno script: level come syslog (err, warning…)
         function add(source: string, title: string, text: string, level: string): void {
-            Core.aggiungiEsterna({ fonte: source || "ipc", tipo: "script", titolo: title, testo: text,
-                                   urgenza: ["emerg", "alert", "crit"].indexOf(level) >= 0 ? "critica" : "normale", livello: level })
+            Core.aggiungiEsterna({ source: source || "ipc", type: "script", title: title, text: text,
+                                   urgency: ["emerg", "alert", "crit"].indexOf(level) >= 0 ? "critical" : "normal", level: level })
         }
         function dnd(on: bool): void { Core.dndForzato = on }
     }
     IpcHandler {
         target: "multi"
-        // targets: "gruppo:cluster-pve", "pve-*, web-test", "tutti" (vuoto: da scegliere)
+        // targets: "group:cluster-pve", "pve-*, web-test", "all" (vuoto: da scegliere)
         function open(targets: string): void { Core.apriMulti(targets, "") }
         function run(targets: string, command: string): void { Core.apriMulti(targets, command) }
     }
@@ -139,7 +139,7 @@ ShellRoot {
         target: "window"
         // da ION: clic destro sulla barra del titolo (x, y nel monitor)
         function menu(id: int, output: string, x: int, y: int): void {
-            Core.menuFinestra = { id: id, uscita: output, x: x, y: y }
+            Core.menuFinestra = { id: id, output: output, x: x, y: y }
         }
     }
     IpcHandler {
@@ -151,57 +151,5 @@ ShellRoot {
         function refresh(): void { Core.aggiorna() }
         // dopo aver modificato a mano tema, lingua o corewm.toml
         function reload(): void { Core.ricarica() }
-    }
-
-    // nomi italiani delle versioni precedenti, ancora accettati
-    IpcHandler {
-        target: "anello"
-        function alterna(): void { Core.alternaAnello() }
-        function apri(): void { Core.apriAnello() }
-        function chiudi(): void { Core.chiudiAnello() }
-    }
-
-    IpcHandler {
-        target: "spazi"
-        // dir: q w e a s d
-        function vai(dir: string): void { Core.vai(dir) }
-        function sposta(dir: string): void { Core.sposta(dir) }
-    }
-
-    IpcHandler {
-        target: "sessione"
-        // menu di fine sessione (Super+Shift+Esc)
-        function apri(): void { Core.sessioneAperta = true }
-        function chiudi(): void { Core.sessioneAperta = false }
-    }
-
-    IpcHandler {
-        target: "panoramica"
-        function alterna(): void { Core.panoramicaAperta = !Core.panoramicaAperta }
-    }
-
-    IpcHandler {
-        target: "linguetta"
-        // nome: terminale notifiche appunti host note
-        function alterna(nome: string): void { Core.alternaLinguetta(nome) }
-    }
-
-    IpcHandler {
-        target: "impostazioni"
-        // sezione: generale aspetto app host (vuoto = l'ultima aperta)
-        function apri(sezione: string): void { Core.apriImpostazioni(sezione) }
-        function chiudi(): void { Core.impostazioniAperte = false }
-    }
-
-    IpcHandler {
-        target: "opzioni"
-        function finestra(): void { Core.opzioniFinestraAttiva() }
-    }
-
-    IpcHandler {
-        target: "dati"
-        function aggiorna(): void { Core.aggiorna() }
-        // dopo aver modificato a mano tema, lingua o corewm.toml
-        function ricarica(): void { Core.ricarica() }
     }
 }

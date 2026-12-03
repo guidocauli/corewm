@@ -11,6 +11,7 @@
 package hosts
 
 import (
+	"corewm/internal/compat"
 	"corewm/internal/i18n"
 	"errors"
 	"fmt"
@@ -29,23 +30,23 @@ import (
 // Campi è l'insieme dei valori che una regola o una voce possono impostare.
 // I puntatori distinguono "non impostato" da "vuoto".
 type Fields struct {
-	Address     *string `toml:"indirizzo,omitempty"`
-	User        *string `toml:"utente,omitempty"`
-	Port        *int    `toml:"porta,omitempty"`
-	Environment *string `toml:"ambiente,omitempty"`
-	Kind        *string `toml:"tipo,omitempty"`
-	Purpose     *string `toml:"scopo,omitempty"`
-	Color       *string `toml:"colore,omitempty"`
-	Group       *string `toml:"gruppo,omitempty"`
-	Notes       *string `toml:"note,omitempty"`
-	Maintenance *bool   `toml:"manutenzione,omitempty"`
+	Address     *string `toml:"address,omitempty"`
+	User        *string `toml:"user,omitempty"`
+	Port        *int    `toml:"port,omitempty"`
+	Environment *string `toml:"environment,omitempty"`
+	Kind        *string `toml:"type,omitempty"`
+	Purpose     *string `toml:"purpose,omitempty"`
+	Color       *string `toml:"color,omitempty"`
+	Group       *string `toml:"group,omitempty"`
+	Notes       *string `toml:"notes,omitempty"`
+	Maintenance *bool   `toml:"maintenance,omitempty"`
 	// Chiave: file della chiave privata SSH (~/.ssh/id_ed25519); Salto: host
 	// di passaggio (ProxyJump), "-" per nessuno anche se c'è quello di serie.
-	Key  *string `toml:"chiave,omitempty"`
-	Jump *string `toml:"salto,omitempty"`
+	Key  *string `toml:"key,omitempty"`
+	Jump *string `toml:"jump,omitempty"`
 	// Protocollo: ssh (di serie), sftp, ftp, http, https. Gli host web si
 	// aprono col browser predefinito, ftp e sftp col file manager.
-	Protocol *string `toml:"protocollo,omitempty"`
+	Protocol *string `toml:"protocol,omitempty"`
 }
 
 // Regola applica dei campi a tutti gli host il cui nome corrisponde a Match
@@ -63,31 +64,31 @@ type File struct {
 
 // Host è un host risolto, pronto per la shell.
 type Host struct {
-	Name        string `json:"nome"`
-	Address     string `json:"indirizzo"`
-	User        string `json:"utente"`
-	Port        int    `json:"porta"`
-	Environment string `json:"ambiente"`
-	Kind        string `json:"tipo"`
-	Purpose     string `json:"scopo"`
-	Color       string `json:"colore"`
-	Group       string `json:"gruppo"`
-	Notes       string `json:"note"`
-	Maintenance bool   `json:"manutenzione"`
-	Key         string `json:"chiave"`
-	Jump        string `json:"salto"`
+	Name        string `json:"name"`
+	Address     string `json:"address"`
+	User        string `json:"user"`
+	Port        int    `json:"port"`
+	Environment string `json:"environment"`
+	Kind        string `json:"type"`
+	Purpose     string `json:"purpose"`
+	Color       string `json:"color"`
+	Group       string `json:"group"`
+	Notes       string `json:"notes"`
+	Maintenance bool   `json:"maintenance"`
+	Key         string `json:"key"`
+	Jump        string `json:"jump"`
 	// Protocollo effettivo (ssh se non indicato né dedotto dall'indirizzo) e
 	// URL da aprire per gli host non ssh ("" per ssh).
-	Protocol string `json:"protocollo"`
+	Protocol string `json:"protocol"`
 	URL      string `json:"url"`
 	// Stato è l'ambiente effettivo per il colore: "manutenzione" se il flag
 	// è acceso, altrimenti Ambiente.
-	State string `json:"stato"`
+	State string `json:"state"`
 	// Noto è vero se l'host compare esplicitamente in uno dei file.
-	Known bool `json:"noto"`
+	Known bool `json:"known"`
 	// Origine: "principale" (hosts.toml), "locale" (solo hosts.local.toml),
 	// "entrambi", oppure "" se l'host non è elencato.
-	Origin string `json:"origine"`
+	Origin string `json:"origin"`
 }
 
 // Inventario tiene insieme i due file.
@@ -110,7 +111,7 @@ func Load(dir string) (*Inventory, error) {
 }
 
 func read(path string, f *File) error {
-	_, err := toml.DecodeFile(path, f)
+	_, err := compat.DecodeFile(path, Schema, f)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("%s: %w", path, err)
 	}
@@ -305,16 +306,16 @@ func (inv *Inventory) Resolve(name string) Host {
 	inL := entry(inv.Local.Host, name) != nil
 	switch {
 	case inP && inL:
-		h.Origin = "entrambi"
+		h.Origin = "both"
 	case inP:
-		h.Origin = "principale"
+		h.Origin = "primary"
 	case inL:
-		h.Origin = "locale"
+		h.Origin = "local"
 	}
 	complete(&h)
 	h.State = h.Environment
 	if h.Maintenance {
-		h.State = "manutenzione"
+		h.State = "maintenance"
 	}
 	return h
 }
@@ -345,7 +346,7 @@ func (inv *Inventory) List() []Host {
 }
 
 // ErrPrincipale indica un host scritto in hosts.toml, che Core:WM non modifica.
-var ErrMain = errors.New("principale")
+var ErrMain = errors.New("primary")
 
 // Elimina toglie un host aggiunto da Core:WM (hosts.local.toml). Gli host di
 // hosts.toml vanno tolti a mano da quel file: si restituisce ErrPrincipale.
@@ -369,7 +370,7 @@ func (inv *Inventory) Delete(name string, localOnly bool) error {
 }
 
 // CampiValidi sono le chiavi accettate da Imposta.
-var ValidFields = []string{"indirizzo", "utente", "porta", "ambiente", "tipo", "scopo", "colore", "gruppo", "note", "manutenzione", "chiave", "salto", "protocollo"}
+var ValidFields = []string{"address", "user", "port", "environment", "type", "purpose", "color", "group", "notes", "maintenance", "key", "jump", "protocol"}
 
 // Imposta modifica un campo dell'host nel file locale e lo salva.
 // valore vuoto = rimuove l'impostazione locale per quel campo.
@@ -385,35 +386,35 @@ func (inv *Inventory) Set(name, field, value string) error {
 		s = &v
 	}
 	switch field {
-	case "indirizzo":
+	case "address":
 		c.Address = s
-	case "utente":
+	case "user":
 		c.User = s
-	case "ambiente":
+	case "environment":
 		c.Environment = s
-	case "tipo":
+	case "type":
 		c.Kind = s
-	case "scopo":
+	case "purpose":
 		c.Purpose = s
-	case "colore":
+	case "color":
 		if value != "" && !validColor(value) {
 			return i18n.E("hosts.colore_non_valido", value)
 		}
 		c.Color = s
-	case "gruppo":
+	case "group":
 		c.Group = s
-	case "note":
+	case "notes":
 		c.Notes = s
-	case "chiave", "salto":
+	case "key", "jump":
 		if strings.ContainsAny(value, " \n\"") {
 			return fmt.Errorf("%s: un solo valore senza spazi", field)
 		}
-		if field == "chiave" {
+		if field == "key" {
 			c.Key = s
 		} else {
 			c.Jump = s
 		}
-	case "protocollo":
+	case "protocol":
 		if value != "" {
 			v := strings.ToLower(value)
 			if !validProtocol(v) {
@@ -422,7 +423,7 @@ func (inv *Inventory) Set(name, field, value string) error {
 			s = &v
 		}
 		c.Protocol = s
-	case "porta":
+	case "port":
 		if value == "" {
 			c.Port = nil
 			break
@@ -432,7 +433,7 @@ func (inv *Inventory) Set(name, field, value string) error {
 			return i18n.E("hosts.porta_non_valida", value)
 		}
 		c.Port = &p
-	case "manutenzione":
+	case "maintenance":
 		switch strings.ToLower(value) {
 		case "", "off", "false", "no", "0":
 			if value == "" {
@@ -504,3 +505,12 @@ func FromTitle(title string) string {
 	}
 	return m[1]
 }
+
+// Schema: hosts.toml delle versioni precedenti (chiavi e ambienti in italiano).
+var Schema = func() *compat.Schema {
+	voce := &compat.Schema{Children: map[string]*compat.Schema{"environment": {Values: true}}}
+	return &compat.Schema{Children: map[string]*compat.Schema{
+		"host": {Free: true, Children: map[string]*compat.Schema{"*": voce}},
+		"rule": voce,
+	}}
+}()

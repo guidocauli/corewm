@@ -13,7 +13,7 @@ function espressione(t) {
     let i = 0
     function numero() {
         const m = /^\d*\.?\d+(e[+-]?\d+)?/i.exec(s.slice(i)) || /^\d+\.?/.exec(s.slice(i))
-        if (!m) throw new Error("numero")
+        if (!m) throw new Error("number")
         i += m[0].length
         return parseFloat(m[0])
     }
@@ -97,7 +97,7 @@ function subnet(t) {
         const n = ipNum(t)
         if (n !== null && /^255\./.test(t)) {
             const p = prefissoDaMaschera(n)
-            if (p > 0) return [{ titolo: "/" + p, dettaglio: "maschera " + t, copia: "/" + p }]
+            if (p > 0) return [{ title: "/" + p, dettaglio: "maschera " + t, copia: "/" + p }]
         }
         return null
     }
@@ -121,10 +121,10 @@ function subnet(t) {
     const primo = pre >= 31 ? rete : rete + 1
     const ultimo = pre >= 31 ? bcast : bcast - 1
     return [
-        { titolo: ipTesto(rete) + "/" + pre, dettaglio: "rete", copia: ipTesto(rete) + "/" + pre },
-        { titolo: ipTesto(maschera), dettaglio: "maschera", copia: ipTesto(maschera) },
-        { titolo: ipTesto(primo) + " – " + ipTesto(ultimo), dettaglio: host + " host", copia: ipTesto(primo) + "-" + ipTesto(ultimo) },
-        { titolo: ipTesto(bcast), dettaglio: "broadcast", copia: ipTesto(bcast) }
+        { title: ipTesto(rete) + "/" + pre, dettaglio: "rete", copia: ipTesto(rete) + "/" + pre },
+        { title: ipTesto(maschera), dettaglio: "maschera", copia: ipTesto(maschera) },
+        { title: ipTesto(primo) + " – " + ipTesto(ultimo), dettaglio: host + " host", copia: ipTesto(primo) + "-" + ipTesto(ultimo) },
+        { title: ipTesto(bcast), dettaglio: "broadcast", copia: ipTesto(bcast) }
     ]
 }
 
@@ -146,9 +146,9 @@ function byte(t) {
     }
     const d = scala(b, 1000, dec), bi = scala(b, 1024, bin)
     return [
-        { titolo: bi, dettaglio: "binario (1024)", copia: bi },
-        { titolo: d, dettaglio: "decimale (1000)", copia: d },
-        { titolo: formatta(Math.round(b)) + " B", dettaglio: "byte", copia: String(Math.round(b)) }
+        { title: bi, dettaglio: "binario (1024)", copia: bi },
+        { title: d, dettaglio: "decimale (1000)", copia: d },
+        { title: formatta(Math.round(b)) + " B", dettaglio: "byte", copia: String(Math.round(b)) }
     ]
 }
 
@@ -163,20 +163,20 @@ function tempo(t) {
         const ms = t.length >= 12 ? Number(t) : Number(t) * 1000
         const d = new Date(ms)
         return [
-            { titolo: dataLocale(d), dettaglio: "timestamp → ora locale", copia: dataLocale(d) },
-            { titolo: d.toISOString(), dettaglio: "UTC", copia: d.toISOString() }
+            { title: dataLocale(d), dettaglio: "timestamp → ora locale", copia: dataLocale(d) },
+            { title: d.toISOString(), dettaglio: "UTC", copia: d.toISOString() }
         ]
     }
     if (/^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?(Z|[+-]\d{2}:?\d{2})?$/.test(t)) {
         const d = new Date(t.replace(" ", "T"))
         if (isNaN(d.getTime())) return null
         const s = String(Math.floor(d.getTime() / 1000))
-        return [{ titolo: s, dettaglio: "data → timestamp", copia: s }]
+        return [{ title: s, dettaglio: "data → timestamp", copia: s }]
     }
     if (t === "now" || t === "adesso" || t === "ora") {
         const d = new Date()
         const s = String(Math.floor(d.getTime() / 1000))
-        return [{ titolo: s, dettaglio: "timestamp di adesso", copia: s }]
+        return [{ title: s, dettaglio: "timestamp di adesso", copia: s }]
     }
     return null
 }
@@ -189,9 +189,9 @@ function basi(t) {
     else if (/^0o[0-7]+$/i.test(t)) { n = parseInt(t.slice(2), 8); da = "ottale" }
     if (n === null || !isFinite(n)) return null
     return [
-        { titolo: String(n), dettaglio: da + " → decimale", copia: String(n) },
-        { titolo: "0x" + n.toString(16), dettaglio: "esadecimale", copia: "0x" + n.toString(16) },
-        { titolo: "0b" + n.toString(2), dettaglio: "binario", copia: "0b" + n.toString(2) }
+        { title: String(n), dettaglio: da + " → decimale", copia: String(n) },
+        { title: "0x" + n.toString(16), dettaglio: "esadecimale", copia: "0x" + n.toString(16) },
+        { title: "0b" + n.toString(2), dettaglio: "binario", copia: "0b" + n.toString(2) }
     ]
 }
 
@@ -202,6 +202,6 @@ function calcola(testo) {
     const r = subnet(t) || byte(t) || tempo(t) || basi(t)
     if (r) return r
     const v = espressione(t)
-    if (v !== null) return [{ titolo: "= " + formatta(v), dettaglio: t, copia: formatta(v) }]
+    if (v !== null) return [{ title: "= " + formatta(v), dettaglio: t, copia: formatta(v) }]
     return []
 }

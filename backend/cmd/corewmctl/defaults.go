@@ -15,9 +15,9 @@ import (
 
 type defaultEntry struct {
 	ID        string     `json:"id"`
-	Types     []string   `json:"tipi"`
-	Current   string     `json:"attuale"`
-	Name      string     `json:"nome"`
+	Types     []string   `json:"types"`
+	Current   string     `json:"current"`
+	Name      string     `json:"name"`
 	Candidate []mime.App `json:"candidate"`
 }
 

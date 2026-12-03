@@ -16,9 +16,9 @@ PanelWindow {
 
     // la voce del monitor, altrimenti quella per tutti
     readonly property string voce: {
-        const t = Core.config.sfondi || {}
+        const t = Core.config.wallpapers || {}
         const v = t[modelData.name] || t["tutti"] || ""
-        return v === "tema" ? "" : (v || Core.sfondoDiSerie)
+        return v === "theme" ? "" : (v || Core.sfondoDiSerie)
     }
     readonly property bool tinta: voce.indexOf("#") === 0
     readonly property string percorso: {
@@ -27,11 +27,11 @@ PanelWindow {
         if (p.indexOf("~/") === 0) p = (Quickshell.env("HOME") || "") + p.slice(1)
         return p.indexOf("file:") === 0 ? p : "file://" + p
     }
-    readonly property string modo: voce.indexOf("|") > 0 ? voce.split("|")[1] : "riempi"
+    readonly property string modo: voce.indexOf("|") > 0 ? voce.split("|")[1] : "fill"
 
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
-    color: tinta ? voce : Core.c.fondo
+    color: tinta ? voce : Core.c.background
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     WlrLayershell.namespace: "corewm-sfondo"
@@ -44,7 +44,7 @@ PanelWindow {
         cache: false
         smooth: true
         // l'immagine decodificata alla misura dello schermo, non intera
-        sourceSize: sfondo.modo === "affianca" || sfondo.modo === "centra"
+        sourceSize: sfondo.modo === "tile" || sfondo.modo === "center"
             ? undefined : Qt.size(sfondo.width * sfondo.modelData.devicePixelRatio, sfondo.height * sfondo.modelData.devicePixelRatio)
         fillMode: ({
             riempi: Image.PreserveAspectCrop, adatta: Image.PreserveAspectFit,

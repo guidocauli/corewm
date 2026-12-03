@@ -513,7 +513,7 @@ impl CoreWm {
             nomi_spazi: HashMap::new(),
             disposizioni_config: HashMap::new(),
             monitor_spazi: HashMap::new(),
-            tasto_centrale: "sempre".into(),
+            tasto_centrale: "always".into(),
             spazi_righe: true,
             indici_uscite: HashMap::new(),
             input: Default::default(),
@@ -2507,10 +2507,10 @@ impl CoreWm {
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
         let config = testo.and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).unwrap_or_default();
-        let scelto = config["tasto_anello"].as_str().map(String::from).unwrap_or_else(|| "Super".into());
+        let scelto = config["ring_key"].as_str().map(String::from).unwrap_or_else(|| "Super".into());
         let prima = self.disposizione_predefinita;
-        self.disposizione_predefinita = match config["disposizione"].as_str() {
-            Some("pila") | Some("stack") => Disposizione::Pila,
+        self.disposizione_predefinita = match config["layout"].as_str() {
+            Some("stack") => Disposizione::Pila,
             _ => Disposizione::Colonne,
         };
         if prima != self.disposizione_predefinita {
@@ -2520,30 +2520,30 @@ impl CoreWm {
             self.disponi();
         }
         // [regole]: "firefox" = "spazio=2, monitor=DP-1"
-        self.regole = config["regole"]
+        self.regole = config["rules"]
             .as_object()
             .map(|m| m.iter().filter_map(|(k, v)| v.as_str().map(|v| Regola::da_testo(k, v))).collect())
             .unwrap_or_default();
-        self.fluttuanti = config["fluttuanti"]
+        self.fluttuanti = config["floating"]
             .as_array()
             .map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect())
             .unwrap_or_default();
-        self.larghezza_colonne = larghezza_da_config(&config["larghezza_colonne"]);
+        self.larghezza_colonne = larghezza_da_config(&config["column_width"]);
         // [spazi]: nomi, disposizione e monitor per spazio, tasto centrale
         let mut nomi = HashMap::new();
         let mut disposizioni = HashMap::new();
         let mut monitor = HashMap::new();
-        let mut tasto = "sempre".to_string();
+        let mut tasto = "always".to_string();
         let mut righe = true;
-        if let Some(m) = config["spazi"].as_object() {
+        if let Some(m) = config["workspaces"].as_object() {
             for (k, x) in m {
                 let Some(x) = x.as_str() else { continue };
-                if k == "tasto_centrale" {
+                if k == "middle_click" {
                     tasto = x.to_string();
                     continue;
                 }
                 if k == "monitor" {
-                    righe = x != "separati";
+                    righe = x != "separate";
                     continue;
                 }
                 let Some((n, campo)) = k.split_once('.') else { continue };
@@ -2552,11 +2552,11 @@ impl CoreWm {
                     continue;
                 }
                 match campo {
-                    "nome" => {
+                    "name" => {
                         nomi.insert(n, x.to_string());
                     }
-                    "disposizione" => {
-                        disposizioni.insert(n, if x == "pila" { Disposizione::Pila } else { Disposizione::Colonne });
+                    "layout" => {
+                        disposizioni.insert(n, if x == "stack" { Disposizione::Pila } else { Disposizione::Colonne });
                     }
                     "monitor" => {
                         monitor.insert(n, x.to_string());
@@ -2582,36 +2582,36 @@ impl CoreWm {
         if input != self.input {
             self.applica_input(input);
         }
-        self.scorciatoie = crate::impostazioni_input::scorciatoie(&config["scorciatoie"]);
+        self.scorciatoie = crate::impostazioni_input::scorciatoie(&config["shortcuts"]);
         // distanze delle tessere: "tema" o pixel
         let px = |v: &serde_json::Value| -> Option<i32> {
             v.as_i64().or_else(|| v.as_str().and_then(|s| s.trim().trim_end_matches("px").parse::<i64>().ok())).map(|n| n.clamp(0, 200) as i32)
         };
-        let (fessura, margine) = (px(&config["fessura"]).map(|n| n.min(64)), px(&config["margine"]).unwrap_or(0));
+        let (fessura, margine) = (px(&config["gap"]).map(|n| n.min(64)), px(&config["margin"]).unwrap_or(0));
         if fessura != self.fessura_config || margine != self.margine {
             self.fessura_config = fessura;
             self.margine = margine;
             self.disponi();
         }
-        self.anim_ms = crate::animazioni::durata_da_config(&config["animazioni"]);
+        self.anim_ms = crate::animazioni::durata_da_config(&config["animations"]);
         // gradiente delle decorazioni: numero o testo ("50", "0" = spento)
         // gradiente_finestre e gradiente_pulsanti: -1 (o assenti) = come gradiente
         let num = |v: &serde_json::Value| v.as_i64().or_else(|| v.as_str().and_then(|s| s.trim().trim_end_matches('%').parse().ok()));
-        let generale = num(&config["gradiente"]).map(|n| n.clamp(0, 200) as u16).unwrap_or(100);
+        let generale = num(&config["gradient"]).map(|n| n.clamp(0, 200) as u16).unwrap_or(100);
         let proprio = |v: &serde_json::Value| num(v).filter(|n| *n >= 0).map(|n| n.min(200) as u16).unwrap_or(generale);
-        self.gradiente = proprio(&config["gradiente_finestre"]);
-        self.gradiente_pulsanti = proprio(&config["gradiente_pulsanti"]);
-        if let Some(l) = config["lingua"].as_str().filter(|l| !l.is_empty()) {
+        self.gradiente = proprio(&config["window_gradient"]);
+        self.gradiente_pulsanti = proprio(&config["button_gradient"]);
+        if let Some(l) = config["language"].as_str().filter(|l| !l.is_empty()) {
             self.lingua = l.to_string();
         }
-        if let Some(icone) = config["icone"].as_str() {
+        if let Some(icone) = config["icons"].as_str() {
             if icone != self.tema_icone {
                 self.tema_icone = icone.to_string();
                 // la shell legge il tema di icone solo all'avvio
                 self.riavvia_shell = true;
             }
         }
-        let scala = crate::scala::da_config(&config["scala"]);
+        let scala = crate::scala::da_config(&config["scale"]);
         if scala != self.scala_config {
             // la scala generale cambiata (Impostazioni → Aspetto) vale per
             // tutti i monitor: si dimenticano le scale dei singoli monitor
@@ -2623,7 +2623,7 @@ impl CoreWm {
         self.scala_letta = true;
         // anche al primo giro: i monitor partono con la scala automatica
         self.applica_scale();
-        let next = config["decorazioni"].as_str() == Some("next");
+        let next = config["decorations"].as_str() == Some("next");
         if next != self.decorazioni_next {
             self.decorazioni_next = next;
             let finestre: Vec<Window> = self.finestre.iter().filter(|f| f.verificata).map(|f| f.window.clone()).collect();
@@ -2641,7 +2641,7 @@ impl CoreWm {
             }
             self.disponi();
         }
-        let mut blocco = config["blocco"].as_str().unwrap_or("swaylock").to_string();
+        let mut blocco = config["lock"].as_str().unwrap_or("swaylock").to_string();
         // blocco integrato: lo fa la shell (che ripiega su swaylock se non può)
         if blocco == "corewm" {
             blocco = "\"${COREWM_CTL:-corewmctl}\" shell-call lock lock".to_string();
@@ -3159,14 +3159,14 @@ impl Regola {
         for parte in testo.split(',').map(str::trim).filter(|p| !p.is_empty()) {
             let (k, v) = parte.split_once('=').map(|(k, v)| (k.trim(), v.trim())).unwrap_or((parte, ""));
             match k {
-                "spazio" | "workspace" => r.spazio = v.parse().ok().filter(|n| (1..=SPAZI_MAX).contains(n)),
+                "workspace" => r.spazio = v.parse().ok().filter(|n| (1..=SPAZI_MAX).contains(n)),
                 "monitor" | "output" => r.monitor = (!v.is_empty()).then(|| v.to_string()),
-                "fluttuante" | "float" => r.fluttuante = Some(v != "false" && v != "no"),
-                "tessera" | "tile" => r.fluttuante = Some(false),
-                "larghezza" | "width" => {
+                "floating" | "float" => r.fluttuante = Some(v != "false" && v != "no"),
+                "tile" => r.fluttuante = Some(false),
+                "width" => {
                     r.larghezza = v.trim_end_matches('%').parse::<f64>().ok().map(|x| if x > 1.0 { x / 100.0 } else { x }).filter(|x| *x > 0.05 && *x <= 1.0)
                 }
-                "massimizzata" | "maximized" => r.massimizzata = v != "false" && v != "no",
+                "maximized" => r.massimizzata = v != "false" && v != "no",
                 _ => {}
             }
         }
@@ -3232,15 +3232,15 @@ mod test_regole {
 
     #[test]
     fn regole_per_app() {
-        let r = Regola::da_testo("firefox", "spazio=2, monitor=DP-1, larghezza=50%, massimizzata");
+        let r = Regola::da_testo("firefox", "workspace=2, monitor=DP-1, width=50%, maximized");
         assert_eq!(r.spazio, Some(2));
         assert_eq!(r.monitor.as_deref(), Some("DP-1"));
         assert_eq!(r.larghezza, Some(0.5));
         assert!(r.massimizzata);
         assert_eq!(r.fluttuante, None);
-        let r = Regola::da_testo("pavu*", "fluttuante");
+        let r = Regola::da_testo("pavu*", "floating");
         assert_eq!(r.fluttuante, Some(true));
-        let r = Regola::da_testo("x", "tessera, spazio=0, larghezza=0.33");
+        let r = Regola::da_testo("x", "tile, workspace=0, width=0.33");
         assert_eq!((r.fluttuante, r.spazio, r.larghezza), (Some(false), None, Some(0.33)));
     }
 
@@ -3273,8 +3273,8 @@ pub fn larghezza_da_config(v: &serde_json::Value) -> f64 {
     let n = match v {
         serde_json::Value::Number(n) => n.as_f64(),
         serde_json::Value::String(t) => match t.trim() {
-            "auto" | "automatica" => return 0.0,
-            "piena" | "full" | "" => return 1.0,
+            "auto" => return 0.0,
+            "full" | "" => return 1.0,
             t => match t.strip_suffix('%') {
                 Some(p) => p.trim().parse::<f64>().ok().map(|p| p / 100.0),
                 None => t.parse::<f64>().ok(),

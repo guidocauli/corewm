@@ -26,18 +26,18 @@ import (
 // Processo è l'istanza principale di un programma in un'altra sessione.
 type Process struct {
 	PID     int    `json:"pid"`
-	Name    string `json:"nome"`
-	Session string `json:"sessione"` // descrizione: "tty2", "sessione 4"…
+	Name    string `json:"name"`
+	Session string `json:"session"` // descrizione: "tty2", "sessione 4"…
 }
 
 // Conflitto: il programma è aperto altrove.
 type Conflict struct {
-	Program   string    `json:"programma"`
-	Processes []Process `json:"processi"`
+	Program   string    `json:"program"`
+	Processes []Process `json:"processes"`
 	// Separabile: il programma si può aprire con un profilo separato.
-	Separable bool `json:"separabile"`
+	Separable bool `json:"separable"`
 	// Qui: la console di questa sessione ("tty3"), per i messaggi.
-	Here string `json:"qui"`
+	Here string `json:"here"`
 }
 
 // Qui è la console di questa sessione: "tty3", o la sessione logind.
@@ -165,7 +165,7 @@ func label() string {
 		if vt := consoleOf(s); vt != "" {
 			return "tty" + vt
 		}
-		return "sessione" + s
+		return "session" + s
 	}
 	return "corewm"
 }

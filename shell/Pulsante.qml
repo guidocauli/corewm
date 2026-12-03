@@ -8,7 +8,7 @@ Item {
     id: pulsante
     property alias testo: t.text
     property bool accento: false
-    property color colore: Core.c.accento
+    property color colore: Core.c.accent
     // contorno sottile come i pulsanti delle barre del titolo delle finestre
     property bool contorno: false
     // dimensione del taglio sugli angoli smussati
@@ -33,7 +33,7 @@ Item {
         ShapePath {
             id: forma
             readonly property color pieno: Core.forza(pulsante.accento ? pulsante.colore
-                     : (area.containsMouse || pulsante.activeFocus ? Core.alfa(pulsante.colore, 0.25) : Core.c.pannello))
+                     : (area.containsMouse || pulsante.activeFocus ? Core.alfa(pulsante.colore, 0.25) : Core.c.panel))
             // leggero gradiente dello stesso colore, come i pulsanti delle finestre
             fillGradient: LinearGradient {
                 x1: 0; y1: 0; x2: 0; y2: pulsante.height
@@ -63,7 +63,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         fontSizeMode: Text.HorizontalFit
         minimumPixelSize: 10
-        color: pulsante.accento ? Core.c.fondo : pulsante.colore
+        color: pulsante.accento ? Core.c.background : pulsante.colore
         font.family: Core.fontTitoli
         font.pixelSize: pulsante.dimensione
         font.weight: Font.Bold

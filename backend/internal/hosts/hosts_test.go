@@ -46,12 +46,12 @@ func TestResolveRulesAndEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := inv.Resolve("pve-01")
-	if h.Environment != "produzione" || h.Kind != "hypervisor" || h.Address != "10.10.1.1" || !h.Known {
+	if h.Environment != "production" || h.Kind != "hypervisor" || h.Address != "10.10.1.1" || !h.Known {
 		t.Fatalf("pve-01 risolto male: %+v", h)
 	}
 	// host non elencato: solo regole
 	h = inv.Resolve("pve-14")
-	if h.Environment != "produzione" || h.Known || h.Address != "pve-14" {
+	if h.Environment != "production" || h.Known || h.Address != "pve-14" {
 		t.Fatalf("pve-14 risolto male: %+v", h)
 	}
 	// nome completo con dominio
@@ -71,13 +71,13 @@ func TestResolveRulesAndEntries(t *testing.T) {
 func TestSetWritesLocalFile(t *testing.T) {
 	d := prepare(t)
 	inv, _ := Load(d)
-	if err := inv.Set("pve-01", "manutenzione", "on"); err != nil {
+	if err := inv.Set("pve-01", "maintenance", "on"); err != nil {
 		t.Fatal(err)
 	}
-	if err := inv.Set("pve-01", "scopo", "nodo di calcolo"); err != nil {
+	if err := inv.Set("pve-01", "purpose", "nodo di calcolo"); err != nil {
 		t.Fatal(err)
 	}
-	if err := inv.Set("pve-01", "colore", "rosso"); err == nil {
+	if err := inv.Set("pve-01", "color", "rosso"); err == nil {
 		t.Fatal("colore non valido accettato")
 	}
 	if err := inv.Set("pve-01", "boh", "x"); err == nil {
@@ -93,12 +93,12 @@ func TestSetWritesLocalFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := inv2.Resolve("pve-01")
-	if !h.Maintenance || h.State != "manutenzione" || h.Purpose != "nodo di calcolo" || h.Environment != "produzione" {
+	if !h.Maintenance || h.State != "maintenance" || h.Purpose != "nodo di calcolo" || h.Environment != "production" {
 		t.Fatalf("override locale non applicato: %+v", h)
 	}
 	// togliere i campi svuota la voce locale
-	inv2.Set("pve-01", "manutenzione", "")
-	inv2.Set("pve-01", "scopo", "")
+	inv2.Set("pve-01", "maintenance", "")
+	inv2.Set("pve-01", "purpose", "")
 	b, _ = os.ReadFile(filepath.Join(d, "hosts.local.toml"))
 	if strings.Contains(string(b), "pve-01") {
 		t.Fatalf("voce locale vuota non rimossa:\n%s", b)
@@ -108,7 +108,7 @@ func TestSetWritesLocalFile(t *testing.T) {
 func TestHostLocalOnly(t *testing.T) {
 	d := prepare(t)
 	inv, _ := Load(d)
-	if err := inv.Set("nuovo", "ambiente", "test"); err != nil {
+	if err := inv.Set("nuovo", "environment", "test"); err != nil {
 		t.Fatal(err)
 	}
 	inv2, _ := Load(d)
@@ -120,16 +120,16 @@ func TestHostLocalOnly(t *testing.T) {
 func TestDeleteAndOrigin(t *testing.T) {
 	d := prepare(t)
 	inv, _ := Load(d)
-	inv.Set("nuovo", "indirizzo", "10.0.0.9")
-	inv.Set("ldap01", "note", "x")
+	inv.Set("nuovo", "address", "10.0.0.9")
+	inv.Set("ldap01", "notes", "x")
 	inv, _ = Load(d)
-	if o := inv.Resolve("nuovo").Origin; o != "locale" {
+	if o := inv.Resolve("nuovo").Origin; o != "local" {
 		t.Fatalf("origine nuovo: %q", o)
 	}
-	if o := inv.Resolve("ldap01").Origin; o != "entrambi" {
+	if o := inv.Resolve("ldap01").Origin; o != "both" {
 		t.Fatalf("origine ldap01: %q", o)
 	}
-	if o := inv.Resolve("pve-01").Origin; o != "principale" {
+	if o := inv.Resolve("pve-01").Origin; o != "primary" {
 		t.Fatalf("origine pve-01: %q", o)
 	}
 	if err := inv.Delete("pve-01", false); err != ErrMain {
@@ -156,7 +156,7 @@ func TestProtocols(t *testing.T) {
 	if h := inv.Resolve("ldap01"); h.Protocol != "ssh" || h.URL != "" {
 		t.Fatalf("ssh di serie: %+v", h)
 	}
-	if err := inv.Set("wiki", "indirizzo", "https://wiki.lan:8443/pagina"); err != nil {
+	if err := inv.Set("wiki", "address", "https://wiki.lan:8443/pagina"); err != nil {
 		t.Fatal(err)
 	}
 	h := inv.Resolve("wiki")
@@ -166,13 +166,13 @@ func TestProtocols(t *testing.T) {
 	if dest, p := h.Destination(); dest != "wiki.lan" || p != 8443 {
 		t.Fatalf("destinazione: %s %d", dest, p)
 	}
-	if err := inv.Set("ftp1", "indirizzo", "10.0.0.5"); err != nil {
+	if err := inv.Set("ftp1", "address", "10.0.0.5"); err != nil {
 		t.Fatal(err)
 	}
-	if err := inv.Set("ftp1", "protocollo", "FTP"); err != nil {
+	if err := inv.Set("ftp1", "protocol", "FTP"); err != nil {
 		t.Fatal(err)
 	}
-	_ = inv.Set("ftp1", "utente", "anna")
+	_ = inv.Set("ftp1", "user", "anna")
 	h = inv.Resolve("ftp1")
 	if h.URL != "ftp://anna@10.0.0.5/" {
 		t.Fatalf("ftp: %+v", h)
@@ -180,11 +180,11 @@ func TestProtocols(t *testing.T) {
 	if _, p := h.Destination(); p != 21 {
 		t.Fatalf("porta ftp: %d", p)
 	}
-	_ = inv.Set("ftp1", "porta", "2121")
+	_ = inv.Set("ftp1", "port", "2121")
 	if h = inv.Resolve("ftp1"); h.URL != "ftp://anna@10.0.0.5:2121/" {
 		t.Fatalf("porta nell'URL: %s", h.URL)
 	}
-	if err := inv.Set("ftp1", "protocollo", "gopher"); err == nil {
+	if err := inv.Set("ftp1", "protocol", "gopher"); err == nil {
 		t.Fatal("protocollo non valido accettato")
 	}
 	// rilettura dal file locale
@@ -196,22 +196,22 @@ func TestProtocols(t *testing.T) {
 
 func TestProtocolsEdgeCases(t *testing.T) {
 	inv, _ := Load(t.TempDir())
-	_ = inv.Set("graf", "indirizzo", "grafana.lan:3000")
-	_ = inv.Set("graf", "protocollo", "http")
+	_ = inv.Set("graf", "address", "grafana.lan:3000")
+	_ = inv.Set("graf", "protocol", "http")
 	if h := inv.Resolve("graf"); h.URL != "http://grafana.lan:3000/" {
 		t.Fatalf("nome:porta: %s", h.URL)
 	}
-	_ = inv.Set("v6", "indirizzo", "fe80::1")
-	_ = inv.Set("v6", "protocollo", "https")
+	_ = inv.Set("v6", "address", "fe80::1")
+	_ = inv.Set("v6", "protocol", "https")
 	if h := inv.Resolve("v6"); h.URL != "https://[fe80::1]/" {
 		t.Fatalf("IPv6: %s", h.URL)
 	}
-	_ = inv.Set("rdp", "indirizzo", "rdp://win.lan")
+	_ = inv.Set("rdp", "address", "rdp://win.lan")
 	if h := inv.Resolve("rdp"); h.Protocol != "ssh" || h.URL != "" {
 		t.Fatalf("schema non gestito: %+v", h)
 	}
-	_ = inv.Set("file", "indirizzo", "10.0.0.9")
-	_ = inv.Set("file", "protocollo", "sftp")
+	_ = inv.Set("file", "address", "10.0.0.9")
+	_ = inv.Set("file", "protocol", "sftp")
 	if _, p := inv.Resolve("file").Destination(); p != 0 {
 		t.Fatalf("sftp: porta di serie di SSH, non %d", p)
 	}

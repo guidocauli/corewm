@@ -63,7 +63,7 @@ func cmdSSH(dir, cmd string, args []string) error {
 		title := h.Name
 		if u := h.User; u != "" {
 			title = u + "@" + h.Name
-		} else if u := g.SSH["utente"]; u != "" {
+		} else if u := g.SSH["user"]; u != "" {
 			title = u + "@" + h.Name
 		}
 		// se la connessione non riesce (ssh esce con 255) la shell mostra
@@ -121,7 +121,7 @@ func cmdSSH(dir, cmd string, args []string) error {
 			key = args[1]
 		} else if h.Key != "" && h.Key != "-" {
 			key = h.Key
-		} else if c := g.SSH["chiave"]; c != "" {
+		} else if c := g.SSH["key"]; c != "" {
 			key = c
 		}
 		if key != "" {
@@ -227,15 +227,15 @@ func cmdSSH(dir, cmd string, args []string) error {
 			if known[strings.ToLower(v.Name)] {
 				continue
 			}
-			fields := map[string]string{"indirizzo": v.Address, "utente": v.User, "chiave": v.Key, "salto": v.Jump, "gruppo": "ssh"}
+			fields := map[string]string{"address": v.Address, "user": v.User, "key": v.Key, "jump": v.Jump, "group": "ssh"}
 			if v.Port > 0 {
-				fields["porta"] = strconv.Itoa(v.Port)
+				fields["port"] = strconv.Itoa(v.Port)
 			}
-			if fields["indirizzo"] == "" || strings.Contains(fields["indirizzo"], "%") {
-				fields["indirizzo"] = v.Name
+			if fields["address"] == "" || strings.Contains(fields["address"], "%") {
+				fields["address"] = v.Name
 			}
 			for k, x := range fields {
-				if x == "" || strings.ContainsAny(x, " \n\"") && (k == "chiave" || k == "salto") {
+				if x == "" || strings.ContainsAny(x, " \n\"") && (k == "key" || k == "jump") {
 					continue
 				}
 				if err := inv.Set(v.Name, k, x); err != nil {
@@ -249,7 +249,7 @@ func cmdSSH(dir, cmd string, args []string) error {
 				return err
 			}
 		}
-		return printJSON(map[string]int{"importati": n, "trovati": len(entries)})
+		return printJSON(map[string]int{"imported": n, "found": len(entries)})
 	}
 	return nil
 }

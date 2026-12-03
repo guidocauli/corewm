@@ -51,7 +51,7 @@ func fmServe(dir string) error {
 				if h.Protocol != "ssh" && h.Protocol != "sftp" {
 					continue
 				}
-				out = append(out, map[string]string{"nome": h.Name, "gruppo": h.Group, "indirizzo": h.Address, "stato": h.State, "tipo": h.Kind})
+				out = append(out, map[string]string{"name": h.Name, "group": h.Group, "address": h.Address, "state": h.State, "type": h.Kind})
 			}
 			return out
 		},

@@ -36,15 +36,15 @@ func fake(t *testing.T) string {
 					json.Unmarshal(row, &req)
 					switch req["cmd"] {
 					case "workspaces":
-						c.Write([]byte(`{"ok":true,"spazi":[{"numero":1,"nome":"1","attivo":true,"visibile":true,"urgente":false,"finestre":2},{"numero":4,"nome":"4","attivo":false,"visibile":false,"urgente":true,"finestre":1}]}` + "\n"))
+						c.Write([]byte(`{"ok":true,"workspaces":[{"number":1,"name":"1","active":true,"visible":true,"urgent":false,"windows":2},{"number":4,"name":"4","active":false,"visible":false,"urgent":true,"windows":1}]}` + "\n"))
 					case "go":
 						if req["number"].(float64) > 99 {
-							c.Write([]byte(`{"ok":false,"errore":"numero di spazio non valido"}` + "\n"))
+							c.Write([]byte(`{"ok":false,"error":"numero di spazio non valido"}` + "\n"))
 						} else {
 							c.Write([]byte(`{"ok":true}` + "\n"))
 						}
 					case "subscribe":
-						c.Write([]byte(`{"evento":"stato","spazi":[{"numero":2,"attivo":true}],"finestre":[]}` + "\n"))
+						c.Write([]byte(`{"event":"state","workspaces":[{"number":2,"active":true}],"windows":[]}` + "\n"))
 						return
 					}
 				}

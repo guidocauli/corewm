@@ -21,7 +21,7 @@ func TestLuminance(t *testing.T) {
 
 func TestBuiltinSchemes(t *testing.T) {
 	dir := t.TempDir()
-	expectedItems := map[string]string{"next": Dark, "ambra": Dark, "contrasto": Dark, "chiaro": Light}
+	expectedItems := map[string]string{"next": Dark, "amber": Dark, "contrast": Dark, "light": Light}
 	for name, scheme := range expectedItems {
 		tm, err := Load(dir, name)
 		if err != nil {
@@ -54,13 +54,13 @@ func TestDetectionWithoutDeclaration(t *testing.T) {
 func TestForScheme(t *testing.T) {
 	dir := t.TempDir()
 	next, _ := Load(dir, "next")
-	if n, _ := ForScheme(dir, next, Light); n != "chiaro" {
+	if n, _ := ForScheme(dir, next, Light); n != "light" {
 		t.Fatalf("gemello di next: %q", n)
 	}
 	if n, _ := ForScheme(dir, next, Dark); n != "next" {
 		t.Fatalf("già scuro: %q", n)
 	}
-	light, _ := Load(dir, "chiaro")
+	light, _ := Load(dir, "light")
 	if n, _ := ForScheme(dir, light, Dark); n != "next" {
 		t.Fatalf("gemello di chiaro: %q", n)
 	}
@@ -111,7 +111,7 @@ pannello = "#102010"
 
 func TestCustomize(t *testing.T) {
 	dir := t.TempDir()
-	for _, name := range []string{"next", "chiaro"} {
+	for _, name := range []string{"next", "light"} {
 		tm, _ := Load(dir, name)
 		first := tm.Colors
 		Customize(&tm, "#ff5a1f", "")
@@ -175,13 +175,13 @@ func TestSaveAndDelete(t *testing.T) {
 func TestOverride(t *testing.T) {
 	tm, _ := Load(t.TempDir(), "next")
 	Customize(&tm, "#39ff88", "")
-	Override(&tm, map[string]string{"pannello": "#102030", "testo": "#FFEEDD", "ignoto": "#000000", "critico": "rosso"})
+	Override(&tm, map[string]string{"panel": "#102030", "text": "#FFEEDD", "unknown": "#000000", "critical": "rosso"})
 	c := tm.Colors
 	if c.Panel != "#102030" || c.Text != "#ffeedd" || c.Accent != "#39ff88" || c.Critical != "#ff2bd6" {
 		t.Fatalf("%+v", c)
 	}
 	// un fondo chiaro cambia lo schema
-	Override(&tm, map[string]string{"fondo": "#f0f0f0"})
+	Override(&tm, map[string]string{"background": "#f0f0f0"})
 	if tm.Scheme != Light {
 		t.Fatalf("schema: %s", tm.Scheme)
 	}

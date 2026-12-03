@@ -21,7 +21,7 @@ PanelWindow {
     implicitWidth: 1
     implicitHeight: 1
     exclusionMode: ExclusionMode.Ignore
-    color: anello.aperto ? Core.alfa(Core.c.fondo, 0.72) : "transparent"
+    color: anello.aperto ? Core.alfa(Core.c.background, 0.72) : "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: !anello.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
     WlrLayershell.namespace: "corewm-anello"
@@ -33,12 +33,12 @@ PanelWindow {
     // da leggere (Host, Scenari, File recenti). Ogni spicchio è anche un
     // pulsante: il clic fa la sua azione principale.
     readonly property var spicchi: [
-        { id: "app",          chiave: "ui.spicchio_app",          tasto: "W" },
-        { id: "sistema",      chiave: "ui.spicchio_sistema",      tasto: "E" },
-        { id: "host",         chiave: "ui.spicchio_host",         tasto: "D" },
-        { id: "scenari",      chiave: "ui.spicchio_scenari",      tasto: "S" },
-        { id: "file",         chiave: "ui.spicchio_file",         tasto: "A" },
-        { id: "impostazioni", chiave: "ui.spicchio_impostazioni", tasto: "Q" }
+        { id: "app",          key: "ui.spicchio_app",          tasto: "W" },
+        { id: "system",      key: "ui.spicchio_sistema",      tasto: "E" },
+        { id: "host",         key: "ui.spicchio_host",         tasto: "D" },
+        { id: "scenarios",      key: "ui.spicchio_scenari",      tasto: "S" },
+        { id: "file",         key: "ui.spicchio_file",         tasto: "A" },
+        { id: "impostazioni", key: "ui.spicchio_impostazioni", tasto: "Q" }
     ]
     // azione principale di uno spicchio (clic, o Maiusc+Invio)
     function azioneSpicchio(i) {
@@ -46,9 +46,9 @@ PanelWindow {
         const id = spicchi[i].id
         Core.chiudiAnello()
         if (id === "app") Core.lanciatoreAperto = true
-        else if (id === "sistema") Core.apriMonitor()
+        else if (id === "system") Core.apriMonitor()
         else if (id === "host") { if (Core.linguetta !== "host") Core.alternaLinguetta("host") }
-        else if (id === "scenari") Core.apriImpostazioni("scenari")
+        else if (id === "scenarios") Core.apriImpostazioni("scenarios")
         else if (id === "file") Core.apriFileManager()
         else if (id === "impostazioni") Core.apriImpostazioni("generale")
     }
@@ -107,7 +107,7 @@ PanelWindow {
                     out.push(e)
             }
         } else {
-            const pref = Core.config.preferiti || []
+            const pref = Core.config.favorites || []
             for (let i = 0; i < pref.length && out.length < limite; i++) {
                 const e = Core.app(pref[i])
                 if (e && out.indexOf(e) < 0) out.push(e)
@@ -121,13 +121,13 @@ PanelWindow {
         }
         const righe = []
         for (const e of out) {
-            righe.push({ titolo: e.name, dettaglio: e.genericName || "", valore: -1, colore: "", icona: Core.iconaApp(e),
+            righe.push({ title: e.name, dettaglio: e.genericName || "", value: -1, color: "", icon: Core.iconaApp(e),
                          azione: function () { Core.lanciaApp(e) } })
             // cercando, anche le azioni del .desktop ("Nuova finestra anonima"…)
             if (query && e.actions) {
                 for (const a of e.actions) {
                     if (righe.length >= limite + 4) break
-                    righe.push({ titolo: e.name + " · " + a.name, dettaglio: "", valore: -1, colore: "", icona: Core.iconaApp(e),
+                    righe.push({ title: e.name + " · " + a.name, dettaglio: "", value: -1, color: "", icon: Core.iconaApp(e),
                                  azione: function () { Core.lanciaApp(e, a.id) } })
                 }
             }
@@ -137,32 +137,32 @@ PanelWindow {
 
     function host(query, limite) {
         return Core.hosts
-            .filter(h => !query || contiene(h.nome, query) || contiene(h.indirizzo, query)
-                         || contiene(h.gruppo, query) || contiene(h.tipo, query))
+            .filter(h => !query || contiene(h.name, query) || contiene(h.address, query)
+                         || contiene(h.group, query) || contiene(h.type, query))
             .slice(0, limite)
             .map(h => ({
-                titolo: h.nome, dettaglio: (h.url || h.indirizzo) + (h.tipo ? " · " + h.tipo : ""),
-                valore: -1, colore: Core.coloreHost(h), icona: Core.iconaHost(h),
+                title: h.name, dettaglio: (h.url || h.address) + (h.type ? " · " + h.type : ""),
+                value: -1, color: Core.coloreHost(h), icon: Core.iconaHost(h),
                 azione: function () { Core.apriHost(h) }
             }))
     }
 
     function documenti(query, limite) {
         return Core.recenti
-            .filter(d => !query || contiene(d.nome, query))
+            .filter(d => !query || contiene(d.name, query))
             .slice(0, limite)
             .map(d => ({
-                titolo: d.nome, dettaglio: d.cartella, valore: -1, colore: "", icona: Core.icona("file-documento"),
-                azione: function () { Core.apriDocumento(d.percorso) }
+                title: d.name, dettaglio: d.folder, value: -1, color: "", icon: Core.icona("file-documento"),
+                azione: function () { Core.apriDocumento(d.path) }
             }))
     }
 
     function scenari(query, limite) {
         return Core.scenari
-            .filter(s => !query || contiene(s.nome, query))
+            .filter(s => !query || contiene(s.name, query))
             .slice(0, limite)
             .map(s => ({
-                titolo: s.nome, dettaglio: s.descrizione || "", valore: -1, colore: "", icona: Core.icona("scenario"),
+                title: s.name, dettaglio: s.description || "", value: -1, color: "", icon: Core.icona("scenario"),
                 azione: function () { Core.apriScenario(s) }
             }))
     }
@@ -176,11 +176,11 @@ PanelWindow {
         const sh = anello.shellUtente
         const nome = sh.split("/").pop()
         return [
-            { titolo: Core.tr("ui.esegui_comando", cmd), dettaglio: nome, valore: -1, colore: "",
-              icona: Core.icona("linguetta-terminale"),
+            { title: Core.tr("ui.esegui_comando", cmd), dettaglio: nome, value: -1, color: "",
+              icon: Core.icona("linguetta-terminal"),
               azione: function () { Quickshell.execDetached([sh, "-c", cmd]) } },
-            { titolo: Core.tr("ui.esegui_terminale", cmd), dettaglio: Core.config.terminale || "", valore: -1, colore: "",
-              icona: Core.icona("linguetta-terminale"),
+            { title: Core.tr("ui.esegui_terminale", cmd), dettaglio: Core.config.terminal || "", value: -1, color: "",
+              icon: Core.icona("linguetta-terminal"),
               // il terminale resta aperto con la shell dopo il comando
               azione: function () { Core.esegui(["term", sh, "-c", cmd + "; exec " + sh]) } }
         ]
@@ -190,7 +190,7 @@ PanelWindow {
     // Invio copia il risultato negli appunti
     function calcoli(testo) {
         return Calcolo.calcola(testo).map(r => ({
-            titolo: r.titolo, dettaglio: r.dettaglio, valore: -1, colore: "", icona: Core.icona("calcolo"),
+            title: r.title, dettaglio: r.dettaglio, value: -1, color: "", icon: Core.icona("calcolo"),
             azione: function () { Quickshell.execDetached(["wl-copy", "--", r.copia]) }
         }))
     }
@@ -204,10 +204,10 @@ PanelWindow {
         for (const nome of Object.keys(m).sort()) {
             const cmd = String(m[nome])
             if (q && !contiene(nome, q) && !contiene(cmd, q)) continue
-            out.push({ titolo: nome, dettaglio: host ? Core.tr("ui.snippet_su", host) : cmd, valore: -1, colore: "", icona: Core.icona("comando"),
+            out.push({ title: nome, dettaglio: host ? Core.tr("ui.snippet_su", host) : cmd, value: -1, color: "", icon: Core.icona("command"),
                        azione: function () { Core.esegui(["snippet", "run", nome].concat(host ? [host] : [])) } })
             if (completi)
-                out.push({ titolo: Core.tr("ui.snippet_copia", nome), dettaglio: cmd, valore: -1, colore: "", icona: Core.icona("linguetta-appunti"),
+                out.push({ title: Core.tr("ui.snippet_copia", nome), dettaglio: cmd, value: -1, color: "", icon: Core.icona("linguetta-clipboard"),
                            azione: function () { Quickshell.execDetached(["wl-copy", "--", cmd]) } })
             if (out.length >= limite) break
         }
@@ -221,8 +221,8 @@ PanelWindow {
         if (/^!/.test(testo)) return snippet(q.slice(1).trim(), 10, true)
         if (/^\+/.test(testo)) {
             const nome = testo.slice(1).trim()
-            return nome ? [{ titolo: Core.tr("ui.scenario_salva_come", nome), dettaglio: Core.tr("ui.scenario_salva_dettaglio"), valore: -1, colore: "",
-                             icona: Core.icona("scenario"), azione: function () { Core.salvaScenario(nome) } }] : []
+            return nome ? [{ title: Core.tr("ui.scenario_salva_come", nome), dettaglio: Core.tr("ui.scenario_salva_dettaglio"), value: -1, color: "",
+                             icon: Core.icona("scenario"), azione: function () { Core.salvaScenario(nome) } }] : []
         }
         if (q) {
             const calc = calcoli(testo)
@@ -237,43 +237,43 @@ PanelWindow {
         // i file recenti (il clic sullo spicchio apre il file manager)
         case "file": return documenti("", 12)
         case "host": return host("", 9)
-        case "sistema": {
+        case "system": {
             const mon = function () { Core.apriMonitor() }
             const out = []
-            out.push({ titolo: Core.tr("ui.sistema_monitor"), icona: Core.icona("sistema-monitor"), dettaglio: Core.config.monitor, valore: -1, colore: "", azione: mon })
-            if (Core.registrazione.attiva)
-                out.push({ titolo: Core.tr("ui.registrazione_ferma"), icona: Core.icona("registra"), dettaglio: Core.registrazione.file.split("/").pop(), valore: -1, colore: Core.c.critico,
+            out.push({ title: Core.tr("ui.sistema_monitor"), icon: Core.icona("sistema-monitor"), dettaglio: Core.config.monitor, value: -1, color: "", azione: mon })
+            if (Core.registrazione.active)
+                out.push({ title: Core.tr("ui.registrazione_ferma"), icon: Core.icona("registra"), dettaglio: Core.registrazione.file.split("/").pop(), value: -1, color: Core.c.critical,
                            azione: function () { Core.fermaRegistrazione() } })
             else {
-                out.push({ titolo: Core.tr("ui.registra_schermo"), icona: Core.icona("registra"), dettaglio: "wf-recorder", valore: -1, colore: "",
+                out.push({ title: Core.tr("ui.registra_schermo"), icon: Core.icona("registra"), dettaglio: "wf-recorder", value: -1, color: "",
                            azione: function () { Core.registra("screen") } })
-                out.push({ titolo: Core.tr("ui.registra_finestra"), icona: Core.icona("registra-finestra") || Core.icona("registra"), dettaglio: "", valore: -1, colore: "",
+                out.push({ title: Core.tr("ui.registra_finestra"), icon: Core.icona("registra-finestra") || Core.icona("registra"), dettaglio: "", value: -1, color: "",
                            azione: function () { Core.registra("window") } })
             }
-            out.push({ titolo: Core.tr("ui.qr_leggi"), icona: Core.icona("qr"), dettaglio: Core.tr("ui.qr_leggi_dettaglio"), valore: -1, colore: "",
+            out.push({ title: Core.tr("ui.qr_leggi"), icon: Core.icona("qr"), dettaglio: Core.tr("ui.qr_leggi_dettaglio"), value: -1, color: "",
                        azione: function () { Core.leggiQR() } })
-            out.push({ titolo: Core.tr("ui.qr_fai"), icona: Core.icona("qr"), dettaglio: "", valore: -1, colore: "",
+            out.push({ title: Core.tr("ui.qr_fai"), icon: Core.icona("qr"), dettaglio: "", value: -1, color: "",
                        azione: function () { Core.qrDagliAppunti() } })
             return out
         }
-        case "scenari":
+        case "scenarios":
             // salvare lo stato attuale: si scrive il nome dopo "+"
-            return [{ titolo: Core.tr("ui.scenario_salva"), dettaglio: "+ " + Core.tr("ui.scenario_nome"), valore: -1, colore: "", icona: Core.icona("scenario"),
+            return [{ title: Core.tr("ui.scenario_salva"), dettaglio: "+ " + Core.tr("ui.scenario_nome"), value: -1, color: "", icon: Core.icona("scenario"),
                       resta: true, azione: function () { anello.scelto = -1; ricerca.text = "+ "; ricerca.forceActiveFocus() } }]
                 .concat(scenari("", 8))
         case "impostazioni":
             return [
-                { icona: Core.icona("impostazioni-apri"), titolo: Core.tr("ui.impostazioni_apri"), dettaglio: "Super+,", valore: -1, colore: "",
+                { icon: Core.icona("impostazioni-apri"), title: Core.tr("ui.impostazioni_apri"), dettaglio: "Super+,", value: -1, color: "",
                   azione: function () { Core.apriImpostazioni("generale") } },
-                { icona: Core.icona("impostazioni-tema"), titolo: Core.tr("ui.impostazioni_tema", Core.tema.titolo), dettaglio: "", valore: -1, colore: "",
-                  resta: true, azione: function () { Core.scegliTema(Core.prossimo(Core.temiDelloSchema(), Core.tema.nome)) } },
-                { icona: Core.icona("impostazioni-lingua"), titolo: Core.tr("ui.impostazioni_lingua", Core.lingua.toUpperCase()), dettaglio: "", valore: -1, colore: "",
+                { icon: Core.icona("impostazioni-tema"), title: Core.tr("ui.impostazioni_tema", Core.tema.title), dettaglio: "", value: -1, color: "",
+                  resta: true, azione: function () { Core.scegliTema(Core.prossimo(Core.temiDelloSchema(), Core.tema.name)) } },
+                { icon: Core.icona("impostazioni-lingua"), title: Core.tr("ui.impostazioni_lingua", Core.lingua.toUpperCase()), dettaglio: "", value: -1, color: "",
                   resta: true, azione: function () { Core.scegliLingua(Core.prossimo(Core.lingue, Core.lingua)) } },
-                { icona: Core.icona("impostazioni-ricarica"), titolo: Core.tr("ui.impostazioni_ricarica"), dettaglio: "", valore: -1, colore: "",
+                { icon: Core.icona("impostazioni-ricarica"), title: Core.tr("ui.impostazioni_ricarica"), dettaglio: "", value: -1, color: "",
                   azione: function () { Core.esegui(["reload", "--notify"]) } },
-                { icona: Core.icona("impostazioni-blocca"), titolo: Core.tr("ui.impostazioni_blocca"), dettaglio: Core.config.blocco, valore: -1, colore: "",
+                { icon: Core.icona("impostazioni-blocca"), title: Core.tr("ui.impostazioni_blocca"), dettaglio: Core.config.lock, value: -1, color: "",
                   azione: function () { Core.blocca() } },
-                { icona: Core.icona("impostazioni-esci"), titolo: Core.tr("ui.impostazioni_esci"), dettaglio: "", valore: -1, colore: Core.c.critico, pericolo: true,
+                { icon: Core.icona("impostazioni-esci"), title: Core.tr("ui.impostazioni_esci"), dettaglio: "", value: -1, color: Core.c.critical, pericolo: true,
                   azione: function () { Core.sessioneAperta = true } }
             ]
         }
@@ -303,7 +303,7 @@ PanelWindow {
     // larga quanto serve alla riga più lunga (titolo in grassetto 16 px), entro un limite
     readonly property real largElenco: {
         let m = 0
-        for (const r of (elenco.model || [])) m = Math.max(m, misuraTitolo.advanceWidth(r.titolo || ""))
+        for (const r of (elenco.model || [])) m = Math.max(m, misuraTitolo.advanceWidth(r.title || ""))
         return Math.max(340, Math.min(Math.max(340, width / 2 - raggioEst - distacco - 20), Math.ceil(m) + 100))
     }
     FontMetrics { id: misuraTitolo; font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold }
@@ -358,15 +358,15 @@ PanelWindow {
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         id: pathSpicchio
-                        readonly property color pieno: Core.forza(formaSpicchio.index === anello.scelto ? Core.c.accento : Core.c.pannello)
+                        readonly property color pieno: Core.forza(formaSpicchio.index === anello.scelto ? Core.c.accent : Core.c.panel)
                         // gradiente chiaro-scuro su tutto l'esagono: luce dall'alto
                         fillGradient: LinearGradient {
                             x1: 0; y1: 0; x2: 0; y2: formaSpicchio.height
                             GradientStop { position: 0; color: Core.piuChiaro(pathSpicchio.pieno) }
                             GradientStop { position: 1; color: Core.piuScuro(pathSpicchio.pieno) }
                         }
-                        strokeColor: Core.forza(Core.c.fondo)
-                        strokeWidth: Core.forme.fessura - 1
+                        strokeColor: Core.forza(Core.c.background)
+                        strokeWidth: Core.forme.gap - 1
                         joinStyle: ShapePath.MiterJoin
                         PathPolyline { path: anello.puntiSpicchio(index) }
                     }
@@ -376,8 +376,8 @@ PanelWindow {
             Hex {
                 x: anello.centro - anello.raggioInt * 0.9; y: anello.centro - anello.raggioInt * 0.78
                 width: anello.raggioInt * 1.8; height: anello.raggioInt * 1.56
-                riempimento: Core.c.superficie
-                tratto: Core.c.critico
+                riempimento: Core.c.surface
+                tratto: Core.c.critical
                 spessore: 2
             }
             Column {
@@ -385,13 +385,13 @@ PanelWindow {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatDateTime(orologio.date, "hh:mm")
-                    color: Core.c.critico
+                    color: Core.c.critical
                     font.family: Core.fontTitoli; font.pixelSize: 26; font.weight: Font.Bold
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: orologio.date.toLocaleDateString(Qt.locale(Core.lingua), "ddd d MMM").toUpperCase()
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 12
                 }
             }
@@ -414,7 +414,7 @@ PanelWindow {
                         Hex {
                             anchors.fill: parent
                             visible: parent.parent.attivo
-                            riempimento: Core.c.fondo
+                            riempimento: Core.c.background
                         }
                         Icona {
                             anchors.centerIn: parent
@@ -428,15 +428,15 @@ PanelWindow {
                         horizontalAlignment: Text.AlignHCenter
                         fontSizeMode: Text.HorizontalFit
                         minimumPixelSize: 9
-                        text: Core.tr(anello.spicchi[index].chiave)
-                        color: parent.attivo ? Core.c.fondo : Core.c.testo
+                        text: Core.tr(anello.spicchi[index].key)
+                        color: parent.attivo ? Core.c.background : Core.c.text
                         font.family: Core.fontTitoli; font.pixelSize: parent.icona !== "" ? 11 : 15; font.weight: Font.Bold
                         font.letterSpacing: 1
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: anello.spicchi[index].tasto
-                        color: parent.attivo ? Core.c.fondo : Core.c.testoTenue
+                        color: parent.attivo ? Core.c.background : Core.c.dim_text
                         font.family: Core.fontMono; font.pixelSize: 11
                     }
                 }
@@ -519,7 +519,7 @@ PanelWindow {
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         id: pathRiga
-                        readonly property color pieno: Core.forza(riga.attiva ? Core.c.accento : Core.c.pannello)
+                        readonly property color pieno: Core.forza(riga.attiva ? Core.c.accent : Core.c.panel)
                         fillGradient: LinearGradient {
                             x1: 0; y1: 0; x2: 0; y2: riga.height
                             GradientStop { position: 0; color: Core.piuChiaro(pathRiga.pieno) }
@@ -537,14 +537,14 @@ PanelWindow {
                     }
                 }
                 Rectangle {
-                    visible: riga.modelData.colore !== ""
+                    visible: riga.modelData.color !== ""
                     x: anello.specchio ? parent.width - 4 : 0
                     width: 4; height: parent.height
-                    color: riga.modelData.colore || "transparent"
+                    color: riga.modelData.color || "transparent"
                 }
                 Item {
                     id: iconaRiga
-                    visible: !!riga.modelData.icona
+                    visible: !!riga.modelData.icon
                     x: anello.specchio ? 22 : 10
                     anchors.verticalCenter: parent.verticalCenter
                     width: 34; height: 34
@@ -553,13 +553,13 @@ PanelWindow {
                         anchors.fill: parent
                         visible: riga.attiva
                         smusso: 6
-                        riempimento: Core.c.fondo
+                        riempimento: Core.c.background
                         linea: "transparent"
                     }
                     Icona {
                         anchors.centerIn: parent
                         lato: 28
-                        source: riga.modelData.icona || ""
+                        source: riga.modelData.icon || ""
                     }
                 }
                 Column {
@@ -572,8 +572,8 @@ PanelWindow {
                         id: titolo
                         width: parent.width
                         elide: Text.ElideRight
-                        text: riga.modelData.titolo
-                        color: riga.attiva ? Core.c.fondo : (riga.modelData.pericolo ? Core.c.critico : Core.c.testo)
+                        text: riga.modelData.title
+                        color: riga.attiva ? Core.c.background : (riga.modelData.pericolo ? Core.c.critical : Core.c.text)
                         font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold
                     }
                     Text {
@@ -582,18 +582,18 @@ PanelWindow {
                         width: parent.width
                         elide: Text.ElideMiddle
                         text: riga.modelData.dettaglio || ""
-                        color: riga.attiva ? Core.c.fondo : Core.c.testoTenue
+                        color: riga.attiva ? Core.c.background : Core.c.dim_text
                         font.family: Core.fontMono; font.pixelSize: 11
                     }
                     Rectangle {
-                        visible: riga.modelData.valore >= 0
+                        visible: riga.modelData.value >= 0
                         width: parent.width; height: 5
-                        color: riga.attiva ? Core.alfa(Core.c.fondo, 0.3) : Core.alfa(Core.c.accento, 0.15)
+                        color: riga.attiva ? Core.alfa(Core.c.background, 0.3) : Core.alfa(Core.c.accent, 0.15)
                         Rectangle {
-                            width: parent.width * Math.max(0, Math.min(1, riga.modelData.valore))
+                            width: parent.width * Math.max(0, Math.min(1, riga.modelData.value))
                             height: parent.height
-                            color: riga.attiva ? Core.c.fondo
-                                 : (riga.modelData.valore > 0.9 ? Core.c.critico : Core.c.accento)
+                            color: riga.attiva ? Core.c.background
+                                 : (riga.modelData.value > 0.9 ? Core.c.critical : Core.c.accent)
                         }
                     }
                 }
@@ -654,49 +654,49 @@ PanelWindow {
                     width: barraDock.lato; height: barraDock.lato
                     anchors.verticalCenter: parent.verticalCenter
                     smusso: 9
-                    riempimento: cellaDock.attiva ? Core.c.accento : Core.c.pannello
-                    linea: cellaDock.modelData.pericolo ? Core.c.critico : (cellaDock.attiva ? Core.c.accento : Core.c.lineaInattiva)
+                    riempimento: cellaDock.attiva ? Core.c.accent : Core.c.panel
+                    linea: cellaDock.modelData.pericolo ? Core.c.critical : (cellaDock.attiva ? Core.c.accent : Core.c.inactive_line)
                     // evidenziazione: la voce sotto il puntatore cresce
                     scale: cellaDock.attiva ? 1.16 : 1
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                     Smussato {
                         anchors.centerIn: parent
                         width: 40; height: 40
-                        visible: cellaDock.attiva && !!cellaDock.modelData.icona
+                        visible: cellaDock.attiva && !!cellaDock.modelData.icon
                         smusso: 6
-                        riempimento: Core.c.fondo
+                        riempimento: Core.c.background
                         linea: "transparent"
                     }
                     Icona {
                         anchors.centerIn: parent
                         lato: 32
-                        source: cellaDock.modelData.icona || ""
+                        source: cellaDock.modelData.icon || ""
                     }
                     // senza icona: l'iniziale
                     Text {
-                        visible: !cellaDock.modelData.icona
+                        visible: !cellaDock.modelData.icon
                         anchors.centerIn: parent
-                        text: String(cellaDock.modelData.titolo || "?").replace(/^[‹+\s]+/, "").charAt(0).toUpperCase()
-                        color: cellaDock.attiva ? Core.c.fondo : Core.c.testo
+                        text: String(cellaDock.modelData.title || "?").replace(/^[‹+\s]+/, "").charAt(0).toUpperCase()
+                        color: cellaDock.attiva ? Core.c.background : Core.c.text
                         font.family: Core.fontTitoli; font.pixelSize: 22; font.weight: Font.Bold
                     }
                     // valore: una barra sottile in basso
                     Rectangle {
-                        visible: cellaDock.modelData.valore >= 0
+                        visible: cellaDock.modelData.value >= 0
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
                         height: 3
-                        color: Core.alfa(cellaDock.attiva ? Core.c.fondo : Core.c.accento, 0.25)
+                        color: Core.alfa(cellaDock.attiva ? Core.c.background : Core.c.accent, 0.25)
                         Rectangle {
-                            width: parent.width * Math.max(0, Math.min(1, cellaDock.modelData.valore))
+                            width: parent.width * Math.max(0, Math.min(1, cellaDock.modelData.value))
                             height: parent.height
-                            color: cellaDock.attiva ? Core.c.fondo : (cellaDock.modelData.valore > 0.9 ? Core.c.critico : Core.c.accento)
+                            color: cellaDock.attiva ? Core.c.background : (cellaDock.modelData.value > 0.9 ? Core.c.critical : Core.c.accent)
                         }
                     }
                     Rectangle {
-                        visible: cellaDock.modelData.colore !== "" && cellaDock.modelData.colore !== undefined
+                        visible: cellaDock.modelData.color !== "" && cellaDock.modelData.color !== undefined
                         anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 4 }
                         width: 3
-                        color: cellaDock.modelData.colore || "transparent"
+                        color: cellaDock.modelData.color || "transparent"
                     }
                 }
                 MouseArea {
@@ -721,8 +721,8 @@ PanelWindow {
             x: Math.max(8, Math.min(anello.width - width - 8, centro - width / 2))
             y: anello.versoAlto ? barraDock.y - height - 4 : barraDock.y + barraDock.height + 4
             smusso: 7
-            riempimento: Core.c.fondo
-            linea: Core.c.accento
+            riempimento: Core.c.background
+            linea: Core.c.accent
             Behavior on x { NumberAnimation { duration: Core.anim; easing.type: Easing.OutCubic } }
             Column {
                 anchors.centerIn: parent
@@ -730,8 +730,8 @@ PanelWindow {
                 Text {
                     id: testoDock
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: etichettaDock.voce ? etichettaDock.voce.titolo : ""
-                    color: etichettaDock.voce && etichettaDock.voce.pericolo ? Core.c.critico : Core.c.testo
+                    text: etichettaDock.voce ? etichettaDock.voce.title : ""
+                    color: etichettaDock.voce && etichettaDock.voce.pericolo ? Core.c.critical : Core.c.text
                     font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
                 }
                 Text {
@@ -739,7 +739,7 @@ PanelWindow {
                     visible: text !== ""
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: etichettaDock.voce ? (etichettaDock.voce.dettaglio || "") : ""
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 11
                 }
             }
@@ -748,12 +748,12 @@ PanelWindow {
             visible: (anello.dock ? barraDock.count : elenco.count) === 0 && !anello.vuoto
             x: elenco.x; y: elenco.y + 16
             text: ricerca.text || anello.scelto < 0 ? Core.tr("ui.nessun_risultato")
-                 : anello.spicchi[anello.scelto].id === "scenari" ? Core.tr("ui.scenari_vuoto")
+                 : anello.spicchi[anello.scelto].id === "scenarios" ? Core.tr("ui.scenari_vuoto")
                  : anello.spicchi[anello.scelto].id === "host" ? Core.tr("ui.host_vuoto")
                  : anello.spicchi[anello.scelto].id === "file" ? Core.tr("ui.documenti_vuoto")
                  : Core.tr("ui.nessun_risultato")
             width: anello.largElenco; wrapMode: Text.WordWrap
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 12
         }
 
@@ -762,15 +762,15 @@ PanelWindow {
             id: campoRicerca
             x: anello.cx - width / 2; y: anello.cimaRicerca
             width: 420; height: 38
-            riempimento: Core.c.superficie
-            linea: ricerca.activeFocus ? Core.c.accento : Core.c.lineaInattiva
+            riempimento: Core.c.surface
+            linea: ricerca.activeFocus ? Core.c.accent : Core.c.inactive_line
             smusso: 8
             TextInput {
                 id: ricerca
                 anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
                 verticalAlignment: TextInput.AlignVCenter
-                color: Core.c.testo
-                selectionColor: Core.alfa(Core.c.accento, 0.4)
+                color: Core.c.text
+                selectionColor: Core.alfa(Core.c.accent, 0.4)
                 font.family: Core.fontMono; font.pixelSize: 14
                 clip: true
                 onTextChanged: elenco.currentIndex = 0
@@ -779,7 +779,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !ricerca.text
                     text: Core.tr("ui.anello_cerca")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font: ricerca.font
                 }
 
@@ -842,7 +842,7 @@ PanelWindow {
             text: anello.scelto >= 0 && !ricerca.text
                   ? Core.tr("ui.spicchio_clic", Core.tr("ui.azione_" + anello.spicchi[anello.scelto].id))
                   : Core.tr("ui.anello_suggerimento")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 11
         }
     }

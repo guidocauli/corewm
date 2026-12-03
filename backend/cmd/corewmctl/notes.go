@@ -18,12 +18,12 @@ func cmdNotes(cmd string, args []string) error {
 	dir := notes.Folder(g.NotesDir)
 	switch cmd {
 	case "notes":
-		notes.Migrate(config.Path("note.md"), dir)
+		notes.Migrate(config.Path("notes.md"), dir)
 		l, err := notes.List(dir)
 		if err != nil {
 			return err
 		}
-		return printJSON(map[string]any{"cartella": dir, "note": l})
+		return printJSON(map[string]any{"folder": dir, "notes": l})
 	case "note-new":
 		format := "md"
 		if len(args) > 0 && (args[0] == "--txt" || args[0] == "--md") {
@@ -34,7 +34,7 @@ func cmdNotes(cmd string, args []string) error {
 		if err != nil {
 			return err
 		}
-		return printJSON(map[string]string{"percorso": p})
+		return printJSON(map[string]string{"path": p})
 	case "note-del":
 		if len(args) != 1 {
 			return errors.New("note-del PERCORSO")

@@ -35,11 +35,11 @@ PanelWindow {
     }
 
     readonly property var voci: [
-        { id: "terminale", chiave: "ui.linguetta_terminale" },
-        { id: "notifiche", chiave: "ui.linguetta_notifiche" },
-        { id: "appunti",   chiave: "ui.linguetta_appunti" },
-        { id: "host",      chiave: "ui.linguetta_host" },
-        { id: "note",      chiave: "ui.linguetta_note" }
+        { id: "terminal", key: "ui.linguetta_terminale" },
+        { id: "notifications", key: "ui.linguetta_notifiche" },
+        { id: "clipboard",   key: "ui.linguetta_appunti" },
+        { id: "host",      key: "ui.linguetta_host" },
+        { id: "notes",      key: "ui.linguetta_note" }
     ]
 
     Column {
@@ -53,7 +53,7 @@ PanelWindow {
                 id: voce
                 required property var modelData
                 readonly property bool aperta: Core.linguetta === modelData.id
-                readonly property int contatore: modelData.id === "notifiche" ? Core.quanteNotifiche : 0
+                readonly property int contatore: modelData.id === "notifications" ? Core.quanteNotifiche : 0
                 width: 34; height: striscia.alta
 
                 Shape {
@@ -62,9 +62,9 @@ PanelWindow {
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         id: pathLinguetta
-                        readonly property color pieno: Core.forza(voce.aperta ? Core.c.accento
-                                 : (voce.contatore > 0 && Core.critiche > 0 ? Core.c.critico
-                                 : (area.containsMouse ? Core.alfa(Core.c.accento, 0.3) : Core.c.pannello)))
+                        readonly property color pieno: Core.forza(voce.aperta ? Core.c.accent
+                                 : (voce.contatore > 0 && Core.critiche > 0 ? Core.c.critical
+                                 : (area.containsMouse ? Core.alfa(Core.c.accent, 0.3) : Core.c.panel)))
                         // gradiente chiaro-scuro lungo la linguetta
                         fillGradient: LinearGradient {
                             x1: 0; y1: 0; x2: 0; y2: voce.height
@@ -89,7 +89,7 @@ PanelWindow {
                         anchors.fill: parent
                         visible: voce.aperta
                         radius: 3
-                        color: Core.c.fondo
+                        color: Core.c.background
                     }
                     Icona {
                         anchors.centerIn: parent
@@ -109,8 +109,8 @@ PanelWindow {
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 7
                     rotation: -90
-                    text: Core.tr(voce.modelData.chiave)
-                    color: voce.aperta || (voce.contatore > 0 && Core.critiche > 0) ? Core.c.fondo : Core.c.accento
+                    text: Core.tr(voce.modelData.key)
+                    color: voce.aperta || (voce.contatore > 0 && Core.critiche > 0) ? Core.c.background : Core.c.accent
                     font.family: Core.fontTitoli; font.pixelSize: striscia.alta < 115 ? 11 : 13; font.weight: Font.Bold
                     font.letterSpacing: striscia.alta < 115 || voce.contatore > 0 ? 1 : 2
                 }
@@ -121,11 +121,11 @@ PanelWindow {
                     x: iconaL.visible ? iconaL.x + iconaL.width - 14 : (parent.width - width) / 2
                     y: iconaL.visible ? iconaL.y - 10 : 12
                     width: 22; height: 19
-                    riempimento: Core.c.critico
+                    riempimento: Core.c.critical
                     Text {
                         anchors.centerIn: parent
                         text: voce.contatore > 9 ? "9+" : voce.contatore
-                        color: Core.c.fondo
+                        color: Core.c.background
                         font.family: Core.fontMono; font.pixelSize: 11; font.weight: Font.Bold
                     }
                 }
@@ -137,7 +137,7 @@ PanelWindow {
                     onClicked: { attesa.stop(); terminali.chiudi(); Core.alternaLinguetta(voce.modelData.id) }
                     // linguetta Terminale: fermandosi sopra compare l'elenco dei terminali aperti
                     onContainsMouseChanged: {
-                        if (voce.modelData.id !== "terminale") return
+                        if (voce.modelData.id !== "terminal") return
                         if (containsMouse) attesa.restart(); else attesa.stop()
                     }
                 }
@@ -152,11 +152,11 @@ PanelWindow {
                     aSinistra: true
                     larghezza: 300
                     titolo: Core.tr("ui.terminali_aperti")
-                    voci: voce.modelData.id !== "terminale" ? [] : striscia.terminaliAperti().map(t => ({
-                        testo: (t.activated ? "▸ " : "") + (t.title || t.appId) + (t.minimized ? " ·" : ""),
+                    voci: voce.modelData.id !== "terminal" ? [] : striscia.terminaliAperti().map(t => ({
+                        text: (t.activated ? "▸ " : "") + (t.title || t.appId) + (t.minimized ? " ·" : ""),
                         azione: () => t.activate()
                     })).concat([{ separatore: true },
-                                { testo: "+ " + Core.tr("ui.terminale_nuovo"), azione: () => Core.apriTerminale() }])
+                                { text: "+ " + Core.tr("ui.terminale_nuovo"), azione: () => Core.apriTerminale() }])
                 }
             }
         }

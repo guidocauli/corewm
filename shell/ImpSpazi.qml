@@ -11,9 +11,9 @@ Flickable {
     clip: true
 
     readonly property var monitor: {
-        const l = [{ id: "", testo: "ui.spazio_qualsiasi" }]
+        const l = [{ id: "", text: "ui.spazio_qualsiasi" }]
         for (let i = 0; i < Quickshell.screens.length; i++)
-            l.push({ id: Quickshell.screens[i].name, testo: Quickshell.screens[i].name })
+            l.push({ id: Quickshell.screens[i].name, text: Quickshell.screens[i].name })
         return l
     }
 
@@ -27,7 +27,7 @@ Flickable {
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.spazi_tabella_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
         // larghezze delle colonne
@@ -44,12 +44,12 @@ Flickable {
                     required property var modelData
                     width: modelData[0]
                     text: Core.tr(modelData[1]).toUpperCase()
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
                 }
             }
         }
-        Rectangle { width: col.width; height: 1; color: Core.alfa(Core.c.accento, 0.4) }
+        Rectangle { width: col.width; height: 1; color: Core.alfa(Core.c.accent, 0.4) }
         Column {
         width: col.width
         Repeater {
@@ -59,10 +59,10 @@ Flickable {
                 required property int modelData
                 required property int index
                 readonly property bool attivo: Core.spazioAttivo() === modelData
-                readonly property var dati: { void Core.giroSpazi; return Core.spazi.find(x => x.numero === sp.modelData) || null }
+                readonly property var dati: { void Core.giroSpazi; return Core.spazi.find(x => x.number === sp.modelData) || null }
                 width: col.width
                 height: riga.height + 10
-                color: attivo ? Core.alfa(Core.c.accento, 0.08) : (index % 2 ? Core.alfa(Core.c.testo, 0.03) : "transparent")
+                color: attivo ? Core.alfa(Core.c.accent, 0.08) : (index % 2 ? Core.alfa(Core.c.text, 0.03) : "transparent")
                 Row {
                     id: riga
                     y: 5
@@ -74,12 +74,12 @@ Flickable {
                         Hex {
                             width: 22; height: 19
                             anchors.verticalCenter: parent.verticalCenter
-                            riempimento: sp.attivo ? Core.c.accento : Core.c.pannello
+                            riempimento: sp.attivo ? Core.c.accent : Core.c.panel
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: String(sp.modelData)
-                            color: sp.attivo ? Core.c.accento : Core.c.testo
+                            color: sp.attivo ? Core.c.accent : Core.c.text
                             font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold
                         }
                     }
@@ -88,8 +88,8 @@ Flickable {
                         id: campoNome
                         width: col.cResto; height: 34
                         smusso: 6
-                        riempimento: Core.c.superficie
-                        linea: nome.activeFocus ? Core.c.accento : Core.c.lineaInattiva
+                        riempimento: Core.c.surface
+                        linea: nome.activeFocus ? Core.c.accent : Core.c.inactive_line
                         readonly property string salvato: { const v = Core.valoreConfig("spazi." + sp.modelData + ".nome"); return v ? String(v) : "" }
                         function salva() {
                             const t = nome.text.trim()
@@ -100,8 +100,8 @@ Flickable {
                             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                             verticalAlignment: TextInput.AlignVCenter
                             text: campoNome.salvato
-                            color: Core.c.testo
-                            selectionColor: Core.alfa(Core.c.accento, 0.4)
+                            color: Core.c.text
+                            selectionColor: Core.alfa(Core.c.accent, 0.4)
                             font.family: Core.fontTitoli; font.pixelSize: 13
                             selectByMouse: true
                             clip: true
@@ -113,7 +113,7 @@ Flickable {
                                 visible: !parent.text && !parent.activeFocus
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: Core.tr("ui.spazio", sp.modelData)
-                                color: Core.c.testoTenue
+                                color: Core.c.dim_text
                                 font: parent.font
                             }
                         }
@@ -122,25 +122,25 @@ Flickable {
                         width: col.cResto
                         latoIcona: 0
                         valore: { const v = Core.valoreConfig("spazi." + sp.modelData + ".disposizione"); return v ? String(v) : "" }
-                        voci: [{ id: "", testo: Core.tr("ui.spazio_come_altri") }, { id: "colonne", testo: Core.tr("ui.disposizione_colonne") },
-                               { id: "pila", testo: Core.tr("ui.disposizione_pila") }]
+                        voci: [{ id: "", text: Core.tr("ui.spazio_come_altri") }, { id: "columns", text: Core.tr("ui.disposizione_colonne") },
+                               { id: "stack", text: Core.tr("ui.disposizione_pila") }]
                         onScelto: v => Core.salvaConfig("spazi." + sp.modelData + ".disposizione", v)
                     }
                     Tendina {
                         width: col.cResto
                         // con una riga per monitor lo spazio è su tutti i monitor
-                        enabled: Core.valoreConfig("spazi.monitor") === "separati"
+                        enabled: Core.valoreConfig("workspaces.monitor") === "separate"
                         opacity: enabled ? 1 : 0.4
                         valore: { const v = Core.valoreConfig("spazi." + sp.modelData + ".monitor"); return v ? String(v) : "" }
-                        voci: imp.monitor.map(m => ({ id: m.id, testo: m.id === "" ? Core.tr(m.testo) : m.testo, icona: m.id === "" ? "" : "video-display" }))
+                        voci: imp.monitor.map(m => ({ id: m.id, text: m.id === "" ? Core.tr(m.text) : m.text, icon: m.id === "" ? "" : "video-display" }))
                         onScelto: v => Core.salvaConfig("spazi." + sp.modelData + ".monitor", v)
                     }
                     Text {
                         width: col.cFinestre; height: 34
                         verticalAlignment: Text.AlignVCenter
                         horizontalAlignment: Text.AlignHCenter
-                        text: sp.dati ? String(sp.dati.finestre) : "0"
-                        color: sp.dati && sp.dati.finestre ? Core.c.testo : Core.c.testoTenue
+                        text: sp.dati ? String(sp.dati.windows) : "0"
+                        color: sp.dati && sp.dati.windows ? Core.c.text : Core.c.dim_text
                         font.family: Core.fontMono; font.pixelSize: 13
                     }
                     Pulsante {
@@ -160,7 +160,7 @@ Flickable {
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.regole_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
         TabellaRegole { width: col.width; monitor: imp.monitor }
@@ -168,26 +168,26 @@ Flickable {
         Titoletto { width: col.width; testo: "ui.spazi_monitor" }
         Scelta {
             width: col.width
-            chiave: "spazi.monitor"; etichetta: ""; aiuto: "ui.spazi_monitor_aiuto"; predefinito: "righe"
-            valori: [{ id: "righe", testo: "ui.spazi_monitor_righe" }, { id: "separati", testo: "ui.spazi_monitor_separati" }]
+            chiave: "workspaces.monitor"; etichetta: ""; aiuto: "ui.spazi_monitor_aiuto"; predefinito: "rows"
+            valori: [{ id: "rows", text: "ui.spazi_monitor_righe" }, { id: "separate", text: "ui.spazi_monitor_separati" }]
         }
         Titoletto { width: col.width; testo: "ui.spazi_nido" }
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.spazi_nido_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
         Scelta {
             width: col.width
-            chiave: "spazi.tasto_centrale"; etichetta: "ui.spazi_tasto"; aiuto: "ui.spazi_tasto_aiuto"; predefinito: "sempre"
-            valori: [{ id: "sempre", testo: "ui.spazi_tasto_sempre" }, { id: "sfondo", testo: "ui.spazi_tasto_sfondo" },
-                     { id: "super", testo: "ui.spazi_tasto_super" }, { id: "spento", testo: "ui.disattivo" }]
+            chiave: "workspaces.tasto_centrale"; etichetta: "ui.spazi_tasto"; aiuto: "ui.spazi_tasto_aiuto"; predefinito: "always"
+            valori: [{ id: "always", text: "ui.spazi_tasto_sempre" }, { id: "background", text: "ui.spazi_tasto_sfondo" },
+                     { id: "super", text: "ui.spazi_tasto_super" }, { id: "off", text: "ui.disattivo" }]
         }
         Scelta {
             width: col.width
-            chiave: "input.touchpad_gesti"; etichetta: "ui.input_gesti"; aiuto: "ui.input_gesti_aiuto"; predefinito: "true"
-            valori: [{ id: "true", testo: "ui.attivo" }, { id: "false", testo: "ui.disattivo" }]
+            chiave: "input.touchpad_gestures"; etichetta: "ui.input_gesti"; aiuto: "ui.input_gesti_aiuto"; predefinito: "true"
+            valori: [{ id: "true", text: "ui.attivo" }, { id: "false", text: "ui.disattivo" }]
         }
 
         Item { width: 1; height: 10 }

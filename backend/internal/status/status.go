@@ -20,9 +20,9 @@ import (
 // Stato di un host in un controllo.
 type State struct {
 	Host  string `json:"host"`
-	State string `json:"stato"`
+	State string `json:"state"`
 	Ms    int64  `json:"ms"`
-	Now   string `json:"ora"`
+	Now   string `json:"time"`
 }
 
 // Sonda: per le prove si può sostituire.
@@ -52,7 +52,7 @@ var Default = Probe{
 func (s Probe) Check(ctx context.Context, h hosts.Host, defaultPort int) State {
 	st := State{Host: h.Name, Now: time.Now().Format(time.RFC3339)}
 	if h.Maintenance {
-		st.State = "manutenzione"
+		st.State = "maintenance"
 		return st
 	}
 	// host web e ftp: la porta del loro protocollo; un indirizzo URL dà il nome
@@ -66,7 +66,7 @@ func (s Probe) Check(ctx context.Context, h hosts.Host, defaultPort int) State {
 	c, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	if d, err := s.TCP(c, net.JoinHostPort(dest, strconv.Itoa(port))); err == nil {
-		st.State, st.Ms = "su", d.Milliseconds()
+		st.State, st.Ms = "up", d.Milliseconds()
 		return st
 	}
 	c2, cancel2 := context.WithTimeout(ctx, 4*time.Second)
@@ -75,7 +75,7 @@ func (s Probe) Check(ctx context.Context, h hosts.Host, defaultPort int) State {
 		st.State = "ping"
 		return st
 	}
-	st.State = "giu"
+	st.State = "down"
 	return st
 }
 

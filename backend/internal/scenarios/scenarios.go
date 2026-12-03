@@ -15,6 +15,7 @@
 package scenarios
 
 import (
+	"corewm/internal/compat"
 	"corewm/internal/i18n"
 	"errors"
 	"io/fs"
@@ -35,16 +36,16 @@ type Step struct {
 	// App e Posto: la prossima finestra di App si apre con le regole di
 	// Posto ("monitor=DP-1, fluttuante, larghezza=0.5, massimizzata").
 	App       string `toml:"app,omitempty" json:"app,omitempty"`
-	Placement string `toml:"posto,omitempty" json:"posto,omitempty"`
+	Placement string `toml:"placement,omitempty" json:"placement,omitempty"`
 }
 
 // Scenario è un insieme ordinato di passi.
 type Scenario struct {
-	Name        string `toml:"nome" json:"nome"`
-	Description string `toml:"descrizione" json:"descrizione"`
-	Steps       []Step `toml:"passo" json:"passi"`
+	Name        string `toml:"name" json:"name"`
+	Description string `toml:"description" json:"description"`
+	Steps       []Step `toml:"step" json:"steps"`
 	// Locale: salvato da Core:WM (scenari.local.toml): si può eliminare.
-	Local bool `toml:"-" json:"locale"`
+	Local bool `toml:"-" json:"local"`
 }
 
 type file struct {
@@ -54,7 +55,7 @@ type file struct {
 // Carica legge gli scenari da path. File mancante = nessuno scenario.
 func Load(path string) ([]Scenario, error) {
 	var f file
-	if _, err := toml.DecodeFile(path, &f); err != nil {
+	if _, err := compat.DecodeFile(path, Schema, &f); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return []Scenario{}, nil
 		}
@@ -152,7 +153,7 @@ func Run(s Scenario, pause time.Duration, command func(string, map[string]any) e
 			if a.App != "" && a.Placement != "" {
 				rule := a.Placement
 				if a.Space != 0 {
-					rule = "spazio=" + strconv.Itoa(a.Space) + ", " + rule
+					rule = "workspace=" + strconv.Itoa(a.Space) + ", " + rule
 				}
 				if err := command("place", map[string]any{"app": a.App, "rule": rule}); err != nil {
 					return err
@@ -192,10 +193,10 @@ func FromWindows(name, description string, windows []Window, command func(Window
 			spot = append(spot, "monitor="+f.Monitor)
 		}
 		if f.Floating {
-			spot = append(spot, "fluttuante")
+			spot = append(spot, "floating")
 		}
 		if f.Maximized {
-			spot = append(spot, "massimizzata")
+			spot = append(spot, "maximized")
 		}
 		p := Step{Exec: exec, App: f.App, Placement: strings.Join(spot, ", ")}
 		if f.Space > 0 {
@@ -209,7 +210,7 @@ func FromWindows(name, description string, windows []Window, command func(Window
 // Salva aggiunge (o sostituisce, per nome) uno scenario in path.
 func Save(path string, s Scenario) error {
 	var f file
-	if _, err := toml.DecodeFile(path, &f); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if _, err := compat.DecodeFile(path, Schema, &f); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	replaced := false
@@ -241,7 +242,7 @@ var ErrNotLocal = errors.New("non locale")
 // Elimina toglie uno scenario salvato da Core:WM (file locale).
 func Delete(path, name string) error {
 	var f file
-	if _, err := toml.DecodeFile(path, &f); err != nil {
+	if _, err := compat.DecodeFile(path, Schema, &f); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return ErrNotLocal
 		}
@@ -268,3 +269,10 @@ func Delete(path, name string) error {
 	}
 	return os.Rename(tmp, path)
 }
+
+// Schema: scenari delle versioni precedenti (chiavi e regole in italiano).
+var Schema = &compat.Schema{Children: map[string]*compat.Schema{
+	"scenario": {Children: map[string]*compat.Schema{
+		"step": {Children: map[string]*compat.Schema{"placement": {Fn: compat.Rule}}},
+	}},
+}}

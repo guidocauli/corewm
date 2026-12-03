@@ -27,7 +27,7 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
             size: (0, 0).into(),
             subpixel: Subpixel::Unknown,
             make: "Core:WM".into(),
-            model: "annidato".into(),
+            model: "nested".into(),
         },
     );
     let _globale = output.create_global::<CoreWm>(&dati.display_handle);

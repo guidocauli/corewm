@@ -18,32 +18,32 @@ FloatingWindow {
     implicitWidth: 980
     implicitHeight: 740
     minimumSize: Qt.size(720, 480)
-    color: Core.c.fondo
+    color: Core.c.background
     onApertoChanged: { visible = aperto; if (aperto) Core.risincronizza() }
     // chiusa da ION (pulsante della barra, Mod+Q): le Impostazioni sono chiuse
     onVisibleChanged: if (!visible && aperto) Core.impostazioniAperte = false
     Component.onCompleted: visible = aperto
 
     readonly property var sezioni: [
-        { id: "generale", chiave: "ui.sez_generale" },
-        { id: "aspetto",  chiave: "ui.sez_aspetto" },
-        { id: "app",      chiave: "ui.sez_app" },
-        { id: "barra",    chiave: "ui.sez_barra" },
-        { id: "schermi",  chiave: "ui.sez_schermi" },
-        { id: "spazi",    chiave: "ui.sez_spazi" },
-        { id: "input",    chiave: "ui.sez_input" },
-        { id: "alimentazione", chiave: "ui.sez_alimentazione" },
-        { id: "scorciatoie", chiave: "ui.sez_scorciatoie" },
-        { id: "predefinite", chiave: "ui.sez_predefinite" },
-        { id: "notifiche", chiave: "ui.sez_notifiche" },
-        { id: "host",     chiave: "ui.sez_host" },
-        { id: "ssh",      chiave: "ui.sez_ssh" },
-        { id: "scenari",  chiave: "ui.sez_scenari" }
+        { id: "generale", key: "ui.sez_generale" },
+        { id: "appearance",  key: "ui.sez_aspetto" },
+        { id: "app",      key: "ui.sez_app" },
+        { id: "bar",    key: "ui.sez_barra" },
+        { id: "schermi",  key: "ui.sez_schermi" },
+        { id: "workspaces",    key: "ui.sez_spazi" },
+        { id: "input",    key: "ui.sez_input" },
+        { id: "power", key: "ui.sez_alimentazione" },
+        { id: "shortcuts", key: "ui.sez_scorciatoie" },
+        { id: "defaults", key: "ui.sez_predefinite" },
+        { id: "notifications", key: "ui.sez_notifiche" },
+        { id: "host",     key: "ui.sez_host" },
+        { id: "ssh",      key: "ui.sez_ssh" },
+        { id: "scenarios",  key: "ui.sez_scenari" }
     ]
     // sezioni in file a parte
-    readonly property var fileSezioni: ({ ssh: "ImpSsh.qml", schermi: "ImpSchermi.qml", spazi: "ImpSpazi.qml", input: "ImpInput.qml",
-        scorciatoie: "ImpScorciatoie.qml", predefinite: "ImpPredefinite.qml", notifiche: "ImpNotifiche.qml",
-        scenari: "ImpScenari.qml", alimentazione: "ImpAlimentazione.qml" })
+    readonly property var fileSezioni: ({ ssh: "ImpSsh.qml", schermi: "ImpSchermi.qml", workspaces: "ImpSpazi.qml", input: "ImpInput.qml",
+        shortcuts: "ImpScorciatoie.qml", defaults: "ImpPredefinite.qml", notifications: "ImpNotifiche.qml",
+        scenarios: "ImpScenari.qml", power: "ImpAlimentazione.qml" })
 
     function chiudi() { Core.impostazioniAperte = false }
 
@@ -56,7 +56,7 @@ FloatingWindow {
     Smussato {
         id: riquadro
         anchors.fill: parent
-        riempimento: Core.c.fondo
+        riempimento: Core.c.background
         // il contorno (con la barra del titolo) lo disegna ION: niente cornice doppia
         linea: "transparent"
         smusso: 0
@@ -79,9 +79,9 @@ FloatingWindow {
                     width: menu.width; height: 32
                     Etichetta {
                         anchors.fill: parent
-                        fondo: voce.attiva ? Core.c.accento : (area.containsMouse ? Core.alfa(Core.c.accento, 0.2) : Core.c.pannello)
-                        colore: voce.attiva ? Core.c.fondo : Core.c.testo
-                        testo: Core.tr(voce.modelData.chiave)
+                        fondo: voce.attiva ? Core.c.accent : (area.containsMouse ? Core.alfa(Core.c.accent, 0.2) : Core.c.panel)
+                        colore: voce.attiva ? Core.c.background : Core.c.text
+                        testo: Core.tr(voce.modelData.key)
                         dimensione: 14
                     }
                     MouseArea {
@@ -99,7 +99,7 @@ FloatingWindow {
             width: menu.width
             wrapMode: Text.WordWrap
             text: Core.tr("ui.impostazioni_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 10
         }
 
@@ -115,10 +115,10 @@ FloatingWindow {
             Loader {
                 anchors.fill: parent
                 active: !finestra.fileSezioni[Core.sezione]
-                sourceComponent: Core.sezione === "aspetto" ? sezAspetto
+                sourceComponent: Core.sezione === "appearance" ? sezAspetto
                                : Core.sezione === "app" ? sezApp
                                : Core.sezione === "host" ? sezHost
-                               : Core.sezione === "barra" ? sezBarra
+                               : Core.sezione === "bar" ? sezBarra
                                : sezGenerale
             }
         }
@@ -128,7 +128,7 @@ FloatingWindow {
             height: 18
             elide: Text.ElideRight
             text: Core.errore ? Core.tr("ui.errore", Core.errore) : ""
-            color: Core.c.critico
+            color: Core.c.critical
             font.family: Core.fontMono; font.pixelSize: 12
         }
     }
@@ -151,17 +151,17 @@ FloatingWindow {
                 // Niri o principale + pila), barre delle app, colori Adwaita
                 Repeater {
                     model: [
-                        { chiave: "disposizione", etichetta: "ui.opt_disposizione", aiuto: "ui.opt_disposizione_aiuto", predefinito: "colonne",
-                          valori: [{ id: "colonne", testo: "ui.disposizione_colonne" }, { id: "pila", testo: "ui.disposizione_pila" }] },
-                        { chiave: "animazioni", etichetta: "ui.opt_animazioni", aiuto: "ui.opt_animazioni_aiuto", predefinito: "normali",
-                          valori: [{ id: "spente", testo: "ui.anim_spente" }, { id: "veloci", testo: "ui.anim_veloci" },
-                                   { id: "normali", testo: "ui.anim_normali" }, { id: "lente", testo: "ui.anim_lente" }] },
-                        { chiave: "raggruppa_task", etichetta: "ui.opt_raggruppa", aiuto: "ui.opt_raggruppa_aiuto", predefinito: "auto",
-                          valori: [{ id: "auto", testo: "ui.raggruppa_auto" }, { id: "sempre", testo: "ui.raggruppa_sempre" }, { id: "mai", testo: "ui.raggruppa_mai" }] },
-                        { chiave: "decorazioni", etichetta: "ui.opt_decorazioni", aiuto: "ui.opt_decorazioni_aiuto", predefinito: "auto",
-                          valori: [{ id: "auto", testo: "ui.decorazioni_auto" }, { id: "next", testo: "ui.decorazioni_next" }] },
-                        { chiave: "adwaita", etichetta: "ui.opt_adwaita", aiuto: "ui.opt_adwaita_aiuto", predefinito: "true",
-                          valori: [{ id: "true", testo: "ui.attivo" }, { id: "false", testo: "ui.disattivo" }] }
+                        { key: "layout", label: "ui.opt_disposizione", aiuto: "ui.opt_disposizione_aiuto", predefinito: "columns",
+                          valori: [{ id: "columns", text: "ui.disposizione_colonne" }, { id: "stack", text: "ui.disposizione_pila" }] },
+                        { key: "animations", label: "ui.opt_animazioni", aiuto: "ui.opt_animazioni_aiuto", predefinito: "normal",
+                          valori: [{ id: "off", text: "ui.anim_spente" }, { id: "fast", text: "ui.anim_veloci" },
+                                   { id: "normal", text: "ui.anim_normali" }, { id: "slow", text: "ui.anim_lente" }] },
+                        { key: "group_tasks", label: "ui.opt_raggruppa", aiuto: "ui.opt_raggruppa_aiuto", predefinito: "auto",
+                          valori: [{ id: "auto", text: "ui.raggruppa_auto" }, { id: "always", text: "ui.raggruppa_sempre" }, { id: "never", text: "ui.raggruppa_mai" }] },
+                        { key: "decorations", label: "ui.opt_decorazioni", aiuto: "ui.opt_decorazioni_aiuto", predefinito: "auto",
+                          valori: [{ id: "auto", text: "ui.decorazioni_auto" }, { id: "next", text: "ui.decorazioni_next" }] },
+                        { key: "adwaita", label: "ui.opt_adwaita", aiuto: "ui.opt_adwaita_aiuto", predefinito: "true",
+                          valori: [{ id: "true", text: "ui.attivo" }, { id: "false", text: "ui.disattivo" }] }
                     ]
                     Column {
                         id: scelta
@@ -169,12 +169,12 @@ FloatingWindow {
                         width: colGen.width
                         spacing: 5
                         readonly property string attuale: {
-                            const v = Core.config[modelData.chiave]
+                            const v = Core.config[modelData.key]
                             return (v === undefined || v === null || v === "") ? modelData.predefinito : String(v)
                         }
                         Text {
-                            text: Core.tr(scelta.modelData.etichetta)
-                            color: Core.c.testoTenue
+                            text: Core.tr(scelta.modelData.label)
+                            color: Core.c.dim_text
                             font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
                         }
                         Flow {
@@ -184,9 +184,9 @@ FloatingWindow {
                                 model: scelta.modelData.valori
                                 Pulsante {
                                     required property var modelData
-                                    testo: Core.tr(modelData.testo)
+                                    testo: Core.tr(modelData.text)
                                     accento: scelta.attuale === modelData.id
-                                    onPremuto: Core.salvaConfig(scelta.modelData.chiave, modelData.id)
+                                    onPremuto: Core.salvaConfig(scelta.modelData.key, modelData.id)
                                 }
                             }
                         }
@@ -194,7 +194,7 @@ FloatingWindow {
                             width: colGen.width
                             wrapMode: Text.Wrap
                             text: Core.tr(scelta.modelData.aiuto)
-                            color: Core.c.testoTenue
+                            color: Core.c.dim_text
                             font.family: Core.fontTitoli; font.pixelSize: 11
                         }
                     }
@@ -202,42 +202,42 @@ FloatingWindow {
                 // valori numerici: cursori a scorrimento
                 Cursore {
                     width: colGen.width
-                    chiave: "scala"; etichetta: "ui.opt_scala"; aiuto: "ui.opt_scala_aiuto"; predefinito: "auto"
+                    chiave: "scale"; etichetta: "ui.opt_scala"; aiuto: "ui.opt_scala_aiuto"; predefinito: "auto"
                     minimo: 0.75; massimo: 3; passo: 0.05; fattore: 100; unita: "%"
-                    speciali: [{ id: "auto", testo: "ui.scala_auto" }]
+                    speciali: [{ id: "auto", text: "ui.scala_auto" }]
                 }
                 Cursore {
                     width: colGen.width
-                    chiave: "larghezza_colonne"; etichetta: "ui.opt_larghezza"; aiuto: "ui.opt_larghezza_aiuto"; predefinito: "piena"
+                    chiave: "column_width"; etichetta: "ui.opt_larghezza"; aiuto: "ui.opt_larghezza_aiuto"; predefinito: "full"
                     minimo: 0.2; massimo: 1; passo: 0.05; fattore: 100; unita: "%"
-                    speciali: [{ id: "piena", testo: "ui.larghezza_piena" }, { id: "auto", testo: "ui.larghezza_auto" }]
+                    speciali: [{ id: "full", text: "ui.larghezza_piena" }, { id: "auto", text: "ui.larghezza_auto" }]
                 }
                 Cursore {
                     width: colGen.width
-                    chiave: "fessura"; etichetta: "ui.opt_fessura"; aiuto: "ui.opt_fessura_aiuto"; predefinito: "tema"
+                    chiave: "gap"; etichetta: "ui.opt_fessura"; aiuto: "ui.opt_fessura_aiuto"; predefinito: "theme"
                     minimo: 0; massimo: 64; passo: 1; unita: " px"
-                    speciali: [{ id: "tema", testo: "ui.fessura_tema" }]
+                    speciali: [{ id: "theme", text: "ui.fessura_tema" }]
                 }
                 Cursore {
                     width: colGen.width
-                    chiave: "margine"; etichetta: "ui.opt_margine"; aiuto: "ui.opt_margine_aiuto"; predefinito: "0"
+                    chiave: "margin"; etichetta: "ui.opt_margine"; aiuto: "ui.opt_margine_aiuto"; predefinito: "0"
                     minimo: 0; massimo: 200; passo: 2; unita: " px"
                 }
                 Scelta {
                     width: colGen.width
-                    chiave: "servizi.sessione"; etichetta: "ui.opt_sessione"; aiuto: "ui.opt_sessione_aiuto"; predefinito: "spento"
-                    valori: [{ id: "ripristina", testo: "ui.opt_sessione_ripristina" }, { id: "spento", testo: "ui.disattivo" }]
+                    chiave: "services.session"; etichetta: "ui.opt_sessione"; aiuto: "ui.opt_sessione_aiuto"; predefinito: "off"
+                    valori: [{ id: "restore", text: "ui.opt_sessione_ripristina" }, { id: "off", text: "ui.disattivo" }]
                 }
                 Cursore {
                     width: colGen.width
-                    chiave: "servizi.host_controllo"; etichetta: "ui.opt_host_controllo"; aiuto: "ui.opt_host_controllo_aiuto"; predefinito: "60"
+                    chiave: "services.host_check"; etichetta: "ui.opt_host_controllo"; aiuto: "ui.opt_host_controllo_aiuto"; predefinito: "60"
                     minimo: 0; massimo: 600; passo: 15; unita: " s"
                     nomi: ({ "0": "ui.disattivo" })
                 }
                 Repeater {
                     model: [
-                        { chiave: "blocco",       etichetta: "ui.opt_blocco",       aiuto: "ui.opt_blocco_aiuto" },
-                        { chiave: "tasto_anello", etichetta: "ui.opt_tasto_anello", aiuto: "ui.opt_tasto_anello_aiuto" }
+                        { key: "lock",       label: "ui.opt_blocco",       aiuto: "ui.opt_blocco_aiuto" },
+                        { key: "ring_key", label: "ui.opt_tasto_anello", aiuto: "ui.opt_tasto_anello_aiuto" }
                     ]
                     Row {
                         id: riga
@@ -251,7 +251,7 @@ FloatingWindow {
                         property bool carico: false
                         function ricarica() {
                             carico = true
-                            campo.testo = Core.config[modelData.chiave] || ""
+                            campo.testo = Core.config[modelData.key] || ""
                             carico = false
                             salvato = true
                         }
@@ -263,7 +263,7 @@ FloatingWindow {
                         CampoTesto {
                             id: campo
                             width: riga.width - salva.width - ripristina.width - 20
-                            etichetta: Core.tr(riga.modelData.etichetta)
+                            etichetta: Core.tr(riga.modelData.label)
                             aiuto: Core.tr(riga.modelData.aiuto)
                             onInvio: salva.premuto()
                             onModificato: if (!riga.carico) riga.salvato = false
@@ -276,7 +276,7 @@ FloatingWindow {
                             implicitWidth: 92
                             onPremuto: {
                                 if (campo.testo.trim() === "") { campo.errore = true; return }
-                                Core.salvaConfig(riga.modelData.chiave, campo.testo.trim())
+                                Core.salvaConfig(riga.modelData.key, campo.testo.trim())
                                 riga.salvato = true
                             }
                         }
@@ -288,7 +288,7 @@ FloatingWindow {
                             onPremuto: {
                                 // al ritorno di corewmctl il campo mostra il valore effettivo
                                 riga.salvato = true
-                                Core.salvaConfig(riga.modelData.chiave, "")
+                                Core.salvaConfig(riga.modelData.key, "")
                             }
                         }
                     }
@@ -310,17 +310,17 @@ FloatingWindow {
                 spacing: 12
                 Text {
                     text: Core.tr("ui.opt_schema")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
                 }
                 Row {
                     spacing: 8
                     Repeater {
-                        model: ["scuro", "chiaro"]
+                        model: ["dark", "light"]
                         Pulsante {
                             required property var modelData
                             testo: Core.tr("ui.schema_" + modelData)
-                            accento: (Core.tema.schema || "scuro") === modelData
+                            accento: (Core.tema.scheme || "dark") === modelData
                             onPremuto: Core.scegliSchema(modelData)
                         }
                     }
@@ -328,7 +328,7 @@ FloatingWindow {
                 Item { width: 1; height: 4 }
                 Text {
                     text: Core.tr("ui.opt_tema")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
                 }
                 Flow {
@@ -339,25 +339,25 @@ FloatingWindow {
                         Smussato {
                             id: scheda
                             required property var modelData
-                            readonly property bool attivo: Core.tema.nome === modelData.nome
+                            readonly property bool attivo: Core.tema.name === modelData.name
                             width: 196; height: 96
                             smusso: 8
-                            riempimento: modelData.colori.fondo
-                            linea: attivo ? Core.c.accento : Core.c.lineaInattiva
+                            riempimento: modelData.colors.background
+                            linea: attivo ? Core.c.accent : Core.c.inactive_line
                             spessore: attivo ? 2 : 1
                             Text {
                                 x: 14; y: 12
-                                text: scheda.modelData.titolo
-                                color: scheda.modelData.colori.testo
+                                text: scheda.modelData.title
+                                color: scheda.modelData.colors.text
                                 font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold
                             }
                             Row {
                                 x: 14; y: 48
                                 spacing: 6
                                 Repeater {
-                                    model: [scheda.modelData.colori.accento, scheda.modelData.colori.critico,
-                                            scheda.modelData.colori.manutenzione, scheda.modelData.colori.pannello,
-                                            scheda.modelData.colori.testo]
+                                    model: [scheda.modelData.colors.accent, scheda.modelData.colors.critical,
+                                            scheda.modelData.colors.maintenance, scheda.modelData.colors.panel,
+                                            scheda.modelData.colors.text]
                                     Hex {
                                         required property var modelData
                                         width: 26; height: 22
@@ -367,25 +367,25 @@ FloatingWindow {
                             }
                             Text {
                                 anchors { right: parent.right; bottom: parent.bottom; margins: 10 }
-                                text: Core.tr("ui.schema_" + (scheda.modelData.schema || "scuro")).toUpperCase()
-                                color: scheda.modelData.colori.testoTenue
+                                text: Core.tr("ui.schema_" + (scheda.modelData.scheme || "dark")).toUpperCase()
+                                color: scheda.modelData.colors.dim_text
                                 font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
                             }
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Core.scegliTema(scheda.modelData.nome)
+                                onClicked: Core.scegliTema(scheda.modelData.name)
                             }
                             // temi propri: si eliminano (secondo clic per confermare)
                             Pulsante {
                                 property bool conferma: false
-                                visible: !!scheda.modelData.utente
+                                visible: !!scheda.modelData.user
                                 anchors { right: parent.right; top: parent.top; margins: 8 }
                                 implicitHeight: 22; dimensione: 10
-                                colore: Core.c.critico
+                                colore: Core.c.critical
                                 accento: conferma
                                 testo: conferma ? Core.tr("ui.elimina") + "?" : "×"
-                                onPremuto: conferma ? Core.eliminaTema(scheda.modelData.nome) : (conferma = true)
+                                onPremuto: conferma ? Core.eliminaTema(scheda.modelData.name) : (conferma = true)
                                 Timer { running: parent.conferma; interval: 3000; onTriggered: parent.conferma = false }
                             }
                         }
@@ -396,42 +396,42 @@ FloatingWindow {
                 // tavolozza (pannelli, linee, testo) si ricava da loro
                 Text {
                     text: Core.tr("ui.opt_colori_tema")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
                 }
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap
                     text: Core.tr("ui.opt_colori_tema_aiuto")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 11
                 }
                 Repeater {
-                    model: [{ chiave: "colore_primario", titolo: "ui.colore_primario", del_tema: "accento" },
-                            { chiave: "colore_secondario", titolo: "ui.colore_secondario", del_tema: "critico" }]
+                    model: [{ key: "primary_color", title: "ui.colore_primario", del_tema: "accent" },
+                            { key: "secondary_color", title: "ui.colore_secondario", del_tema: "critical" }]
                     Column {
                         id: sceltaColore
                         required property var modelData
-                        readonly property string scelto: Core.valoreConfig(modelData.chiave) || ""
+                        readonly property string scelto: Core.valoreConfig(modelData.key) || ""
                         width: colAsp.width
                         spacing: 6
                         property bool aperto: false
                         function applica(v) {
                             v = String(v).trim().toLowerCase()
                             if (v && !/^#[0-9a-f]{6}$/.test(v)) return
-                            Core.salvaConfig(modelData.chiave, v)
+                            Core.salvaConfig(modelData.key, v)
                         }
                         Row {
                             spacing: 10
                             Hex {
                                 width: 26; height: 22
                                 anchors.verticalCenter: parent.verticalCenter
-                                riempimento: Core.tema.colori ? Core.tema.colori[sceltaColore.modelData.del_tema] : Core.c.accento
+                                riempimento: Core.tema.colors ? Core.tema.colors[sceltaColore.modelData.del_tema] : Core.c.accent
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: Core.tr(sceltaColore.modelData.titolo) + "  ·  "
+                                text: Core.tr(sceltaColore.modelData.title) + "  ·  "
                                       + (sceltaColore.scelto ? sceltaColore.scelto : Core.tr("ui.colore_del_tema"))
-                                color: Core.c.testo
+                                color: Core.c.text
                                 font.family: Core.fontMono; font.pixelSize: 13
                             }
                         }
@@ -447,7 +447,7 @@ FloatingWindow {
                                     Hex {
                                         anchors.fill: parent
                                         riempimento: parent.modelData
-                                        tratto: sceltaColore.scelto === parent.modelData ? Core.c.testo : "transparent"
+                                        tratto: sceltaColore.scelto === parent.modelData ? Core.c.text : "transparent"
                                         spessore: 2
                                     }
                                     MouseArea {
@@ -477,7 +477,7 @@ FloatingWindow {
                             width: Math.min(sceltaColore.width, 520)
                             sourceComponent: SelettoreColore {
                                 width: Math.min(sceltaColore.width, 520)
-                                valore: sceltaColore.scelto || (Core.tema.colori ? Core.tema.colori[sceltaColore.modelData.del_tema] : "#19f0ff")
+                                valore: sceltaColore.scelto || (Core.tema.colors ? Core.tema.colors[sceltaColore.modelData.del_tema] : "#19f0ff")
                                 onScelto: c => sceltaColore.applica(c)
                             }
                         }
@@ -498,38 +498,38 @@ FloatingWindow {
                     width: parent.width
                     spacing: 4
                     Repeater {
-                        model: [["fondo", "fondo"], ["superficie", "superficie"], ["pannello", "pannello"],
-                                ["linea_inattiva", "lineaInattiva"], ["testo", "testo"], ["testo_tenue", "testoTenue"],
-                                ["accento", "accento"], ["critico", "critico"], ["manutenzione", "manutenzione"],
-                                ["produzione", "produzione"], ["test", "test"]]
+                        model: [["background", "background"], ["surface", "surface"], ["panel", "panel"],
+                                ["inactive_line", "inactive_line"], ["text", "text"], ["dim_text", "dim_text"],
+                                ["accent", "accent"], ["critical", "critical"], ["maintenance", "maintenance"],
+                                ["production", "production"], ["test", "test"]]
                         Column {
                             id: voceTav
                             required property var modelData
                             readonly property string chiave: "colori_tema." + modelData[0]
                             readonly property string scelto: Core.valoreConfig(chiave) || ""
-                            readonly property string attuale: Core.tema.colori ? (Core.tema.colori[modelData[1]] || "") : ""
+                            readonly property string attuale: Core.tema.colors ? (Core.tema.colors[modelData[1]] || "") : ""
                             property bool aperto: false
                             width: parent.width
                             spacing: 6
                             Rectangle {
                                 width: parent.width; height: 38
-                                color: Core.c.superficie
+                                color: Core.c.surface
                                 Hex {
                                     x: 10; anchors.verticalCenter: parent.verticalCenter
                                     width: 24; height: 21
                                     riempimento: voceTav.attuale || "transparent"
-                                    tratto: Core.c.lineaInattiva; spessore: 1
+                                    tratto: Core.c.inactive_line; spessore: 1
                                 }
                                 Text {
                                     x: 46; anchors.verticalCenter: parent.verticalCenter
                                     text: Core.tr("ui.tav_" + voceTav.modelData[0])
-                                    color: Core.c.testo
+                                    color: Core.c.text
                                     font.family: Core.fontMono; font.pixelSize: 13
                                 }
                                 Text {
                                     x: 230; anchors.verticalCenter: parent.verticalCenter
                                     text: voceTav.attuale + "  ·  " + (voceTav.scelto ? Core.tr("ui.tav_scelto") : Core.tr("ui.colore_del_tema"))
-                                    color: voceTav.scelto ? Core.c.accento : Core.c.testoTenue
+                                    color: voceTav.scelto ? Core.c.accent : Core.c.dim_text
                                     font.family: Core.fontMono; font.pixelSize: 11
                                 }
                                 Row {
@@ -584,7 +584,7 @@ FloatingWindow {
                 // gradiente chiaro-scuro di decorazioni, etichette e pulsanti
                 Cursore {
                     width: colAsp.width
-                    chiave: "gradiente"
+                    chiave: "gradient"
                     etichetta: "ui.opt_gradiente"
                     aiuto: "ui.opt_gradiente_aiuto"
                     predefinito: "100"
@@ -594,7 +594,7 @@ FloatingWindow {
                 }
                 // pulsanti e barre delle finestre: come il generale o una intensità propria
                 Repeater {
-                    model: [["gradiente_pulsanti", "ui.opt_gradiente_pulsanti"], ["gradiente_finestre", "ui.opt_gradiente_finestre"]]
+                    model: [["button_gradient", "ui.opt_gradiente_pulsanti"], ["window_gradient", "ui.opt_gradiente_finestre"]]
                     Cursore {
                         required property var modelData
                         width: colAsp.width
@@ -604,13 +604,13 @@ FloatingWindow {
                         minimo: 0; massimo: 200; passo: 10
                         unita: "%"
                         nomi: ({ "0": "ui.gradiente_spento" })
-                        speciali: [{ id: "-1", testo: "ui.gradiente_come_generale", vuoto: true }]
+                        speciali: [{ id: "-1", text: "ui.gradiente_come_generale", vuoto: true }]
                     }
                 }
                 Item { width: 1; height: 10 }
                 Text {
                     text: Core.tr("ui.opt_lingua")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
                 }
                 Flow {
@@ -635,8 +635,8 @@ FloatingWindow {
         id: sezApp
         Item {
             id: app
-            property var scelte: (Core.config.preferiti || []).slice()
-            function salva(nuove) { scelte = nuove; Core.salvaConfig("preferiti", nuove.join(",")) }
+            property var scelte: (Core.config.favorites || []).slice()
+            function salva(nuove) { scelte = nuove; Core.salvaConfig("favorites", nuove.join(",")) }
             function nome(id) { const e = Core.app(id); return e ? e.name : id }
             function installata(id) { return !!Core.app(id) }
             function sposta(i, d) {
@@ -653,14 +653,14 @@ FloatingWindow {
                 spacing: 8
                 Text {
                     text: Core.tr("ui.app_nell_anello")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
                 }
                 Text {
                     visible: app.scelte.length === 0
                     width: parent.width; wrapMode: Text.WordWrap
                     text: Core.tr("ui.app_vuoto")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 11
                 }
                 ListView {
@@ -673,7 +673,7 @@ FloatingWindow {
                         required property var modelData
                         required property int index
                         width: ListView.view.width; height: 38
-                        color: Core.c.superficie
+                        color: Core.c.surface
                         Icona {
                             id: iconaScelta
                             x: 10; anchors.verticalCenter: parent.verticalCenter
@@ -687,13 +687,13 @@ FloatingWindow {
                                 width: parent.width
                                 elide: Text.ElideRight
                                 text: app.nome(sc.modelData)
-                                color: app.installata(sc.modelData) ? Core.c.testo : Core.c.testoTenue
+                                color: app.installata(sc.modelData) ? Core.c.text : Core.c.dim_text
                                 font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.DemiBold
                             }
                             Text {
                                 visible: !app.installata(sc.modelData)
                                 text: Core.tr("ui.app_non_installata")
-                                color: Core.c.manutenzione
+                                color: Core.c.maintenance
                                 font.family: Core.fontMono; font.pixelSize: 10
                             }
                         }
@@ -704,7 +704,7 @@ FloatingWindow {
                             Pulsante { implicitWidth: 30; implicitHeight: 22; testo: "▲"; onPremuto: app.sposta(sc.index, -1) }
                             Pulsante { implicitWidth: 30; implicitHeight: 22; testo: "▼"; onPremuto: app.sposta(sc.index, 1) }
                             Pulsante {
-                                implicitWidth: 30; implicitHeight: 22; testo: "×"; colore: Core.c.critico
+                                implicitWidth: 30; implicitHeight: 22; testo: "×"; colore: Core.c.critical
                                 onPremuto: app.salva(app.scelte.filter((x, k) => k !== sc.index))
                             }
                         }
@@ -727,7 +727,7 @@ FloatingWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !cerca.testo
                         text: Core.tr("ui.app_cerca")
-                        color: Core.c.testoTenue
+                        color: Core.c.dim_text
                         font: cerca.input.font
                     }
                 }
@@ -746,7 +746,7 @@ FloatingWindow {
                         id: inst
                         required property var modelData
                         width: ListView.view.width; height: 34
-                        color: areaInst.containsMouse ? Core.alfa(Core.c.accento, 0.12) : "transparent"
+                        color: areaInst.containsMouse ? Core.alfa(Core.c.accent, 0.12) : "transparent"
                         Icona {
                             x: 10; anchors.verticalCenter: parent.verticalCenter
                             lato: 22
@@ -756,7 +756,7 @@ FloatingWindow {
                             anchors { left: parent.left; leftMargin: 42; right: piu.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             elide: Text.ElideRight
                             text: inst.modelData.name
-                            color: Core.c.testo
+                            color: Core.c.text
                             font.family: Core.fontTitoli; font.pixelSize: 14
                         }
                         MouseArea { id: areaInst; anchors.fill: parent; hoverEnabled: true }
@@ -778,11 +778,11 @@ FloatingWindow {
         id: sezBarra
         Item {
             id: sb
-            readonly property var zone: ["sinistra", "centro", "destra"]
-            readonly property var tutti: ["anello", "spazi", "lanciatori", "tray", "task", "allarme", "risorse", "rete", "ora"]
+            readonly property var zone: ["left", "center", "right"]
+            readonly property var tutti: ["ring", "workspaces", "launchers", "tray", "task", "alarm", "resources", "network", "clock"]
             readonly property var b: {
-                const x = Core.config.barra || {}
-                return { sinistra: x.sinistra || [], centro: x.centro || [], destra: x.destra || [], lanciatori: x.lanciatori || [] }
+                const x = Core.config.bar || {}
+                return { left: x.left || [], center: x.center || [], right: x.right || [], launchers: x.launchers || [] }
             }
             readonly property var assenti: tutti.filter(c => zone.every(z => b[z].indexOf(c) < 0))
             readonly property real colonna: (width - 2 * 12) / 3
@@ -798,10 +798,10 @@ FloatingWindow {
             function inZona(c, zona) { salva(zona, b[zona].filter(x => x !== c).concat([c])) }
             function togli(c) { for (const z of zone) if (b[z].indexOf(c) >= 0) salva(z, b[z].filter(x => x !== c)) }
             function spostaL(i, d) {
-                const l = b.lanciatori.slice(), j = i + d
+                const l = b.launchers.slice(), j = i + d
                 if (j < 0 || j >= l.length) return
                 const t = l[i]; l[i] = l[j]; l[j] = t
-                salva("lanciatori", l)
+                salva("launchers", l)
             }
 
             // --- trascinamento con aggancio ---------------------------------
@@ -834,13 +834,13 @@ FloatingWindow {
                 salva(zona, l)     // corewmctl lo toglie dalla zona di prima
             }
             function metteL(id, indice) {
-                const l = b.lanciatori.slice()
+                const l = b.launchers.slice()
                 const prima = l.indexOf(id)
                 if (prima < 0) return
                 l.splice(prima, 1)
                 if (prima < indice) indice--
                 l.splice(Math.max(0, Math.min(indice, l.length)), 0, id)
-                if (JSON.stringify(l) !== JSON.stringify(b.lanciatori)) salva("lanciatori", l)
+                if (JSON.stringify(l) !== JSON.stringify(b.launchers)) salva("launchers", l)
             }
             // l'elemento che segue il puntatore
             Rectangle {
@@ -848,22 +848,22 @@ FloatingWindow {
                 z: 100
                 visible: sb.trascinando
                 width: 180; height: 32
-                color: Core.alfa(Core.c.accento, 0.85)
+                color: Core.alfa(Core.c.accent, 0.85)
                 Drag.active: sb.trascinando
-                Drag.keys: sb.dati ? [sb.dati.tipo] : []
+                Drag.keys: sb.dati ? [sb.dati.type] : []
                 Drag.hotSpot.x: width / 2
                 Drag.hotSpot.y: height / 2
                 Icona {
                     id: iconaFantasma
                     x: 8; anchors.verticalCenter: parent.verticalCenter
                     lato: 18
-                    source: sb.dati && sb.dati.icona ? sb.dati.icona : ""
+                    source: sb.dati && sb.dati.icon ? sb.dati.icon : ""
                 }
                 Text {
                     anchors { left: parent.left; leftMargin: iconaFantasma.visible ? 32 : 10; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     elide: Text.ElideRight
-                    text: sb.dati ? sb.dati.testo : ""
-                    color: Core.c.fondo
+                    text: sb.dati ? sb.dati.text : ""
+                    color: Core.c.background
                     font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
                 }
             }
@@ -887,7 +887,7 @@ FloatingWindow {
             // linea di aggancio
             component Aggancio: Rectangle {
                 width: parent.width; height: 3
-                color: Core.c.accento
+                color: Core.c.accent
                 z: 5
             }
 
@@ -905,7 +905,7 @@ FloatingWindow {
                     Text {
                         width: parent.width; wrapMode: Text.WordWrap
                         text: Core.tr("ui.barra_aiuto")
-                        color: Core.c.testoTenue
+                        color: Core.c.dim_text
                         font.family: Core.fontMono; font.pixelSize: 11
                     }
 
@@ -925,13 +925,13 @@ FloatingWindow {
                                     anchors.fill: parent
                                     keys: ["comp"]
                                     onEntered: sb.mira = { zona: zonaBox.modelData, indice: sb.b[zonaBox.modelData].length }
-                                    onDropped: sb.metti(sb.dati.valore, zonaBox.modelData, sb.b[zonaBox.modelData].length)
+                                    onDropped: sb.metti(sb.dati.value, zonaBox.modelData, sb.b[zonaBox.modelData].length)
                                 }
                                 Rectangle {
                                     anchors.fill: parent
-                                    color: dropZona.containsDrag ? Core.alfa(Core.c.accento, 0.06) : "transparent"
-                                    border.width: sb.trascinando && sb.dati && sb.dati.tipo === "comp" ? 1 : 0
-                                    border.color: dropZona.containsDrag ? Core.c.accento : Core.c.lineaInattiva
+                                    color: dropZona.containsDrag ? Core.alfa(Core.c.accent, 0.06) : "transparent"
+                                    border.width: sb.trascinando && sb.dati && sb.dati.type === "comp" ? 1 : 0
+                                    border.color: dropZona.containsDrag ? Core.c.accent : Core.c.inactive_line
                                 }
                             Column {
                                 id: zonaCol
@@ -940,7 +940,7 @@ FloatingWindow {
                                 spacing: 4
                                 Text {
                                     text: Core.tr("ui.zona_" + zonaCol.modelData).toUpperCase()
-                                    color: Core.c.accento
+                                    color: Core.c.accent
                                     font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
                                 }
                                 Repeater {
@@ -950,17 +950,17 @@ FloatingWindow {
                                         required property var modelData
                                         required property int index
                                         width: zonaCol.width; height: 34
-                                        color: Core.c.superficie
-                                        border.width: 1; border.color: Core.c.lineaInattiva
-                                        opacity: sb.trascinando && sb.dati && sb.dati.valore === comp.modelData ? 0.35 : 1
-                                        Maniglia { dati: ({ tipo: "comp", valore: comp.modelData, testo: Core.tr("ui.comp_" + comp.modelData) }) }
+                                        color: Core.c.surface
+                                        border.width: 1; border.color: Core.c.inactive_line
+                                        opacity: sb.trascinando && sb.dati && sb.dati.value === comp.modelData ? 0.35 : 1
+                                        Maniglia { dati: ({ type: "comp", value: comp.modelData, text: Core.tr("ui.comp_" + comp.modelData) }) }
                                         DropArea {
                                             anchors.fill: parent
                                             keys: ["comp"]
                                             function posto(d) { return comp.index + (d.y > height / 2 ? 1 : 0) }
                                             onEntered: d => sb.mira = { zona: zonaCol.modelData, indice: posto(d) }
                                             onPositionChanged: d => sb.mira = { zona: zonaCol.modelData, indice: posto(d) }
-                                            onDropped: d => sb.metti(sb.dati.valore, zonaCol.modelData, posto(d))
+                                            onDropped: d => sb.metti(sb.dati.value, zonaCol.modelData, posto(d))
                                         }
                                         Aggancio {
                                             y: -4
@@ -975,14 +975,14 @@ FloatingWindow {
                                             x: 6
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: "⋮⋮"
-                                            color: Core.c.testoTenue
+                                            color: Core.c.dim_text
                                             font.pixelSize: 11
                                         }
                                         Text {
                                             anchors { left: parent.left; leftMargin: 22; right: comandiZ.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
                                             elide: Text.ElideRight
                                             text: Core.tr("ui.comp_" + comp.modelData)
-                                            color: Core.c.testo
+                                            color: Core.c.text
                                             font.family: Core.fontTitoli; font.pixelSize: 13
                                         }
                                         Row {
@@ -997,12 +997,12 @@ FloatingWindow {
                                                        onPremuto: sb.sposta(zonaCol.modelData, comp.index, 1) }
                                             // zone vicine: ⇤ ⇥
                                             Pulsante { implicitWidth: 24; implicitHeight: 22; dimensione: 11; testo: "⇤"
-                                                       visible: zonaCol.modelData !== "sinistra"
-                                                       onPremuto: sb.inZona(comp.modelData, zonaCol.modelData === "destra" ? "centro" : "sinistra") }
+                                                       visible: zonaCol.modelData !== "left"
+                                                       onPremuto: sb.inZona(comp.modelData, zonaCol.modelData === "right" ? "center" : "left") }
                                             Pulsante { implicitWidth: 24; implicitHeight: 22; dimensione: 11; testo: "⇥"
-                                                       visible: zonaCol.modelData !== "destra"
-                                                       onPremuto: sb.inZona(comp.modelData, zonaCol.modelData === "sinistra" ? "centro" : "destra") }
-                                            Pulsante { implicitWidth: 24; implicitHeight: 22; dimensione: 11; testo: "×"; colore: Core.c.critico
+                                                       visible: zonaCol.modelData !== "right"
+                                                       onPremuto: sb.inZona(comp.modelData, zonaCol.modelData === "left" ? "center" : "right") }
+                                            Pulsante { implicitWidth: 24; implicitHeight: 22; dimensione: 11; testo: "×"; colore: Core.c.critical
                                                        onPremuto: sb.togli(comp.modelData) }
                                         }
                                     }
@@ -1010,7 +1010,7 @@ FloatingWindow {
                                 Text {
                                     visible: sb.b[zonaCol.modelData].length === 0
                                     text: Core.tr("ui.zona_vuota")
-                                    color: Core.c.testoTenue
+                                    color: Core.c.dim_text
                                     font.family: Core.fontMono; font.pixelSize: 11
                                 }
                             }
@@ -1020,7 +1020,7 @@ FloatingWindow {
 
                     // componenti tolti: si rimettono in una zona
                     Item {
-                        visible: sb.assenti.length > 0 || (sb.trascinando && sb.dati && sb.dati.tipo === "comp")
+                        visible: sb.assenti.length > 0 || (sb.trascinando && sb.dati && sb.dati.type === "comp")
                         width: parent.width
                         height: Math.max(48, colAssenti.implicitHeight + 8)
                         // lasciato qui un componente si toglie dalla barra
@@ -1028,12 +1028,12 @@ FloatingWindow {
                             id: dropAssenti
                             anchors.fill: parent
                             keys: ["comp"]
-                            onDropped: sb.togli(sb.dati.valore)
+                            onDropped: sb.togli(sb.dati.value)
                             Rectangle {
                                 anchors.fill: parent
-                                color: dropAssenti.containsDrag ? Core.alfa(Core.c.critico, 0.1) : "transparent"
-                                border.width: sb.trascinando && sb.dati && sb.dati.tipo === "comp" ? 1 : 0
-                                border.color: dropAssenti.containsDrag ? Core.c.critico : Core.c.lineaInattiva
+                                color: dropAssenti.containsDrag ? Core.alfa(Core.c.critical, 0.1) : "transparent"
+                                border.width: sb.trascinando && sb.dati && sb.dati.type === "comp" ? 1 : 0
+                                border.color: dropAssenti.containsDrag ? Core.c.critical : Core.c.inactive_line
                             }
                         }
                     Column {
@@ -1043,7 +1043,7 @@ FloatingWindow {
                             spacing: 4
                             Text {
                                 text: Core.tr("ui.barra_assenti")
-                                color: Core.c.testoTenue
+                                color: Core.c.dim_text
                                 font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
                             }
                             Flow {
@@ -1058,9 +1058,9 @@ FloatingWindow {
                                             anchors.verticalCenter: parent.verticalCenter
                                             rightPadding: 4
                                             leftPadding: 4
-                                            Maniglia { dati: ({ tipo: "comp", valore: assente.modelData, testo: Core.tr("ui.comp_" + assente.modelData) }) }
+                                            Maniglia { dati: ({ type: "comp", value: assente.modelData, text: Core.tr("ui.comp_" + assente.modelData) }) }
                                             text: Core.tr("ui.comp_" + assente.modelData)
-                                            color: Core.c.testo
+                                            color: Core.c.text
                                             font.family: Core.fontTitoli; font.pixelSize: 13
                                         }
                                         Repeater {
@@ -1080,8 +1080,8 @@ FloatingWindow {
 
                     // lanciatori
                     Text {
-                        text: Core.tr("ui.comp_lanciatori").toUpperCase()
-                        color: Core.c.accento
+                        text: Core.tr("ui.comp_launchers").toUpperCase()
+                        color: Core.c.accent
                         font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
                     }
                     Row {
@@ -1091,38 +1091,38 @@ FloatingWindow {
                             width: (parent.width - 16) / 2
                             spacing: 4
                             Text {
-                                visible: sb.b.lanciatori.length === 0
+                                visible: sb.b.launchers.length === 0
                                 text: Core.tr("ui.lanciatori_vuoto")
-                                color: Core.c.testoTenue
+                                color: Core.c.dim_text
                                 font.family: Core.fontMono; font.pixelSize: 11
                             }
                             Repeater {
-                                model: sb.b.lanciatori
+                                model: sb.b.launchers
                                 Rectangle {
                                     id: lanc
                                     required property var modelData
                                     required property int index
                                     readonly property var e: Core.app(modelData)
                                     width: parent.width; height: 34
-                                    color: Core.c.superficie
-                                    opacity: sb.trascinando && sb.dati && sb.dati.valore === lanc.modelData ? 0.35 : 1
-                                    Maniglia { dati: ({ tipo: "lanc", valore: lanc.modelData, testo: lanc.e ? lanc.e.name : lanc.modelData, icona: Core.iconaApp(lanc.e) }) }
+                                    color: Core.c.surface
+                                    opacity: sb.trascinando && sb.dati && sb.dati.value === lanc.modelData ? 0.35 : 1
+                                    Maniglia { dati: ({ type: "lanc", value: lanc.modelData, text: lanc.e ? lanc.e.name : lanc.modelData, icon: Core.iconaApp(lanc.e) }) }
                                     DropArea {
                                         anchors.fill: parent
                                         keys: ["lanc"]
                                         function posto(d) { return lanc.index + (d.y > height / 2 ? 1 : 0) }
-                                        onEntered: d => sb.mira = { zona: "lanciatori", indice: posto(d) }
-                                        onPositionChanged: d => sb.mira = { zona: "lanciatori", indice: posto(d) }
-                                        onDropped: d => sb.metteL(sb.dati.valore, posto(d))
+                                        onEntered: d => sb.mira = { zona: "launchers", indice: posto(d) }
+                                        onPositionChanged: d => sb.mira = { zona: "launchers", indice: posto(d) }
+                                        onDropped: d => sb.metteL(sb.dati.value, posto(d))
                                     }
                                     Aggancio {
                                         y: -4
-                                        visible: sb.trascinando && sb.mira && sb.mira.zona === "lanciatori" && sb.mira.indice === lanc.index
+                                        visible: sb.trascinando && sb.mira && sb.mira.zona === "launchers" && sb.mira.indice === lanc.index
                                     }
                                     Aggancio {
                                         y: parent.height + 1
-                                        visible: sb.trascinando && sb.mira && sb.mira.zona === "lanciatori" && sb.mira.indice === lanc.index + 1
-                                                 && lanc.index === sb.b.lanciatori.length - 1
+                                        visible: sb.trascinando && sb.mira && sb.mira.zona === "launchers" && sb.mira.indice === lanc.index + 1
+                                                 && lanc.index === sb.b.launchers.length - 1
                                     }
                                     Icona {
                                         x: 8; anchors.verticalCenter: parent.verticalCenter
@@ -1133,7 +1133,7 @@ FloatingWindow {
                                         anchors { left: parent.left; leftMargin: 36; right: comL.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
                                         elide: Text.ElideRight
                                         text: lanc.e ? lanc.e.name : lanc.modelData
-                                        color: lanc.e ? Core.c.testo : Core.c.testoTenue
+                                        color: lanc.e ? Core.c.text : Core.c.dim_text
                                         font.family: Core.fontTitoli; font.pixelSize: 13
                                     }
                                     Row {
@@ -1142,8 +1142,8 @@ FloatingWindow {
                                         spacing: 2
                                         Pulsante { implicitWidth: 26; implicitHeight: 22; dimensione: 11; testo: "◂"; onPremuto: sb.spostaL(lanc.index, -1) }
                                         Pulsante { implicitWidth: 26; implicitHeight: 22; dimensione: 11; testo: "▸"; onPremuto: sb.spostaL(lanc.index, 1) }
-                                        Pulsante { implicitWidth: 26; implicitHeight: 22; dimensione: 11; testo: "×"; colore: Core.c.critico
-                                                   onPremuto: sb.salva("lanciatori", sb.b.lanciatori.filter((x, k) => k !== lanc.index)) }
+                                        Pulsante { implicitWidth: 26; implicitHeight: 22; dimensione: 11; testo: "×"; colore: Core.c.critical
+                                                   onPremuto: sb.salva("launchers", sb.b.launchers.filter((x, k) => k !== lanc.index)) }
                                     }
                                 }
                             }
@@ -1162,7 +1162,7 @@ FloatingWindow {
                                     const q = cercaL.testo.trim().toLowerCase()
                                     if (!q) return []
                                     return DesktopEntries.applications.values
-                                        .filter(e => !e.noDisplay && sb.b.lanciatori.indexOf(e.id) < 0
+                                        .filter(e => !e.noDisplay && sb.b.launchers.indexOf(e.id) < 0
                                                 && (e.name.toLowerCase().indexOf(q) >= 0 || e.id.toLowerCase().indexOf(q) >= 0))
                                         .sort((a, b) => a.name.localeCompare(b.name))
                                         .slice(0, 6)
@@ -1171,7 +1171,7 @@ FloatingWindow {
                                     id: trovata
                                     required property var modelData
                                     width: parent.width; height: 32
-                                    color: areaT.containsMouse ? Core.alfa(Core.c.accento, 0.12) : "transparent"
+                                    color: areaT.containsMouse ? Core.alfa(Core.c.accent, 0.12) : "transparent"
                                     Icona {
                                         x: 8; anchors.verticalCenter: parent.verticalCenter
                                         lato: 18
@@ -1181,7 +1181,7 @@ FloatingWindow {
                                         anchors { left: parent.left; leftMargin: 34; right: piuL.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
                                         elide: Text.ElideRight
                                         text: trovata.modelData.name
-                                        color: Core.c.testo
+                                        color: Core.c.text
                                         font.family: Core.fontTitoli; font.pixelSize: 13
                                     }
                                     MouseArea { id: areaT; anchors.fill: parent; hoverEnabled: true }
@@ -1189,7 +1189,7 @@ FloatingWindow {
                                         id: piuL
                                         anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
                                         implicitWidth: 30; implicitHeight: 22; testo: "+"
-                                        onPremuto: sb.salva("lanciatori", sb.b.lanciatori.concat([String(trovata.modelData.id).replace(/\.desktop$/, "")]))
+                                        onPremuto: sb.salva("launchers", sb.b.launchers.concat([String(trovata.modelData.id).replace(/\.desktop$/, "")]))
                                     }
                                 }
                             }
@@ -1198,7 +1198,7 @@ FloatingWindow {
 
                     Pulsante {
                         testo: Core.tr("ui.barra_ripristina")
-                        onPremuto: Core.salvaConfig("barra", "")
+                        onPremuto: Core.salvaConfig("bar", "")
                     }
                 }
             }
@@ -1217,16 +1217,16 @@ FloatingWindow {
                 const nome = nomeNuovo.testo.trim()
                 if (!nome) { nomeNuovo.errore = true; Core.errore = Core.tr("ui.nome_obbligatorio"); return }
                 if (!/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(nome)) { nomeNuovo.errore = true; Core.errore = Core.tr("ui.nome_non_valido"); return }
-                if (Core.hosts.some(h => h.nome.toLowerCase() === nome.toLowerCase())) {
+                if (Core.hosts.some(h => h.name.toLowerCase() === nome.toLowerCase())) {
                     nomeNuovo.errore = true; Core.errore = Core.tr("ui.host_esiste"); return
                 }
                 const campi = {}
-                if (indNuovo.testo.trim()) campi.indirizzo = indNuovo.testo.trim()
-                if (utNuovo.testo.trim()) campi.utente = utNuovo.testo.trim()
-                if (sh.ambiente) campi.ambiente = sh.ambiente
+                if (indNuovo.testo.trim()) campi.address = indNuovo.testo.trim()
+                if (utNuovo.testo.trim()) campi.user = utNuovo.testo.trim()
+                if (sh.ambiente) campi.environment = sh.ambiente
                 // un indirizzo con lo schema (https://…) dà già il protocollo
-                if (sh.protocollo !== "ssh" && indNuovo.testo.indexOf("://") < 0) campi.protocollo = sh.protocollo
-                if (Object.keys(campi).length === 0) campi.indirizzo = nome
+                if (sh.protocollo !== "ssh" && indNuovo.testo.indexOf("://") < 0) campi.protocol = sh.protocollo
+                if (Object.keys(campi).length === 0) campi.address = nome
                 Core.salvaHost(nome, campi)
                 nomeNuovo.testo = ""; indNuovo.testo = ""; utNuovo.testo = ""; sh.ambiente = ""; sh.protocollo = "ssh"
             }
@@ -1238,7 +1238,7 @@ FloatingWindow {
                 spacing: 10
                 Text {
                     text: Core.tr("ui.host_nuovo")
-                    color: Core.c.accento
+                    color: Core.c.accent
                     font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 2
                 }
                 Row {
@@ -1252,11 +1252,11 @@ FloatingWindow {
                 Row {
                     spacing: 6
                     Repeater {
-                        model: [["produzione", "ui.legenda_produzione"], ["test", "ui.legenda_test"], ["", "ui.ambiente_nessuno"]]
+                        model: [["production", "ui.legenda_production"], ["test", "ui.legenda_test"], ["", "ui.ambiente_nessuno"]]
                         Pulsante {
                             required property var modelData
                             testo: Core.tr(modelData[1])
-                            colore: modelData[0] === "" ? Core.c.testoTenue : Core.coloreHost({ stato: modelData[0] })
+                            colore: modelData[0] === "" ? Core.c.dim_text : Core.coloreHost({ state: modelData[0] })
                             accento: sh.ambiente === modelData[0]
                             onPremuto: sh.ambiente = modelData[0]
                         }
@@ -1280,7 +1280,7 @@ FloatingWindow {
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap
                     text: Core.tr("ui.host_proto_aiuto")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 11
                 }
             }
@@ -1289,7 +1289,7 @@ FloatingWindow {
                 id: sep
                 anchors { top: nuovo.bottom; topMargin: 16 }
                 width: parent.width; height: 1
-                color: Core.c.lineaInattiva
+                color: Core.c.inactive_line
             }
 
             // elenco
@@ -1302,7 +1302,7 @@ FloatingWindow {
                     id: rh
                     required property var modelData
                     width: ListView.view.width; height: 40
-                    color: Core.c.superficie
+                    color: Core.c.surface
                     Hex {
                         x: 10; anchors.verticalCenter: parent.verticalCenter
                         width: 16; height: 14
@@ -1318,14 +1318,14 @@ FloatingWindow {
                         width: parent.width - 60 - azioni.width - 16
                         Text {
                             width: parent.width; elide: Text.ElideRight
-                            text: rh.modelData.nome + "   " + rh.modelData.indirizzo
-                            color: Core.c.testo
+                            text: rh.modelData.name + "   " + rh.modelData.address
+                            color: Core.c.text
                             font.family: Core.fontMono; font.pixelSize: 13
                         }
                         Text {
-                            text: Core.tr(rh.modelData.origine === "locale" ? "ui.host_locale"
-                                        : rh.modelData.origine === "entrambi" ? "ui.host_entrambi" : "ui.host_da_file")
-                            color: Core.c.testoTenue
+                            text: Core.tr(rh.modelData.origin === "local" ? "ui.host_locale"
+                                        : rh.modelData.origin === "both" ? "ui.host_entrambi" : "ui.host_da_file")
+                            color: Core.c.dim_text
                             font.family: Core.fontMono; font.pixelSize: 10
                         }
                     }
@@ -1340,10 +1340,10 @@ FloatingWindow {
                         }
                         Pulsante {
                             implicitHeight: 26
-                            visible: rh.modelData.origine !== "principale"
-                            colore: Core.c.critico
-                            testo: Core.tr(rh.modelData.origine === "entrambi" ? "ui.ripristina" : "ui.elimina")
-                            onPremuto: Core.eliminaHost(rh.modelData.nome, rh.modelData.origine === "entrambi")
+                            visible: rh.modelData.origin !== "primary"
+                            colore: Core.c.critical
+                            testo: Core.tr(rh.modelData.origin === "both" ? "ui.ripristina" : "ui.elimina")
+                            onPremuto: Core.eliminaHost(rh.modelData.name, rh.modelData.origin === "both")
                         }
                     }
                 }

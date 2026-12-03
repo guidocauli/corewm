@@ -24,7 +24,7 @@ Scope {
         visible: agente.isActive && flusso !== null && !flusso.isCompleted
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
-        color: Core.alfa(Core.c.fondo, 0.7)
+        color: Core.alfa(Core.c.background, 0.7)
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
         WlrLayershell.namespace: "corewm-polkit"
@@ -45,12 +45,12 @@ Scope {
             width: 520
             height: colonna.implicitHeight + 70
             anchors.centerIn: parent
-            riempimento: Core.c.fondo
-            linea: Core.c.critico
+            riempimento: Core.c.background
+            linea: Core.c.critical
 
             Etichetta {
                 x: 1; y: 1
-                taglio: Core.forme.smusso
+                taglio: Core.forme.bevel
                 testo: Core.tr("ui.polkit_titolo")
             }
 
@@ -63,7 +63,7 @@ Scope {
                     width: parent.width
                     wrapMode: Text.Wrap
                     text: finestra.flusso ? finestra.flusso.message : ""
-                    color: Core.c.testo
+                    color: Core.c.text
                     font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
                 }
                 Text {
@@ -71,7 +71,7 @@ Scope {
                     wrapMode: Text.Wrap
                     visible: text !== ""
                     text: finestra.flusso ? finestra.flusso.actionId : ""
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 11
                 }
                 // messaggi di PAM ("Password errata", secondo fattore…)
@@ -82,7 +82,7 @@ Scope {
                     text: !finestra.flusso ? ""
                         : (finestra.flusso.supplementaryMessage !== "" ? finestra.flusso.supplementaryMessage
                         : (finestra.flusso.failed ? Core.tr("ui.polkit_errata") : ""))
-                    color: finestra.flusso && (finestra.flusso.supplementaryIsError || finestra.flusso.failed) ? Core.c.critico : Core.c.testo
+                    color: finestra.flusso && (finestra.flusso.supplementaryIsError || finestra.flusso.failed) ? Core.c.critical : Core.c.text
                     font.family: Core.fontTitoli; font.pixelSize: 13
                 }
                 CampoTesto {
@@ -98,7 +98,7 @@ Scope {
                     anchors.right: parent.right
                     spacing: 8
                     Pulsante { testo: Core.tr("ui.annulla"); onPremuto: finestra.annulla() }
-                    Pulsante { testo: Core.tr("ui.polkit_autorizza"); accento: true; colore: Core.c.critico; onPremuto: finestra.conferma() }
+                    Pulsante { testo: Core.tr("ui.polkit_autorizza"); accento: true; colore: Core.c.critical; onPremuto: finestra.conferma() }
                 }
             }
         }

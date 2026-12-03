@@ -14,16 +14,16 @@ PanelWindow {
     visible: true
     readonly property var c: Core.conflittoIstanza
     readonly property bool aperto: c !== null
-    readonly property var conf: c ? c.conflitto : ({ processi: [], separabile: false, programma: "" })
+    readonly property var conf: c ? c.conflict : ({ processes: [], separable: false, program: "" })
     // le console vere: dove è aperto (là) e questa (qui), "tty2", "tty3"
-    readonly property string dove: conf.processi && conf.processi.length > 0 ? conf.processi[0].sessione : ""
-    readonly property string qui: conf.qui || ""
+    readonly property string dove: conf.processes && conf.processes.length > 0 ? conf.processes[0].session : ""
+    readonly property string qui: conf.here || ""
     property bool ricorda: false
     anchors { top: true; left: true; bottom: ist.aperto; right: ist.aperto }
     implicitWidth: 1
     implicitHeight: 1
     exclusionMode: ExclusionMode.Ignore
-    color: ist.aperto ? Core.alfa(Core.c.fondo, 0.7) : "transparent"
+    color: ist.aperto ? Core.alfa(Core.c.background, 0.7) : "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: !ist.aperto ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "corewm-istanza"
@@ -46,11 +46,11 @@ PanelWindow {
         width: Math.min(640, Math.max(420, ist.width - 80))
         height: corpo.implicitHeight + 70
         anchors.centerIn: parent
-        riempimento: Core.c.fondo
-        linea: Core.c.accento
+        riempimento: Core.c.background
+        linea: Core.c.accent
         MouseArea { anchors.fill: parent }
 
-        Etichetta { x: 1; y: 1; taglio: Core.forme.smusso; testo: Core.tr("ui.istanza_titolo", ist.dove, ist.c ? ist.c.nome : "") }
+        Etichetta { x: 1; y: 1; taglio: Core.forme.bevel; testo: Core.tr("ui.istanza_titolo", ist.dove, ist.c ? ist.c.name : "") }
         Column {
             id: corpo
             x: 20; y: 44
@@ -59,16 +59,16 @@ PanelWindow {
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: Core.tr("ui.istanza_testo", ist.c ? ist.c.nome : "", ist.dove, ist.qui, ist.dove)
-                color: Core.c.testo
+                text: Core.tr("ui.istanza_testo", ist.c ? ist.c.name : "", ist.dove, ist.qui, ist.dove)
+                color: Core.c.text
                 font.family: Core.fontTitoli; font.pixelSize: 13
             }
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: ist.conf.separabile ? Core.tr("ui.istanza_aiuto_separabile", ist.dove, ist.qui, ist.qui, ist.dove)
+                text: ist.conf.separable ? Core.tr("ui.istanza_aiuto_separabile", ist.dove, ist.qui, ist.qui, ist.dove)
                                           : Core.tr("ui.istanza_aiuto", ist.dove, ist.qui)
-                color: Core.c.testoTenue
+                color: Core.c.dim_text
                 font.family: Core.fontTitoli; font.pixelSize: 11
             }
             // ricorda la scelta per questa app
@@ -80,21 +80,21 @@ PanelWindow {
                     Rectangle {
                         width: 16; height: 16
                         anchors.verticalCenter: parent.verticalCenter
-                        color: ist.ricorda ? Core.c.accento : "transparent"
-                        border.color: ist.ricorda ? Core.c.accento : Core.c.lineaInattiva
+                        color: ist.ricorda ? Core.c.accent : "transparent"
+                        border.color: ist.ricorda ? Core.c.accent : Core.c.inactive_line
                         border.width: 1
                         Text {
                             anchors.centerIn: parent
                             visible: ist.ricorda
                             text: "✓"
-                            color: Core.c.fondo
+                            color: Core.c.background
                             font.pixelSize: 12; font.bold: true
                         }
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Core.tr("ui.istanza_ricorda")
-                        color: Core.c.testoTenue
+                        color: Core.c.dim_text
                         font.family: Core.fontTitoli; font.pixelSize: 12
                     }
                 }
@@ -111,12 +111,12 @@ PanelWindow {
                     id: prendi
                     accento: true
                     testo: Core.tr("ui.istanza_chiudi_la", ist.dove, ist.qui)
-                    onPremuto: ist.scegli("--takeover", "chiudi")
+                    onPremuto: ist.scegli("--takeover", "close")
                 }
                 Pulsante {
-                    visible: ist.conf.separabile === true
+                    visible: ist.conf.separable === true
                     testo: Core.tr("ui.istanza_separato", ist.qui)
-                    onPremuto: ist.scegli("--separate", "separato")
+                    onPremuto: ist.scegli("--separate", "separate")
                 }
                 Pulsante {
                     testo: Core.tr("ui.annulla")

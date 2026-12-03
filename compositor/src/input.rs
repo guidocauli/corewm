@@ -104,54 +104,54 @@ pub struct Gesto {
     pub spazio: u32,
 }
 
-/// Le azioni che si possono legare a una scorciatoia personale ("azione:NOME").
+/// Le azioni che si possono legare a una scorciatoia personale ("action:NAME").
 pub fn azione_da_nome(n: &str) -> Option<Azione> {
-    if let Some(k) = n.strip_prefix("spazio-").and_then(|k| k.parse::<u32>().ok()) {
+    if let Some(k) = n.strip_prefix("workspace-").and_then(|k| k.parse::<u32>().ok()) {
         return (1..=7).contains(&k).then_some(Azione::Spazio(k));
     }
-    if let Some(k) = n.strip_prefix("manda-").and_then(|k| k.parse::<u32>().ok()) {
+    if let Some(k) = n.strip_prefix("send-").and_then(|k| k.parse::<u32>().ok()) {
         return (1..=7).contains(&k).then_some(Azione::SpostaIn(k));
     }
     Some(match n {
-        "terminale" => Azione::Terminale,
-        "chiudi" => Azione::Chiudi,
-        "fluttua" => Azione::Fluttua,
-        "schermo-intero" => Azione::SchermoIntero,
-        "massimizza" => Azione::Massimizza,
-        "esci" => Azione::Esci,
-        "anello" => Azione::Anello,
-        "lanciatore" => Azione::Shell("launcher toggle"),
-        "esposizione" => Azione::Esposizione(0),
-        "nido" => Azione::Nido,
+        "terminal" => Azione::Terminale,
+        "close" => Azione::Chiudi,
+        "float" => Azione::Fluttua,
+        "fullscreen" => Azione::SchermoIntero,
+        "maximize" => Azione::Massimizza,
+        "exit" => Azione::Esci,
+        "ring" => Azione::Anello,
+        "launcher" => Azione::Shell("launcher toggle"),
+        "expose" => Azione::Esposizione(0),
+        "nest" => Azione::Nido,
         "scratch" => Azione::Scratch,
-        "riavvia-shell" => Azione::RiavviaShell,
-        "ricarica" => Azione::Ricarica,
-        "rilascia" => Azione::RilasciaCattura,
-        "gruppo" => Azione::Gruppo,
-        "svuota-gruppo" => Azione::SvuotaGruppo,
-        "larghezza" => Azione::LarghezzaSuccessiva,
-        "colonna-piena" => Azione::ColonnaPiena,
-        "centra" => Azione::Centra,
-        "impila" => Azione::Impila(true),
-        "estrai" => Azione::Impila(false),
-        "disposizione" => Azione::Disposizione,
-        "minimizza" => Azione::Minimizza,
-        "fuoco-sinistra" => Azione::Fuoco(-1, 0),
-        "fuoco-destra" => Azione::Fuoco(1, 0),
-        "fuoco-su" => Azione::Fuoco(0, -1),
-        "fuoco-giu" => Azione::Fuoco(0, 1),
-        "sposta-sinistra" => Azione::Sposta(-1, 0),
-        "sposta-destra" => Azione::Sposta(1, 0),
-        "sposta-su" => Azione::Sposta(0, -1),
-        "sposta-giu" => Azione::Sposta(0, 1),
-        "allarga" => Azione::Rapporto(1),
-        "stringi" => Azione::Rapporto(-1),
-        "piu-alta" => Azione::Altezza(true),
-        "piu-bassa" => Azione::Altezza(false),
-        "notifiche" => Azione::Shell("tab toggle notifications"),
-        "appunti" => Azione::Shell("tab toggle clipboard"),
+        "restart-shell" => Azione::RiavviaShell,
+        "reload" => Azione::Ricarica,
+        "release" => Azione::RilasciaCattura,
+        "group" => Azione::Gruppo,
+        "clear-group" => Azione::SvuotaGruppo,
+        "width" => Azione::LarghezzaSuccessiva,
+        "full-column" => Azione::ColonnaPiena,
+        "center" => Azione::Centra,
+        "stack" => Azione::Impila(true),
+        "extract" => Azione::Impila(false),
+        "layout" => Azione::Disposizione,
+        "minimize" => Azione::Minimizza,
+        "focus-left" => Azione::Fuoco(-1, 0),
+        "focus-right" => Azione::Fuoco(1, 0),
+        "focus-up" => Azione::Fuoco(0, -1),
+        "focus-down" => Azione::Fuoco(0, 1),
+        "move-left" => Azione::Sposta(-1, 0),
+        "move-right" => Azione::Sposta(1, 0),
+        "move-up" => Azione::Sposta(0, -1),
+        "move-down" => Azione::Sposta(0, 1),
+        "widen" => Azione::Rapporto(1),
+        "narrow" => Azione::Rapporto(-1),
+        "taller" => Azione::Altezza(true),
+        "shorter" => Azione::Altezza(false),
+        "notifications" => Azione::Shell("tab toggle notifications"),
+        "clipboard" => Azione::Shell("tab toggle clipboard"),
         "host" => Azione::Shell("tab toggle hosts"),
-        "note" => Azione::Shell("tab toggle notes"),
+        "notes" => Azione::Shell("tab toggle notes"),
         _ => return None,
     })
 }
@@ -880,9 +880,9 @@ impl CoreWm {
                 }
                 .filter(|w| self.finestra(w).map(|f| !f.schermo_intero).unwrap_or(false));
                 let subito = match modo.as_str() {
-                    "spento" => None,
+                    "off" => None,
                     "super" => modificatore.then_some(true),
-                    "sfondo" => (modificatore || sfondo).then_some(true),
+                    "background" => (modificatore || sfondo).then_some(true),
                     _ => Some(modificatore || sfondo),
                 };
                 match subito {
@@ -1160,9 +1160,9 @@ mod test {
         assert_eq!(azione_per(Keysym::d, true), Some(Azione::Shell("workspaces move d")));
         assert_eq!(azione_per(Keysym::Tab, false), Some(Azione::Esposizione(0)));
         assert_eq!(azione_per(Keysym::Tab, true), Some(Azione::Nido));
-        assert_eq!(azione_da_nome("spazio-3"), Some(Azione::Spazio(3)));
-        assert_eq!(azione_da_nome("manda-8"), None);
-        assert_eq!(azione_da_nome("fuoco-giu"), Some(Azione::Fuoco(0, 1)));
+        assert_eq!(azione_da_nome("workspace-3"), Some(Azione::Spazio(3)));
+        assert_eq!(azione_da_nome("send-8"), None);
+        assert_eq!(azione_da_nome("focus-down"), Some(Azione::Fuoco(0, 1)));
         assert_eq!(azione_da_nome("boh"), None);
         assert_eq!(azione_per(Keysym::F1, false), Some(Azione::Scratch));
         assert_eq!(azione_per(Keysym::f, false), Some(Azione::SchermoIntero));

@@ -18,22 +18,22 @@ import (
 
 // Voce è un file o una cartella in un elenco.
 type Entry struct {
-	Name        string `json:"nome"`
-	Path        string `json:"percorso"`
-	Kind        string `json:"tipo"` // dir, file, link, altro
+	Name        string `json:"name"`
+	Path        string `json:"path"`
+	Kind        string `json:"type"` // dir, file, link, altro
 	Dir         bool   `json:"dir"`  // anche un link a una cartella
-	Size        int64  `json:"dimensione"`
-	Changed     int64  `json:"modificato"` // secondi Unix
-	Perms       string `json:"permessi"`   // drwxr-xr-x
-	Mode        string `json:"modo"`       // 755
-	Owner       string `json:"proprietario"`
-	Group       string `json:"gruppo"`
-	Destination string `json:"destinazione,omitempty"`
-	Broken      bool   `json:"rotto,omitempty"`
+	Size        int64  `json:"size"`
+	Changed     int64  `json:"changed"`     // secondi Unix
+	Perms       string `json:"permissions"` // drwxr-xr-x
+	Mode        string `json:"mode"`        // 755
+	Owner       string `json:"owner"`
+	Group       string `json:"group"`
+	Destination string `json:"destination,omitempty"`
+	Broken      bool   `json:"broken,omitempty"`
 	Mime        string `json:"mime"`
-	Icon        string `json:"icona"`
-	Hidden      bool   `json:"nascosto"`
-	Executable  bool   `json:"eseguibile"`
+	Icon        string `json:"icon"`
+	Hidden      bool   `json:"hidden"`
+	Executable  bool   `json:"executable"`
 }
 
 var userNames sync.Map
@@ -101,7 +101,7 @@ func Describe(f FS, dir string, i fs.FileInfo) Entry {
 	case m.IsRegular():
 		v.Kind = "file"
 	default:
-		v.Kind = "altro"
+		v.Kind = "other"
 	}
 	v.Executable = !v.Dir && m.Perm()&0o111 != 0
 	v.Mime, v.Icon = Kind(v.Name, v.Dir, v.Executable, m)

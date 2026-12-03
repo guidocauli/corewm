@@ -15,13 +15,13 @@ Item {
         spacing: 8
         Text {
             text: Core.tr("ui.scenari_salva_attuale")
-            color: Core.c.accento
+            color: Core.c.accent
             font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 2
         }
         Text {
             width: parent.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.scenari_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 11
         }
         Row {
@@ -47,7 +47,7 @@ Item {
         id: sep
         anchors { top: nuovo.bottom; topMargin: 16 }
         width: parent.width; height: 1
-        color: Core.c.lineaInattiva
+        color: Core.c.inactive_line
     }
 
     ListView {
@@ -59,7 +59,7 @@ Item {
             id: rs
             required property var modelData
             width: ListView.view.width; height: 46
-            color: Core.c.superficie
+            color: Core.c.surface
             Icona {
                 x: 10; anchors.verticalCenter: parent.verticalCenter
                 lato: 22
@@ -70,15 +70,15 @@ Item {
                 width: parent.width - 42 - azioni.width - 16
                 Text {
                     width: parent.width; elide: Text.ElideRight
-                    text: rs.modelData.nome + (rs.modelData.descrizione ? "  ·  " + rs.modelData.descrizione : "")
-                    color: Core.c.testo
+                    text: rs.modelData.name + (rs.modelData.description ? "  ·  " + rs.modelData.description : "")
+                    color: Core.c.text
                     font.family: Core.fontMono; font.pixelSize: 13
                 }
                 Text {
                     width: parent.width; elide: Text.ElideRight
-                    text: Core.tr("ui.scenario_passi", (rs.modelData.passi || []).length) + "  ·  "
-                          + Core.tr(rs.modelData.locale ? "ui.scenario_locale" : "ui.scenario_da_file")
-                    color: Core.c.testoTenue
+                    text: Core.tr("ui.scenario_passi", (rs.modelData.steps || []).length) + "  ·  "
+                          + Core.tr(rs.modelData.local ? "ui.scenario_locale" : "ui.scenario_da_file")
+                    color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 10
                 }
             }
@@ -95,12 +95,12 @@ Item {
                 // solo quelli salvati da Core:WM; secondo clic per confermare
                 Pulsante {
                     property bool conferma: false
-                    visible: !!rs.modelData.locale
+                    visible: !!rs.modelData.local
                     implicitHeight: 28; dimensione: 11
-                    colore: Core.c.critico
+                    colore: Core.c.critical
                     accento: conferma
                     testo: conferma ? Core.tr("ui.elimina") + "?" : Core.tr("ui.elimina")
-                    onPremuto: conferma ? Core.eliminaScenario(rs.modelData.nome) : (conferma = true)
+                    onPremuto: conferma ? Core.eliminaScenario(rs.modelData.name) : (conferma = true)
                     Timer { running: parent.conferma; interval: 3000; onTriggered: parent.conferma = false }
                 }
             }
@@ -111,7 +111,7 @@ Item {
         anchors { top: sep.bottom; topMargin: 24 }
         width: parent.width; wrapMode: Text.WordWrap
         text: Core.tr("ui.scenari_vuoto")
-        color: Core.c.testoTenue
+        color: Core.c.dim_text
         font.family: Core.fontMono; font.pixelSize: 12
     }
 }

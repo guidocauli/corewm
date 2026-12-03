@@ -61,14 +61,14 @@ Column {
             width: 22
             anchors.verticalCenter: parent.verticalCenter
             text: tr.nome
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 12; font.weight: Font.Bold
         }
         Rectangle {
             id: traccia
             anchors { left: nomeT.right; right: numero.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
             height: 14
-            border.width: 1; border.color: Core.c.lineaInattiva
+            border.width: 1; border.color: Core.c.inactive_line
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: tr.f(0.0) }
@@ -84,7 +84,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 8; height: 22
                 color: tr.f(tr.valore)
-                border.width: 2; border.color: Core.c.testo
+                border.width: 2; border.color: Core.c.text
             }
             MouseArea {
                 anchors { fill: parent; topMargin: -6; bottomMargin: -6 }
@@ -105,7 +105,7 @@ Column {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             horizontalAlignment: Text.AlignRight
             text: tr.testo
-            color: Core.c.testo
+            color: Core.c.text
             font.family: Core.fontMono; font.pixelSize: 12
         }
     }
@@ -116,7 +116,7 @@ Column {
         Smussato {
             width: 64; height: 64
             riempimento: sel.colore
-            linea: Core.c.testo
+            linea: Core.c.text
             smusso: 8
         }
         Column {

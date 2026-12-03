@@ -123,6 +123,6 @@ func TestIMAP(t *testing.T) {
 		t.Fatalf("nuove: %+v %v", m, err)
 	}
 	if LevelOf(m[0].Subject) != "crit" {
-		t.Error("livello")
+		t.Error("level")
 	}
 }

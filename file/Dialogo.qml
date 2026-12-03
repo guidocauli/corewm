@@ -21,7 +21,7 @@ Item {
 
     function chiedi(t, et, valore, f, soloBase) {
         titolo = t; testo = ""; etichetta = et; campo = true; nomi = []; fatto = f
-        bottoni = [{ testo: Core.tr("ui.annulla") }, { testo: Core.tr("ui.fm_ok"), accento: true, conferma: true }]
+        bottoni = [{ text: Core.tr("ui.annulla") }, { text: Core.tr("ui.fm_ok"), accent: true, confirm: true }]
         input.text = valore
         aperto = true
         input.forceActiveFocus()
@@ -32,7 +32,7 @@ Item {
     }
     function conferma(t, tx, bottone, pericolo, f) {
         titolo = t; testo = tx; campo = false; nomi = []; fatto = f
-        bottoni = [{ testo: Core.tr("ui.annulla") }, { testo: bottone, accento: !pericolo, pericolo: pericolo, conferma: true }]
+        bottoni = [{ text: Core.tr("ui.annulla") }, { text: bottone, accent: !pericolo, pericolo: pericolo, confirm: true }]
         aperto = true
         tasti.forceActiveFocus()
     }
@@ -40,10 +40,10 @@ Item {
         titolo = Core.tr("ui.fm_conflitti")
         testo = Core.tr("ui.fm_conflitti_testo", l.length)
         campo = false; nomi = l; fatto = null
-        bottoni = [{ testo: Core.tr("ui.annulla") },
-                   { testo: Core.tr("ui.fm_salta"), azione: () => fai("salta") },
-                   { testo: Core.tr("ui.fm_tieni_entrambi"), azione: () => fai("rinomina"), accento: true, conferma: true },
-                   { testo: Core.tr("ui.fm_sostituisci"), azione: () => fai("sostituisci"), pericolo: true }]
+        bottoni = [{ text: Core.tr("ui.annulla") },
+                   { text: Core.tr("ui.fm_salta"), azione: () => fai("skip") },
+                   { text: Core.tr("ui.fm_tieni_entrambi"), azione: () => fai("rename"), accent: true, confirm: true },
+                   { text: Core.tr("ui.fm_sostituisci"), azione: () => fai("replace"), pericolo: true }]
         aperto = true
         tasti.forceActiveFocus()
     }
@@ -52,26 +52,26 @@ Item {
     onNomiChanged: Core.risincronizza()
     function premi(b) {
         const f = fatto, v = input.text.trim()
-        if (b.conferma && campo && v === "") return
+        if (b.confirm && campo && v === "") return
         chiudi()
         if (b.azione) b.azione()
-        else if (b.conferma && f) { if (campo) f(v); else f() }
+        else if (b.confirm && f) { if (campo) f(v); else f() }
     }
 
-    Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.fondo, 0.6) }
+    Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.background, 0.6) }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: w => w.accepted = true }
     Item {
         id: tasti
         Keys.onEscapePressed: d.chiudi()
-        Keys.onReturnPressed: d.premi(d.bottoni.find(b => b.conferma) || {})
-        Keys.onEnterPressed: d.premi(d.bottoni.find(b => b.conferma) || {})
+        Keys.onReturnPressed: d.premi(d.bottoni.find(b => b.confirm) || {})
+        Keys.onEnterPressed: d.premi(d.bottoni.find(b => b.confirm) || {})
     }
     Smussato {
         anchors.centerIn: parent
         width: Math.min(parent.width - 40, 520)
         height: col.implicitHeight + 36
-        riempimento: Core.c.superficie
-        linea: Core.alfa(Core.c.accento, 0.8)
+        riempimento: Core.c.surface
+        linea: Core.alfa(Core.c.accent, 0.8)
         Column {
             id: col
             x: 18; y: 18
@@ -79,7 +79,7 @@ Item {
             spacing: 12
             Text {
                 text: d.titolo.toUpperCase()
-                color: Core.c.accento
+                color: Core.c.accent
                 font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
             }
             Text {
@@ -87,7 +87,7 @@ Item {
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: d.testo
-                color: Core.c.testo
+                color: Core.c.text
                 font.family: Core.fontMono; font.pixelSize: 12
             }
             Text {
@@ -97,7 +97,7 @@ Item {
                 maximumLineCount: 8
                 elide: Text.ElideRight
                 text: d.nomi.slice(0, 12).join("\n") + (d.nomi.length > 12 ? "\n…" : "")
-                color: Core.c.manutenzione
+                color: Core.c.maintenance
                 font.family: Core.fontMono; font.pixelSize: 11
             }
             CampoTesto {
@@ -115,9 +115,9 @@ Item {
                     Pulsante {
                         required property var modelData
                         implicitHeight: 32; dimensione: 12
-                        testo: modelData.testo
-                        accento: !!modelData.accento
-                        colore: modelData.pericolo ? Core.c.critico : Core.c.accento
+                        testo: modelData.text
+                        accento: !!modelData.accent
+                        colore: modelData.pericolo ? Core.c.critical : Core.c.accent
                         onPremuto: d.premi(modelData)
                     }
                 }
@@ -127,7 +127,7 @@ Item {
     property alias input: campoTesto.input
     Connections {
         target: campoTesto
-        function onInvio() { d.premi(d.bottoni.find(b => b.conferma) || {}) }
+        function onInvio() { d.premi(d.bottoni.find(b => b.confirm) || {}) }
     }
     Keys.onEscapePressed: chiudi()
 }

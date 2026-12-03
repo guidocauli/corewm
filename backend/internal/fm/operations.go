@@ -29,11 +29,11 @@ import (
 
 // Avanzamento di un lavoro.
 type Progress struct {
-	Done       int    `json:"fatti"`
-	Total      int    `json:"totale"`
-	BytesDone  int64  `json:"byte_fatti"`
-	BytesTotal int64  `json:"byte_totali"`
-	Current    string `json:"corrente"`
+	Done       int    `json:"done"`
+	Total      int    `json:"total"`
+	BytesDone  int64  `json:"bytes_done"`
+	BytesTotal int64  `json:"bytes_total"`
+	Current    string `json:"current"`
 }
 
 // Conteggio conta file e byte sotto i percorsi (per la barra di avanzamento
@@ -77,9 +77,9 @@ func Count(ctx context.Context, f FS, paths []string) (file, folders int, byte i
 
 // Conflitto: come trattare un nome già presente nella destinazione.
 const (
-	Replace = "sostituisci"
-	Skip    = "salta"
-	Rename  = "rinomina"
+	Replace = "replace"
+	Skip    = "skip"
+	Rename  = "rename"
 )
 
 // NomeLibero trova "nome (2).ext" se nome esiste già in dir.

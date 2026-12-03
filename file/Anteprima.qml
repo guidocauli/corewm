@@ -12,8 +12,8 @@ Smussato {
     property var dati: null
     property string errore: ""
     property int richiesta: 0
-    riempimento: Core.c.superficie
-    linea: Core.c.lineaInattiva
+    riempimento: Core.c.surface
+    linea: Core.c.inactive_line
     smusso: 8
 
     onVoceChanged: attesa.restart()
@@ -25,22 +25,22 @@ Smussato {
             ant.dati = null; ant.errore = ""
             const v = ant.voce
             if (!v || !ant.visible) return
-            if (v.dir) { ant.dati = { tipo: "cartella" }; return }
+            if (v.dir) { ant.dati = { type: "folder" }; return }
             ant.chiedi(v, 1)
         }
     }
     function chiedi(v, pagina) {
         const n = ++ant.richiesta
-        Core.richiesta("anteprima", { luogo: ant.pannello.luogo, percorso: v.percorso, pagina: pagina },
+        Core.richiesta("preview", { place: ant.pannello.luogo, path: v.path, page: pagina },
                        d => { if (n === ant.richiesta) { ant.dati = d; ant.errore = "" } },
                        e => { if (n === ant.richiesta) ant.errore = e })
     }
-    readonly property bool pdf: !!dati && dati.tipo === "pdf"
+    readonly property bool pdf: !!dati && dati.type === "pdf"
     // pagina del PDF: si chiede quella nuova e si tiene la vecchia finché non arriva
     function pagina(passo) {
         if (!pdf || !voce) return
-        const p = dati.pagina + passo
-        if (p < 1 || (dati.pagine > 0 && p > dati.pagine)) return
+        const p = dati.page + passo
+        if (p < 1 || (dati.pages > 0 && p > dati.pages)) return
         chiedi(voce, p)
     }
 
@@ -51,7 +51,7 @@ Smussato {
         spacing: 6
         Icona {
             anchors.horizontalCenter: parent.horizontalCenter
-            visible: !ant.dati || (ant.dati.tipo !== "immagine" && ant.dati.tipo !== "pdf")
+            visible: !ant.dati || (ant.dati.type !== "image" && ant.dati.type !== "pdf")
             lato: 64
             source: ant.voce ? Core.iconaDi(ant.voce, 64) : ""
         }
@@ -61,8 +61,8 @@ Smussato {
             wrapMode: Text.WrapAnywhere
             maximumLineCount: 3
             elide: Text.ElideRight
-            text: ant.voce ? ant.voce.nome : Core.tr("ui.fm_niente_anteprima")
-            color: Core.c.accento
+            text: ant.voce ? ant.voce.name : Core.tr("ui.fm_niente_anteprima")
+            color: Core.c.accent
             font.family: Core.fontMono; font.pixelSize: 13; font.bold: true
         }
         Text {
@@ -70,25 +70,25 @@ Smussato {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            text: !ant.voce ? "" : (ant.voce.dir ? Core.tr("ui.fm_cartella") : ant.voce.mime + "  ·  " + Core.misura(ant.voce.dimensione))
-                  + "\n" + ant.voce.permessi + "  " + ant.voce.proprietario + ":" + ant.voce.gruppo
-                  + "\n" + Core.data(ant.voce.modificato)
-                  + (ant.voce.destinazione ? "\n→ " + ant.voce.destinazione : "")
-            color: Core.c.testoTenue
+            text: !ant.voce ? "" : (ant.voce.dir ? Core.tr("ui.fm_cartella") : ant.voce.mime + "  ·  " + Core.misura(ant.voce.size))
+                  + "\n" + ant.voce.permissions + "  " + ant.voce.owner + ":" + ant.voce.group
+                  + "\n" + Core.data(ant.voce.changed)
+                  + (ant.voce.destination ? "\n→ " + ant.voce.destination : "")
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 11
         }
-        Rectangle { width: parent.width; height: 1; color: Core.c.lineaInattiva }
+        Rectangle { width: parent.width; height: 1; color: Core.c.inactive_line }
     }
     Item {
         anchors { left: parent.left; right: parent.right; top: testa.bottom; bottom: parent.bottom; margins: 12 }
         clip: true
         Image {
-            visible: !!ant.dati && ant.dati.tipo === "immagine"
+            visible: !!ant.dati && ant.dati.type === "image"
             anchors.fill: parent
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             sourceSize: Qt.size(width * 2, height * 2)
-            source: ant.dati && ant.dati.tipo === "immagine" ? "file://" + ant.dati.locale : ""
+            source: ant.dati && ant.dati.type === "image" ? "file://" + ant.dati.local : ""
         }
         // PDF: la pagina e sotto i comandi per scorrere
         Image {
@@ -98,7 +98,7 @@ Smussato {
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             cache: false
-            source: ant.pdf ? "file://" + ant.dati.locale : ""
+            source: ant.pdf ? "file://" + ant.dati.local : ""
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.NoButton
@@ -117,9 +117,9 @@ Smussato {
                     required property var modelData
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.p === 0
-                        ? (ant.pdf ? ant.dati.pagina + (ant.dati.pagine > 0 ? " / " + ant.dati.pagine : "") : "")
+                        ? (ant.pdf ? ant.dati.page + (ant.dati.pages > 0 ? " / " + ant.dati.pages : "") : "")
                         : modelData.t
-                    color: modelData.p === 0 ? Core.c.testoTenue : (zona.containsMouse ? Core.c.accento : Core.c.testo)
+                    color: modelData.p === 0 ? Core.c.dim_text : (zona.containsMouse ? Core.c.accent : Core.c.text)
                     font.family: Core.fontMono; font.pixelSize: modelData.p === 0 ? 12 : 16
                     MouseArea {
                         id: zona
@@ -133,7 +133,7 @@ Smussato {
             }
         }
         Flickable {
-            visible: !!ant.dati && (ant.dati.tipo === "testo" || ant.dati.tipo === "binario")
+            visible: !!ant.dati && (ant.dati.type === "text" || ant.dati.type === "binary")
             anchors.fill: parent
             contentWidth: testo.implicitWidth
             contentHeight: testo.implicitHeight
@@ -141,9 +141,9 @@ Smussato {
             clip: true
             Text {
                 id: testo
-                text: ant.dati && ant.dati.testo ? ant.dati.testo + (ant.dati.troncato ? "\n…" : "") : ""
+                text: ant.dati && ant.dati.text ? ant.dati.text + (ant.dati.truncated ? "\n…" : "") : ""
                 textFormat: Text.PlainText
-                color: ant.dati && ant.dati.tipo === "binario" ? Core.c.testoTenue : Core.c.testo
+                color: ant.dati && ant.dati.type === "binary" ? Core.c.dim_text : Core.c.text
                 font.family: Core.fontMono; font.pixelSize: 11
             }
         }
@@ -152,7 +152,7 @@ Smussato {
             width: parent.width
             wrapMode: Text.Wrap
             text: ant.errore
-            color: Core.c.critico
+            color: Core.c.critical
             font.family: Core.fontMono; font.pixelSize: 11
         }
     }

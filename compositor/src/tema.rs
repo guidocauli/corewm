@@ -46,7 +46,7 @@ impl Default for Tema {
         let c = |s| Colore::da_esadecimale(s).unwrap();
         Tema {
             nome: "next".into(),
-            schema: "scuro".into(),
+            schema: "dark".into(),
             fondo: c("#06080e"),
             superficie: c("#0a1018"),
             pannello: c("#0f2a36"),
@@ -66,25 +66,25 @@ impl Tema {
     pub fn da_json(testo: &str) -> Option<Tema> {
         let v: serde_json::Value = serde_json::from_str(testo).ok()?;
         let mut t = Tema::default();
-        let c = &v["colori"];
+        let c = &v["colors"];
         let colore = |k: &str, d: Colore| c[k].as_str().and_then(Colore::da_esadecimale).unwrap_or(d);
-        t.fondo = colore("fondo", t.fondo);
-        t.superficie = colore("superficie", t.superficie);
-        t.pannello = colore("pannello", t.pannello);
-        t.linea_inattiva = colore("lineaInattiva", t.linea_inattiva);
-        t.testo = colore("testo", t.testo);
-        t.accento = colore("accento", t.accento);
-        t.critico = colore("critico", t.critico);
-        if let Some(f) = v["forme"]["fessura"].as_i64() {
+        t.fondo = colore("background", t.fondo);
+        t.superficie = colore("surface", t.superficie);
+        t.pannello = colore("panel", t.pannello);
+        t.linea_inattiva = colore("inactive_line", t.linea_inattiva);
+        t.testo = colore("text", t.testo);
+        t.accento = colore("accent", t.accento);
+        t.critico = colore("critical", t.critico);
+        if let Some(f) = v["shapes"]["gap"].as_i64() {
             t.fessura = (f as i32).clamp(0, 64);
         }
-        if let Some(n) = v["nome"].as_str() {
+        if let Some(n) = v["name"].as_str() {
             t.nome = n.into();
         }
-        if let Some(s) = v["schema"].as_str() {
+        if let Some(s) = v["scheme"].as_str() {
             t.schema = s.into();
         }
-        if let Some(f) = v["caratteri"]["titoli"].as_str().filter(|f| !f.is_empty()) {
+        if let Some(f) = v["fonts"]["titles"].as_str().filter(|f| !f.is_empty()) {
             t.carattere_titoli = f.into();
         }
         Some(t)
@@ -104,13 +104,13 @@ impl Tema {
 /// File che corewmctl riscrive quando cambia il tema.
 pub fn file_tema() -> std::path::PathBuf {
     if let Some(d) = std::env::var_os("COREWM_CONFIG") {
-        return std::path::PathBuf::from(d).join("tema");
+        return std::path::PathBuf::from(d).join("theme");
     }
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
         .unwrap_or_default();
-    base.join("corewm").join("tema")
+    base.join("corewm").join("theme")
 }
 
 /// Carattere predefinito di Core:WM, incorporato nel binario.
@@ -171,10 +171,10 @@ mod test {
 
     #[test]
     fn tema_dal_json() {
-        let j = r##"{"nome":"chiaro","schema":"chiaro","colori":{"fondo":"#e9eff3","accento":"#00788f","lineaInattiva":"rotto"},
-                    "forme":{"fessura":12},"caratteri":{"titoli":"CoreHack Mono"}}"##;
+        let j = r##"{"name":"light","scheme":"light","colors":{"background":"#e9eff3","accent":"#00788f","inactive_line":"broken"},
+                    "shapes":{"gap":12},"fonts":{"titles":"CoreHack Mono"}}"##;
         let t = Tema::da_json(j).unwrap();
-        assert_eq!(t.schema, "chiaro");
+        assert_eq!(t.schema, "light");
         assert_eq!(t.fondo, Colore(0xe9, 0xef, 0xf3));
         assert_eq!(t.accento, Colore(0x00, 0x78, 0x8f));
         // colore non valido: resta quello di Next

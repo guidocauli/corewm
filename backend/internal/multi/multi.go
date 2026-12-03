@@ -25,11 +25,11 @@ import (
 // Evento è una riga di uscita di un host (Riga) o la sua fine (Fine).
 type Event struct {
 	Host     string `json:"host"`
-	Row      string `json:"riga,omitempty"`
-	Error    bool   `json:"errore,omitempty"` // la riga viene da stderr
-	End      bool   `json:"fine,omitempty"`
-	Code     int    `json:"codice"`
-	Duration int64  `json:"durata_ms,omitempty"`
+	Row      string `json:"line,omitempty"`
+	Error    bool   `json:"error,omitempty"` // la riga viene da stderr
+	End      bool   `json:"end,omitempty"`
+	Code     int    `json:"code"`
+	Duration int64  `json:"duration_ms,omitempty"`
 }
 
 // Bersagli risolve la scelta in un elenco di host noti, in ordine e senza doppi.
@@ -54,13 +54,13 @@ func Targets(inv *hosts.Inventory, choice string) []hosts.Host {
 			for _, h := range everyone {
 				add(h)
 			}
-		case ha && (k == "gruppo" || k == "group"):
+		case ha && (k == "group" || k == "gruppo"):
 			for _, h := range everyone {
 				if strings.EqualFold(h.Group, v) {
 					add(h)
 				}
 			}
-		case ha && (k == "ambiente" || k == "env"):
+		case ha && (k == "environment" || k == "env" || k == "ambiente"):
 			for _, h := range everyone {
 				if strings.EqualFold(h.Environment, v) || strings.EqualFold(h.State, v) {
 					add(h)

@@ -13,9 +13,9 @@ Item {
         const out = []
         let gruppo = null
         for (const h of Core.hosts) {
-            if (q && !(c(h.nome) || c(h.indirizzo) || c(h.gruppo) || c(h.tipo) || c(h.scopo) || c(h.protocollo) || c(h.url))) continue
-            const g = h.gruppo || ""
-            if (g !== gruppo) { out.push({ intestazione: true, testo: g.toUpperCase() || "—" }); gruppo = g }
+            if (q && !(c(h.name) || c(h.address) || c(h.group) || c(h.type) || c(h.purpose) || c(h.protocol) || c(h.url))) continue
+            const g = h.group || ""
+            if (g !== gruppo) { out.push({ intestazione: true, text: g.toUpperCase() || "—" }); gruppo = g }
             out.push({ intestazione: false, host: h })
         }
         return out
@@ -29,18 +29,18 @@ Item {
         spacing: 8
         Text {
             text: Core.tr("ui.host_cerca")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
         }
         Smussato {
             width: parent.width; height: 36; smusso: 8
-            riempimento: Core.c.superficie
-            linea: cerca.activeFocus ? Core.c.accento : Core.c.lineaInattiva
+            riempimento: Core.c.surface
+            linea: cerca.activeFocus ? Core.c.accent : Core.c.inactive_line
             TextInput {
                 id: cerca
                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                 verticalAlignment: TextInput.AlignVCenter
-                color: Core.c.testo
+                color: Core.c.text
                 font.family: Core.fontMono; font.pixelSize: 14
                 clip: true
                 onTextChanged: pannello.filtro = text
@@ -52,18 +52,18 @@ Item {
         Row {
             spacing: 14
             Repeater {
-                model: [["produzione", "ui.legenda_produzione"], ["test", "ui.legenda_test"], ["manutenzione", "ui.legenda_manutenzione"]]
+                model: [["production", "ui.legenda_production"], ["test", "ui.legenda_test"], ["maintenance", "ui.legenda_maintenance"]]
                 Row {
                     required property var modelData
                     spacing: 6
                     Hex {
                         width: 12; height: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        riempimento: Core.coloreHost({ stato: parent.modelData[0] })
+                        riempimento: Core.coloreHost({ state: parent.modelData[0] })
                     }
                     Text {
                         text: Core.tr(parent.modelData[1])
-                        color: Core.c.testoTenue
+                        color: Core.c.dim_text
                         font.family: Core.fontMono; font.pixelSize: 11
                     }
                 }
@@ -86,19 +86,19 @@ Item {
             required property int index
             width: elenco.width
             height: modelData.intestazione ? 30 : 32
-            readonly property bool attiva: !modelData.intestazione && pannello.scelto && pannello.scelto.nome === modelData.host.nome
+            readonly property bool attiva: !modelData.intestazione && pannello.scelto && pannello.scelto.name === modelData.host.name
 
             Text {
                 visible: voce.modelData.intestazione
                 anchors { left: parent.left; leftMargin: 8; bottom: parent.bottom; bottomMargin: 4 }
-                text: voce.modelData.testo || ""
-                color: Core.c.testoTenue
+                text: voce.modelData.text || ""
+                color: Core.c.dim_text
                 font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 2
             }
             Rectangle {
                 visible: !voce.modelData.intestazione
                 anchors.fill: parent
-                color: voce.attiva ? Core.alfa(Core.c.accento, 0.12) : "transparent"
+                color: voce.attiva ? Core.alfa(Core.c.accent, 0.12) : "transparent"
                 Row {
                     anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
                     spacing: 12
@@ -108,11 +108,11 @@ Item {
                         riempimento: Core.coloreHost(voce.modelData.host)
                         // stato dal controllo periodico: verde ssh, giallo solo ping, rosso giù
                         Rectangle {
-                            visible: Core.coloreStato(voce.modelData.host ? voce.modelData.host.nome : "") !== "transparent"
+                            visible: Core.coloreStato(voce.modelData.host ? voce.modelData.host.name : "") !== "transparent"
                             width: 7; height: 7; radius: 3.5
                             anchors { right: parent.right; bottom: parent.bottom; rightMargin: -3; bottomMargin: -3 }
-                            color: Core.coloreStato(voce.modelData.host ? voce.modelData.host.nome : "")
-                            border.width: 1; border.color: Core.c.fondo
+                            color: Core.coloreStato(voce.modelData.host ? voce.modelData.host.name : "")
+                            border.width: 1; border.color: Core.c.background
                         }
                     }
                     // tipo di connessione: ssh, http, https, ftp, sftp
@@ -123,8 +123,8 @@ Item {
                     }
                     Text {
                         width: 150; elide: Text.ElideRight
-                        text: voce.modelData.host ? voce.modelData.host.nome : ""
-                        color: Core.c.testo
+                        text: voce.modelData.host ? voce.modelData.host.name : ""
+                        color: Core.c.text
                         font.family: Core.fontMono; font.pixelSize: 13
                     }
                 }
@@ -138,13 +138,13 @@ Item {
                         const h = voce.modelData.host
                         if (!h) return ""
                         // host web, ftp, sftp: l'indirizzo che si aprirà
-                        if (h.protocollo && h.protocollo !== "ssh") return h.url
+                        if (h.protocol && h.protocol !== "ssh") return h.url
                         const ssh = Core.config.ssh || {}
-                        const u = h.utente || ssh.utente || ""
-                        const p = h.porta || Number(ssh.porta || 0)
-                        return (u ? u + "@" : "") + h.indirizzo + (p && p !== 22 ? ":" + p : "") + (h.salto && h.salto !== "-" ? "  ↪ " + h.salto : "")
+                        const u = h.user || ssh.user || ""
+                        const p = h.port || Number(ssh.port || 0)
+                        return (u ? u + "@" : "") + h.address + (p && p !== 22 ? ":" + p : "") + (h.jump && h.jump !== "-" ? "  ↪ " + h.jump : "")
                     }
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 12
                 }
                 MouseArea {
@@ -166,7 +166,7 @@ Item {
         width: elenco.width; wrapMode: Text.WordWrap
         horizontalAlignment: Text.AlignHCenter
         text: Core.tr("ui.host_vuoto")
-        color: Core.c.testoTenue
+        color: Core.c.dim_text
         font.family: Core.fontMono; font.pixelSize: 12
     }
 
@@ -175,12 +175,12 @@ Item {
         id: tunnelHost
         anchors { left: parent.left; right: parent.right; bottom: piede.top; bottomMargin: 8 }
         spacing: 6
-        readonly property var miei: pannello.scelto ? Core.tunnel.filter(t => t.host === pannello.scelto.nome) : []
+        readonly property var miei: pannello.scelto ? Core.tunnel.filter(t => t.host === pannello.scelto.name) : []
         visible: miei.length > 0
         Text {
             height: 24; verticalAlignment: Text.AlignVCenter
             text: Core.tr("ui.tunnel").toUpperCase()
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
         }
         Repeater {
@@ -188,9 +188,9 @@ Item {
             Pulsante {
                 required property var modelData
                 implicitHeight: 24; dimensione: 11
-                accento: modelData.attivo
-                testo: (modelData.attivo ? "⇄ " : "") + modelData.nome + " · " + modelData.tipo + " " + modelData.spec
-                onPremuto: Core.alternaTunnel(modelData.nome)
+                accento: modelData.active
+                testo: (modelData.active ? "⇄ " : "") + modelData.name + " · " + modelData.type + " " + modelData.spec
+                onPremuto: Core.alternaTunnel(modelData.name)
             }
         }
     }
@@ -206,23 +206,23 @@ Item {
             implicitWidth: piede.largo
             accento: piede.scelto
             // ssh, o "Apri" per gli host web e di file
-            testo: Core.tr(pannello.scelto && pannello.scelto.protocollo && pannello.scelto.protocollo !== "ssh" ? "ui.host_apri" : "ui.host_ssh")
+            testo: Core.tr(pannello.scelto && pannello.scelto.protocol && pannello.scelto.protocol !== "ssh" ? "ui.host_apri" : "ui.host_ssh")
             onPremuto: if (pannello.scelto) Core.apriHost(pannello.scelto)
         }
         Pulsante {
             implicitWidth: piede.largo
             testo: Core.tr("ui.host_sftp")
-            onPremuto: if (pannello.scelto) Core.esegui(["sftp", pannello.scelto.nome])
+            onPremuto: if (pannello.scelto) Core.esegui(["sftp", pannello.scelto.name])
         }
         Pulsante {
             implicitWidth: piede.largo
             testo: Core.tr("ui.host_copia_chiave")
-            onPremuto: if (pannello.scelto) Core.esegui(["ssh-copy-id", pannello.scelto.nome])
+            onPremuto: if (pannello.scelto) Core.esegui(["ssh-copy-id", pannello.scelto.name])
         }
         Pulsante {
             implicitWidth: piede.largo
             testo: Core.tr("ui.host_ping")
-            onPremuto: if (pannello.scelto) Core.esegui(["ping", pannello.scelto.nome])
+            onPremuto: if (pannello.scelto) Core.esegui(["ping", pannello.scelto.name])
         }
         Pulsante {
             implicitWidth: piede.largo
@@ -231,8 +231,8 @@ Item {
         }
         Pulsante {
             implicitWidth: piede.largo
-            colore: Core.c.manutenzione
-            accento: !!(pannello.scelto && pannello.scelto.manutenzione)
+            colore: Core.c.maintenance
+            accento: !!(pannello.scelto && pannello.scelto.maintenance)
             testo: Core.tr("ui.host_manutenzione")
             onPremuto: if (pannello.scelto) Core.alternaManutenzione(pannello.scelto)
         }
@@ -250,7 +250,7 @@ Item {
             implicitWidth: piede.largo
             testo: Core.tr("ui.host_multi")
             // con un host scelto propone il suo gruppo (o l'host stesso)
-            onPremuto: Core.apriMulti(pannello.scelto ? (pannello.scelto.gruppo ? "gruppo:" + pannello.scelto.gruppo : pannello.scelto.nome) : "")
+            onPremuto: Core.apriMulti(pannello.scelto ? (pannello.scelto.group ? "group:" + pannello.scelto.group : pannello.scelto.name) : "")
         }
     }
 
@@ -260,7 +260,7 @@ Item {
         function onHostsChanged() {
             if (!pannello.scelto) return
             for (const h of Core.hosts)
-                if (h.nome === pannello.scelto.nome) { pannello.scelto = h; return }
+                if (h.name === pannello.scelto.name) { pannello.scelto = h; return }
         }
     }
 }

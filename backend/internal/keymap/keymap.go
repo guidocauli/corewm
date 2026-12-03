@@ -33,8 +33,8 @@ var order = []string{"Super", "Ctrl", "Alt", "Shift"}
 
 // nomi comodi -> keysym xkb
 var knownKeys = map[string]string{
-	"space": "space", "spazio": "space", "menu": "Menu", "return": "Return", "invio": "Return",
-	"enter": "Return", "tab": "Tab", "escape": "Escape", "esc": "Escape", "print": "Print",
+	"space": "space", "spazio": "space", "menu": "Menu", "return": "Return", "enter": "Return",
+	"invio": "Return", "tab": "Tab", "escape": "Escape", "esc": "Escape", "print": "Print",
 	"stamp": "Print", "pause": "Pause", "insert": "Insert", "home": "Home", "end": "End",
 	"grave": "grave", "backslash": "backslash",
 }

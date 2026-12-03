@@ -1,0 +1,30 @@
+# Tema Next chiaro — la stessa grammatica di Next su fondo chiaro
+name = "light"
+title = "Next light"
+scheme = "light"
+twin = "next"
+
+[colors]
+background = "#e9eff3"
+surface = "#f6f9fb"
+panel = "#d5e3eb"
+inactive_line = "#a9bdca"
+text = "#0b1a24"
+dim_text = "#4b6273"
+accent = "#00788f"
+critical = "#b8168f"
+maintenance = "#9a5a00"
+production = "#b8168f"
+test = "#00788f"
+
+[shapes]
+gap = 8
+line = 1
+bevel = 9
+animation_ms = 120
+transparency = 0.0
+particles = false
+
+[fonts]
+titles = "CoreHack Mono"
+mono = "CoreHack Mono"

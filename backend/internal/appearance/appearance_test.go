@@ -38,7 +38,7 @@ func fake(t *testing.T, values map[string]string) *[]string {
 func TestSystem(t *testing.T) {
 	v := map[string]string{"color-scheme": "prefer-dark"}
 	fake(t, v)
-	if s := System(); s != "scuro" {
+	if s := System(); s != "dark" {
 		t.Fatalf("atteso scuro, ho %q", s)
 	}
 	v["color-scheme"] = "default"
@@ -50,14 +50,14 @@ func TestSystem(t *testing.T) {
 func TestApplyAdwaita(t *testing.T) {
 	v := map[string]string{"color-scheme": "default", "gtk-theme": "Adwaita"}
 	fake(t, v)
-	done, err := Apply("scuro")
+	done, err := Apply("dark")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if v["color-scheme"] != "prefer-dark" || v["gtk-theme"] != "Adwaita-dark" || len(done) != 4 {
 		t.Fatalf("stato inatteso: %v %v", v, done)
 	}
-	Apply("chiaro")
+	Apply("light")
 	if v["color-scheme"] != "prefer-light" || v["gtk-theme"] != "Adwaita" {
 		t.Fatalf("stato inatteso: %v", v)
 	}
@@ -70,7 +70,7 @@ func TestUserGtkThemeUntouched(t *testing.T) {
 	oldOne := ThemeFolders
 	t.Cleanup(func() { ThemeFolders = oldOne })
 	ThemeFolders = func() []string { return []string{t.TempDir()} }
-	Apply("chiaro")
+	Apply("light")
 	if v["gtk-theme"] != "Arc-Dark" {
 		t.Fatalf("il tema GTK dell'utente è stato cambiato: %v", v)
 	}
@@ -83,7 +83,7 @@ func TestWithoutGsettings(t *testing.T) {
 	dir := t.TempDir()
 	DirGtk = func() string { return dir }
 	// senza gsettings resta solo settings.ini di GTK3
-	if f, err := Apply("scuro"); err != nil || len(f) != 1 || f[0] != "gtk-3.0/settings.ini" {
+	if f, err := Apply("dark"); err != nil || len(f) != 1 || f[0] != "gtk-3.0/settings.ini" {
 		t.Fatalf("senza gsettings: %v %v", f, err)
 	}
 	if System() != "" {

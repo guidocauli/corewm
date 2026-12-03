@@ -2,49 +2,50 @@
 # Guido Cauli <guido.cauli@gmail.com>
 #
 # Le regole valgono per tutti gli host il cui nome corrisponde a "match"
-# (sintassi glob: * ? [abc]); le voci [host.NOME] vincono sulle regole.
+# (sintassi glob: * ? [abc]); le voci [host.NAME] vincono sulle regole.
 # Le modifiche fatte dalle opzioni delle tessere finiscono in hosts.local.toml,
 # così questo file e i suoi commenti restano come li scrivi.
 #
-# Campi: indirizzo, utente, porta, ambiente (produzione | test),
-#        tipo, scopo, colore (#rrggbb), gruppo, note, manutenzione (true/false)
+# Campi: address, user, port, environment (production | test),
+#        type, purpose, color (#rrggbb), group, notes, maintenance (true/false),
+#        key, jump, protocol
 
 [[rule]]
 match = "pve-*"
-ambiente = "produzione"
-tipo = "hypervisor"
-gruppo = "cluster-pve"
-utente = "root"
+environment = "production"
+type = "hypervisor"
+group = "cluster-pve"
+user = "root"
 
 [[rule]]
 match = "*-test*"
-ambiente = "test"
+environment = "test"
 
 [host.ldap01]
-indirizzo = "ldap01.example.lan"
-utente = "root"
-ambiente = "produzione"
-tipo = "LDAP"
-scopo = "Identità primaria"
-gruppo = "identita"
+address = "ldap01.example.lan"
+user = "root"
+environment = "production"
+type = "LDAP"
+purpose = "Identità primaria"
+group = "identita"
 
 [host.pve-01]
-indirizzo = "10.0.1.1"
+address = "10.0.1.1"
 
 [host.web-test]
-indirizzo = "10.0.9.40"
-tipo = "web"
-gruppo = "servizi"
+address = "10.0.9.40"
+type = "web"
+group = "servizi"
 
-# protocollo: ssh (di serie), sftp, ftp, http, https. Gli host web si aprono
+# protocol: ssh (default), sftp, ftp, http, https. Gli host web si aprono
 # col browser predefinito, ftp e sftp col file manager. Un indirizzo con lo
 # schema sceglie da solo il protocollo e si apre così com'è.
 [host.wiki]
-indirizzo = "https://wiki.example.lan/pagina"
-gruppo = "web"
+address = "https://wiki.example.lan/pagina"
+group = "web"
 
 [host.grafana]
-indirizzo = "10.0.8.30"
-protocollo = "http"
-porta = 3000
-gruppo = "web"
+address = "10.0.8.30"
+protocol = "http"
+port = 3000
+group = "web"

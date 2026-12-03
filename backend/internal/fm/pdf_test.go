@@ -21,14 +21,14 @@ func TestPDFPreview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d["pagina"] != 2 || d["pagine"] != 3 {
+	if d["page"] != 2 || d["pages"] != 3 {
 		t.Fatalf("pagina/pagine sbagliate: %v", d)
 	}
-	if st, err := os.Stat(d["locale"].(string)); err != nil || st.Size() == 0 {
+	if st, err := os.Stat(d["local"].(string)); err != nil || st.Size() == 0 {
 		t.Fatalf("png assente: %v", err)
 	}
 	// oltre l'ultima si resta sull'ultima
-	if d, _ = previewPDF(pdf, 99); d["pagina"] != 3 {
+	if d, _ = previewPDF(pdf, 99); d["page"] != 3 {
 		t.Fatalf("pagina oltre la fine: %v", d)
 	}
 }

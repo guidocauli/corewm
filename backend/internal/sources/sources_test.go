@@ -49,11 +49,11 @@ func TestCommandAndFile(t *testing.T) {
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
 	go Start(ctx, []config.Source{
-		{Name: "disco", Kind: "comando", Params: []string{"5", "echo '!disco pieno'"}},
+		{Name: "disk", Kind: "command", Params: []string{"5", "echo '!disco pieno'"}},
 		{Name: "log", Kind: "file", Params: []string{log, "ERROR"}},
 	}, u)
 	n := wait(t, b.ch)
-	if n.Source != "disco" || n.Text != "disco pieno" || n.Urgency != "critica" {
+	if n.Source != "disk" || n.Text != "disco pieno" || n.Urgency != "critical" {
 		t.Fatalf("comando: %+v", n)
 	}
 	time.Sleep(2500 * time.Millisecond)

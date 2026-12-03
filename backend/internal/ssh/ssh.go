@@ -36,25 +36,25 @@ func Args(h hosts.Host, imp map[string]string) []string {
 	argv := []string{"ssh"}
 	user := h.User
 	if user == "" {
-		user = imp["utente"]
+		user = imp["user"]
 	}
 	port := h.Port
 	if port == 0 {
-		port, _ = strconv.Atoi(imp["porta"])
+		port, _ = strconv.Atoi(imp["port"])
 	}
 	if port > 0 && port != 22 {
 		argv = append(argv, "-p", strconv.Itoa(port))
 	}
 	key := h.Key
 	if key == "" {
-		key = imp["chiave"]
+		key = imp["key"]
 	}
 	if key != "" && key != "-" {
 		argv = append(argv, "-i", Expand(key))
 	}
 	jump := h.Jump
 	if jump == "" {
-		jump = imp["salto"]
+		jump = imp["jump"]
 	}
 	if jump != "" && jump != "-" {
 		argv = append(argv, "-J", jump)
@@ -62,7 +62,7 @@ func Args(h hosts.Host, imp map[string]string) []string {
 	if n, _ := strconv.Atoi(imp["keepalive"]); n > 0 {
 		argv = append(argv, "-o", "ServerAliveInterval="+strconv.Itoa(n))
 	}
-	if imp["inoltro_agente"] == "true" {
+	if imp["forward_agent"] == "true" {
 		argv = append(argv, "-A")
 	}
 	if imp["multiplex"] == "true" {
@@ -72,7 +72,7 @@ func Args(h hosts.Host, imp map[string]string) []string {
 		}
 		argv = append(argv, "-o", "ControlMaster=auto", "-o", "ControlPath="+filepath.Join(dir, "corewm-ssh-%C"), "-o", "ControlPersist=10m")
 	}
-	if o := strings.Fields(imp["opzioni"]); len(o) > 0 {
+	if o := strings.Fields(imp["options"]); len(o) > 0 {
 		argv = append(argv, o...)
 	}
 	dest := h.Address
@@ -89,11 +89,11 @@ func Args(h hosts.Host, imp map[string]string) []string {
 func URISftp(h hosts.Host, imp map[string]string) string {
 	user := h.User
 	if user == "" {
-		user = imp["utente"]
+		user = imp["user"]
 	}
 	port := h.Port
 	if port == 0 {
-		port, _ = strconv.Atoi(imp["porta"])
+		port, _ = strconv.Atoi(imp["port"])
 	}
 	dest := h.Address
 	if dest == "" {
@@ -113,15 +113,15 @@ func URISftp(h hosts.Host, imp map[string]string) string {
 
 // Chiave è una chiave in ~/.ssh.
 type Key struct {
-	Name        string `json:"nome"`
-	Path        string `json:"percorso"`
-	Kind        string `json:"tipo"`
+	Name        string `json:"name"`
+	Path        string `json:"path"`
+	Kind        string `json:"type"`
 	Bit         int    `json:"bit"`
-	Comment     string `json:"commento"`
-	Fingerprint string `json:"impronta"`
-	InAgent     bool   `json:"nell_agente"`
-	Public      string `json:"pubblica"`
-	Protected   bool   `json:"protetta"`
+	Comment     string `json:"comment"`
+	Fingerprint string `json:"fingerprint"`
+	InAgent     bool   `json:"in_agent"`
+	Public      string `json:"public_key"`
+	Protected   bool   `json:"encrypted"`
 }
 
 // Chiavi elenca le coppie di chiavi in ~/.ssh (i file con un .pub accanto).
@@ -183,9 +183,9 @@ func AgentFingerprints() map[string]bool {
 // StatoAgente descrive l'agente raggiungibile da SSH_AUTH_SOCK.
 type AgentState struct {
 	Socket string `json:"socket"`
-	Active bool   `json:"attivo"`
-	Keys   int    `json:"chiavi"`
-	Origin string `json:"origine"`
+	Active bool   `json:"active"`
+	Keys   int    `json:"keys"`
+	Origin string `json:"origin"`
 }
 
 func alive(sock string) bool {

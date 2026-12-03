@@ -20,7 +20,7 @@ Item {
     property bool senzaCliphist: false
     readonly property var filtrate: {
         const f = filtro.testo.trim().toLowerCase()
-        return f ? voci.filter(v => !v.segreto && v.testo.toLowerCase().indexOf(f) >= 0) : voci
+        return f ? voci.filter(v => !v.segreto && v.text.toLowerCase().indexOf(f) >= 0) : voci
     }
 
     // Euristica: una sola parola, 8-64 caratteri, almeno tre classi tra
@@ -48,7 +48,7 @@ Item {
                     if (tab <= 0) continue
                     const id = riga.slice(0, tab), anteprima = riga.slice(tab + 1)
                     if (!/^\d+$/.test(id)) continue
-                    out.push({ id: id, testo: anteprima, segreto: pannello.sembraSegreto(anteprima),
+                    out.push({ id: id, text: anteprima, segreto: pannello.sembraSegreto(anteprima),
                                binario: /^\[\[ binary data/.test(anteprima) })
                     if (out.length >= 200) break
                 }
@@ -125,7 +125,7 @@ Item {
                 anchors.bottom: filtro.bottom
                 implicitHeight: 34
                 dimensione: 11
-                colore: Core.c.critico
+                colore: Core.c.critical
                 enabled: pannello.voci.length > 0
                 opacity: enabled ? 1 : 0.4
                 testo: Core.tr("ui.appunti_svuota")
@@ -145,15 +145,15 @@ Item {
             required property var modelData
             readonly property bool scelta: pannello.scelta !== null && pannello.scelta.id === modelData.id
             width: elenco.width; height: 32
-            color: scelta ? Core.alfa(Core.c.accento, 0.25) : area.containsMouse ? Core.alfa(Core.c.accento, 0.12) : "transparent"
-            border.color: scelta ? Core.c.accento : "transparent"
+            color: scelta ? Core.alfa(Core.c.accent, 0.25) : area.containsMouse ? Core.alfa(Core.c.accent, 0.12) : "transparent"
+            border.color: scelta ? Core.c.accent : "transparent"
             border.width: 1
             Text {
                 anchors { left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10; verticalCenter: parent.verticalCenter }
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
-                text: voce.modelData.segreto ? "••••••••••••" : voce.modelData.testo
-                color: voce.modelData.segreto ? Core.c.manutenzione : voce.modelData.binario ? Core.c.testoTenue : Core.c.testo
+                text: voce.modelData.segreto ? "••••••••••••" : voce.modelData.text
+                color: voce.modelData.segreto ? Core.c.maintenance : voce.modelData.binario ? Core.c.dim_text : Core.c.text
                 font.family: Core.fontMono; font.pixelSize: 13
             }
             MouseArea {
@@ -173,7 +173,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         text: Core.tr(pannello.senzaCliphist ? "ui.appunti_senza_cliphist" : "ui.appunti_vuoto")
-        color: Core.c.testoTenue
+        color: Core.c.dim_text
         font.family: Core.fontMono; font.pixelSize: 12
     }
 
@@ -188,8 +188,8 @@ Item {
             width: parent.width
             height: parent.height - comandi.height - 6
             smusso: 6
-            riempimento: Core.c.superficie
-            linea: editor.activeFocus ? Core.c.accento : Core.c.lineaInattiva
+            riempimento: Core.c.surface
+            linea: editor.activeFocus ? Core.c.accent : Core.c.inactive_line
             Flickable {
                 id: scorre
                 anchors { fill: parent; margins: 8 }
@@ -204,8 +204,8 @@ Item {
                     wrapMode: TextEdit.WrapAnywhere
                     textFormat: TextEdit.PlainText
                     selectByMouse: true
-                    color: Core.c.testo
-                    selectionColor: Core.alfa(Core.c.accento, 0.4)
+                    color: Core.c.text
+                    selectionColor: Core.alfa(Core.c.accent, 0.4)
                     font.family: Core.fontMono; font.pixelSize: 12
                     onTextChanged: if (pannello.caricato) pannello.modificato = text !== pannello.contenuto
                     onCursorRectangleChanged: {
@@ -220,7 +220,7 @@ Item {
                 visible: !editor.visible
                 text: !pannello.scelta ? "" : pannello.scelta.binario ? Core.tr("ui.appunti_binario")
                     : "••••••••••••"
-                color: Core.c.testoTenue
+                color: Core.c.dim_text
                 font.family: Core.fontMono; font.pixelSize: 12
             }
         }
@@ -248,7 +248,7 @@ Item {
             }
             Pulsante {
                 dimensione: 12
-                colore: Core.c.critico
+                colore: Core.c.critical
                 testo: Core.tr("ui.appunti_elimina")
                 onPremuto: pannello.elimina(pannello.scelta)
             }

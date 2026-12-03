@@ -56,20 +56,26 @@ pub enum Nuovi {
 impl Nuovi {
     pub fn nome(self) -> &'static str {
         match self {
-            Nuovi::Destra => "destra",
-            Nuovi::Sinistra => "sinistra",
-            Nuovi::Sopra => "sopra",
-            Nuovi::Sotto => "sotto",
-            Nuovi::Duplica => "duplica",
+            Nuovi::Destra => "right",
+            Nuovi::Sinistra => "left",
+            Nuovi::Sopra => "above",
+            Nuovi::Sotto => "below",
+            Nuovi::Duplica => "duplicate",
         }
     }
     pub fn da_nome(s: &str) -> Option<Nuovi> {
         Some(match s {
-            "destra" | "right" => Nuovi::Destra,
-            "sinistra" | "left" => Nuovi::Sinistra,
-            "sopra" | "above" => Nuovi::Sopra,
-            "sotto" | "below" => Nuovi::Sotto,
-            "duplica" | "mirror" => Nuovi::Duplica,
+            "right" => Nuovi::Destra,
+            "left" => Nuovi::Sinistra,
+            "above" => Nuovi::Sopra,
+            "below" => Nuovi::Sotto,
+            "duplicate" | "mirror" => Nuovi::Duplica,
+            // monitor.toml delle versioni precedenti
+            "destra" => Nuovi::Destra,
+            "sinistra" => Nuovi::Sinistra,
+            "sopra" => Nuovi::Sopra,
+            "sotto" => Nuovi::Sotto,
+            "duplica" => Nuovi::Duplica,
             _ => return None,
         })
     }
@@ -487,6 +493,22 @@ pub fn file_monitor() -> std::path::PathBuf {
     crate::tema::file_tema().parent().map(|p| p.join("monitor.toml")).unwrap_or_else(|| "monitor.toml".into())
 }
 
+/// Nome attuale di una chiave di monitor.toml (le versioni precedenti le
+/// scrivevano in italiano).
+fn chiave_attuale(k: &str) -> &str {
+    match k {
+        "attivo" => "active",
+        "modo" => "mode",
+        "posizione" => "position",
+        "scala" => "scale",
+        "rotazione" => "rotation",
+        "specchio" => "mirror",
+        "primario" => "primary",
+        "nuovi" => "new",
+        altra => altra,
+    }
+}
+
 /// Legge monitor.toml: sezioni [NOME] con attivo, modo, posizione, scala, rotazione.
 pub fn leggi(testo: &str) -> Vec<Cambio> {
     let mut v: Vec<Cambio> = Vec::new();
@@ -501,9 +523,9 @@ pub fn leggi(testo: &str) -> Vec<Cambio> {
         }
         let (Some(c), Some((k, val))) = (v.last_mut(), riga.split_once('=')) else { continue };
         let val = val.trim().trim_matches('"');
-        match k.trim() {
-            "attivo" => c.attivo = val != "false",
-            "modo" => {
+        match chiave_attuale(k.trim()) {
+            "active" => c.attivo = val != "false",
+            "mode" => {
                 // 2560x1440@59951 (mHz) oppure 2560x1440
                 let (dim, f) = val.split_once('@').unwrap_or((val, "0"));
                 if let (Some((w, h)), Ok(f)) = (dim.split_once('x'), f.parse::<i32>()) {
@@ -512,16 +534,16 @@ pub fn leggi(testo: &str) -> Vec<Cambio> {
                     }
                 }
             }
-            "posizione" => {
+            "position" => {
                 if let Some((x, y)) = val.split_once(',') {
                     if let (Ok(x), Ok(y)) = (x.trim().parse(), y.trim().parse()) {
                         c.posizione = Some((x, y));
                     }
                 }
             }
-            "scala" => c.scala = val.parse().ok().filter(|s: &f64| (0.25..=8.0).contains(s)),
-            "rotazione" => c.rotazione = trasf_da_nome(val),
-            "specchio" => c.specchio = Some(val.to_string()),
+            "scale" => c.scala = val.parse().ok().filter(|s: &f64| (0.25..=8.0).contains(s)),
+            "rotation" => c.rotazione = trasf_da_nome(val),
+            "mirror" => c.specchio = Some(val.to_string()),
             _ => {}
         }
     }
@@ -538,9 +560,9 @@ pub fn leggi_generale(testo: &str) -> Generale {
         }
         let Some((k, val)) = riga.split_once('=') else { continue };
         let val = val.trim().trim_matches('"');
-        match k.trim() {
-            "primario" if !val.is_empty() => g.primario = Some(val.to_string()),
-            "nuovi" => g.nuovi = Nuovi::da_nome(val).unwrap_or_default(),
+        match chiave_attuale(k.trim()) {
+            "primary" if !val.is_empty() => g.primario = Some(val.to_string()),
+            "new" => g.nuovi = Nuovi::da_nome(val).unwrap_or_default(),
             _ => {}
         }
     }
@@ -551,29 +573,29 @@ pub fn scrivi(cambi: &[Cambio], g: &Generale) -> String {
     let mut s = String::from(
         "# Core:WM — monitor, scritto da ION quando cambi la configurazione\n\
          # (Impostazioni → Schermi, wlr-randr, wdisplays, kanshi…). Guido Cauli <guido.cauli@gmail.com>\n\
-         # modo = LARGHEZZAxALTEZZA@mHz, posizione = X,Y, rotazione = normal|90|180|270|flipped…,\n\
-         # specchio = NOME (duplica quel monitor); primario = NOME; nuovi = destra|sinistra|sopra|sotto|duplica\n\n",
+         # mode = WIDTHxHEIGHT@mHz, position = X,Y, rotation = normal|90|180|270|flipped…,\n\
+         # mirror = NAME (duplicates that monitor); primary = NAME; new = right|left|above|below|duplicate\n\n",
     );
     if let Some(p) = &g.primario {
-        s.push_str(&format!("primario = \"{p}\"\n"));
+        s.push_str(&format!("primary = \"{p}\"\n"));
     }
-    s.push_str(&format!("nuovi = \"{}\"\n", g.nuovi.nome()));
+    s.push_str(&format!("new = \"{}\"\n", g.nuovi.nome()));
     for c in cambi {
-        s.push_str(&format!("\n[{}]\nattivo = {}\n", c.nome, c.attivo));
+        s.push_str(&format!("\n[{}]\nactive = {}\n", c.nome, c.attivo));
         if let Some((w, h, f)) = c.modo {
-            s.push_str(&format!("modo = \"{w}x{h}@{f}\"\n"));
+            s.push_str(&format!("mode = \"{w}x{h}@{f}\"\n"));
         }
         if let Some((x, y)) = c.posizione {
-            s.push_str(&format!("posizione = \"{x},{y}\"\n"));
+            s.push_str(&format!("position = \"{x},{y}\"\n"));
         }
         if let Some(sc) = c.scala {
-            s.push_str(&format!("scala = {sc}\n"));
+            s.push_str(&format!("scale = {sc}\n"));
         }
         if let Some(t) = c.rotazione {
-            s.push_str(&format!("rotazione = \"{}\"\n", trasf_nome(t)));
+            s.push_str(&format!("rotation = \"{}\"\n", trasf_nome(t)));
         }
         if let Some(sp) = c.specchio.as_deref().filter(|x| !x.is_empty()) {
-            s.push_str(&format!("specchio = \"{sp}\"\n"));
+            s.push_str(&format!("mirror = \"{sp}\"\n"));
         }
     }
     s

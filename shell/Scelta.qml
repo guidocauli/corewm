@@ -20,7 +20,7 @@ Column {
     Text {
         visible: text !== ""
         text: Core.tr(scelta.etichetta)
-        color: Core.c.testoTenue
+        color: Core.c.dim_text
         font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
     }
     Flow {
@@ -30,7 +30,7 @@ Column {
             model: scelta.valori
             Pulsante {
                 required property var modelData
-                testo: Core.tr(modelData.testo)
+                testo: Core.tr(modelData.text)
                 accento: scelta.attuale === modelData.id
                 onPremuto: Core.salvaConfig(scelta.chiave, modelData.id === scelta.predefinito && scelta.chiave.indexOf(".") > 0 ? "" : modelData.id)
             }
@@ -41,7 +41,7 @@ Column {
         width: scelta.width
         wrapMode: Text.Wrap
         text: scelta.aiuto ? Core.tr(scelta.aiuto) : ""
-        color: Core.c.testoTenue
+        color: Core.c.dim_text
         font.family: Core.fontTitoli; font.pixelSize: 11
     }
 }

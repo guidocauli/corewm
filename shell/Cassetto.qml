@@ -34,27 +34,27 @@ PanelWindow {
     onApertoChanged: if (aperto) Core.risincronizza()
 
     readonly property var titoli: ({
-        host: "ui.linguetta_host", notifiche: "ui.linguetta_notifiche",
-        appunti: "ui.linguetta_appunti", note: "ui.linguetta_note"
+        host: "ui.linguetta_host", notifications: "ui.linguetta_notifiche",
+        appunti: "ui.linguetta_appunti", notes: "ui.linguetta_note"
     })
 
     Smussato {
         anchors { fill: parent; topMargin: 12; bottomMargin: 12; leftMargin: 4; rightMargin: 8 }
-        riempimento: Core.c.fondo
-        linea: Core.c.accento
+        riempimento: Core.c.background
+        linea: Core.c.accent
 
         Rectangle {
             anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 1; rightMargin: 1 }
             anchors.topMargin: 26
             height: 1
-            color: Core.c.accento
+            color: Core.c.accent
         }
         // testata come la barra del titolo delle finestre: l'etichetta segue
         // lo smusso in alto a sinistra e finisce sopra la linea, senza coprirla
         Etichetta {
             x: 1; y: 1
             height: 25
-            taglio: Core.forme.smusso
+            taglio: Core.forme.bevel
             dimensione: 13
             testo: Core.tr(cassetto.titoli[Core.linguetta] || "")
         }
@@ -80,9 +80,9 @@ PanelWindow {
             anchors { fill: parent; topMargin: 36; leftMargin: 14; rightMargin: 14; bottomMargin: 14 }
             focus: true
             source: Core.linguetta === "host" ? "PannelloHost.qml"
-                  : Core.linguetta === "notifiche" ? "PannelloNotifiche.qml"
-                  : Core.linguetta === "appunti" ? "PannelloAppunti.qml"
-                  : Core.linguetta === "note" ? "PannelloNote.qml" : ""
+                  : Core.linguetta === "notifications" ? "PannelloNotifiche.qml"
+                  : Core.linguetta === "clipboard" ? "PannelloAppunti.qml"
+                  : Core.linguetta === "notes" ? "PannelloNote.qml" : ""
         }
     }
 

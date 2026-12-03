@@ -22,10 +22,10 @@ pub fn durata_da_config(v: &serde_json::Value) -> u32 {
     match v {
         serde_json::Value::Number(n) => n.as_u64().unwrap_or(NORMALI as u64).min(2000) as u32,
         serde_json::Value::String(s) => match s.trim() {
-            "spente" | "off" | "no" | "0" => 0,
-            "veloci" | "fast" => VELOCI,
-            "lente" | "slow" => LENTE,
-            "normali" | "normal" | "" => NORMALI,
+            "off" | "no" | "0" => 0,
+            "fast" => VELOCI,
+            "slow" => LENTE,
+            "normal" | "" => NORMALI,
             t => t.parse::<u32>().map(|n| n.min(2000)).unwrap_or(NORMALI),
         },
         _ => NORMALI,
@@ -314,8 +314,8 @@ mod test {
     #[test]
     fn durate() {
         use serde_json::json;
-        assert_eq!(durata_da_config(&json!("spente")), 0);
-        assert_eq!(durata_da_config(&json!("lente")), LENTE);
+        assert_eq!(durata_da_config(&json!("off")), 0);
+        assert_eq!(durata_da_config(&json!("slow")), LENTE);
         assert_eq!(durata_da_config(&json!(250)), 250);
         assert_eq!(durata_da_config(&json!("x")), NORMALI);
     }

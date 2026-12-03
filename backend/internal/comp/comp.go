@@ -23,40 +23,40 @@ import (
 
 // Spazio di lavoro come lo vede la shell.
 type Space struct {
-	Number  int    `json:"numero"`
-	Name    string `json:"nome"`
-	Active  bool   `json:"attivo"`
-	Visible bool   `json:"visibile"`
+	Number  int    `json:"number"`
+	Name    string `json:"name"`
+	Active  bool   `json:"active"`
+	Visible bool   `json:"visible"`
 	// Uscita: il monitor che lo mostra; Principale: è il monitor principale.
-	Output string `json:"uscita,omitempty"`
-	Main   bool   `json:"principale,omitempty"`
+	Output string `json:"output,omitempty"`
+	Main   bool   `json:"primary,omitempty"`
 	// Uscite: tutti i monitor che lo mostrano (con una riga per monitor).
-	Outputs []string `json:"uscite,omitempty"`
-	Urgent  bool     `json:"urgente"`
-	Windows int      `json:"finestre,omitempty"`
+	Outputs []string `json:"outputs,omitempty"`
+	Urgent  bool     `json:"urgent"`
+	Windows int      `json:"windows,omitempty"`
 }
 
 // Finestra del compositore.
 type Window struct {
 	ID       uint64 `json:"id"`
-	Title    string `json:"titolo"`
+	Title    string `json:"title"`
 	App      string `json:"app"`
-	Space    int    `json:"spazio"`
-	Floating bool   `json:"fluttuante"`
+	Space    int    `json:"workspace"`
+	Floating bool   `json:"floating"`
 	// Monitor della riga della finestra; Massimizzata e Minimizzata come in ION.
 	Monitor   string `json:"monitor,omitempty"`
-	Maximized bool   `json:"massimizzata,omitempty"`
-	Minimized bool   `json:"minimizzata,omitempty"`
+	Maximized bool   `json:"maximized,omitempty"`
+	Minimized bool   `json:"minimized,omitempty"`
 	// Corpo: dove si vede il contenuto [x, y, w, h] (coordinate globali)
-	Body     []int `json:"corpo,omitempty"`
-	Activate bool  `json:"attiva"`
-	Urgent   bool  `json:"urgente"`
+	Body     []int `json:"body,omitempty"`
+	Activate bool  `json:"active"`
+	Urgent   bool  `json:"urgent"`
 }
 
 // Stato è l'evento mandato a chi segue il compositore.
 type State struct {
-	Workspaces []Space  `json:"spazi"`
-	Windows    []Window `json:"finestre"`
+	Workspaces []Space  `json:"workspaces"`
+	Windows    []Window `json:"windows"`
 }
 
 // Socket restituisce il percorso dell'IPC, o "" fuori da corewm-ion.
@@ -98,7 +98,7 @@ func Ask(request map[string]any, out any) error {
 	}
 	var outcome struct {
 		Ok    bool   `json:"ok"`
-		Error string `json:"errore"`
+		Error string `json:"error"`
 	}
 	if err := json.Unmarshal(row, &outcome); err != nil {
 		return fmt.Errorf("risposta non valida da corewm-ion: %w", err)
@@ -124,7 +124,7 @@ func Command(cmd string, fields map[string]any) error {
 // Spazi restituisce gli spazi visibili o con finestre.
 func Workspaces() ([]Space, error) {
 	var r struct {
-		Workspaces []Space `json:"spazi"`
+		Workspaces []Space `json:"workspaces"`
 	}
 	err := Ask(map[string]any{"cmd": "workspaces"}, &r)
 	return r.Workspaces, err
@@ -133,7 +133,7 @@ func Workspaces() ([]Space, error) {
 // Finestre restituisce le finestre del compositore.
 func Windows() ([]Window, error) {
 	var r struct {
-		Windows []Window `json:"finestre"`
+		Windows []Window `json:"windows"`
 	}
 	err := Ask(map[string]any{"cmd": "windows"}, &r)
 	return r.Windows, err

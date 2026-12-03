@@ -56,7 +56,7 @@ Scope {
 
         WlSessionLockSurface {
             id: superficie
-            color: Core.c.fondo
+            color: Core.c.background
 
             // la griglia del tema in trasparenza
             Image {
@@ -74,38 +74,38 @@ Scope {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatTime(orologio.date, "hh:mm")
-                    color: Core.c.accento
+                    color: Core.c.accent
                     font.family: Core.fontTitoli; font.pixelSize: 96; font.weight: Font.Light
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: orologio.date.toLocaleDateString(Qt.locale(Core.lingua), Locale.LongFormat)
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 16; font.letterSpacing: 2
                 }
                 Item { width: 1; height: 24 }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 10
-                    Hex { width: 26; height: 22; anchors.verticalCenter: parent.verticalCenter; riempimento: Core.c.accento }
+                    Hex { width: 26; height: 22; anchors.verticalCenter: parent.verticalCenter; riempimento: Core.c.accent }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Core.utente + "@" + Core.nomeMacchina
-                        color: Core.c.testo
+                        color: Core.c.text
                         font.family: Core.fontMono; font.pixelSize: 16
                     }
                 }
                 Smussato {
                     width: parent.width; height: 48; smusso: 10
-                    riempimento: Core.c.superficie
-                    linea: blocco.errore ? Core.c.critico : (campo.activeFocus ? Core.c.accento : Core.c.lineaInattiva)
+                    riempimento: Core.c.surface
+                    linea: blocco.errore ? Core.c.critical : (campo.activeFocus ? Core.c.accent : Core.c.inactive_line)
                     TextInput {
                         id: campo
                         anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
                         verticalAlignment: TextInput.AlignVCenter
                         echoMode: TextInput.Password
                         passwordCharacter: "●"
-                        color: Core.c.testo
+                        color: Core.c.text
                         font.family: Core.fontMono; font.pixelSize: 18
                         focus: true
                         enabled: !blocco.verifica
@@ -119,7 +119,7 @@ Scope {
                             visible: !parent.text
                             anchors.verticalCenter: parent.verticalCenter
                             text: Core.tr(blocco.verifica ? "ui.blocco_verifica" : "ui.blocco_password")
-                            color: Core.c.testoTenue
+                            color: Core.c.dim_text
                             font: parent.font
                         }
                     }
@@ -130,7 +130,7 @@ Scope {
                     wrapMode: Text.Wrap
                     visible: text !== ""
                     text: blocco.errore
-                    color: Core.c.critico
+                    color: Core.c.critical
                     font.family: Core.fontMono; font.pixelSize: 13
                 }
             }

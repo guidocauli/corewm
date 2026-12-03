@@ -20,11 +20,11 @@ import (
 
 // Nota è una voce dell'elenco.
 type Note struct {
-	Path     string `json:"percorso"`
+	Path     string `json:"path"`
 	File     string `json:"file"`
-	Title    string `json:"titolo"`
-	Excerpt  string `json:"estratto"`
-	Modified string `json:"modificata"` // RFC 3339
+	Title    string `json:"title"`
+	Excerpt  string `json:"excerpt"`
+	Modified string `json:"modified"` // RFC 3339
 	Markdown bool   `json:"markdown"`
 	Byte     int64  `json:"byte"`
 }

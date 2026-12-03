@@ -17,10 +17,10 @@ import (
 
 // Documento è un file recente.
 type Document struct {
-	Name   string    `json:"nome"`
-	Path   string    `json:"percorso"`
-	Folder string    `json:"cartella"`
-	Data   time.Time `json:"data"`
+	Name   string    `json:"name"`
+	Path   string    `json:"path"`
+	Folder string    `json:"folder"`
+	Data   time.Time `json:"date"`
 }
 
 type xbel struct {

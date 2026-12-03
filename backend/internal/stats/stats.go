@@ -16,16 +16,16 @@ import (
 
 // Risorse è un'istantanea dello stato della macchina.
 type Resources struct {
-	CPU       float64 `json:"cpu"`         // percentuale 0-100
-	MemUsed   uint64  `json:"mem_usata"`   // byte
-	MemTotal  uint64  `json:"mem_totale"`  // byte
-	DiskUsed  uint64  `json:"disco_usato"` // byte, filesystem di /
-	DiskTotal uint64  `json:"disco_totale"`
-	LoadAvg   float64 `json:"carico"` // load average a 1 minuto
+	CPU       float64 `json:"cpu"`       // percentuale 0-100
+	MemUsed   uint64  `json:"mem_used"`  // byte
+	MemTotal  uint64  `json:"mem_total"` // byte
+	DiskUsed  uint64  `json:"disk_used"` // byte, filesystem di /
+	DiskTotal uint64  `json:"disk_total"`
+	LoadAvg   float64 `json:"load"`   // load average a 1 minuto
 	RxBps     uint64  `json:"rx_bps"` // byte/s ricevuti (escluso lo)
 	TxBps     uint64  `json:"tx_bps"`
-	Battery   int     `json:"batteria"` // -1 se assente
-	Charging  bool    `json:"in_carica"`
+	Battery   int     `json:"battery"` // -1 se assente
+	Charging  bool    `json:"charging"`
 }
 
 type cpuSample struct{ isActive, total uint64 }

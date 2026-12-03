@@ -92,7 +92,7 @@ func askShell(id string, file []string, c *conflictErr) bool {
 	if os.Getenv("COREWM_SOCK") == "" {
 		return false
 	}
-	b, _ := json.Marshal(map[string]any{"id": strings.TrimSuffix(id, ".desktop"), "file": file, "conflitto": c.c})
+	b, _ := json.Marshal(map[string]any{"id": strings.TrimSuffix(id, ".desktop"), "file": file, "conflict": c.c})
 	return exec.Command("qs", comp.ShellArgs("instance", "ask", string(b))...).Run() == nil
 }
 

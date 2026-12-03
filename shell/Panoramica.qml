@@ -18,7 +18,7 @@ PanelWindow {
     implicitWidth: 1
     implicitHeight: 1
     exclusionMode: ExclusionMode.Ignore
-    color: panoramica.aperto ? Core.alfa(Core.c.fondo, 0.85) : "transparent"
+    color: panoramica.aperto ? Core.alfa(Core.c.background, 0.85) : "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: !panoramica.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
     WlrLayershell.namespace: "corewm-panoramica"
@@ -41,12 +41,12 @@ PanelWindow {
         spacing: 10
         Text {
             text: Core.tr("ui.panoramica")
-            color: Core.c.accento
+            color: Core.c.accent
             font.family: Core.fontTitoli; font.pixelSize: 34; font.weight: Font.Bold; font.letterSpacing: 3
         }
         Text {
             text: Core.tr("ui.panoramica_aiuto")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 12
         }
     }
@@ -80,10 +80,10 @@ PanelWindow {
 
                 Hex {
                     anchors.fill: parent
-                    riempimento: cella.scelta ? Core.alfa(Core.c.accento, 0.18) : Core.c.superficie
-                    tratto: cella.attiva ? Core.c.accento
-                          : (cella.info && cella.info.urgent ? Core.c.critico
-                          : (cella.scelta ? Core.c.testo : Core.c.lineaInattiva))
+                    riempimento: cella.scelta ? Core.alfa(Core.c.accent, 0.18) : Core.c.surface
+                    tratto: cella.attiva ? Core.c.accent
+                          : (cella.info && cella.info.urgent ? Core.c.critical
+                          : (cella.scelta ? Core.c.text : Core.c.inactive_line))
                     spessore: cella.attiva || cella.scelta ? 3 : 1.5
                 }
                 Column {
@@ -92,13 +92,13 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Core.tr("ui.spazio", cella.info && cella.info.name ? cella.info.name : cella.numero).toUpperCase()
-                        color: cella.attiva ? Core.c.accento : (cella.info ? Core.c.testo : Core.c.testoTenue)
+                        color: cella.attiva ? Core.c.accent : (cella.info ? Core.c.text : Core.c.dim_text)
                         font.family: Core.fontTitoli; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: ["", "", "W", "E", "D", "S", "A", "Q"][cella.numero]
-                        color: Core.c.testoTenue
+                        color: Core.c.dim_text
                         font.family: Core.fontMono; font.pixelSize: 12
                     }
                 }

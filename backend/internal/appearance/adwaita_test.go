@@ -16,7 +16,7 @@ var next = Palette{
 func TestGnomeAccent(t *testing.T) {
 	cases := map[string]string{
 		"#19f0ff": "teal", "#00788f": "teal", "#ffb020": "yellow",
-		"#ff2bd6": "pink", "#3584e4": "blue", "#808080": "slate", "rotto": "blue",
+		"#ff2bd6": "pink", "#3584e4": "blue", "#808080": "slate", "broken": "blue",
 	}
 	for c, expected := range cases {
 		if a := GnomeAccent(c); a != expected {

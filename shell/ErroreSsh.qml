@@ -13,12 +13,12 @@ PanelWindow {
     id: errore
     visible: true
     readonly property bool aperto: Core.erroreSsh !== null
-    readonly property var e: Core.erroreSsh || ({ host: "", messaggio: "" })
+    readonly property var e: Core.erroreSsh || ({ host: "", message: "" })
     anchors { top: true; left: true; bottom: errore.aperto; right: errore.aperto }
     implicitWidth: 1
     implicitHeight: 1
     exclusionMode: ExclusionMode.Ignore
-    color: errore.aperto ? Core.alfa(Core.c.fondo, 0.7) : "transparent"
+    color: errore.aperto ? Core.alfa(Core.c.background, 0.7) : "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: !errore.aperto ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "corewm-errore-ssh"
@@ -29,7 +29,7 @@ PanelWindow {
     function chiudi() { Core.erroreSsh = null }
     // suggerimento a partire dal messaggio di ssh
     readonly property string consiglio: {
-        const m = (e.messaggio || "").toLowerCase()
+        const m = (e.message || "").toLowerCase()
         if (m.indexOf("connection refused") >= 0) return Core.tr("ui.ssh_err_rifiutata")
         if (m.indexOf("timed out") >= 0 || m.indexOf("no route") >= 0 || m.indexOf("unreachable") >= 0) return Core.tr("ui.ssh_err_rete")
         if (m.indexOf("could not resolve") >= 0 || m.indexOf("name or service") >= 0) return Core.tr("ui.ssh_err_nome")
@@ -46,11 +46,11 @@ PanelWindow {
         width: Math.min(640, errore.width - 80)
         height: corpo.implicitHeight + 70
         anchors.centerIn: parent
-        riempimento: Core.c.fondo
-        linea: Core.c.critico
+        riempimento: Core.c.background
+        linea: Core.c.critical
         MouseArea { anchors.fill: parent }
 
-        Etichetta { x: 1; y: 1; taglio: Core.forme.smusso; fondo: Core.c.critico; testo: Core.tr("ui.ssh_err_titolo", errore.e.host) }
+        Etichetta { x: 1; y: 1; taglio: Core.forme.bevel; fondo: Core.c.critical; testo: Core.tr("ui.ssh_err_titolo", errore.e.host) }
         Column {
             id: corpo
             x: 20; y: 44
@@ -60,16 +60,16 @@ PanelWindow {
                 width: parent.width
                 height: msg.implicitHeight + 20
                 smusso: 6
-                riempimento: Core.c.superficie
-                linea: Core.c.lineaInattiva
+                riempimento: Core.c.surface
+                linea: Core.c.inactive_line
                 Text {
                     id: msg
                     x: 10; y: 10
                     width: parent.width - 20
                     wrapMode: Text.WrapAnywhere
-                    text: errore.e.messaggio || Core.tr("ui.ssh_err_senza_messaggio")
+                    text: errore.e.message || Core.tr("ui.ssh_err_senza_messaggio")
                     textFormat: Text.PlainText
-                    color: Core.c.testo
+                    color: Core.c.text
                     font.family: Core.fontMono; font.pixelSize: 12
                 }
             }
@@ -78,7 +78,7 @@ PanelWindow {
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: errore.consiglio
-                color: Core.c.testoTenue
+                color: Core.c.dim_text
                 font.family: Core.fontTitoli; font.pixelSize: 12
             }
             Row {
@@ -87,7 +87,7 @@ PanelWindow {
                     id: riprova
                     accento: true
                     testo: Core.tr("ui.ssh_err_riprova")
-                    onPremuto: { const h = errore.e.host; errore.chiudi(); Core.apriSSH({ nome: h }) }
+                    onPremuto: { const h = errore.e.host; errore.chiudi(); Core.apriSSH({ name: h }) }
                 }
                 Pulsante {
                     testo: Core.tr("ui.host_opzioni")

@@ -23,7 +23,7 @@ FocusScope {
     property string erroreCartella: ""
     property var indietro: []
     property var avanti: []
-    property bool nascosti: Core.opzSi("nascosti")
+    property bool nascosti: Core.opzSi("hidden")
     // ricerca: i risultati al posto della cartella
     property bool inRicerca: false
     property string testoRicerca: ""
@@ -37,33 +37,33 @@ FocusScope {
     property string filtro: ""          // scrivendo si salta al nome
     // pannello stretto: testata ridotta e meno colonne
     readonly property bool stretto: width < 460
-    readonly property bool icone: Core.opz("vista") === "icone"
-    readonly property bool compatta: Core.opz("vista") === "compatta"
-    readonly property int latoIcona: icone ? Number(Core.opz("icone")) : (compatta ? 16 : Math.min(32, Math.max(16, Number(Core.opz("icone")) / 2)))
-    property string ordine: Core.opz("ordine")
-    property bool decrescente: Core.opzSi("decrescente")
+    readonly property bool icone: Core.opz("view") === "icons"
+    readonly property bool compatta: Core.opz("view") === "compact"
+    readonly property int latoIcona: icone ? Number(Core.opz("icons")) : (compatta ? 16 : Math.min(32, Math.max(16, Number(Core.opz("icons")) / 2)))
+    property string ordine: Core.opz("order")
+    property bool decrescente: Core.opzSi("descending")
 
     // --- elenco ordinato -------------------------------------------------------
     readonly property var elenco: {
         const l = (inRicerca ? risultati : voci).slice()
-        const prima = Core.opzSi("cartelle_prima")
+        const prima = Core.opzSi("folders_first")
         const k = ordine, giu = decrescente ? -1 : 1
         const est = n => { const i = n.lastIndexOf("."); return i > 0 ? n.slice(i + 1).toLowerCase() : "" }
         l.sort((a, b) => {
             if (prima && a.dir !== b.dir) return a.dir ? -1 : 1
             let r = 0
-            if (k === "dimensione") r = a.dimensione - b.dimensione
-            else if (k === "data") r = a.modificato - b.modificato
-            else if (k === "tipo") r = (a.dir ? "" : est(a.nome)).localeCompare(b.dir ? "" : est(b.nome))
-            if (r === 0) r = Core.naturale(a.nome, b.nome)
+            if (k === "size") r = a.size - b.size
+            else if (k === "date") r = a.changed - b.changed
+            else if (k === "type") r = (a.dir ? "" : est(a.name)).localeCompare(b.dir ? "" : est(b.name))
+            if (r === 0) r = Core.naturale(a.name, b.name)
             return r * giu
         })
         return l
     }
     readonly property int nSelezionati: Object.keys(selezione).length
-    function selezionate() { return elenco.filter(v => selezione[v.percorso]) }
+    function selezionate() { return elenco.filter(v => selezione[v.path]) }
     // solo la selezione esplicita (le frecce selezionano muovendo il cursore)
-    function percorsiSelezionati() { return selezionate().map(v => v.percorso) }
+    function percorsiSelezionati() { return selezionate().map(v => v.path) }
     readonly property string nomeCartella: nelCestino ? Core.tr("ui.fm_cestino") : (percorso.replace(/^.*\//, "") || "/")
     readonly property string nomeLuogo: luogo === "" ? Core.tr("ui.fm_questo_pc") : luogo
     readonly property bool nelCestino: luogo === "" && finestra && percorso === finestra.cartellaCestino
@@ -71,7 +71,7 @@ FocusScope {
     // --- navigazione -----------------------------------------------------------
     function vai(nuovoLuogo, p, senzaStoria) {
         if (!senzaStoria && (percorso !== "" || luogo !== "")) {
-            indietro = indietro.concat([{ luogo: luogo, percorso: percorso }]).slice(-100)
+            indietro = indietro.concat([{ place: luogo, path: percorso }]).slice(-100)
             avanti = []
         }
         esciRicerca()
@@ -81,15 +81,15 @@ FocusScope {
         const vecchio = percorso
         percorso = p
         const n = ++giroVai
-        Core.richiesta("list", { luogo: nuovoLuogo, percorso: p, nascosti: nascosti }, d => {
+        Core.richiesta("list", { place: nuovoLuogo, path: p, hidden: nascosti }, d => {
             if (n !== pan.giroVai) return     // nel frattempo si è andati altrove
-            pan.percorso = d.percorso
-            pan.voci = d.voci
-            pan.scrivibile = d.scrivibile
+            pan.percorso = d.path
+            pan.voci = d.entries
+            pan.scrivibile = d.writable
             pan.caricamento = false
             pan.selezione = {}
             // tornando su: il cursore sulla cartella da cui si viene
-            const da = pan.elenco.findIndex(v => v.percorso === vecchio)
+            const da = pan.elenco.findIndex(v => v.path === vecchio)
             pan.cursore = da >= 0 ? da : (pan.elenco.length > 0 ? 0 : -1)
             pan.ancora = pan.cursore
             // tornando su, la cartella da cui si viene è già scelta
@@ -101,26 +101,26 @@ FocusScope {
     property int giroVai: 0
     // all'avvio: una cartella, o un file (si apre la sua cartella e lo si sceglie)
     function vaiA(l, p) {
-        Core.richiesta("stat", { luogo: l, percorsi: [p] }, d => {
-            if (d.length && !d[0].dir) { pan.daSelezionare = d[0].percorso; pan.vai(l, d[0].percorso.replace(/\/[^\/]*$/, "") || "/", true) }
+        Core.richiesta("stat", { place: l, paths: [p] }, d => {
+            if (d.length && !d[0].dir) { pan.daSelezionare = d[0].path; pan.vai(l, d[0].path.replace(/\/[^\/]*$/, "") || "/", true) }
             else pan.vai(l, p, true)
         }, () => pan.vai(l, p, true))
     }
     function ricarica() {
-        const sel = selezione, cur = cursore >= 0 && cursore < elenco.length ? elenco[cursore].percorso : ""
+        const sel = selezione, cur = cursore >= 0 && cursore < elenco.length ? elenco[cursore].path : ""
         const n = giroVai
-        Core.richiesta("list", { luogo: luogo, percorso: percorso, nascosti: nascosti }, d => {
-            if (n !== pan.giroVai || d.luogo !== pan.luogo || d.percorso !== pan.percorso) return
+        Core.richiesta("list", { place: luogo, path: percorso, hidden: nascosti }, d => {
+            if (n !== pan.giroVai || d.place !== pan.luogo || d.path !== pan.percorso) return
             // il nuovo elenco riparte dall'alto: si torna dove si era
             const vista = pan.icone ? griglia : lista, y = vista.contentY
-            pan.voci = d.voci
+            pan.voci = d.entries
             Qt.callLater(() => vista.contentY = Math.max(0, Math.min(y, vista.contentHeight - vista.height)))
-            pan.scrivibile = d.scrivibile
+            pan.scrivibile = d.writable
             pan.erroreCartella = ""
             const nuova = {}
-            for (const v of d.voci) if (sel[v.percorso]) nuova[v.percorso] = true
+            for (const v of d.entries) if (sel[v.path]) nuova[v.path] = true
             pan.selezione = nuova
-            const i = pan.elenco.findIndex(v => v.percorso === cur)
+            const i = pan.elenco.findIndex(v => v.path === cur)
             pan.cursore = i >= 0 ? i : Math.min(pan.cursore, pan.elenco.length - 1)
             pan.scegliCreato()
         }, e => pan.erroreCartella = e)
@@ -134,16 +134,16 @@ FocusScope {
     function torna() {
         if (indietro.length === 0) return
         const t = indietro[indietro.length - 1]
-        avanti = avanti.concat([{ luogo: luogo, percorso: percorso }])
+        avanti = avanti.concat([{ place: luogo, path: percorso }])
         indietro = indietro.slice(0, -1)
-        vai(t.luogo, t.percorso, true)
+        vai(t.place, t.path, true)
     }
     function prosegui() {
         if (avanti.length === 0) return
         const t = avanti[avanti.length - 1]
-        indietro = indietro.concat([{ luogo: luogo, percorso: percorso }])
+        indietro = indietro.concat([{ place: luogo, path: percorso }])
         avanti = avanti.slice(0, -1)
-        vai(t.luogo, t.percorso, true)
+        vai(t.place, t.path, true)
     }
     Connections {
         target: Core
@@ -153,7 +153,7 @@ FocusScope {
         function onLavoriChanged() {
             if (pan.lavoroRicerca < 0) return
             const l = Core.lavori.find(x => x.id === pan.lavoroRicerca)
-            if (l && l.stato !== "corso") pan.lavoroRicerca = -1
+            if (l && l.state !== "running") pan.lavoroRicerca = -1
         }
     }
 
@@ -168,10 +168,10 @@ FocusScope {
         arrivati = []
         selezione = {}
         cursore = 0
-        idRicerca = Core.richiesta("cerca", { luogo: luogo, percorso: percorso, testo: t, nascosti: nascosti },
+        idRicerca = Core.richiesta("search", { place: luogo, path: percorso, text: t, hidden: nascosti },
                                    d => {
-                                       const l = Core.lavori.find(x => x.id === d.lavoro)
-                                       pan.lavoroRicerca = l && l.stato !== "corso" ? -1 : d.lavoro
+                                       const l = Core.lavori.find(x => x.id === d.job)
+                                       pan.lavoroRicerca = l && l.state !== "running" ? -1 : d.job
                                    })
     }
     // i risultati arrivano uno per volta: si aggiungono a gruppi
@@ -204,22 +204,22 @@ FocusScope {
         if (mods & Qt.ShiftModifier) {
             const da = ancora >= 0 ? ancora : i
             const s = (mods & Qt.ControlModifier) ? Object.assign({}, selezione) : {}
-            for (let k = Math.min(da, i); k <= Math.max(da, i); k++) s[elenco[k].percorso] = true
+            for (let k = Math.min(da, i); k <= Math.max(da, i); k++) s[elenco[k].path] = true
             selezione = s
         } else if (mods & Qt.ControlModifier) {
             const s = Object.assign({}, selezione)
-            if (s[v.percorso]) delete s[v.percorso]; else s[v.percorso] = true
+            if (s[v.path]) delete s[v.path]; else s[v.path] = true
             selezione = s
             ancora = i
         } else {
             const s = {}
-            s[v.percorso] = true
+            s[v.path] = true
             selezione = s
             ancora = i
         }
         cursore = i
     }
-    function tutti() { const s = {}; for (const v of elenco) s[v.percorso] = true; selezione = s }
+    function tutti() { const s = {}; for (const v of elenco) s[v.path] = true; selezione = s }
     function nessuno() { selezione = {} }
     function muovi(passo, mods) {
         if (elenco.length === 0) return
@@ -227,11 +227,11 @@ FocusScope {
         if (mods & Qt.ShiftModifier) {
             const da = ancora >= 0 ? ancora : cursore
             const s = {}
-            for (let k = Math.min(da, i); k <= Math.max(da, i); k++) s[elenco[k].percorso] = true
+            for (let k = Math.min(da, i); k <= Math.max(da, i); k++) s[elenco[k].path] = true
             selezione = s
         } else if (!(mods & Qt.ControlModifier)) {
             const s = {}
-            s[elenco[i].percorso] = true
+            s[elenco[i].path] = true
             selezione = s
             ancora = i
         }
@@ -248,15 +248,15 @@ FocusScope {
     function digita(t) {
         filtro += t.toLowerCase()
         azzeraFiltro.restart()
-        const i = elenco.findIndex(v => v.nome.toLowerCase().indexOf(filtro) === 0)
+        const i = elenco.findIndex(v => v.name.toLowerCase().indexOf(filtro) === 0)
         if (i >= 0) { clic(i, 0); mostraCursore() }
     }
 
     // --- operazioni ----------------------------------------------------------------
     function apri(v) {
         if (!v) return
-        if (v.dir) { vai(luogo, v.percorso); return }
-        Core.richiesta("apri", { luogo: luogo, percorso: v.percorso }, null, e => finestra.avviso(e))
+        if (v.dir) { vai(luogo, v.path); return }
+        Core.richiesta("open", { place: luogo, path: v.path }, null, e => finestra.avviso(e))
     }
     function apriSelezionati() {
         const s = selezionate()
@@ -266,49 +266,49 @@ FocusScope {
     }
     function nuovaCartella() {
         finestra.chiedi(Core.tr("ui.fm_nuova_cartella"), Core.tr("ui.fm_nome"), Core.tr("ui.fm_nuova_cartella_nome"), nome =>
-            Core.richiesta("mkdir", { luogo: luogo, cartella: percorso, nome: nome }, d => pan.selezionaDopo(d.percorso), e => finestra.avviso(e)))
+            Core.richiesta("mkdir", { place: luogo, folder: percorso, name: nome }, d => pan.selezionaDopo(d.path), e => finestra.avviso(e)))
     }
     function nuovoFile() {
         finestra.chiedi(Core.tr("ui.fm_nuovo_file"), Core.tr("ui.fm_nome"), Core.tr("ui.fm_nuovo_file_nome"), nome =>
-            Core.richiesta("touch", { luogo: luogo, cartella: percorso, nome: nome }, d => pan.selezionaDopo(d.percorso), e => finestra.avviso(e)))
+            Core.richiesta("touch", { place: luogo, folder: percorso, name: nome }, d => pan.selezionaDopo(d.path), e => finestra.avviso(e)))
     }
     // dopo una creazione o un cambio di nome: il nuovo elemento selezionato
     property string daSelezionare: ""
     function selezionaDopo(p) { daSelezionare = p; ricarica() }
     function scegliCreato() {
         if (daSelezionare === "") return
-        const i = elenco.findIndex(v => v.percorso === daSelezionare)
+        const i = elenco.findIndex(v => v.path === daSelezionare)
         if (i >= 0) { daSelezionare = ""; clic(i, 0); mostraCursore() }
     }
     function rinomina() {
         const p = percorsiSelezionati()
         if (p.length !== 1) return
-        const v = elenco.find(x => x.percorso === p[0])
-        finestra.chiedi(Core.tr("ui.fm_rinomina"), Core.tr("ui.fm_nome"), v.nome, nome =>
-            Core.richiesta("rinomina", { luogo: luogo, percorso: v.percorso, nome: nome }, d => pan.selezionaDopo(d.percorso), e => finestra.avviso(e)), true)
+        const v = elenco.find(x => x.path === p[0])
+        finestra.chiedi(Core.tr("ui.fm_rinomina"), Core.tr("ui.fm_nome"), v.name, nome =>
+            Core.richiesta("rename", { place: luogo, path: v.path, name: nome }, d => pan.selezionaDopo(d.path), e => finestra.avviso(e)), true)
     }
     function elimina(definitivo) {
         const p = percorsiSelezionati()
         if (p.length === 0) return
         // fuori da questa macchina e nel cestino stesso non c'è cestino
-        const cestino = !definitivo && luogo === "" && Core.opzSi("cestino") && !nelCestino
-        const fai = () => Core.richiesta("elimina", { luogo: luogo, percorsi: p, cestino: cestino }, null, e => finestra.avviso(e))
+        const cestino = !definitivo && luogo === "" && Core.opzSi("trash") && !nelCestino
+        const fai = () => Core.richiesta("delete", { place: luogo, paths: p, trash: cestino }, null, e => finestra.avviso(e))
         const nome = p.length === 1 ? p[0].replace(/^.*\//, "") : Core.trN("ui.fm_n_elementi", p.length)
-        if (cestino && !Core.opzSi("conferma")) { fai(); return }
+        if (cestino && !Core.opzSi("confirm")) { fai(); return }
         finestra.conferma(cestino ? Core.tr("ui.fm_nel_cestino") : Core.tr("ui.fm_elimina_definitivo"),
                           cestino ? Core.tr("ui.fm_nel_cestino_testo", nome) : Core.tr("ui.fm_elimina_testo", nome),
                           cestino ? Core.tr("ui.fm_nel_cestino") : Core.tr("ui.fm_elimina"), !cestino, fai)
     }
     function copia(taglia) {
         const p = percorsiSelezionati()
-        if (p.length > 0) Core.metti(taglia ? "taglia" : "copia", luogo, p)
+        if (p.length > 0) Core.metti(taglia ? "taglia" : "copy", luogo, p)
     }
     // incolla: dagli appunti di Core:File o, se vuoti, da quelli di sistema (file://)
     function incolla(cartella) {
         const dir = cartella || percorso
         const a = Core.appunti
         if (a) {
-            trasferisci(a.luogo, a.percorsi, luogo, dir, a.op === "taglia")
+            trasferisci(a.place, a.paths, luogo, dir, a.op === "taglia")
             if (a.op === "taglia") Core.appunti = null
             return
         }
@@ -330,27 +330,27 @@ FocusScope {
     function trasferisci(daLuogo, percorsi, aLuogo, dir, sposta) {
         if (sposta && daLuogo === aLuogo) percorsi = percorsi.filter(p => (p.replace(/\/[^\/]*$/, "") || "/") !== dir)
         if (percorsi.length === 0) return
-        Core.richiesta("conflitti", { luogo: daLuogo, percorsi: percorsi, a_luogo: aLuogo, cartella: dir }, l => {
-            const fai = c => Core.richiesta(sposta ? "sposta" : "copia",
-                { luogo: daLuogo, percorsi: percorsi, a_luogo: aLuogo, cartella: dir, conflitto: c }, null, e => finestra.avviso(e))
-            if (l.length === 0) fai("rinomina")
+        Core.richiesta("conflicts", { place: daLuogo, paths: percorsi, to_place: aLuogo, folder: dir }, l => {
+            const fai = c => Core.richiesta(sposta ? "move" : "copy",
+                { place: daLuogo, paths: percorsi, to_place: aLuogo, folder: dir, conflict: c }, null, e => finestra.avviso(e))
+            if (l.length === 0) fai("rename")
             else finestra.conflitti(l, fai)
         }, e => finestra.avviso(e))
     }
     function collega(cartella) {
         const a = Core.appunti
-        const p = a ? a.percorsi : percorsiSelezionati()
-        if (a && a.luogo !== luogo) { finestra.avviso(Core.tr("ui.fm_collega_altro_luogo")); return }
-        Core.richiesta("collega", { luogo: luogo, percorsi: p, cartella: cartella || percorso }, null, e => finestra.avviso(e))
+        const p = a ? a.paths : percorsiSelezionati()
+        if (a && a.place !== luogo) { finestra.avviso(Core.tr("ui.fm_collega_altro_luogo")); return }
+        Core.richiesta("connect", { place: luogo, paths: p, folder: cartella || percorso }, null, e => finestra.avviso(e))
     }
     function copiaPercorso() {
         const p = percorsiSelezionati()
         const testo = (p.length ? p : [percorso]).map(x => luogo === "" ? x : luogo + ":" + x).join("\n")
         Core.copiaTesto(testo)
     }
-    function terminaleQui(dir) { Core.richiesta("terminale", { luogo: luogo, percorso: dir || percorso }, null, e => finestra.avviso(e)) }
+    function terminaleQui(dir) { Core.richiesta("terminal", { place: luogo, path: dir || percorso }, null, e => finestra.avviso(e)) }
     function ripristina() {
-        Core.richiesta("ripristina", { percorsi: percorsiSelezionati() }, null, e => finestra.avviso(e))
+        Core.richiesta("restore", { paths: percorsiSelezionati() }, null, e => finestra.avviso(e))
     }
 
     // --- tastiera ------------------------------------------------------------------
@@ -378,7 +378,7 @@ FocusScope {
         case Qt.Key_Menu: menuSelezione(); break
         case Qt.Key_Space:
             if (cursore >= 0) {
-                const s = Object.assign({}, selezione), p = elenco[cursore].percorso
+                const s = Object.assign({}, selezione), p = elenco[cursore].path
                 if (s[p]) delete s[p]; else s[p] = true
                 selezione = s
             }
@@ -393,7 +393,7 @@ FocusScope {
             case Qt.Key_C: if (shift) copiaPercorso(); else copia(false); break
             case Qt.Key_X: copia(true); break
             case Qt.Key_V: incolla(); break
-            case Qt.Key_H: Core.salvaConfig("file.nascosti", nascosti ? "false" : "true"); break
+            case Qt.Key_H: Core.salvaConfig("file.hidden", nascosti ? "false" : "true"); break
             case Qt.Key_N: if (shift) nuovoFile(); else nuovaCartella(); break
             case Qt.Key_R: ricarica(); break
             default: fatto = false
@@ -407,55 +407,55 @@ FocusScope {
     function menuSelezione(x, y) {
         const s = percorsiSelezionati()
         if (s.length === 0) { menuCartella(x, y); return }
-        const vs = elenco.filter(v => s.indexOf(v.percorso) >= 0)
+        const vs = elenco.filter(v => s.indexOf(v.path) >= 0)
         const uno = vs.length === 1 ? vs[0] : null
         const voci = []
-        if (uno) voci.push({ testo: uno.dir ? Core.tr("ui.fm_apri") : Core.tr("ui.fm_apri"), azione: () => pan.apri(uno), accento: true })
+        if (uno) voci.push({ text: uno.dir ? Core.tr("ui.fm_apri") : Core.tr("ui.fm_apri"), azione: () => pan.apri(uno), accent: true })
         if (uno && uno.dir) {
-            voci.push({ testo: Core.tr("ui.fm_apri_altro_pannello"), azione: () => finestra.apriNellAltro(pan, pan.luogo, uno.percorso) })
-            voci.push({ testo: Core.tr("ui.fm_terminale_qui"), azione: () => pan.terminaleQui(uno.percorso) })
+            voci.push({ text: Core.tr("ui.fm_apri_altro_pannello"), azione: () => finestra.apriNellAltro(pan, pan.luogo, uno.path) })
+            voci.push({ text: Core.tr("ui.fm_terminale_qui"), azione: () => pan.terminaleQui(uno.path) })
         }
-        if (uno && !uno.dir) voci.push({ testo: Core.tr("ui.fm_apri_con"), sotto: true, azione: () => finestra.apriCon(pan, uno, x, y) })
+        if (uno && !uno.dir) voci.push({ text: Core.tr("ui.fm_apri_con"), sotto: true, azione: () => finestra.apriCon(pan, uno, x, y) })
         voci.push({ separatore: true })
-        if (nelCestino) voci.push({ testo: Core.tr("ui.fm_ripristina"), azione: () => pan.ripristina() })
-        if (!nelCestino) voci.push({ testo: Core.tr("ui.fm_taglia"), tasti: "Ctrl+X", azione: () => pan.copia(true) })
-        voci.push({ testo: Core.tr("ui.fm_copia"), tasti: "Ctrl+C", azione: () => pan.copia(false) })
+        if (nelCestino) voci.push({ text: Core.tr("ui.fm_ripristina"), azione: () => pan.ripristina() })
+        if (!nelCestino) voci.push({ text: Core.tr("ui.fm_taglia"), tasti: "Ctrl+X", azione: () => pan.copia(true) })
+        voci.push({ text: Core.tr("ui.fm_copia"), tasti: "Ctrl+C", azione: () => pan.copia(false) })
         if (finestra.doppio) {
-            voci.push({ testo: Core.tr("ui.fm_copia_altro"), tasti: "F5", azione: () => finestra.versoAltro(pan, false) })
-            voci.push({ testo: Core.tr("ui.fm_sposta_altro"), tasti: "F6", azione: () => finestra.versoAltro(pan, true) })
+            voci.push({ text: Core.tr("ui.fm_copia_altro"), tasti: "F5", azione: () => finestra.versoAltro(pan, false) })
+            voci.push({ text: Core.tr("ui.fm_sposta_altro"), tasti: "F6", azione: () => finestra.versoAltro(pan, true) })
         }
-        if (uno && uno.dir && Core.appunti && !nelCestino) voci.push({ testo: Core.tr("ui.fm_incolla_dentro"), azione: () => pan.incolla(uno.percorso) })
-        if (!nelCestino) voci.push({ testo: Core.tr("ui.fm_crea_collegamento"), azione: () => pan.collegaSelezionati() })
-        voci.push({ testo: Core.tr("ui.fm_copia_percorso"), tasti: "Ctrl+Shift+C", azione: () => pan.copiaPercorso() })
+        if (uno && uno.dir && Core.appunti && !nelCestino) voci.push({ text: Core.tr("ui.fm_incolla_dentro"), azione: () => pan.incolla(uno.path) })
+        if (!nelCestino) voci.push({ text: Core.tr("ui.fm_crea_collegamento"), azione: () => pan.collegaSelezionati() })
+        voci.push({ text: Core.tr("ui.fm_copia_percorso"), tasti: "Ctrl+Shift+C", azione: () => pan.copiaPercorso() })
         voci.push({ separatore: true })
-        if (uno && !nelCestino) voci.push({ testo: Core.tr("ui.fm_rinomina"), tasti: "F2", azione: () => pan.rinomina() })
-        if (luogo === "" && !nelCestino && Core.opzSi("cestino"))
-            voci.push({ testo: Core.tr("ui.fm_nel_cestino"), tasti: "Canc", azione: () => pan.elimina(false), pericolo: true })
-        voci.push({ testo: Core.tr("ui.fm_elimina"), tasti: luogo === "" ? "Shift+Canc" : "Canc", azione: () => pan.elimina(true), pericolo: true })
+        if (uno && !nelCestino) voci.push({ text: Core.tr("ui.fm_rinomina"), tasti: "F2", azione: () => pan.rinomina() })
+        if (luogo === "" && !nelCestino && Core.opzSi("trash"))
+            voci.push({ text: Core.tr("ui.fm_nel_cestino"), tasti: "Canc", azione: () => pan.elimina(false), pericolo: true })
+        voci.push({ text: Core.tr("ui.fm_elimina"), tasti: luogo === "" ? "Shift+Canc" : "Canc", azione: () => pan.elimina(true), pericolo: true })
         voci.push({ separatore: true })
-        voci.push({ testo: Core.tr("ui.fm_proprieta"), tasti: "Alt+Invio", azione: () => finestra.proprieta(pan, vs) })
+        voci.push({ text: Core.tr("ui.fm_proprieta"), tasti: "Alt+Invio", azione: () => finestra.proprieta(pan, vs) })
         finestra.menu(voci, x, y)
     }
     function collegaSelezionati() {
-        Core.richiesta("collega", { luogo: luogo, percorsi: percorsiSelezionati(), cartella: percorso }, null, e => finestra.avviso(e))
+        Core.richiesta("connect", { place: luogo, paths: percorsiSelezionati(), folder: percorso }, null, e => finestra.avviso(e))
     }
     function menuCartella(x, y) {
         const voci = [
-            { testo: Core.tr("ui.fm_nuova_cartella"), tasti: "Ctrl+N", azione: () => pan.nuovaCartella() },
-            { testo: Core.tr("ui.fm_nuovo_file"), tasti: "Ctrl+Shift+N", azione: () => pan.nuovoFile() },
+            { text: Core.tr("ui.fm_nuova_cartella"), tasti: "Ctrl+N", azione: () => pan.nuovaCartella() },
+            { text: Core.tr("ui.fm_nuovo_file"), tasti: "Ctrl+Shift+N", azione: () => pan.nuovoFile() },
             { separatore: true },
-            { testo: Core.tr("ui.fm_incolla"), tasti: "Ctrl+V", azione: () => pan.incolla(), disattivo: false },
-            { testo: Core.tr("ui.fm_incolla_collegamento"), azione: () => pan.collega(), disattivo: !Core.appunti },
+            { text: Core.tr("ui.fm_incolla"), tasti: "Ctrl+V", azione: () => pan.incolla(), disattivo: false },
+            { text: Core.tr("ui.fm_incolla_collegamento"), azione: () => pan.collega(), disattivo: !Core.appunti },
             { separatore: true },
-            { testo: Core.tr("ui.fm_seleziona_tutto"), tasti: "Ctrl+A", azione: () => pan.tutti() },
-            { testo: nascosti ? Core.tr("ui.fm_nascondi_nascosti") : Core.tr("ui.fm_mostra_nascosti"), tasti: "Ctrl+H",
-              azione: () => Core.salvaConfig("file.nascosti", pan.nascosti ? "false" : "true") },
-            { testo: Core.tr("ui.fm_terminale_qui"), tasti: "F4", azione: () => pan.terminaleQui() },
-            { testo: Core.tr("ui.fm_copia_percorso"), azione: () => Core.copiaTesto(pan.luogo === "" ? pan.percorso : pan.luogo + ":" + pan.percorso) }
+            { text: Core.tr("ui.fm_seleziona_tutto"), tasti: "Ctrl+A", azione: () => pan.tutti() },
+            { text: nascosti ? Core.tr("ui.fm_nascondi_nascosti") : Core.tr("ui.fm_mostra_nascosti"), tasti: "Ctrl+H",
+              azione: () => Core.salvaConfig("file.hidden", pan.nascosti ? "false" : "true") },
+            { text: Core.tr("ui.fm_terminale_qui"), tasti: "F4", azione: () => pan.terminaleQui() },
+            { text: Core.tr("ui.fm_copia_percorso"), azione: () => Core.copiaTesto(pan.luogo === "" ? pan.percorso : pan.luogo + ":" + pan.percorso) }
         ]
-        if (luogo === "") voci.push({ testo: Core.tr("ui.fm_segnalibro"), azione: () => finestra.segnalibro(pan.percorso) })
-        if (nelCestino) voci.push({ separatore: true }, { testo: Core.tr("ui.fm_svuota_cestino"), pericolo: true, azione: () => finestra.svuotaCestino() })
-        voci.push({ separatore: true }, { testo: Core.tr("ui.fm_proprieta"), azione: () => finestra.proprieta(pan, [{ nome: pan.percorso.replace(/^.*\//, "") || "/", percorso: pan.percorso, dir: true, tipo: "dir" }]) })
+        if (luogo === "") voci.push({ text: Core.tr("ui.fm_segnalibro"), azione: () => finestra.segnalibro(pan.percorso) })
+        if (nelCestino) voci.push({ separatore: true }, { text: Core.tr("ui.fm_svuota_cestino"), pericolo: true, azione: () => finestra.svuotaCestino() })
+        voci.push({ separatore: true }, { text: Core.tr("ui.fm_proprieta"), azione: () => finestra.proprieta(pan, [{ name: pan.percorso.replace(/^.*\//, "") || "/", percorso: pan.percorso, dir: true, tipo: "dir" }]) })
         finestra.menu(voci, x, y)
     }
 
@@ -471,9 +471,9 @@ FocusScope {
     }
     Rectangle {
         anchors.fill: parent
-        color: Core.c.superficie
+        color: Core.c.surface
         border.width: 1
-        border.color: pan.attivo ? Core.alfa(Core.c.accento, 0.8) : Core.c.lineaInattiva
+        border.color: pan.attivo ? Core.alfa(Core.c.accent, 0.8) : Core.c.inactive_line
     }
 
     // --- testata: luogo, navigazione, percorso -----------------------------------------
@@ -501,15 +501,15 @@ FocusScope {
             id: barraPercorso
             width: testa.width - x
             height: 30; smusso: 6
-            riempimento: Core.c.fondo
-            linea: campoPercorso.activeFocus ? Core.c.accento : Core.c.lineaInattiva
+            riempimento: Core.c.background
+            linea: campoPercorso.activeFocus ? Core.c.accent : Core.c.inactive_line
             property bool modifica: false
             TextInput {
                 id: campoPercorso
                 visible: barraPercorso.modifica
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
-                color: Core.c.testo
+                color: Core.c.text
                 font.family: Core.fontMono; font.pixelSize: 12
                 selectByMouse: true
                 clip: true
@@ -534,27 +534,27 @@ FocusScope {
                     Repeater {
                         model: {
                             const p = pan.inRicerca ? [] : pan.percorso.split("/").filter(x => x !== "")
-                            const l = [{ nome: "/", percorso: "/" }]
+                            const l = [{ name: "/", path: "/" }]
                             let acc = ""
-                            for (const x of p) { acc += "/" + x; l.push({ nome: x, percorso: acc }) }
-                            if (pan.nelCestino) return [{ nome: pan.nomeCartella, percorso: pan.percorso }]
+                            for (const x of p) { acc += "/" + x; l.push({ name: x, path: acc }) }
+                            if (pan.nelCestino) return [{ name: pan.nomeCartella, path: pan.percorso }]
                             return l
                         }
                         Text {
                             required property var modelData
                             required property int index
                             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                            text: (index > 1 ? " › " : (index === 1 ? "" : "")) + modelData.nome + (index === 0 ? " " : "")
-                            color: modelData.percorso === pan.percorso ? Core.c.accento : Core.c.testo
+                            text: (index > 1 ? " › " : (index === 1 ? "" : "")) + modelData.name + (index === 0 ? " " : "")
+                            color: modelData.path === pan.percorso ? Core.c.accent : Core.c.text
                             font.family: Core.fontMono; font.pixelSize: 12
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: pan.vai(pan.luogo, parent.modelData.percorso)
+                                onClicked: pan.vai(pan.luogo, parent.modelData.path)
                             }
                             DropArea {
                                 anchors.fill: parent
-                                onDropped: d => pan.rilascia(d, parent.modelData.percorso)
+                                onDropped: d => pan.rilascia(d, parent.modelData.path)
                             }
                         }
                     }
@@ -562,7 +562,7 @@ FocusScope {
                         visible: pan.inRicerca
                         anchors.verticalCenter: parent.verticalCenter
                         text: Core.tr("ui.fm_risultati", pan.testoRicerca, pan.percorso)
-                        color: Core.c.accento
+                        color: Core.c.accent
                         font.family: Core.fontMono; font.pixelSize: 12
                     }
                 }
@@ -578,13 +578,13 @@ FocusScope {
 
     // --- intestazione delle colonne ------------------------------------------------------
     readonly property var colonne: {
-        const l = [{ id: "nome", chiave: "ui.fm_col_nome", larg: 0 }]
-        if (Core.opzSi("col_dimensione")) l.push({ id: "dimensione", chiave: "ui.fm_col_dimensione", larg: 90 })
-        if (Core.opzSi("col_tipo")) l.push({ id: "tipo", chiave: "ui.fm_col_tipo", larg: 140 })
-        if (Core.opzSi("col_data")) l.push({ id: "data", chiave: "ui.fm_col_data", larg: 130 })
-        if (Core.opzSi("col_permessi")) l.push({ id: "permessi", chiave: "ui.fm_col_permessi", larg: 96 })
-        if (Core.opzSi("col_proprietario")) l.push({ id: "proprietario", chiave: "ui.fm_col_proprietario", larg: 120 })
-        if (pan.inRicerca) l.splice(1, 0, { id: "cartella", chiave: "ui.fm_col_cartella", larg: 200 })
+        const l = [{ id: "name", key: "ui.fm_col_name", larg: 0 }]
+        if (Core.opzSi("col_size")) l.push({ id: "size", key: "ui.fm_col_size", larg: 90 })
+        if (Core.opzSi("col_type")) l.push({ id: "type", key: "ui.fm_col_type", larg: 140 })
+        if (Core.opzSi("col_date")) l.push({ id: "date", key: "ui.fm_col_date", larg: 130 })
+        if (Core.opzSi("col_permissions")) l.push({ id: "permissions", key: "ui.fm_col_permissions", larg: 96 })
+        if (Core.opzSi("col_owner")) l.push({ id: "owner", key: "ui.fm_col_owner", larg: 120 })
+        if (pan.inRicerca) l.splice(1, 0, { id: "folder", key: "ui.fm_col_folder", larg: 200 })
         // le colonne che non ci stanno spariscono, da destra (il nome resta)
         while (l.length > 1 && l.reduce((s, c) => s + c.larg, 0) > pan.width - 170) l.pop()
         return l
@@ -603,11 +603,11 @@ FocusScope {
                 width: modelData.larg || Math.max(120, intestazione.width - pan.largFisse)
                 height: 22
                 Text {
-                    x: modelData.id === "nome" ? pan.latoIcona + 14 : 6
+                    x: modelData.id === "name" ? pan.latoIcona + 14 : 6
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Core.tr(parent.modelData.chiave).toUpperCase()
-                          + (pan.ordine === parent.modelData.id || (parent.modelData.id === "data" && pan.ordine === "data") ? (pan.decrescente ? " ▾" : " ▴") : "")
-                    color: pan.ordine === parent.modelData.id ? Core.c.accento : Core.c.testoTenue
+                    text: Core.tr(parent.modelData.key).toUpperCase()
+                          + (pan.ordine === parent.modelData.id || (parent.modelData.id === "date" && pan.ordine === "date") ? (pan.decrescente ? " ▾" : " ▴") : "")
+                    color: pan.ordine === parent.modelData.id ? Core.c.accent : Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
                 }
                 MouseArea {
@@ -615,9 +615,9 @@ FocusScope {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         const id = parent.modelData.id
-                        if (["nome", "dimensione", "data", "tipo"].indexOf(id) < 0) return
-                        if (pan.ordine === id) Core.salvaConfig("file.decrescente", pan.decrescente ? "false" : "true")
-                        else Core.salvaConfig("file.ordine", id)
+                        if (["name", "size", "date", "type"].indexOf(id) < 0) return
+                        if (pan.ordine === id) Core.salvaConfig("file.descending", pan.decrescente ? "false" : "true")
+                        else Core.salvaConfig("file.order", id)
                     }
                 }
             }
@@ -674,13 +674,13 @@ FocusScope {
                 required property int index
                 width: lista.width
                 height: pan.compatta ? 22 : Math.max(26, pan.latoIcona + 8)
-                readonly property bool scelta: !!pan.selezione[modelData.percorso]
+                readonly property bool scelta: !!pan.selezione[modelData.path]
                 Rectangle {
                     anchors.fill: parent
-                    color: riga.scelta ? Core.alfa(Core.c.accento, pan.attivo ? 0.22 : 0.12)
-                         : (areaRiga.containsMouse ? Core.alfa(Core.c.accento, 0.07) : (riga.index % 2 ? Core.alfa(Core.c.testo, 0.02) : "transparent"))
+                    color: riga.scelta ? Core.alfa(Core.c.accent, pan.attivo ? 0.22 : 0.12)
+                         : (areaRiga.containsMouse ? Core.alfa(Core.c.accent, 0.07) : (riga.index % 2 ? Core.alfa(Core.c.text, 0.02) : "transparent"))
                     border.width: pan.cursore === riga.index && pan.attivo ? 1 : 0
-                    border.color: Core.alfa(Core.c.accento, 0.6)
+                    border.color: Core.alfa(Core.c.accent, 0.6)
                 }
                 Row {
                     anchors.fill: parent
@@ -691,7 +691,7 @@ FocusScope {
                             width: modelData.larg || Math.max(120, riga.width - pan.largFisse)
                             height: riga.height
                             Row {
-                                visible: parent.modelData.id === "nome"
+                                visible: parent.modelData.id === "name"
                                 x: 6; spacing: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - 10
@@ -699,37 +699,37 @@ FocusScope {
                                     lato: pan.latoIcona
                                     anchors.verticalCenter: parent.verticalCenter
                                     source: Core.iconaDi(riga.modelData, pan.latoIcona)
-                                    opacity: riga.modelData.nascosto ? 0.55 : 1
+                                    opacity: riga.modelData.hidden ? 0.55 : 1
                                 }
                                 Text {
                                     width: parent.width - pan.latoIcona - 8
                                     anchors.verticalCenter: parent.verticalCenter
                                     elide: Text.ElideMiddle
-                                    text: riga.modelData.nome + (riga.modelData.tipo === "link" ? "  →" : "")
-                                    color: riga.modelData.rotto ? Core.c.critico : (riga.modelData.dir ? Core.c.accento : (riga.modelData.nascosto ? Core.c.testoTenue : Core.c.testo))
+                                    text: riga.modelData.name + (riga.modelData.type === "link" ? "  →" : "")
+                                    color: riga.modelData.broken ? Core.c.critical : (riga.modelData.dir ? Core.c.accent : (riga.modelData.hidden ? Core.c.dim_text : Core.c.text))
                                     font.family: Core.fontMono; font.pixelSize: 12
                                 }
                             }
                             Text {
-                                visible: parent.modelData.id !== "nome"
+                                visible: parent.modelData.id !== "name"
                                 x: 6; width: parent.width - 10
                                 anchors.verticalCenter: parent.verticalCenter
-                                elide: parent.modelData.id === "cartella" ? Text.ElideLeft : Text.ElideRight
-                                horizontalAlignment: parent.modelData.id === "dimensione" ? Text.AlignRight : Text.AlignLeft
-                                rightPadding: parent.modelData.id === "dimensione" ? 10 : 0
+                                elide: parent.modelData.id === "folder" ? Text.ElideLeft : Text.ElideRight
+                                horizontalAlignment: parent.modelData.id === "size" ? Text.AlignRight : Text.AlignLeft
+                                rightPadding: parent.modelData.id === "size" ? 10 : 0
                                 text: {
                                     const v = riga.modelData
                                     switch (parent.modelData.id) {
-                                    case "dimensione": return v.dir ? "" : Core.misura(v.dimensione)
-                                    case "data": return Core.data(v.modificato)
-                                    case "permessi": return v.permessi
-                                    case "proprietario": return v.proprietario + ":" + v.gruppo
-                                    case "tipo": return v.dir ? Core.tr("ui.fm_cartella") : v.mime
-                                    case "cartella": return v.percorso.replace(/\/[^\/]*$/, "") || "/"
+                                    case "size": return v.dir ? "" : Core.misura(v.size)
+                                    case "date": return Core.data(v.changed)
+                                    case "permissions": return v.permissions
+                                    case "owner": return v.owner + ":" + v.group
+                                    case "type": return v.dir ? Core.tr("ui.fm_cartella") : v.mime
+                                    case "folder": return v.path.replace(/\/[^\/]*$/, "") || "/"
                                     }
                                     return ""
                                 }
-                                color: Core.c.testoTenue
+                                color: Core.c.dim_text
                                 font.family: Core.fontMono; font.pixelSize: 11
                             }
                         }
@@ -743,7 +743,7 @@ FocusScope {
                     drag.target: trascina
                     onPressed: m => pan.premuto(riga.index, m, riga)
                     onClicked: m => pan.cliccato(riga.index, m)
-                    onDoubleClicked: m => { if (m.button === Qt.LeftButton && Core.opz("clic") !== "singolo") pan.apri(riga.modelData) }
+                    onDoubleClicked: m => { if (m.button === Qt.LeftButton && Core.opz("click") !== "single") pan.apri(riga.modelData) }
                     onReleased: pan.lasciato(trascina)
                     onWheel: w => pan.scorri(w.angleDelta.y || w.pixelDelta.y)
                 }
@@ -753,7 +753,7 @@ FocusScope {
                     keys: ["application/x-corewm-file", "text/uri-list"]
                     onEntered: riga.opacity = 0.6
                     onExited: riga.opacity = 1
-                    onDropped: d => { riga.opacity = 1; pan.rilascia(d, riga.modelData.percorso) }
+                    onDropped: d => { riga.opacity = 1; pan.rilascia(d, riga.modelData.path) }
                 }
             }
         }
@@ -775,16 +775,16 @@ FocusScope {
                 required property int index
                 width: griglia.cellWidth
                 height: griglia.cellHeight
-                readonly property bool scelta: !!pan.selezione[modelData.percorso]
-                readonly property bool immagine: Core.opzSi("miniature") && pan.luogo === "" && !modelData.dir
-                                                 && /^image\/(png|jpeg|gif|webp|bmp|svg)/.test(modelData.mime) && modelData.dimensione < 30000000
+                readonly property bool scelta: !!pan.selezione[modelData.path]
+                readonly property bool immagine: Core.opzSi("thumbnails") && pan.luogo === "" && !modelData.dir
+                                                 && /^image\/(png|jpeg|gif|webp|bmp|svg)/.test(modelData.mime) && modelData.size < 30000000
                 Rectangle {
                     anchors { fill: parent; margins: 3 }
                     radius: 3
-                    color: cella.scelta ? Core.alfa(Core.c.accento, pan.attivo ? 0.22 : 0.12)
-                         : (areaCella.containsMouse ? Core.alfa(Core.c.accento, 0.07) : "transparent")
+                    color: cella.scelta ? Core.alfa(Core.c.accent, pan.attivo ? 0.22 : 0.12)
+                         : (areaCella.containsMouse ? Core.alfa(Core.c.accent, 0.07) : "transparent")
                     border.width: pan.cursore === cella.index && pan.attivo ? 1 : 0
-                    border.color: Core.alfa(Core.c.accento, 0.6)
+                    border.color: Core.alfa(Core.c.accent, 0.6)
                 }
                 Image {
                     id: miniatura
@@ -794,14 +794,14 @@ FocusScope {
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     sourceSize: Qt.size(pan.latoIcona * 2, pan.latoIcona * 2)
-                    source: cella.immagine ? "file://" + cella.modelData.percorso : ""
+                    source: cella.immagine ? "file://" + cella.modelData.path : ""
                 }
                 Icona {
                     visible: !miniatura.visible
                     lato: pan.latoIcona
                     anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 6 }
                     source: Core.iconaDi(cella.modelData, pan.latoIcona)
-                    opacity: cella.modelData.nascosto ? 0.55 : 1
+                    opacity: cella.modelData.hidden ? 0.55 : 1
                 }
                 Text {
                     anchors { top: parent.top; topMargin: pan.latoIcona + 10; horizontalCenter: parent.horizontalCenter }
@@ -810,8 +810,8 @@ FocusScope {
                     wrapMode: Text.WrapAnywhere
                     maximumLineCount: 2
                     elide: Text.ElideRight
-                    text: cella.modelData.nome
-                    color: cella.modelData.rotto ? Core.c.critico : (cella.modelData.dir ? Core.c.accento : Core.c.testo)
+                    text: cella.modelData.name
+                    color: cella.modelData.broken ? Core.c.critical : (cella.modelData.dir ? Core.c.accent : Core.c.text)
                     font.family: Core.fontMono; font.pixelSize: 11
                 }
                 MouseArea {
@@ -822,7 +822,7 @@ FocusScope {
                     drag.target: trascina
                     onPressed: m => pan.premuto(cella.index, m, cella)
                     onClicked: m => pan.cliccato(cella.index, m)
-                    onDoubleClicked: m => { if (m.button === Qt.LeftButton && Core.opz("clic") !== "singolo") pan.apri(cella.modelData) }
+                    onDoubleClicked: m => { if (m.button === Qt.LeftButton && Core.opz("click") !== "single") pan.apri(cella.modelData) }
                     onReleased: pan.lasciato(trascina)
                     onWheel: w => pan.scorri(w.angleDelta.y || w.pixelDelta.y)
                 }
@@ -832,7 +832,7 @@ FocusScope {
                     keys: ["application/x-corewm-file", "text/uri-list"]
                     onEntered: cella.opacity = 0.6
                     onExited: cella.opacity = 1
-                    onDropped: d => { cella.opacity = 1; pan.rilascia(d, cella.modelData.percorso) }
+                    onDropped: d => { cella.opacity = 1; pan.rilascia(d, cella.modelData.path) }
                 }
             }
         }
@@ -850,7 +850,7 @@ FocusScope {
                 width: areaScorri.containsMouse || areaScorri.pressed ? 6 : 3
                 y: barraScorri.v.visibleArea.yPosition * barraScorri.height
                 height: Math.max(20, barraScorri.v.visibleArea.heightRatio * barraScorri.height)
-                color: Core.alfa(Core.c.accento, areaScorri.pressed ? 0.9 : 0.5)
+                color: Core.alfa(Core.c.accent, areaScorri.pressed ? 0.9 : 0.5)
             }
             MouseArea {
                 id: areaScorri
@@ -876,8 +876,8 @@ FocusScope {
         Rectangle {
             id: selRett
             visible: vuoto.rettangolo && width > 2
-            color: Core.alfa(Core.c.accento, 0.12)
-            border.color: Core.c.accento
+            color: Core.alfa(Core.c.accent, 0.12)
+            border.color: Core.c.accent
             border.width: 1
         }
 
@@ -902,14 +902,14 @@ FocusScope {
             text: pan.erroreCartella ? pan.erroreCartella
                 : pan.inRicerca ? (pan.lavoroRicerca >= 0 ? Core.tr("ui.fm_cerco") : Core.tr("ui.fm_nessun_risultato"))
                 : Core.tr("ui.fm_vuota")
-            color: pan.erroreCartella ? Core.c.critico : Core.c.testoTenue
+            color: pan.erroreCartella ? Core.c.critical : Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 12
         }
         Text {
             visible: pan.caricamento
             anchors.centerIn: parent
             text: Core.tr("ui.fm_carico", pan.nomeLuogo)
-            color: Core.c.accento
+            color: Core.c.accent
             font.family: Core.fontMono; font.pixelSize: 12
         }
     }
@@ -923,21 +923,21 @@ FocusScope {
         premutoSu = i
         const v = elenco[i]
         if (m.button === Qt.RightButton) {
-            if (!selezione[v.percorso]) clic(i, 0)
+            if (!selezione[v.path]) clic(i, 0)
             const p = chi.mapToItem(pan, m.x, m.y)
             menuSelezione(p.x, p.y)
             return
         }
         if (m.button === Qt.MiddleButton) {
-            if (v.dir) finestra.apriNellAltro(pan, luogo, v.percorso)
+            if (v.dir) finestra.apriNellAltro(pan, luogo, v.path)
             return
         }
         // premuto su un elemento già scelto: si trascina tutta la selezione
-        if (!selezione[v.percorso] || (m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) clic(i, m.modifiers)
+        if (!selezione[v.path] || (m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) clic(i, m.modifiers)
         else cursore = i
         const percorsi = percorsiSelezionati()
         const uri = luogo === "" ? percorsi.map(p => "file://" + encodeURI(p)).join("\r\n") : ""
-        const dati = { "application/x-corewm-file": JSON.stringify({ luogo: luogo, percorsi: percorsi }) }
+        const dati = { "application/x-corewm-file": JSON.stringify({ place: luogo, paths: percorsi }) }
         if (uri) dati["text/uri-list"] = uri
         trascina.dati = dati
         const p = chi.mapToItem(area, m.x, m.y)
@@ -963,7 +963,7 @@ FocusScope {
         if (m.button !== Qt.LeftButton) return
         // clic su un elemento già scelto (senza trascinare): solo lui
         if (!(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) && nSelezionati > 1) clic(i, 0)
-        if (Core.opz("clic") === "singolo" && !(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) apri(elenco[i])
+        if (Core.opz("click") === "single" && !(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) apri(elenco[i])
     }
     function lasciato(t) {
         areaTrascinamento.premuto = false
@@ -983,13 +983,13 @@ FocusScope {
             for (let i = 0; i < elenco.length; i++) {
                 const x = (i % col) * griglia.cellWidth, y = Math.floor(i / col) * griglia.cellHeight - griglia.contentY
                 if (x < r.x + r.width && x + griglia.cellWidth > r.x && y < r.y + r.height && y + griglia.cellHeight > r.y)
-                    s[elenco[i].percorso] = true
+                    s[elenco[i].path] = true
             }
         } else {
             const h = pan.compatta ? 22 : Math.max(26, pan.latoIcona + 8)
             for (let i = 0; i < elenco.length; i++) {
                 const y = i * h - lista.contentY
-                if (y < r.y + r.height && y + h > r.y) s[elenco[i].percorso] = true
+                if (y < r.y + r.height && y + h > r.y) s[elenco[i].path] = true
             }
         }
         selezione = s

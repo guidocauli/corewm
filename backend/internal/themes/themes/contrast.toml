@@ -1,0 +1,30 @@
+# Tema Alto contrasto — massima leggibilità, animazioni spente
+name = "contrast"
+title = "High contrast"
+scheme = "dark"
+twin = "light"
+
+[colors]
+background = "#000000"
+surface = "#000000"
+panel = "#1a1a1a"
+inactive_line = "#8a8a8a"
+text = "#ffffff"
+dim_text = "#d0d0d0"
+accent = "#00e5ff"
+critical = "#ff3df0"
+maintenance = "#ffd000"
+production = "#ff3df0"
+test = "#00e5ff"
+
+[shapes]
+gap = 8
+line = 2
+bevel = 9
+animation_ms = 0
+transparency = 0.0
+particles = false
+
+[fonts]
+titles = "CoreHack Mono"
+mono = "CoreHack Mono"

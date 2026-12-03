@@ -25,22 +25,22 @@ const Desktop = "CoreWM"
 type Entry struct {
 	ID         string            `json:"id"`
 	File       string            `json:"file"`
-	Kind       string            `json:"tipo"`
-	Name       string            `json:"nome"`
-	Generic    string            `json:"generico,omitempty"`
-	Icon       string            `json:"icona,omitempty"`
+	Kind       string            `json:"type"`
+	Name       string            `json:"name"`
+	Generic    string            `json:"generic,omitempty"`
+	Icon       string            `json:"icon,omitempty"`
 	Exec       string            `json:"exec,omitempty"`
 	TryExec    string            `json:"try_exec,omitempty"`
-	Path       string            `json:"percorso,omitempty"`
-	Terminal   bool              `json:"terminale"`
-	Hidden     bool              `json:"nascosta"`
-	NoDisplay  bool              `json:"non_mostrare"`
-	OnlyIn     []string          `json:"solo_in,omitempty"`
-	NotIn      []string          `json:"non_in,omitempty"`
+	Path       string            `json:"path,omitempty"`
+	Terminal   bool              `json:"terminal"`
+	Hidden     bool              `json:"hidden"`
+	NoDisplay  bool              `json:"no_display"`
+	OnlyIn     []string          `json:"only_in,omitempty"`
+	NotIn      []string          `json:"not_in,omitempty"`
 	DBus       bool              `json:"dbus"`
 	Mime       []string          `json:"mime,omitempty"`
-	Categories []string          `json:"categorie,omitempty"`
-	Actions    []Action          `json:"azioni,omitempty"`
+	Categories []string          `json:"categories,omitempty"`
+	Actions    []Action          `json:"actions,omitempty"`
 	Autostart  bool              `json:"-"`
 	raw        map[string]string // chiavi del gruppo [Desktop Entry]
 }
@@ -48,8 +48,8 @@ type Entry struct {
 // Azione è un gruppo [Desktop Action ID].
 type Action struct {
 	ID   string `json:"id"`
-	Name string `json:"nome"`
-	Icon string `json:"icona,omitempty"`
+	Name string `json:"name"`
+	Icon string `json:"icon,omitempty"`
 	Exec string `json:"exec"`
 }
 

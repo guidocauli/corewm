@@ -24,7 +24,7 @@ Column {
     readonly property var filtrate: {
         const q = filtro.text.trim().toLowerCase()
         if (!q) return voci
-        return voci.filter(v => String(v.testo).toLowerCase().indexOf(q) >= 0 || String(v.id).toLowerCase().indexOf(q) >= 0)
+        return voci.filter(v => String(v.text).toLowerCase().indexOf(q) >= 0 || String(v.id).toLowerCase().indexOf(q) >= 0)
     }
     function sorgente(ic) {
         if (!ic) return ""
@@ -44,28 +44,28 @@ Column {
         width: t.width
         height: 34
         smusso: 6
-        riempimento: area.containsMouse ? Core.alfa(Core.c.accento, 0.08) : Core.c.superficie
-        linea: t.aperta ? Core.c.accento : Core.c.lineaInattiva
+        riempimento: area.containsMouse ? Core.alfa(Core.c.accent, 0.08) : Core.c.surface
+        linea: t.aperta ? Core.c.accent : Core.c.inactive_line
         Icona {
             id: iconaScelta
             x: 10
             anchors.verticalCenter: parent.verticalCenter
             lato: t.latoIcona
-            source: t.attuale ? t.sorgente(t.attuale.icona) : ""
+            source: t.attuale ? t.sorgente(t.attuale.icon) : ""
         }
         Text {
             anchors { left: parent.left; leftMargin: iconaScelta.visible ? t.latoIcona + 18 : 10
                       right: freccia.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
             elide: Text.ElideRight
-            text: t.attuale ? t.attuale.testo : (t.vuoto || t.valore || "—")
-            color: t.attuale ? Core.c.testo : Core.c.testoTenue
+            text: t.attuale ? t.attuale.text : (t.vuoto || t.valore || "—")
+            color: t.attuale ? Core.c.text : Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 13
         }
         Text {
             id: freccia
             anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
             text: t.aperta ? "▴" : "▾"
-            color: Core.c.accento
+            color: Core.c.accent
             font.pixelSize: 12
         }
         MouseArea {
@@ -83,8 +83,8 @@ Column {
         width: Math.max(t.width, t.larghezzaElenco)
         height: visible ? Math.min(t.massimo, (t.voci.length > 12 ? 36 : 0) + Math.max(1, t.filtrate.length) * 32 + 10) : 0
         smusso: 6
-        riempimento: Core.c.fondo
-        linea: Core.alfa(Core.c.accento, 0.5)
+        riempimento: Core.c.background
+        linea: Core.alfa(Core.c.accent, 0.5)
         Smussato {
             id: campoFiltro
             visible: t.voci.length > 12
@@ -92,13 +92,13 @@ Column {
             width: parent.width - 12
             height: visible ? 28 : 0
             smusso: 5
-            riempimento: Core.c.superficie
-            linea: filtro.activeFocus ? Core.c.accento : Core.c.lineaInattiva
+            riempimento: Core.c.surface
+            linea: filtro.activeFocus ? Core.c.accent : Core.c.inactive_line
             TextInput {
                 id: filtro
                 anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                 verticalAlignment: TextInput.AlignVCenter
-                color: Core.c.testo
+                color: Core.c.text
                 font.family: Core.fontMono; font.pixelSize: 12
                 clip: true
                 Keys.onEscapePressed: t.aperta = false
@@ -107,7 +107,7 @@ Column {
                     visible: !parent.text
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr("ui.filtra")
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font: parent.font
                 }
             }
@@ -123,29 +123,29 @@ Column {
                 required property var modelData
                 width: lista.width
                 height: 32
-                color: areaVoce.containsMouse ? Core.alfa(Core.c.accento, 0.15)
-                     : (modelData.id === t.valore ? Core.alfa(Core.c.accento, 0.08) : "transparent")
-                Rectangle { visible: voce.modelData.id === t.valore; width: 2; height: parent.height; color: Core.c.accento }
+                color: areaVoce.containsMouse ? Core.alfa(Core.c.accent, 0.15)
+                     : (modelData.id === t.valore ? Core.alfa(Core.c.accent, 0.08) : "transparent")
+                Rectangle { visible: voce.modelData.id === t.valore; width: 2; height: parent.height; color: Core.c.accent }
                 Icona {
                     id: iconaVoce
                     x: 8
                     anchors.verticalCenter: parent.verticalCenter
                     lato: t.latoIcona
-                    source: t.sorgente(voce.modelData.icona)
+                    source: t.sorgente(voce.modelData.icon)
                 }
                 Text {
-                    anchors { left: parent.left; leftMargin: iconaVoce.visible || t.voci.some(v => !!v.icona) ? t.latoIcona + 16 : 10
+                    anchors { left: parent.left; leftMargin: iconaVoce.visible || t.voci.some(v => !!v.icon) ? t.latoIcona + 16 : 10
                               right: dettaglio.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     elide: Text.ElideRight
-                    text: voce.modelData.testo
-                    color: voce.modelData.id === t.valore ? Core.c.accento : Core.c.testo
+                    text: voce.modelData.text
+                    color: voce.modelData.id === t.valore ? Core.c.accent : Core.c.text
                     font.family: Core.fontTitoli; font.pixelSize: 13
                 }
                 Text {
                     id: dettaglio
                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     text: voce.modelData.dettaglio || ""
-                    color: Core.c.testoTenue
+                    color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 10
                 }
                 MouseArea {
@@ -162,7 +162,7 @@ Column {
             visible: t.filtrate.length === 0
             x: 12; y: campoFiltro.visible ? 44 : 10
             text: Core.tr("ui.nessun_risultato")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 11
         }
     }

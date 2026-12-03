@@ -24,7 +24,7 @@ func (f *fake) install(t *testing.T) {
 		row := name + " " + strings.Join(arg, " ")
 		f.executed = append(f.executed, row)
 		if f.failed[name] {
-			return nil, errors.New("fallito")
+			return nil, errors.New("failed")
 		}
 		switch {
 		case name == "systemctl":

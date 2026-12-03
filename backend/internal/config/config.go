@@ -5,6 +5,7 @@
 package config
 
 import (
+	"corewm/internal/compat"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -36,92 +37,92 @@ func Path(name string) string { return filepath.Join(Dir(), name) }
 
 // Generale è il contenuto di corewm.toml.
 type General struct {
-	Terminal    string `toml:"terminale" json:"terminale"`
+	Terminal    string `toml:"terminal" json:"terminal"`
 	Monitor     string `toml:"monitor" json:"monitor"`
 	FileManager string `toml:"file_manager" json:"file_manager"`
-	Lock        string `toml:"blocco" json:"blocco"`
-	Theme       string `toml:"tema" json:"tema"`
+	Lock        string `toml:"lock" json:"lock"`
+	Theme       string `toml:"theme" json:"theme"`
 	// Lingua: codice (it, en…); vuoto = dalla variabile LANG.
-	Language string `toml:"lingua" json:"lingua"`
+	Language string `toml:"language" json:"language"`
 	// Preferiti: id delle app (nome del file .desktop senza estensione).
-	Favorites []string `toml:"preferiti" json:"preferiti"`
+	Favorites []string `toml:"favorites" json:"favorites"`
 	// TastoAnello apre e chiude l'anello: "Super" (da solo), "Super+Space", "Menu"…
-	RingKey string `toml:"tasto_anello" json:"tasto_anello"`
+	RingKey string `toml:"ring_key" json:"ring_key"`
 	// BloccoDopo: minuti di inattività prima del blocco (0 = mai). Lo usa ION.
-	LockAfter int `toml:"blocco_dopo" json:"blocco_dopo"`
+	LockAfter int `toml:"lock_after" json:"lock_after"`
 	// Fluttuanti: finestre che ION apre sempre fluttuanti, per app_id o
 	// titolo, con * e ? (es. "soffice*", "*splash*"). Vedi corewmctl finestre.
-	FloatingRules []string `toml:"fluttuanti" json:"fluttuanti"`
+	FloatingRules []string `toml:"floating" json:"floating"`
 	// Disposizione predefinita degli spazi: "colonne" (come Niri) o "pila"
 	// (principale + pila). Mod+T la cambia per lo spazio attivo.
-	Layout string `toml:"disposizione" json:"disposizione"`
+	Layout string `toml:"layout" json:"layout"`
 	// Decorazioni: "auto" (le app con la barra propria, come quelle
 	// libadwaita, la tengono e ION non aggiunge la barra Next) o "next"
 	// (barra Next sempre).
-	Decorations string `toml:"decorazioni" json:"decorazioni"`
+	Decorations string `toml:"decorations" json:"decorations"`
 	// Adwaita: i colori del tema passano alle app GTK3/GTK4 (libadwaita).
 	Adwaita bool `toml:"adwaita" json:"adwaita"`
 	// Scala dei monitor: "auto" (dai DPI dichiarati dal monitor o dalla
 	// risoluzione) o un numero (1, 1.25, 1.5, 2…). monitor.toml vince.
-	Scale string `toml:"-" json:"scala"`
+	Scale string `toml:"-" json:"scale"`
 	// LarghezzaColonne: larghezza delle colonne nuove: "piena" (tutto lo
 	// schermo), "auto" (piena da sola, metà con altre) o una frazione/percentuale.
-	ColumnWidth string `toml:"-" json:"larghezza_colonne"`
+	ColumnWidth string `toml:"-" json:"column_width"`
 	// RaggruppaTask: finestre della stessa app in un tassello della barra:
 	// "auto" (quando non stanno), "sempre" o "mai".
-	GroupTasks string `toml:"raggruppa_task" json:"raggruppa_task"`
+	GroupTasks string `toml:"group_tasks" json:"group_tasks"`
 	// Icone: tema di icone per la shell e per le app (gsettings, GTK3);
 	// vuoto = si lascia quello del sistema.
-	Icons string `toml:"icone" json:"icone"`
+	Icons string `toml:"icons" json:"icons"`
 	// ColorePrimario e ColoreSecondario ("#rrggbb"): i colori principali del
 	// tema, qualunque tema sia scelto; il resto della tavolozza si ricava da
 	// loro. Vuoti = quelli del tema.
-	PrimaryColor   string `toml:"colore_primario" json:"colore_primario"`
-	SecondaryColor string `toml:"colore_secondario" json:"colore_secondario"`
+	PrimaryColor   string `toml:"primary_color" json:"primary_color"`
+	SecondaryColor string `toml:"secondary_color" json:"secondary_color"`
 	// Animazioni delle finestre: "spente", "veloci", "normali", "lente" o ms.
-	Animations string `toml:"-" json:"animazioni"`
+	Animations string `toml:"-" json:"animations"`
 	// Barra: componenti della barra in basso, nelle tre zone, e lanciatori.
-	Bar Bar `toml:"barra" json:"barra"`
+	Bar Bar `toml:"bar" json:"bar"`
 	// Gradiente: intensità del gradiente chiaro-scuro di decorazioni,
 	// etichette e pulsanti, in percentuale (0 = spento, 100 = di serie, 200).
-	Gradient int `toml:"-" json:"gradiente"`
+	Gradient int `toml:"-" json:"gradient"`
 	// GradientePulsanti e GradienteFinestre: lo stesso per i pulsanti (shell
 	// e finestre) e per le barre del titolo; -1 = come Gradiente.
-	ButtonGradient int `toml:"-" json:"gradiente_pulsanti"`
-	WindowGradient int `toml:"-" json:"gradiente_finestre"`
+	ButtonGradient int `toml:"-" json:"button_gradient"`
+	WindowGradient int `toml:"-" json:"window_gradient"`
 	// Fessura: distanza tra le finestre in tessera, "tema" o pixel (0…64).
-	Gap string `toml:"-" json:"fessura"`
+	Gap string `toml:"-" json:"gap"`
 	// Margine: distanza delle tessere dai bordi dello schermo, pixel (0…200).
-	Margin int `toml:"-" json:"margine"`
+	Margin int `toml:"-" json:"margin"`
 	// NoteDir: cartella delle note (vuota = Documenti/Note).
-	NotesDir string `toml:"note_dir" json:"note_dir"`
+	NotesDir string `toml:"notes_dir" json:"notes_dir"`
 	// Tabelle a chiavi libere (vedi tabelle.go).
 	Input         map[string]string `toml:"input" json:"input"`
-	Workspaces    map[string]string `toml:"spazi" json:"spazi"`
-	Shortcuts     map[string]string `toml:"scorciatoie" json:"scorciatoie"`
+	Workspaces    map[string]string `toml:"workspaces" json:"workspaces"`
+	Shortcuts     map[string]string `toml:"shortcuts" json:"shortcuts"`
 	SSH           map[string]string `toml:"ssh" json:"ssh"`
-	Notifications map[string]string `toml:"notifiche" json:"notifiche"`
+	Notifications map[string]string `toml:"notifications" json:"notifications"`
 	File          map[string]string `toml:"file" json:"file"`
-	Wallpapers    map[string]string `toml:"sfondi" json:"sfondi"`
+	Wallpapers    map[string]string `toml:"wallpapers" json:"wallpapers"`
 	// Istanze: app aperta in un'altra sessione (console): chiudi | separato | chiedi
-	Instances map[string]string `toml:"istanze" json:"istanze"`
+	Instances map[string]string `toml:"instances" json:"instances"`
 	// ColoriNotifiche: colore del titolo delle notifiche per livello
 	// (emerg, alert, crit, err, warning, notice, info, debug): "#rrggbb" o
 	// "nessuno"; senza voce valgono quelli di serie (errori rossi, avvisi gialli).
-	NotificationColors map[string]string `toml:"colori_notifiche" json:"colori_notifiche"`
+	NotificationColors map[string]string `toml:"notification_colors" json:"notification_colors"`
 	// ColoriTema: colori della tavolozza scelti uno per uno ("accento" =
 	// "#39ff88"…): vincono sul tema e sui colori primario e secondario.
-	ThemeColors map[string]string `toml:"colori_tema" json:"colori_tema"`
+	ThemeColors map[string]string `toml:"theme_colors" json:"theme_colors"`
 	// Regole: app_id (o titolo, con * e ?) → "spazio=3, monitor=DP-1,
 	// fluttuante|tessera, larghezza=0.5, massimizzata"
-	Rules map[string]string `toml:"regole" json:"regole"`
+	Rules map[string]string `toml:"rules" json:"rules"`
 	// Servizi: controllo degli host, non disturbare, livello minimo delle
 	// notifiche, cartella delle registrazioni (vedi ValidaServizio).
-	Services map[string]string `toml:"servizi" json:"servizi"`
+	Services map[string]string `toml:"services" json:"services"`
 	// Alimentazione: inattività (attenua, spegni_schermo, sospendi in
 	// minuti, anche _batteria), batteria e coperchio (vedi ValidaAlimentazione).
 	// Le usa ION; i default sono in compositor/src/alimentazione.rs.
-	Power map[string]string `toml:"alimentazione" json:"alimentazione"`
+	Power map[string]string `toml:"power" json:"power"`
 	// Tunnel: NOME = "HOST|L|8006:localhost:8006" (L, R o D|1080)
 	Tunnel map[string]string `toml:"tunnel" json:"tunnel"`
 	// Snippet: NOME = "comando ricorrente" (dalla ricerca: copia o esegui,
@@ -132,21 +133,21 @@ type General struct {
 // Barra descrive la barra in basso: quali componenti, in che zona e in che
 // ordine; i lanciatori sono id di app (.desktop senza estensione).
 type Bar struct {
-	Left      []string `toml:"sinistra" json:"sinistra"`
-	Center    []string `toml:"centro" json:"centro"`
-	Right     []string `toml:"destra" json:"destra"`
-	Launchers []string `toml:"lanciatori" json:"lanciatori"`
+	Left      []string `toml:"left" json:"left"`
+	Center    []string `toml:"center" json:"center"`
+	Right     []string `toml:"right" json:"right"`
+	Launchers []string `toml:"launchers" json:"launchers"`
 }
 
 // ComponentiBarra sono i pezzi che si possono mettere nella barra.
-var BarComponents = []string{"anello", "spazi", "lanciatori", "tray", "task", "allarme", "risorse", "rete", "ora"}
+var BarComponents = []string{"ring", "workspaces", "launchers", "tray", "task", "alarm", "resources", "network", "clock"}
 
 // BarraPredefinita: la disposizione di serie.
 func DefaultBar() Bar {
 	return Bar{
-		Left:      []string{"anello", "lanciatori"},
+		Left:      []string{"ring", "launchers"},
 		Center:    []string{"task"},
-		Right:     []string{"tray", "allarme", "risorse", "rete", "ora"},
+		Right:     []string{"tray", "alarm", "resources", "network", "clock"},
 		Launchers: []string{"foot", "firefox", "corewm-file"},
 	}
 }
@@ -191,16 +192,16 @@ func Defaults() General {
 		RingKey:        keymap.Default,
 		LockAfter:      10,
 		FloatingRules:  []string{},
-		Layout:         "colonne",
+		Layout:         "columns",
 		Decorations:    "auto",
 		Adwaita:        true,
 		Scale:          "auto",
-		ColumnWidth:    "piena",
+		ColumnWidth:    "full",
 		GroupTasks:     "auto",
 		Bar:            DefaultBar(),
 		Icons:          "CoreHack-Neon",
-		Animations:     "normali",
-		Gap:            "tema",
+		Animations:     "normal",
+		Gap:            "theme",
 		Gradient:       100,
 		ButtonGradient: -1,
 		WindowGradient: -1,
@@ -210,71 +211,71 @@ func Defaults() General {
 // locale è corewm.local.toml: le scelte fatte dalla finestra Impostazioni.
 // I puntatori distinguono "non impostato" da "vuoto".
 type locale struct {
-	Terminal           *string           `toml:"terminale,omitempty"`
+	Terminal           *string           `toml:"terminal,omitempty"`
 	Monitor            *string           `toml:"monitor,omitempty"`
 	FileManager        *string           `toml:"file_manager,omitempty"`
-	Lock               *string           `toml:"blocco,omitempty"`
-	Favorites          *[]string         `toml:"preferiti,omitempty"`
-	RingKey            *string           `toml:"tasto_anello,omitempty"`
-	LockAfter          *int              `toml:"blocco_dopo,omitempty"`
-	Layout             *string           `toml:"disposizione,omitempty"`
-	Decorations        *string           `toml:"decorazioni,omitempty"`
+	Lock               *string           `toml:"lock,omitempty"`
+	Favorites          *[]string         `toml:"favorites,omitempty"`
+	RingKey            *string           `toml:"ring_key,omitempty"`
+	LockAfter          *int              `toml:"lock_after,omitempty"`
+	Layout             *string           `toml:"layout,omitempty"`
+	Decorations        *string           `toml:"decorations,omitempty"`
 	Adwaita            *bool             `toml:"adwaita,omitempty"`
-	Scale              *string           `toml:"scala,omitempty"`
-	ColumnWidth        *string           `toml:"larghezza_colonne,omitempty"`
-	GroupTasks         *string           `toml:"raggruppa_task,omitempty"`
-	Bar                *Bar              `toml:"barra,omitempty"`
-	Icons              *string           `toml:"icone,omitempty"`
-	PrimaryColor       *string           `toml:"colore_primario,omitempty"`
-	SecondaryColor     *string           `toml:"colore_secondario,omitempty"`
-	Animations         *string           `toml:"animazioni,omitempty"`
-	Gap                *string           `toml:"fessura,omitempty"`
-	Gradient           *string           `toml:"gradiente,omitempty"`
-	ButtonGradient     *string           `toml:"gradiente_pulsanti,omitempty"`
-	WindowGradient     *string           `toml:"gradiente_finestre,omitempty"`
-	Margin             *string           `toml:"margine,omitempty"`
-	NotesDir           *string           `toml:"note_dir,omitempty"`
+	Scale              *string           `toml:"scale,omitempty"`
+	ColumnWidth        *string           `toml:"column_width,omitempty"`
+	GroupTasks         *string           `toml:"group_tasks,omitempty"`
+	Bar                *Bar              `toml:"bar,omitempty"`
+	Icons              *string           `toml:"icons,omitempty"`
+	PrimaryColor       *string           `toml:"primary_color,omitempty"`
+	SecondaryColor     *string           `toml:"secondary_color,omitempty"`
+	Animations         *string           `toml:"animations,omitempty"`
+	Gap                *string           `toml:"gap,omitempty"`
+	Gradient           *string           `toml:"gradient,omitempty"`
+	ButtonGradient     *string           `toml:"button_gradient,omitempty"`
+	WindowGradient     *string           `toml:"window_gradient,omitempty"`
+	Margin             *string           `toml:"margin,omitempty"`
+	NotesDir           *string           `toml:"notes_dir,omitempty"`
 	Input              map[string]string `toml:"input,omitempty"`
-	Workspaces         map[string]string `toml:"spazi,omitempty"`
-	Shortcuts          map[string]string `toml:"scorciatoie,omitempty"`
+	Workspaces         map[string]string `toml:"workspaces,omitempty"`
+	Shortcuts          map[string]string `toml:"shortcuts,omitempty"`
 	SSH                map[string]string `toml:"ssh,omitempty"`
-	Notifications      map[string]string `toml:"notifiche,omitempty"`
+	Notifications      map[string]string `toml:"notifications,omitempty"`
 	File               map[string]string `toml:"file,omitempty"`
-	Wallpapers         map[string]string `toml:"sfondi,omitempty"`
-	Instances          map[string]string `toml:"istanze,omitempty"`
-	NotificationColors map[string]string `toml:"colori_notifiche,omitempty"`
-	ThemeColors        map[string]string `toml:"colori_tema,omitempty"`
-	Rules              map[string]string `toml:"regole,omitempty"`
-	Services           map[string]string `toml:"servizi,omitempty"`
-	Power              map[string]string `toml:"alimentazione,omitempty"`
+	Wallpapers         map[string]string `toml:"wallpapers,omitempty"`
+	Instances          map[string]string `toml:"instances,omitempty"`
+	NotificationColors map[string]string `toml:"notification_colors,omitempty"`
+	ThemeColors        map[string]string `toml:"theme_colors,omitempty"`
+	Rules              map[string]string `toml:"rules,omitempty"`
+	Services           map[string]string `toml:"services,omitempty"`
+	Power              map[string]string `toml:"power,omitempty"`
 	Tunnel             map[string]string `toml:"tunnel,omitempty"`
 	Snippet            map[string]string `toml:"snippet,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var EditableKeys = []string{"terminale", "monitor", "file_manager", "blocco", "preferiti", "tasto_anello", "blocco_dopo", "disposizione", "decorazioni", "adwaita", "scala", "larghezza_colonne", "raggruppa_task", "colore_primario", "colore_secondario", "gradiente", "gradiente_pulsanti", "gradiente_finestre", "barra", "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori", "icone", "animazioni", "fessura", "margine", "note_dir", "input.CHIAVE", "spazi.CHIAVE", "scorciatoie.COMBINAZIONE", "ssh.CHIAVE", "notifiche.NOME", "file.CHIAVE", "sfondi.MONITOR", "istanze.APP", "colori_notifiche.LIVELLO", "colori_tema.COLORE", "regole.APP", "servizi.CHIAVE", "alimentazione.CHIAVE", "tunnel.NOME", "snippet.NOME"}
+var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "tunnel.NAME", "snippet.NAME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
 func Load() (General, error) {
 	g := Defaults()
 	var readOne General
-	if _, err := toml.DecodeFile(Path("corewm.toml"), &readOne); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if _, err := compat.DecodeFile(Path("corewm.toml"), Schema, &readOne); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return g, err
 	}
 	// i booleani: assente è diverso da false
 	var toggles struct {
 		Adwaita        *bool `toml:"adwaita"`
-		Scale          any   `toml:"scala"`
-		ColumnWidth    any   `toml:"larghezza_colonne"`
-		Animations     any   `toml:"animazioni"`
-		Gap            any   `toml:"fessura"`
-		Gradient       any   `toml:"gradiente"`
-		ButtonGradient any   `toml:"gradiente_pulsanti"`
-		WindowGradient any   `toml:"gradiente_finestre"`
-		Margin         any   `toml:"margine"`
+		Scale          any   `toml:"scale"`
+		ColumnWidth    any   `toml:"column_width"`
+		Animations     any   `toml:"animations"`
+		Gap            any   `toml:"gap"`
+		Gradient       any   `toml:"gradient"`
+		ButtonGradient any   `toml:"button_gradient"`
+		WindowGradient any   `toml:"window_gradient"`
+		Margin         any   `toml:"margin"`
 	}
-	if _, err := toml.DecodeFile(Path("corewm.toml"), &toggles); err == nil {
+	if _, err := compat.DecodeFile(Path("corewm.toml"), Schema, &toggles); err == nil {
 		if toggles.Adwaita != nil {
 			g.Adwaita = *toggles.Adwaita
 		}
@@ -436,7 +437,7 @@ func Load() (General, error) {
 		g.Animations = *loc.Animations
 	}
 	if _, err := ValidAnimations(g.Animations); err != nil {
-		g.Animations = "normali"
+		g.Animations = "normal"
 	}
 	if loc.Gradient != nil {
 		if n, err := ValidGradient(*loc.Gradient); err == nil {
@@ -459,14 +460,14 @@ func Load() (General, error) {
 	if v, err := ValidGap(g.Gap); err == nil {
 		g.Gap = v
 	} else {
-		g.Gap = "tema"
+		g.Gap = "theme"
 	}
 	if loc.Margin != nil {
 		if n, err := ValidMargin(*loc.Margin); err == nil {
 			g.Margin = n
 		}
 	}
-	if g.GroupTasks != "auto" && g.GroupTasks != "sempre" && g.GroupTasks != "mai" {
+	if g.GroupTasks != "auto" && g.GroupTasks != "always" && g.GroupTasks != "never" {
 		g.GroupTasks = "auto"
 	}
 	if loc.Scale != nil {
@@ -479,7 +480,7 @@ func Load() (General, error) {
 		g.Scale = "auto"
 	}
 	if _, err := ValidWidth(g.ColumnWidth); err != nil {
-		g.ColumnWidth = "piena"
+		g.ColumnWidth = "full"
 	}
 	if loc.Adwaita != nil {
 		g.Adwaita = *loc.Adwaita
@@ -487,8 +488,8 @@ func Load() (General, error) {
 	if g.Decorations != "auto" && g.Decorations != "next" {
 		g.Decorations = "auto"
 	}
-	if g.Layout != "colonne" && g.Layout != "pila" {
-		g.Layout = "colonne"
+	if g.Layout != "columns" && g.Layout != "stack" {
+		g.Layout = "columns"
 	}
 	if g.LockAfter < 0 {
 		g.LockAfter = 0
@@ -499,7 +500,7 @@ func Load() (General, error) {
 	} else {
 		g.RingKey = keymap.Default
 	}
-	if b, err := os.ReadFile(Path("lingua")); err == nil {
+	if b, err := os.ReadFile(Path("language")); err == nil {
 		if c := strings.TrimSpace(string(b)); c != "" {
 			g.Language = c
 		}
@@ -509,7 +510,7 @@ func Load() (General, error) {
 
 func readLocal() (locale, error) {
 	var l locale
-	_, err := toml.DecodeFile(Path("corewm.local.toml"), &l)
+	_, err := compat.DecodeFile(Path("corewm.local.toml"), Schema, &l)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return l, err
 	}
@@ -517,7 +518,7 @@ func readLocal() (locale, error) {
 }
 
 // ErrChiave è restituito per una chiave non modificabile.
-var ErrKey = errors.New("chiave")
+var ErrKey = errors.New("key")
 
 // Imposta salva una voce in corewm.local.toml. valore vuoto = torna al valore
 // di corewm.toml o al predefinito. preferiti è un elenco separato da virgole.
@@ -527,6 +528,8 @@ func Set(key, value string, headerLine ...string) error {
 		return err
 	}
 	value = strings.TrimSpace(value)
+	// chiavi e valori delle versioni precedenti (in italiano)
+	key, value = Schema.Entry(key, value)
 	var s *string
 	if value != "" {
 		s = &value
@@ -538,20 +541,20 @@ func Set(key, value string, headerLine ...string) error {
 		return writeLocal(l, headerLine...)
 	}
 	switch key {
-	case "note_dir":
+	case "notes_dir":
 		if s != nil && !strings.HasPrefix(*s, "/") && !strings.HasPrefix(*s, "~/") {
 			return fmt.Errorf("note_dir: un percorso assoluto o che inizia con ~/")
 		}
 		l.NotesDir = s
-	case "terminale":
+	case "terminal":
 		l.Terminal = s
 	case "monitor":
 		l.Monitor = s
 	case "file_manager":
 		l.FileManager = s
-	case "blocco":
+	case "lock":
 		l.Lock = s
-	case "blocco_dopo":
+	case "lock_after":
 		if s == nil {
 			l.LockAfter = nil
 			break
@@ -561,12 +564,12 @@ func Set(key, value string, headerLine ...string) error {
 			return fmt.Errorf("blocco_dopo: minuti da 0 (mai) a 1440, non %q", *s)
 		}
 		l.LockAfter = &n
-	case "disposizione":
-		if s != nil && *s != "colonne" && *s != "pila" {
+	case "layout":
+		if s != nil && *s != "columns" && *s != "stack" {
 			return fmt.Errorf("disposizione: colonne o pila, non %q", *s)
 		}
 		l.Layout = s
-	case "fessura":
+	case "gap":
 		if s != nil {
 			v, err := ValidGap(*s)
 			if err != nil {
@@ -575,7 +578,7 @@ func Set(key, value string, headerLine ...string) error {
 			s = &v
 		}
 		l.Gap = s
-	case "margine":
+	case "margin":
 		if s != nil {
 			n, err := ValidMargin(*s)
 			if err != nil {
@@ -585,7 +588,7 @@ func Set(key, value string, headerLine ...string) error {
 			s = &v
 		}
 		l.Margin = s
-	case "animazioni":
+	case "animations":
 		if s != nil {
 			v, err := ValidAnimations(*s)
 			if err != nil {
@@ -594,17 +597,17 @@ func Set(key, value string, headerLine ...string) error {
 			s = &v
 		}
 		l.Animations = s
-	case "icone":
+	case "icons":
 		// "sistema" = non toccare il tema di icone del sistema
 		if s != nil && strings.ContainsAny(*s, "/\\") {
 			return fmt.Errorf("icone: il nome di un tema di icone, non un percorso")
 		}
-		if s != nil && *s == "sistema" {
+		if s != nil && *s == "system" {
 			empty := ""
 			s = &empty
 		}
 		l.Icons = s
-	case "colore_primario", "colore_secondario":
+	case "primary_color", "secondary_color":
 		if s != nil {
 			v := strings.ToLower(*s)
 			if !hexColor(v) {
@@ -612,12 +615,12 @@ func Set(key, value string, headerLine ...string) error {
 			}
 			s = &v
 		}
-		if key == "colore_primario" {
+		if key == "primary_color" {
 			l.PrimaryColor = s
 		} else {
 			l.SecondaryColor = s
 		}
-	case "gradiente", "gradiente_pulsanti", "gradiente_finestre":
+	case "gradient", "button_gradient", "window_gradient":
 		if s != nil {
 			n, err := ValidGradient(*s)
 			if err != nil {
@@ -627,19 +630,19 @@ func Set(key, value string, headerLine ...string) error {
 			s = &v
 		}
 		switch key {
-		case "gradiente":
+		case "gradient":
 			l.Gradient = s
-		case "gradiente_pulsanti":
+		case "button_gradient":
 			l.ButtonGradient = s
 		default:
 			l.WindowGradient = s
 		}
-	case "raggruppa_task":
-		if s != nil && *s != "auto" && *s != "sempre" && *s != "mai" {
+	case "group_tasks":
+		if s != nil && *s != "auto" && *s != "always" && *s != "never" {
 			return fmt.Errorf("raggruppa_task: auto, sempre o mai, non %q", *s)
 		}
 		l.GroupTasks = s
-	case "scala":
+	case "scale":
 		if s != nil {
 			v, err := ValidScale(*s)
 			if err != nil {
@@ -648,7 +651,7 @@ func Set(key, value string, headerLine ...string) error {
 			s = &v
 		}
 		l.Scale = s
-	case "larghezza_colonne":
+	case "column_width":
 		if s != nil {
 			v, err := ValidWidth(*s)
 			if err != nil {
@@ -657,7 +660,7 @@ func Set(key, value string, headerLine ...string) error {
 			s = &v
 		}
 		l.ColumnWidth = s
-	case "decorazioni":
+	case "decorations":
 		if s != nil && *s != "auto" && *s != "next" {
 			return fmt.Errorf("decorazioni: auto o next, non %q", *s)
 		}
@@ -680,7 +683,7 @@ func Set(key, value string, headerLine ...string) error {
 			return fmt.Errorf("adwaita: true o false, non %q", *s)
 		}
 		l.Adwaita = &b
-	case "tasto_anello":
+	case "ring_key":
 		if s != nil {
 			c, err := keymap.Parse(*s)
 			if err != nil {
@@ -690,13 +693,13 @@ func Set(key, value string, headerLine ...string) error {
 			s = &v
 		}
 		l.RingKey = s
-	case "barra":
+	case "bar":
 		// valore vuoto: la barra torna quella di corewm.toml o di serie
 		if value != "" {
 			return fmt.Errorf("barra: solo senza valore (ripristina); per le zone usa barra.sinistra, barra.centro, barra.destra, barra.lanciatori")
 		}
 		l.Bar = nil
-	case "barra.sinistra", "barra.centro", "barra.destra", "barra.lanciatori":
+	case "bar.left", "bar.center", "bar.right", "bar.launchers":
 		if l.Bar == nil {
 			current, _ := Load()
 			b := current.Bar
@@ -709,16 +712,16 @@ func Set(key, value string, headerLine ...string) error {
 			}
 		}
 		switch key {
-		case "barra.sinistra":
+		case "bar.left":
 			l.Bar.Left = items
-		case "barra.centro":
+		case "bar.center":
 			l.Bar.Center = items
-		case "barra.destra":
+		case "bar.right":
 			l.Bar.Right = items
 		default:
 			l.Bar.Launchers = items
 		}
-		if key != "barra.lanciatori" {
+		if key != "bar.launchers" {
 			// un componente sta in una zona sola: lo si toglie dalle altre
 			for _, c := range items {
 				for _, z := range []*[]string{&l.Bar.Left, &l.Bar.Center, &l.Bar.Right} {
@@ -731,7 +734,7 @@ func Set(key, value string, headerLine ...string) error {
 		}
 		n := l.Bar.Normalize()
 		l.Bar = &n
-	case "preferiti":
+	case "favorites":
 		if value == "" {
 			l.Favorites = nil
 			break
@@ -865,8 +868,8 @@ func ValidScale(v string) (string, error) {
 func ValidWidth(v string) (string, error) {
 	v = strings.ToLower(strings.TrimSpace(v))
 	switch v {
-	case "", "piena", "full":
-		return "piena", nil
+	case "", "full", "piena":
+		return "full", nil
 	case "auto", "automatica":
 		return "auto", nil
 	}
@@ -879,11 +882,11 @@ func ValidWidth(v string) (string, error) {
 
 func zoneOf(b *Bar, key string) *[]string {
 	switch key {
-	case "barra.sinistra":
+	case "bar.left":
 		return &b.Left
-	case "barra.centro":
+	case "bar.center":
 		return &b.Center
-	case "barra.destra":
+	case "bar.right":
 		return &b.Right
 	}
 	return nil
@@ -903,10 +906,12 @@ func remove(l []string, x string) []string {
 func ValidAnimations(v string) (string, error) {
 	v = strings.ToLower(strings.TrimSpace(v))
 	switch v {
-	case "", "normali":
-		return "normali", nil
-	case "spente", "veloci", "lente":
+	case "", "normal", "normali":
+		return "normal", nil
+	case "off", "fast", "slow":
 		return v, nil
+	case "spente", "veloci", "lente":
+		return map[string]string{"spente": "off", "veloci": "fast", "lente": "slow"}[v], nil
 	}
 	n, err := strconv.Atoi(strings.TrimSuffix(v, "ms"))
 	if err != nil || n < 0 || n > 2000 {
@@ -919,7 +924,7 @@ func ValidAnimations(v string) (string, error) {
 func ValidGradient(v string) (int, error) {
 	t := strings.ToLower(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v), "%")))
 	switch t {
-	case "spento", "off", "no", "false":
+	case "off", "spento", "no", "false":
 		return 0, nil
 	case "", "si", "sì", "on", "true":
 		return 100, nil
@@ -934,8 +939,8 @@ func ValidGradient(v string) (int, error) {
 // FessuraValida: "tema" (quella del tema) o pixel da 0 a 64.
 func ValidGap(v string) (string, error) {
 	v = strings.ToLower(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v), "px")))
-	if v == "" || v == "tema" || v == "theme" {
-		return "tema", nil
+	if v == "" || v == "theme" || v == "tema" {
+		return "theme", nil
 	}
 	n, err := strconv.Atoi(v)
 	if err != nil || n < 0 || n > 64 {

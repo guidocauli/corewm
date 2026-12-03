@@ -24,7 +24,7 @@ PopupWindow {
     // larga quanto la voce più lunga (mai meno di larghezza): niente testo tagliato
     implicitWidth: {
         let m = 0
-        for (const v of voci) if (v && !v.separatore) m = Math.max(m, misura.advanceWidth("✓ " + (v.testo || "")))
+        for (const v of voci) if (v && !v.separatore) m = Math.max(m, misura.advanceWidth("✓ " + (v.text || "")))
         if (titolo) m = Math.max(m, misuraTitolo.advanceWidth(titolo) + 2 * titolo.length)
         return Math.max(larghezza, Math.min(560, Math.ceil(m) + 48))
     }
@@ -52,8 +52,8 @@ PopupWindow {
     Smussato {
         anchors.fill: parent
         sfumato: true
-        riempimento: Core.c.fondo
-        linea: Core.c.accento
+        riempimento: Core.c.background
+        linea: Core.c.accent
         Column {
             id: colonna
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
@@ -64,7 +64,7 @@ PopupWindow {
                 leftPadding: 4
                 text: menu.titolo
                 elide: Text.ElideRight
-                color: Core.c.testoTenue
+                color: Core.c.dim_text
                 font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
             }
             Repeater {
@@ -78,17 +78,17 @@ PopupWindow {
                         visible: voce.modelData.separatore === true
                         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 4 }
                         height: 1
-                        color: Core.c.lineaInattiva
+                        color: Core.c.inactive_line
                     }
                     Pulsante {
                         visible: voce.modelData.separatore !== true
                         anchors.fill: parent
                         dimensione: 13
-                        enabled: voce.modelData.attivo !== false
+                        enabled: voce.modelData.active !== false
                         opacity: enabled ? 1 : 0.45
                         testo: (voce.modelData.spunta === true ? "✓ " : voce.modelData.spunta === false ? "   " : "")
-                               + (voce.modelData.testo || "")
-                        colore: voce.modelData.pericolo ? Core.c.critico : Core.c.accento
+                               + (voce.modelData.text || "")
+                        colore: voce.modelData.pericolo ? Core.c.critical : Core.c.accent
                         onPremuto: {
                             const azione = voce.modelData.azione
                             if (!voce.modelData.resta) menu.visible = false

@@ -1,0 +1,30 @@
+# Tema Ambra — monocromatico caldo, richiama i terminali a fosfori
+name = "amber"
+title = "Amber"
+scheme = "dark"
+twin = "light"
+
+[colors]
+background = "#0b0805"
+surface = "#120d08"
+panel = "#2a1c0c"
+inactive_line = "#3a2a16"
+text = "#ffe3b8"
+dim_text = "#a8875c"
+accent = "#ffb020"
+critical = "#ff5a3c"
+maintenance = "#c9a227"
+production = "#ff5a3c"
+test = "#ffb020"
+
+[shapes]
+gap = 8
+line = 1
+bevel = 9
+animation_ms = 120
+transparency = 0.0
+particles = false
+
+[fonts]
+titles = "CoreHack Mono"
+mono = "CoreHack Mono"

@@ -20,7 +20,7 @@ PanelWindow {
     implicitWidth: 1
     implicitHeight: 1
     exclusionMode: ExclusionMode.Ignore
-    color: sessione.aperto ? Core.alfa(Core.c.fondo, 0.7) : "transparent"
+    color: sessione.aperto ? Core.alfa(Core.c.background, 0.7) : "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: !sessione.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
     WlrLayershell.namespace: "corewm-sessione"
@@ -29,27 +29,27 @@ PanelWindow {
 
     // comandi di sistema: systemd/logind, come in ogni sessione Wayland
     readonly property var voci: [
-        { id: "blocca",    chiave: "ui.sessione_blocca",    pericolo: false },
-        ...(Core.cambioUtente.possibile ? [{ id: "cambia", chiave: "ui.sessione_cambia_utente", pericolo: false }] : []),
-        { id: "esci",      chiave: "ui.sessione_esci",      pericolo: true },
-        { id: "sospendi",  chiave: "ui.sessione_sospendi",  pericolo: false },
-        { id: "riavvia",   chiave: "ui.sessione_riavvia",   pericolo: true },
-        { id: "spegni",    chiave: "ui.sessione_spegni",    pericolo: true }
+        { id: "lock",    key: "ui.sessione_blocca",    pericolo: false },
+        ...(Core.cambioUtente.possible ? [{ id: "cambia", key: "ui.sessione_cambia_utente", pericolo: false }] : []),
+        { id: "exit",      key: "ui.sessione_esci",      pericolo: true },
+        { id: "suspend",  key: "ui.sessione_sospendi",  pericolo: false },
+        { id: "riavvia",   key: "ui.sessione_riavvia",   pericolo: true },
+        { id: "poweroff",    key: "ui.sessione_spegni",    pericolo: true }
     ]
     property int scelta: 0
 
     function chiudi() { Core.sessioneAperta = false }
     function esegui(id) {
         chiudi()
-        if (id === "blocca") Core.blocca()
+        if (id === "lock") Core.blocca()
         else if (id === "cambia") Core.cambiaUtente()
         // prima di uscire, riavviare o spegnere si ricordano le finestre
-        else if (id === "esci") Core.dopoSalvataggio([Core.ctl, "exit"])
-        else if (id === "sospendi") Quickshell.execDetached(["systemctl", "suspend"])
+        else if (id === "exit") Core.dopoSalvataggio([Core.ctl, "exit"])
+        else if (id === "suspend") Quickshell.execDetached(["systemctl", "suspend"])
         else if (id === "riavvia") Core.dopoSalvataggio(["systemctl", "reboot"])
-        else if (id === "spegni") Core.dopoSalvataggio(["systemctl", "poweroff"])
+        else if (id === "poweroff") Core.dopoSalvataggio(["systemctl", "poweroff"])
     }
-    onApertoChanged: if (aperto) { scelta = Math.max(0, voci.findIndex(v => v.id === "esci")); Qt.callLater(() => tastiera.forceActiveFocus()); Core.risincronizza() }
+    onApertoChanged: if (aperto) { scelta = Math.max(0, voci.findIndex(v => v.id === "exit")); Qt.callLater(() => tastiera.forceActiveFocus()); Core.risincronizza() }
 
     MouseArea { anchors.fill: parent; onClicked: sessione.chiudi() }
 
@@ -57,19 +57,19 @@ PanelWindow {
         width: Math.max(fila.implicitWidth + 48, 420)
         height: 140
         anchors.centerIn: parent
-        riempimento: Core.c.fondo
-        linea: Core.c.critico
+        riempimento: Core.c.background
+        linea: Core.c.critical
         MouseArea { anchors.fill: parent }  // i clic qui non chiudono
 
         Etichetta {
             x: 1; y: 1
-            taglio: Core.forme.smusso
+            taglio: Core.forme.bevel
             testo: Core.tr("ui.sessione_titolo")
         }
         Text {
             anchors { left: parent.left; top: parent.top; leftMargin: 24; topMargin: 42 }
             text: Core.tr("ui.sessione_domanda")
-            color: Core.c.testo
+            color: Core.c.text
             font.family: Core.fontTitoli; font.pixelSize: 13
         }
         Row {
@@ -81,8 +81,8 @@ PanelWindow {
                 Pulsante {
                     required property var modelData
                     required property int index
-                    testo: Core.tr(modelData.chiave)
-                    colore: modelData.pericolo ? Core.c.critico : Core.c.accento
+                    testo: Core.tr(modelData.key)
+                    colore: modelData.pericolo ? Core.c.critical : Core.c.accent
                     accento: sessione.scelta === index
                     onPremuto: sessione.esegui(modelData.id)
                 }

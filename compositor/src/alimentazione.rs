@@ -30,13 +30,13 @@ pub enum Azione {
 impl Azione {
     pub fn da(s: &str) -> Option<Azione> {
         Some(match s.trim() {
-            "nessuna" | "none" | "ignora" | "ignore" => Azione::Nessuna,
-            "blocca" | "lock" => Azione::Blocca,
-            "spegni_schermo" | "screen-off" | "screen_off" | "dpms" => Azione::SpegniSchermo,
-            "sospendi" | "suspend" => Azione::Sospendi,
-            "iberna" | "hibernate" => Azione::Iberna,
-            "ibrida" | "hybrid-sleep" | "hybrid_sleep" => Azione::Ibrida,
-            "spegni" | "poweroff" => Azione::Spegni,
+            "none" | "ignora" | "ignore" => Azione::Nessuna,
+            "lock" => Azione::Blocca,
+            "screen_off" | "screen-off" | "dpms" => Azione::SpegniSchermo,
+            "suspend" => Azione::Sospendi,
+            "hibernate" => Azione::Iberna,
+            "hybrid_sleep" | "hybrid-sleep" => Azione::Ibrida,
+            "poweroff" => Azione::Spegni,
             _ => return None,
         })
     }
@@ -89,14 +89,14 @@ impl Regole {
     /// -1 per le voci "_batteria" = come con l'alimentatore.
     pub fn da_config(c: &serde_json::Value) -> Regole {
         let d = Regole::default();
-        let a = &c["alimentazione"];
+        let a = &c["power"];
         let num = |v: &serde_json::Value| v.as_i64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()));
         let minuti = |v: &serde_json::Value, pred: u64| num(v).map(|m| m.max(0) as u64 * 60).unwrap_or(pred);
         // a batteria: -1 = come con l'alimentatore; senza voce, il default
         // (proprio per lo spegnimento dello schermo, altrimenti come l'alimentatore)
         let coppia = |chiave: &str, pred: u64, pred_batt: Option<u64>| {
             let rete = minuti(&a[chiave], pred);
-            let batt = match num(&a[format!("{chiave}_batteria").as_str()]) {
+            let batt = match num(&a[format!("{chiave}_battery").as_str()]) {
                 Some(m) if m >= 0 => m as u64 * 60,
                 Some(_) => rete,
                 None => pred_batt.unwrap_or(rete),
@@ -105,21 +105,21 @@ impl Regole {
         };
         let azione = |v: &serde_json::Value, pred: Azione| v.as_str().and_then(Azione::da).unwrap_or(pred);
         let coperchio = |v: &serde_json::Value| v.as_str().filter(|s| !matches!(s.trim(), "" | "default" | "logind")).and_then(Azione::da);
-        let batteria = coperchio(&a["coperchio"]);
-        let rete = match a["coperchio_alimentato"].as_str().map(str::trim) {
-            None | Some("") | Some("eredita") | Some("inherit") => batteria,
-            Some(_) => coperchio(&a["coperchio_alimentato"]),
+        let batteria = coperchio(&a["lid"]);
+        let rete = match a["lid_ac"].as_str().map(str::trim) {
+            None | Some("") | Some("inherit") => batteria,
+            Some(_) => coperchio(&a["lid_ac"]),
         };
         let perc = |v: &serde_json::Value, pred: u8| num(v).map(|n| n.clamp(0, 100) as u8).unwrap_or(pred);
         Regole {
-            attenua: coppia("attenua", d.attenua[0], None),
-            blocca: minuti(&c["blocco_dopo"], d.blocca),
-            spegni_schermo: coppia("spegni_schermo", d.spegni_schermo[0], Some(d.spegni_schermo[1])),
-            sospendi: coppia("sospendi", d.sospendi[0], None),
-            azione_inattivita: azione(&a["azione_inattivita"], d.azione_inattivita),
-            batteria_bassa: perc(&a["batteria_bassa"], d.batteria_bassa),
-            batteria_critica: perc(&a["batteria_critica"], d.batteria_critica),
-            azione_critica: azione(&a["azione_critica"], d.azione_critica),
+            attenua: coppia("dim", d.attenua[0], None),
+            blocca: minuti(&c["lock_after"], d.blocca),
+            spegni_schermo: coppia("screen_off", d.spegni_schermo[0], Some(d.spegni_schermo[1])),
+            sospendi: coppia("suspend", d.sospendi[0], None),
+            azione_inattivita: azione(&a["idle_action"], d.azione_inattivita),
+            batteria_bassa: perc(&a["battery_low"], d.batteria_bassa),
+            batteria_critica: perc(&a["battery_critical"], d.batteria_critica),
+            azione_critica: azione(&a["critical_action"], d.azione_critica),
             coperchio: [rete, batteria],
         }
     }
@@ -287,7 +287,7 @@ impl CoreWm {
         if !cambiato {
             return;
         }
-        tracing::info!("monitor {nome}: {}", if a_riposo { "a riposo" } else { "acceso" });
+        tracing::info!("monitor {nome}: {}", if a_riposo { "a riposo" } else { "on" });
         crate::tty::riposo(self, o, a_riposo);
         crate::potenza_wlr::avvisa(self, o, !a_riposo);
     }
@@ -419,7 +419,7 @@ impl CoreWm {
     pub fn coperchio(&mut self, chiuso: bool) {
         self.alimentazione.coperchio_chiuso = chiuso;
         let azione = self.alimentazione.regole.coperchio[self.lato_alimentazione()];
-        tracing::info!("coperchio {}: {azione:?}", if chiuso { "chiuso" } else { "aperto" });
+        tracing::info!("coperchio {}: {azione:?}", if chiuso { "chiuso" } else { "open" });
         let interni: Vec<Output> = self.uscite_note.iter().filter(|o| interno(&o.name())).cloned().collect();
         if !chiuso {
             for o in &interni {
@@ -527,14 +527,14 @@ mod prove {
         let d = Regole::da_config(&serde_json::json!({}));
         assert_eq!(d, Regole::default());
         let c = serde_json::json!({
-            "blocco_dopo": 0,
-            "alimentazione": {
-                "attenua": 2, "attenua_batteria": -1,
-                "spegni_schermo": 20, "spegni_schermo_batteria": 3,
-                "sospendi": 0, "sospendi_batteria": 10,
-                "azione_inattivita": "iberna",
-                "batteria_critica": 3, "azione_critica": "spegni",
-                "coperchio": "sospendi", "coperchio_alimentato": "spegni_schermo"
+            "lock_after": 0,
+            "power": {
+                "dim": 2, "dim_battery": -1,
+                "screen_off": 20, "screen_off_battery": 3,
+                "suspend": 0, "suspend_battery": 10,
+                "idle_action": "hibernate",
+                "battery_critical": 3, "critical_action": "poweroff",
+                "lid": "suspend", "lid_ac": "screen_off"
             }
         });
         let r = Regole::da_config(&c);
@@ -547,11 +547,11 @@ mod prove {
         assert_eq!(r.azione_critica, Azione::Spegni);
         assert_eq!(r.coperchio, [Some(Azione::SpegniSchermo), Some(Azione::Sospendi)]);
         // valori in stringa (tabella [alimentazione]); senza voce a batteria: default
-        let r = Regole::da_config(&serde_json::json!({"alimentazione": {"attenua": "4", "spegni_schermo": "30", "sospendi": "60"}}));
+        let r = Regole::da_config(&serde_json::json!({"power": {"dim": "4", "screen_off": "30", "suspend": "60"}}));
         assert_eq!((r.attenua, r.spegni_schermo, r.sospendi), ([240, 240], [1800, 300], [3600, 3600]));
-        let r = Regole::da_config(&serde_json::json!({"alimentazione": {"coperchio": "default", "coperchio_alimentato": "eredita"}}));
+        let r = Regole::da_config(&serde_json::json!({"power": {"lid": "default", "lid_ac": "inherit"}}));
         assert_eq!(r.coperchio, [None, None]);
-        let r = Regole::da_config(&serde_json::json!({"alimentazione": {"coperchio": "blocca"}}));
+        let r = Regole::da_config(&serde_json::json!({"power": {"lid": "lock"}}));
         assert_eq!(r.coperchio, [Some(Azione::Blocca), Some(Azione::Blocca)]);
     }
 

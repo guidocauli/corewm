@@ -102,8 +102,8 @@ install: build
 		if [ -e $(CONFIG)/corewm/$$f ]; then echo "  $$f: già presente, non lo tocco"; \
 		else install -m644 config/corewm/$$f $(CONFIG)/corewm/$$f; fi; done
 	@# corewmctl con il percorso completo: funziona anche se ~/.local/bin non è nel PATH
-	@if [ -e $(CONFIG)/corewm/scenari.toml ]; then echo "  scenari.toml: già presente, non lo tocco"; \
-	else sed 's|corewmctl |$(PREFIX)/bin/corewmctl |g' config/corewm/scenari.toml > $(CONFIG)/corewm/scenari.toml; fi
+	@if [ -e $(CONFIG)/corewm/scenarios.toml ] || [ -e $(CONFIG)/corewm/scenari.toml ]; then echo "  scenarios.toml: già presente, non lo tocco"; \
+	else sed 's|corewmctl |$(PREFIX)/bin/corewmctl |g' config/corewm/scenarios.toml > $(CONFIG)/corewm/scenarios.toml; fi
 	@echo
 	@echo "Core:WM installato. Per ION e la sessione: make install-comp && sudo make install-sessione"
 

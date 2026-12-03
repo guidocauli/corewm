@@ -17,23 +17,23 @@ import (
 // Categoria raggruppa i tipi che di solito si aprono con la stessa app.
 type Category struct {
 	ID    string   `json:"id"`
-	Types []string `json:"tipi"`
+	Types []string `json:"types"`
 }
 
 // Categorie proposte nelle Impostazioni.
 var Categories = []Category{
 	{"browser", []string{"x-scheme-handler/http", "x-scheme-handler/https", "text/html", "application/xhtml+xml"}},
-	{"posta", []string{"x-scheme-handler/mailto", "message/rfc822"}},
+	{"mail", []string{"x-scheme-handler/mailto", "message/rfc822"}},
 	{"file", []string{"inode/directory"}},
-	{"testo", []string{"text/plain", "text/markdown", "text/x-log", "application/x-shellscript", "text/x-python", "application/json", "application/x-yaml", "application/toml"}},
+	{"text", []string{"text/plain", "text/markdown", "text/x-log", "application/x-shellscript", "text/x-python", "application/json", "application/x-yaml", "application/toml"}},
 	{"pdf", []string{"application/pdf"}},
-	{"immagini", []string{"image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp", "image/tiff", "image/svg+xml"}},
+	{"images", []string{"image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp", "image/tiff", "image/svg+xml"}},
 	{"video", []string{"video/mp4", "video/x-matroska", "video/webm", "video/quicktime", "video/x-msvideo"}},
 	{"audio", []string{"audio/mpeg", "audio/flac", "audio/ogg", "audio/x-wav", "audio/aac", "audio/mp4"}},
-	{"archivi", []string{"application/zip", "application/x-tar", "application/gzip", "application/x-compressed-tar", "application/x-7z-compressed", "application/x-xz-compressed-tar", "application/vnd.rar"}},
-	{"documenti", []string{"application/vnd.oasis.opendocument.text", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword", "application/rtf"}},
-	{"fogli", []string{"application/vnd.oasis.opendocument.spreadsheet", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel", "text/csv"}},
-	{"presentazioni", []string{"application/vnd.oasis.opendocument.presentation", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint"}},
+	{"archives", []string{"application/zip", "application/x-tar", "application/gzip", "application/x-compressed-tar", "application/x-7z-compressed", "application/x-xz-compressed-tar", "application/vnd.rar"}},
+	{"documents", []string{"application/vnd.oasis.opendocument.text", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword", "application/rtf"}},
+	{"spreadsheets", []string{"application/vnd.oasis.opendocument.spreadsheet", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel", "text/csv"}},
+	{"presentations", []string{"application/vnd.oasis.opendocument.presentation", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint"}},
 }
 
 // File di mimeapps.list scritto da Core:WM.
@@ -103,9 +103,9 @@ func Default(kind string) string {
 // App che dichiarano di saper aprire almeno uno dei tipi.
 type App struct {
 	ID    string `json:"id"`
-	Name  string `json:"nome"`
-	Icon  string `json:"icona"`
-	Types int    `json:"tipi"` // quanti dei tipi della categoria apre
+	Name  string `json:"name"`
+	Icon  string `json:"icon"`
+	Types int    `json:"types"` // quanti dei tipi della categoria apre
 }
 
 // Candidate per un elenco di tipi, prima quelle che ne aprono di più.

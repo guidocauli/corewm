@@ -154,9 +154,9 @@ func Handler(name, token string, u *Output) http.Handler {
 			if ttl == "" {
 				ttl = name
 			}
-			urg := "normale"
+			urg := "normal"
 			if a.Level == "emerg" || a.Level == "alert" || a.Level == "crit" {
-				urg = "critica"
+				urg = "critical"
 			}
 			u.Send(Notify{Source: name, Kind: "webhook", Title: ttl, Text: a.Text, Urgency: urg, Level: a.Level})
 		}

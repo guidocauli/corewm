@@ -1,37 +1,37 @@
 # Core:WM — configurazione generale
 # Guido Cauli <guido.cauli@gmail.com>
 
-terminale = "foot"          # foot, alacritty, kitty, wezterm, gnome-terminal, konsole, xterm
+terminal = "foot"          # foot, alacritty, kitty, wezterm, gnome-terminal, konsole, xterm
 monitor = "btop"            # aperto dal pannello Sistema
 file_manager = "corewm-file"
-blocco = "swaylock"
-disposizione = "colonne"     # colonne (come Niri) o pila (principale + pila); Mod+T cambia
-tema = "next"               # next, ambra, contrasto o un tema in temi/<nome>.toml
-# colore_primario = "#39ff88"   # colori principali con qualunque tema: il resto
-# colore_secondario = "#ffb000" # della tavolozza si ricava da loro
-# gradiente = 100              # sfumatura di barre e pulsanti: 0 spenta … 200
-# lingua = "it"             # vuoto = dalla variabile LANG
+lock = "swaylock"
+layout = "columns"     # columns (come Niri) o stack (principale + pila); Mod+T cambia
+theme = "next"               # next, amber, contrast, light o un tema in themes/<nome>.toml
+# primary_color = "#39ff88"   # colori principali con qualunque tema: il resto
+# secondary_color = "#ffb000" # della tavolozza si ricava da loro
+# gradient = 100              # sfumatura di barre e pulsanti: 0 spenta … 200
+# language = "it"             # vuoto = dalla variabile LANG
 
 # App preferite nello spicchio App (nome del file .desktop senza estensione)
-preferiti = ["foot", "firefox", "corewm-file", "org.gnome.TextEditor"]
+favorites = ["foot", "firefox", "corewm-file", "org.gnome.TextEditor"]
 
 # Finestre sempre fluttuanti, per app_id o titolo (* e ?). Per vedere come si
-# chiama una finestra: corewmctl finestre. Dialoghi, splash a misura fissa e
+# chiama una finestra: corewmctl windows. Dialoghi, splash a misura fissa e
 # finestre con un genitore sono già fluttuanti da sé.
-# fluttuanti = ["pavucontrol", "*Picture-in-Picture*"]
+# floating = ["pavucontrol", "*Picture-in-Picture*"]
 
-# Alimentazione (minuti; 0 = mai). Le voci _batteria valgono a batteria
+# Alimentazione (minuti; 0 = mai). Le voci _battery valgono a batteria
 # (-1 = come con l'alimentatore). Anche da Impostazioni → Alimentazione.
-# blocco_dopo = 10
-# [alimentazione]
-# attenua = 9
-# spegni_schermo = 15
-# spegni_schermo_batteria = 5
-# sospendi = 0
-# sospendi_batteria = 20
-# azione_inattivita = "sospendi"    # sospendi, iberna, ibrida, spegni
-# batteria_bassa = 10               # percentuale per la notifica
-# batteria_critica = 5              # percentuale per azione_critica
-# azione_critica = "sospendi"       # nessuna, sospendi, iberna, ibrida, spegni
-# coperchio = "default"             # default (logind), nessuna, blocca, spegni_schermo, sospendi, iberna, ibrida, spegni
-# coperchio_alimentato = "eredita"
+# lock_after = 10
+# [power]
+# dim = 9
+# screen_off = 15
+# screen_off_battery = 5
+# suspend = 0
+# suspend_battery = 20
+# idle_action = "suspend"     # suspend, hibernate, hybrid_sleep, poweroff
+# battery_low = 10            # percentuale per la notifica
+# battery_critical = 5        # percentuale per critical_action
+# critical_action = "suspend"  # none, suspend, hibernate, hybrid_sleep, poweroff
+# lid = "default"             # default (logind), none, lock, screen_off, suspend, hibernate, hybrid_sleep, poweroff
+# lid_ac = "inherit"

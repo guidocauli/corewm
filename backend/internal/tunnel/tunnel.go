@@ -29,11 +29,11 @@ import (
 
 // Tunnel è una voce di [tunnel], con il suo stato.
 type Tunnel struct {
-	Name   string `json:"nome"`
+	Name   string `json:"name"`
 	Host   string `json:"host"`
-	Kind   string `json:"tipo"`
+	Kind   string `json:"type"`
 	Spec   string `json:"spec"`
-	Active bool   `json:"attivo"`
+	Active bool   `json:"active"`
 	Pid    int    `json:"pid,omitempty"`
 }
 

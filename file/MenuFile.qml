@@ -25,15 +25,15 @@ Item {
     property real altezza: 40
     function apri(v, x, y) {
         // niente separatori in testa, in coda o doppi (quelli con titolo restano)
-        v = v.filter((e, i) => !e.separatore || e.titolo || (i > 0 && i < v.length - 1 && !v[i - 1].separatore))
-        while (v.length && v[v.length - 1].separatore && !v[v.length - 1].titolo) v = v.slice(0, -1)
+        v = v.filter((e, i) => !e.separatore || e.title || (i > 0 && i < v.length - 1 && !v[i - 1].separatore))
+        while (v.length && v[v.length - 1].separatore && !v[v.length - 1].title) v = v.slice(0, -1)
         let w = 160, h = 12
         for (const e of v) {
-            if (e.separatore) { h += e.titolo ? 24 : 9; continue }
+            if (e.separatore) { h += e.title ? 24 : 9; continue }
             h += 28
-            metro.text = e.testo || ""
+            metro.text = e.text || ""
             metroTasti.text = e.tasti || ""
-            w = Math.max(w, metro.advanceWidth + metroTasti.advanceWidth + (e.icona ? 24 : 0) + (e.spunta ? 20 : 0) + 64)
+            w = Math.max(w, metro.advanceWidth + metroTasti.advanceWidth + (e.icon ? 24 : 0) + (e.spunta ? 20 : 0) + 64)
         }
         larghezza = Math.min(460, w)
         altezza = h
@@ -85,8 +85,8 @@ Item {
         width: m.larghezza
         height: Math.min(m.altezza, m.height - 8)
         smusso: 8
-        riempimento: Core.alfa(Core.c.superficie, 0.98)
-        linea: Core.alfa(Core.c.accento, 0.7)
+        riempimento: Core.alfa(Core.c.surface, 0.98)
+        linea: Core.alfa(Core.c.accent, 0.7)
         Flickable {
             anchors { fill: parent; margins: 6 }
             contentHeight: m.altezza - 12
@@ -102,25 +102,25 @@ Item {
                         required property var modelData
                         required property int index
                         width: colonna.width
-                        height: modelData.separatore ? (modelData.titolo ? 24 : 9) : 28
+                        height: modelData.separatore ? (modelData.title ? 24 : 9) : 28
                         Rectangle {
                             visible: !!riga.modelData.separatore
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 4; leftMargin: 6; rightMargin: 6 }
                             height: 1
-                            color: Core.c.lineaInattiva
+                            color: Core.c.inactive_line
                         }
                         Text {
-                            visible: !!riga.modelData.titolo
+                            visible: !!riga.modelData.title
                             x: 8; y: 2
-                            text: (riga.modelData.titolo || "").toUpperCase()
-                            color: Core.c.testoTenue
+                            text: (riga.modelData.title || "").toUpperCase()
+                            color: Core.c.dim_text
                             font.family: Core.fontTitoli; font.pixelSize: 9; font.letterSpacing: 2
                         }
                         Rectangle {
                             visible: !riga.modelData.separatore
                             anchors.fill: parent
                             color: (m.scelta === riga.index || area.containsMouse) && !riga.modelData.disattivo
-                                   ? Core.alfa(riga.modelData.pericolo ? Core.c.critico : Core.c.accento, 0.2) : "transparent"
+                                   ? Core.alfa(riga.modelData.pericolo ? Core.c.critical : Core.c.accent, 0.2) : "transparent"
                         }
                         Row {
                             visible: !riga.modelData.separatore
@@ -128,29 +128,29 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             Text {
                                 visible: !!riga.modelData.spunta
-                                text: (m.giro >= 0 && riga.modelData.attiva && riga.modelData.attiva()) ? "■" : "□"
-                                color: Core.c.accento
+                                text: (m.giro >= 0 && riga.modelData.active && riga.modelData.active()) ? "■" : "□"
+                                color: Core.c.accent
                                 font.pixelSize: 12
                             }
                             Icona {
-                                visible: !!riga.modelData.icona
+                                visible: !!riga.modelData.icon
                                 lato: 16
-                                source: riga.modelData.icona ? (riga.modelData.icona.indexOf("/") === 0 ? "file://" + riga.modelData.icona : Quickshell.iconPath(riga.modelData.icona, true)) : ""
+                                source: riga.modelData.icon ? (riga.modelData.icon.indexOf("/") === 0 ? "file://" + riga.modelData.icon : Quickshell.iconPath(riga.modelData.icon, true)) : ""
                             }
                             Text {
-                                text: riga.modelData.testo || ""
-                                color: riga.modelData.disattivo ? Core.c.lineaInattiva
-                                     : riga.modelData.pericolo ? Core.c.critico
-                                     : riga.modelData.accento ? Core.c.accento : Core.c.testo
+                                text: riga.modelData.text || ""
+                                color: riga.modelData.disattivo ? Core.c.inactive_line
+                                     : riga.modelData.pericolo ? Core.c.critical
+                                     : riga.modelData.accent ? Core.c.accent : Core.c.text
                                 font.family: Core.fontMono; font.pixelSize: 12
-                                font.bold: !!riga.modelData.accento
+                                font.bold: !!riga.modelData.accent
                             }
                         }
                         Text {
                             visible: !riga.modelData.separatore && !!riga.modelData.tasti
                             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             text: riga.modelData.tasti || ""
-                            color: Core.c.testoTenue
+                            color: Core.c.dim_text
                             font.family: Core.fontMono; font.pixelSize: 10
                         }
                         MouseArea {

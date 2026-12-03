@@ -6,8 +6,8 @@ import QtQuick.Shapes
 Item {
     id: etichetta
     property alias testo: t.text
-    property color fondo: Core.c.accento
-    property color colore: Core.c.fondo
+    property color fondo: Core.c.accent
+    property color colore: Core.c.background
     property int dimensione: 15
     // angolo in alto a sinistra tagliato, per stare a filo dello smusso di un pannello
     property real taglio: 0

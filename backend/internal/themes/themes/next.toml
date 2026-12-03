@@ -1,0 +1,30 @@
+# Tema Next — ciano e magenta su fondo scuro (predefinito)
+name = "next"
+title = "Next"
+scheme = "dark"
+twin = "light"
+
+[colors]
+background = "#06080e"
+surface = "#0a1018"
+panel = "#0f2a36"
+inactive_line = "#1f3242"
+text = "#d8f6ff"
+dim_text = "#7f97ab"
+accent = "#19f0ff"
+critical = "#ff2bd6"
+maintenance = "#ffb020"
+production = "#ff2bd6"
+test = "#19f0ff"
+
+[shapes]
+gap = 8
+line = 1
+bevel = 9
+animation_ms = 120
+transparency = 0.0
+particles = true
+
+[fonts]
+titles = "CoreHack Mono"
+mono = "CoreHack Mono"

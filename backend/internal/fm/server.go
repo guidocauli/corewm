@@ -36,33 +36,33 @@ import (
 type Request struct {
 	ID         int      `json:"id"`
 	Op         string   `json:"op"`
-	Place      string   `json:"luogo"`
-	Path       string   `json:"percorso"`
-	Paths      []string `json:"percorsi"`
-	ShowHidden bool     `json:"nascosti"`
+	Place      string   `json:"place"`
+	Path       string   `json:"path"`
+	Paths      []string `json:"paths"`
+	ShowHidden bool     `json:"hidden"`
 	A          string   `json:"a"`
-	ToPlace    string   `json:"a_luogo"`
-	Folder     string   `json:"cartella"`
-	Name       string   `json:"nome"`
-	Text       string   `json:"testo"`
-	Mode       string   `json:"modo"`
-	Recursive  bool     `json:"ricorsivo"`
-	Trash      bool     `json:"cestino"`
-	Conflict   string   `json:"conflitto"`
-	Algorithm  string   `json:"algoritmo"`
-	Job        int      `json:"lavoro"`
-	Entry      string   `json:"voce"`
-	Page       int      `json:"pagina"`
+	ToPlace    string   `json:"to_place"`
+	Folder     string   `json:"folder"`
+	Name       string   `json:"name"`
+	Text       string   `json:"text"`
+	Mode       string   `json:"mode"`
+	Recursive  bool     `json:"recursive"`
+	Trash      bool     `json:"trash"`
+	Conflict   string   `json:"conflict"`
+	Algorithm  string   `json:"algorithm"`
+	Job        int      `json:"job"`
+	Entry      string   `json:"entry"`
+	Page       int      `json:"page"`
 }
 
 // Lavoro è un'operazione lunga (copia, spostamento, eliminazione, ricerca…).
 type Job struct {
 	ID          int      `json:"id"`
-	Kind        string   `json:"tipo"`
-	Description string   `json:"descrizione"`
-	State       string   `json:"stato"` // corso, fatto, errore, annullato
-	Error       string   `json:"errore,omitempty"`
-	Progress    Progress `json:"avanzamento"`
+	Kind        string   `json:"type"`
+	Description string   `json:"description"`
+	State       string   `json:"state"` // corso, fatto, errore, annullato
+	Error       string   `json:"error,omitempty"`
+	Progress    Progress `json:"progress"`
 	cancel      context.CancelFunc
 }
 
@@ -107,10 +107,10 @@ func (s *Server) send(v any) {
 
 func (s *Server) reply(id int, payload any, err error) {
 	if err != nil {
-		s.send(map[string]any{"id": id, "ok": false, "errore": message(err)})
+		s.send(map[string]any{"id": id, "ok": false, "error": message(err)})
 		return
 	}
-	s.send(map[string]any{"id": id, "ok": true, "dati": payload})
+	s.send(map[string]any{"id": id, "ok": true, "payload": payload})
 }
 
 // messaggio toglie il rumore degli errori di Go ("open /x: permission denied").
@@ -198,7 +198,7 @@ func (s *Server) fallen(place string, err error) {
 }
 
 func (s *Server) changed(place, dir string) {
-	s.send(map[string]any{"evento": "cambiato", "luogo": place, "percorso": dir})
+	s.send(map[string]any{"event": "changed", "place": place, "path": dir})
 }
 
 // lavoro avvia un'operazione lunga in sottofondo.
@@ -206,14 +206,14 @@ func (s *Server) job(kind, description string, f func(ctx context.Context, l *Jo
 	ctx, cancel := context.WithCancel(context.Background())
 	s.mu.Lock()
 	s.following++
-	l := &Job{ID: s.following, Kind: kind, Description: description, State: "corso", cancel: cancel}
+	l := &Job{ID: s.following, Kind: kind, Description: description, State: "running", cancel: cancel}
 	s.jobs[l.ID] = l
 	s.mu.Unlock()
 	dispatch := func() {
 		s.mu.Lock()
 		copyOf := *l
 		s.mu.Unlock()
-		s.send(map[string]any{"evento": "lavoro", "lavoro": copyOf})
+		s.send(map[string]any{"event": "job", "job": copyOf})
 	}
 	dispatch()
 	go func() {
@@ -226,11 +226,11 @@ func (s *Server) job(kind, description string, f func(ctx context.Context, l *Jo
 		s.mu.Lock()
 		switch {
 		case errors.Is(err, context.Canceled):
-			l.State = "annullato"
+			l.State = "cancelled"
 		case err != nil:
-			l.State, l.Error = "errore", message(err)
+			l.State, l.Error = "error", message(err)
 		default:
-			l.State = "fatto"
+			l.State = "done"
 		}
 		delete(s.jobs, l.ID)
 		s.mu.Unlock()
@@ -248,7 +248,7 @@ func (s *Server) Serve(in io.Reader) {
 	for sc.Scan() {
 		var r Request
 		if err := json.Unmarshal(sc.Bytes(), &r); err != nil {
-			s.send(map[string]any{"ok": false, "errore": "richiesta non valida"})
+			s.send(map[string]any{"ok": false, "error": "richiesta non valida"})
 			continue
 		}
 		// senza bloccare le altre richieste (un host lento)
@@ -278,8 +278,8 @@ func (s *Server) handle(r Request) {
 func (s *Server) op(r Request) (any, error) {
 	switch r.Op {
 	case "ciao":
-		return map[string]any{"programma": "corewm-fm", "home": Local{}.Home()}, nil
-	case "luoghi":
+		return map[string]any{"program": "corewm-fm", "home": Local{}.Home()}, nil
+	case "places":
 		return s.places(), nil
 	case "list":
 		f, err := s.fs(r.Place)
@@ -295,7 +295,7 @@ func (s *Server) op(r Request) (any, error) {
 		if f.Local() {
 			writable = accessible(p)
 		}
-		return map[string]any{"luogo": r.Place, "percorso": p, "voci": entries, "scrivibile": writable}, nil
+		return map[string]any{"place": r.Place, "path": p, "entries": entries, "writable": writable}, nil
 	case "stat":
 		f, err := s.fs(r.Place)
 		if err != nil {
@@ -311,7 +311,7 @@ func (s *Server) op(r Request) (any, error) {
 			out = append(out, Describe(f, path.Dir(p), i))
 		}
 		return out, nil
-	case "dimensione":
+	case "size":
 		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
@@ -319,7 +319,7 @@ func (s *Server) op(r Request) (any, error) {
 		ctx, stop := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer stop()
 		file, folders, byte, err := Count(ctx, f, r.Paths)
-		return map[string]any{"file": file, "cartelle": folders, "byte": byte}, err
+		return map[string]any{"file": file, "folders": folders, "byte": byte}, err
 	case "mkdir", "touch":
 		f, err := s.fs(r.Place)
 		if err != nil {
@@ -346,8 +346,8 @@ func (s *Server) op(r Request) (any, error) {
 		if err == nil {
 			s.changed(r.Place, dir)
 		}
-		return map[string]string{"percorso": p}, err
-	case "rinomina":
+		return map[string]string{"path": p}, err
+	case "rename":
 		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
@@ -359,7 +359,7 @@ func (s *Server) op(r Request) (any, error) {
 		}
 		a := path.Join(path.Dir(from), name)
 		if a == from {
-			return map[string]string{"percorso": a}, nil
+			return map[string]string{"path": a}, nil
 		}
 		if _, err := f.Lstat(a); err == nil {
 			return nil, fmt.Errorf("%s esiste già", name)
@@ -368,8 +368,8 @@ func (s *Server) op(r Request) (any, error) {
 			return nil, err
 		}
 		s.changed(r.Place, path.Dir(from))
-		return map[string]string{"percorso": a}, nil
-	case "collega":
+		return map[string]string{"path": a}, nil
+	case "connect":
 		// collegamento simbolico a ogni percorso nella cartella (stesso luogo)
 		f, err := s.fs(r.Place)
 		if err != nil {
@@ -408,7 +408,7 @@ func (s *Server) op(r Request) (any, error) {
 			s.changed(r.Place, path.Dir(p))
 		}
 		return true, nil
-	case "conflitti":
+	case "conflicts":
 		// nomi già presenti nella destinazione (prima di copiare o spostare)
 		a, err := s.fs(r.ToPlace)
 		if err != nil {
@@ -426,7 +426,7 @@ func (s *Server) op(r Request) (any, error) {
 			}
 		}
 		return l, nil
-	case "copia", "sposta":
+	case "copy", "move":
 		from, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
@@ -440,7 +440,7 @@ func (s *Server) op(r Request) (any, error) {
 		for i, p := range r.Paths {
 			paths[i] = Clean(from, p)
 		}
-		move := r.Op == "sposta"
+		move := r.Op == "move"
 		descr := fmt.Sprintf("%d → %s%s", len(paths), prefix(r.ToPlace), dir)
 		if len(paths) == 1 {
 			descr = path.Base(paths[0]) + " → " + prefix(r.ToPlace) + dir
@@ -456,8 +456,8 @@ func (s *Server) op(r Request) (any, error) {
 			}
 			return err
 		})
-		return map[string]int{"lavoro": id}, nil
-	case "elimina":
+		return map[string]int{"job": id}, nil
+	case "delete":
 		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
@@ -471,7 +471,7 @@ func (s *Server) op(r Request) (any, error) {
 		if len(paths) == 1 {
 			descr = path.Base(paths[0])
 		}
-		id := s.job(map[bool]string{true: "cestino", false: "elimina"}[trash], descr, func(ctx context.Context, l *Job, advance func(Progress)) error {
+		id := s.job(map[bool]string{true: "trash", false: "delete"}[trash], descr, func(ctx context.Context, l *Job, advance func(Progress)) error {
 			a := Progress{Total: len(paths)}
 			defer func() {
 				for _, p := range paths {
@@ -498,8 +498,8 @@ func (s *Server) op(r Request) (any, error) {
 			}
 			return nil
 		})
-		return map[string]int{"lavoro": id}, nil
-	case "ripristina":
+		return map[string]int{"job": id}, nil
+	case "restore":
 		out := []string{}
 		for _, p := range r.Paths {
 			o, err := Restore(p)
@@ -511,14 +511,14 @@ func (s *Server) op(r Request) (any, error) {
 		}
 		s.changed("", filepath.Join(TrashFolder(), "files"))
 		return out, nil
-	case "svuota_cestino":
-		id := s.job("cestino", "svuota il cestino", func(ctx context.Context, l *Job, advance func(Progress)) error {
+	case "empty_trash":
+		id := s.job("trash", "svuota il cestino", func(ctx context.Context, l *Job, advance func(Progress)) error {
 			err := EmptyTrash(ctx)
 			s.changed("", filepath.Join(TrashFolder(), "files"))
 			return err
 		})
-		return map[string]int{"lavoro": id}, nil
-	case "annulla":
+		return map[string]int{"job": id}, nil
+	case "cancel":
 		s.mu.Lock()
 		l := s.jobs[r.Job]
 		s.mu.Unlock()
@@ -526,22 +526,22 @@ func (s *Server) op(r Request) (any, error) {
 			l.cancel()
 		}
 		return true, nil
-	case "cerca":
+	case "search":
 		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
 		dir := Clean(f, r.Path)
-		id := s.job("cerca", r.Text+" in "+prefix(r.Place)+dir, func(ctx context.Context, l *Job, advance func(Progress)) error {
+		id := s.job("search", r.Text+" in "+prefix(r.Place)+dir, func(ctx context.Context, l *Job, advance func(Progress)) error {
 			n := 0
 			return Find(ctx, f, dir, r.Text, r.ShowHidden, func(v Entry) {
 				n++
 				if n <= 2000 {
-					s.send(map[string]any{"evento": "trovato", "id": r.ID, "lavoro": l.ID, "voce": v})
+					s.send(map[string]any{"event": "found", "id": r.ID, "job": l.ID, "entry": v})
 				}
 			})
 		})
-		return map[string]int{"lavoro": id}, nil
+		return map[string]int{"job": id}, nil
 	case "checksum":
 		f, err := s.fs(r.Place)
 		if err != nil {
@@ -550,10 +550,10 @@ func (s *Server) op(r Request) (any, error) {
 		ctx, stop := context.WithTimeout(context.Background(), 30*time.Minute)
 		defer stop()
 		h, err := Checksum(ctx, f, Clean(f, r.Path), r.Algorithm)
-		return map[string]string{"algoritmo": r.Algorithm, "valore": h}, err
-	case "anteprima":
+		return map[string]string{"algorithm": r.Algorithm, "value": h}, err
+	case "preview":
 		return s.preview(r)
-	case "apri":
+	case "open":
 		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
@@ -571,13 +571,13 @@ func (s *Server) op(r Request) (any, error) {
 			if s.envVal.OpenWith == nil {
 				return nil, errors.New("apertura non disponibile")
 			}
-			return map[string]string{"locale": locale}, s.envVal.OpenWith(r.Name, locale)
+			return map[string]string{"local": locale}, s.envVal.OpenWith(r.Name, locale)
 		}
 		if s.envVal.Open == nil {
 			return nil, errors.New("apertura non disponibile")
 		}
-		return map[string]string{"locale": locale}, s.envVal.Open(locale)
-	case "terminale":
+		return map[string]string{"local": locale}, s.envVal.Open(locale)
+	case "terminal":
 		if s.envVal.Terminal == nil {
 			return nil, errors.New("terminale non disponibile")
 		}
@@ -595,7 +595,7 @@ func (s *Server) op(r Request) (any, error) {
 		return true, s.envVal.Terminal(dest, "", cmd...)
 	case "acl":
 		out, err := s.run(r.Place, "getfacl", "-p", "--", r.Path)
-		return map[string]string{"testo": out}, err
+		return map[string]string{"text": out}, err
 	case "setacl":
 		entry := strings.TrimSpace(r.Entry)
 		if entry == "" || strings.ContainsAny(entry, " \n;|&$`") {
@@ -610,27 +610,27 @@ func (s *Server) op(r Request) (any, error) {
 		}
 		_, err := s.run(r.Place, "setfacl", args...)
 		return true, err
-	case "segnalibro":
+	case "bookmark":
 		// aggiunge o toglie una cartella locale dai segnalibri GTK
-		return true, bookmark(Clean(Local{}, r.Path), r.Text != "togli")
-	case "libero":
+		return true, bookmark(Clean(Local{}, r.Path), r.Text != "remove")
+	case "free":
 		f, err := s.fs(r.Place)
 		if err != nil {
 			return nil, err
 		}
 		return freeSpace(f, Clean(f, r.Path))
-	case "monta":
+	case "mount":
 		return s.mount(r.Place, r.Path)
-	case "smonta":
+	case "unmount":
 		return true, unmount(r.Place)
-	case "dischi":
+	case "disks":
 		return Disks()
-	case "monta_disp":
+	case "mount_device":
 		point, err := MountDevice(r.Path)
-		return map[string]string{"percorso": point}, err
-	case "smonta_disp":
+		return map[string]string{"path": point}, err
+	case "unmount_device":
 		return true, UnmountDevice(r.Path)
-	case "espelli":
+	case "eject":
 		// le parti montate del disco si smontano prima di spegnerlo
 		p, err := Disks()
 		if err != nil {
@@ -780,7 +780,7 @@ func (s *Server) preview(r Request) (any, error) {
 		return nil, err
 	}
 	if i.IsDir() {
-		return map[string]any{"tipo": "cartella"}, nil
+		return map[string]any{"type": "folder"}, nil
 	}
 	t, _ := Kind(path.Base(p), false, false, i.Mode())
 	if strings.HasPrefix(t, "image/") && i.Size() < 40<<20 {
@@ -790,7 +790,7 @@ func (s *Server) preview(r Request) (any, error) {
 				return nil, err
 			}
 		}
-		return map[string]any{"tipo": "immagine", "locale": locale}, nil
+		return map[string]any{"type": "image", "local": locale}, nil
 	}
 	if t == "application/pdf" && i.Size() < 300<<20 {
 		locale := p
@@ -821,29 +821,29 @@ func (s *Server) preview(r Request) (any, error) {
 			}
 			fmt.Fprintf(&sb, "%08x  % x\n", o, b[o:end])
 		}
-		return map[string]any{"tipo": "binario", "testo": sb.String(), "mime": t}, nil
+		return map[string]any{"type": "binary", "text": sb.String(), "mime": t}, nil
 	}
-	return map[string]any{"tipo": "testo", "testo": string(b), "troncato": i.Size() > int64(len(b)), "mime": t}, nil
+	return map[string]any{"type": "text", "text": string(b), "truncated": i.Size() > int64(len(b)), "mime": t}, nil
 }
 
 // --------------------------------------------------------------- luoghi
 
 func (s *Server) places() map[string]any {
 	h := Local{}.Home()
-	places := []map[string]string{{"nome": "home", "percorso": h, "icona": "user-home"}}
+	places := []map[string]string{{"name": "home", "path": h, "icon": "user-home"}}
 	for _, d := range []struct{ key, icon string }{{"DESKTOP", "user-desktop"}, {"DOCUMENTS", "folder-documents"}, {"DOWNLOAD", "folder-download"},
 		{"PICTURES", "folder-pictures"}, {"MUSIC", "folder-music"}, {"VIDEOS", "folder-videos"}} {
 		if o, err := exec.Command("xdg-user-dir", d.key).Output(); err == nil {
 			p := strings.TrimSpace(string(o))
 			if p != "" && p != h {
 				if st, err := os.Stat(p); err == nil && st.IsDir() {
-					places = append(places, map[string]string{"nome": filepath.Base(p), "percorso": p, "icona": d.icon})
+					places = append(places, map[string]string{"name": filepath.Base(p), "path": p, "icon": d.icon})
 				}
 			}
 		}
 	}
-	places = append(places, map[string]string{"nome": "/", "percorso": "/", "icona": "drive-harddisk"})
-	places = append(places, map[string]string{"nome": "cestino", "percorso": filepath.Join(TrashFolder(), "files"), "icona": "user-trash"})
+	places = append(places, map[string]string{"name": "/", "path": "/", "icon": "drive-harddisk"})
+	places = append(places, map[string]string{"name": "trash", "path": filepath.Join(TrashFolder(), "files"), "icon": "user-trash"})
 	// segnalibri GTK (gli stessi di Thunar, Nautilus, Nemo)
 	bookmarkList := []map[string]string{}
 	if b, err := os.ReadFile(filepath.Join(h, ".config", "gtk-3.0", "bookmarks")); err == nil {
@@ -854,7 +854,7 @@ func (s *Server) places() map[string]any {
 				if name == "" {
 					name = filepath.Base(p)
 				}
-				bookmarkList = append(bookmarkList, map[string]string{"nome": name, "percorso": p, "icona": "folder"})
+				bookmarkList = append(bookmarkList, map[string]string{"name": name, "path": p, "icon": "folder"})
 			}
 		}
 	}
@@ -872,7 +872,7 @@ func (s *Server) places() map[string]any {
 				if c[2] == "fuse.sshfs" {
 					icon = "folder-remote"
 				}
-				volumes = append(volumes, map[string]string{"nome": filepath.Base(point), "percorso": point, "icona": icon, "tipo": c[2]})
+				volumes = append(volumes, map[string]string{"name": filepath.Base(point), "path": point, "icon": icon, "type": c[2]})
 			}
 		}
 	}
@@ -886,8 +886,8 @@ func (s *Server) places() map[string]any {
 		linked = append(linked, n)
 	}
 	s.mu.Unlock()
-	return map[string]any{"luoghi": places, "segnalibri": bookmarkList, "volumi": volumes, "host": host, "collegati": linked,
-		"cestino": filepath.Join(TrashFolder(), "files")}
+	return map[string]any{"places": places, "bookmarks": bookmarkList, "volumes": volumes, "host": host, "connected": linked,
+		"trash": filepath.Join(TrashFolder(), "files")}
 }
 
 func decode(p string) string {
@@ -929,7 +929,7 @@ func (s *Server) mount(host, dir string) (any, error) {
 	}
 	point := sshfsPoint(host)
 	if mounted(point) {
-		return map[string]string{"percorso": point}, nil
+		return map[string]string{"path": point}, nil
 	}
 	if err := os.MkdirAll(point, 0o700); err != nil {
 		return nil, err
@@ -944,7 +944,7 @@ func (s *Server) mount(host, dir string) (any, error) {
 	if out, err := exec.Command("sshfs", args...).CombinedOutput(); err != nil {
 		return nil, errors.New(strings.TrimSpace(string(out)))
 	}
-	return map[string]string{"percorso": point}, nil
+	return map[string]string{"path": point}, nil
 }
 
 func mounted(p string) bool {
@@ -1009,13 +1009,13 @@ func freeSpace(f FS, p string) (any, error) {
 		if err := syscall.Statfs(p, &st); err != nil {
 			return nil, err
 		}
-		return map[string]uint64{"libero": st.Bavail * uint64(st.Bsize), "totale": st.Blocks * uint64(st.Bsize)}, nil
+		return map[string]uint64{"free": st.Bavail * uint64(st.Bsize), "total": st.Blocks * uint64(st.Bsize)}, nil
 	case *Remote:
 		v, err := x.client.StatVFS(p)
 		if err != nil {
 			return nil, err
 		}
-		return map[string]uint64{"libero": v.FreeSpace(), "totale": v.TotalSpace()}, nil
+		return map[string]uint64{"free": v.FreeSpace(), "total": v.TotalSpace()}, nil
 	}
 	return nil, errors.New("spazio libero non disponibile")
 }

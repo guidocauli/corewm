@@ -51,9 +51,9 @@ func System() string {
 	}
 	switch clean(v) {
 	case "prefer-dark":
-		return "scuro"
+		return "dark"
 	case "prefer-light":
-		return "chiaro"
+		return "light"
 	}
 	return ""
 }
@@ -63,14 +63,14 @@ func System() string {
 func Apply(scheme string) ([]string, error) {
 	done := []string{}
 	// GTK3 legge anche settings.ini: vale pure senza gsettings/dconf
-	if ok, err := gtk3Preference(scheme == "scuro"); err == nil && ok {
+	if ok, err := gtk3Preference(scheme == "dark"); err == nil && ok {
 		done = append(done, "gtk-3.0/settings.ini")
 	}
 	if !gsettingsAvailable() {
 		return done, nil
 	}
 	value := "prefer-light"
-	if scheme == "scuro" {
+	if scheme == "dark" {
 		value = "prefer-dark"
 	}
 	if _, err := run("gsettings", "set", gnomeScheme, "color-scheme", value); err != nil {
@@ -80,7 +80,7 @@ func Apply(scheme string) ([]string, error) {
 
 	if gtk, err := run("gsettings", "get", gnomeScheme, "gtk-theme"); err == nil {
 		current := clean(gtk)
-		if fresh := Variant(current, scheme == "scuro"); fresh != current {
+		if fresh := Variant(current, scheme == "dark"); fresh != current {
 			if _, err := run("gsettings", "set", gnomeScheme, "gtk-theme", fresh); err == nil {
 				done = append(done, "gtk-theme="+fresh)
 				// GTK3 sotto XWayland e senza gsettings legge settings.ini
@@ -128,7 +128,7 @@ func Variant(theme string, dark bool) string {
 		theme = "Adwaita"
 	}
 	l := strings.ToLower(theme)
-	isDark := strings.Contains(l, "dark") || strings.Contains(l, "scuro")
+	isDark := strings.Contains(l, "dark") || strings.Contains(l, "dark")
 	var candidates []string
 	if dark {
 		if isDark {

@@ -74,7 +74,7 @@ func previewPDF(pdf string, page int) (map[string]any, error) {
 			return nil, err
 		}
 	}
-	return map[string]any{"tipo": "pdf", "locale": png, "pagina": page, "pagine": pages, "mime": "application/pdf"}, nil
+	return map[string]any{"type": "pdf", "local": png, "page": page, "pages": pages, "mime": "application/pdf"}, nil
 }
 
 func countPages(pdf string) int {

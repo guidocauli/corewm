@@ -25,19 +25,19 @@ Item {
     Component.onCompleted: ricarica()
     Connections {
         target: Core
-        function onLinguettaChanged() { if (Core.linguetta === "note") pannello.ricarica() }
+        function onLinguettaChanged() { if (Core.linguetta === "notes") pannello.ricarica() }
     }
 
     // modifica: aperta da scrivere (le note nuove); altrimenti in anteprima
     function apri(n, modifica) {
         salvaSubito()
-        aperta = n.percorso
+        aperta = n.path
         markdown = n.markdown
         anteprima = !modifica
         confermaElimina = false
         carico = true
         area.text = ""
-        file.path = n.percorso
+        file.path = n.path
         file.reload()
     }
     function chiudiNota() {
@@ -64,7 +64,7 @@ Item {
     readonly property var filtrate: {
         const q = filtro.trim().toLowerCase()
         if (!q) return note
-        return note.filter(n => (n.titolo + " " + n.estratto + " " + n.file).toLowerCase().indexOf(q) >= 0)
+        return note.filter(n => (n.title + " " + n.excerpt + " " + n.file).toLowerCase().indexOf(q) >= 0)
     }
 
     component Json: Process {
@@ -79,11 +79,11 @@ Item {
     Json {
         id: procElenco
         command: [Core.ctl, "--json", "notes"]
-        fatto: d => { pannello.note = d.note || []; pannello.cartella = d.cartella || "" }
+        fatto: d => { pannello.note = d.notes || []; pannello.cartella = d.folder || "" }
     }
     Json {
         id: procNuova
-        fatto: d => { if (d.percorso) { pannello.filtro = ""; cerca.text = ""; pannello.apri({ percorso: d.percorso, markdown: !/\.txt$/.test(d.percorso) }, true) } }
+        fatto: d => { if (d.path) { pannello.filtro = ""; cerca.text = ""; pannello.apri({ path: d.path, markdown: !/\.txt$/.test(d.path) }, true) } }
     }
     Json {
         id: procElimina
@@ -123,13 +123,13 @@ Item {
             spacing: 6
             Smussato {
                 width: parent.width - nuovaMd.width - nuovaTxt.width - 12; height: 34; smusso: 8
-                riempimento: Core.c.superficie
-                linea: cerca.activeFocus ? Core.c.accento : Core.c.lineaInattiva
+                riempimento: Core.c.surface
+                linea: cerca.activeFocus ? Core.c.accent : Core.c.inactive_line
                 TextInput {
                     id: cerca
                     anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                     verticalAlignment: TextInput.AlignVCenter
-                    color: Core.c.testo
+                    color: Core.c.text
                     font.family: Core.fontMono; font.pixelSize: 13
                     clip: true
                     focus: true
@@ -144,7 +144,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !cerca.text
                         text: Core.tr("ui.note_cerca")
-                        color: Core.c.testoTenue
+                        color: Core.c.dim_text
                         font: cerca.font
                     }
                 }
@@ -166,8 +166,8 @@ Item {
                 width: elenco.width
                 height: corpo.implicitHeight + 16
                 smusso: 6
-                riempimento: area.containsMouse || elenco.currentIndex === index ? Core.alfa(Core.c.accento, 0.12) : Core.c.superficie
-                linea: elenco.currentIndex === index ? Core.c.accento : Core.c.lineaInattiva
+                riempimento: area.containsMouse || elenco.currentIndex === index ? Core.alfa(Core.c.accent, 0.12) : Core.c.surface
+                linea: elenco.currentIndex === index ? Core.c.accent : Core.c.inactive_line
                 Column {
                     id: corpo
                     x: 10; y: 8
@@ -178,14 +178,14 @@ Item {
                         Text {
                             width: parent.width - quando.width
                             elide: Text.ElideRight
-                            text: voce.modelData.titolo
-                            color: Core.c.testo
+                            text: voce.modelData.title
+                            color: Core.c.text
                             font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
                         }
                         Text {
                             id: quando
-                            text: (voce.modelData.markdown ? "MD · " : "TXT · ") + pannello.quandoDi(voce.modelData.modificata)
-                            color: Core.c.testoTenue
+                            text: (voce.modelData.markdown ? "MD · " : "TXT · ") + pannello.quandoDi(voce.modelData.modified)
+                            color: Core.c.dim_text
                             font.family: Core.fontMono; font.pixelSize: 11
                         }
                     }
@@ -195,8 +195,8 @@ Item {
                         wrapMode: Text.Wrap
                         maximumLineCount: 2
                         elide: Text.ElideRight
-                        text: voce.modelData.estratto
-                        color: Core.c.testoTenue
+                        text: voce.modelData.excerpt
+                        color: Core.c.dim_text
                         font.family: Core.fontMono; font.pixelSize: 11
                     }
                 }
@@ -216,7 +216,7 @@ Item {
             width: elenco.width; wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
             text: pannello.note.length === 0 ? Core.tr("ui.note_vuote") : Core.tr("ui.note_nessuna")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 12
         }
         Text {
@@ -224,7 +224,7 @@ Item {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             elide: Text.ElideMiddle
             text: Core.tr("ui.note_cartella", pannello.cartella, pannello.note.length)
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 10
             MouseArea {
                 anchors.fill: parent
@@ -257,7 +257,7 @@ Item {
                     const r = area.text.split("\n").find(x => x.trim() !== "")
                     return r ? r.replace(/^#+\s*/, "") : Core.tr("ui.note_senza_titolo")
                 }
-                color: Core.c.testo
+                color: Core.c.text
                 font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
             }
             // anteprima ⇄ modifica
@@ -276,7 +276,7 @@ Item {
             Pulsante {
                 id: elimina
                 implicitWidth: pannello.confermaElimina ? 112 : 80; dimensione: 12
-                colore: Core.c.critico
+                colore: Core.c.critical
                 accento: pannello.confermaElimina
                 testo: pannello.confermaElimina ? Core.tr("ui.note_conferma") : Core.tr("ui.note_elimina")
                 onPremuto: {
@@ -290,8 +290,8 @@ Item {
         Smussato {
             anchors { top: barraNota.bottom; topMargin: 8; bottom: statoNota.top; bottomMargin: 4; left: parent.left; right: parent.right }
             smusso: 7
-            riempimento: Core.c.superficie
-            linea: area.activeFocus ? Core.c.accento : Core.c.lineaInattiva
+            riempimento: Core.c.surface
+            linea: area.activeFocus ? Core.c.accent : Core.c.inactive_line
             Flickable {
                 id: scorri
                 anchors { fill: parent; margins: 10 }
@@ -302,8 +302,8 @@ Item {
                     visible: !pannello.anteprima
                     width: scorri.width
                     wrapMode: TextEdit.Wrap
-                    color: Core.c.testo
-                    selectionColor: Core.alfa(Core.c.accento, 0.4)
+                    color: Core.c.text
+                    selectionColor: Core.alfa(Core.c.accent, 0.4)
                     selectByMouse: true
                     font.family: Core.fontMono; font.pixelSize: 13
                     onTextChanged: if (!pannello.carico && pannello.aperta) { pannello.modificata = true; salva.restart() }
@@ -323,8 +323,8 @@ Item {
                     // Markdown reso; il testo semplice com'è
                     textFormat: pannello.markdown ? Text.MarkdownText : Text.PlainText
                     text: area.text
-                    color: Core.c.testo
-                    linkColor: Core.c.accento
+                    color: Core.c.text
+                    linkColor: Core.c.accent
                     font.family: pannello.markdown ? Core.fontTitoli : Core.fontMono
                     font.pixelSize: 13
                     onLinkActivated: url => Qt.openUrlExternally(url)
@@ -344,7 +344,7 @@ Item {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             elide: Text.ElideMiddle
             text: (pannello.modificata ? Core.tr("ui.note_salvataggio") : Core.tr("ui.note_salvata")) + " · " + pannello.aperta.replace(/^.*\//, "")
-            color: Core.c.testoTenue
+            color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 10
         }
     }

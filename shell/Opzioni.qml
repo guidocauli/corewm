@@ -14,11 +14,11 @@ FloatingWindow {
     id: opzioni
     readonly property bool aperto: Core.opzioniAperte && Core.hostOpzioni !== null
     visible: false
-    title: "Core:WM — " + (Core.hostOpzioni ? Core.hostOpzioni.nome + " · " : "") + Core.tr("ui.host_opzioni")
+    title: "Core:WM — " + (Core.hostOpzioni ? Core.hostOpzioni.name + " · " : "") + Core.tr("ui.host_opzioni")
     implicitWidth: 780
     implicitHeight: Math.min(contenuto.implicitHeight + 140, 900)
     minimumSize: Qt.size(560, 360)
-    color: Core.c.fondo
+    color: Core.c.background
     // chiusa da ION: le opzioni sono chiuse
     onVisibleChanged: if (!visible && aperto) Core.opzioniAperte = false
     Component.onCompleted: visible = aperto
@@ -35,11 +35,11 @@ FloatingWindow {
     property bool erroreColore: false
 
     // tipi proposti (si può scrivere qualunque altro tipo)
-    readonly property var tipiNoti: ["hypervisor", "server", "vm", "container", "storage", "database", "web", "rete", "firewall", "workstation"]
+    readonly property var tipiNoti: ["hypervisor", "server", "vm", "container", "storage", "database", "web", "network", "firewall", "workstation"]
     // tavolozza: colori del tema e neon in stile Next
     readonly property var tavolozza: {
         const v = []
-        for (const c of [Core.c.produzione, Core.c.test, Core.c.manutenzione, Core.c.accento, Core.c.critico,
+        for (const c of [Core.c.production, Core.c.test, Core.c.maintenance, Core.c.accent, Core.c.critical,
                          "#ff3b3b", "#ff8a1f", "#ffe14a", "#7dff4a", "#20e3b2", "#2d9bff", "#7a5cff", "#c35cff", "#ffffff"]) {
             const k = String(c).toLowerCase()
             if (v.indexOf(k) < 0) v.push(k)
@@ -49,33 +49,33 @@ FloatingWindow {
     // gruppi già usati dagli altri host
     readonly property var gruppiNoti: {
         const v = []
-        for (const x of Core.hosts) if (x.gruppo && v.indexOf(x.gruppo) < 0) v.push(x.gruppo)
+        for (const x of Core.hosts) if (x.group && v.indexOf(x.group) < 0) v.push(x.group)
         return v.sort()
     }
     // colore effettivo: scelto, o quello dell'ambiente
     readonly property color coloreAnteprima: colore && /^#[0-9a-fA-F]{6}$/.test(colore) ? colore
-        : Core.coloreHost({ stato: manutenzione ? "manutenzione" : ambiente })
-    readonly property string statoAnteprima: manutenzione ? "manutenzione" : ambiente
+        : Core.coloreHost({ state: manutenzione ? "maintenance" : ambiente })
+    readonly property string statoAnteprima: manutenzione ? "maintenance" : ambiente
 
     // Lo stato si carica quando cambia l'host, prima che la finestra compaia.
     function carica() {
-        ambiente = h.ambiente || ""
-        manutenzione = !!h.manutenzione
-        tipo = h.tipo || ""
-        protocollo = h.protocollo || "ssh"
-        colore = h.colore || ""
-        gruppo = h.gruppo || ""
+        ambiente = h.environment || ""
+        manutenzione = !!h.maintenance
+        tipo = h.type || ""
+        protocollo = h.protocol || "ssh"
+        colore = h.color || ""
+        gruppo = h.group || ""
         erroreColore = false
         campoTipo.testo = tipo
-        campoScopo.testo = h.scopo || ""
+        campoScopo.testo = h.purpose || ""
         campoColore.testo = colore
         campoGruppo.testo = gruppo
-        campoNote.text = h.note || ""
-        campoIndirizzo.testo = h.indirizzo && h.indirizzo !== h.nome ? h.indirizzo : ""
-        campoUtente.testo = h.utente || ""
-        campoPorta.testo = h.porta ? String(h.porta) : ""
-        campoChiave.testo = h.chiave || ""
-        campoSalto.testo = h.salto || ""
+        campoNote.text = h.notes || ""
+        campoIndirizzo.testo = h.address && h.address !== h.name ? h.address : ""
+        campoUtente.testo = h.user || ""
+        campoPorta.testo = h.port ? String(h.port) : ""
+        campoChiave.testo = h.key || ""
+        campoSalto.testo = h.jump || ""
         errorePorta = false
     }
     property bool errorePorta: false
@@ -92,14 +92,14 @@ FloatingWindow {
         if (c && !/^#[0-9a-fA-F]{6}$/.test(c)) { erroreColore = true; campoColore.input.forceActiveFocus(); return }
         const porta = campoPorta.testo.trim()
         if (porta && !(/^[0-9]+$/.test(porta) && +porta >= 1 && +porta <= 65535)) { errorePorta = true; campoPorta.input.forceActiveFocus(); return }
-        Core.salvaHost(h.nome, {
-            ambiente: ambiente, manutenzione: manutenzione ? "on" : "off",
-            tipo: campoTipo.testo.trim(), scopo: campoScopo.testo.trim(), colore: c,
-            gruppo: campoGruppo.testo.trim(), note: campoNote.text.trim(),
-            indirizzo: campoIndirizzo.testo.trim(), utente: campoUtente.testo.trim(), porta: porta,
-            chiave: campoChiave.testo.trim().replace(/\s+/g, ""), salto: campoSalto.testo.trim().replace(/\s+/g, ""),
+        Core.salvaHost(h.name, {
+            environment: ambiente, maintenance: manutenzione ? "on" : "off",
+            type: campoTipo.testo.trim(), purpose: campoScopo.testo.trim(), color: c,
+            group: campoGruppo.testo.trim(), notes: campoNote.text.trim(),
+            address: campoIndirizzo.testo.trim(), user: campoUtente.testo.trim(), port: porta,
+            key: campoChiave.testo.trim().replace(/\s+/g, ""), jump: campoSalto.testo.trim().replace(/\s+/g, ""),
             // ssh è quello di serie: si scrive solo se cambia un protocollo diverso
-            protocollo: protocollo === "ssh" && (h.protocollo || "ssh") === "ssh" ? "" : protocollo
+            protocol: protocollo === "ssh" && (h.protocol || "ssh") === "ssh" ? "" : protocollo
         })
         chiudi()
     }
@@ -108,13 +108,13 @@ FloatingWindow {
 
     // --- pezzi riusati ---------------------------------------------------------
     component Titolo: Text {
-        color: Core.c.testoTenue
+        color: Core.c.dim_text
         font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
     }
     component Aiuto: Text {
         width: parent ? parent.width : 0
         wrapMode: Text.WordWrap
-        color: Core.alfa(Core.c.testoTenue, 0.8)
+        color: Core.alfa(Core.c.dim_text, 0.8)
         font.family: Core.fontMono; font.pixelSize: 10
     }
     component Campo: Smussato {
@@ -126,14 +126,14 @@ FloatingWindow {
         signal invio()
         signal modificato()
         height: 34; smusso: 7
-        riempimento: Core.c.superficie
-        linea: errore ? Core.c.critico : (dentro.activeFocus ? Core.c.accento : Core.c.lineaInattiva)
+        riempimento: Core.c.surface
+        linea: errore ? Core.c.critical : (dentro.activeFocus ? Core.c.accent : Core.c.inactive_line)
         TextInput {
             id: dentro
             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
             verticalAlignment: TextInput.AlignVCenter
-            color: Core.c.testo
-            selectionColor: Core.alfa(Core.c.accento, 0.4)
+            color: Core.c.text
+            selectionColor: Core.alfa(Core.c.accent, 0.4)
             font.family: Core.fontMono; font.pixelSize: 13
             clip: true
             activeFocusOnTab: true
@@ -143,7 +143,7 @@ FloatingWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !dentro.text && !dentro.activeFocus
                 text: cornice.suggerimento
-                color: Core.alfa(Core.c.testoTenue, 0.6)
+                color: Core.alfa(Core.c.dim_text, 0.6)
                 font: dentro.font
             }
         }
@@ -157,7 +157,7 @@ FloatingWindow {
     Smussato {
         id: riquadro
         anchors.fill: parent
-        riempimento: Core.c.fondo
+        riempimento: Core.c.background
         // il contorno (con la barra del titolo) lo disegna ION: niente cornice doppia
         linea: "transparent"
         smusso: 0
@@ -173,18 +173,18 @@ FloatingWindow {
             Text {
                 id: titoloAnteprima
                 text: Core.tr("ui.opz_anteprima")
-                color: Core.c.testoTenue
+                color: Core.c.dim_text
                 font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
             }
             Rectangle {
                 anchors { left: parent.left; right: parent.right; top: titoloAnteprima.bottom; topMargin: 4 }
                 height: 26
-                color: Core.c.superficie
+                color: Core.c.surface
                 border.width: opzioni.statoAnteprima || opzioni.colore ? 2 : 1
-                border.color: opzioni.statoAnteprima || opzioni.colore ? opzioni.coloreAnteprima : Core.c.lineaInattiva
+                border.color: opzioni.statoAnteprima || opzioni.colore ? opzioni.coloreAnteprima : Core.c.inactive_line
                 Etichetta {
                     x: 0; y: 0; height: 26
-                    testo: "root@" + (opzioni.h.nome || "host") + ": ~"
+                    testo: "root@" + (opzioni.h.name || "host") + ": ~"
                     dimensione: 12
                 }
                 Row {
@@ -223,11 +223,11 @@ FloatingWindow {
                     Row {
                         spacing: 6
                         Repeater {
-                            model: [["produzione", "ui.legenda_produzione"], ["test", "ui.legenda_test"], ["", "ui.ambiente_nessuno"]]
+                            model: [["production", "ui.legenda_production"], ["test", "ui.legenda_test"], ["", "ui.ambiente_nessuno"]]
                             Gettone {
                                 required property var modelData
                                 testo: Core.tr(modelData[1]).toUpperCase()
-                                colore: modelData[0] === "" ? Core.c.testoTenue : Core.coloreHost({ stato: modelData[0] })
+                                colore: modelData[0] === "" ? Core.c.dim_text : Core.coloreHost({ state: modelData[0] })
                                 accento: opzioni.ambiente === modelData[0]
                                 onPremuto: opzioni.ambiente = modelData[0]
                             }
@@ -240,8 +240,8 @@ FloatingWindow {
                     Titolo { text: Core.tr("ui.host_manutenzione") }
                     Row {
                         spacing: 6
-                        Gettone { testo: Core.tr("ui.attivo").toUpperCase(); colore: Core.c.manutenzione; accento: opzioni.manutenzione; onPremuto: opzioni.manutenzione = true }
-                        Gettone { testo: Core.tr("ui.disattivo").toUpperCase(); colore: Core.c.testoTenue; accento: !opzioni.manutenzione; onPremuto: opzioni.manutenzione = false }
+                        Gettone { testo: Core.tr("ui.attivo").toUpperCase(); colore: Core.c.maintenance; accento: opzioni.manutenzione; onPremuto: opzioni.manutenzione = true }
+                        Gettone { testo: Core.tr("ui.disattivo").toUpperCase(); colore: Core.c.dim_text; accento: !opzioni.manutenzione; onPremuto: opzioni.manutenzione = false }
                     }
                     Aiuto { text: Core.tr("ui.opz_manutenzione_aiuto") }
                 }
@@ -290,7 +290,7 @@ FloatingWindow {
                 // --- colore ---
                 Column {
                     width: contenuto.col; spacing: 6
-                    Titolo { text: Core.tr("ui.campo_colore"); color: opzioni.erroreColore ? Core.c.critico : Core.c.testoTenue }
+                    Titolo { text: Core.tr("ui.campo_colore"); color: opzioni.erroreColore ? Core.c.critical : Core.c.dim_text }
                     Grid {
                         columns: 7; spacing: 6
                         // automatico: il colore dell'ambiente
@@ -304,14 +304,14 @@ FloatingWindow {
                                 Hex {
                                     anchors.fill: parent
                                     riempimento: tassello.modelData === "" ? "transparent" : tassello.modelData
-                                    tratto: tassello.scelto ? Core.c.testo : (tassello.modelData === "" ? Core.c.testoTenue : "transparent")
+                                    tratto: tassello.scelto ? Core.c.text : (tassello.modelData === "" ? Core.c.dim_text : "transparent")
                                     spessore: tassello.scelto ? 2 : 1
                                 }
                                 Text {
                                     visible: tassello.modelData === ""
                                     anchors.centerIn: parent
                                     text: "A"
-                                    color: Core.c.testoTenue
+                                    color: Core.c.dim_text
                                     font.family: Core.fontTitoli; font.pixelSize: 11; font.bold: true
                                 }
                                 MouseArea {
@@ -327,7 +327,7 @@ FloatingWindow {
                         Rectangle {
                             width: 34; height: 34
                             color: /^#[0-9a-fA-F]{6}$/.test(campoColore.testo.trim()) ? campoColore.testo.trim() : "transparent"
-                            border.width: 1; border.color: Core.c.lineaInattiva
+                            border.width: 1; border.color: Core.c.inactive_line
                         }
                         Campo {
                             id: campoColore
@@ -358,7 +358,7 @@ FloatingWindow {
                             }
                         }
                     }
-                    Campo { id: campoIndirizzo; width: parent.width; suggerimento: Core.tr("ui.campo_indirizzo") + " (" + (opzioni.h ? opzioni.h.nome : "") + ")"; onInvio: opzioni.salva() }
+                    Campo { id: campoIndirizzo; width: parent.width; suggerimento: Core.tr("ui.campo_indirizzo") + " (" + (opzioni.h ? opzioni.h.name : "") + ")"; onInvio: opzioni.salva() }
                     Row {
                         width: parent.width; spacing: 6
                         Campo { id: campoUtente; width: parent.width * 0.62; suggerimento: Core.tr("ui.campo_utente"); onInvio: opzioni.salva() }
@@ -393,8 +393,8 @@ FloatingWindow {
                     Titolo { text: Core.tr("ui.campo_note") }
                     Smussato {
                         width: parent.width; height: 86; smusso: 7
-                        riempimento: Core.c.superficie
-                        linea: campoNote.activeFocus ? Core.c.accento : Core.c.lineaInattiva
+                        riempimento: Core.c.surface
+                        linea: campoNote.activeFocus ? Core.c.accent : Core.c.inactive_line
                         Flickable {
                             anchors { fill: parent; margins: 10 }
                             contentHeight: campoNote.contentHeight
@@ -403,8 +403,8 @@ FloatingWindow {
                                 id: campoNote
                                 width: parent.width
                                 wrapMode: TextEdit.Wrap
-                                color: Core.c.testo
-                                selectionColor: Core.alfa(Core.c.accento, 0.4)
+                                color: Core.c.text
+                                selectionColor: Core.alfa(Core.c.accent, 0.4)
                                 font.family: Core.fontMono; font.pixelSize: 12
                                 activeFocusOnTab: true
                             }
@@ -425,7 +425,7 @@ FloatingWindow {
         Text {
             anchors { right: parent.right; bottom: parent.bottom; margins: 22 }
             text: Core.tr("ui.opz_tasti")
-            color: Core.alfa(Core.c.testoTenue, 0.8)
+            color: Core.alfa(Core.c.dim_text, 0.8)
             font.family: Core.fontMono; font.pixelSize: 10
         }
     }

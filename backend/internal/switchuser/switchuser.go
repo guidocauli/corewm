@@ -32,10 +32,10 @@ const (
 
 // Stato dice se il cambio utente si può fare e come.
 type State struct {
-	Possible bool   `json:"possibile"`
-	Handler  string `json:"gestore"` // lightdm, sddm, gdm, greetd… ("" = sconosciuto)
-	Mode     string `json:"modo,omitempty"`
-	Reason   string `json:"motivo,omitempty"`
+	Possible bool   `json:"possible"`
+	Handler  string `json:"handler"` // lightdm, sddm, gdm, greetd… ("" = sconosciuto)
+	Mode     string `json:"mode,omitempty"`
+	Reason   string `json:"reason,omitempty"`
 	greeter  string // sessione logind del greeter (modo logind o gdm)
 }
 

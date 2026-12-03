@@ -56,7 +56,7 @@ Item {
     }
 
     // velo: un clic fuori chiude
-    Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.fondo, 0.8) }
+    Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.background, 0.8) }
     MouseArea { anchors.fill: parent; onClicked: sf.chiudi() }
 
     FolderListModel {
@@ -71,11 +71,11 @@ Item {
         width: Math.min(620, sf.width - 40)
         height: Math.min(480, sf.height - 40)
         anchors.centerIn: parent
-        riempimento: Core.c.fondo
-        linea: Core.c.accento
+        riempimento: Core.c.background
+        linea: Core.c.accent
         MouseArea { anchors.fill: parent }
 
-        Etichetta { x: 1; y: 1; taglio: Core.forme.smusso; testo: sf.titolo || Core.tr("ui.file_scegli") }
+        Etichetta { x: 1; y: 1; taglio: Core.forme.bevel; testo: sf.titolo || Core.tr("ui.file_scegli") }
         Column {
             x: 16; y: 40
             width: parent.width - 32
@@ -88,13 +88,13 @@ Item {
                 Pulsante { implicitWidth: 40; testo: "~"; onPremuto: sf.vai(sf.home) }
                 Smussato {
                     width: parent.width - 92; height: 34; smusso: 7
-                    riempimento: Core.c.superficie
-                    linea: percorso.activeFocus ? Core.c.accento : Core.c.lineaInattiva
+                    riempimento: Core.c.surface
+                    linea: percorso.activeFocus ? Core.c.accent : Core.c.inactive_line
                     TextInput {
                         id: percorso
                         anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                         verticalAlignment: TextInput.AlignVCenter
-                        color: Core.c.testo
+                        color: Core.c.text
                         font.family: Core.fontMono; font.pixelSize: 12
                         clip: true
                         selectByMouse: true
@@ -111,8 +111,8 @@ Item {
                 width: parent.width
                 height: parent.height - 34 - 8 - 34 - 8
                 smusso: 6
-                riempimento: Core.c.superficie
-                linea: Core.c.lineaInattiva
+                riempimento: Core.c.surface
+                linea: Core.c.inactive_line
                 ListView {
                     id: elenco
                     anchors { fill: parent; margins: 6 }
@@ -128,13 +128,13 @@ Item {
                         readonly property bool buono: !fileIsDir && sf.filtro(fileName)
                         width: elenco.width
                         height: 26
-                        color: sf.selezionato === filePath ? Core.alfa(Core.c.accento, 0.25)
-                             : (area.containsMouse ? Core.alfa(Core.c.accento, 0.1) : "transparent")
+                        color: sf.selezionato === filePath ? Core.alfa(Core.c.accent, 0.25)
+                             : (area.containsMouse ? Core.alfa(Core.c.accent, 0.1) : "transparent")
                         Text {
                             x: 8; anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 16; elide: Text.ElideMiddle
                             text: (voce.fileIsDir ? "▸ " + voce.fileName + "/" : "   " + voce.fileName)
-                            color: voce.fileIsDir ? Core.c.accento : (voce.buono ? Core.c.testo : Core.c.testoTenue)
+                            color: voce.fileIsDir ? Core.c.accent : (voce.buono ? Core.c.text : Core.c.dim_text)
                             font.family: Core.fontMono; font.pixelSize: 12
                         }
                         MouseArea {

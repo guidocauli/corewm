@@ -9,7 +9,7 @@ Column {
 
     readonly property var voci: {
         const m = Core.config.snippet || {}
-        return Object.keys(m).sort().map(k => ({ nome: k, comando: String(m[k]) }))
+        return Object.keys(m).sort().map(k => ({ name: k, command: String(m[k]) }))
     }
     readonly property real cNome: 160
     readonly property real cAzioni: 84
@@ -22,17 +22,17 @@ Column {
         property string suggerimento: ""
         signal invio()
         height: 34; smusso: 6
-        riempimento: Core.c.superficie
-        linea: inp.activeFocus ? Core.c.accento : Core.c.lineaInattiva
+        riempimento: Core.c.surface
+        linea: inp.activeFocus ? Core.c.accent : Core.c.inactive_line
         TextInput {
             id: inp
             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
             verticalAlignment: TextInput.AlignVCenter
-            color: Core.c.testo; font.family: Core.fontMono; font.pixelSize: 12
+            color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12
             clip: true; selectByMouse: true
             Keys.onReturnPressed: campo.invio()
             Keys.onEnterPressed: campo.invio()
-            Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: campo.suggerimento; color: Core.c.testoTenue; font: parent.font }
+            Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: campo.suggerimento; color: Core.c.dim_text; font: parent.font }
         }
     }
 
@@ -44,16 +44,16 @@ Column {
                 required property var modelData
                 width: modelData[0]
                 text: Core.tr(modelData[1]).toUpperCase()
-                color: Core.c.testoTenue
+                color: Core.c.dim_text
                 font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
             }
         }
     }
-    Rectangle { width: tab.width; height: 1; color: Core.alfa(Core.c.accento, 0.4) }
+    Rectangle { width: tab.width; height: 1; color: Core.alfa(Core.c.accent, 0.4) }
     Text {
         visible: tab.voci.length === 0
         text: Core.tr("ui.snippet_nessuno")
-        color: Core.c.testoTenue
+        color: Core.c.dim_text
         font.family: Core.fontMono; font.pixelSize: 12
     }
     Repeater {
@@ -62,23 +62,23 @@ Column {
             id: riga
             required property var modelData
             spacing: 8
-            Text { width: tab.cNome; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: riga.modelData.nome; color: Core.c.testo; font.family: Core.fontMono; font.pixelSize: 13 }
+            Text { width: tab.cNome; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: riga.modelData.name; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 13 }
             // il comando si corregge sul posto (Invio salva)
             Campo {
                 id: cmdRiga
                 width: tab.cCmd
-                testo: riga.modelData.comando
-                onInvio: if (testo.trim()) Core.salvaConfig("snippet." + riga.modelData.nome, testo.trim())
+                testo: riga.modelData.command
+                onInvio: if (testo.trim()) Core.salvaConfig("snippet." + riga.modelData.name, testo.trim())
             }
             Pulsante {
                 width: tab.cAzioni; implicitHeight: 34; dimensione: 11
                 anchors.verticalCenter: parent.verticalCenter
                 testo: Core.tr("ui.togli")
-                onPremuto: Core.salvaConfig("snippet." + riga.modelData.nome, "")
+                onPremuto: Core.salvaConfig("snippet." + riga.modelData.name, "")
             }
         }
     }
-    Rectangle { width: tab.width; height: 1; color: Core.c.lineaInattiva }
+    Rectangle { width: tab.width; height: 1; color: Core.c.inactive_line }
     Row {
         spacing: 8
         Campo { id: nomeNuovo; width: tab.cNome; suggerimento: "log-nginx"; onInvio: cmdNuovo.input.forceActiveFocus() }

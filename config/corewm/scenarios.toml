@@ -1,20 +1,20 @@
 # Core:WM — scenari: spazi di lavoro già disposti
 # Guido Cauli <guido.cauli@gmail.com>
 #
-# Ogni passo può passare a uno spazio di lavoro (workspace, da 1 a 99) e
+# Ogni passo ([[scenario.step]]) può passare a uno spazio di lavoro (workspace, da 1 a 99) e
 # lanciare un comando (exec). ION dispone le tessere da sé.
 
 [[scenario]]
-nome = "Controllo cluster"
-descrizione = "Due nodi affiancati e il monitor locale"
+name = "Controllo cluster"
+description = "Due nodi affiancati e il monitor locale"
 
-[[scenario.passo]]
+[[scenario.step]]
 workspace = "2"
 exec = "corewmctl ssh pve-01"
 
-[[scenario.passo]]
+[[scenario.step]]
 exec = "corewmctl ssh ldap01"
 
-[[scenario.passo]]
+[[scenario.step]]
 workspace = "3"
 exec = "corewmctl term btop"
