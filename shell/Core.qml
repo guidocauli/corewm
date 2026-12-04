@@ -275,7 +275,42 @@ Singleton {
     // { id senza .desktop: true }; null finché non arriva la risposta
     property var appConsentite: null
     onLanciatoreApertoChanged: if (lanciatoreAperto) procApps.avvia()
-    function alternaLanciatore() { if (!lanciatoreAperto) chiudiAnello(); lanciatoreAperto = !lanciatoreAperto }
+    function alternaLanciatore() { if (!lanciatoreAperto) { chiudiAnello(); ricercaAperta = false } lanciatoreAperto = !lanciatoreAperto }
+
+    // ricerca al centro dello schermo (Mod+Spazio): app, comandi, file, finestre, host
+    property bool ricercaAperta: false
+    // testo con cui aprirla (qs ipc call search query …), poi si svuota
+    property string testoRicerca: ""
+    function alternaRicerca() {
+        if (!ricercaAperta) { chiudiAnello(); lanciatoreAperto = false; procRecenti.avvia(); procHosts.avvia() }
+        ricercaAperta = !ricercaAperta
+    }
+    // dimensione leggibile (byte)
+    function dimensione(n) {
+        n = Number(n) || 0
+        const u = ["B", "KiB", "MiB", "GiB", "TiB"]
+        let i = 0
+        while (n >= 1024 && i < u.length - 1) { n /= 1024; i++ }
+        return (i === 0 ? n : n.toFixed(n < 10 ? 1 : 0)) + " " + u[i]
+    }
+    // sezioni delle Impostazioni (anche per la ricerca)
+    readonly property var sezioniImpostazioni: [
+        { id: "generale", key: "ui.sez_generale" },
+        { id: "appearance",  key: "ui.sez_aspetto" },
+        { id: "app",      key: "ui.sez_app" },
+        { id: "bar",    key: "ui.sez_barra" },
+        { id: "schermi",  key: "ui.sez_schermi" },
+        { id: "workspaces",    key: "ui.sez_spazi" },
+        { id: "input",    key: "ui.sez_input" },
+        { id: "power", key: "ui.sez_alimentazione" },
+        { id: "audio", key: "ui.sez_audio" },
+        { id: "shortcuts", key: "ui.sez_scorciatoie" },
+        { id: "defaults", key: "ui.sez_predefinite" },
+        { id: "notifications", key: "ui.sez_notifiche" },
+        { id: "host",     key: "ui.sez_host" },
+        { id: "ssh",      key: "ui.sez_ssh" },
+        { id: "scenarios",  key: "ui.sez_scenari" }
+    ]
 
     // contagocce: apriContagocce(f) e f("#rrggbb") al clic (niente se annullato)
     property bool contagocceAperto: false
@@ -624,7 +659,7 @@ Singleton {
     function opzioniFinestraAttiva() { procFocus.avvia() }
 
     function aggiorna() {
-        procHosts.avvia(); procRecenti.avvia(); procScenari.avvia()
+        procHosts.avvia(); procRecenti.avvia(); procScenari.avvia(); procApps.avvia()
     }
 
     // rilegge tutto: testi, tema, configurazione, temi e lingue disponibili
@@ -1013,7 +1048,8 @@ Singleton {
         alRisultato: function (d) {
             const m = {}
             for (const a of (d || [])) m[String(a.id).replace(/\.desktop$/, "")] = true
-            root.appConsentite = m
+            // solo se cambia: un elenco nuovo ricostruirebbe tutte le tessere
+            if (JSON.stringify(m) !== JSON.stringify(root.appConsentite)) root.appConsentite = m
         }
     }
     Chiamata {

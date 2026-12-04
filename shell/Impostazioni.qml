@@ -24,23 +24,7 @@ FloatingWindow {
     onVisibleChanged: if (!visible && aperto) Core.impostazioniAperte = false
     Component.onCompleted: visible = aperto
 
-    readonly property var sezioni: [
-        { id: "generale", key: "ui.sez_generale" },
-        { id: "appearance",  key: "ui.sez_aspetto" },
-        { id: "app",      key: "ui.sez_app" },
-        { id: "bar",    key: "ui.sez_barra" },
-        { id: "schermi",  key: "ui.sez_schermi" },
-        { id: "workspaces",    key: "ui.sez_spazi" },
-        { id: "input",    key: "ui.sez_input" },
-        { id: "power", key: "ui.sez_alimentazione" },
-        { id: "audio", key: "ui.sez_audio" },
-        { id: "shortcuts", key: "ui.sez_scorciatoie" },
-        { id: "defaults", key: "ui.sez_predefinite" },
-        { id: "notifications", key: "ui.sez_notifiche" },
-        { id: "host",     key: "ui.sez_host" },
-        { id: "ssh",      key: "ui.sez_ssh" },
-        { id: "scenarios",  key: "ui.sez_scenari" }
-    ]
+    readonly property var sezioni: Core.sezioniImpostazioni
     // sezioni in file a parte
     readonly property var fileSezioni: ({ ssh: "ImpSsh.qml", schermi: "ImpSchermi.qml", workspaces: "ImpSpazi.qml", input: "ImpInput.qml",
         shortcuts: "ImpScorciatoie.qml", defaults: "ImpPredefinite.qml", notifications: "ImpNotifiche.qml",

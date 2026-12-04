@@ -2,6 +2,9 @@
 // Tutte le app a tutto schermo (come Mission Control / Launchpad): ricerca,
 // filtro per tipologia (categorie freedesktop), ordine per tipologia o per
 // nome. Mod+P o "qs ipc call launcher toggle"; frecce, Invio, Esc.
+// Come il cassetto resta sempre sulla scena (1×1, trasparente, senza input né
+// tastiera) con le tessere già pronte: si apre subito e, chiudendosi, non
+// distrugge una superficie (che faceva sparire per un attimo la shell).
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -9,13 +12,20 @@ import Quickshell.Wayland
 PanelWindow {
     id: lan
     screen: Core.schermoUI
-    visible: Core.lanciatoreAperto
-    anchors { top: true; bottom: true; left: true; right: true }
+    visible: true
+    readonly property bool aperto: Core.lanciatoreAperto
+    anchors { top: true; bottom: lan.aperto; left: lan.aperto; right: true }
+    implicitWidth: 1
+    implicitHeight: 1
     exclusionMode: ExclusionMode.Ignore
-    color: Core.alfa(Core.c.background, 0.94)
+    color: lan.aperto ? Core.alfa(Core.c.background, 0.94) : "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: lan.aperto ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.namespace: "corewm-lanciatore"
+    mask: Region { width: lan.aperto ? lan.width : 0; height: lan.aperto ? lan.height : 0 }
+    // il contenuto ha sempre la misura dello schermo: le tessere non si
+    // ridispongono a ogni apertura
+    Binding { target: lan.contentItem; property: "visible"; value: lan.aperto }
 
     // categorie principali freedesktop, nell'ordine in cui compaiono
     readonly property var categorie: ["Network", "Office", "Development", "Graphics", "AudioVideo", "Game",
@@ -38,7 +48,6 @@ PanelWindow {
 
     // app visibili: ricerca + filtro; gruppi per categoria o un gruppo solo
     readonly property var gruppi: {
-        if (!visible) return []
         const q = ricerca.text.trim().toLowerCase()
         const c = (t) => t && String(t).toLowerCase().indexOf(q) >= 0
         const tutte = DesktopEntries.applications.values.filter(e => !e.noDisplay && lan.consentita(e)
@@ -58,7 +67,6 @@ PanelWindow {
     }
     // categorie presenti (per i filtri)
     readonly property var presenti: {
-        if (!visible) return []
         const s = {}
         for (const e of DesktopEntries.applications.values) if (!e.noDisplay && consentita(e)) s[categoriaDi(e)] = true
         return categorie.concat(["Other"]).filter(k => s[k])
@@ -67,7 +75,7 @@ PanelWindow {
     readonly property real tessera: 128
     readonly property int colonne: Math.max(1, Math.floor((griglia.width + 12) / (tessera + 12)))
 
-    onVisibleChanged: if (visible) {
+    onApertoChanged: if (aperto) {
         ricerca.text = ""; filtro = ""; indice = 0; vista.contentY = 0
         Qt.callLater(() => ricerca.forceActiveFocus())
         Core.risincronizza()
@@ -94,6 +102,10 @@ PanelWindow {
     }
     onIndiceChanged: mostra(indice)
 
+    Item {
+    id: tutto
+    width: lan.screen ? lan.screen.width : 1920
+    height: lan.screen ? lan.screen.height : 1080
     MouseArea { anchors.fill: parent; onClicked: Core.lanciatoreAperto = false }
 
     Column {
@@ -280,6 +292,8 @@ PanelWindow {
                 }
             }
         }
+    }
+
     }
 
     // clic destro: le azioni del .desktop ([Desktop Action …]); un menu solo

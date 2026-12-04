@@ -58,6 +58,7 @@ ShellRoot {
     // tasti multimediali per i lettori (serve il modulo Mpris di Quickshell)
     Loader { source: "Media.qml" }
     Lanciatore {}
+    Ricerca {}
     Loader {
         id: polkit
         source: "Polkit.qml"
@@ -77,6 +78,14 @@ ShellRoot {
         function close(): void { Core.chiudiAnello() }
         // apre l'anello con il testo già nella ricerca ("> comando" per la shell)
         function search(text: string): void { Core.cercaNellAnello(text) }
+    }
+    IpcHandler {
+        target: "search"
+        function toggle(): void { Core.alternaRicerca() }
+        function open(): void { if (!Core.ricercaAperta) Core.alternaRicerca() }
+        function close(): void { Core.ricercaAperta = false }
+        // apre la ricerca con il testo già scritto ("> comando" per i comandi)
+        function query(text: string): void { Core.testoRicerca = text; if (!Core.ricercaAperta) Core.alternaRicerca() }
     }
     IpcHandler {
         target: "launcher"

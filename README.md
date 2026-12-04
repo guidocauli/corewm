@@ -21,6 +21,8 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
   - Pulsanti della barra delle finestre: stato al passaggio e premuto ben visibili, il comando parte al rilascio; suggerimento sotto il pulsante dopo mezzo secondo.
   - Finestre in tessera ridimensionabili col mouse: si trascina il confine tra due tessere (o il lato destro di una colonna).
   - Tasti multimediali: volume (tenuto premuto si ripete), muto, microfono, riproduci/pausa, successivo, precedente, stop; ridefinibili nelle scorciatoie personali (azioni `volume-up`, `volume-down`, `mute`, `mic-mute`, `mixer`, `play-pause`, `media-next`, `media-previous`, `media-stop`).
+- **Ricerca** (`Super+Spazio`, `qs ipc call search toggle`, azione `search`): un campo al centro dello schermo con l'anteprima del risultato scelto e i filtri per tipologia (App, Comandi, File, Finestre, Host, Impostazioni; Tab per passare dall'una all'altra). Trova app, file e documenti (`corewmctl search`: documenti recenti, indice di plocate/locate se c'è, una visita a tempo della home), finestre aperte, host dell'inventario e sezioni delle Impostazioni; calcola espressioni (Invio le copia); esegue comandi (Invio, Maiusc+Invio nel terminale, `>` davanti per i soli comandi). Anteprima dei file: testo, immagini, voci delle cartelle.
+- **Elenco delle app** (`Super+P`): si apre subito (le tessere restano pronte) e chiudendolo la shell non sparisce più per un attimo.
 - **Morrigan**, l'auditor di sicurezza (`corewm-morrigan`, dall'anello → Sistema, dal pannello Host «Scansiona (Morrigan)», `corewmctl audit`)
   - **Rete**: dispositivi della LAN con IP, MAC e produttore; con i privilegi `arp-scan` (password via pkexec), senza `nmap -sn` più la tabella ARP del kernel (fino a una /22). Dispositivi nuovi, spariti o con IP cambiato rispetto allo scan precedente; dispositivi noti con un nome; dall'inventario host di Core:WM i nomi degli indirizzi.
   - **Porte**: `nmap` su host di Core:WM, indirizzi, intervalli e reti (IPv4 o IPv6), profili Scoperta, Rapido (100 porte, servizi) e Completo (1000 porte, versioni, script NSE di base, sistema operativo con i privilegi); SYN scan con i privilegi, TCP connect senza. Avanzamento, annullamento (anche dello scan avviato con pkexec), porte aperte e chiuse rispetto allo scan precedente.
@@ -339,6 +341,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super+Tab` | Finestre dello spazio in piccolo (Tab/frecce scelgono, Invio o clic aprono, S ordina per app, Esc chiude) |
 | `Super+Shift+Tab` | Nido degli spazi di lavoro (clic, 1–7 o frecce e Invio) |
 | `Ctrl+Super` (da soli) | Nido degli spazi di lavoro, apre e chiude |
+| `Super+Spazio` | Ricerca: app, comandi, file e documenti, finestre, host, impostazioni, calcoli |
 | Tasti multimediali | Volume, muto, microfono, riproduci/pausa, successivo, precedente, stop |
 | Tasto centrale tenuto | Nido degli spazi: verso uno spazio e rilascia |
 | Tasto centrale trascinato su una finestra | La porta nello spazio su cui la si lascia |

@@ -87,7 +87,7 @@ var ShortcutActions = []string{
 	"workspace-1", "workspace-2", "workspace-3", "workspace-4", "workspace-5", "workspace-6", "workspace-7",
 	"send-1", "send-2", "send-3", "send-4", "send-5", "send-6", "send-7",
 	"notifications", "clipboard", "host", "notes", "lock",
-	"volume-up", "volume-down", "mute", "mic-mute", "mixer",
+	"search", "volume-up", "volume-down", "mute", "mic-mute", "mixer",
 	"play-pause", "media-next", "media-previous", "media-stop",
 }
 

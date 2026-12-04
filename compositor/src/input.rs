@@ -123,6 +123,7 @@ pub fn azione_da_nome(n: &str) -> Option<Azione> {
         "exit" => Azione::Esci,
         "ring" => Azione::Anello,
         "launcher" => Azione::Shell("launcher toggle"),
+        "search" => Azione::Shell("search toggle"),
         "expose" => Azione::Esposizione(0),
         "nest" => Azione::Nido,
         "scratch" => Azione::Scratch,
@@ -245,6 +246,8 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         Keysym::Return if !shift => Azione::Terminale,
         Keysym::x | Keysym::X if shift => Azione::Chiudi,
         Keysym::space if shift => Azione::Fluttua,
+        // ricerca al centro dello schermo
+        Keysym::space => Azione::Shell("search toggle"),
         Keysym::Escape if shift => Azione::Esci,
         Keysym::Escape => Azione::RilasciaCattura,
         Keysym::Tab if !shift => Azione::Esposizione(0),

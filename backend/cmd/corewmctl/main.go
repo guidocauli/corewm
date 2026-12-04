@@ -34,6 +34,7 @@ import (
 	"corewm/internal/hosts"
 	"corewm/internal/i18n"
 	"corewm/internal/recent"
+	"corewm/internal/search"
 	"corewm/internal/scenarios"
 	"corewm/internal/sources"
 	"corewm/internal/stats"
@@ -642,6 +643,31 @@ func run(cmd string, args []string) error {
 
 	case "audit":
 		return cmdAudit(dir, args)
+
+	case "search":
+		// file (documenti recenti, plocate/locate, la home) e comandi nel PATH
+		n, q := 40, []string{}
+		for i := 0; i < len(args); i++ {
+			if args[i] == "--limit" && i+1 < len(args) {
+				if v, err := strconv.Atoi(args[i+1]); err == nil && v > 0 {
+					n = v
+				}
+				i++
+				continue
+			}
+			q = append(q, args[i])
+		}
+		return printJSON(search.Search(context.Background(), strings.Join(q, " "), n))
+
+	case "search-preview":
+		if err := atLeast(args, 1, "search-preview PATH"); err != nil {
+			return err
+		}
+		p, err := search.PreviewOf(args[0])
+		if err != nil {
+			return err
+		}
+		return printJSON(p)
 
 	case "battery-notify":
 		// usato da ION: avviso di batteria bassa o critica, con i testi tradotti
