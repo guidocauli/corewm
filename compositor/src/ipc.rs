@@ -11,6 +11,8 @@
 //   {"cmd":"move","number":3,"stay":true,"app":"foot","title":"…"}
 //                                      manda quella finestra nello spazio 3 e resta qui
 //   {"cmd":"focus","id":12}             fuoco a una finestra (anche in altri spazi)
+//   {"cmd":"activation-allow","app":"thunderbird"}  la prossima richiesta di
+//                                      attivazione di quell'app (entro 5 s) ha il fuoco
 //   {"cmd":"close","id":12}             chiude (senza id: quella attiva)
 //   {"cmd":"float","id":12}             tessera <-> fluttuante
 //   {"cmd":"minimize","id":12}          riduce nella barra ("restore" la riporta)
@@ -207,6 +209,21 @@ pub fn stato(st: &CoreWm) -> Value {
     json!({ "event": "state", "workspaces": spazi(st), "windows": finestre(st), "keyboard": st.stato_layout() })
 }
 
+/// 2: stesso app_id; 1: stesso a meno del dominio ("org.mozilla.thunderbird"
+/// e "thunderbird", "org.gnome.Evolution.desktop" ed "evolution"); 0: diverse
+pub fn stessa_app(a: &str, b: &str) -> u8 {
+    let norma = |x: &str| x.trim_end_matches(".desktop").to_ascii_lowercase();
+    let (a, b) = (norma(a), norma(b));
+    if a.is_empty() || b.is_empty() {
+        return 0;
+    }
+    if a == b {
+        return 2;
+    }
+    let corto = |x: &str| x.rsplit('.').next().unwrap_or(x).to_string();
+    u8::from(corto(&a) == corto(&b))
+}
+
 fn finestra_da(st: &CoreWm, r: &Value) -> Option<smithay::desktop::Window> {
     if let Some(id) = r["id"].as_u64() {
         return st.finestre.iter().find(|f| f.id == id).map(|f| f.window.clone());
@@ -225,11 +242,15 @@ fn finestra_da(st: &CoreWm, r: &Value) -> Option<smithay::desktop::Window> {
     }
     // solo l'app (Monarch già aperto: corewmctl window-focus --app …)
     if let Some(app) = r["app"].as_str().filter(|a| !a.is_empty()) {
-        return st
-            .finestre
+        // uguale, poi a meno del dominio: "org.mozilla.thunderbird" e
+        // "thunderbird", "org.gnome.Evolution" ed "evolution"
+        let ids: Vec<(smithay::desktop::Window, String)> =
+            st.finestre.iter().map(|f| (f.window.clone(), CoreWm::titolo(&f.window).1)).collect();
+        return ids
             .iter()
-            .find(|f| CoreWm::titolo(&f.window).1.eq_ignore_ascii_case(app))
-            .map(|f| f.window.clone());
+            .find(|(_, a)| stessa_app(a, app) == 2)
+            .or_else(|| ids.iter().find(|(_, a)| stessa_app(a, app) == 1))
+            .map(|(w, _)| w.clone());
     }
     st.attiva()
 }
@@ -354,6 +375,14 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                 ok
             }
             _ => errore("invalid workspace number"),
+        },
+        "activation-allow" => match r["app"].as_str().filter(|a| !a.is_empty()) {
+            Some(app) => {
+                st.attivazioni_concesse.retain(|(_, t)| t.elapsed().as_secs() < 5);
+                st.attivazioni_concesse.push((app.to_string(), std::time::Instant::now()));
+                ok
+            }
+            None => errore("missing app"),
         },
         "focus" => match finestra_da(st, r) {
             Some(w) => {
@@ -553,4 +582,19 @@ pub fn notifica(st: &mut CoreWm) {
     let riga = format!("{testo}\n");
     st.ipc.iscritti.retain(|c| (&*c).write_all(riga.as_bytes()).is_ok());
     st.ipc.ultimo = testo;
+}
+
+#[cfg(test)]
+mod prove {
+    use super::stessa_app;
+
+    #[test]
+    fn app_con_e_senza_dominio() {
+        assert_eq!(stessa_app("thunderbird", "thunderbird"), 2);
+        assert_eq!(stessa_app("org.mozilla.Thunderbird", "thunderbird"), 1);
+        assert_eq!(stessa_app("org.gnome.Evolution", "org.gnome.Evolution.desktop"), 2);
+        assert_eq!(stessa_app("org.gnome.Evolution", "Evolution"), 1);
+        assert_eq!(stessa_app("foot", "firefox"), 0);
+        assert_eq!(stessa_app("", "foot"), 0);
+    }
 }

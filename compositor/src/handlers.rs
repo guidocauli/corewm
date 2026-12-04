@@ -493,7 +493,14 @@ impl XdgActivationHandler for CoreWm {
         // è visibile; altrimenti (o gettone vecchio) la si segna come urgente
         let Some(w) = self.window_di(&superficie) else { return };
         let visibile = self.finestra(&w).map(|f| self.visibile(f.spazio)).unwrap_or(false);
-        if dati.timestamp.elapsed().as_secs() < 10 && visibile {
+        // concessa dalla shell (clic su una notifica di quell'app): fuoco
+        // anche in un altro spazio, una volta sola
+        let app = CoreWm::titolo(&w).1;
+        self.attivazioni_concesse.retain(|(_, t)| t.elapsed().as_secs() < 5);
+        if let Some(i) = self.attivazioni_concesse.iter().position(|(a, _)| crate::ipc::stessa_app(&app, a) > 0) {
+            self.attivazioni_concesse.remove(i);
+            self.dai_fuoco(Some(w));
+        } else if dati.timestamp.elapsed().as_secs() < 10 && visibile {
             self.dai_fuoco(Some(w));
         } else if let Some(f) = self.finestra_mut(&w) {
             f.urgente = true;

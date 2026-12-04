@@ -955,6 +955,42 @@ Singleton {
     Timer { id: riavvioStato; interval: 10000; onTriggered: procStato.running = root.ogniControllo > 0 }
     // intervallo cambiato nelle Impostazioni: si riparte con quello nuovo
     onOgniControlloChanged: { procStato.running = false; if (ogniControllo > 0) riavvioStato.restart(); else statoHost = ({}) }
+    // Clic su una notifica D-Bus (o su una sua azione): l'app riceve
+    // ActionInvoked e si apre al punto giusto (il client di posta sull'email).
+    // Prima ION concede il fuoco alla prossima attivazione di quell'app, anche
+    // da un altro spazio: Quickshell non manda gettoni di attivazione.
+    // Senza azione "default": fuoco alla finestra dell'app, o la si avvia.
+    function azioneNotifica(n, identificatore) {
+        if (!n) return
+        const id = n.desktopEntry || n.appName || ""
+        let azione = null
+        for (let i = 0; i < n.actions.length; i++) if (n.actions[i].identifier === identificatore) azione = n.actions[i]
+        if (!linguettaFissa) linguetta = ""
+        if (azione) {
+            if (!id) { azione.invoke(); return }
+            const p = compConcessione.createObject(root, { command: [ctl, "activation-allow", "--app", id], azione: azione })
+            p.running = true
+            return
+        }
+        if (identificatore !== "default" || !id) return
+        const f = compConcessione.createObject(root, { command: [ctl, "window-focus", "--app", id], idApp: id })
+        f.running = true
+        if (!n.resident) n.dismiss()
+    }
+    Component {
+        id: compConcessione
+        Process {
+            id: pc
+            property var azione: null
+            property string idApp: ""
+            onExited: (codice) => {
+                // azione: la si invoca comunque; fuoco fallito: l'app non è aperta
+                if (pc.azione) { try { pc.azione.invoke() } catch (e) {} }
+                else if (codice !== 0 && pc.idApp && root.app(pc.idApp)) root.lanciaId(root.app(pc.idApp).id, "", "")
+                pc.destroy()
+            }
+        }
+    }
     function svuotaNotifiche() {
         esterne = []
         const v = server.trackedNotifications.values.slice()

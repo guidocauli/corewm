@@ -293,6 +293,9 @@ pub struct CoreWm {
     pub input: crate::impostazioni_input::Input,
     /// layout di tastiera: nomi xkb e indice attivo (per la barra)
     pub layout_tastiera: (Vec<String>, u32),
+    // app a cui la shell ha concesso il fuoco (clic su una notifica): la
+    // prossima richiesta di attivazione entro pochi secondi lo ottiene
+    pub attivazioni_concesse: Vec<(String, std::time::Instant)>,
     pub dispositivi: Vec<smithay::reexports::input::Device>,
     /// LED delle tastiere (Bloc Maiusc…), per quelle collegate dopo
     pub led: smithay::reexports::input::Led,
@@ -557,6 +560,7 @@ impl CoreWm {
             indici_uscite: HashMap::new(),
             input: Default::default(),
             layout_tastiera: (Vec::new(), 0),
+            attivazioni_concesse: Vec::new(),
             dispositivi: Vec::new(),
             led: smithay::reexports::input::Led::empty(),
             scorciatoie: Vec::new(),

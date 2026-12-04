@@ -406,6 +406,18 @@ func run(cmd string, args []string) error {
 		}
 		return comp.Command("focus", map[string]any{"app": app})
 
+	case "activation-allow":
+		// activation-allow --app APP: la prossima richiesta di attivazione di
+		// quell'app (entro 5 s) ha il fuoco, anche in un altro spazio
+		if err := requireION(); err != nil {
+			return err
+		}
+		app := flagValue(args, "--app", "")
+		if app == "" {
+			return atLeast(nil, 1, "activation-allow --app APP")
+		}
+		return comp.Command("activation-allow", map[string]any{"app": app})
+
 	case "focus":
 		if err := requireION(); err != nil {
 			return err

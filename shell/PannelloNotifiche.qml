@@ -155,6 +155,18 @@ Item {
                     smusso: 7
                     riempimento: Core.c.surface
                     linea: modelData.critica ? Core.c.critical : Core.c.inactive_line
+                    // azioni D-Bus: "default" è il clic sulla notifica, le altre sono pulsanti
+                    readonly property bool dbus: modelData.type === "dbus"
+                    readonly property var azioni: dbus && modelData.rif ? Array.prototype.filter.call(modelData.rif.actions, a => a.identifier !== "default" && a.text) : []
+
+                    // clic sul corpo: l'app si apre al punto della notifica
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: voce.dbus
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Core.azioneNotifica(voce.modelData.rif, "default")
+                    }
 
                     Column {
                         id: corpo
@@ -191,6 +203,21 @@ Item {
                             elide: Text.ElideRight
                             color: Core.c.dim_text
                             font.family: Core.fontMono; font.pixelSize: 12
+                        }
+                        Flow {
+                            width: parent.width
+                            visible: voce.azioni.length > 0
+                            spacing: 6
+                            topPadding: 2
+                            Repeater {
+                                model: voce.azioni
+                                Pulsante {
+                                    required property var modelData
+                                    implicitHeight: 22; dimensione: 10
+                                    testo: modelData.text
+                                    onPremuto: Core.azioneNotifica(voce.modelData.rif, modelData.identifier)
+                                }
+                            }
                         }
                     }
                     Pulsante {
