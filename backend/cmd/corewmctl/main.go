@@ -923,6 +923,9 @@ func run(cmd string, args []string) error {
 		}
 		return nil
 
+	case "monarch":
+		return cmdMonarch(args)
+
 	case "scenarios", "scenario", "scenario-switch", "scenario-stop", "scenario-put", "scenario-autostart", "scenario-output":
 		return cmdScenarios(dir, cmd, args)
 
