@@ -445,6 +445,47 @@ else
 fi
 
 # --- Quickshell -------------------------------------------------------------------
+# Debian e Ubuntu non hanno il pacchetto: si compila la versione indicata da
+# sorgente, con i moduli PAM (blocco dello schermo) e Polkit, in /usr/local.
+# Quickshell vuole Qt 6.6 o più recente (Debian 13, Ubuntu 25.04 e seguenti).
+QS_VERSIONE=v0.2.1
+QS_GIT=https://github.com/quickshell-mirror/quickshell
+compila_quickshell() {
+    local qt
+    qt="$(LC_ALL=C apt-cache policy qt6-base-dev 2>/dev/null | awk '/Candidate:/{print $2}')"
+    qt="${qt%%+*}"; qt="${qt%%-*}"
+    if [ -z "$qt" ] || [ "$qt" = "(none)" ] || ! printf '%s\n%s\n' 6.6.0 "$qt" | sort -V -C; then
+        avviso qs_qt_vecchio "${qt:-?}"; return 1
+    fi
+    chiedi qs_compila "$QS_VERSIONE" || return 1
+    installa_pacchetti git cmake ninja-build pkg-config spirv-tools wayland-protocols \
+        qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev \
+        qt6-wayland-dev qt6-wayland-private-dev qt6-shadertools-dev qt6-svg-dev qml6-module-qtquick-window \
+        libcli11-dev libjemalloc-dev libpam0g-dev libpipewire-0.3-dev libpolkit-agent-1-dev \
+        libglib2.0-dev libdrm-dev libgbm-dev libwayland-dev libxcb1-dev || return 1
+    local d="${TMPDIR:-/tmp}/corewm-quickshell-$$" log="${TMPDIR:-/tmp}/corewm-quickshell-$$.log"
+    info qs_compilo "$QS_VERSIONE"
+    if [ "$PROVA" = 1 ]; then
+        esegui git clone --depth 1 --branch "$QS_VERSIONE" "$QS_GIT" "$d"
+        esegui cmake -S "$d" -B "$d/build" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=/usr/local
+        esegui $SUDO cmake --install "$d/build"
+        return 0
+    fi
+    if git clone -q --depth 1 --branch "$QS_VERSIONE" "$QS_GIT" "$d" > "$log" 2>&1 \
+        && cmake -S "$d" -B "$d/build" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DCRASH_REPORTER=OFF -DSERVICE_PAM=ON -DSERVICE_POLKIT=ON -DSERVICE_GREETD=ON >> "$log" 2>&1 \
+        && cmake --build "$d/build" >> "$log" 2>&1 \
+        && $SUDO cmake --install "$d/build" >> "$log" 2>&1; then
+        rm -rf "$d" "$log"
+        hash -r
+        ok qs_compilato "$QS_VERSIONE"
+        return 0
+    fi
+    errore qs_compilazione_fallita "$log"
+    tail -n 15 "$log" | sed 's/^/    /' >&2
+    rm -rf "$d"
+    return 1
+}
 passo passo_quickshell
 QS="$(command -v qs || command -v quickshell || true)"
 if [ -n "$QS" ]; then
@@ -466,6 +507,8 @@ else
             debian)
                 if [ -n "$(disponibili quickshell)" ]; then
                     chiedi qs_repo && installa_pacchetti quickshell && installato=1
+                else
+                    compila_quickshell && installato=1
                 fi ;;
             fedora)
                 chiedi qs_fedora && esegui $SUDO dnf copr enable -y errornointernet/quickshell \
@@ -626,7 +669,8 @@ if [ "$AGGIORNA" = 1 ]; then
     if [ "$PROVA" = 0 ] && pgrep -x corewm-ion >/dev/null 2>&1 && "$PREFIX/bin/corewmctl" action restart-shell >/dev/null 2>&1; then
         ok aggiorna_shell
     fi
-    [ "$ION_CAMBIATO" = 1 ] && pgrep -x corewm-ion >/dev/null 2>&1 && info aggiorna_ion
+    if [ "$ION_CAMBIATO" = 1 ] && pgrep -x corewm-ion >/dev/null 2>&1; then info aggiorna_ion; fi
 else
     info tasti
 fi
+exit 0
