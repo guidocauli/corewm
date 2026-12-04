@@ -15,7 +15,7 @@ QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PREFIX="${PREFIX:-$HOME/.local}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-SI=0; PROVA=0; SENZA_PACCHETTI=0; DISINSTALLA=0; AGGIORNA=0; LINGUA=""
+SI=0; PROVA=0; SENZA_PACCHETTI=0; SENZA_AGGIORNAMENTO=0; DISINSTALLA=0; AGGIORNA=0; LINGUA=""
 ARGOMENTI=("$@")
 
 # --- messaggi ----------------------------------------------------------------
@@ -85,6 +85,7 @@ while [ $# -gt 0 ]; do
         --si|--yes) SI=1 ;;
         --prova|--dry-run) PROVA=1 ;;
         --senza-pacchetti|--no-packages) SENZA_PACCHETTI=1 ;;
+        --senza-aggiornamento|--no-refresh) SENZA_AGGIORNAMENTO=1 ;;
         --disinstalla|--uninstall) DISINSTALLA=1 ;;
         --aggiorna|--update) AGGIORNA=1; SENZA_PACCHETTI=1 ;;
         --sessione|--session) ;;   # la sessione si installa sempre (opzione rimasta per compatibilità)
@@ -297,6 +298,30 @@ installa_pacchetti() {
     esac
 }
 
+# aggiorna_repository: indici dei repository aggiornati prima di installare
+# (una volta per esecuzione). Su Arch "pacman -Sy" senza "-u" porterebbe a
+# un aggiornamento parziale: lì si aggiorna tutto il sistema (pacman -Syu).
+REPO_AGGIORNATI=0
+aggiorna_repository() {
+    [ "$REPO_AGGIORNATI" = 1 ] || [ "$SENZA_AGGIORNAMENTO" = 1 ] && return 0
+    REPO_AGGIORNATI=1
+    case "$FAMIGLIA" in
+        arch)
+            chiedi chiedi_aggiorna_arch || return 0
+            local extra=()
+            [ "$SI" = 1 ] && extra=(--noconfirm)
+            esegui $SUDO pacman -Syu "${extra[@]}" || avviso repo_falliti ;;
+        debian)
+            info repo_aggiorno "apt-get update"
+            esegui $SUDO apt-get update -qq || avviso repo_falliti ;;
+        fedora)
+            # dnf da utente legge solo la cache: i repository appena abilitati (EPEL) mancherebbero
+            info repo_aggiorno "dnf makecache --refresh"
+            esegui $SUDO dnf -q makecache --refresh >/dev/null || avviso repo_falliti ;;
+    esac
+    return 0
+}
+
 # disponibili PACCHETTO...: quelli che i repository attivi offrono (uno per riga)
 disponibili() {
     case "$FAMIGLIA" in
@@ -330,9 +355,7 @@ if [ ${#DA_INSTALLARE[@]} -gt 0 ]; then
             [ "$EL" = 1 ] && abilita_epel
             # indici aggiornati, poi solo i pacchetti che esistono: un nome
             # assente farebbe fallire tutta l'installazione (apt, dnf)
-            [ "$FAMIGLIA" = debian ] && esegui $SUDO apt-get update -qq
-            # dnf da utente legge solo la cache: i repository appena abilitati (EPEL) mancherebbero
-            [ "$FAMIGLIA" = fedora ] && esegui $SUDO dnf -q makecache >/dev/null
+            aggiorna_repository
             if [ "$PROVA" = 1 ]; then
                 CI_SONO=("${DA_INSTALLARE[@]}")
             else
@@ -371,6 +394,7 @@ else
         debian) PW=(pipewire pipewire-pulse pipewire-bin wireplumber) ;;
         fedora) PW=(pipewire pipewire-pulseaudio pipewire-utils wireplumber) ;;
     esac
+    aggiorna_repository
     [ "$PROVA" = 0 ] && mapfile -t PW < <(disponibili "${PW[@]}")
     if [ ${#PW[@]} -eq 0 ]; then
         avviso audio_assente
@@ -414,6 +438,7 @@ if [ -n "$QS" ]; then
 else
     installato=0
     if [ "$SENZA_PACCHETTI" = 0 ]; then
+        aggiorna_repository
         case "$FAMIGLIA" in
             arch)
                 aur="$(command -v paru || command -v yay || true)"

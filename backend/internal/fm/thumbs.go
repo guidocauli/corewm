@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"image"
+	"image/color"
 	"image/draw"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -24,11 +25,67 @@ import (
 	"sync"
 	"time"
 
-	xdraw "golang.org/x/image/draw"
-
-	_ "golang.org/x/image/bmp"
-	_ "golang.org/x/image/webp"
 )
+
+// reduce rimpicciolisce src in dst facendo la media dei pixel di ogni
+// riquadro (filtro a scatola: niente seghettature anche riducendo molto).
+// Accesso diretto ai pixel per JPEG (YCbCr) e PNG (RGBA, NRGBA, grigi);
+// gli altri formati passano da At, più lento.
+func reduce(dst *image.NRGBA, src image.Image) {
+	sb := src.Bounds()
+	sw, sh := sb.Dx(), sb.Dy()
+	dw, dh := dst.Bounds().Dx(), dst.Bounds().Dy()
+	pixel := func(x, y int) (r, g, b, a uint32) {
+		switch m := src.(type) {
+		case *image.YCbCr:
+			yi, ci := m.YOffset(x, y), m.COffset(x, y)
+			cr, cg, cb := color.YCbCrToRGB(m.Y[yi], m.Cb[ci], m.Cr[ci])
+			return uint32(cr), uint32(cg), uint32(cb), 255
+		case *image.NRGBA:
+			i := m.PixOffset(x, y)
+			return uint32(m.Pix[i]), uint32(m.Pix[i+1]), uint32(m.Pix[i+2]), uint32(m.Pix[i+3])
+		case *image.RGBA:
+			i := m.PixOffset(x, y)
+			a := uint32(m.Pix[i+3])
+			if a == 0 {
+				return 0, 0, 0, 0
+			}
+			return uint32(m.Pix[i]) * 255 / a, uint32(m.Pix[i+1]) * 255 / a, uint32(m.Pix[i+2]) * 255 / a, a
+		case *image.Gray:
+			v := uint32(m.Pix[m.PixOffset(x, y)])
+			return v, v, v, 255
+		}
+		c := color.NRGBAModel.Convert(src.At(x, y)).(color.NRGBA)
+		return uint32(c.R), uint32(c.G), uint32(c.B), uint32(c.A)
+	}
+	for dy := 0; dy < dh; dy++ {
+		y0, y1 := sb.Min.Y+dy*sh/dh, sb.Min.Y+(dy+1)*sh/dh
+		if y1 <= y0 {
+			y1 = y0 + 1
+		}
+		for dx := 0; dx < dw; dx++ {
+			x0, x1 := sb.Min.X+dx*sw/dw, sb.Min.X+(dx+1)*sw/dw
+			if x1 <= x0 {
+				x1 = x0 + 1
+			}
+			// riquadri grandi: un pixel ogni passo (al massimo 8×8 campioni)
+			px, py := max(1, (x1-x0)/8), max(1, (y1-y0)/8)
+			var r, g, b, a, n uint32
+			for y := y0; y < y1; y += py {
+				for x := x0; x < x1; x += px {
+					cr, cg, cb, ca := pixel(x, y)
+					// media pesata sull'alfa: i bordi trasparenti non scuriscono
+					r, g, b, a, n = r+cr*ca, g+cg*ca, b+cb*ca, a+ca, n+1
+				}
+			}
+			i := dst.PixOffset(dx, dy)
+			if a > 0 {
+				dst.Pix[i], dst.Pix[i+1], dst.Pix[i+2] = uint8(r/a), uint8(g/a), uint8(b/a)
+			}
+			dst.Pix[i+3] = uint8(a / n)
+		}
+	}
+}
 
 // lati delle miniature: 128 fino alle icone da 64 px, 256 oltre
 func thumbSide(side int) int {
@@ -95,14 +152,7 @@ func MakeThumb(p string, side int) (string, error) {
 	if w == cfg.Width && h == cfg.Height {
 		draw.Draw(dst, dst.Bounds(), src, src.Bounds().Min, draw.Src)
 	} else {
-		// CatmullRom su un'immagine grande è lento (il filtro si allarga con
-		// la riduzione): prima un passaggio veloce a 4 volte la miniatura
-		if cfg.Width > 4*w && cfg.Height > 4*h {
-			mezzo := image.NewNRGBA(image.Rect(0, 0, 4*w, 4*h))
-			xdraw.ApproxBiLinear.Scale(mezzo, mezzo.Bounds(), src, src.Bounds(), xdraw.Src, nil)
-			src = mezzo
-		}
-		xdraw.CatmullRom.Scale(dst, dst.Bounds(), src, src.Bounds(), xdraw.Src, nil)
+		reduce(dst, src)
 	}
 	if err := os.MkdirAll(ThumbsDir(), 0o700); err != nil {
 		return "", err

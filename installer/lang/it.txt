@@ -3,7 +3,7 @@
 # Formato: chiave=testo; %s è sostituito in ordine dagli argomenti.
 titolo=Installatore di Core:WM %s
 crediti=Guido Cauli <guido.cauli@gmail.com>
-uso=Uso: ./install.sh [opzioni]\n\n  --si               risponde sì a tutte le domande\n  --prova            mostra cosa farebbe, senza cambiare nulla\n  --senza-pacchetti  non installa pacchetti di sistema\n  --aggiorna         git pull, compila e installa senza toccare i pacchetti;\n                     riavvia la shell\n  --disinstalla      toglie Core:WM (la configurazione resta, se vuoi)\n  --lingua CODICE    lingua dei messaggi (it, en)\n  --aiuto            questo aiuto
+uso=Uso: ./install.sh [opzioni]\n\n  --si               risponde sì a tutte le domande\n  --prova            mostra cosa farebbe, senza cambiare nulla\n  --senza-pacchetti  non installa pacchetti di sistema\n  --senza-aggiornamento\n                     non aggiorna i repository prima di installare\n  --aggiorna         git pull, compila e installa senza toccare i pacchetti;\n                     riavvia la shell\n  --disinstalla      toglie Core:WM (la configurazione resta, se vuoi)\n  --lingua CODICE    lingua dei messaggi (it, en)\n  --aiuto            questo aiuto
 opzione_sconosciuta=Opzione sconosciuta: %s
 no_root=Esegui l'installatore come utente normale: la password di sudo verrà chiesta solo per i pacchetti.
 no_sorgenti=Avvia lo script dalla cartella dei sorgenti di Core:WM (manca %s).
@@ -78,3 +78,6 @@ suggerimento_epel=Su RHEL e derivate servono EPEL e CRB (sudo dnf install epel-r
 qs_repo=Quickshell è nei repository: lo installo?
 rust_vecchio=Rust %s è troppo vecchio per ION (serve %s o più recente).
 chiedi_rustup=Installo Rust con rustup nella tua home (~/.cargo, senza toccare il sistema)?
+chiedi_aggiorna_arch=Aggiorno i repository e il sistema prima di installare (pacman -Syu)? Su Arch aggiornare solo i repository porterebbe a un aggiornamento parziale.
+repo_aggiorno=Aggiorno gli indici dei repository (%s)…
+repo_falliti=Aggiornamento dei repository non riuscito (rete o mirror): continuo con gli indici presenti.

@@ -14,7 +14,6 @@ import (
 	"syscall"
 
 	"github.com/pkg/sftp"
-	"golang.org/x/sys/unix"
 )
 
 // Voce è un file o una cartella in un elenco.
@@ -78,14 +77,7 @@ func birth(i fs.FileInfo, p string) int64 {
 	if _, ok := i.Sys().(*syscall.Stat_t); !ok {
 		return 0
 	}
-	var st unix.Statx_t
-	if unix.Statx(unix.AT_FDCWD, p, unix.AT_SYMLINK_NOFOLLOW|unix.AT_STATX_DONT_SYNC, unix.STATX_BTIME, &st) != nil {
-		return 0
-	}
-	if st.Mask&unix.STATX_BTIME == 0 {
-		return 0
-	}
-	return st.Btime.Sec
+	return statxBirth(p)
 }
 
 // Descrivi fa la voce di un file; per i link guarda anche la destinazione.
