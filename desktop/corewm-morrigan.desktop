@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Morrigan
+GenericName=Security Auditor
+GenericName[it]=Auditor di sicurezza
+Comment=Security auditor of Core:WM: LAN discovery (ARP), port scan (nmap), local audit, history and reports
+Comment[it]=L'auditor di sicurezza di Core:WM: scoperta della LAN (ARP), port scan (nmap), audit locale, storico e report
+Exec=corewm-morrigan
+TryExec=corewm-morrigan
+Icon=security-high
+Terminal=false
+Categories=System;Security;Network;Monitor;Core;
+Keywords=security;audit;nmap;arp;port;scan;sicurezza;porte;rete;
+StartupNotify=false

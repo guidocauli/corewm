@@ -248,6 +248,11 @@ Item {
         }
         Pulsante {
             implicitWidth: piede.largo
+            testo: Core.tr("ui.host_morrigan")
+            onPremuto: if (pannello.scelto) Core.apriMorrigan(["--scan", pannello.scelto.name])
+        }
+        Pulsante {
+            implicitWidth: piede.largo
             testo: Core.tr("ui.host_multi")
             // con un host scelto propone il suo gruppo (o l'host stesso)
             onPremuto: Core.apriMulti(pannello.scelto ? (pannello.scelto.group ? "group:" + pannello.scelto.group : pannello.scelto.name) : "")

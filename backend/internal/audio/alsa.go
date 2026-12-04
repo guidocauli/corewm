@@ -136,10 +136,10 @@ func (a *alsa) SetMute(kind, id string, mute bool) error {
 	return runQuiet(a.bin, "-q", "sset", c, v)
 }
 
-func (a *alsa) SetDefault(kind, id string) error        { return ErrUnsupported }
-func (a *alsa) Move(kind, stream, device string) error  { return ErrUnsupported }
-func (a *alsa) SetProfile(card, profile string) error   { return ErrUnsupported }
-func (a *alsa) SetPort(kind, id, port string) error     { return ErrUnsupported }
+func (a *alsa) SetDefault(kind, id string) error       { return ErrUnsupported }
+func (a *alsa) Move(kind, stream, device string) error { return ErrUnsupported }
+func (a *alsa) SetProfile(card, profile string) error  { return ErrUnsupported }
+func (a *alsa) SetPort(kind, id, port string) error    { return ErrUnsupported }
 
 // ALSA non avvisa dei cambi: si guarda ogni secondo (chi chiama confronta)
 func (a *alsa) Watch(ctx context.Context, changed func()) error {

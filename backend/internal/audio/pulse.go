@@ -71,19 +71,19 @@ type pPort struct {
 }
 
 type pDevice struct {
-	Index        pIndex            `json:"index"`
-	Name         string            `json:"name"`
-	Description  string            `json:"description"`
-	Mute         bool              `json:"mute"`
-	Volume       pVolume           `json:"volume"`
-	Properties   map[string]string `json:"properties"`
-	Ports        []pPort           `json:"ports"`
-	ActivePort   *string           `json:"active_port"`
-	MonitorOf    pIndex            `json:"monitor_of_sink"`
-	Card         pIndex            `json:"card"`
-	Sink         pIndex            `json:"sink"`
-	Source       pIndex            `json:"source"`
-	Corked       bool              `json:"corked"`
+	Index       pIndex            `json:"index"`
+	Name        string            `json:"name"`
+	Description string            `json:"description"`
+	Mute        bool              `json:"mute"`
+	Volume      pVolume           `json:"volume"`
+	Properties  map[string]string `json:"properties"`
+	Ports       []pPort           `json:"ports"`
+	ActivePort  *string           `json:"active_port"`
+	MonitorOf   pIndex            `json:"monitor_of_sink"`
+	Card        pIndex            `json:"card"`
+	Sink        pIndex            `json:"sink"`
+	Source      pIndex            `json:"source"`
+	Corked      bool              `json:"corked"`
 }
 
 // le schede hanno "ports" come oggetto (nome → porta), non come elenco

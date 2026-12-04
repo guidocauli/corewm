@@ -217,6 +217,9 @@ xdg-user-dir|xdg-user-dirs|xdg-user-dirs|xdg-user-dirs|0
 notify-send|libnotify|libnotify-bin|libnotify|0
 pactl|libpulse|pulseaudio-utils|pulseaudio-utils|0
 amixer|alsa-utils|alsa-utils|alsa-utils|0
+nmap|nmap|nmap|nmap|0
+arp-scan|arp-scan|arp-scan|arp-scan|0
+pkexec|polkit|pkexec|polkit|0
 "
 # ION si compila da sorgente ("pc:" = libreria controllata con pkg-config)
 DIPENDENZE+="

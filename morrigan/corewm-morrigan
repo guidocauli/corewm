@@ -1,0 +1,21 @@
+#!/bin/sh
+# corewm-morrigan — Morrigan, l'auditor di sicurezza di Core:WM
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+#   corewm-morrigan [--scan BERSAGLIO | --arp | --local]
+case "$1" in
+    -h|--help) echo "corewm-morrigan — Guido Cauli <guido.cauli@gmail.com>"
+               echo "uso: corewm-morrigan [--scan BERSAGLIO | --arp | --local]"; exit 0 ;;
+    -v|--version) echo "corewm-morrigan @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+    --scan) export MORRIGAN_AZIONE=scan MORRIGAN_BERSAGLIO="$2" ;;
+    --arp) export MORRIGAN_AZIONE=arp ;;
+    --local) export MORRIGAN_AZIONE=local ;;
+esac
+QML="${COREWM_MORRIGAN_QML:-@QML@}"
+: "${COREWM_CTL:=@CTL@}"
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
+if [ -z "$QS_ICON_THEME" ]; then
+    T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
+    [ -n "$T" ] && export QS_ICON_THEME="$T"
+fi
+export COREWM_CTL
+exec qs -p "$QML/shell.qml"

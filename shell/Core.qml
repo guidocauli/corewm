@@ -103,6 +103,7 @@ Singleton {
         "scenario": ["folder-projects"],
         "calculator": ["accessories-calculator", "calc"],
         "record": ["media-record", "camera-video"],
+        "security": ["security-high", "preferences-system-privacy", "dialog-password"],
         "qr": ["view-barcode-qr", "qrcode", "insert-image"],
         "command": ["utilities-terminal"],
         "host": ["network-server"],
@@ -439,6 +440,13 @@ Singleton {
     function apriScenario(s) { esegui(["scenario", s.name]) }
     function eliminaScenario(nome) { procScenarioDel.command = [ctl, "--json", "scenario-del", nome]; procScenarioDel.avvia() }
     function apriMonitor() { esegui(["term", config.monitor]) }
+    // Morrigan, l'auditor di sicurezza (accanto a corewmctl)
+    function apriMorrigan(argomenti) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-morrigan")].concat(argomenti || [])) }
+    // scan programmati di Morrigan: corewmctl decide quali sono scaduti
+    Timer {
+        interval: 5 * 60 * 1000; running: true; repeat: true
+        onTriggered: Quickshell.execDetached([root.ctl, "audit", "run-scheduled"])
+    }
     // i comandi configurati possono avere argomenti: passano dalla shell
     function apriFileManager() { Quickshell.execDetached(["sh", "-c", config.file_manager]) }
     function apriTerminale() { Quickshell.execDetached(["sh", "-c", config.terminal || "foot"]) }

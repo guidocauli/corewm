@@ -640,6 +640,9 @@ func run(cmd string, args []string) error {
 	case "audio":
 		return cmdAudio(args)
 
+	case "audit":
+		return cmdAudit(dir, args)
+
 	case "battery-notify":
 		// usato da ION: avviso di batteria bassa o critica, con i testi tradotti
 		if err := atLeast(args, 2, "battery-notify low|critical PERCENT"); err != nil {
