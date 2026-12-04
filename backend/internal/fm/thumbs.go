@@ -131,6 +131,8 @@ func thumbWorkers() int {
 	return max(1, min(runtime.NumCPU(), 8))
 }
 
+var thumbSem = make(chan struct{}, thumbWorkers())
+
 // MakeThumbs fa le miniature in parallelo; done riceve ognuna appena è
 // pronta (out vuoto se non si è potuta fare).
 func MakeThumbs(ctx context.Context, paths []string, side int, done func(p, out string)) {
@@ -141,7 +143,11 @@ func MakeThumbs(ctx context.Context, paths []string, side int, done func(p, out 
 		go func() {
 			defer wg.Done()
 			for p := range work {
+				// più richieste insieme (pannelli, cartelle aperte di
+				// seguito) non superano comunque un decodificatore per core
+				thumbSem <- struct{}{}
 				out, err := MakeThumb(p, side)
+				<-thumbSem
 				if err != nil {
 					out = ""
 				}

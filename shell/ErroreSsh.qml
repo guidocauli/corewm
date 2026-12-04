@@ -33,7 +33,8 @@ Rectangle {
     }
 
     MouseArea { anchors.fill: parent; onClicked: errore.chiudi() }
-    Shortcut { sequence: "Escape"; enabled: errore.aperto; onActivated: errore.chiudi() }
+    // nella stessa finestra di Istanza, che sta sopra: un solo Esc attivo
+    Shortcut { sequence: "Escape"; enabled: errore.aperto && Core.conflittoIstanza === null; onActivated: errore.chiudi() }
 
     Smussato {
         width: Math.min(640, errore.width - 80)
