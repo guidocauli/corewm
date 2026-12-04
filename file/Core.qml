@@ -87,7 +87,8 @@ Singleton {
     readonly property var serie: ({ view: "list", icons: "32", hidden: "false", order: "name", descending: "false",
         folders_first: "true", dual: "false", preview: "false", thumbnails: "true", click: "double", confirm: "true",
         trash: "true", date: "relative", sizes: "readable", col_size: "true", col_date: "true",
-        col_permissions: "true", col_owner: "false", col_type: "false", sidebar: "true" })
+        col_permissions: "true", col_owner: "false", col_type: "false", sidebar: "true",
+        separate_process: "false" })
     function opz(k) { const v = (config.file || {})[k]; return (v === undefined || v === "") ? serie[k] : v }
     function opzSi(k) { return opz(k) === "true" }
 

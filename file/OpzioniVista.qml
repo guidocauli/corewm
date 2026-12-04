@@ -225,6 +225,11 @@ Item {
                     etichetta: "ui.fm_opz_conferma"
                     Interruttore { anchors.right: parent.right; opzione: "confirm" }
                 }
+                VoceOpz {
+                    width: col.width; largControllo: col.largC
+                    etichetta: "ui.fm_opz_processo"; aiuto: "ui.fm_opz_processo_aiuto"
+                    Interruttore { anchors.right: parent.right; opzione: "separate_process" }
+                }
 
                 // --- tasti ---
                 Titoletto { width: col.width; testo: "ui.fm_opz_tasti" }

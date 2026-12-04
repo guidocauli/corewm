@@ -24,4 +24,10 @@ if [ -z "$QS_ICON_THEME" ]; then
     [ -n "$T" ] && export QS_ICON_THEME="$T"
 fi
 export COREWM_FILE_DIR="$D" COREWM_CTL
+# di serie una finestra nuova nel Core:File già avviato (meno memoria);
+# file.separate_process = true per un processo per finestra
+if [ "$("$COREWM_CTL" config-get file.separate_process 2>/dev/null)" != "true" ] &&
+   qs ipc -p "$QML/shell.qml" call file open "$D" >/dev/null 2>&1; then
+    exit 0
+fi
 exec qs -p "$QML/shell.qml"

@@ -48,6 +48,8 @@ var FileKeys = map[string][]string{
 	"col_owner":       {"true", "false"},
 	"col_type":        {"true", "false"},
 	"sidebar":         {"true", "false"},
+	// ogni finestra in un processo suo invece che nel Core:File già avviato
+	"separate_process": {"true", "false"},
 }
 
 // ChiaviInput sono le voci di [input] con il loro tipo.
