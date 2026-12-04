@@ -153,6 +153,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
+    // le app partono dalla home, non dalla cartella da cui è stato avviato ION
+    if let Some(h) = std::env::var_os("HOME").filter(|h| std::path::Path::new(h).is_dir()) {
+        let _ = std::env::set_current_dir(h);
+    }
+
     let filtro = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into());
     tracing_subscriber::fmt().with_env_filter(filtro).init();
     tracing::info!("corewm-ion {VERSIONE} — {CREDITI}");

@@ -255,6 +255,11 @@ gsettings|glib2|libglib2.0-bin|glib2|0
 dconf|dconf|dconf-cli|dconf|0
 "
 passo passo_dipendenze
+# arp-scan, greetd e altri stanno in /usr/sbin, fuori dal PATH degli utenti
+# Debian; la Rust di rustup (~/.cargo) vale come quella della distribuzione
+PATH="$PATH:/usr/sbin:/sbin"
+[ -x "$HOME/.cargo/bin/cargo" ] && PATH="$HOME/.cargo/bin:$PATH"
+export PATH
 DA_INSTALLARE=()
 MANCA_OBBLIGATORIO=0
 declare -A PACCHETTO_OBBLIGATORIO
@@ -572,7 +577,7 @@ utente_greeter() {
     echo greeter
 }
 installa_seraph() {
-    if ! command -v greetd >/dev/null && ! [ -x /usr/sbin/greetd ]; then
+    if ! command -v greetd >/dev/null; then
         aggiorna_repository
         installa_pacchetti greetd || { avviso seraph_greetd_assente; return 1; }
     fi

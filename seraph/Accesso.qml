@@ -8,7 +8,7 @@
 // dopo l'attesa configurata (fail_delay), così i tentativi non corrono.
 import QtQuick
 import Quickshell
-import Quickshell.Services.Greetd
+import Quickshell.Io
 
 Item {
     id: a
@@ -51,65 +51,89 @@ Item {
     }
 
     // --- greetd -------------------------------------------------------------------
+    // Il protocollo passa da corewmctl seraph-greetd (righe JSON su stdin e
+    // stdout), che legge i messaggi di greetd per intero anche quando arrivano
+    // a pezzi. Ogni richiesta ha una sola risposta, nello stesso ordine: la
+    // coda dice a quale richiesta risponde greetd.
+    readonly property bool disponibile: Quickshell.env("GREETD_SOCK") !== "" && ponte.running
+    property var coda: []              // "crea", "risposta", "avvio", "annulla"
+    property bool sessioneAperta: false
+    function manda(o, per) {
+        coda = coda.concat([per])
+        ponte.write(JSON.stringify(o) + "\n")
+    }
+    function chiudiSessione() {
+        if (!sessioneAperta) return
+        sessioneAperta = false
+        manda({ type: "cancel_session" }, "annulla")
+    }
+    Process {
+        id: ponte
+        command: [Core.ctl, "seraph-greetd"]
+        running: Quickshell.env("GREETD_SOCK") !== ""
+        stdinEnabled: true
+        stdout: SplitParser { onRead: riga => { try { a.risposta(JSON.parse(riga)) } catch (e) {} } }
+        onExited: { a.coda = []; a.sessioneAperta = false; a.inAttesa = false; a.richiesta = "" }
+    }
+    function risposta(r) {
+        const per = coda.length ? coda[0] : ""
+        coda = coda.slice(1)
+        if (per === "annulla") return
+        if (r.type === "auth_message") {
+            const t = r.auth_message_type
+            if (t === "secret" || t === "visible") {
+                inAttesa = false
+                richiesta = String(r.auth_message || "").trim() || Core.tr("ui.seraph_password")
+                eco = t === "visible"
+                Qt.callLater(() => campo.forceActiveFocus())
+            } else {
+                // avviso o errore di PAM senza domanda: si conferma e si va avanti
+                if (t === "error") errore = r.auth_message || ""
+                else avviso = r.auth_message || ""
+                manda({ type: "post_auth_message_response" }, "risposta")
+            }
+        } else if (r.type === "success") {
+            if (per === "avvio") { Qt.quit(); return }
+            // autenticato: si avvia la sessione scelta
+            avvia()
+        } else if (r.type === "error") {
+            // greetd vuole che la sessione si annulli dopo un errore
+            chiudiSessione()
+            richiesta = ""; inAttesa = false
+            errore = r.error_type === "auth_error" ? Core.tr("ui.seraph_fallito") : (r.description || "")
+            fermo = true
+            pausa.restart()
+        }
+    }
     function scegli(nome) {
-        if (!Greetd.available || fermo) return
+        if (!disponibile || fermo) return
         nome = String(nome).trim()
         if (!nome) return
         errore = ""; avviso = ""; richiesta = ""; inAttesa = true
         campo.text = ""
-        if (Greetd.state !== GreetdState.Inactive) Greetd.cancelSession()
+        chiudiSessione()
         utente = nome
-        Greetd.createSession(nome)
+        sessioneAperta = true
+        manda({ type: "create_session", username: nome }, "crea")
     }
     function rispondi() {
         if (inAttesa || fermo || richiesta === "") return
         const r = campo.text
         campo.text = ""
         inAttesa = true
-        Greetd.respond(r)
+        manda({ type: "post_auth_message_response", response: r }, "risposta")
     }
     function annulla() {
-        if (Greetd.state !== GreetdState.Inactive) Greetd.cancelSession()
+        chiudiSessione()
         utente = ""; richiesta = ""; avviso = ""; inAttesa = false; campo.text = ""
         if (nascosti || utenti.length === 0) { altroUtente = true; campoNome.text = ""; campoNome.forceActiveFocus() }
     }
     function avvia() {
         const s = sessioneScelta
-        if (!s) { errore = Core.tr("ui.seraph_senza_sessione"); Greetd.cancelSession(); return }
+        if (!s) { errore = Core.tr("ui.seraph_senza_sessione"); chiudiSessione(); inAttesa = false; return }
         Core.ricorda(utente, s.id)
-        Greetd.launch(s.argv, s.env)
-    }
-    Connections {
-        target: Greetd
-        function onAuthMessage(messaggio, comeErrore, serveRisposta, rispostaVisibile) {
-            a.inAttesa = false
-            if (comeErrore) { a.errore = messaggio; a.inAttesa = true; return }
-            if (serveRisposta) {
-                a.richiesta = messaggio.trim() || Core.tr("ui.seraph_password")
-                a.eco = rispostaVisibile
-                Qt.callLater(() => campo.forceActiveFocus())
-            } else {
-                // avviso senza domanda: Quickshell lo conferma da sé a greetd
-                a.avviso = messaggio
-                a.inAttesa = true
-            }
-        }
-        function onAuthFailure(messaggio) {
-            a.richiesta = ""; a.inAttesa = false
-            a.errore = Core.tr("ui.seraph_fallito")
-            a.fermo = true
-            pausa.restart()
-        }
-        function onReadyToLaunch() {
-            a.richiesta = ""; a.inAttesa = true
-            a.avvia()
-        }
-        function onError(messaggio) {
-            a.inAttesa = false; a.richiesta = ""
-            a.errore = messaggio
-            a.fermo = true
-            pausa.restart()
-        }
+        richiesta = ""; inAttesa = true
+        manda({ type: "start_session", cmd: s.argv, env: s.env }, "avvio")
     }
     // dopo un errore: una nuova sessione di greetd per lo stesso utente
     Timer {
@@ -117,7 +141,6 @@ Item {
         interval: Math.max(1, Number((Core.info.config || {}).fail_delay) || 2) * 1000
         onTriggered: {
             a.fermo = false
-            if (Greetd.state !== GreetdState.Inactive) Greetd.cancelSession()
             if (a.utente) a.scegli(a.utente)
         }
     }
@@ -227,7 +250,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             visible: text !== ""
-            text: !Greetd.available ? Core.tr("ui.seraph_no_greetd") : a.errore
+            text: !a.disponibile ? Core.tr("ui.seraph_no_greetd") : a.errore
             color: Core.c.critical
             font.family: Core.fontMono; font.pixelSize: 13
         }

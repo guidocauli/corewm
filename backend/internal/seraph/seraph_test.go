@@ -2,9 +2,15 @@
 package seraph
 
 import (
+	"bufio"
+	"encoding/binary"
+	"io"
+	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 func scrivi(t *testing.T, p, testo string) {
@@ -69,4 +75,50 @@ func TestUtentiESessioni(t *testing.T) {
 	if err != nil || len(info.Users) != 0 || info.Last.User != "" || info.Last.Session != "corewm" {
 		t.Fatalf("nascosti: %+v %v", info, err)
 	}
+}
+
+// il ponte con greetd: richieste in righe, risposte anche spezzate in più pezzi
+func TestPonteGreetd(t *testing.T) {
+	d := t.TempDir()
+	sock := filepath.Join(d, "greetd.sock")
+	l, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	ricevuto := make(chan string, 1)
+	go func() {
+		c, err := l.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		var n uint32
+		_ = binary.Read(c, binary.NativeEndian, &n)
+		b := make([]byte, n)
+		_, _ = io.ReadFull(c, b)
+		ricevuto <- string(b)
+		r := []byte(`{"type":"auth_message","auth_message_type":"secret","auth_message":"Password: "}`)
+		h := make([]byte, 4)
+		binary.NativeEndian.PutUint32(h, uint32(len(r)))
+		// a pezzi: la lunghezza, metà messaggio, il resto
+		_, _ = c.Write(h)
+		time.Sleep(30 * time.Millisecond)
+		_, _ = c.Write(r[:10])
+		time.Sleep(30 * time.Millisecond)
+		_, _ = c.Write(r[10:])
+	}()
+	in, scriviIn := io.Pipe()
+	esci, out := io.Pipe()
+	go func() { _ = Bridge(sock, in, out); out.Close() }()
+	// un tipo sconosciuto non passa
+	_, _ = scriviIn.Write([]byte("{\"type\":\"rm -rf\"}\n{\"type\":\"create_session\",\"username\":\"guido\"}\n"))
+	if r := <-ricevuto; !strings.Contains(r, `"create_session"`) || !strings.Contains(r, `"guido"`) {
+		t.Fatalf("richiesta: %s", r)
+	}
+	riga, err := bufio.NewReader(esci).ReadString('\n')
+	if err != nil || !strings.Contains(riga, `"auth_message_type":"secret"`) {
+		t.Fatalf("risposta: %q %v", riga, err)
+	}
+	scriviIn.Close()
 }

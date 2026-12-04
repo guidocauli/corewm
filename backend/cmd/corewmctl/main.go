@@ -415,6 +415,10 @@ func run(cmd string, args []string) error {
 		}
 		return printJSON(info)
 
+	case "seraph-greetd":
+		// ponte fra il greeter e greetd: righe JSON su stdin e stdout
+		return seraph.Bridge("", os.Stdin, os.Stdout)
+
 	case "seraph-remember":
 		// seraph-remember USER SESSION: l'ultima scelta del greeter
 		if err := atLeast(args, 2, "seraph-remember USER SESSION"); err != nil {
