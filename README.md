@@ -19,6 +19,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - **Scenari**: passi con un **host dell'inventario**, un gruppo (`group:NOME`) o un ambiente (`env:NOME`), una finestra per host; **attese** (la finestra del passo, gli host raggiungibili, una pausa); posizione e misura delle **fluttuanti** (`x`, `y`, `width`, `height` in frazioni del monitor, anche nelle `[rules]`); scenari **all'avvio della sessione**, a una **scorciatoia** e al **collegamento di un monitor**; **Termina** chiude le finestre aperte dallo scenario e **Passa a** chiude gli altri scenari prima di aprirlo (`corewmctl scenario-stop`, `scenario-switch`, `scenario-put`).
 - **Tendine**: l'elenco si apre sopra il contenuto (sotto la casella o sopra se sotto non c'è posto) e non sposta più le righe sotto.
 - **Linguetta Host**: pulsanti a icona con i suggerimenti.
+- **LED della tastiera**: Bloc Maiusc, Bloc Num e Bloc Scorr si accendono di nuovo (ION li imposta su ogni tastiera libinput, anche quelle collegate dopo e al ritorno sulla console).
 
 ## Novità della 0.12.0
 

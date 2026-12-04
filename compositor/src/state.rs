@@ -294,6 +294,8 @@ pub struct CoreWm {
     /// layout di tastiera: nomi xkb e indice attivo (per la barra)
     pub layout_tastiera: (Vec<String>, u32),
     pub dispositivi: Vec<smithay::reexports::input::Device>,
+    /// LED delle tastiere (Bloc Maiusc…), per quelle collegate dopo
+    pub led: smithay::reexports::input::Led,
     /// [scorciatoie] personali.
     pub scorciatoie: Vec<(crate::tasti::Mods, smithay::input::keyboard::Keysym, crate::impostazioni_input::Personale)>,
     /// Gesture del touchpad in corso.
@@ -556,6 +558,7 @@ impl CoreWm {
             input: Default::default(),
             layout_tastiera: (Vec::new(), 0),
             dispositivi: Vec::new(),
+            led: smithay::reexports::input::Led::empty(),
             scorciatoie: Vec::new(),
             gesto: None,
             pizzico: None,
@@ -3382,6 +3385,16 @@ impl Regola {
         }
         r
     }
+}
+
+/// Lo stato dei LED di xkb nei bit di libinput.
+pub fn led_libinput(s: smithay::input::keyboard::LedState) -> smithay::reexports::input::Led {
+    use smithay::reexports::input::Led;
+    let mut l = Led::empty();
+    l.set(Led::NUMLOCK, s.num == Some(true));
+    l.set(Led::CAPSLOCK, s.caps == Some(true));
+    l.set(Led::SCROLLLOCK, s.scroll == Some(true));
+    l
 }
 
 /// "0.5", "50%" o "50" (percentuale) → 0.5, tra 0 e 1.

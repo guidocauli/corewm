@@ -562,6 +562,18 @@ impl SeatHandler for CoreWm {
         self.cursore = immagine;
     }
 
+    /// Bloc Maiusc, Bloc Num e Bloc Scorr: i LED delle tastiere seguono lo
+    /// stato xkb (con libinput bisogna accenderli a mano su ogni tastiera).
+    fn led_state_changed(&mut self, _seat: &Seat<Self>, led: smithay::input::keyboard::LedState) {
+        self.led = crate::state::led_libinput(led);
+        let l = self.led;
+        for d in self.dispositivi.iter_mut() {
+            if d.has_capability(smithay::reexports::input::DeviceCapability::Keyboard) {
+                d.led_update(l);
+            }
+        }
+    }
+
     fn focus_changed(&mut self, seat: &Seat<Self>, fuoco: Option<&WlSurface>) {
         let dh = &self.display_handle;
         let client = fuoco.and_then(|s| dh.get_client(s.id()).ok());

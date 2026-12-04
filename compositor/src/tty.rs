@@ -311,6 +311,10 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
             InputEvent::DeviceAdded { device } => {
                 // impostazioni di [input] (velocità, tocco, mancini…), anche dopo
                 crate::impostazioni_input::configura(device, &dati.input);
+                // una tastiera collegata dopo prende i LED attuali
+                if device.has_capability(smithay::reexports::input::DeviceCapability::Keyboard) {
+                    device.led_update(dati.led);
+                }
                 dati.dispositivi.push(device.clone());
             }
             InputEvent::DeviceRemoved { device } => {
