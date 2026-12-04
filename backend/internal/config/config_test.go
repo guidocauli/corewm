@@ -173,7 +173,7 @@ func TestBar(t *testing.T) {
 	}
 	Set("bar", "")
 	g, _ = Load()
-	if strings.Join(g.Bar.Right, ",") != "tray,alarm,resources,audio,network,clock" {
+	if strings.Join(g.Bar.Right, ",") != "tray,alarm,resources,keyboard,audio,network,clock" {
 		t.Fatalf("ripristino: %+v", g.Bar)
 	}
 }
