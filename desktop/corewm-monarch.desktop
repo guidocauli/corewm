@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Monarch
+GenericName=System Monitor
+GenericName[it]=Monitor di sistema
+Comment=Resources, processes, systemd services, sensors, host inventory and scenarios of Core:WM
+Comment[it]=Risorse, processi, servizi systemd, sensori, inventario degli host e scenari di Core:WM
+Exec=corewm-monarch
+TryExec=corewm-monarch
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;Core;
+Keywords=monitor;process;cpu;memory;service;systemd;sensor;inventory;scenario;processi;memoria;servizi;sensori;inventario;scenari;
+StartupNotify=false

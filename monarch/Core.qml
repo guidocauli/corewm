@@ -1,0 +1,208 @@
+// Monarch — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+//
+// Stato condiviso di Monarch: tema e testi di Core:WM, lo stato della
+// macchina (corewmctl monarch sys --follow, una riga JSON al secondo) con
+// la storia per i grafici, inventario degli host, scenari e monitor.
+// Offre ai componenti comuni della shell (Smussato, Pulsante…) gli stessi
+// nomi del Core della shell.
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: root
+
+    readonly property string ctl: Quickshell.env("COREWM_CTL") || "corewmctl"
+
+    // --- tema e testi (come la shell) ---------------------------------------
+    property var tema: ({
+        name: "next",
+        colors: {
+            background: "#06080e", surface: "#0a1018", panel: "#0f2a36",
+            inactive_line: "#1f3242", text: "#d8f6ff", dim_text: "#7f97ab",
+            accent: "#19f0ff", critical: "#ff2bd6", maintenance: "#ffb020",
+            production: "#ff2bd6", test: "#19f0ff"
+        },
+        shapes: { gap: 8, line: 1, bevel: 9, animation_ms: 120, transparency: 0, particles: true },
+        fonts: { titles: "CoreHack Mono", mono: "CoreHack Mono" }
+    })
+    readonly property var c: tema.colors
+    readonly property var forme: tema.shapes
+    readonly property string fontTitoli: tema.fonts.titles
+    readonly property string fontMono: tema.fonts.mono
+    readonly property int anim: forme.animation_ms
+    property var testi: ({})
+    property string lingua: "it"
+    property var config: ({})
+    property string errore: ""
+
+    function alfa(colore, a) { const q = Qt.color(colore); return Qt.rgba(q.r, q.g, q.b, a) }
+    readonly property real gradiente: (config.gradient === undefined || config.gradient === null ? 100 : Number(config.gradient)) / 100
+    readonly property real gradientePulsanti: (config.button_gradient === undefined || config.button_gradient === null
+        || Number(config.button_gradient) < 0) ? gradiente : Number(config.button_gradient) / 100
+    function piuChiaro(c, k) { return Qt.lighter(c, 1 + 0.14 * (k === undefined ? gradiente : k)) }
+    function piuScuro(c, k) { return Qt.darker(c, 1 + 0.25 * (k === undefined ? gradiente : k)) }
+    property int giroForme: 0
+    function forza(colore) {
+        const q = Qt.color(colore)
+        return Qt.rgba(q.r, q.g, q.b, Math.max(0, q.a - (giroForme % 2) * 0.002))
+    }
+    function risincronizza() { giri.volte = 0; giri.restart() }
+    Timer {
+        id: giri
+        interval: 90; repeat: true; running: true
+        property int volte: 0
+        onTriggered: { root.giroForme++; if (++volte >= 4) stop() }
+    }
+    function tr(chiave) {
+        let s = testi[chiave]
+        if (s === undefined) s = chiave
+        let i = 1
+        const args = arguments
+        return s.replace(/%[sdq]/g, function () { return i < args.length ? String(args[i++]) : "" })
+    }
+    function valoreConfig(chiave) {
+        const i = chiave.indexOf(".")
+        if (i > 0) {
+            const t = config[chiave.slice(0, i)]
+            if (t && typeof t === "object" && !Array.isArray(t)) return t[chiave.slice(i + 1)]
+        }
+        return config[chiave]
+    }
+    function salvaConfig(chiave, valore) {}
+    function paginaInScorrimento() { return false }
+    function segnaScorrimento() {}
+
+    // --- chiamate a corewmctl ------------------------------------------------
+    component Chiamata: Process {
+        id: p
+        property var fatto: function (d) {}
+        function avvia() { running = false; running = true }
+        stdout: StdioCollector {
+            onStreamFinished: { if (!text) return; try { p.fatto(JSON.parse(text)) } catch (e) { p.fatto(null) } }
+        }
+        stderr: StdioCollector { onStreamFinished: if (text) root.errore = text.trim().replace(/^corewmctl:\s*/, "") }
+    }
+    property string _tema: ""
+    Chiamata { id: procTema; command: [root.ctl, "--json", "theme"]; fatto: d => { if (!d) return; const j = JSON.stringify(d); if (j !== root._tema) { root._tema = j; root.tema = d } } }
+    Chiamata { id: procTesti; command: [root.ctl, "--json", "texts"]; fatto: d => { if (d) { root.testi = d.texts; root.lingua = d.language } } }
+    Chiamata { id: procConfig; command: [root.ctl, "--json", "config"]; fatto: d => { if (d) root.config = d } }
+    Timer {
+        interval: 5000; running: true; repeat: true
+        onTriggered: { procTema.avvia(); procConfig.avvia() }
+    }
+
+    Component.onCompleted: {
+        procTesti.avvia(); procTema.avvia(); procConfig.avvia()
+        caricaHost(); caricaScenari(); procUscite.avvia()
+    }
+
+    // --- formati ---------------------------------------------------------------
+    function misura(n) {
+        n = Number(n) || 0
+        const u = ["B", "KiB", "MiB", "GiB", "TiB"]
+        let i = 0
+        while (n >= 1024 && i < u.length - 1) { n /= 1024; i++ }
+        return (i === 0 ? Math.round(n) : n.toFixed(n < 10 ? 1 : 0)) + " " + u[i]
+    }
+    function velocita(n) { return misura(n) + "/s" }
+    function percento(x) { return Math.round(Number(x) || 0) + "%" }
+    function durata(s) {
+        s = Math.floor(Number(s) || 0)
+        const g = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60)
+        return (g ? g + "g " : "") + (g || h ? h + "h " : "") + m + "m"
+    }
+    // colore per livello d'uso (0-100)
+    function coloreUso(p) { return p >= 90 ? c.critical : p >= 70 ? (c.maintenance || "#ffb020") : c.accent }
+
+    // --- stato della macchina --------------------------------------------------
+    property var sys: null
+    readonly property int punti: 120          // due minuti di storia
+    property var storiaCpu: []
+    property var storiaMem: []
+    property var storiaRx: []
+    property var storiaTx: []
+    property var storiaLetti: []
+    property var storiaScritti: []
+    property var storiaCore: []               // per core
+    property int giro: 0
+    function aggiungi(l, v) { const x = l.length >= punti ? l.slice(1) : l.slice(); x.push(v); return x }
+    Process {
+        id: procSys
+        command: [root.ctl, "--json", "monarch", "sys", "--follow", "--procs", "--interval", "1"]
+        running: true
+        stdout: SplitParser {
+            onRead: riga => {
+                let s
+                try { s = JSON.parse(riga) } catch (e) { return }
+                root.sys = s
+                root.storiaCpu = root.aggiungi(root.storiaCpu, s.cpu.total)
+                root.storiaMem = root.aggiungi(root.storiaMem, s.memory.total ? 100 * s.memory.used / s.memory.total : 0)
+                let rx = 0, tx = 0, rd = 0, wr = 0
+                for (const n of s.net || []) { rx += n.rx_rate; tx += n.tx_rate }
+                for (const d of s.disks || []) { rd += d.read_rate; wr += d.write_rate }
+                root.storiaRx = root.aggiungi(root.storiaRx, rx)
+                root.storiaTx = root.aggiungi(root.storiaTx, tx)
+                root.storiaLetti = root.aggiungi(root.storiaLetti, rd)
+                root.storiaScritti = root.aggiungi(root.storiaScritti, wr)
+                const sc = []
+                const cores = s.cpu.cores || []
+                for (let i = 0; i < cores.length; i++) sc.push(root.aggiungi(root.storiaCore[i] || [], cores[i]))
+                root.storiaCore = sc
+                root.giro++
+            }
+        }
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) root.errore = text.trim().replace(/^corewmctl:\s*/, "") }
+        onExited: riavvioSys.start()
+    }
+    Timer { id: riavvioSys; interval: 2000; onTriggered: procSys.running = true }
+
+    // --- comandi con l'esito: errore o niente ------------------------------------
+    component Azione: Process {
+        id: az
+        property var poi: null
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim()) root.errore = text.trim().replace(/^corewmctl:\s*/, "")
+        }
+        onExited: (codice) => { if (codice === 0) root.errore = ""; if (az.poi) az.poi(codice) }
+    }
+    function esegui(argv, poi) {
+        const p = cAzione.createObject(root, { command: [ctl].concat(argv), poi: function (c) { if (poi) poi(c); p.destroy() } })
+        p.running = true
+    }
+    Component { id: cAzione; Azione {} }
+
+    // --- inventario ----------------------------------------------------------------
+    property var hosts: []
+    property var statoHost: ({})       // nome → { state, ms }
+    Chiamata { id: procHost; command: [root.ctl, "--json", "hosts"]; fatto: d => root.hosts = d || [] }
+    Chiamata {
+        id: procStatoHost
+        command: [root.ctl, "--json", "hosts-status"]
+        fatto: d => { const m = {}; for (const x of (d || [])) m[x.host] = x; root.statoHost = m }
+    }
+    function caricaHost() { procHost.avvia() }
+    function controllaHost() { procStatoHost.avvia() }
+    readonly property var gruppi: {
+        const g = {}
+        for (const h of hosts) if (h.group) g[h.group] = true
+        return Object.keys(g).sort()
+    }
+    readonly property var ambienti: {
+        const g = {}
+        for (const h of hosts) if (h.environment) g[h.environment] = true
+        return Object.keys(g).sort()
+    }
+
+    // --- scenari e monitor --------------------------------------------------------
+    property var scenari: []
+    property var uscite: []
+    Chiamata { id: procScenari; command: [root.ctl, "--json", "scenarios"]; fatto: d => root.scenari = d || [] }
+    Chiamata { id: procUscite; command: [root.ctl, "--json", "outputs"]; fatto: d => root.uscite = (d && d.list ? d.list.filter(o => o.active) : []) }
+    function caricaScenari() { procScenari.avvia() }
+    function caricaUscite() { procUscite.avvia() }
+    // gli scenari in esecuzione cambiano quando si chiudono le finestre
+    Timer { interval: 4000; running: true; repeat: true; onTriggered: procScenari.avvia() }
+}

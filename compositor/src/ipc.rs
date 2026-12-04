@@ -223,6 +223,14 @@ fn finestra_da(st: &CoreWm, r: &Value) -> Option<smithay::desktop::Window> {
             })
             .map(|f| f.window.clone());
     }
+    // solo l'app (Monarch già aperto: corewmctl window-focus --app …)
+    if let Some(app) = r["app"].as_str().filter(|a| !a.is_empty()) {
+        return st
+            .finestre
+            .iter()
+            .find(|f| CoreWm::titolo(&f.window).1.eq_ignore_ascii_case(app))
+            .map(|f| f.window.clone());
+    }
     st.attiva()
 }
 

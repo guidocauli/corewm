@@ -1,0 +1,39 @@
+// Monarch — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+// Barra orizzontale d'uso (0-100) con l'etichetta e il valore.
+import QtQuick
+
+Item {
+    id: b
+    property real valore: 0
+    property string etichetta: ""
+    property string testo: ""
+    property color colore: Core.coloreUso(valore)
+    implicitHeight: 34
+    Text {
+        id: et
+        anchors { left: parent.left; top: parent.top }
+        width: Math.max(0, b.width - val.implicitWidth - 12)
+        elide: Text.ElideRight
+        text: b.etichetta
+        color: Core.c.dim_text
+        font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 1
+    }
+    Text {
+        id: val
+        anchors { right: parent.right; top: parent.top }
+        text: b.testo
+        color: Core.c.text
+        font.family: Core.fontMono; font.pixelSize: 11
+    }
+    Rectangle {
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: 8
+        color: Core.alfa(Core.c.inactive_line, 0.6)
+        Rectangle {
+            width: parent.width * Math.max(0, Math.min(100, b.valore)) / 100
+            height: parent.height
+            color: b.colore
+            Behavior on width { NumberAnimation { duration: 300 } }
+        }
+    }
+}

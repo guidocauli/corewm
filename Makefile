@@ -7,6 +7,7 @@ FONTDIR   ?= $(PREFIX)/share/fonts/corewm
 ICONDIR   ?= $(PREFIX)/share/icons
 FILEDIR   := $(PREFIX)/share/corewm/file
 MORRIGANDIR := $(PREFIX)/share/corewm/morrigan
+MONARCHDIR  := $(PREFIX)/share/corewm/monarch
 # componenti della shell usati anche da Core:File
 COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina
 # un Go più vecchio di go.mod scarica la versione giusta (alcune distribuzioni
@@ -119,6 +120,15 @@ install: build
 	chmod 755 $(PREFIX)/bin/corewm-morrigan
 	sed 's|^Exec=corewm-morrigan|Exec=$(PREFIX)/bin/corewm-morrigan|; s|^TryExec=corewm-morrigan|TryExec=$(PREFIX)/bin/corewm-morrigan|' \
 	    desktop/corewm-morrigan.desktop > $(PREFIX)/share/applications/corewm-morrigan.desktop
+	# Monarch: risorse, processi, servizi, inventario e scenari (app a sé)
+	rm -rf $(MONARCHDIR)
+	install -d $(MONARCHDIR)
+	install -m644 monarch/*.qml $(MONARCHDIR)/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(MONARCHDIR)/; done
+	sed 's|@QML@|$(MONARCHDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' monarch/corewm-monarch > $(PREFIX)/bin/corewm-monarch
+	chmod 755 $(PREFIX)/bin/corewm-monarch
+	sed 's|^Exec=corewm-monarch|Exec=$(PREFIX)/bin/corewm-monarch|; s|^TryExec=corewm-monarch|TryExec=$(PREFIX)/bin/corewm-monarch|' \
+	    desktop/corewm-monarch.desktop > $(PREFIX)/share/applications/corewm-monarch.desktop
 	-update-desktop-database -q $(PREFIX)/share/applications >/dev/null 2>&1
 	@for f in corewm.toml hosts.toml; do \
 		if [ -e $(CONFIG)/corewm/$$f ]; then echo "  $$f: già presente, non lo tocco"; \
@@ -134,7 +144,8 @@ uninstall:
 	rm -f $(PREFIX)/bin/core-open $(PREFIX)/share/corewm/bin/xdg-open
 	rm -f $(PREFIX)/share/applications/corewm-settings.desktop $(PREFIX)/share/applications/corewm-file.desktop
 	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
-	rm -rf $(FILEDIR) $(MORRIGANDIR)
+	rm -f $(PREFIX)/bin/corewm-monarch $(PREFIX)/share/applications/corewm-monarch.desktop
+	rm -rf $(FILEDIR) $(MORRIGANDIR) $(MONARCHDIR)
 	rm -rf $(FONTDIR) $(ICONDIR)/CoreHack-Neon
 	-fc-cache -f >/dev/null 2>&1
 	rm -rf $(SHELLDIR)

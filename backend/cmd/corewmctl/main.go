@@ -395,6 +395,17 @@ func run(cmd string, args []string) error {
 		c := config.AppIDWith(g.Terminal, "corewm-scratch")
 		return detached(c[0], c[1:]...)
 
+	case "window-focus":
+		// window-focus --app APP: porta davanti la finestra di un'app
+		if err := requireION(); err != nil {
+			return err
+		}
+		app := flagValue(args, "--app", "")
+		if app == "" {
+			return atLeast(nil, 1, "window-focus --app APP")
+		}
+		return comp.Command("focus", map[string]any{"app": app})
+
 	case "focus":
 		if err := requireION(); err != nil {
 			return err

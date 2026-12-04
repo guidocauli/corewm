@@ -340,7 +340,19 @@ Singleton {
         if (nuovo !== schermoUI) schermoUI = nuovo
     }
     onSchermoPrincipaleChanged: scegliSchermoUI()
-    Connections { target: Quickshell; function onScreensChanged() { root.scegliSchermoUI() } }
+    Connections { target: Quickshell; function onScreensChanged() { root.scegliSchermoUI(); root.monitorCollegati() } }
+    // scenari da aprire quando si collega un monitor (output = nome): solo
+    // per i monitor che arrivano dopo l'avvio della shell
+    property var _monitorNoti: null
+    function monitorCollegati() {
+        const ora = Quickshell.screens.map(x => x.name)
+        const prima = _monitorNoti
+        _monitorNoti = ora
+        if (prima === null) return
+        for (const n of ora)
+            if (prima.indexOf(n) < 0 && (scenari || []).some(x => x.output === n))
+                Quickshell.execDetached([ctl, "scenario-output", n])
+    }
     // senza risposta da ION (corewmctl assente, altro compositore) si usa il primo
     Timer { interval: 3000; running: true; onTriggered: { root.attesaSchermo = false; root.scegliSchermoUI() } }
 
@@ -476,6 +488,8 @@ Singleton {
     function eliminaScenario(nome) { procScenarioDel.command = [ctl, "--json", "scenario-del", nome]; procScenarioDel.avvia() }
     function apriMonitor() { esegui(["term", config.monitor]) }
     // Morrigan, l'auditor di sicurezza (accanto a corewmctl)
+    // Monarch: risorse, processi, servizi, inventario e scenari (sezione)
+    function apriMonarch(sezione) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-monarch")].concat(sezione ? [sezione] : [])) }
     function apriMorrigan(argomenti) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-morrigan")].concat(argomenti || [])) }
     // scan programmati di Morrigan: corewmctl decide quali sono scaduti
     Timer {
@@ -1188,7 +1202,7 @@ Singleton {
         onTriggered: if (!procRisorse.running) procRisorse.avvia()
     }
 
-    Component.onCompleted: ricarica()
+    Component.onCompleted: { ricarica(); monitorCollegati() }
 
     // --- prova della shell (tests/shell.sh, COREWM_TEST_SHELL=1): si aprono
     // una dopo l'altra le parti caricate a richiesta, così i loro errori QML

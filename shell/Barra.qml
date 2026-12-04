@@ -545,6 +545,7 @@ PanelWindow {
                 sopra: risorse
                 titolo: Core.tr("ui.comp_resources").toUpperCase()
                 voci: [
+                    { text: "Monarch", azione: () => Core.apriMonarch("system") },
                     { text: Core.tr("ui.risorse_monitor"), azione: () => Core.apriMonitor() },
                     { separatore: true },
                     { text: Core.tr("ui.risorse_una_riga"), spunta: !risorse.righe, azione: () => Core.salvaConfig("bar.resources", "") },
@@ -559,7 +560,7 @@ PanelWindow {
                 onClicked: m => {
                     barra.nascondi(risorse)
                     if (m.button === Qt.RightButton) menuRisorse.alterna()
-                    else Core.apriMonitor()
+                    else Core.apriMonarch("system")
                 }
                 onContainsMouseChanged: containsMouse
                     ? barra.suggerisci(risorse, Core.tr("ui.sugg_risorse",

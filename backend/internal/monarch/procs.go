@@ -86,7 +86,14 @@ func (r *Reader) readProcs(dt float64, first bool) []Proc {
 			p.RSS = num(m[1]) * pageSize
 		}
 		cmd := r.read(base + "cmdline")
-		p.Cmd = strings.TrimSpace(string(bytes.ReplaceAll(cmd, []byte{0}, []byte{' '})))
+		// argomenti separati da NUL; a capo e tabulazioni dentro gli argomenti
+		// diventano spazi (una riga per processo)
+		p.Cmd = strings.TrimSpace(strings.Map(func(r rune) rune {
+			if r == 0 || r == '\n' || r == '\r' || r == '\t' {
+				return ' '
+			}
+			return r
+		}, string(cmd)))
 		for _, l := range strings.Split(string(r.read(base+"status")), "\n") {
 			if strings.HasPrefix(l, "Uid:") {
 				if u := strings.Fields(l); len(u) > 1 {

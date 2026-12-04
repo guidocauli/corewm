@@ -40,6 +40,13 @@ Item {
                 testo: Core.tr("ui.scenario_salva")
                 onPremuto: if (nome.testo.trim()) { Core.salvaScenario(nome.testo.trim()); nome.testo = "" }
             }
+            Pulsante {
+                y: 21
+                implicitHeight: 30; dimensione: 12
+                contorno: true
+                testo: Core.tr("ui.scenari_editor")
+                onPremuto: Core.apriMonarch("scenarios")
+            }
         }
     }
 

@@ -37,9 +37,9 @@ Rectangle {
         const id = spicchi[i].id
         Core.chiudiAnello()
         if (id === "app") Core.lanciatoreAperto = true
-        else if (id === "system") Core.apriMonitor()
+        else if (id === "system") Core.apriMonarch("system")
         else if (id === "host") { if (Core.linguetta !== "host") Core.alternaLinguetta("host") }
-        else if (id === "scenarios") Core.apriImpostazioni("scenarios")
+        else if (id === "scenarios") Core.apriMonarch("scenarios")
         else if (id === "file") Core.apriFileManager()
         else if (id === "settings") Core.apriImpostazioni("generale")
     }
@@ -231,6 +231,8 @@ Rectangle {
         case "system": {
             const mon = function () { Core.apriMonitor() }
             const out = []
+            out.push({ title: "Monarch", icon: Core.icona("system-monitor"), dettaglio: Core.tr("ui.mo_sottotitolo"), value: -1, color: "",
+                       azione: function () { Core.apriMonarch("system") } })
             out.push({ title: Core.tr("ui.sistema_monitor"), icon: Core.icona("system-monitor"), dettaglio: Core.config.monitor, value: -1, color: "", azione: mon })
             if (Core.registrazione.active)
                 out.push({ title: Core.tr("ui.registrazione_ferma"), icon: Core.icona("record"), dettaglio: Core.registrazione.file.split("/").pop(), value: -1, color: Core.c.critical,
@@ -253,6 +255,8 @@ Rectangle {
             // salvare lo stato attuale: si scrive il nome dopo "+"
             return [{ title: Core.tr("ui.scenario_salva"), dettaglio: "+ " + Core.tr("ui.scenario_nome"), value: -1, color: "", icon: Core.icona("scenario"),
                       resta: true, azione: function () { anello.scelto = -1; ricerca.text = "+ "; ricerca.forceActiveFocus() } }]
+                .concat([{ title: Core.tr("ui.scenari_editor"), dettaglio: "Monarch", value: -1, color: "", icon: Core.icona("scenario"),
+                           azione: function () { Core.apriMonarch("scenarios") } }])
                 .concat(scenari("", 8))
         case "settings":
             return [
