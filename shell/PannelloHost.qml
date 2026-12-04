@@ -195,67 +195,139 @@ Item {
         }
     }
 
-    Grid {
+    // azioni sull'host scelto: pulsanti a icona con il suggerimento
+    component Azione: Pulsante {
+        id: az
+        property string icona: ""
+        property string suggerimento: ""
+        // serve un host scelto (gli altri: nuovo host, impostazioni SSH)
+        property bool perHost: true
+        readonly property bool attiva: !perHost || piede.scelto
+        implicitHeight: 38
+        implicitWidth: piede.lato
+        dimensione: 12
+        opacity: attiva ? 1 : 0.4
+        // etichetta accanto all'icona (solo il pulsante principale)
+        property string etichetta: ""
+        Row {
+            anchors.centerIn: parent
+            spacing: 8
+            Icona {
+                anchors.verticalCenter: parent.verticalCenter
+                lato: 22
+                source: Qt.resolvedUrl("icone/" + az.icona + ".svg")
+            }
+            Text {
+                visible: az.etichetta !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                text: az.etichetta
+                color: az.accento ? Core.c.background : Core.c.text
+                font.family: Core.fontTitoli; font.pixelSize: 13; font.bold: true; font.letterSpacing: 1
+            }
+        }
+        onPuntatoChanged: puntato ? pannello.suggerisci(az, suggerimento) : pannello.nascondi(az)
+    }
+    // il suggerimento sopra il pulsante, dopo una breve attesa
+    property var suggerito: null
+    function suggerisci(el, t) { suggerito = { el: el, text: t }; attesaFumetto.restart() }
+    function nascondi(el) { if (suggerito && suggerito.el === el) { suggerito = null; attesaFumetto.stop(); fumetto.visible = false } }
+    Timer {
+        id: attesaFumetto
+        interval: 450
+        onTriggered: {
+            if (!pannello.suggerito) return
+            const el = pannello.suggerito.el
+            testoFumetto.text = pannello.suggerito.text
+            const p = el.mapToItem(pannello, 0, 0)
+            fumetto.x = Math.max(0, Math.min(p.x + el.width / 2 - fumetto.width / 2, pannello.width - fumetto.width))
+            fumetto.y = p.y - fumetto.height - 6
+            fumetto.visible = true
+        }
+    }
+
+    Column {
         id: piede
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        columns: 3
         spacing: 6
-        readonly property real largo: (width - 12) / 3
         readonly property bool scelto: !!pannello.scelto
-        Pulsante {
-            implicitWidth: piede.largo
-            accento: piede.scelto
-            // ssh, o "Apri" per gli host web e di file
-            testo: Core.tr(pannello.scelto && pannello.scelto.protocol && pannello.scelto.protocol !== "ssh" ? "ui.host_apri" : "ui.host_ssh")
-            onPremuto: if (pannello.scelto) Core.apriHost(pannello.scelto)
+        readonly property bool ssh: !pannello.scelto || !pannello.scelto.protocol || pannello.scelto.protocol === "ssh"
+        // sei pulsanti per riga; il primo della prima riga è largo il doppio
+        readonly property real lato: (width - 5 * spacing) / 6
+        Row {
+            spacing: piede.spacing
+            Azione {
+                implicitWidth: piede.lato * 2 + piede.spacing
+                accento: piede.scelto
+                icona: "host-act-connect"
+                // ssh, o "Apri" per gli host web e di file
+                etichetta: Core.tr(piede.ssh ? "ui.host_ssh_breve" : "ui.host_apri")
+                suggerimento: Core.tr(piede.ssh ? "ui.sugg_host_ssh" : "ui.sugg_host_apri")
+                onPremuto: if (pannello.scelto) Core.apriHost(pannello.scelto)
+            }
+            Azione {
+                icona: "host-act-sftp"; suggerimento: Core.tr("ui.sugg_host_sftp")
+                onPremuto: if (pannello.scelto) Core.esegui(["sftp", pannello.scelto.name])
+            }
+            Azione {
+                icona: "host-act-ping"; suggerimento: Core.tr("ui.sugg_host_ping")
+                onPremuto: if (pannello.scelto) Core.esegui(["ping", pannello.scelto.name])
+            }
+            Azione {
+                icona: "host-act-scan"; suggerimento: Core.tr("ui.sugg_host_morrigan")
+                onPremuto: if (pannello.scelto) Core.apriMorrigan(["--scan", pannello.scelto.name])
+            }
+            Azione {
+                icona: "host-act-multi"; perHost: false
+                suggerimento: Core.tr("ui.sugg_host_multi")
+                // con un host scelto propone il suo gruppo (o l'host stesso)
+                onPremuto: Core.apriMulti(pannello.scelto ? (pannello.scelto.group ? "group:" + pannello.scelto.group : pannello.scelto.name) : "")
+            }
         }
-        Pulsante {
-            implicitWidth: piede.largo
-            testo: Core.tr("ui.host_sftp")
-            onPremuto: if (pannello.scelto) Core.esegui(["sftp", pannello.scelto.name])
+        Row {
+            spacing: piede.spacing
+            Azione {
+                icona: "host-act-key"; suggerimento: Core.tr("ui.sugg_host_chiave")
+                onPremuto: if (pannello.scelto) Core.esegui(["ssh-copy-id", pannello.scelto.name])
+            }
+            Azione {
+                icona: "host-act-options"; suggerimento: Core.tr("ui.sugg_host_opzioni")
+                onPremuto: if (pannello.scelto) Core.apriOpzioni(pannello.scelto)
+            }
+            Azione {
+                icona: "host-act-maintenance"
+                colore: Core.c.maintenance
+                accento: !!(pannello.scelto && pannello.scelto.maintenance)
+                suggerimento: Core.tr(pannello.scelto && pannello.scelto.maintenance ? "ui.sugg_host_manutenzione_off" : "ui.sugg_host_manutenzione_on")
+                onPremuto: if (pannello.scelto) Core.alternaManutenzione(pannello.scelto)
+            }
+            Item { width: piede.lato; height: 1 }
+            Azione {
+                icona: "host-act-new"; perHost: false; suggerimento: Core.tr("ui.sugg_host_nuovo")
+                onPremuto: Core.apriImpostazioni("host")
+            }
+            Azione {
+                icona: "host-act-settings"; perHost: false; suggerimento: Core.tr("ui.sugg_host_imp_ssh")
+                onPremuto: Core.apriImpostazioni("ssh")
+            }
         }
-        Pulsante {
-            implicitWidth: piede.largo
-            testo: Core.tr("ui.host_copia_chiave")
-            onPremuto: if (pannello.scelto) Core.esegui(["ssh-copy-id", pannello.scelto.name])
-        }
-        Pulsante {
-            implicitWidth: piede.largo
-            testo: Core.tr("ui.host_ping")
-            onPremuto: if (pannello.scelto) Core.esegui(["ping", pannello.scelto.name])
-        }
-        Pulsante {
-            implicitWidth: piede.largo
-            testo: Core.tr("ui.host_opzioni")
-            onPremuto: if (pannello.scelto) Core.apriOpzioni(pannello.scelto)
-        }
-        Pulsante {
-            implicitWidth: piede.largo
-            colore: Core.c.maintenance
-            accento: !!(pannello.scelto && pannello.scelto.maintenance)
-            testo: Core.tr("ui.host_manutenzione")
-            onPremuto: if (pannello.scelto) Core.alternaManutenzione(pannello.scelto)
-        }
-        Pulsante {
-            implicitWidth: piede.largo
-            testo: Core.tr("ui.host_nuovo_breve")
-            onPremuto: Core.apriImpostazioni("host")
-        }
-        Pulsante {
-            implicitWidth: piede.largo
-            testo: Core.tr("ui.host_impostazioni_ssh")
-            onPremuto: Core.apriImpostazioni("ssh")
-        }
-        Pulsante {
-            implicitWidth: piede.largo
-            testo: Core.tr("ui.host_morrigan")
-            onPremuto: if (pannello.scelto) Core.apriMorrigan(["--scan", pannello.scelto.name])
-        }
-        Pulsante {
-            implicitWidth: piede.largo
-            testo: Core.tr("ui.host_multi")
-            // con un host scelto propone il suo gruppo (o l'host stesso)
-            onPremuto: Core.apriMulti(pannello.scelto ? (pannello.scelto.group ? "group:" + pannello.scelto.group : pannello.scelto.name) : "")
+    }
+
+    Smussato {
+        id: fumetto
+        visible: false
+        z: 10
+        width: Math.min(pannello.width, testoFumetto.implicitWidth + 20)
+        height: testoFumetto.implicitHeight + 12
+        smusso: 5
+        riempimento: Core.c.background
+        linea: Core.alfa(Core.c.accent, 0.7)
+        Text {
+            id: testoFumetto
+            x: 10; y: 6
+            width: Math.min(implicitWidth, pannello.width - 20)
+            wrapMode: Text.Wrap
+            color: Core.c.text
+            font.family: Core.fontMono; font.pixelSize: 11
         }
     }
 
