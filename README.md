@@ -25,7 +25,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - **ION**: le app partono dalla home dell'utente, non dalla cartella da cui è stato avviato ION.
 - **Sblocco dello schermo**: al rientro ION ridisegna subito ogni monitor per intero e registra nel log il tempo del primo fotogramma.
 - **Notifiche D-Bus cliccabili**: il clic sulla notifica invoca l'azione predefinita, così l'app si apre al punto giusto (il client di posta sull'email); le altre azioni (Rispondi, Archivia…) sono pulsanti. ION dà il fuoco all'app anche se è in un altro spazio (`corewmctl activation-allow --app APP`); senza azione predefinita si porta davanti la finestra dell'app, o la si avvia.
-- **Installatore**: prima di installare aggiorna gli indici dei repository (`apt-get update`, `dnf makecache --refresh`; su Arch, con conferma, `pacman -Syu`, perché aggiornare solo i repository porterebbe a un aggiornamento parziale); `--senza-aggiornamento` lo salta. Su Debian e Ubuntu, dove Quickshell non è nei repository, lo compila da sorgente (v0.2.1, con i moduli PAM e Polkit, in `/usr/local`) se la distribuzione ha Qt 6.6 o più recente (Debian 13, Ubuntu 25.04 e seguenti). I programmi in `/usr/sbin` (arp-scan, greetd) e la Rust di rustup in `~/.cargo` si riconoscono anche fuori dal PATH; `--aggiorna` finisce con esito 0.
+- **Installatore**: prima di installare aggiorna gli indici dei repository (`apt-get update`, `dnf makecache --refresh`; su Arch, con conferma, `pacman -Syu`, perché aggiornare solo i repository porterebbe a un aggiornamento parziale); `--senza-aggiornamento` lo salta. Dove Quickshell non è nei repository lo compila da sorgente (v0.2.1, con il modulo PAM, in `/usr/local`); con un Qt di sistema più vecchio del 6.6 (Ubuntu 24.04, Mint 22, Debian 12) usa un Qt 6.8 privato, quello ufficiale di qt.io in `/opt/corewm/qt`, che vede solo Quickshell; wayland-protocols troppo vecchi (Debian 12, RHEL 9) si compilano a parte. Con un Go più vecchio di quello di `go.mod` usa il pacchetto `golang-1.NN` della distribuzione (Ubuntu 24.04 e Mint 22: Go 1.22 di serie). I programmi in `/usr/sbin` (arp-scan, greetd) e la Rust di rustup in `~/.cargo` si riconoscono anche fuori dal PATH; `--aggiorna` finisce con esito 0.
 - **Compilazione senza moduli nuovi**: miniature e data di creazione di Core:File senza `golang.org/x/image` né `golang.org/x/sys` (ridimensionamento e `statx` fatti in casa): i moduli Go sono gli stessi della 0.11.
 - **LED della tastiera**: Bloc Maiusc, Bloc Num e Bloc Scorr si accendono di nuovo (ION li imposta su ogni tastiera libinput, anche quelle collegate dopo e al ritorno sulla console).
 
@@ -320,10 +320,12 @@ Il carattere predefinito è **CoreHack Mono**, incluso nel pacchetto: `make inst
 ./install.sh
 ```
 
-L'installatore riconosce la distribuzione (Arch, Debian/Ubuntu, Fedora/RHEL) e poi:
+Distribuzioni minime: Ubuntu 24.04, Linux Mint 22, Debian 12, Fedora 40, RHEL/AlmaLinux/Rocky 9, Arch.
+
+L'installatore riconosce la distribuzione (Arch, Debian/Ubuntu/Mint, Fedora/RHEL) e poi:
 
 1. controlla le dipendenze e installa quelle mancanti, chiedendo prima di usare `sudo`;
-2. cerca Quickshell e, se manca, propone la via adatta (AUR, Debian testing, COPR) o spiega come compilarlo;
+2. cerca Quickshell e, se manca, propone la via adatta: repository (Arch, Fedora), AUR, COPR, oppure lo compila da sorgente (Debian, Ubuntu, Mint, RHEL e derivate), anche con un Qt privato se quello della distribuzione è più vecchio del 6.6;
 3. compila `corewmctl` e installa shell e configurazione in `~/.local` e `~/.config`, senza toccare i file che hai già;
 4. compila ION (alcuni minuti la prima volta) e, con `sudo`, installa la sessione **Core:WM** per i greeter;
 5. se trova la riga di Core:WM lasciata da una versione precedente nella configurazione di Sway, la toglie (con copia di sicurezza).
@@ -333,6 +335,8 @@ L'installatore riconosce la distribuzione (Arch, Debian/Ubuntu, Fedora/RHEL) e p
 | `--prova` | Mostra cosa farebbe, senza cambiare nulla |
 | `--si` | Risponde sì a tutte le domande |
 | `--senza-pacchetti` | Non installa pacchetti di sistema |
+| `--seraph` | Installa anche Seraph, il greeter per greetd |
+| `--senza-aggiornamento` | Non aggiorna gli indici dei repository |
 | `--aggiorna` | Aggiornamento: `git pull`, compilazione e installazione senza pacchetti né domande; la sessione si reinstalla (sudo) solo se ION o i suoi file sono cambiati; dentro Core:WM riavvia la shell |
 | `--disinstalla` | Toglie Core:WM e, se vuoi, la sessione e la configurazione |
 | `--lingua it` / `en` | Lingua dei messaggi (predefinita: quella del sistema) |

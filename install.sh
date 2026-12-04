@@ -445,35 +445,129 @@ else
 fi
 
 # --- Quickshell -------------------------------------------------------------------
-# Debian e Ubuntu non hanno il pacchetto: si compila la versione indicata da
-# sorgente, con i moduli PAM (blocco dello schermo) e Polkit, in /usr/local.
-# Quickshell vuole Qt 6.6 o più recente (Debian 13, Ubuntu 25.04 e seguenti).
+# Dove la distribuzione non ha il pacchetto (Debian, Ubuntu, Mint, RHEL e
+# derivate, Fedora meno recenti) si compila la versione indicata da sorgente,
+# con il modulo PAM (blocco dello schermo), in /usr/local.
+# Quickshell vuole Qt 6.6 o più recente e wayland-protocols 1.41 o più
+# recente. Con il Qt della distribuzione più vecchio (Ubuntu 24.04, Mint 22,
+# Debian 12) si usa un Qt privato, quello ufficiale di qt.io scaricato con
+# aqtinstall in /opt/corewm/qt: Quickshell lo trova da sé (RUNPATH), il resto
+# del sistema non lo vede. wayland-protocols troppo vecchi si compilano a
+# parte (servono solo durante la compilazione).
 QS_VERSIONE=v0.2.1
 QS_GIT=https://github.com/quickshell-mirror/quickshell
+WP_VERSIONE=1.45
+WP_GIT=https://gitlab.freedesktop.org/wayland/wayland-protocols.git
+QT_PRIVATO_VERSIONE=6.8.3
+QT_PRIVATO=/opt/corewm/qt
+# versione di Qt offerta dai repository (vuota se nessuna)
+qt_sistema() {
+    local v=""
+    case "$FAMIGLIA" in
+        debian) v="$(LC_ALL=C apt-cache policy qt6-base-dev 2>/dev/null | awk '/Candidate:/{print $2}')"
+                [ "$v" = "(none)" ] && v="" ;;
+        fedora) v="$(dnf -q repoquery --qf '%{version}\n' qt6-qtbase-devel 2>/dev/null | sort -V | tail -n1)" ;;
+    esac
+    v="${v#*:}"; v="${v%%+*}"; v="${v%%-*}"
+    echo "$v"
+}
+# pacchetti per compilare Quickshell (argomento: 1 = con il Qt privato)
+pacchetti_qs() {
+    case "$FAMIGLIA" in
+        debian)
+            echo git cmake ninja-build meson pkg-config g++ spirv-tools wayland-protocols \
+                libcli11-dev libjemalloc-dev libpam0g-dev libpipewire-0.3-dev libglib2.0-dev \
+                libdrm-dev libgbm-dev libgles-dev libwayland-dev libxcb1-dev libxkbcommon-dev
+            if [ "$1" = 1 ]; then
+                # il Qt di qt.io usa le librerie grafiche e di sistema della distribuzione
+                echo python3-venv libgl-dev libegl-dev libvulkan-dev libfontconfig1 \
+                    libxkbcommon-x11-0 libxcb-cursor0 libdbus-1-3
+            else
+                echo qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev \
+                    qt6-wayland-dev qt6-wayland-private-dev qt6-shadertools-dev qt6-svg-dev \
+                    qml6-module-qtquick-window
+            fi ;;
+        fedora)
+            echo git cmake ninja-build meson pkgconf-pkg-config gcc-c++ spirv-tools wayland-protocols-devel \
+                cli11-devel jemalloc-devel pam-devel pipewire-devel glib2-devel libdrm-devel \
+                mesa-libgbm-devel libglvnd-devel wayland-devel libxcb-devel libxkbcommon-devel
+            if [ "$1" = 1 ]; then
+                echo python3 vulkan-headers fontconfig libxkbcommon-x11 xcb-util-cursor dbus-libs
+            else
+                echo qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel \
+                    qt6-qtwayland-devel qt6-qtshadertools-devel qt6-qtsvg-devel
+            fi ;;
+    esac
+}
 compila_quickshell() {
-    local qt
-    qt="$(LC_ALL=C apt-cache policy qt6-base-dev 2>/dev/null | awk '/Candidate:/{print $2}')"
-    qt="${qt%%+*}"; qt="${qt%%-*}"
-    if [ -z "$qt" ] || [ "$qt" = "(none)" ] || ! printf '%s\n%s\n' 6.6.0 "$qt" | sort -V -C; then
-        avviso qs_qt_vecchio "${qt:-?}"; return 1
+    local qt privato=0
+    case "$FAMIGLIA" in debian|fedora) ;; *) return 1 ;; esac
+    qt="$(qt_sistema)"
+    if [ -x "$QT_PRIVATO/bin/qmake" ] || [ -z "$qt" ] || ! printf '%s\n%s\n' 6.6.0 "$qt" | sort -V -C; then
+        privato=1
+        if [ ! -x "$QT_PRIVATO/bin/qmake" ]; then
+            avviso qs_qt_vecchio "${qt:-?}"
+            chiedi qs_qt_privato "$QT_PRIVATO_VERSIONE" "$QT_PRIVATO" || return 1
+        fi
     fi
     chiedi qs_compila "$QS_VERSIONE" || return 1
-    installa_pacchetti git cmake ninja-build pkg-config spirv-tools wayland-protocols \
-        qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev \
-        qt6-wayland-dev qt6-wayland-private-dev qt6-shadertools-dev qt6-svg-dev qml6-module-qtquick-window \
-        libcli11-dev libjemalloc-dev libpam0g-dev libpipewire-0.3-dev libpolkit-agent-1-dev \
-        libglib2.0-dev libdrm-dev libgbm-dev libwayland-dev libxcb1-dev || return 1
+    [ "$EL" = 1 ] && abilita_epel
+    # solo i pacchetti che i repository hanno: un nome assente fermerebbe tutto
+    local voluti=() ci_sono=()
+    read -r -a voluti <<< "$(pacchetti_qs "$privato" | tr '\n' ' ')"
+    if [ "$PROVA" = 1 ]; then ci_sono=("${voluti[@]}"); else mapfile -t ci_sono < <(disponibili "${voluti[@]}"); fi
+    installa_pacchetti "${ci_sono[@]}" || return 1
     local d="${TMPDIR:-/tmp}/corewm-quickshell-$$" log="${TMPDIR:-/tmp}/corewm-quickshell-$$.log"
-    info qs_compilo "$QS_VERSIONE"
+    local extra=()
+    [ "$privato" = 1 ] && extra=(-DCMAKE_PREFIX_PATH="$QT_PRIVATO" -DCMAKE_INSTALL_RPATH="$QT_PRIVATO/lib")
     if [ "$PROVA" = 1 ]; then
-        esegui git clone --depth 1 --branch "$QS_VERSIONE" "$QS_GIT" "$d"
-        esegui cmake -S "$d" -B "$d/build" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=/usr/local
+        if [ "$privato" = 1 ] && [ ! -x "$QT_PRIVATO/bin/qmake" ]; then
+            esegui python3 -m venv "$d/venv"
+            esegui "$d/venv/bin/pip" install aqtinstall
+            esegui "$d/venv/bin/aqt" install-qt -O "$d/qt" linux desktop "$QT_PRIVATO_VERSIONE" linux_gcc_64
+            esegui $SUDO mv "$d/qt/$QT_PRIVATO_VERSIONE/gcc_64" "$QT_PRIVATO"
+        fi
+        esegui git clone --depth 1 --branch "$QS_VERSIONE" "$QS_GIT" "$d/src"
+        esegui cmake -S "$d/src" -B "$d/build" -G Ninja -DCMAKE_INSTALL_PREFIX=/usr/local "${extra[@]}"
         esegui $SUDO cmake --install "$d/build"
         return 0
     fi
-    if git clone -q --depth 1 --branch "$QS_VERSIONE" "$QS_GIT" "$d" > "$log" 2>&1 \
-        && cmake -S "$d" -B "$d/build" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=/usr/local \
-            -DCRASH_REPORTER=OFF -DSERVICE_PAM=ON -DSERVICE_POLKIT=ON -DSERVICE_GREETD=ON >> "$log" 2>&1 \
+    mkdir -p "$d" || return 1
+    : > "$log"
+    # Qt privato: scaricato una volta sola (circa 1 GB su disco)
+    if [ "$privato" = 1 ] && [ ! -x "$QT_PRIVATO/bin/qmake" ]; then
+        info qs_qt_scarico "$QT_PRIVATO_VERSIONE"
+        if ! { python3 -m venv "$d/venv" >> "$log" 2>&1 \
+            && "$d/venv/bin/pip" install -q aqtinstall >> "$log" 2>&1 \
+            && (cd "$d" && "$d/venv/bin/aqt" install-qt -O "$d/qt" linux desktop "$QT_PRIVATO_VERSIONE" linux_gcc_64) >> "$log" 2>&1 \
+            && $SUDO mkdir -p "$(dirname "$QT_PRIVATO")" \
+            && $SUDO rm -rf "$QT_PRIVATO" \
+            && $SUDO mv "$d/qt/$QT_PRIVATO_VERSIONE/gcc_64" "$QT_PRIVATO"; }; then
+            errore qs_compilazione_fallita "$log"
+            tail -n 15 "$log" | sed 's/^/    /' >&2
+            rm -rf "$d"
+            return 1
+        fi
+        ok qs_qt_installato "$QT_PRIVATO_VERSIONE" "$QT_PRIVATO"
+    fi
+    # wayland-protocols della distribuzione troppo vecchi (Debian 12, RHEL 9)
+    local pkgpath="${PKG_CONFIG_PATH:-}"
+    if ! pkg-config --atleast-version=1.41 wayland-protocols 2>/dev/null; then
+        info qs_wp "$WP_VERSIONE"
+        if ! { git clone -q --depth 1 --branch "$WP_VERSIONE" "$WP_GIT" "$d/wp-src" >> "$log" 2>&1 \
+            && meson setup "$d/wp-build" "$d/wp-src" --prefix="$d/wp" -Dtests=false >> "$log" 2>&1 \
+            && meson install -C "$d/wp-build" >> "$log" 2>&1; }; then
+            errore qs_compilazione_fallita "$log"
+            tail -n 15 "$log" | sed 's/^/    /' >&2
+            rm -rf "$d"
+            return 1
+        fi
+        pkgpath="$d/wp/share/pkgconfig${pkgpath:+:$pkgpath}"
+    fi
+    info qs_compilo "$QS_VERSIONE"
+    if git clone -q --depth 1 --branch "$QS_VERSIONE" "$QS_GIT" "$d/src" >> "$log" 2>&1 \
+        && PKG_CONFIG_PATH="$pkgpath" cmake -S "$d/src" -B "$d/build" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DCRASH_REPORTER=OFF -DSERVICE_PAM=ON -DSERVICE_GREETD=ON "${extra[@]}" >> "$log" 2>&1 \
         && cmake --build "$d/build" >> "$log" 2>&1 \
         && $SUDO cmake --install "$d/build" >> "$log" 2>&1; then
         rm -rf "$d" "$log"
@@ -511,8 +605,16 @@ else
                     compila_quickshell && installato=1
                 fi ;;
             fedora)
-                chiedi qs_fedora && esegui $SUDO dnf copr enable -y errornointernet/quickshell \
-                    && installa_pacchetti quickshell && installato=1 ;;
+                # Fedora ha Quickshell nei repository; altrimenti COPR (Fedora 41 e
+                # seguenti); RHEL, Alma, Rocky e le Fedora più vecchie da sorgente
+                if [ -n "$(disponibili quickshell)" ]; then
+                    chiedi qs_repo && installa_pacchetti quickshell && installato=1
+                elif [ "$EL" = 0 ] && [ "${VERSION_ID%%.*}" -ge 41 ] 2>/dev/null && chiedi qs_fedora \
+                    && esegui $SUDO dnf copr enable -y errornointernet/quickshell && installa_pacchetti quickshell; then
+                    installato=1
+                else
+                    compila_quickshell && installato=1
+                fi ;;
             *) avviso qs_sorgente ;;
         esac
     fi
@@ -530,6 +632,29 @@ if [ -n "$QS" ] && command -v ldd >/dev/null && ! ldd "$(readlink -f "$QS")" 2>/
 fi
 
 # --- compilazione e file ------------------------------------------------------
+# Go: go.mod chiede una versione precisa; con un Go più vecchio (Ubuntu 24.04
+# e Mint 22 hanno 1.22 come golang-go) si usa il pacchetto golang-1.NN della
+# distribuzione se c'è, invece di scaricare il toolchain da proxy.golang.org
+go_recente() {
+    local voluto attuale v
+    voluto="$(sed -n 's/^go //p' "$QUI/backend/go.mod")"
+    attuale="$(go env GOVERSION 2>/dev/null)"; attuale="${attuale#go}"
+    [ -n "$voluto" ] || return 0
+    [ -n "$attuale" ] && printf '%s\n%s\n' "$voluto" "$attuale" | sort -V -C && return 0
+    [ "$FAMIGLIA" = debian ] || return 0
+    for v in 1.26 1.25 1.24; do
+        if [ -x "/usr/lib/go-$v/bin/go" ] || { [ "$SENZA_PACCHETTI" = 0 ] && [ -n "$(disponibili "golang-$v")" ] \
+            && info go_pacchetto "golang-$v" && installa_pacchetti "golang-$v"; }; then
+            if [ -x "/usr/lib/go-$v/bin/go" ]; then
+                export PATH="/usr/lib/go-$v/bin:$PATH"
+                ok go_usato "$(go env GOVERSION)"
+                return 0
+            fi
+        fi
+    done
+    return 0
+}
+[ "$PROVA" = 0 ] && go_recente
 passo passo_build
 if [ "$PROVA" = 0 ] && { ! command -v go >/dev/null || ! command -v make >/dev/null; }; then
     errore build_fallita; exit 1
