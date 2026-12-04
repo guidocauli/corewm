@@ -38,6 +38,15 @@ type Step struct {
 	// Posto ("monitor=DP-1, fluttuante, larghezza=0.5, massimizzata").
 	App       string `toml:"app,omitempty" json:"app,omitempty"`
 	Placement string `toml:"placement,omitempty" json:"placement,omitempty"`
+	// Host: un host dell'inventario, "group:NOME" o "env:AMBIENTE": una
+	// finestra per host (SSH nel terminale, gli altri protocolli con il loro
+	// URL); Exec allora non serve.
+	Host string `toml:"host,omitempty" json:"host,omitempty"`
+	// Wait: "window" aspetta la finestra del passo, "host" che gli host del
+	// passo rispondano (prima di aprirli), "seconds" una pausa; Seconds è la
+	// pausa o il tempo massimo di attesa (0 = quello di serie).
+	Wait    string  `toml:"wait,omitempty" json:"wait,omitempty"`
+	Seconds float64 `toml:"seconds,omitempty" json:"seconds,omitempty"`
 }
 
 // Scenario è un insieme ordinato di passi.
@@ -45,6 +54,12 @@ type Scenario struct {
 	Name        string `toml:"name" json:"name"`
 	Description string `toml:"description" json:"description"`
 	Steps       []Step `toml:"step" json:"steps"`
+	// Autostart: si apre all'inizio della sessione; Shortcut: una
+	// combinazione ("Mod+Alt+1") che lo apre; Output: si apre quando si
+	// collega quel monitor (nome di ION, "DP-1").
+	Autostart bool   `toml:"autostart,omitempty" json:"autostart"`
+	Shortcut  string `toml:"shortcut,omitempty" json:"shortcut"`
+	Output    string `toml:"output,omitempty" json:"output"`
 	// Locale: salvato da Core:WM (scenari.local.toml): si può eliminare.
 	Local bool `toml:"-" json:"local"`
 }
@@ -135,38 +150,13 @@ func Actions(s Scenario) ([]Action, error) {
 	return out, nil
 }
 
-// Esegui manda le azioni al compositore una dopo l'altra, con una breve
+// Esegui manda i passi al compositore uno dopo l'altra, con una breve
 // pausa perché ogni finestra si apra nello spazio giusto. comando è
-// comp.Comando (sostituibile nei test).
+// comp.Comando (sostituibile nei test). Senza inventario né elenco delle
+// finestre: per gli host e le attese c'è RunWith.
 func Run(s Scenario, pause time.Duration, command func(string, map[string]any) error) error {
-	actions, err := Actions(s)
-	if err != nil {
-		return err
-	}
-	for _, a := range actions {
-		if a.Space != 0 {
-			if err := command("go", map[string]any{"number": a.Space}); err != nil {
-				return err
-			}
-		}
-		if a.Command != "" {
-			// il posto (monitor, fluttuante…) per la finestra che sta per aprirsi
-			if a.App != "" && a.Placement != "" {
-				rule := a.Placement
-				if a.Space != 0 {
-					rule = "workspace=" + strconv.Itoa(a.Space) + ", " + rule
-				}
-				if err := command("place", map[string]any{"app": a.App, "rule": rule}); err != nil {
-					return err
-				}
-			}
-			if err := command("exec", map[string]any{"command": a.Command}); err != nil {
-				return err
-			}
-			time.Sleep(pause)
-		}
-	}
-	return nil
+	_, err := RunWith(s, Env{Command: command, Pause: pause})
+	return err
 }
 
 // Finestra: quello che serve di una finestra aperta per rifarla.

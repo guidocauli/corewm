@@ -167,6 +167,11 @@ func run(cmd string, args []string) error {
 		if err != nil {
 			return err
 		}
+		// config --ion: anche le scorciatoie degli scenari (le legge ION;
+		// la shell vede solo quelle di corewm.toml)
+		if len(args) > 0 && args[0] == "--ion" {
+			scenarioShortcuts(&g)
+		}
 		return printJSON(g)
 
 	case "hosts":
@@ -912,31 +917,14 @@ func run(cmd string, args []string) error {
 				fmt.Fprintln(os.Stderr, "corewmctl: autostart:", err)
 			}
 		}
+		// poi gli scenari da aprire all'inizio della sessione
+		if comp.Socket() != "" {
+			return cmdScenarios(dir, "scenario-autostart", nil)
+		}
 		return nil
 
-	case "scenarios":
-		l, err := scenarios.LoadAll(config.Path("scenarios.toml"), config.Path("scenarios.local.toml"))
-		if err != nil {
-			return err
-		}
-		return printJSON(l)
-
-	case "scenario":
-		if err := atLeast(args, 1, "scenario NAME"); err != nil {
-			return err
-		}
-		l, err := scenarios.LoadAll(config.Path("scenarios.toml"), config.Path("scenarios.local.toml"))
-		if err != nil {
-			return err
-		}
-		s, ok := scenarios.Find(l, strings.Join(args, " "))
-		if !ok {
-			return i18n.E("cli.scenario_not_found", strings.Join(args, " "))
-		}
-		if err := requireION(); err != nil {
-			return err
-		}
-		return scenarios.Run(s, 350*time.Millisecond, comp.Command)
+	case "scenarios", "scenario", "scenario-switch", "scenario-stop", "scenario-put", "scenario-autostart", "scenario-output":
+		return cmdScenarios(dir, cmd, args)
 
 	case "scenario-del":
 		// solo quelli salvati da Core:WM; quelli di scenari.toml si tolgono a mano

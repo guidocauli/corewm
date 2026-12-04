@@ -185,6 +185,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         cartella.join("corewm.local.toml"),
         cartella.join("hosts.toml"),
         cartella.join("hosts.local.toml"),
+        // le scorciatoie degli scenari stanno nei loro file
+        cartella.join("scenarios.toml"),
+        cartella.join("scenarios.local.toml"),
     ];
     // il file del tema si chiamava "tema" nelle versioni precedenti
     let data = |p: &std::path::Path| {

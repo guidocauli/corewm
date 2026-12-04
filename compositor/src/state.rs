@@ -1644,14 +1644,30 @@ impl CoreWm {
                 } else {
                     (geo.size.w, geo.size.h)
                 };
-                let (wd, hd) = ((gw + cw).clamp(120, area.w.max(120)), (gh + ch).clamp(80, area.h.max(80)));
-                f.geo_fluttuante = Some(Rett::new(0, 0, wd, hd).centrato_in(&area));
+                let (mut wd, mut hd) = ((gw + cw).clamp(120, area.w.max(120)), (gh + ch).clamp(80, area.h.max(80)));
+                // misura e posto chiesti dalla regola (frazioni dell'area)
+                let r = regola.as_ref().filter(|r| r.fluttuante == Some(true));
+                if let Some(l) = r.and_then(|r| r.larghezza) {
+                    wd = ((area.w as f64 * l) as i32).clamp(120, area.w.max(120));
+                }
+                if let Some(a) = r.and_then(|r| r.altezza) {
+                    hd = ((area.h as f64 * a) as i32).clamp(80, area.h.max(80));
+                }
+                let mut g = Rett::new(0, 0, wd, hd).centrato_in(&area);
+                if let Some(x) = r.and_then(|r| r.x) {
+                    g.x = (area.x + (area.w as f64 * x) as i32).min(area.x + area.w - wd).max(area.x);
+                }
+                if let Some(y) = r.and_then(|r| r.y) {
+                    g.y = (area.y + (area.h as f64 * y) as i32).min(area.y + area.h - hd).max(area.y);
+                }
+                f.geo_fluttuante = Some(g);
             }
         }
         self.inizia_comparsa(w);
         self.disponi();
         if let Some(r) = regola {
-            if let Some(l) = r.larghezza {
+            // larghezza della colonna; per una fluttuante l'ha già data la regola
+            if let Some(l) = r.larghezza.filter(|_| r.fluttuante != Some(true)) {
                 self.imposta_larghezza_colonna_di(w, l);
             }
             if r.massimizzata {
@@ -2682,7 +2698,7 @@ impl CoreWm {
     pub fn ricarica_config(&mut self) {
         let ctl = std::env::var("COREWM_CTL").unwrap_or_else(|_| "corewmctl".into());
         let testo = std::process::Command::new(ctl)
-            .args(["--json", "config"])
+            .args(["--json", "config", "--ion"])
             .output()
             .ok()
             .filter(|o| o.status.success())
@@ -3336,6 +3352,11 @@ pub struct Regola {
     pub fluttuante: Option<bool>,
     pub larghezza: Option<f64>,
     pub massimizzata: bool,
+    /// fluttuante: altezza e posizione dell'angolo in alto a sinistra, in
+    /// frazioni dell'area libera del monitor (gli scenari di Monarch)
+    pub altezza: Option<f64>,
+    pub x: Option<f64>,
+    pub y: Option<f64>,
 }
 
 impl Regola {
@@ -3353,11 +3374,19 @@ impl Regola {
                     r.larghezza = v.trim_end_matches('%').parse::<f64>().ok().map(|x| if x > 1.0 { x / 100.0 } else { x }).filter(|x| *x > 0.05 && *x <= 1.0)
                 }
                 "maximized" => r.massimizzata = v != "false" && v != "no",
+                "height" => r.altezza = frazione(v).filter(|x| *x > 0.05),
+                "x" => r.x = frazione(v),
+                "y" => r.y = frazione(v),
                 _ => {}
             }
         }
         r
     }
+}
+
+/// "0.5", "50%" o "50" (percentuale) → 0.5, tra 0 e 1.
+fn frazione(v: &str) -> Option<f64> {
+    v.trim_end_matches('%').parse::<f64>().ok().map(|x| if x > 1.0 { x / 100.0 } else { x }).filter(|x| (0.0..=1.0).contains(x))
 }
 
 pub fn corrisponde(regola: &str, testo: &str) -> bool {
@@ -3449,6 +3478,10 @@ mod test_regole {
         assert_eq!(r.fluttuante, Some(true));
         let r = Regola::da_testo("x", "tile, workspace=0, width=0.33");
         assert_eq!((r.fluttuante, r.spazio, r.larghezza), (Some(false), None, Some(0.33)));
+        let r = Regola::da_testo("x", "floating, width=0.5, height=40%, x=0.25, y=0");
+        assert_eq!((r.larghezza, r.altezza, r.x, r.y), (Some(0.5), Some(0.4), Some(0.25), Some(0.0)));
+        let r = Regola::da_testo("x", "x=1.5, height=0.01");
+        assert_eq!((r.x, r.altezza), (Some(0.015), None));
     }
 
     #[test]
