@@ -154,8 +154,10 @@ Item {
                     let dove = dopo ? dopo.indice : (fila.length ? fila[fila.length - 1].indice + 1 : i)
                     if (dove > i) dove--
                     passi.splice(dove, 0, s)
-                    m.pagina.cambia("steps", passi)
-                    m.pagina.passo = dove
+                    // prima la scelta: cambiando i passi questo riquadro si ricrea
+                    const pg = m.pagina
+                    pg.passo = dove
+                    pg.cambia("steps", passi)
                 }
             }
             // angolo per ridimensionare le fluttuanti
