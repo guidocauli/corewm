@@ -1,15 +1,19 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
-// Elenco a tendina con icone: mostra la voce scelta; un clic apre sotto
-// l'elenco delle voci (con un campo per filtrarle se sono tante), un clic
-// su una voce la sceglie e richiude. Si apre nel flusso della pagina, così
-// non viene tagliato dai contenitori che scorrono.
+// Elenco a tendina con icone: mostra la voce scelta; un clic apre l'elenco
+// delle voci (con un campo per filtrarle se sono tante), un clic su una voce
+// la sceglie e richiude. L'elenco si apre sopra il resto della finestra (non
+// sposta le righe sotto e non lo tagliano i contenitori che scorrono): sotto
+// la casella, o sopra se sotto non c'è posto; un clic fuori lo chiude.
 //   voci: [{ id, testo, icona, dettaglio }]   (icona: percorso o nome del tema)
 import QtQuick
+import QtQuick.Window
 import Quickshell
 
-Column {
+Item {
     id: t
+    implicitWidth: 200
+    implicitHeight: 34
     property var voci: []
     property string valore: ""
     property string vuoto: ""            // testo quando nessuna voce è scelta
@@ -18,7 +22,6 @@ Column {
     property int massimo: 280            // altezza massima dell'elenco aperto
     property int larghezzaElenco: 0      // l'elenco aperto può essere più largo
     signal scelto(string scelta)
-    spacing: 2
 
     readonly property var attuale: voci.find(v => v.id === valore) || null
     readonly property var filtrate: {
@@ -35,8 +38,24 @@ Column {
     function alterna() {
         aperta = !aperta
         filtro.text = ""
+        if (aperta) posiziona()
         Core.risincronizza()
     }
+    // dove va l'elenco, nelle coordinate del livello sopra la finestra
+    property real elencoX: 0
+    property real elencoY: 0
+    function posiziona() {
+        const livello = strato.parent
+        if (!livello) return
+        const p = t.mapToItem(livello, 0, 0)
+        const h = elenco.altezza
+        const sotto = livello.height - (p.y + t.height) - 6
+        elencoY = (h > sotto && p.y - 6 > sotto) ? Math.max(4, p.y - h - 2) : p.y + t.height + 2
+        elencoX = Math.max(4, Math.min(p.x, livello.width - elenco.width - 4))
+    }
+    // chiusa se la casella sparisce (pagina cambiata, finestra chiusa)
+    onVisibleChanged: if (!visible) aperta = false
+    Component.onDestruction: aperta = false
     onApertaChanged: if (aperta && voci.length > 12) Qt.callLater(() => filtro.forceActiveFocus())
 
     // --- la voce scelta ---
@@ -77,11 +96,31 @@ Column {
         }
     }
 
-    // --- l'elenco ---
-    Smussato {
+    // --- l'elenco, sopra la finestra ---
+    Item {
+        id: strato
+        parent: t.aperta && t.Window.contentItem ? t.Window.contentItem : t
+        width: parent ? parent.width : 0
+        height: parent ? parent.height : 0
+        z: 100000
         visible: t.aperta
+        onParentChanged: if (t.aperta) t.posiziona()
+        // un clic o la rotella fuori dall'elenco lo chiudono
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onPressed: t.aperta = false
+            onWheel: t.aperta = false
+        }
+    Smussato {
+        id: elenco
+        readonly property real altezza: Math.min(t.massimo, (t.voci.length > 12 ? 36 : 0) + Math.max(1, t.filtrate.length) * 32 + 10)
+        x: t.elencoX; y: t.elencoY
         width: Math.max(t.width, t.larghezzaElenco)
-        height: visible ? Math.min(t.massimo, (t.voci.length > 12 ? 36 : 0) + Math.max(1, t.filtrate.length) * 32 + 10) : 0
+        height: altezza
+        // i clic sui bordi e la rotella qui non chiudono
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: ev => ev.accepted = true }
+        onAltezzaChanged: if (t.aperta) t.posiziona()
         smusso: 6
         riempimento: Core.c.background
         linea: Core.alfa(Core.c.accent, 0.5)
@@ -165,5 +204,6 @@ Column {
             color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 11
         }
+    }
     }
 }
