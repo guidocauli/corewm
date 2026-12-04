@@ -5,27 +5,21 @@
 // per tipologia (Tab). Esegue comandi (Invio; Maiusc+Invio nel terminale,
 // ">" davanti per i soli comandi) e calcoli. I file li cerca corewmctl
 // search: documenti recenti, plocate/locate, la home.
-// Come il lanciatore resta sempre sulla scena (1×1 quando è chiusa).
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-PanelWindow {
+Rectangle {
     id: ric
-    screen: Core.schermoUI
-    visible: true
+    // pannello della finestra unica dei pannelli a comparsa (Sovrapposizione.qml):
+    // misura fissa dello schermo, così all'apertura non si ridispone nulla
+    property var schermo: null
+    width: schermo ? schermo.width : 1920
+    height: schermo ? schermo.height : 1080
+    visible: ric.aperto
     readonly property bool aperto: Core.ricercaAperta
-    anchors { top: true; bottom: ric.aperto; left: ric.aperto; right: true }
-    implicitWidth: 1
-    implicitHeight: 1
-    exclusionMode: ExclusionMode.Ignore
     color: ric.aperto ? Core.alfa(Core.c.background, 0.55) : "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: ric.aperto ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    WlrLayershell.namespace: "corewm-ricerca"
-    mask: Region { width: ric.aperto ? ric.width : 0; height: ric.aperto ? ric.height : 0 }
-    Binding { target: ric.contentItem; property: "visible"; value: ric.aperto }
 
     // tipologie, nell'ordine dei filtri
     readonly property var tipi: ["app", "cmd", "file", "win", "host", "set"]
@@ -224,8 +218,8 @@ PanelWindow {
     // --- disegno ---------------------------------------------------------------
     Item {
         id: tutto
-        width: ric.screen ? ric.screen.width : 1920
-        height: ric.screen ? ric.screen.height : 1080
+        width: ric.schermo ? ric.schermo.width : 1920
+        height: ric.schermo ? ric.schermo.height : 1080
         MouseArea { anchors.fill: parent; onClicked: ric.chiudi() }
 
         Smussato {

@@ -6,26 +6,17 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-PanelWindow {
+Rectangle {
 
-    // sul monitor principale: lo schermo lo dà shell.qml, che ricrea la
-    // finestra quando il principale cambia (non la sposta da viva)
     id: sessione
-    // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera)
-    // e si apre ingrandendosi: niente superfici create e distrutte a ogni
-    // apertura, che su alcune macchine facevano sparire la shell.
-    visible: true
+    // pannello della finestra unica dei pannelli a comparsa (Sovrapposizione.qml):
+    // misura fissa dello schermo, così all'apertura non si ridispone nulla
+    property var schermo: null
+    width: schermo ? schermo.width : 1920
+    height: schermo ? schermo.height : 1080
+    visible: sessione.aperto
     readonly property bool aperto: Core.sessioneAperta
-    anchors { top: true; left: true; bottom: sessione.aperto; right: sessione.aperto }
-    implicitWidth: 1
-    implicitHeight: 1
-    exclusionMode: ExclusionMode.Ignore
     color: sessione.aperto ? Core.alfa(Core.c.background, 0.7) : "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: !sessione.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
-    WlrLayershell.namespace: "corewm-sessione"
-    mask: Region { width: sessione.aperto ? sessione.width : 0; height: sessione.aperto ? sessione.height : 0 }
-    Binding { target: sessione.contentItem; property: "visible"; value: sessione.aperto }
 
     // comandi di sistema: systemd/logind, come in ogni sessione Wayland
     readonly property var voci: [

@@ -10,25 +10,17 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-PanelWindow {
+Rectangle {
     id: mf
-    required property var modelData
-    screen: modelData
+    // pannello di Sovrapposizione.qml, sullo schermo della richiesta
+    property var schermo: null
+    width: schermo ? schermo.width : 1920
+    height: schermo ? schermo.height : 1080
+    visible: mf.aperto
 
-    // Come l'anello: sempre sulla scena, 1×1 e trasparente finché è chiuso.
     readonly property var richiesta: Core.menuFinestra
-    readonly property bool aperto: !!richiesta && richiesta.output === modelData.name
-    visible: true
-    anchors { top: true; left: true; bottom: mf.aperto; right: mf.aperto }
-    implicitWidth: 1
-    implicitHeight: 1
-    exclusionMode: ExclusionMode.Ignore
+    readonly property bool aperto: !!richiesta && richiesta.output === (mf.schermo ? mf.schermo.name : "")
     color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: mf.aperto ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    WlrLayershell.namespace: "corewm-menu-finestra"
-    mask: Region { width: mf.aperto ? mf.width : 0; height: mf.aperto ? mf.height : 0 }
-    Binding { target: mf.contentItem; property: "visible"; value: mf.aperto }
 
     // la finestra com'è adesso (da corewmctl windows), null finché non arriva
     property var f: null

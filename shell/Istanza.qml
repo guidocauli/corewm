@@ -4,14 +4,18 @@
 // profilo. Si sceglie se chiuderla là e aprirla qui, se aprirla qui con un
 // profilo separato per questa console (browser, posta, app Electron) o
 // lasciar perdere; la scelta si può ricordare ([istanze] in corewm.toml).
-// Resta sempre sulla scena (1×1) e si apre ingrandendosi, come gli altri.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-PanelWindow {
+Rectangle {
     id: ist
-    visible: true
+    // pannello della finestra unica dei pannelli a comparsa (Sovrapposizione.qml):
+    // misura fissa dello schermo, così all'apertura non si ridispone nulla
+    property var schermo: null
+    width: schermo ? schermo.width : 1920
+    height: schermo ? schermo.height : 1080
+    visible: ist.aperto
     readonly property var c: Core.conflittoIstanza
     readonly property bool aperto: c !== null
     readonly property var conf: c ? c.conflict : ({ processes: [], separable: false, program: "" })
@@ -19,16 +23,7 @@ PanelWindow {
     readonly property string dove: conf.processes && conf.processes.length > 0 ? conf.processes[0].session : ""
     readonly property string qui: conf.here || ""
     property bool ricorda: false
-    anchors { top: true; left: true; bottom: ist.aperto; right: ist.aperto }
-    implicitWidth: 1
-    implicitHeight: 1
-    exclusionMode: ExclusionMode.Ignore
     color: ist.aperto ? Core.alfa(Core.c.background, 0.7) : "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: !ist.aperto ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "corewm-istanza"
-    mask: Region { width: ist.aperto ? ist.width : 0; height: ist.aperto ? ist.height : 0 }
-    Binding { target: ist.contentItem; property: "visible"; value: ist.aperto }
     onApertoChanged: if (aperto) { ricorda = false; Qt.callLater(() => prendi.forceActiveFocus()); Core.risincronizza() }
 
     function chiudi() { Core.conflittoIstanza = null }

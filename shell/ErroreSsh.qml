@@ -1,29 +1,22 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 // Connessione SSH non riuscita: finestra modale con il messaggio di ssh,
-// Riprova, Opzioni dell'host e Chiudi. Resta sempre sulla scena (1×1) e si
-// apre ingrandendosi, come gli altri pannelli.
+// Riprova, Opzioni dell'host e Chiudi. Pannello di Sovrapposizione.qml.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-PanelWindow {
+Rectangle {
 
-    // sul monitor principale: lo schermo lo dà shell.qml, che ricrea la
-    // finestra quando il principale cambia (non la sposta da viva)
     id: errore
-    visible: true
+    // pannello della finestra unica dei pannelli a comparsa (Sovrapposizione.qml):
+    // misura fissa dello schermo, così all'apertura non si ridispone nulla
+    property var schermo: null
+    width: schermo ? schermo.width : 1920
+    height: schermo ? schermo.height : 1080
+    visible: errore.aperto
     readonly property bool aperto: Core.erroreSsh !== null
     readonly property var e: Core.erroreSsh || ({ host: "", message: "" })
-    anchors { top: true; left: true; bottom: errore.aperto; right: errore.aperto }
-    implicitWidth: 1
-    implicitHeight: 1
-    exclusionMode: ExclusionMode.Ignore
     color: errore.aperto ? Core.alfa(Core.c.background, 0.7) : "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: !errore.aperto ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "corewm-errore-ssh"
-    mask: Region { width: errore.aperto ? errore.width : 0; height: errore.aperto ? errore.height : 0 }
-    Binding { target: errore.contentItem; property: "visible"; value: errore.aperto }
     onApertoChanged: if (aperto) { Qt.callLater(() => riprova.forceActiveFocus()); Core.risincronizza() }
 
     function chiudi() { Core.erroreSsh = null }

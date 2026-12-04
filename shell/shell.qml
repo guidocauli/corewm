@@ -15,10 +15,11 @@ ShellRoot {
         Sfondo {}
     }
 
-    // menu contestuale delle finestre (clic destro sulla barra del titolo)
+    // pannelli a comparsa (menu delle finestre, anello, elenco delle app,
+    // ricerca, sessione…): una sola finestra per schermo
     Variants {
         model: Quickshell.screens
-        MenuFinestra {}
+        Sovrapposizione {}
     }
 
     // una barra per schermo
@@ -36,14 +37,9 @@ ShellRoot {
             required property var modelData
             Linguette { screen: ui.modelData }
             Cassetto { screen: ui.modelData }
-            Anello { screen: ui.modelData }
-            Panoramica { screen: ui.modelData }
             Impostazioni { screen: ui.modelData }   // prima di Opzioni: le opzioni si aprono sopra
             Opzioni { screen: ui.modelData }
             Multi { screen: ui.modelData }
-            Sessione { screen: ui.modelData }
-            ErroreSsh { screen: ui.modelData }
-            Istanza { screen: ui.modelData }
             OsdAudio { screen: ui.modelData }
         }
     }
@@ -57,8 +53,6 @@ ShellRoot {
     Contagocce {}
     // tasti multimediali per i lettori (serve il modulo Mpris di Quickshell)
     Loader { source: "Media.qml" }
-    Lanciatore {}
-    Ricerca {}
     Loader {
         id: polkit
         source: "Polkit.qml"

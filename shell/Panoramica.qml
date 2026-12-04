@@ -4,26 +4,17 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-PanelWindow {
+Rectangle {
 
-    // sul monitor principale: lo schermo lo dà shell.qml, che ricrea la
-    // finestra quando il principale cambia (non la sposta da viva)
     id: panoramica
-    // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera)
-    // e si apre ingrandendosi: niente superfici create e distrutte a ogni
-    // apertura, che su alcune macchine facevano sparire la shell.
-    visible: true
+    // pannello della finestra unica dei pannelli a comparsa (Sovrapposizione.qml):
+    // misura fissa dello schermo, così all'apertura non si ridispone nulla
+    property var schermo: null
+    width: schermo ? schermo.width : 1920
+    height: schermo ? schermo.height : 1080
+    visible: panoramica.aperto
     readonly property bool aperto: Core.panoramicaAperta
-    anchors { top: true; left: true; bottom: panoramica.aperto; right: panoramica.aperto }
-    implicitWidth: 1
-    implicitHeight: 1
-    exclusionMode: ExclusionMode.Ignore
     color: panoramica.aperto ? Core.alfa(Core.c.background, 0.85) : "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: !panoramica.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
-    WlrLayershell.namespace: "corewm-panoramica"
-    mask: Region { width: panoramica.aperto ? panoramica.width : 0; height: panoramica.aperto ? panoramica.height : 0 }
-    Binding { target: panoramica.contentItem; property: "visible"; value: panoramica.aperto }
 
     property int scelto: 1
     readonly property real largCella: 260          // larghezza di una cella

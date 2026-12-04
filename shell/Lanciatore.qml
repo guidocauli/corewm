@@ -2,30 +2,22 @@
 // Tutte le app a tutto schermo (come Mission Control / Launchpad): ricerca,
 // filtro per tipologia (categorie freedesktop), ordine per tipologia o per
 // nome. Mod+P o "qs ipc call launcher toggle"; frecce, Invio, Esc.
-// Come il cassetto resta sempre sulla scena (1×1, trasparente, senza input né
-// tastiera) con le tessere già pronte: si apre subito e, chiudendosi, non
-// distrugge una superficie (che faceva sparire per un attimo la shell).
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-PanelWindow {
+Rectangle {
     id: lan
-    screen: Core.schermoUI
-    visible: true
+    // pannello della finestra unica dei pannelli a comparsa (Sovrapposizione.qml):
+    // misura fissa dello schermo, così all'apertura non si ridispone nulla
+    property var schermo: null
+    width: schermo ? schermo.width : 1920
+    height: schermo ? schermo.height : 1080
+    visible: lan.aperto
     readonly property bool aperto: Core.lanciatoreAperto
-    anchors { top: true; bottom: lan.aperto; left: lan.aperto; right: true }
-    implicitWidth: 1
-    implicitHeight: 1
-    exclusionMode: ExclusionMode.Ignore
     color: lan.aperto ? Core.alfa(Core.c.background, 0.94) : "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: lan.aperto ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    WlrLayershell.namespace: "corewm-lanciatore"
-    mask: Region { width: lan.aperto ? lan.width : 0; height: lan.aperto ? lan.height : 0 }
     // il contenuto ha sempre la misura dello schermo: le tessere non si
     // ridispongono a ogni apertura
-    Binding { target: lan.contentItem; property: "visible"; value: lan.aperto }
 
     // categorie principali freedesktop, nell'ordine in cui compaiono
     readonly property var categorie: ["Network", "Office", "Development", "Graphics", "AudioVideo", "Game",
@@ -104,8 +96,8 @@ PanelWindow {
 
     Item {
     id: tutto
-    width: lan.screen ? lan.screen.width : 1920
-    height: lan.screen ? lan.screen.height : 1080
+    width: lan.schermo ? lan.schermo.width : 1920
+    height: lan.schermo ? lan.schermo.height : 1080
     MouseArea { anchors.fill: parent; onClicked: Core.lanciatoreAperto = false }
 
     Column {

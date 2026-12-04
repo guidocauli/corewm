@@ -7,26 +7,17 @@ import Quickshell
 import Quickshell.Wayland
 import "Calcolo.js" as Calcolo
 
-PanelWindow {
+Rectangle {
 
-    // sul monitor principale: lo schermo lo dà shell.qml, che ricrea la
-    // finestra quando il principale cambia (non la sposta da viva)
     id: anello
-    // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera)
-    // e si apre ingrandendosi: niente superfici create e distrutte a ogni
-    // apertura, che su alcune macchine facevano sparire la shell.
-    visible: true
+    // pannello della finestra unica dei pannelli a comparsa (Sovrapposizione.qml):
+    // misura fissa dello schermo, così all'apertura non si ridispone nulla
+    property var schermo: null
+    width: schermo ? schermo.width : 1920
+    height: schermo ? schermo.height : 1080
+    visible: anello.aperto
     readonly property bool aperto: Core.anelloAperto
-    anchors { top: true; left: true; bottom: anello.aperto; right: anello.aperto }
-    implicitWidth: 1
-    implicitHeight: 1
-    exclusionMode: ExclusionMode.Ignore
     color: anello.aperto ? Core.alfa(Core.c.background, 0.72) : "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: !anello.aperto ? WlrKeyboardFocus.None : (WlrKeyboardFocus.Exclusive)
-    WlrLayershell.namespace: "corewm-anello"
-    mask: Region { width: anello.aperto ? anello.width : 0; height: anello.aperto ? anello.height : 0 }
-    Binding { target: anello.contentItem; property: "visible"; value: anello.aperto }
 
     // Spicchi: indice = lato dell'esagono a partire dall'alto, in senso orario.
     // Sopra le azioni a icone (App, Sistema, Impostazioni), sotto gli elenchi
