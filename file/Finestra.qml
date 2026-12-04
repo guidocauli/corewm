@@ -120,6 +120,25 @@ Item {
         conferma(Core.tr("ui.fm_svuota_cestino"), Core.tr("ui.fm_svuota_testo"), Core.tr("ui.fm_svuota_cestino"), true,
                  () => Core.richiesta("empty_trash", {}, null, e => fin.avviso(e)))
     }
+    // ordinamento di tutte le viste: criterio e verso, senza aprire le opzioni
+    function menuOrdine(chi) {
+        const k = Core.opz("order"), giu = Core.opzSi("descending")
+        const voci = [{ separatore: true, title: Core.tr("ui.fm_opz_ordina_per") }]
+        for (const x of ["name", "size", "date", "created", "type"]) {
+            const id = x
+            voci.push({ text: Core.tr("ui.fm_ord_" + id) + (k === id ? (giu ? "  ▾" : "  ▴") : ""), accent: k === id,
+                        // di nuovo lo stesso criterio: inverte il verso
+                        azione: () => k === id ? Core.salvaConfig("file.descending", giu ? "false" : "true")
+                                               : Core.salvaConfig("file.order", id) })
+        }
+        voci.push({ separatore: true, title: Core.tr("ui.fm_opz_verso") },
+                  { text: "▴ " + Core.tr("ui.fm_crescente"), accent: !giu, azione: () => Core.salvaConfig("file.descending", "false") },
+                  { text: "▾ " + Core.tr("ui.fm_decrescente"), accent: giu, azione: () => Core.salvaConfig("file.descending", "true") },
+                  { separatore: true },
+                  { text: Core.tr("ui.fm_opz_cartelle_prima"), spunta: true, resta: true, active: () => Core.opzSi("folders_first"),
+                    azione: () => Core.salvaConfig("file.folders_first", Core.opzSi("folders_first") ? "false" : "true") })
+        menuSotto(voci, chi)
+    }
     // menu dei luoghi del pannello: questa macchina o un host
     function menuLuoghi(pan, chi) {
         pan.attivato()
@@ -345,6 +364,13 @@ Item {
                         const l = ["list", "columns", "icons", "compact"]
                         Core.salvaConfig("file.view", l[(l.indexOf(Core.opz("view")) + 1) % l.length])
                     }
+                }
+                Tasto {
+                    id: tastoOrdine
+                    icona: "sort"
+                    suggerimento: Core.tr("ui.fm_sugg_ordine", Core.tr("ui.fm_ord_" + Core.opz("order")),
+                                          Core.tr(Core.opzSi("descending") ? "ui.fm_decrescente" : "ui.fm_crescente"))
+                    onPremuto: fin.menuOrdine(tastoOrdine)
                 }
                 Tasto { icona: "disks"; accento: fin.mostraDischi; suggerimento: Core.tr("ui.fm_sugg_dischi"); onPremuto: fin.mostraDischi = !fin.mostraDischi }
                 Tasto { icona: "hidden"; accento: Core.opzSi("hidden"); suggerimento: Core.tr("ui.fm_sugg_nascosti"); onPremuto: Core.salvaConfig("file.hidden", Core.opzSi("hidden") ? "false" : "true") }

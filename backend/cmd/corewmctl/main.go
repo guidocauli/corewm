@@ -23,6 +23,8 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"golang.org/x/sys/unix"
+
 	"corewm/internal/instances"
 	"corewm/internal/switchuser"
 
@@ -83,6 +85,9 @@ func main() {
 		usage()
 		os.Exit(2)
 	}
+	if processoLegato(rest) {
+		legaAlGenitore()
+	}
 	if err := run(rest[0], rest[1:]); err != nil {
 		var c *conflictErr
 		if errors.As(err, &c) {
@@ -101,6 +106,33 @@ func main() {
 		}
 		fmt.Fprintln(os.Stderr, "corewmctl:", err)
 		os.Exit(1)
+	}
+}
+
+// processoLegato: i comandi che restano accesi per la shell o per Core:File
+// (--follow, --watch, fm-serve, notify-sources).
+func processoLegato(rest []string) bool {
+	switch rest[0] {
+	case "fm-serve", "notify-sources":
+		return true
+	}
+	for _, a := range rest[1:] {
+		switch a {
+		case "--follow", "--segui", "--watch":
+			return true
+		}
+	}
+	return false
+}
+
+// legaAlGenitore: se la shell (o Core:File) muore senza chiudere i suoi
+// processi, il kernel manda SIGTERM anche a questi, che altrimenti
+// resterebbero orfani in attesa di eventi da scrivere su una pipe chiusa.
+func legaAlGenitore() {
+	genitore := os.Getppid()
+	_ = unix.Prctl(unix.PR_SET_PDEATHSIG, uintptr(syscall.SIGTERM), 0, 0, 0)
+	if os.Getppid() != genitore {
+		os.Exit(0) // il genitore è morto prima della prctl
 	}
 }
 

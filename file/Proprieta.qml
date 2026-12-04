@@ -156,6 +156,7 @@ Item {
                         r.push([Core.tr("ui.fm_col_size"), dim])
                         if (pr.una) {
                             r.push([Core.tr("ui.fm_col_date"), Qt.formatDateTime(new Date(v.changed * 1000), "yyyy-MM-dd hh:mm:ss")])
+                            if (v.created) r.push([Core.tr("ui.fm_col_created"), Qt.formatDateTime(new Date(v.created * 1000), "yyyy-MM-dd hh:mm:ss")])
                             r.push([Core.tr("ui.fm_col_owner"), v.owner + ":" + v.group])
                             r.push([Core.tr("ui.fm_col_permissions"), v.permissions + "  (" + v.mode + ")"])
                         }

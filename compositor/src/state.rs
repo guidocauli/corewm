@@ -694,7 +694,15 @@ impl CoreWm {
         let Some(t) = w.toplevel() else { return Default::default() };
         with_states(t.wl_surface(), |s| {
             let d = s.data_map.get::<XdgToplevelSurfaceData>().unwrap().lock().unwrap();
-            (d.title.clone().unwrap_or_default(), d.app_id.clone().unwrap_or_default())
+            let mut app = d.app_id.clone().unwrap_or_default();
+            // le app di Core:WM in Quickshell (Core:File, Morrigan) dichiarano
+            // tutte org.quickshell: vale l'identità ricavata all'avvio
+            if app == "org.quickshell" {
+                if let Some(AppIdCoreWm(a)) = s.data_map.get::<AppIdCoreWm>() {
+                    app = a.clone();
+                }
+            }
+            (d.title.clone().unwrap_or_default(), app)
         })
     }
 
@@ -3391,6 +3399,27 @@ pub enum Sotto {
     Niente,
 }
 
+/// app_id di un'app di Core:WM eseguita da Quickshell (vedi app_id_quickshell).
+pub struct AppIdCoreWm(pub String);
+
+/// Riconosce le app di Core:WM avviate con "qs -p …/corewm/NOME/shell.qml"
+/// (installate o dai sorgenti) e ne dà l'app_id del file .desktop:
+/// corewm-NOME. Dalla riga di comando e non dall'ambiente, che passa anche
+/// ai programmi avviati da quelle app.
+pub fn app_id_quickshell(pid: i32) -> Option<String> {
+    let riga = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
+    let argomenti: Vec<&[u8]> = riga.split(|b| *b == 0).collect();
+    let i = argomenti.iter().position(|a| *a == b"-p" || *a == b"--path")?;
+    let p = std::path::Path::new(std::str::from_utf8(argomenti.get(i + 1)?).ok()?);
+    let p = if p.extension().map(|e| e == "qml").unwrap_or(false) { p.parent()? } else { p };
+    let nome = p.file_name()?.to_str()?;
+    let padre = p.parent()?.file_name()?.to_str()?;
+    if padre != "corewm" || nome.is_empty() || !nome.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return None;
+    }
+    Some(format!("corewm-{nome}"))
+}
+
 #[derive(Default)]
 pub struct StatoCliente {
     pub compositor_state: CompositorClientState,
@@ -3505,4 +3534,13 @@ pub fn ion_aggiornato() -> bool {
     let ora = std::env::current_exe().ok().map(|p| p.to_string_lossy().trim_end_matches(" (deleted)").to_string())
         .and_then(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok());
     cancellato || (prima.is_some() && ora.is_some() && ora != prima)
+}
+
+#[cfg(test)]
+mod test_app_id {
+    #[test]
+    fn app_id_del_processo_corrente() {
+        // il processo dei test non è Quickshell: nessuna identità
+        assert_eq!(super::app_id_quickshell(std::process::id() as i32), None);
+    }
 }

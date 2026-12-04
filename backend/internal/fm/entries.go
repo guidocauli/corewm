@@ -14,6 +14,7 @@ import (
 	"syscall"
 
 	"github.com/pkg/sftp"
+	"golang.org/x/sys/unix"
 )
 
 // Voce è un file o una cartella in un elenco.
@@ -24,6 +25,7 @@ type Entry struct {
 	Dir         bool   `json:"dir"`  // anche un link a una cartella
 	Size        int64  `json:"size"`
 	Changed     int64  `json:"changed"`     // secondi Unix
+	Created     int64  `json:"created"`     // creazione (statx), 0 se ignota
 	Perms       string `json:"permissions"` // drwxr-xr-x
 	Mode        string `json:"mode"`        // 755
 	Owner       string `json:"owner"`
@@ -70,6 +72,22 @@ func owners(i fs.FileInfo) (string, string) {
 	return "", ""
 }
 
+// birth: data di creazione dei file locali (statx, se il file system la
+// registra); per SFTP e i file system che non la hanno resta 0.
+func birth(i fs.FileInfo, p string) int64 {
+	if _, ok := i.Sys().(*syscall.Stat_t); !ok {
+		return 0
+	}
+	var st unix.Statx_t
+	if unix.Statx(unix.AT_FDCWD, p, unix.AT_SYMLINK_NOFOLLOW|unix.AT_STATX_DONT_SYNC, unix.STATX_BTIME, &st) != nil {
+		return 0
+	}
+	if st.Mask&unix.STATX_BTIME == 0 {
+		return 0
+	}
+	return st.Btime.Sec
+}
+
 // Descrivi fa la voce di un file; per i link guarda anche la destinazione.
 func Describe(f FS, dir string, i fs.FileInfo) Entry {
 	p := path.Join(dir, i.Name())
@@ -83,6 +101,7 @@ func Describe(f FS, dir string, i fs.FileInfo) Entry {
 		Hidden:  strings.HasPrefix(i.Name(), "."),
 	}
 	v.Owner, v.Group = owners(i)
+	v.Created = birth(i, p)
 	m := i.Mode()
 	switch {
 	case m&fs.ModeSymlink != 0:

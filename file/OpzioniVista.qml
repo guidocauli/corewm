@@ -98,7 +98,7 @@ Item {
                     etichetta: "ui.fm_opz_ordina_per"
                     SceltaOpz {
                         opzione: "order"
-                        voci: ["name", "size", "date", "type"].map(x => ({ id: x, text: Core.tr("ui.fm_col_" + x) }))
+                        voci: ["name", "size", "date", "created", "type"].map(x => ({ id: x, text: Core.tr("ui.fm_ord_" + x) }))
                     }
                 }
                 VoceOpz {

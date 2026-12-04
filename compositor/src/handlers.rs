@@ -194,6 +194,16 @@ impl XdgShellHandler for CoreWm {
         if let Some(o) = self.uscita() {
             crate::scala::imposta_albero(superficie.wl_surface(), &o);
         }
+        // app di Core:WM in Quickshell: identità dalla riga di comando
+        if let Some(c) = superficie.wl_surface().client() {
+            if let Ok(cred) = c.get_credentials(&self.display_handle) {
+                if let Some(a) = crate::state::app_id_quickshell(cred.pid) {
+                    with_states(superficie.wl_surface(), |s| {
+                        s.data_map.insert_if_missing(|| crate::state::AppIdCoreWm(a));
+                    });
+                }
+            }
+        }
         let window = Window::new_wayland_window(superficie);
         let elenco = Some(self.foreign_toplevel_state.new_toplevel::<Self>("", ""));
         let id = self.prossimo_id;

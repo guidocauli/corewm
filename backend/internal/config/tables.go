@@ -31,7 +31,7 @@ var FileKeys = map[string][]string{
 	"view":            {"list", "icons", "compact", "columns"},
 	"icons":           {"16", "24", "32", "48", "64", "96", "128"},
 	"hidden":          {"true", "false"},
-	"order":           {"name", "size", "date", "type"},
+	"order":           {"name", "size", "date", "created", "type"},
 	"descending":      {"true", "false"},
 	"folders_first":   {"true", "false"},
 	"dual":            {"true", "false"},

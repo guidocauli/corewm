@@ -3,7 +3,7 @@
 // Menu contestuale dentro la finestra. Voci:
 //   { testo, tasti, azione, accento, pericolo, disattivo, icona }
 //   { separatore: true, titolo }            (riga, con titolo facoltativo)
-//   { spunta: true, attiva: () => bool, resta: true, azione }
+//   { spunta: true, active: () => bool, resta: true, azione }
 // Si usa con mouse e tastiera (frecce, Invio, Esc).
 import QtQuick
 import Quickshell

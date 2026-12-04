@@ -58,6 +58,8 @@ FocusScope {
             let r = 0
             if (k === "size") r = a.size - b.size
             else if (k === "date") r = a.changed - b.changed
+            // creazione: se il file system non la registra vale la modifica
+            else if (k === "created") r = (a.created || a.changed) - (b.created || b.changed)
             else if (k === "type") r = (a.dir ? "" : est(a.name)).localeCompare(b.dir ? "" : est(b.name))
             if (r === 0) r = Core.naturale(a.name, b.name)
             return r * giu
