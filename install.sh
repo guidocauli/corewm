@@ -15,7 +15,7 @@ QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PREFIX="${PREFIX:-$HOME/.local}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-SI=0; PROVA=0; SENZA_PACCHETTI=0; SENZA_AGGIORNAMENTO=0; DISINSTALLA=0; AGGIORNA=0; LINGUA=""
+SI=0; PROVA=0; SENZA_PACCHETTI=0; SENZA_AGGIORNAMENTO=0; DISINSTALLA=0; AGGIORNA=0; SERAPH=0; LINGUA=""
 ARGOMENTI=("$@")
 
 # --- messaggi ----------------------------------------------------------------
@@ -86,6 +86,7 @@ while [ $# -gt 0 ]; do
         --prova|--dry-run) PROVA=1 ;;
         --senza-pacchetti|--no-packages) SENZA_PACCHETTI=1 ;;
         --senza-aggiornamento|--no-refresh) SENZA_AGGIORNAMENTO=1 ;;
+        --seraph) SERAPH=1 ;;
         --disinstalla|--uninstall) DISINSTALLA=1 ;;
         --aggiorna|--update) AGGIORNA=1; SENZA_PACCHETTI=1 ;;
         --sessione|--session) ;;   # la sessione si installa sempre (opzione rimasta per compatibilità)
@@ -154,6 +155,14 @@ if [ "$DISINSTALLA" = 1 ]; then
     togli_da_sway
     if [ -e /usr/share/wayland-sessions/corewm.desktop ] && chiedi dis_sessione; then
         esegui sudo make -C "$QUI" uninstall-session >/dev/null
+    fi
+    # Seraph: se greetd lo usa ancora, prima va cambiato /etc/greetd/config.toml
+    if [ -x /usr/local/bin/corewm-seraph ] && chiedi dis_seraph; then
+        if grep -qs corewm-seraph /etc/greetd/config.toml; then
+            avviso dis_seraph_greetd
+        else
+            esegui sudo make -C "$QUI" uninstall-seraph >/dev/null
+        fi
     fi
     if [ -d "$CONFIG/corewm" ] && chiedi dis_config "$CONFIG/corewm"; then
         esegui rm -rf "$CONFIG/corewm"
@@ -550,6 +559,53 @@ elif chiedi sessione_chiedi; then
     esegui sudo make -C "$QUI" install-session && ok sessione_ok
 else
     avviso sessione_saltata
+fi
+
+# --- Seraph, il greeter per greetd ------------------------------------------------
+# Si installa con --seraph o se si risponde sì (mai da solo con --si): greetd
+# dalla distribuzione, Seraph in /usr/local, /etc/greetd/config.toml (con
+# copia di quello vecchio). Il servizio greetd non si abilita da qui: al
+# posto del login manager attuale lo si fa a mano (comandi stampati alla fine).
+utente_greeter() {
+    local u
+    for u in greeter _greetd greetd; do id -u "$u" >/dev/null 2>&1 && { echo "$u"; return; }; done
+    echo greeter
+}
+installa_seraph() {
+    if ! command -v greetd >/dev/null && ! [ -x /usr/sbin/greetd ]; then
+        aggiorna_repository
+        installa_pacchetti greetd || { avviso seraph_greetd_assente; return 1; }
+    fi
+    esegui make -C "$QUI" build >/dev/null || return 1
+    local ug; ug="$(utente_greeter)"
+    esegui sudo make -C "$QUI" install-seraph UTENTEGREET="$ug" >/dev/null || return 1
+    local conf=/etc/greetd/config.toml vt=""
+    # la console del greeter resta quella già scelta
+    [ -r "$conf" ] && vt="$(sed -n 's/^[[:space:]]*vt[[:space:]]*=[[:space:]]*//p' "$conf" | head -n1)"
+    [ -n "$vt" ] || vt=1
+    if [ -e "$conf" ] && ! grep -q corewm-seraph "$conf"; then
+        esegui sudo cp -p "$conf" "$conf.prima-di-seraph" && info seraph_copia "$conf.prima-di-seraph"
+    fi
+    if [ "$PROVA" = 1 ]; then
+        esegui sudo tee "$conf"
+    else
+        printf '[terminal]\nvt = %s\n\n[default_session]\ncommand = "/usr/local/bin/corewm-seraph"\nuser = "%s"\n' "$vt" "$ug" \
+            | sudo tee "$conf" >/dev/null
+    fi
+    ok seraph_ok "$conf"
+    if command -v systemctl >/dev/null && ! systemctl is-enabled greetd >/dev/null 2>&1; then
+        info seraph_abilita
+        printf '    sudo systemctl disable display-manager.service\n    sudo systemctl enable greetd.service\n'
+    fi
+}
+if [ "$AGGIORNA" = 1 ]; then
+    # aggiornamento: Seraph si reinstalla solo se c'è già
+    if [ -x /usr/local/bin/corewm-seraph ]; then
+        esegui make -C "$QUI" build >/dev/null \
+            && esegui sudo make -C "$QUI" install-seraph UTENTEGREET="$(utente_greeter)" >/dev/null && ok seraph_aggiornato
+    fi
+elif [ "$SERAPH" = 1 ] || { [ "$SI" != 1 ] && chiedi seraph_chiedi; }; then
+    installa_seraph || avviso seraph_saltato
 fi
 
 # --- verifica -------------------------------------------------------------------

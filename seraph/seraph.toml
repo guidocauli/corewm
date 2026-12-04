@@ -1,0 +1,15 @@
+# Seraph, il greeter di Core:WM — /etc/corewm/seraph.toml
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+
+# niente elenco degli utenti: il nome si scrive (e non si ricorda l'ultimo)
+hide_users = false
+
+# sessione proposta la prima volta (nome del file in /usr/share/wayland-sessions
+# senza .desktop); dopo si ripropone l'ultima scelta
+default_session = "corewm"
+
+# pulsanti di sospensione, riavvio e spegnimento
+power_buttons = true
+
+# secondi di attesa dopo un accesso non riuscito (1-30)
+fail_delay = 2

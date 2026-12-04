@@ -14,7 +14,7 @@ COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto T
 # mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
 export GOTOOLCHAIN ?= auto
 
-.PHONY: all build test test-shell install uninstall dist clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione
+.PHONY: all build test test-shell install uninstall dist clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
 
 all: build
 
@@ -69,6 +69,42 @@ install-session:
 uninstall-session:
 	rm -f $(DESTDIR)$(SISTEMA)/bin/corewm-ion $(DESTDIR)$(SISTEMA)/bin/corewm-comp $(DESTDIR)$(SISTEMA)/bin/corewm-session
 	rm -f $(DESTDIR)$(SESSIONI)/corewm.desktop $(DESTDIR)$(PORTALI)/corewm-portals.conf $(DESTDIR)$(PORTALI)/CoreWM-portals.conf $(DESTDIR)/etc/pam.d/corewm
+
+# Seraph, il greeter grafico per greetd: va eseguito come root dopo
+# "make build comp" fatto come utente:   make build comp && sudo make install-seraph
+# Tutto in $(SISTEMA): il greeter gira come utente "greeter", senza home.
+SERAPHDIR   := $(SISTEMA)/share/corewm/seraph
+SERAPHLIB   := $(SISTEMA)/lib/corewm
+UTENTEGREET ?= greeter
+
+install-seraph:
+	@test -x bin/corewm-ion || { echo "Manca bin/corewm-ion: esegui prima 'make comp' come utente."; exit 1; }
+	@test -x bin/corewmctl || { echo "Manca bin/corewmctl: esegui prima 'make build' come utente."; exit 1; }
+	install -Dm755 bin/corewm-ion $(DESTDIR)$(SISTEMA)/bin/corewm-ion
+	# corewmctl del greeter: fuori dal PATH, non copre quello dell'utente
+	install -Dm755 bin/corewmctl $(DESTDIR)$(SERAPHLIB)/corewmctl
+	rm -rf $(DESTDIR)$(SERAPHDIR)
+	install -d $(DESTDIR)$(SERAPHDIR)
+	install -m644 seraph/*.qml $(DESTDIR)$(SERAPHDIR)/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(SERAPHDIR)/; done
+	install -m644 shell/sfondi/corewm-griglia.png fonts/CoreHackMono.ttf $(DESTDIR)$(SERAPHDIR)/
+	sed 's|@QML@|$(SERAPHDIR)|; s|@CTL@|$(SERAPHLIB)/corewmctl|; s|@ION@|$(SISTEMA)/bin/corewm-ion|; s|@VERSIONE@|$(VERSIONE)|' \
+	    seraph/corewm-seraph > $(DESTDIR)$(SISTEMA)/bin/corewm-seraph
+	chmod 755 $(DESTDIR)$(SISTEMA)/bin/corewm-seraph
+	# configurazione: solo se manca
+	test -e $(DESTDIR)/etc/corewm/seraph.toml || install -Dm644 seraph/seraph.toml $(DESTDIR)/etc/corewm/seraph.toml
+	# ultima scelta (utente e sessione): scrivibile solo dall'utente del greeter
+	install -d -m755 $(DESTDIR)/var/cache/corewm-seraph
+	if id -u $(UTENTEGREET) >/dev/null 2>&1; then chown $(UTENTEGREET) $(DESTDIR)/var/cache/corewm-seraph; \
+	else echo "Utente $(UTENTEGREET) assente: dopo l'installazione di greetd, chown $(UTENTEGREET) /var/cache/corewm-seraph"; fi
+	@echo "Seraph installato. In /etc/greetd/config.toml:"
+	@echo '  [default_session]'
+	@echo '  command = "$(SISTEMA)/bin/corewm-seraph"'
+	@echo '  user = "$(UTENTEGREET)"'
+
+uninstall-seraph:
+	rm -rf $(DESTDIR)$(SERAPHDIR) $(DESTDIR)$(SERAPHLIB) $(DESTDIR)/var/cache/corewm-seraph
+	rm -f $(DESTDIR)$(SISTEMA)/bin/corewm-seraph
 
 install: build
 	install -Dm755 bin/corewmctl $(PREFIX)/bin/corewmctl

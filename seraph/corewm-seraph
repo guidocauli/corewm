@@ -1,0 +1,45 @@
+#!/bin/sh
+# corewm-seraph — Seraph, il greeter grafico di Core:WM per greetd
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+#
+# In /etc/greetd/config.toml:
+#   [default_session]
+#   command = "corewm-seraph"
+#   user = "greeter"
+# Avvia ION in modo greeter (un solo client, niente scorciatoie, IPC né
+# XWayland) con l'interfaccia di accesso; ION finisce con il greeter.
+case "$1" in
+    -h|--help) echo "corewm-seraph — Guido Cauli <guido.cauli@gmail.com>"
+               echo "uso: corewm-seraph   (avviato da greetd, vedi /etc/greetd/config.toml)"; exit 0 ;;
+    -v|--version) echo "corewm-seraph @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+esac
+QML="${COREWM_SERAPH_QML:-@QML@}"
+ION="${COREWM_ION:-@ION@}"
+: "${COREWM_CTL:=@CTL@}"
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
+command -v "$ION" >/dev/null 2>&1 || ION=corewm-ion
+export COREWM_CTL
+
+if [ -z "$GREETD_SOCK" ]; then
+    echo "corewm-seraph: GREETD_SOCK non impostata: va avviato da greetd" >&2
+fi
+
+# tastiera: la stessa della console e di X11 (localectl), se non già scelta
+if [ -z "$XKB_DEFAULT_LAYOUT" ] && command -v localectl >/dev/null 2>&1; then
+    stato=$(localectl status 2>/dev/null)
+    valore() { printf '%s\n' "$stato" | sed -n "s/^ *X11 $1: *//p" | head -n1; }
+    v=$(valore Layout);  [ -n "$v" ] && XKB_DEFAULT_LAYOUT=$v && export XKB_DEFAULT_LAYOUT
+    v=$(valore Variant); [ -n "$v" ] && XKB_DEFAULT_VARIANT=$v && export XKB_DEFAULT_VARIANT
+    v=$(valore Options); [ -n "$v" ] && XKB_DEFAULT_OPTIONS=$v && export XKB_DEFAULT_OPTIONS
+    v=$(valore Model);   [ -n "$v" ] && XKB_DEFAULT_MODEL=$v && export XKB_DEFAULT_MODEL
+fi
+# lingua di sistema (greetd non passa sempre /etc/locale.conf)
+if [ -z "$LANG" ] && [ -r /etc/locale.conf ]; then
+    LANG=$(sed -n 's/^LANG=//p' /etc/locale.conf | tr -d '"' | head -n1) && export LANG
+fi
+
+# il greeter non ha bisogno di portali, D-Bus della sessione né del tema
+# dell'utente: solo Wayland
+unset DISPLAY
+export QT_QPA_PLATFORM=wayland QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+exec "$ION" --greeter "exec qs -p '$QML/shell.qml'"
