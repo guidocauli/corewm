@@ -22,10 +22,11 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - **Seraph, il greeter grafico** (`corewm-seraph`, per greetd): ora, elenco a tendina degli utenti (o il nome da scrivere), richieste di PAM una dopo l'altra (password, codici OTP, avvisi), sessioni Wayland da `wayland-sessions` e X11 da `xsessions` (con `startx`), ultima scelta ricordata, sospensione, riavvio e spegnimento. Installazione: `make build comp && sudo make install-seraph`, oppure `./install.sh --seraph` (installa greetd e scrive `/etc/greetd/config.toml`, con copia del precedente); il servizio greetd si abilita a mano al posto del login manager attuale. Configurazione in `/etc/corewm/seraph.toml` (`hide_users`, `default_session`, `power_buttons`, `fail_delay`). Il protocollo di greetd passa da `corewmctl seraph-greetd` (non serve il modulo Greetd di Quickshell); provato con greetd e PAM veri: password errata, attesa, accesso, ultima scelta.
   - **Sicurezza**: Seraph gira come utente del greeter, senza privilegi, e non tocca PAM: password e codici vanno a greetd, che autentica e avvia la sessione. ION parte in modo greeter (`corewm-ion --greeter CMD`): un solo client, nessuna scorciatoia (resta il cambio di console), niente IPC, XWayland né configurazione dell'utente; finisce con il greeter. Il campo della password non si copia; dopo un accesso non riuscito si attende (`fail_delay`) prima di riprovare; le sessioni vengono solo dalle cartelle di sistema; si ricordano soltanto utente e sessione (in `/var/cache/corewm-seraph`; con `hide_users` nemmeno l'utente).
 - **Core:File**: i file eseguibili e gli script `.sh` (anche non eseguibili: con l'interprete del loro `#!`, o `sh`) si eseguono, direttamente o nel terminale (che resta aperto con il codice di uscita); all'apertura si chiede se eseguire o aprire, e il menu ha **Esegui** ed **Esegui nel terminale**. Solo per i file di questa macchina. Tolta l'etichetta "CORE:FILE" dalla barra degli strumenti.
+- **Opzioni in inglese**: l'installatore usa `--yes`, `--dry-run`, `--no-packages`, `--no-refresh`, `--update`, `--uninstall`, `--lang`, `--help` (i nomi italiani delle versioni precedenti restano validi, non più documentati; `--lang` ora vale anche per i primi messaggi); i comandi `corewm-*` e `core-open` mostrano l'uso e gli errori in inglese, come ION.
 - **ION**: le app partono dalla home dell'utente, non dalla cartella da cui è stato avviato ION.
 - **Sblocco dello schermo**: al rientro ION ridisegna subito ogni monitor per intero e registra nel log il tempo del primo fotogramma.
 - **Notifiche D-Bus cliccabili**: il clic sulla notifica invoca l'azione predefinita, così l'app si apre al punto giusto (il client di posta sull'email); le altre azioni (Rispondi, Archivia…) sono pulsanti. ION dà il fuoco all'app anche se è in un altro spazio (`corewmctl activation-allow --app APP`); senza azione predefinita si porta davanti la finestra dell'app, o la si avvia.
-- **Installatore**: prima di installare aggiorna gli indici dei repository (`apt-get update`, `dnf makecache --refresh`; su Arch, con conferma, `pacman -Syu`, perché aggiornare solo i repository porterebbe a un aggiornamento parziale); `--senza-aggiornamento` lo salta. Dove Quickshell non è nei repository lo compila da sorgente (v0.2.1, con il modulo PAM, in `/usr/local`); con un Qt di sistema più vecchio del 6.6 (Ubuntu 24.04, Mint 22, Debian 12) usa un Qt 6.8 privato, quello ufficiale di qt.io in `/opt/corewm/qt`, che vede solo Quickshell; wayland-protocols troppo vecchi (Debian 12, RHEL 9) si compilano a parte. Con un Go più vecchio di quello di `go.mod` usa il pacchetto `golang-1.NN` della distribuzione (Ubuntu 24.04 e Mint 22: Go 1.22 di serie). I programmi in `/usr/sbin` (arp-scan, greetd) e la Rust di rustup in `~/.cargo` si riconoscono anche fuori dal PATH; `--aggiorna` finisce con esito 0.
+- **Installatore**: prima di installare aggiorna gli indici dei repository (`apt-get update`, `dnf makecache --refresh`; su Arch, con conferma, `pacman -Syu`, perché aggiornare solo i repository porterebbe a un aggiornamento parziale); `--no-refresh` lo salta. Dove Quickshell non è nei repository lo compila da sorgente (v0.2.1, con il modulo PAM, in `/usr/local`); con un Qt di sistema più vecchio del 6.6 (Ubuntu 24.04, Mint 22, Debian 12) usa un Qt 6.8 privato, quello ufficiale di qt.io in `/opt/corewm/qt`, che vede solo Quickshell; wayland-protocols troppo vecchi (Debian 12, RHEL 9) si compilano a parte. Con un Go più vecchio di quello di `go.mod` usa il pacchetto `golang-1.NN` della distribuzione (Ubuntu 24.04 e Mint 22: Go 1.22 di serie). I programmi in `/usr/sbin` (arp-scan, greetd) e la Rust di rustup in `~/.cargo` si riconoscono anche fuori dal PATH; `--update` finisce con esito 0.
 - **Compilazione senza moduli nuovi**: miniature e data di creazione di Core:File senza `golang.org/x/image` né `golang.org/x/sys` (ridimensionamento e `statx` fatti in casa): i moduli Go sono gli stessi della 0.11.
 - **LED della tastiera**: Bloc Maiusc, Bloc Num e Bloc Scorr si accendono di nuovo (ION li imposta su ogni tastiera libinput, anche quelle collegate dopo e al ritorno sulla console).
 
@@ -70,7 +71,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
   - Barra: CPU, memoria e disco come grafici a torta (i valori nel suggerimento), su una riga o su più righe (tasto destro sul blocco).
   - Menu dei task: aggiungi o rimuovi l'app dai lanciatori della barra. Il menu dei task non si apriva più: corretto.
 - **Installatore**
-  - Opzione `--aggiorna`: `git pull`, compilazione e installazione di tutto (anche ION) senza domande sui pacchetti; alla fine riavvia la shell.
+  - Opzione `--update`: `git pull`, compilazione e installazione di tutto (anche ION) senza domande sui pacchetti; alla fine riavvia la shell.
   - Un pacchetto assente dai repository non blocca più tutta l'installazione (su Debian, Ubuntu e Fedora la bloccava): i facoltativi assenti si saltano con un avviso.
   - RHEL, AlmaLinux, Rocky: abilita EPEL e CRB. Arch: Quickshell dai repository ufficiali. Debian: indici aggiornati prima dell'installazione.
   - Rust: serve la 1.85 (Cargo.lock reso compatibile con quella di Debian 13); se quella della distribuzione è più vecchia propone rustup. Go più vecchio di quello richiesto scarica da sé la versione giusta.
@@ -332,14 +333,14 @@ L'installatore riconosce la distribuzione (Arch, Debian/Ubuntu/Mint, Fedora/RHEL
 
 | Opzione | Effetto |
 | --- | --- |
-| `--prova` | Mostra cosa farebbe, senza cambiare nulla |
-| `--si` | Risponde sì a tutte le domande |
-| `--senza-pacchetti` | Non installa pacchetti di sistema |
+| `--dry-run` | Mostra cosa farebbe, senza cambiare nulla |
+| `--yes` | Risponde sì a tutte le domande |
+| `--no-packages` | Non installa pacchetti di sistema |
 | `--seraph` | Installa anche Seraph, il greeter per greetd |
-| `--senza-aggiornamento` | Non aggiorna gli indici dei repository |
-| `--aggiorna` | Aggiornamento: `git pull`, compilazione e installazione senza pacchetti né domande; la sessione si reinstalla (sudo) solo se ION o i suoi file sono cambiati; dentro Core:WM riavvia la shell |
-| `--disinstalla` | Toglie Core:WM e, se vuoi, la sessione e la configurazione |
-| `--lingua it` / `en` | Lingua dei messaggi (predefinita: quella del sistema) |
+| `--no-refresh` | Non aggiorna gli indici dei repository |
+| `--update` | Aggiornamento: `git pull`, compilazione e installazione senza pacchetti né domande; la sessione si reinstalla (sudo) solo se ION o i suoi file sono cambiati; dentro Core:WM riavvia la shell |
+| `--uninstall` | Toglie Core:WM e, se vuoi, la sessione e la configurazione |
+| `--lang it` / `en` | Lingua dei messaggi (predefinita: quella del sistema) |
 
 Senza installatore:
 

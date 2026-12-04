@@ -76,22 +76,23 @@ lingua_da_ambiente() {
 }
 args=("$@")
 for ((i = 0; i < ${#args[@]}; i++)); do
-    [ "${args[$i]}" = "--lingua" ] && LINGUA="${args[$((i + 1))]:-}"
+    case "${args[$i]}" in --lang|--lingua) LINGUA="${args[$((i + 1))]:-}" ;; esac
 done
 carica_lingua "${LINGUA:-$(lingua_da_ambiente)}"
 
+# opzioni in inglese; i nomi italiani delle versioni precedenti restano validi
 while [ $# -gt 0 ]; do
     case "$1" in
-        --si|--yes) SI=1 ;;
-        --prova|--dry-run) PROVA=1 ;;
-        --senza-pacchetti|--no-packages) SENZA_PACCHETTI=1 ;;
-        --senza-aggiornamento|--no-refresh) SENZA_AGGIORNAMENTO=1 ;;
+        --yes|-y|--si) SI=1 ;;
+        --dry-run|-n|--prova) PROVA=1 ;;
+        --no-packages|--senza-pacchetti) SENZA_PACCHETTI=1 ;;
+        --no-refresh|--senza-aggiornamento) SENZA_AGGIORNAMENTO=1 ;;
         --seraph) SERAPH=1 ;;
-        --disinstalla|--uninstall) DISINSTALLA=1 ;;
-        --aggiorna|--update) AGGIORNA=1; SENZA_PACCHETTI=1 ;;
-        --sessione|--session) ;;   # la sessione si installa sempre (opzione rimasta per compatibilità)
-        --lingua|--lang) shift ;;
-        --aiuto|--help|-h) t titolo "$VERSIONE"; echo; t crediti; printf '\n\n'; t uso; echo; exit 0 ;;
+        --uninstall|--disinstalla) DISINSTALLA=1 ;;
+        --update|--aggiorna) AGGIORNA=1; SENZA_PACCHETTI=1 ;;
+        --session|--sessione) ;;   # la sessione si installa sempre (opzione rimasta per compatibilità)
+        --lang|--lingua) shift ;;
+        --help|-h|--aiuto) t titolo "$VERSIONE"; echo; t crediti; printf '\n\n'; t uso; echo; exit 0 ;;
         *) errore opzione_sconosciuta "$1"; echo; t uso; echo; exit 2 ;;
     esac
     shift

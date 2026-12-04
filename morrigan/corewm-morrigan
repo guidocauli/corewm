@@ -4,7 +4,7 @@
 #   corewm-morrigan [--scan BERSAGLIO | --arp | --local]
 case "$1" in
     -h|--help) echo "corewm-morrigan — Guido Cauli <guido.cauli@gmail.com>"
-               echo "uso: corewm-morrigan [--scan BERSAGLIO | --arp | --local]"; exit 0 ;;
+               echo "usage: corewm-morrigan [--scan TARGET | --arp | --local]"; exit 0 ;;
     -v|--version) echo "corewm-morrigan @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
     --scan) export MORRIGAN_AZIONE=scan MORRIGAN_BERSAGLIO="$2" ;;
     --arp) export MORRIGAN_AZIONE=arp ;;

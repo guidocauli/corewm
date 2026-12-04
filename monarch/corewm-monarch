@@ -4,7 +4,7 @@
 #   corewm-monarch [system|processes|services|sensors|inventory|scenarios]
 case "$1" in
     -h|--help) echo "corewm-monarch — Guido Cauli <guido.cauli@gmail.com>"
-               echo "uso: corewm-monarch [system|processes|services|sensors|inventory|scenarios]"; exit 0 ;;
+               echo "usage: corewm-monarch [system|processes|services|sensors|inventory|scenarios]"; exit 0 ;;
     -v|--version) echo "corewm-monarch @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
 esac
 QML="${COREWM_MONARCH_QML:-@QML@}"

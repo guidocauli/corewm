@@ -10,7 +10,7 @@
 # XWayland) con l'interfaccia di accesso; ION finisce con il greeter.
 case "$1" in
     -h|--help) echo "corewm-seraph — Guido Cauli <guido.cauli@gmail.com>"
-               echo "uso: corewm-seraph   (avviato da greetd, vedi /etc/greetd/config.toml)"; exit 0 ;;
+               echo "usage: corewm-seraph   (started by greetd, see /etc/greetd/config.toml)"; exit 0 ;;
     -v|--version) echo "corewm-seraph @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
 esac
 QML="${COREWM_SERAPH_QML:-@QML@}"
@@ -21,7 +21,7 @@ command -v "$ION" >/dev/null 2>&1 || ION=corewm-ion
 export COREWM_CTL
 
 if [ -z "$GREETD_SOCK" ]; then
-    echo "corewm-seraph: GREETD_SOCK non impostata: va avviato da greetd" >&2
+    echo "corewm-seraph: GREETD_SOCK is not set: it must be started by greetd" >&2
 fi
 
 # tastiera: la stessa della console e di X11 (localectl), se non già scelta

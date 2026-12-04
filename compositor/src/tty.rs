@@ -204,7 +204,7 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         .map(PathBuf::from)
         .or_else(|| primary_gpu(&seat).ok().flatten())
         .or_else(|| all_gpus(&seat).ok().and_then(|v| v.into_iter().next()))
-        .ok_or("nessuna GPU trovata")?;
+        .ok_or("no GPU found")?;
     tracing::info!("GPU: {}", percorso.display());
     let nodo = DrmNode::from_path(&percorso)?;
     let mut session_mut = session.clone();
@@ -435,7 +435,7 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
 
     scansiona(dati);
     if dati.space.outputs().next().is_none() {
-        return Err("nessun monitor collegato".into());
+        return Err("no monitor connected".into());
     }
     Ok(())
 }

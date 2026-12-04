@@ -308,7 +308,7 @@ fn cambio_da(x: &Value) -> Result<crate::uscite::Cambio, String> {
     // "general": il monitor torna alla scala di corewm.toml (o automatica)
     let scala = if x["scale"].as_str() == Some("general") { Some(0.0) } else { x["scale"].as_f64().filter(|s| (0.25..=8.0).contains(s)) };
     if x["scale"].is_number() && scala.is_none() {
-        return Err("scala fuori misura (0.25–8)".into());
+        return Err("scale out of range (0.25–8)".into());
     }
     let rotazione = match x["rotation"].as_str() {
         None => None,

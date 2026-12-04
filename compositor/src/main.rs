@@ -164,8 +164,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     if std::env::var_os("XDG_RUNTIME_DIR").is_none() {
         eprintln!(
-            "corewm-ion: XDG_RUNTIME_DIR non è impostata. Avvia Core:WM da un accesso vero \
-             (login sulla console o greeter), non da su/sudo."
+            "corewm-ion: XDG_RUNTIME_DIR is not set. Start Core:WM from a real login \
+             (console or greeter), not from su/sudo."
         );
         std::process::exit(1);
     }
@@ -179,7 +179,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if annidato {
         winit::avvia(&mut event_loop, &mut dati)?;
     } else if let Err(e) = tty::avvia(&mut event_loop, &mut dati) {
-        eprintln!("corewm-ion: avvio da TTY non riuscito: {e}");
+        eprintln!("corewm-ion: cannot start from the TTY: {e}");
         tracing::error!("avvio da TTY non riuscito: {e}");
         std::process::exit(1);
     }

@@ -4,7 +4,7 @@
 #   corewm-file [CARTELLA | HOST:/CARTELLA | file:///…]
 case "$1" in
     -h|--help) echo "corewm-file — Guido Cauli <guido.cauli@gmail.com>"
-               echo "uso: corewm-file [CARTELLA | HOST:/CARTELLA | file:///…]"; exit 0 ;;
+               echo "usage: corewm-file [FOLDER | HOST:/FOLDER | file:///…]"; exit 0 ;;
     -v|--version) echo "corewm-file @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
 esac
 QML="${COREWM_FILE_QML:-@QML@}"

@@ -3,7 +3,7 @@
 # Formato: chiave=testo; %s è sostituito in ordine dagli argomenti.
 titolo=Installatore di Core:WM %s
 crediti=Guido Cauli <guido.cauli@gmail.com>
-uso=Uso: ./install.sh [opzioni]\n\n  --si               risponde sì a tutte le domande\n  --prova            mostra cosa farebbe, senza cambiare nulla\n  --senza-pacchetti  non installa pacchetti di sistema\n  --senza-aggiornamento\n                     non aggiorna i repository prima di installare\n  --aggiorna         git pull, compila e installa senza toccare i pacchetti;\n                     riavvia la shell\n  --seraph          installa Seraph, il greeter grafico per greetd\n  --disinstalla      toglie Core:WM (la configurazione resta, se vuoi)\n  --lingua CODICE    lingua dei messaggi (it, en)\n  --aiuto            questo aiuto
+uso=Uso: ./install.sh [opzioni]\n\n  --yes              risponde sì a tutte le domande\n  --dry-run          mostra cosa farebbe, senza cambiare nulla\n  --no-packages      non installa pacchetti di sistema\n  --no-refresh       non aggiorna i repository prima di installare\n  --update           git pull, compila e installa senza toccare i pacchetti;\n                     riavvia la shell\n  --seraph           installa Seraph, il greeter grafico per greetd\n  --uninstall        toglie Core:WM (la configurazione resta, se vuoi)\n  --lang CODICE      lingua dei messaggi (it, en)\n  --help             questo aiuto
 opzione_sconosciuta=Opzione sconosciuta: %s
 no_root=Esegui l'installatore come utente normale: la password di sudo verrà chiesta solo per i pacchetti.
 no_sorgenti=Avvia lo script dalla cartella dei sorgenti di Core:WM (manca %s).
