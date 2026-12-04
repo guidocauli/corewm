@@ -1,6 +1,6 @@
 [package]
 name = "corewm-ion"
-version = "0.11.0"
+version = "0.12.0"
 edition = "2021"
 # la Rust di Debian stabile (trixie); Cargo.lock resta compatibile
 rust-version = "1.85"

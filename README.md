@@ -6,7 +6,7 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
-## Modifiche dopo la 0.11.0
+## Novità della 0.12.0
 
 - **Core:File**
   - **Vista a colonne** (come Yazi o il Finder di macOS, `Ctrl+4`): le cartelle antenate a sinistra, la cartella al centro, a destra il contenuto della cartella scelta o l'anteprima del file; `←`/`→` salgono e scendono, `Shift`+rotella scorre le colonne.
