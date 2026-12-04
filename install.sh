@@ -258,7 +258,7 @@ dconf|dconf|dconf-cli|dconf|0
 passo passo_dipendenze
 # arp-scan, greetd e altri stanno in /usr/sbin, fuori dal PATH degli utenti
 # Debian; la Rust di rustup (~/.cargo) vale come quella della distribuzione
-PATH="$PATH:/usr/sbin:/sbin"
+PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 [ -x "$HOME/.cargo/bin/cargo" ] && PATH="$HOME/.cargo/bin:$PATH"
 export PATH
 DA_INSTALLARE=()
@@ -343,7 +343,7 @@ disponibili() {
         arch) pacman -Si "$@" 2>/dev/null | awk '/^(Name|Nome) /{print $NF}' ;;
         debian) LC_ALL=C apt-cache policy "$@" 2>/dev/null | awk '/^[^ ].*:$/{n=substr($0,1,length($0)-1)} /^  Candidate:/{if ($2 != "(none)") print n}' ;;
         fedora) dnf -q repoquery --qf '%{name}\n' "$@" 2>/dev/null; rpm -q --qf '%{NAME}\n' "$@" 2>/dev/null | grep -v ' ' ;;
-    esac | sort -u
+    esac | grep -v '^[[:space:]]*$' | sort -u
 }
 # RHEL, AlmaLinux, Rocky, CentOS Stream, Oracle: molti pacchetti stanno in EPEL e CRB
 EL=0
@@ -489,7 +489,8 @@ pacchetti_qs() {
                     qml6-module-qtquick-window
             fi ;;
         fedora)
-            echo git cmake ninja-build meson pkgconf-pkg-config gcc-c++ spirv-tools wayland-protocols-devel \
+            # gcc-toolset-13: su RHEL 9 e derivate il gcc 11 di serie non basta (C++20)
+            echo git cmake ninja-build meson pkgconf-pkg-config gcc-c++ gcc-toolset-13-gcc-c++ spirv-tools wayland-protocols-devel \
                 cli11-devel jemalloc-devel pam-devel pipewire-devel glib2-devel libdrm-devel \
                 mesa-libgbm-devel libglvnd-devel wayland-devel libxcb-devel libxkbcommon-devel
             if [ "$1" = 1 ]; then
@@ -519,8 +520,20 @@ compila_quickshell() {
     if [ "$PROVA" = 1 ]; then ci_sono=("${voluti[@]}"); else mapfile -t ci_sono < <(disponibili "${voluti[@]}"); fi
     installa_pacchetti "${ci_sono[@]}" || return 1
     local d="${TMPDIR:-/tmp}/corewm-quickshell-$$" log="${TMPDIR:-/tmp}/corewm-quickshell-$$.log"
-    local extra=()
-    [ "$privato" = 1 ] && extra=(-DCMAKE_PREFIX_PATH="$QT_PRIVATO" -DCMAKE_INSTALL_RPATH="$QT_PRIVATO/lib")
+    # moduli che Core:WM non usa (Hyprland, i3/Sway): compilazione più breve
+    local extra=(-DHYPRLAND=OFF -DI3=OFF)
+    [ "$privato" = 1 ] && extra+=(-DCMAKE_PREFIX_PATH="$QT_PRIVATO" -DCMAKE_INSTALL_RPATH="$QT_PRIVATO/lib")
+    # compilatore C++ con C++20 completo (gcc 12 o più recente)
+    local gv; gv="$(g++ -dumpversion 2>/dev/null)"; gv="${gv%%.*}"
+    if [ "${gv:-0}" -lt 12 ] 2>/dev/null; then
+        local tc
+        for tc in /opt/rh/gcc-toolset-14 /opt/rh/gcc-toolset-13; do
+            if [ -x "$tc/root/usr/bin/g++" ]; then
+                extra+=(-DCMAKE_C_COMPILER="$tc/root/usr/bin/gcc" -DCMAKE_CXX_COMPILER="$tc/root/usr/bin/g++")
+                break
+            fi
+        done
+    fi
     if [ "$PROVA" = 1 ]; then
         if [ "$privato" = 1 ] && [ ! -x "$QT_PRIVATO/bin/qmake" ]; then
             esegui python3 -m venv "$d/venv"
@@ -745,10 +758,71 @@ utente_greeter() {
     for u in greeter _greetd greetd; do id -u "$u" >/dev/null 2>&1 && { echo "$u"; return; }; done
     echo greeter
 }
+# greetd da sorgente dove la distribuzione non lo ha (RHEL 9 e derivate):
+# /usr/local/sbin/greetd, servizio systemd, utente "greeter", file PAM
+GREETD_VERSIONE=0.10.3
+GREETD_GIT=https://git.sr.ht/~kennylevinsen/greetd
+compila_greetd() {
+    command -v cargo >/dev/null || return 1
+    info seraph_greetd_compilo "$GREETD_VERSIONE"
+    case "$FAMIGLIA" in
+        fedora) installa_pacchetti pam-devel gcc git || return 1 ;;
+        debian) installa_pacchetti libpam0g-dev gcc git || return 1 ;;
+        arch) installa_pacchetti pam gcc git || return 1 ;;
+    esac
+    local d="${TMPDIR:-/tmp}/corewm-greetd-$$" log="${TMPDIR:-/tmp}/corewm-greetd-$$.log"
+    if [ "$PROVA" = 1 ]; then
+        esegui git clone --depth 1 --branch "$GREETD_VERSIONE" "$GREETD_GIT" "$d"
+        esegui cargo build --release --manifest-path "$d/Cargo.toml" -p greetd
+        esegui $SUDO install -Dm755 "$d/target/release/greetd" /usr/local/sbin/greetd
+        return 0
+    fi
+    if ! { git clone -q --depth 1 --branch "$GREETD_VERSIONE" "$GREETD_GIT" "$d" > "$log" 2>&1 \
+        && cargo build -q --release --manifest-path "$d/Cargo.toml" -p greetd >> "$log" 2>&1 \
+        && $SUDO install -Dm755 "$d/target/release/greetd" /usr/local/sbin/greetd; }; then
+        errore seraph_greetd_fallito "$log"
+        tail -n 10 "$log" | sed 's/^/    /' >&2
+        rm -rf "$d"
+        return 1
+    fi
+    rm -rf "$d" "$log"
+    # utente del greeter, senza login né home
+    id -u greeter >/dev/null 2>&1 || $SUDO useradd -r -M -d /var/lib/greetd -s /sbin/nologin -G video greeter
+    $SUDO install -d -m755 /etc/greetd
+    # PAM: l'accesso come il login della distribuzione; il greeter senza password
+    if [ ! -e /etc/pam.d/greetd ]; then
+        if [ -e /etc/pam.d/system-auth ]; then
+            printf '#%%PAM-1.0\nauth       substack     system-auth\nauth       include      postlogin\naccount    required     pam_nologin.so\naccount    include      system-auth\npassword   include      system-auth\nsession    required     pam_selinux.so close\nsession    required     pam_loginuid.so\nsession    required     pam_selinux.so open\nsession    optional     pam_keyinit.so force revoke\nsession    include      system-auth\nsession    include      postlogin\n'
+        else
+            printf '#%%PAM-1.0\n@include common-auth\n@include common-account\n@include common-password\nsession required pam_loginuid.so\n@include common-session\n'
+        fi | $SUDO tee /etc/pam.d/greetd >/dev/null
+    fi
+    if [ ! -e /etc/pam.d/greetd-greeter ]; then
+        printf '#%%PAM-1.0\nauth       required     pam_permit.so\naccount    required     pam_permit.so\npassword   required     pam_deny.so\nsession    optional     pam_keyinit.so force revoke\nsession    optional     pam_systemd.so\n' \
+            | $SUDO tee /etc/pam.d/greetd-greeter >/dev/null
+    fi
+    # servizio, al posto del login manager (si abilita a mano)
+    if [ -d /etc/systemd/system ] && [ ! -e /etc/systemd/system/greetd.service ] && [ ! -e /usr/lib/systemd/system/greetd.service ]; then
+        printf '[Unit]\nDescription=Greeter daemon\nAfter=systemd-user-sessions.service plymouth-quit-wait.service\nAfter=getty@tty1.service\nConflicts=getty@tty1.service\n\n[Service]\nType=simple\nExecStart=/usr/local/sbin/greetd\nIgnoreSIGPIPE=no\nSendSIGHUP=yes\nTimeoutStopSec=30s\nKeyringMode=shared\nRestart=always\nRestartSec=1\nStartLimitBurst=5\nStartLimitInterval=30\n\n[Install]\nAlias=display-manager.service\n' \
+            | $SUDO tee /etc/systemd/system/greetd.service >/dev/null
+        command -v systemctl >/dev/null && $SUDO systemctl daemon-reload >/dev/null 2>&1
+    fi
+    # SELinux: greetd come gli altri login manager
+    if command -v semanage >/dev/null && command -v restorecon >/dev/null; then
+        $SUDO semanage fcontext -a -t xdm_exec_t /usr/local/sbin/greetd >/dev/null 2>&1
+        $SUDO restorecon /usr/local/sbin/greetd >/dev/null 2>&1
+    fi
+    ok seraph_greetd_ok "$GREETD_VERSIONE"
+    return 0
+}
 installa_seraph() {
     if ! command -v greetd >/dev/null; then
         aggiorna_repository
-        installa_pacchetti greetd || { avviso seraph_greetd_assente; return 1; }
+        if [ -n "$(disponibili greetd)" ]; then
+            installa_pacchetti greetd || { avviso seraph_greetd_assente; return 1; }
+        else
+            compila_greetd || { avviso seraph_greetd_assente; return 1; }
+        fi
     fi
     esegui make -C "$QUI" build >/dev/null || return 1
     local ug; ug="$(utente_greeter)"

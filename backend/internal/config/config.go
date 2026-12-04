@@ -193,10 +193,22 @@ func (b Bar) Normalize() Bar {
 	return Bar{Left: clean(b.Left), Center: clean(b.Center), Right: clean(b.Right), Launchers: launchers, Resources: res}
 }
 
+// DefaultTerminal: foot, o il primo terminale installato se foot manca
+// (RHEL 9 e derivate non hanno foot nei repository).
+func DefaultTerminal() string {
+	for _, t := range []string{"foot", "kitty", "alacritty", "wezterm", "ghostty", "konsole", "ptyxis",
+		"gnome-terminal", "xfce4-terminal", "qterminal", "tilix", "xterm"} {
+		if _, err := exec.LookPath(t); err == nil {
+			return t
+		}
+	}
+	return "foot"
+}
+
 // Predefiniti restituisce i valori usati quando corewm.toml manca o è incompleto.
 func Defaults() General {
 	return General{
-		Terminal:       "foot",
+		Terminal:       DefaultTerminal(),
 		Monitor:        "btop",
 		FileManager:    "corewm-file",
 		Lock:           "corewm",

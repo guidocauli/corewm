@@ -267,6 +267,8 @@ pub struct CoreWm {
     pub carattere: Option<ab_glyph::FontArc>,
     pub modificatore: Modificatore,
     pub terminale: String,
+    /// Terminale scelto con -t: la configurazione non lo cambia.
+    pub terminale_fisso: bool,
     pub rapporto: f64,
     pub trascina: Option<Trascinamento>,
     pub bersaglio: Option<Window>,
@@ -550,6 +552,7 @@ impl CoreWm {
             carattere,
             modificatore,
             terminale,
+            terminale_fisso: false,
             rapporto: 0.55,
             trascina: None,
             bersaglio: None,
@@ -2718,6 +2721,12 @@ impl CoreWm {
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
         let config = testo.and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).unwrap_or_default();
+        // Mod+Invio apre il terminale delle impostazioni ("terminal")
+        if !self.terminale_fisso {
+            if let Some(t) = config["terminal"].as_str().filter(|t| !t.trim().is_empty()) {
+                self.terminale = t.to_string();
+            }
+        }
         let scelto = config["ring_key"].as_str().map(String::from).unwrap_or_else(|| "Super".into());
         let prima = self.disposizione_predefinita;
         self.disposizione_predefinita = match config["layout"].as_str() {

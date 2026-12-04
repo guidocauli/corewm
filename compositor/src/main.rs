@@ -62,7 +62,8 @@ Usage: corewm-ion [options]
       --greeter CMD     greeter mode (corewm-seraph under greetd): only CMD
                         runs, no shortcuts, IPC, XWayland or user
                         configuration; ION exits with CMD's exit code
-  -t, --terminal CMD    terminal for Mod+Enter (default: foot)
+  -t, --terminal CMD    terminal for Mod+Enter (default: the terminal setting,
+                        or foot)
   -m, --mod alt|super   shortcut modifier
                         (default: alt when nested, super otherwise)
   -V, --version         show the version
@@ -90,6 +91,7 @@ Title bar: double click = tiled ↔ floating; drag = move or swap;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut comandi = Vec::new();
     let mut terminale = "foot".to_string();
+    let mut terminale_esplicito = false;
     let mut sessione = false;
     let mut shell = "qs -c corewm".to_string();
     let mut greeter: Option<String> = None;
@@ -134,7 +136,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                 }
             }
-            "-t" | "--terminal" | "--terminale" => terminale = args.next().unwrap_or(terminale),
+            "-t" | "--terminal" | "--terminale" => {
+                terminale = args.next().unwrap_or(terminale);
+                terminale_esplicito = true;
+            }
             "-m" | "--mod" => {
                 modificatore = match args.next().as_deref() {
                     Some("super") => Modificatore::Super,
@@ -175,6 +180,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let display_handle = display.handle();
     let _ = display_handle;
     let mut dati = CoreWm::new(&mut event_loop, display, modificatore, terminale, annidato);
+    dati.terminale_fisso = terminale_esplicito;
 
     if annidato {
         winit::avvia(&mut event_loop, &mut dati)?;

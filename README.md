@@ -321,7 +321,7 @@ Il carattere predefinito è **CoreHack Mono**, incluso nel pacchetto: `make inst
 ./install.sh
 ```
 
-Distribuzioni minime: Ubuntu 24.04, Linux Mint 22, Debian 12, Fedora 40, RHEL/AlmaLinux/Rocky 9, Arch.
+Distribuzioni minime: Ubuntu 24.04, Linux Mint 22, Debian 12, Fedora 40, RHEL/AlmaLinux/Rocky 9, Arch. Provate da zero in container: Ubuntu 24.04 (Quickshell con il Qt privato, Go 1.26 dai repository, Rust con rustup, greetd e Seraph) e AlmaLinux 9 (EPEL e CRB, Quickshell con il Qt di EPEL e gcc-toolset, wayland-protocols compilati a parte, greetd compilato da sorgente con servizio, utente `greeter` e file PAM). Su RHEL 9 mancano dai repository foot, cliphist, swayidle, grim, wlr-randr, wf-recorder, xwayland-satellite e xdg-desktop-portal-wlr: Core:WM funziona, ma senza le funzioni che li usano (il terminale va scelto nelle impostazioni).
 
 L'installatore riconosce la distribuzione (Arch, Debian/Ubuntu/Mint, Fedora/RHEL) e poi:
 
