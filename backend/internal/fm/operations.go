@@ -22,8 +22,10 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"corewm/internal/i18n"
@@ -41,38 +43,82 @@ type Progress struct {
 // Conteggio conta file e byte sotto i percorsi (per la barra di avanzamento
 // e per Proprietà).
 func Count(ctx context.Context, f FS, paths []string) (file, folders int, byte int64, err error) {
-	var counts func(p string) error
-	counts = func(p string) error {
-		if ctx.Err() != nil {
-			return ctx.Err()
+	var mu sync.Mutex
+	fail := func(e error) {
+		mu.Lock()
+		if err == nil {
+			err = e
 		}
-		i, err := f.Lstat(p)
-		if err != nil {
-			return err
+		mu.Unlock()
+	}
+	failed := func() bool { mu.Lock(); defer mu.Unlock(); return err != nil }
+	var level []string
+	for _, p := range paths {
+		i, e := f.Lstat(p)
+		if e != nil {
+			return file, folders, byte, e
 		}
-		if !i.IsDir() {
+		if i.IsDir() {
+			folders++
+			level = append(level, p)
+		} else {
 			file++
 			if i.Mode().IsRegular() {
 				byte += i.Size()
 			}
-			return nil
 		}
-		folders++
-		children, err := f.ReadDir(p)
-		if err != nil {
-			return err
-		}
-		for _, c := range children {
-			if err := counts(path.Join(p, c.Name())); err != nil {
-				return err
-			}
-		}
-		return nil
 	}
-	for _, p := range paths {
-		if err := counts(p); err != nil {
-			return file, folders, byte, err
+	// un livello di cartelle alla volta, lette in parallelo: su disco usa più
+	// core, via SFTP tiene più richieste in volo (conta la latenza)
+	workers := max(2, min(runtime.NumCPU(), 8))
+	for len(level) > 0 && !failed() {
+		var next []string
+		dirs := make(chan string)
+		var wg sync.WaitGroup
+		for range workers {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for d := range dirs {
+					if ctx.Err() != nil {
+						fail(ctx.Err())
+						continue
+					}
+					if failed() {
+						continue
+					}
+					children, e := f.ReadDir(d)
+					if e != nil {
+						fail(e)
+						continue
+					}
+					var nf, nd int
+					var nb int64
+					var sub []string
+					for _, c := range children {
+						if c.IsDir() {
+							nd++
+							sub = append(sub, path.Join(d, c.Name()))
+							continue
+						}
+						nf++
+						if c.Mode().IsRegular() {
+							nb += c.Size()
+						}
+					}
+					mu.Lock()
+					file, folders, byte = file+nf, folders+nd, byte+nb
+					next = append(next, sub...)
+					mu.Unlock()
+				}
+			}()
 		}
+		for _, d := range level {
+			dirs <- d
+		}
+		close(dirs)
+		wg.Wait()
+		level = next
 	}
 	return
 }

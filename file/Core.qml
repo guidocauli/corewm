@@ -224,6 +224,43 @@ Singleton {
     }
     property bool motoreVivo: false
     property var inCoda: []
+
+    // --- miniature delle immagini: le fa corewmctl fm-serve in parallelo su
+    // tutti i core e le tiene in cache; il nome lo si calcola qui (md5 di
+    // "percorso\nmodifica\nlato"), così quelle già fatte si mostrano subito
+    property string cartellaMiniature: ""
+    signal miniaturePronte(var percorsi)
+    function latoMiniatura(lato) { return lato <= 128 ? 128 : 256 }   // come thumbSide nel motore
+    function urlMiniatura(v, lato) {
+        if (!cartellaMiniature) return ""
+        return "file://" + cartellaMiniature + "/" + Qt.md5(v.path + "\n" + v.changed + "\n" + latoMiniatura(lato * 2)) + ".png"
+    }
+    property var _inAttesa: ({})
+    property var _coda: []
+    property int _latoCoda: 0
+    property var _pronte: []
+    function chiediMiniatura(percorso, lato) {
+        if (_inAttesa[percorso]) return
+        _inAttesa[percorso] = true
+        _coda.push(percorso)
+        _latoCoda = Math.max(_latoCoda, lato * 2)
+        raccogli.restart()
+    }
+    // le richieste di una cartella partono insieme, le risposte arrivano a gruppi
+    Timer {
+        id: raccogli
+        interval: 40
+        onTriggered: {
+            const l = root._coda, lato = root._latoCoda
+            root._coda = []; root._latoCoda = 0
+            if (l.length) root.richiesta("thumbs", { paths: l, side: lato })
+        }
+    }
+    Timer {
+        id: consegna
+        interval: 120
+        onTriggered: { const l = root._pronte; root._pronte = []; if (l.length) root.miniaturePronte(l) }
+    }
     function annullaLavoro(id) { richiesta("cancel", { job: id }) }
     function togliLavoro(id) { lavori = lavori.filter(l => l.id !== id) }
     Process {
@@ -237,6 +274,12 @@ Singleton {
                 try { m = JSON.parse(riga) } catch (e) { return }
                 if (m.event === "changed") { root.cambiato(m.place, m.path); return }
                 if (m.event === "found") { root.trovato(m.id, m.entry); return }
+                if (m.event === "thumb") {
+                    delete root._inAttesa[m.path]
+                    root._pronte.push(m.path)
+                    if (!consegna.running) consegna.start()
+                    return
+                }
                 if (m.event === "job") {
                     const l = m.job
                     const altri = root.lavori.filter(x => x.id !== l.id)
@@ -256,6 +299,7 @@ Singleton {
         stderr: SplitParser { onRead: riga => console.warn("corewm-fm:", riga) }
         onStarted: {
             root.motoreVivo = true
+            root.richiesta("ciao", {}, d => root.cartellaMiniature = d.thumbs || "")
             root.richiesta("archive_formats", {}, d => root.formatiArchivio = d)
             root.richiesta("pgp_keys", {}, () => root.pgp = true, () => root.pgp = false)
             const q = root.inCoda

@@ -16,8 +16,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -202,41 +204,65 @@ func locate(ctx context.Context, w []string, home string, max int) ([]string, bo
 	return l, true
 }
 
-// walk visita la home (senza cartelle nascoste e pesanti) fino al tempo dato.
+// walk visita la home (senza cartelle nascoste e pesanti) fino al tempo dato:
+// in ampiezza, un livello alla volta, con le cartelle di ogni livello lette
+// in parallelo (una goroutine per core, al massimo 8).
 func walk(ctx context.Context, home string, w []string, tempo time.Duration, trovato func(string)) {
 	if home == "" {
 		return
 	}
 	fine := time.Now().Add(tempo)
-	n := 0
-	// in ampiezza: prima le cartelle vicine alla home
-	coda := []string{home}
-	for len(coda) > 0 {
-		dir := coda[0]
-		coda = coda[1:]
-		voci, err := os.ReadDir(dir)
-		if err != nil {
-			continue
-		}
-		for _, v := range voci {
-			n++
-			if n%512 == 0 && (time.Now().After(fine) || ctx.Err() != nil) {
-				return
-			}
-			nome := v.Name()
-			if strings.HasPrefix(nome, ".") {
-				continue
-			}
-			p := filepath.Join(dir, nome)
-			if v.IsDir() {
-				if !saltate[nome] && strings.Count(strings.TrimPrefix(p, home), "/") < 8 {
-					coda = append(coda, p)
+	scaduto := func() bool { return time.Now().After(fine) || ctx.Err() != nil }
+	lavoratori := max(1, min(runtime.NumCPU(), 8))
+	var mu sync.Mutex // protegge prossimo e trovato
+	livello := []string{home}
+	for len(livello) > 0 && !scaduto() {
+		var prossimo []string
+		cartelle := make(chan string)
+		var wg sync.WaitGroup
+		for range lavoratori {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for dir := range cartelle {
+					if scaduto() {
+						continue
+					}
+					voci, err := os.ReadDir(dir)
+					if err != nil {
+						continue
+					}
+					var sotto, presi []string
+					for _, v := range voci {
+						nome := v.Name()
+						if strings.HasPrefix(nome, ".") {
+							continue
+						}
+						p := filepath.Join(dir, nome)
+						if v.IsDir() && !saltate[nome] && strings.Count(strings.TrimPrefix(p, home), "/") < 8 {
+							sotto = append(sotto, p)
+						}
+						if punteggio(p, w) > 0 {
+							presi = append(presi, p)
+						}
+					}
+					mu.Lock()
+					prossimo = append(prossimo, sotto...)
+					for _, p := range presi {
+						trovato(p)
+					}
+					mu.Unlock()
 				}
-			}
-			if punteggio(p, w) > 0 {
-				trovato(p)
-			}
+			}()
 		}
+		for _, d := range livello {
+			cartelle <- d
+		}
+		close(cartelle)
+		wg.Wait()
+		// stesso ordine a ogni ricerca (le goroutine finiscono in ordine sparso)
+		sort.Strings(prossimo)
+		livello = prossimo
 	}
 }
 

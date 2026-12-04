@@ -441,7 +441,7 @@ Rectangle {
             if (v.tipo === "set") return Core.icona("settings") || Quickshell.iconPath("preferences-system", true)
             return ""
         }
-        Icona { id: im; anchors.fill: parent; lato: iv.lato; source: iv.sorgente }
+        Icona { id: im; anchors.fill: parent; lato: iv.lato; source: iv.sorgente; asynchronous: true }
         // senza icona: un esagono con il segno della tipologia
         Hex {
             visible: !im.visible

@@ -238,6 +238,8 @@ Rectangle {
                                     id: iconaApp
                                     anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 18 }
                                     lato: 52
+                                    // decodifica fuori dal thread dell'interfaccia
+                                    asynchronous: true
                                     source: Core.iconaApp(voce.modelData)
                                 }
                                 // senza icona: l'iniziale in un esagono

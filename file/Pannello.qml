@@ -1054,7 +1054,25 @@ FocusScope {
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     sourceSize: Qt.size(pan.latoIcona * 2, pan.latoIcona * 2)
-                    source: cella.immagine ? "file://" + cella.modelData.path : ""
+                    // la miniatura in cache; se manca la si chiede al motore e
+                    // si riprova quando è pronta; l'SVG e ciò che il motore non
+                    // sa leggere si caricano direttamente
+                    readonly property string url: Core.urlMiniatura(cella.modelData, pan.latoIcona)
+                    property int tentativo: 0
+                    property bool diretta: cella.modelData.mime === "image/svg+xml" || url === ""
+                    source: !cella.immagine ? ""
+                          : diretta ? "file://" + cella.modelData.path
+                          : url + (tentativo ? "?" + tentativo : "")
+                    onStatusChanged: if (status === Image.Error && cella.immagine && !diretta) {
+                        if (tentativo === 0) Core.chiediMiniatura(cella.modelData.path, pan.latoIcona)
+                        else diretta = true
+                    }
+                    onUrlChanged: { tentativo = 0; diretta = cella.modelData.mime === "image/svg+xml" || url === "" }
+                    Connections {
+                        target: Core
+                        enabled: miniatura.status === Image.Error && !miniatura.diretta
+                        function onMiniaturePronte(l) { if (l.indexOf(cella.modelData.path) >= 0) miniatura.tentativo++ }
+                    }
                 }
                 Icona {
                     visible: !miniatura.visible

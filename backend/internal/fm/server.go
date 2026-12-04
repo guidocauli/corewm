@@ -56,6 +56,7 @@ type Request struct {
 	Job        int          `json:"job"`
 	Entry      string       `json:"entry"`
 	Page       int          `json:"page"`
+	Side       int          `json:"side"`
 	Mount      *NetMount    `json:"mount"`
 	Archive    *ArchiveSpec `json:"archive"`
 	Extract    *ExtractSpec `json:"extract"`
@@ -292,7 +293,20 @@ func (s *Server) handle(r Request) {
 func (s *Server) op(r Request) (any, error) {
 	switch r.Op {
 	case "ciao":
-		return map[string]any{"program": "corewm-fm", "home": Local{}.Home()}, nil
+		go thumbsCleanup.Do(cleanThumbs)
+		return map[string]any{"program": "corewm-fm", "home": Local{}.Home(), "thumbs": ThumbsDir(), "cpus": thumbWorkers()}, nil
+	case "thumbs":
+		// miniature di immagini locali, in parallelo: un evento "thumb" per
+		// ognuna appena è pronta, poi la risposta
+		if r.Place != "" {
+			return nil, i18n.Errorf("thumbnails only for local files")
+		}
+		ctx, stop := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer stop()
+		MakeThumbs(ctx, r.Paths, r.Side, func(p, out string) {
+			s.send(map[string]any{"event": "thumb", "id": r.ID, "path": p, "thumb": out})
+		})
+		return map[string]int{"count": len(r.Paths)}, nil
 	case "places":
 		return s.places(), nil
 	case "list":
