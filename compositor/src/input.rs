@@ -345,7 +345,8 @@ impl CoreWm {
                         return FilterResult::Intercept(Azione::Console((grezzo - 0x1008fe00) as i32));
                     }
                     // da bloccato: solo il cambio di console, tutto il resto va allo sblocco
-                    if st.blocco.is_some() {
+                    // greeter: nemmeno le scorciatoie, tutto va al greeter
+                    if st.blocco.is_some() || st.greeter {
                         return FilterResult::Forward;
                     }
                     let attivo_mod = match modificatore {
@@ -532,7 +533,7 @@ impl CoreWm {
                 use smithay::backend::input::GestureBeginEvent;
                 let dita = event.fingers();
                 // tre dita: colonne e spazi; il resto (quattro dita compreso) va alle app
-                if self.input.gesti() && self.blocco.is_none() && dita == 3 {
+                if self.input.gesti() && (self.blocco.is_none() && !self.greeter) && dita == 3 {
                     self.gesto = Some(Gesto { dita, dx: 0.0, dy: 0.0, orizzontale: None, spazio: self.spazio_attivo() });
                 } else if let Some(p) = self.seat.get_pointer() {
                     let serial = SERIAL_COUNTER.next_serial();
@@ -562,7 +563,7 @@ impl CoreWm {
                 let dita = event.fingers();
                 // quattro o più dita che si chiudono o si aprono: il nido;
                 // il pizzico a due dita (zoom) va alle app
-                if self.input.gesti() && self.blocco.is_none() && dita >= 4 {
+                if self.input.gesti() && (self.blocco.is_none() && !self.greeter) && dita >= 4 {
                     self.pizzico = Some(false);
                 } else if let Some(p) = self.seat.get_pointer() {
                     let serial = SERIAL_COUNTER.next_serial();
@@ -618,7 +619,7 @@ impl CoreWm {
                         (match self.modificatore { Modificatore::Alt => m.alt, Modificatore::Super => m.logo }, m.shift)
                     })
                     .unwrap_or((false, false));
-                if modificatore && self.blocco.is_none() && !self.tastiera_catturata() {
+                if modificatore && (self.blocco.is_none() && !self.greeter) && !self.tastiera_catturata() {
                     // Super+rotella non è "Super da solo": l'anello non si apre al rilascio
                     self.rilevatore.annulla();
                     self.accordo.annulla();
@@ -1074,7 +1075,7 @@ impl CoreWm {
         }
         // tasto centrale: tenuto (o trascinato) apre il nido, un clic breve
         // arriva all'app com'era (incolla)
-        if codice == BTN_CENTRALE && self.blocco.is_none() && self.esposizione.is_none() {
+        if codice == BTN_CENTRALE && (self.blocco.is_none() && !self.greeter) && self.esposizione.is_none() {
             if stato == ButtonState::Pressed && !p.is_grabbed() && self.trascina.is_none() && self.attesa_nido.is_none() {
                 let pos = p.current_location();
                 let modificatore = self

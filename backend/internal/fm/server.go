@@ -50,6 +50,7 @@ type Request struct {
 	Text       string       `json:"text"`
 	Mode       string       `json:"mode"`
 	Recursive  bool         `json:"recursive"`
+	InTerminal bool         `json:"in_terminal"`
 	Trash      bool         `json:"trash"`
 	Conflict   string       `json:"conflict"`
 	Algorithm  string       `json:"algorithm"`
@@ -82,6 +83,8 @@ type Environment struct {
 	SSH func(host string) ([]string, error)
 	// Terminale: apre il terminale configurato con un comando, in una cartella.
 	Terminal func(title, dir string, argv ...string) error
+	// Esegui: avvia un comando staccato, in una cartella.
+	Run func(dir string, argv ...string) error
 	// Apri: apre un file locale con l'app predefinita.
 	Open func(p string) error
 	// ApriCon: apre un file locale con un'app scelta (ID del .desktop).
@@ -605,6 +608,31 @@ func (s *Server) op(r Request) (any, error) {
 			return nil, i18n.Errorf("opening not available")
 		}
 		return map[string]string{"local": locale}, s.envVal.Open(locale)
+	case "run":
+		// esegue un file locale: eseguibile (con il suo #!) o script .sh;
+		// "terminal": nel terminale, che resta aperto con l'esito
+		if r.Place != "" {
+			return nil, i18n.Errorf("only local files can be run")
+		}
+		p := Clean(Local{}, r.Path)
+		argv, err := RunArgs(p)
+		if err != nil {
+			return nil, err
+		}
+		dir := path.Dir(p)
+		if r.InTerminal {
+			if s.envVal.Terminal == nil {
+				return nil, i18n.Errorf("terminal not available")
+			}
+			// a fine esecuzione: codice di uscita e attesa di Invio
+			script := `"$@"; s=$?; printf '\n[%s: %d] ' "$0" "$s"; read -r _`
+			cmd := append([]string{"sh", "-c", script, i18n.T("ui.fm_esegui_uscita")}, argv...)
+			return true, s.envVal.Terminal(path.Base(p), dir, cmd...)
+		}
+		if s.envVal.Run == nil {
+			return nil, i18n.Errorf("running not available")
+		}
+		return true, s.envVal.Run(dir, argv...)
 	case "terminal":
 		if s.envVal.Terminal == nil {
 			return nil, i18n.Errorf("terminal not available")

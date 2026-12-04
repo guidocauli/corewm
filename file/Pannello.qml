@@ -346,16 +346,31 @@ FocusScope {
     }
 
     // --- operazioni ----------------------------------------------------------------
-    function apri(v) {
+    function apri(v, senzaDomanda) {
         if (!v) return
         if (v.dir) { vai(luogo, v.path); return }
+        // eseguibili e script .sh: si chiede se eseguire o aprire
+        if (!senzaDomanda && eseguibile(v)) {
+            finestra.eseguiOApri(v.name, scelta => {
+                if (scelta === "open") pan.apri(v, true)
+                else pan.esegui(v, scelta === "terminal")
+            })
+            return
+        }
         Core.richiesta("open", { place: luogo, path: v.path }, null, e => finestra.avviso(e))
+    }
+    // si eseguono solo i file di questa macchina (non quelli degli host, né del cestino)
+    function eseguibile(v) {
+        return !!v && luogo === "" && !nelCestino && !v.dir && v.type !== "other" && (v.executable || /\.sh$/i.test(v.name))
+    }
+    function esegui(v, nelTerminale) {
+        Core.richiesta("run", { place: "", path: v.path, in_terminal: !!nelTerminale }, null, e => finestra.avviso(e))
     }
     function apriSelezionati() {
         const s = selezionate()
         if (s.length === 0 && cursore >= 0) { apri(elenco[cursore]); return }
         if (s.length === 1) { apri(s[0]); return }
-        for (const v of s) if (!v.dir) apri(v)
+        for (const v of s) if (!v.dir) apri(v, true)
     }
     function nuovaCartella() {
         finestra.chiedi(Core.tr("ui.fm_nuova_cartella"), Core.tr("ui.fm_nome"), Core.tr("ui.fm_nuova_cartella_nome"), nome =>
@@ -513,10 +528,14 @@ FocusScope {
         const vs = elenco.filter(v => s.indexOf(v.path) >= 0)
         const uno = vs.length === 1 ? vs[0] : null
         const voci = []
-        if (uno) voci.push({ text: uno.dir ? Core.tr("ui.fm_apri") : Core.tr("ui.fm_apri"), azione: () => pan.apri(uno), accent: true })
+        if (uno) voci.push({ text: Core.tr("ui.fm_apri"), azione: () => pan.apri(uno, true), accent: true })
         if (uno && uno.dir) {
             voci.push({ text: Core.tr("ui.fm_apri_altro_pannello"), azione: () => finestra.apriNellAltro(pan, pan.luogo, uno.path) })
             voci.push({ text: Core.tr("ui.fm_terminale_qui"), azione: () => pan.terminaleQui(uno.path) })
+        }
+        if (uno && eseguibile(uno)) {
+            voci.push({ text: Core.tr("ui.fm_esegui"), azione: () => pan.esegui(uno, false) })
+            voci.push({ text: Core.tr("ui.fm_esegui_terminale"), azione: () => pan.esegui(uno, true) })
         }
         if (uno && !uno.dir) voci.push({ text: Core.tr("ui.fm_apri_con"), sotto: true, azione: () => finestra.apriCon(pan, uno, x, y) })
         // archivi (su questa macchina): estrai gli archivi scelti, comprimi la scelta

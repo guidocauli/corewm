@@ -56,6 +56,7 @@ Item {
     function avviso(t, buono) { avvisi.mostra(String(t), buono) }
     function chiedi(titolo, etichetta, valore, fatto, soloBase) { dialogo.chiedi(titolo, etichetta, valore, fatto, soloBase) }
     function conferma(titolo, testo, bottone, pericolo, fatto) { dialogo.conferma(titolo, testo, bottone, pericolo, fatto) }
+    function eseguiOApri(nome, fai) { dialogo.eseguiOApri(nome, fai) }
     function conflitti(nomi, fai) { dialogo.conflitti(nomi, fai) }
     // menu: x, y nel pannello attivo (se mancano, al centro)
     function menu(voci, x, y) {
@@ -349,12 +350,11 @@ Item {
         color: Core.c.surface
         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Core.alfa(Core.c.accent, 0.35) }
         Item {
-            anchors { left: parent.left; right: destra.left; rightMargin: 8; top: parent.top; bottom: parent.bottom }
+            anchors { left: parent.left; leftMargin: 8; right: destra.left; rightMargin: 8; top: parent.top; bottom: parent.bottom }
             clip: true
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
-                Etichetta { testo: "CORE:FILE"; dimensione: 13; anchors.verticalCenter: parent.verticalCenter }
                 Tasto { icona: "new-folder"; suggerimento: Core.tr("ui.fm_sugg_nuova_cartella"); onPremuto: fin.attivo.nuovaCartella() }
                 Tasto { icona: "double"; accento: fin.doppio; suggerimento: Core.tr("ui.fm_sugg_doppio"); onPremuto: Core.salvaConfig("file.dual", fin.doppio ? "false" : "true") }
                 Tasto {

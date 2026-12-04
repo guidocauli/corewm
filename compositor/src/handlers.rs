@@ -728,6 +728,9 @@ impl smithay::wayland::session_lock::SessionLockHandler for CoreWm {
         let w = self.finestre.iter().rev().find(|f| f.spazio == n).map(|f| f.window.clone());
         self.dai_fuoco(w);
         self.controlla_tastiera_livelli();
+        // finestre e livelli tornano subito, per intero
+        self.sbloccato_da = Some(std::time::Instant::now());
+        crate::tty::ridisegna_tutto(self);
     }
 
     fn new_surface(&mut self, superficie: smithay::wayland::session_lock::LockSurface, uscita: wl_output::WlOutput) {

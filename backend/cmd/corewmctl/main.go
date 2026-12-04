@@ -36,6 +36,7 @@ import (
 	"corewm/internal/recent"
 	"corewm/internal/search"
 	"corewm/internal/scenarios"
+	"corewm/internal/seraph"
 	"corewm/internal/sources"
 	"corewm/internal/stats"
 	"corewm/internal/themes"
@@ -405,6 +406,21 @@ func run(cmd string, args []string) error {
 			return atLeast(nil, 1, "window-focus --app APP")
 		}
 		return comp.Command("focus", map[string]any{"app": app})
+
+	case "seraph-info":
+		// per il greeter: utenti, sessioni, ultima scelta, configurazione
+		info, err := seraph.Load()
+		if err != nil {
+			return err
+		}
+		return printJSON(info)
+
+	case "seraph-remember":
+		// seraph-remember USER SESSION: l'ultima scelta del greeter
+		if err := atLeast(args, 2, "seraph-remember USER SESSION"); err != nil {
+			return err
+		}
+		return seraph.Remember(args[0], args[1])
 
 	case "activation-allow":
 		// activation-allow --app APP: la prossima richiesta di attivazione di

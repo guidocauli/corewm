@@ -56,6 +56,18 @@ Item {
         aperto = true
         tasti.forceActiveFocus()
     }
+    // file eseguibile o script .sh aperto: eseguire (anche nel terminale) o aprire
+    function eseguiOApri(nome, fai) {
+        titolo = Core.tr("ui.fm_esegui_titolo")
+        testo = Core.tr("ui.fm_esegui_testo", nome)
+        campo = false; nomi = []; fatto = null
+        bottoni = [{ text: Core.tr("ui.annulla") },
+                   { text: Core.tr("ui.fm_apri"), azione: () => fai("open") },
+                   { text: Core.tr("ui.fm_esegui_terminale"), azione: () => fai("terminal") },
+                   { text: Core.tr("ui.fm_esegui"), azione: () => fai("run"), accent: true, confirm: true }]
+        aperto = true
+        tasti.forceActiveFocus()
+    }
     function chiudi() { aperto = false; input.text = ""; chiuso() }
     onApertoChanged: if (aperto) Core.risincronizza()
     onSegretoChanged: input.echoMode = segreto ? TextInput.Password : TextInput.Normal

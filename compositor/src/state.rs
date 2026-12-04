@@ -296,6 +296,8 @@ pub struct CoreWm {
     // app a cui la shell ha concesso il fuoco (clic su una notifica): la
     // prossima richiesta di attivazione entro pochi secondi lo ottiene
     pub attivazioni_concesse: Vec<(String, std::time::Instant)>,
+    /// Sblocco della sessione: da quando (per il registro del primo fotogramma).
+    pub sbloccato_da: Option<std::time::Instant>,
     pub dispositivi: Vec<smithay::reexports::input::Device>,
     /// LED delle tastiere (Bloc Maiusc…), per quelle collegate dopo
     pub led: smithay::reexports::input::Led,
@@ -419,6 +421,9 @@ pub struct CoreWm {
     pub ipc: crate::ipc::Ipc,
     /// Modalità sessione: la shell la riavvia il sorvegliante.
     pub sessione: bool,
+    /// Modo greeter (corewm-seraph): un solo client, niente scorciatoie, IPC,
+    /// XWayland né configurazione dell'utente; ION finisce con il client.
+    pub greeter: bool,
     /// Sessione bloccata (ext-session-lock): superfici di sblocco per uscita.
     pub blocco: Option<Vec<(String, smithay::wayland::session_lock::LockSurface)>>,
     pub session_lock_state: smithay::wayland::session_lock::SessionLockManagerState,
@@ -561,6 +566,7 @@ impl CoreWm {
             input: Default::default(),
             layout_tastiera: (Vec::new(), 0),
             attivazioni_concesse: Vec::new(),
+            sbloccato_da: None,
             dispositivi: Vec::new(),
             led: smithay::reexports::input::Led::empty(),
             scorciatoie: Vec::new(),
@@ -626,6 +632,7 @@ impl CoreWm {
             ultima: Default::default(),
             ipc: Default::default(),
             sessione: false,
+            greeter: false,
             blocco: None,
             session_lock_state,
             idle,

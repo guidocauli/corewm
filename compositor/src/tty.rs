@@ -973,6 +973,27 @@ pub fn accendi(dati: &mut Dati, o: &Output, acceso: bool) {
     }
 }
 
+/// Dopo lo sblocco: ogni monitor si ridisegna per intero subito, senza
+/// aspettare il prossimo vblank né affidarsi ai danni accumulati durante il
+/// blocco (finestre e livelli tornano tutti insieme nello stesso fotogramma).
+pub fn ridisegna_tutto(dati: &mut Dati) {
+    let crtc: Vec<crtc::Handle> = match dati.tty.as_mut() {
+        Some(t) if t.attivo => t
+            .schermi
+            .iter_mut()
+            .filter(|(_, s)| !s.spento && !s.riposo && !s.dormiente)
+            .map(|(c, s)| {
+                s.pieni = 3;
+                *c
+            })
+            .collect(),
+        _ => return,
+    };
+    for c in crtc {
+        disegna(dati, c);
+    }
+}
+
 /// Mette a riposo (DPMS) o risveglia un monitor: il CRTC si spegne, ma
 /// il monitor resta nella disposizione con le sue finestre.
 pub fn riposo(dati: &mut Dati, o: &Output, a_riposo: bool) {
@@ -1059,6 +1080,17 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
                     Motore::Gles(r) => fotogramma::<_, GlesTexture>(r, s, st, &output, t.piani, pieno),
                     Motore::Pixman(r) => fotogramma_ombra(r, s, st, &output, t.piani, pieno),
                 };
+                if s.in_volo {
+                    if let Some(da) = st.sbloccato_da.take() {
+                        tracing::info!(
+                            "{}: primo fotogramma dopo lo sblocco in {} ms ({} finestre, {} livelli)",
+                            output.name(),
+                            da.elapsed().as_millis(),
+                            st.space.elements_for_output(&output).count(),
+                            layer_map_for_output(&output).layers().count()
+                        );
+                    }
+                }
                 s.pieni = s.pieni.saturating_sub(1);
                 // i client ridisegnano al ritmo del monitor
                 let tempo = st.avvio.elapsed();

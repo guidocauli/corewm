@@ -34,6 +34,9 @@ func fmServe(dir string) error {
 			c := config.TerminalWith(g.Terminal, title, argv...)
 			return detachedIn(folder, c[0], c[1:]...)
 		},
+		Run: func(folder string, argv ...string) error {
+			return detachedIn(folder, argv[0], argv[1:]...)
+		},
 		Open: func(p string) error {
 			if _, err := exec.LookPath("xdg-open"); err != nil {
 				return err

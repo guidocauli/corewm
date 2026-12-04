@@ -295,6 +295,10 @@ func (v *Entry) Visible() bool {
 	return !contains(v.NotIn)
 }
 
+// Key restituisce il valore grezzo di una chiave del gruppo [Desktop Entry]
+// (per chiavi non previste dalla struttura, come DesktopNames delle sessioni).
+func (v *Entry) Key(k string) string { return v.raw[k] }
+
 // Installata: TryExec, se c'è, deve esistere ed essere eseguibile.
 func (v *Entry) Installed() bool {
 	if v.TryExec == "" {

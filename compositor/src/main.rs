@@ -59,6 +59,9 @@ Usage: corewm-ion [options]
                         (~/.config/corewm/startup), environment for portals and D-Bus
       --shell CMD       shell command (default: qs -c corewm)
   -c, --command CMD     run CMD inside (repeatable)
+      --greeter CMD     greeter mode (corewm-seraph under greetd): only CMD
+                        runs, no shortcuts, IPC, XWayland or user
+                        configuration; ION exits with CMD's exit code
   -t, --terminal CMD    terminal for Mod+Enter (default: foot)
   -m, --mod alt|super   shortcut modifier
                         (default: alt when nested, super otherwise)
@@ -89,6 +92,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut terminale = "foot".to_string();
     let mut sessione = false;
     let mut shell = "qs -c corewm".to_string();
+    let mut greeter: Option<String> = None;
     let c_e_display = std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_some();
     let mut annidato = c_e_display;
     let mut modificatore = match std::env::var("COREWM_MOD").ok().as_deref() {
@@ -112,6 +116,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "-c" | "--command" | "--comando" => comandi.extend(args.next()),
             "-s" | "--session" | "--sessione" => sessione = true,
             "--shell" => shell = args.next().unwrap_or(shell),
+            "--greeter" => match args.next() {
+                Some(c) if !c.trim().is_empty() => greeter = Some(c),
+                _ => {
+                    eprintln!("corewm-ion: --greeter needs a command");
+                    std::process::exit(2);
+                }
+            },
             "-b" | "--backend" => {
                 annidato = match args.next().as_deref() {
                     Some("tty") | Some("drm") => false,
@@ -166,6 +177,42 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         eprintln!("corewm-ion: avvio da TTY non riuscito: {e}");
         tracing::error!("avvio da TTY non riuscito: {e}");
         std::process::exit(1);
+    }
+    // modo greeter: solo il client del greeter, poi si esce con il suo codice
+    if let Some(cmd) = greeter {
+        dati.greeter = true;
+        tracing::info!("socket Wayland: {:?} (greeter)", dati.socket_name);
+        let mut figlio = match std::process::Command::new("sh")
+            .arg("-c")
+            .arg(&cmd)
+            .env("WAYLAND_DISPLAY", &dati.socket_name)
+            .env("XDG_SESSION_TYPE", "wayland")
+            .env("XDG_CURRENT_DESKTOP", "CoreWM")
+            .env("QT_QPA_PLATFORM", "wayland")
+            .env_remove("DISPLAY")
+            .spawn()
+        {
+            Ok(f) => f,
+            Err(e) => {
+                eprintln!("corewm-ion: greeter {cmd}: {e}");
+                std::process::exit(1);
+            }
+        };
+        event_loop.handle().insert_source(
+            smithay::reexports::calloop::timer::Timer::from_duration(std::time::Duration::from_millis(250)),
+            move |_, _, _| {
+                if let Ok(Some(esito)) = figlio.try_wait() {
+                    tracing::info!("greeter terminato: {esito}");
+                    std::process::exit(esito.code().unwrap_or(1));
+                }
+                smithay::reexports::calloop::timer::TimeoutAction::ToDuration(std::time::Duration::from_millis(250))
+            },
+        )?;
+        event_loop.run(None, &mut dati, |dati| {
+            dati.passo_animazioni();
+            let _ = dati.display_handle.flush_clients();
+        })?;
+        std::process::exit(0)
     }
     dati.sessione = sessione;
     // data dell'eseguibile all'avvio: per riconoscere un aggiornamento
