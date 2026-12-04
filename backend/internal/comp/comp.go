@@ -57,8 +57,22 @@ type Window struct {
 
 // Stato è l'evento mandato a chi segue il compositore.
 type State struct {
-	Workspaces []Space  `json:"workspaces"`
-	Windows    []Window `json:"windows"`
+	Workspaces []Space   `json:"workspaces"`
+	Windows    []Window  `json:"windows"`
+	Keyboard   *Keyboard `json:"keyboard,omitempty"`
+}
+
+// Keyboard: i layout di tastiera di ION e quello attivo.
+type Keyboard struct {
+	Layouts []Layout `json:"layouts"`
+	Active  int      `json:"active"`
+}
+
+// Layout: codice di keyboard_layout (it, us…), variante e nome xkb.
+type Layout struct {
+	Code    string `json:"code"`
+	Variant string `json:"variant"`
+	Name    string `json:"name"`
 }
 
 // Socket restituisce il percorso dell'IPC, o "" fuori da corewm-ion.

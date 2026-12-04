@@ -29,7 +29,7 @@ PanelWindow {
         return {
             left: b.left || ["ring", "workspaces", "launchers"],
             center: b.center || ["task"],
-            right: b.right || ["tray", "alarm", "resources", "audio", "network", "clock"],
+            right: b.right || ["tray", "alarm", "resources", "keyboard", "audio", "network", "clock"],
             launchers: b.launchers || []
         }
     }
@@ -161,7 +161,7 @@ PanelWindow {
                 Layout.alignment: Qt.AlignVCenter
                 sourceComponent: ({
                     ring: cAnello, workspaces: cSpazi, launchers: cLanciatori, tray: cTray, task: cTask,
-                    alarm: cAllarme, resources: cRisorse, audio: cAudio, network: cRete, clock: cOra
+                    alarm: cAllarme, resources: cRisorse, keyboard: cTastiera, audio: cAudio, network: cRete, clock: cOra
                 })[modelData] || null
             }
         }
@@ -567,6 +567,64 @@ PanelWindow {
                         barra.giga(Core.risorse.mem_used), barra.giga(Core.risorse.mem_total),
                         barra.giga(Core.risorse.disk_used), barra.giga(Core.risorse.disk_total), Core.config.monitor))
                     : barra.nascondi(risorse)
+            }
+        }
+    }
+
+    // layout di tastiera: il codice di quello attivo (IT, US…); clic il
+    // successivo, rotella avanti e indietro, clic destro l'elenco
+    Component {
+        id: cTastiera
+        Item {
+            id: tas
+            readonly property var l: Core.layoutAttivo
+            readonly property int n: Core.tastiera.layouts.length
+            visible: n > 0
+            implicitWidth: visible ? scatola.width : 0
+            implicitHeight: 24
+            function testo() {
+                if (!l) return ""
+                return Core.tr("ui.sugg_tastiera", l.name || l.code) + (n > 1 ? "\n" + Core.tr("ui.sugg_tastiera_cambio") : "")
+            }
+            Smussato {
+                id: scatola
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(34, codice.implicitWidth + 16); height: 22
+                smusso: 5
+                riempimento: areaTas.containsMouse ? Core.alfa(Core.c.accent, 0.18) : "transparent"
+                linea: Core.alfa(Core.c.accent, 0.7)
+                Text {
+                    id: codice
+                    anchors.centerIn: parent
+                    text: tas.l ? (tas.l.code || tas.l.name.slice(0, 2)).toUpperCase() + (tas.l.variant ? "·" + tas.l.variant.slice(0, 4) : "") : ""
+                    color: Core.c.accent
+                    font.family: Core.fontTitoli; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1
+                }
+            }
+            MenuNext {
+                id: menuTas
+                sopra: tas
+                titolo: Core.tr("ui.tastiera_layout").toUpperCase()
+                larghezza: 260
+                voci: Core.tastiera.layouts.map((x, i) => ({
+                        text: (x.code || "?").toUpperCase() + (x.variant ? " (" + x.variant + ")" : "") + "  ·  " + x.name,
+                        spunta: i === Core.tastiera.active, azione: () => Core.scegliLayout(i) }))
+                    .concat([{ separatore: true },
+                             { text: Core.tr("ui.tastiera_impostazioni"), spunta: false, azione: () => Core.apriImpostazioni("input") }])
+            }
+            MouseArea {
+                id: areaTas
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: m => {
+                    barra.nascondi(tas)
+                    if (m.button === Qt.RightButton || tas.n < 2) menuTas.alterna()
+                    else Core.scegliLayout("next")
+                }
+                onWheel: ev => { if (tas.n > 1) Core.scegliLayout(ev.angleDelta.y > 0 ? "prev" : "next") }
+                onContainsMouseChanged: containsMouse ? barra.suggerisci(tas, tas.testo()) : barra.nascondi(tas)
             }
         }
     }

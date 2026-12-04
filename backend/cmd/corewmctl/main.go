@@ -23,8 +23,6 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"golang.org/x/sys/unix"
-
 	"corewm/internal/instances"
 	"corewm/internal/switchuser"
 
@@ -85,8 +83,9 @@ func main() {
 		usage()
 		os.Exit(2)
 	}
+	// anche audio --follow e fm-serve, oltre a quelli che lo fanno da sé
 	if processoLegato(rest) {
-		legaAlGenitore()
+		bindToParent()
 	}
 	if err := run(rest[0], rest[1:]); err != nil {
 		var c *conflictErr
@@ -123,17 +122,6 @@ func processoLegato(rest []string) bool {
 		}
 	}
 	return false
-}
-
-// legaAlGenitore: se la shell (o Core:File) muore senza chiudere i suoi
-// processi, il kernel manda SIGTERM anche a questi, che altrimenti
-// resterebbero orfani in attesa di eventi da scrivere su una pipe chiusa.
-func legaAlGenitore() {
-	genitore := os.Getppid()
-	_ = unix.Prctl(unix.PR_SET_PDEATHSIG, uintptr(syscall.SIGTERM), 0, 0, 0)
-	if os.Getppid() != genitore {
-		os.Exit(0) // il genitore è morto prima della prctl
-	}
 }
 
 func printJSON(v any) error {
@@ -757,6 +745,66 @@ func run(cmd string, args []string) error {
 			return err
 		}
 		printOut(l)
+		return nil
+
+	case "state":
+		// spazi di lavoro e layout di tastiera (per la barra); --follow una
+		// riga a ogni cambio
+		if err := requireION(); err != nil {
+			return err
+		}
+		lastOne := ""
+		printOut := func(st comp.State) {
+			if st.Workspaces == nil {
+				st.Workspaces = []comp.Space{}
+			}
+			b, _ := json.Marshal(map[string]any{"workspaces": st.Workspaces, "keyboard": st.Keyboard})
+			if string(b) != lastOne {
+				lastOne = string(b)
+				os.Stdout.Write(append(b, '\n'))
+			}
+		}
+		if len(args) > 0 && (args[0] == "--follow" || args[0] == "--segui") {
+			return comp.Follow(printOut)
+		}
+		var r struct {
+			Keyboard *comp.Keyboard `json:"keyboard"`
+		}
+		if err := comp.Ask(map[string]any{"cmd": "keyboard-layout"}, &r); err != nil {
+			return err
+		}
+		l, err := comp.Workspaces()
+		if err != nil {
+			return err
+		}
+		printOut(comp.State{Workspaces: l, Keyboard: r.Keyboard})
+		return nil
+
+	case "keyboard-layout":
+		// keyboard-layout [next | prev | N]: senza argomenti l'elenco
+		if err := requireION(); err != nil {
+			return err
+		}
+		req := map[string]any{"cmd": "keyboard-layout"}
+		if len(args) > 0 {
+			req["layout"] = args[0]
+		}
+		var r struct {
+			Keyboard comp.Keyboard `json:"keyboard"`
+		}
+		if err := comp.Ask(req, &r); err != nil {
+			return err
+		}
+		if jsonOut {
+			return printJSON(r.Keyboard)
+		}
+		for i, l := range r.Keyboard.Layouts {
+			mark := " "
+			if i == r.Keyboard.Active {
+				mark = "*"
+			}
+			fmt.Printf("%s %d  %-6s %-10s %s\n", mark, i, l.Code, l.Variant, l.Name)
+		}
 		return nil
 
 	case "go", "move":

@@ -718,16 +718,24 @@ Singleton {
         property int volte: 0
         onTriggered: { root.giroForme++; if (++volte >= 4) stop() }
     }
-    // --- spazi di lavoro: da corewmctl, che li chiede a ION -----------------
+    // --- spazi di lavoro e layout di tastiera: da corewmctl, che li chiede a ION
     property var spazi: []
+    // { layouts: [{ code, variant, name }], active }
+    property var tastiera: ({ layouts: [], active: 0 })
+    readonly property var layoutAttivo: tastiera.layouts[tastiera.active] || null
+    function scegliLayout(q) { esegui(["keyboard-layout", String(q)]) }
     Process {
         id: procSpazi
-        command: [root.ctl, "workspaces", "--follow"]
+        command: [root.ctl, "state", "--follow"]
         running: true
         stdout: SplitParser {
             onRead: riga => {
-                try { root.spazi = JSON.parse(riga) || []; root.giroSpazi++ }
-                catch (e) { console.warn("corewm: elenco spazi non valido", e) }
+                try {
+                    const d = JSON.parse(riga) || {}
+                    root.spazi = d.workspaces || []; root.giroSpazi++
+                    const t = d.keyboard || { layouts: [], active: 0 }
+                    if (JSON.stringify(t) !== JSON.stringify(root.tastiera)) root.tastiera = t
+                } catch (e) { console.warn("corewm: stato di ION non valido", e) }
             }
         }
         // se il compositore o corewmctl si interrompono, si riparte

@@ -425,9 +425,11 @@ var terminals = map[string]bool{
 // notifiche, stato degli host, spazi) finiscono quando finisce lei, anche se
 // cade o viene riavviata senza chiuderli (niente processi orfani).
 func bindToParent() {
+	genitore := os.Getppid()
 	syscall.Syscall(syscall.SYS_PRCTL, syscall.PR_SET_PDEATHSIG, uintptr(syscall.SIGTERM), 0)
-	// il genitore potrebbe essere già morto tra l'avvio e qui
-	if os.Getppid() == 1 {
+	// il genitore potrebbe essere già morto tra l'avvio e qui (adottati da
+	// init o da un subreaper come systemd --user: cambia il ppid)
+	if os.Getppid() != genitore || genitore == 1 {
 		os.Exit(0)
 	}
 }

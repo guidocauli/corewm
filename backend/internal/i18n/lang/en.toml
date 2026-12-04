@@ -75,6 +75,8 @@ System
   switch-user [--check]         go back to the login screen (LightDM, SDDM, GDM)
                                 leaving this session open
   workspaces [--follow]         ION workspaces (JSON)
+  state [--follow]              ION workspaces and keyboard layouts (JSON)
+  keyboard-layout [next|prev|N] keyboard layouts: list or switch
   go N / move N                 go to workspace N / move the focused window there
   environment NAME...           environment colour and label of hosts
   windows                       ION windows with app_id, title and sizes (JSON)
@@ -875,6 +877,11 @@ mr_f_ip_forward = "IPv4 packet forwarding enabled (the machine acts as a router)
 mr_f_suid_unowned = "SUID or SGID file not installed by a package: %s"
 mr_f_suid_new = "New SUID or SGID file: %s"
 comp_audio = "Audio"
+comp_keyboard = "Keyboard layout"
+sugg_tastiera = "Keyboard layout: %s"
+sugg_tastiera_cambio = "Click: next layout · wheel · right click: list"
+tastiera_layout = "Keyboard layout"
+tastiera_impostazioni = "Keyboard settings…"
 sez_audio = "AUDIO"
 sugg_audio = "Volume %s%\n%s"
 sugg_audio_muto = "Audio muted\n%s"

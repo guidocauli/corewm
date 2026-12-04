@@ -5,7 +5,7 @@
 // mancini, scorrimento naturale, tocco, clic, gesture. Le scorciatoie
 // personali di [scorciatoie] stanno qui accanto.
 
-use smithay::input::keyboard::{Keysym, XkbConfig};
+use smithay::input::keyboard::{Keysym, Layout, XkbConfig};
 use smithay::reexports::input::{AccelProfile, ClickMethod, Device, DeviceCapability, ScrollMethod};
 
 use crate::state::CoreWm;
@@ -195,6 +195,75 @@ impl CoreWm {
             tracing::info!("tastiera: {layout} {variante} {opzioni}");
         }
         kb.change_repeat_info(velocita, ritardo);
+        self.aggiorna_layout();
+    }
+
+    /// Legge dalla mappa xkb i layout e quello attivo (dopo ogni tasto, che
+    /// può cambiarlo, e a ogni cambio di mappa).
+    pub fn aggiorna_layout(&mut self) {
+        let Some(kb) = self.seat.get_keyboard() else { return };
+        let (nomi, attivo) = kb.with_xkb_state(self, |ctx| {
+            let x = ctx.xkb().lock().unwrap();
+            let nomi: Vec<String> = x.layouts().map(|l| x.layout_name(l).to_string()).collect();
+            (nomi, x.active_layout().0)
+        });
+        if self.layout_tastiera.0 != nomi || self.layout_tastiera.1 != attivo {
+            self.layout_tastiera = (nomi, attivo);
+        }
+    }
+
+    /// Cambia layout: "next", "prev" o l'indice (0, 1…).
+    pub fn scegli_layout(&mut self, quale: &str) -> bool {
+        let Some(kb) = self.seat.get_keyboard() else { return false };
+        let n = self.layout_tastiera.0.len() as u32;
+        if n == 0 {
+            return false;
+        }
+        let ok = kb.with_xkb_state(self, |mut ctx| match quale {
+            "next" => {
+                ctx.cycle_next_layout();
+                true
+            }
+            "prev" => {
+                ctx.cycle_prev_layout();
+                true
+            }
+            i => match i.parse::<u32>() {
+                Ok(i) if i < n => {
+                    ctx.set_layout(Layout(i));
+                    true
+                }
+                _ => false,
+            },
+        });
+        self.aggiorna_layout();
+        ok
+    }
+
+    /// Stato per la barra: codici di keyboard_layout ("it,us"), nomi xkb,
+    /// varianti e indice attivo.
+    pub fn stato_layout(&self) -> serde_json::Value {
+        let var = |n: &str| std::env::var(n).unwrap_or_default();
+        let dividi = |s: String| s.split(',').map(|x| x.trim().to_string()).collect::<Vec<_>>();
+        let codici = dividi(self.input.testo("keyboard_layout").map(String::from).unwrap_or_else(|| {
+            let v = var("XKB_DEFAULT_LAYOUT");
+            if v.is_empty() { "it".into() } else { v }
+        }));
+        let varianti = dividi(self.input.testo("keyboard_variant").map(String::from).unwrap_or_else(|| var("XKB_DEFAULT_VARIANT")));
+        let layouts: Vec<serde_json::Value> = self
+            .layout_tastiera
+            .0
+            .iter()
+            .enumerate()
+            .map(|(i, nome)| {
+                serde_json::json!({
+                    "code": codici.get(i).cloned().unwrap_or_default(),
+                    "variant": varianti.get(i).cloned().unwrap_or_default(),
+                    "name": nome,
+                })
+            })
+            .collect();
+        serde_json::json!({ "layouts": layouts, "active": self.layout_tastiera.1 })
     }
 }
 

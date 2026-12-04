@@ -291,6 +291,8 @@ pub struct CoreWm {
     pub indici_uscite: HashMap<String, u32>,
     /// [input] e dispositivi libinput da configurare.
     pub input: crate::impostazioni_input::Input,
+    /// layout di tastiera: nomi xkb e indice attivo (per la barra)
+    pub layout_tastiera: (Vec<String>, u32),
     pub dispositivi: Vec<smithay::reexports::input::Device>,
     /// [scorciatoie] personali.
     pub scorciatoie: Vec<(crate::tasti::Mods, smithay::input::keyboard::Keysym, crate::impostazioni_input::Personale)>,
@@ -552,6 +554,7 @@ impl CoreWm {
             spazi_righe: true,
             indici_uscite: HashMap::new(),
             input: Default::default(),
+            layout_tastiera: (Vec::new(), 0),
             dispositivi: Vec::new(),
             scorciatoie: Vec::new(),
             gesto: None,

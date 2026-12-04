@@ -204,7 +204,7 @@ fn finestre(st: &CoreWm) -> Value {
 }
 
 pub fn stato(st: &CoreWm) -> Value {
-    json!({ "event": "state", "workspaces": spazi(st), "windows": finestre(st) })
+    json!({ "event": "state", "workspaces": spazi(st), "windows": finestre(st), "keyboard": st.stato_layout() })
 }
 
 fn finestra_da(st: &CoreWm, r: &Value) -> Option<smithay::desktop::Window> {
@@ -408,6 +408,12 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                 ok
             }
             None => errore("command missing"),
+        },
+        // layout di tastiera: senza "layout" lo stato, altrimenti next, prev o l'indice
+        "keyboard-layout" => match r["layout"].as_str().map(String::from).or_else(|| r["layout"].as_u64().map(|n| n.to_string())) {
+            None => json!({ "ok": true, "keyboard": st.stato_layout() }),
+            Some(q) if st.scegli_layout(&q) => json!({ "ok": true, "keyboard": st.stato_layout() }),
+            Some(q) => errore(&format!("layout not found: {q}")),
         },
         "scratch" => json!({ "ok": true, "exists": st.alterna_scratch() }),
         "action" => match r["name"].as_str().or(r["name"].as_str()).and_then(crate::input::azione_da_nome) {

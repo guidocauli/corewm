@@ -149,14 +149,14 @@ type Bar struct {
 }
 
 // ComponentiBarra sono i pezzi che si possono mettere nella barra.
-var BarComponents = []string{"ring", "workspaces", "launchers", "tray", "task", "alarm", "resources", "audio", "network", "clock"}
+var BarComponents = []string{"ring", "workspaces", "launchers", "tray", "task", "alarm", "resources", "keyboard", "audio", "network", "clock"}
 
 // BarraPredefinita: la disposizione di serie.
 func DefaultBar() Bar {
 	return Bar{
 		Left:      []string{"ring", "launchers"},
 		Center:    []string{"task"},
-		Right:     []string{"tray", "alarm", "resources", "audio", "network", "clock"},
+		Right:     []string{"tray", "alarm", "resources", "keyboard", "audio", "network", "clock"},
 		Launchers: []string{"foot", "firefox", "corewm-file"},
 	}
 }

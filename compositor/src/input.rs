@@ -37,6 +37,8 @@ const SOGLIA_TRASCINAMENTO: f64 = 8.0;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Azione {
     Terminale,
+    /// layout di tastiera successivo (azione "keyboard-layout" delle scorciatoie)
+    LayoutSuccessivo,
     Chiudi,
     Fluttua,
     SchermoIntero,
@@ -124,6 +126,7 @@ pub fn azione_da_nome(n: &str) -> Option<Azione> {
         "ring" => Azione::Anello,
         "launcher" => Azione::Shell("launcher toggle"),
         "search" => Azione::Shell("search toggle"),
+        "keyboard-layout" => Azione::LayoutSuccessivo,
         "expose" => Azione::Esposizione(0),
         "nest" => Azione::Nido,
         "scratch" => Azione::Scratch,
@@ -453,6 +456,8 @@ impl CoreWm {
                     }
                     FilterResult::Forward
                 });
+                // un tasto può aver cambiato layout (grp:alt_shift_toggle…)
+                self.aggiorna_layout();
                 if let Some(a) = azione {
                     self.esegui_azione(a);
                 }
@@ -750,6 +755,9 @@ impl CoreWm {
             }
             Azione::RilasciaCattura => self.rilascia_cattura(),
             Azione::RiavviaShell => self.riavvia_la_shell(),
+            Azione::LayoutSuccessivo => {
+                self.scegli_layout("next");
+            }
             Azione::Ricarica => {
                 self.ricarica_tutto();
             }
