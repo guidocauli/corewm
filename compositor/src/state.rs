@@ -421,6 +421,7 @@ pub struct CoreWm {
     /// Ultima finestra usata in ogni spazio (id).
     pub ultima: std::collections::HashMap<u32, u64>,
     pub ipc: crate::ipc::Ipc,
+    pub condivisione: crate::condivisione::Condivisione,
     /// Modalità sessione: la shell la riavvia il sorvegliante.
     pub sessione: bool,
     /// Modo greeter (corewm-seraph): un solo client, niente scorciatoie, IPC,
@@ -634,6 +635,7 @@ impl CoreWm {
             uscita_attiva: None,
             ultima: Default::default(),
             ipc: Default::default(),
+            condivisione: Default::default(),
             sessione: false,
             greeter: false,
             blocco: None,
@@ -2927,6 +2929,11 @@ impl CoreWm {
     /// Mod+Esc: rilascia (o riprende) tastiera catturata e puntatore bloccato.
     pub fn rilascia_cattura(&mut self) {
         use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitorSeat;
+        // mouse preso dalla condivisione: Mod+Esc lo restituisce al desktop
+        if self.condivisione_rilascia("key") {
+            tracing::info!("mouse rilasciato dalla condivisione");
+            return;
+        }
         let Some(s) = self.seat.get_keyboard().and_then(|k| k.current_focus()) else { return };
         if let Some(i) = self.seat.keyboard_shortcuts_inhibitor_for_surface(&s) {
             if i.is_active() {

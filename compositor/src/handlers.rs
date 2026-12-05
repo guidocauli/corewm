@@ -710,6 +710,8 @@ impl smithay::wayland::session_lock::SessionLockHandler for CoreWm {
         tracing::info!("sessione bloccata");
         // da qui in poi non si disegna né si raggiunge nulla tranne lo sblocco
         self.blocco.get_or_insert_with(Vec::new);
+        // la schermata di sblocco ha sempre il mouse
+        self.condivisione_rilascia("lock");
         self.trascina = None;
         self.bersaglio = None;
         self.aggancio = None;

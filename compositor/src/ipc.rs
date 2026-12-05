@@ -38,6 +38,7 @@
 //   {"cmd":"output-primary","name":"DP-1"}   monitor principale ("" = automatico)
 //   {"cmd":"output-new","side":"right"}     dove vanno i monitor nuovi (o "duplicate")
 //   {"cmd":"output-arrange","vertical":false}  affianca i monitor senza spazi
+//   {"cmd":"share-cursor"} …           condivisione del mouse (vedi condivisione.rs)
 //   {"cmd":"version"}
 //   {"cmd":"subscribe"}                 da qui in poi una riga a ogni cambio:
 //                                       {"event":"state","workspaces":[…],"windows":[…]}
@@ -86,16 +87,24 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm) -> std::io::Res
                     continue;
                 }
                 let mut buffer: Vec<u8> = Vec::new();
+                let mut e_flusso: u64 = 0;
                 let _ = lh.insert_source(Generic::new(flusso, Interest::READ, Mode::Level), move |_, flusso, dati| {
                     let mut pezzo = [0u8; 4096];
                     loop {
                         match (&**flusso).read(&mut pezzo) {
-                            Ok(0) => return Ok(PostAction::Remove),
+                            Ok(0) => {
+                                dati.condivisione.chiuso(e_flusso);
+                                return Ok(PostAction::Remove);
+                            }
                             Ok(n) => buffer.extend_from_slice(&pezzo[..n]),
                             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => break,
-                            Err(_) => return Ok(PostAction::Remove),
+                            Err(_) => {
+                                dati.condivisione.chiuso(e_flusso);
+                                return Ok(PostAction::Remove);
+                            }
                         }
                         if buffer.len() > 1 << 20 {
+                            dati.condivisione.chiuso(e_flusso);
                             return Ok(PostAction::Remove);
                         }
                     }
@@ -114,6 +123,14 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm) -> std::io::Res
                                 let _ = (&copia).write_all(format!("{}\n", stato(&dati)).as_bytes());
                                 dati.ipc.iscritti.push(copia);
                             }
+                            continue;
+                        }
+                        if richiesta["cmd"].as_str().unwrap_or("") == "share-stream" {
+                            if let Ok(copia) = (&**flusso).try_clone() {
+                                // non bloccante: un evento che non entra si perde
+                                e_flusso = dati.condivisione.nuovo_flusso(copia);
+                            }
+                            let _ = (&**flusso).write_all(b"{\"ok\":true}\n");
                             continue;
                         }
                         let risposta = esegui(dati, &richiesta);
@@ -330,6 +347,9 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
     let errore = |e: &str| json!({ "ok": false, "error": e });
     let numero = r["number"].as_u64().or(r["number"].as_u64()).map(|n| n as u32);
     let cmd = r["cmd"].as_str().unwrap_or("");
+    if let Some(v) = crate::condivisione::esegui(st, cmd, r) {
+        return v;
+    }
     match cmd {
         "version" => json!({ "ok": true, "program": "corewm-ion", "version": env!("CARGO_PKG_VERSION") }),
         "workspaces" => json!({ "ok": true, "workspaces": spazi(st) }),

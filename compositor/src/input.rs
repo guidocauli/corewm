@@ -322,6 +322,9 @@ impl CoreWm {
             self.idle.notify_activity(&self.seat);
             self.attivita();
         }
+        if self.condivisione_intercetta(&evento) {
+            return;
+        }
         match evento {
             InputEvent::SwitchToggle { event } => {
                 use smithay::backend::input::{Switch, SwitchState, SwitchToggleEvent};
@@ -770,7 +773,7 @@ impl CoreWm {
         }
     }
 
-    fn movimento(&mut self, pos: Point<f64, Logical>, tempo: u32) {
+    pub(crate) fn movimento(&mut self, pos: Point<f64, Logical>, tempo: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         let p = self.seat.get_pointer().unwrap();
         // vista delle finestre: il puntatore sceglie la miniatura
@@ -999,7 +1002,7 @@ impl CoreWm {
         }
     }
 
-    fn pulsante(&mut self, codice: u32, stato: ButtonState, tempo: u32) {
+    pub(crate) fn pulsante(&mut self, codice: u32, stato: ButtonState, tempo: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         let p = self.seat.get_pointer().unwrap();
         // nido degli spazi aperto: il mouse è suo
@@ -1331,7 +1334,7 @@ impl CoreWm {
     }
 
     /// Tiene il puntatore dentro gli schermi (movimenti relativi del mouse).
-    fn dentro_le_uscite(&self, p: Point<f64, Logical>) -> Point<f64, Logical> {
+    pub(crate) fn dentro_le_uscite(&self, p: Point<f64, Logical>) -> Point<f64, Logical> {
         let geo: Vec<_> = self.space.outputs().filter_map(|o| self.space.output_geometry(o)).collect();
         if geo.iter().any(|g| g.to_f64().contains(p)) {
             return p;

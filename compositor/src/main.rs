@@ -10,6 +10,7 @@ mod nido;
 mod potenza_wlr;
 mod ambienti;
 mod colonne;
+mod condivisione;
 mod decor;
 mod alimentazione;
 mod elenco_wlr;
