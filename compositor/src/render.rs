@@ -148,6 +148,15 @@ where
         }
     }
 
+    // dissolvenza d'avvio e d'uscita: sopra tutto, cursore compreso
+    if let Some(a) = st.opacita_dissolvenza() {
+        st.velo_dissolvenza.update((geo_o.size.w.max(1), geo_o.size.h.max(1)), [0.0, 0.0, 0.0, a]);
+        v.push(Elemento::Tinta(SolidColorRenderElement::from_buffer(&st.velo_dissolvenza, (0, 0), scala, 1.0, Kind::Unspecified)));
+        if a >= 1.0 {
+            return v;
+        }
+    }
+
     if con_cursore {
         cursore(r, st, o, scala, &mut v);
     }

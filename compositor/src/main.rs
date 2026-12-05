@@ -193,6 +193,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // modo greeter: solo il client del greeter, poi si esce con il suo codice
     if let Some(cmd) = greeter {
         dati.greeter = true;
+        dati.dissolvenza.entrata_attesa = true;
         tracing::info!("socket Wayland: {:?} (greeter)", dati.socket_name);
         let mut figlio = match std::process::Command::new("sh")
             .arg("-c")
@@ -227,6 +228,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::process::exit(0)
     }
     dati.sessione = sessione;
+    dati.dissolvenza.entrata_attesa = sessione;
     // data dell'eseguibile all'avvio: per riconoscere un aggiornamento
     let _ = state::ion_aggiornato();
     dati.ricarica_config();
@@ -265,14 +267,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if ora != ultima_tema {
                 ultima_tema = ora;
                 dati.ricarica_tema();
-                dati.ambienti.svuota();
+                dati.svuota_ambienti();
                 dati.nodi.clear();
             }
             let ora: Vec<_> = file_config.iter().map(|p| data(p)).collect();
             if ora != ultima_config {
                 ultima_config = ora;
-                dati.ricarica_config();
-                dati.ambienti.svuota();
+                dati.ricarica_config_in_disparte();
+                dati.svuota_ambienti();
             }
             dati.passo_alimentazione();
             smithay::reexports::calloop::timer::TimeoutAction::ToDuration(std::time::Duration::from_secs(1))

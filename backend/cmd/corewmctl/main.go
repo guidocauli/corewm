@@ -426,6 +426,14 @@ func run(cmd string, args []string) error {
 		}
 		return seraph.Remember(args[0], args[1])
 
+	case "shell-ready":
+		// la shell ha finito di disegnarsi: ION fa partire la dissolvenza
+		// d'avvio (senza ION non c'è niente da fare)
+		if !comp.Active() {
+			return nil
+		}
+		return comp.Command("shell-ready", map[string]any{})
+
 	case "activation-allow":
 		// activation-allow --app APP: la prossima richiesta di attivazione di
 		// quell'app (entro 5 s) ha il fuoco, anche in un altro spazio

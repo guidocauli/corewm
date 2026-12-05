@@ -11,6 +11,8 @@
 //   {"cmd":"move","number":3,"stay":true,"app":"foot","title":"…"}
 //                                      manda quella finestra nello spazio 3 e resta qui
 //   {"cmd":"focus","id":12}             fuoco a una finestra (anche in altri spazi)
+//   {"cmd":"shell-ready"}               la shell ha disegnato tutto: parte la
+//                                       dissolvenza d'avvio
 //   {"cmd":"activation-allow","app":"thunderbird"}  la prossima richiesta di
 //                                      attivazione di quell'app (entro 5 s) ha il fuoco
 //   {"cmd":"close","id":12}             chiude (senza id: quella attiva)
@@ -581,8 +583,12 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             st.aggiorna_elenchi();
             json!({ "ok": true, "monitor": monitor(st) })
         }
+        "shell-ready" => {
+            st.dissolvenza.shell_pronta = true;
+            ok
+        }
         "exit" => {
-            st.loop_signal.stop();
+            st.esci_con_dissolvenza();
             ok
         }
         "" => errore("cmd missing"),

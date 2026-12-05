@@ -865,6 +865,9 @@ impl CoreWm {
     pub(crate) fn pulsante(&mut self, codice: u32, stato: ButtonState, tempo: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         let p = self.seat.get_pointer().unwrap();
+        if stato == ButtonState::Pressed && !p.is_grabbed() {
+            self.chiudi_menu_fuori(p.current_location());
+        }
         // nido degli spazi aperto: il mouse è suo
         if self.nido.is_some() {
             let pos = p.current_location();
@@ -1436,6 +1439,50 @@ impl CoreWm {
                 self.chiudi_esposizione(false);
             }
             self.esegui_azione(Azione::Nido);
+        }
+    }
+}
+
+impl CoreWm {
+    /// I menu dei livelli (barra e pannelli della shell) sono popup senza
+    /// presa: un clic con qualsiasi tasto fuori dal menu (e dai suoi
+    /// sottomenu) lo chiude, come succede ai menu con la presa.
+    fn chiudi_menu_fuori(&mut self, pos: Point<f64, Logical>) {
+        use smithay::desktop::{PopupKind, PopupManager};
+        let mut catena: Vec<smithay::reexports::wayland_server::protocol::wl_surface::WlSurface> = Vec::new();
+        if let crate::state::Sotto::Superficie(s, ..) = self.sotto(pos) {
+            // dalla superficie cliccata in su: sottosuperfici e popup genitori
+            let mut s = Some(s);
+            while let Some(x) = s {
+                if let Some(g) = smithay::wayland::compositor::get_parent(&x) {
+                    s = Some(g);
+                    continue;
+                }
+                s = match self.popups.find_popup(&x) {
+                    Some(PopupKind::Xdg(p)) => {
+                        catena.push(x);
+                        p.get_parent_surface()
+                    }
+                    _ => None,
+                };
+            }
+        }
+        let mut da_chiudere = Vec::new();
+        for o in self.space.outputs() {
+            for l in smithay::desktop::layer_map_for_output(o).layers() {
+                for (popup, _) in PopupManager::popups_for_surface(l.wl_surface()) {
+                    if let PopupKind::Xdg(x) = popup {
+                        if !catena.contains(x.wl_surface()) {
+                            da_chiudere.push(x);
+                        }
+                    }
+                }
+            }
+        }
+        for x in da_chiudere {
+            if x.alive() {
+                x.send_popup_done();
+            }
         }
     }
 }

@@ -322,6 +322,9 @@ pub struct CoreWm {
     pub potenze_wlr: Vec<(smithay::reexports::wayland_protocols_wlr::output_power_management::v1::server::zwlr_output_power_v1::ZwlrOutputPowerV1, String)>,
     /// Velo nero dell'attenuazione e dei monitor a riposo (annidato).
     pub velo_attenua: smithay::backend::renderer::element::solid::SolidColorBuffer,
+    /// Dissolvenza dal nero all'avvio e verso il nero all'uscita.
+    pub velo_dissolvenza: smithay::backend::renderer::element::solid::SolidColorBuffer,
+    pub dissolvenza: Dissolvenza,
     /// Copie di schermo (wlr-screencopy) in attesa del prossimo disegno.
     pub copie: Vec<crate::screencopy::Copia>,
     /// Ambienti degli host nei titoli (contorno ed etichetta della barra).
@@ -584,6 +587,8 @@ impl CoreWm {
             alimentazione: Default::default(),
             potenze_wlr: Vec::new(),
             velo_attenua: Default::default(),
+            velo_dissolvenza: Default::default(),
+            dissolvenza: Default::default(),
             copie: Vec::new(),
             ambienti: Default::default(),
             uscite: Default::default(),
@@ -2647,7 +2652,13 @@ impl CoreWm {
 
     /// Ricarica il tema da corewmctl; le barre si ridisegnano.
     pub fn ricarica_tema(&mut self) {
-        let Some(t) = Tema::da_corewmctl() else { return };
+        self.ctl_in_disparte(vec!["--json".into(), "theme".into()], |st, uscita| {
+            let Some(t) = uscita.and_then(|u| Tema::da_json(&String::from_utf8_lossy(&u))) else { return };
+            st.applica_tema(t);
+        });
+    }
+
+    fn applica_tema(&mut self, t: Tema) {
         if t.carattere_titoli != self.tema.carattere_titoli {
             self.carattere = crate::tema::carica_carattere(&t.carattere_titoli);
         }
@@ -2688,8 +2699,8 @@ impl CoreWm {
     pub fn ricarica_tutto(&mut self) -> bool {
         tracing::info!("ricarica di Core:WM");
         self.ricarica_tema();
-        self.ricarica_config();
-        self.ambienti.svuota();
+        self.ricarica_config_in_disparte();
+        self.svuota_ambienti();
         self.nodi.clear();
         self.ricarica_uscite();
         self.riavvia_la_shell();
@@ -2714,6 +2725,7 @@ impl CoreWm {
     }
 
     /// Legge dalla configurazione il tasto dell'anello.
+    /// All'avvio si aspetta la risposta (tasti, input e spazi servono subito).
     pub fn ricarica_config(&mut self) {
         let ctl = std::env::var("COREWM_CTL").unwrap_or_else(|_| "corewmctl".into());
         let testo = std::process::Command::new(ctl)
@@ -2722,6 +2734,20 @@ impl CoreWm {
             .ok()
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
+        self.applica_config(testo);
+    }
+
+    /// Con la sessione avviata la risposta arriva senza fermare ION.
+    pub fn ricarica_config_in_disparte(&mut self) {
+        self.ctl_in_disparte(vec!["--json".into(), "config".into(), "--ion".into()], |st, uscita| {
+            // senza risposta si tiene la configurazione attuale
+            if let Some(u) = uscita {
+                st.applica_config(Some(String::from_utf8_lossy(&u).to_string()));
+            }
+        });
+    }
+
+    fn applica_config(&mut self, testo: Option<String>) {
         let config = testo.and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).unwrap_or_default();
         // Mod+Invio apre il terminale delle impostazioni ("terminal")
         if !self.terminale_fisso {
@@ -3291,13 +3317,77 @@ impl CoreWm {
         true
     }
 
+    /// Host o tema cambiati: gli ambienti si richiedono tutti (intanto
+    /// restano quelli di prima).
+    pub fn svuota_ambienti(&mut self) {
+        self.ambienti.svuota();
+        let titoli: Vec<String> = self.space.elements().filter_map(|w| crate::ambienti::host_da_titolo(&Self::titolo(w).0)).collect();
+        self.risolvi_ambienti(titoli.iter().map(|s| s.as_str()));
+    }
+
+    /// Chiede a corewmctl, fuori dal ciclo, l'ambiente degli host nuovi.
+    fn risolvi_ambienti<'a>(&mut self, host: impl Iterator<Item = &'a str>) {
+        let Some((generazione, nuovi)) = self.ambienti.da_chiedere(host) else { return };
+        let mut argomenti = vec!["--json".to_string(), "environment".to_string()];
+        argomenti.extend(nuovi.iter().cloned());
+        self.ctl_in_disparte(argomenti, move |st, risposta| {
+            st.ambienti.applica(generazione, &nuovi, risposta.as_deref());
+        });
+    }
+
+    /// Esegue corewmctl in un thread e consegna l'uscita (None se fallisce)
+    /// al ciclo di ION: un corewmctl lento (disco freddo all'avvio o dopo un
+    /// lungo blocco) non deve fermare il disegno né l'input.
+    pub fn ctl_in_disparte<F>(&mut self, argomenti: Vec<String>, f: F)
+    where
+        F: FnOnce(&mut CoreWm, Option<Vec<u8>>) + 'static,
+    {
+        use smithay::reexports::calloop::channel::{channel, Event};
+        let (tx, rx) = channel::<Option<Vec<u8>>>();
+        let ctl = std::env::var("COREWM_CTL").unwrap_or_else(|_| "corewmctl".into());
+        let avvio = std::thread::Builder::new().name("corewmctl".into()).spawn(move || {
+            let uscita = std::process::Command::new(ctl)
+                .args(&argomenti)
+                .stdin(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .output()
+                .ok()
+                .filter(|o| o.status.success())
+                .map(|o| o.stdout);
+            let _ = tx.send(uscita);
+        });
+        if avvio.is_err() {
+            f(self, None);
+            return;
+        }
+        let mut f = Some(f);
+        let token = std::rc::Rc::new(std::cell::Cell::new(None));
+        let t = token.clone();
+        let esito = self.ciclo.insert_source(rx, move |ev, _, st: &mut CoreWm| {
+            let uscita = match ev {
+                Event::Msg(u) => u,
+                Event::Closed => None,
+            };
+            if let Some(f) = f.take() {
+                f(st, uscita);
+            }
+            if let Some(tk) = t.take() {
+                st.ciclo.remove(tk);
+            }
+        });
+        match esito {
+            Ok(tk) => token.set(Some(tk)),
+            Err(e) => tracing::warn!("corewmctl in disparte: {e}"),
+        }
+    }
+
     /// Tiene allineati gli elenchi delle finestre per barre e task manager.
     pub fn aggiorna_elenchi(&mut self) {
         let descr = self.descrivi_uscite();
         let dh = self.display_handle.clone();
         self.uscite.aggiorna(&dh, descr);
         let titoli: Vec<String> = self.space.elements().filter_map(|w| crate::ambienti::host_da_titolo(&Self::titolo(w).0)).collect();
-        self.ambienti.risolvi(titoli.iter().map(|s| s.as_str()));
+        self.risolvi_ambienti(titoli.iter().map(|s| s.as_str()));
         let attiva = self.attiva();
         let info: Vec<crate::elenco_wlr::Info> = self
             .finestre
@@ -3618,5 +3708,91 @@ mod test_app_id {
     fn app_id_del_processo_corrente() {
         // il processo dei test non è Quickshell: nessuna identità
         assert_eq!(super::app_id_quickshell(std::process::id() as i32), None);
+    }
+}
+
+/// Dissolvenza della sessione: all'avvio dal nero quando la shell avvisa che
+/// ha disegnato tutto (shell-ready); per una shell che non avvisa, poco dopo
+/// il suo primo livello, e comunque non oltre ATTESA_SHELL. All'uscita verso
+/// il nero.
+#[derive(Default)]
+pub struct Dissolvenza {
+    /// Dissolvenza d'entrata da fare (sessione o greeter).
+    pub entrata_attesa: bool,
+    pub shell_pronta: bool,
+    /// Quando è comparso il primo livello con un buffer.
+    pub primo_livello: Option<Instant>,
+    pub entrata: Option<Instant>,
+    pub uscita: Option<Instant>,
+}
+
+pub const DURATA_ENTRATA: std::time::Duration = std::time::Duration::from_millis(700);
+pub const DURATA_USCITA: std::time::Duration = std::time::Duration::from_millis(450);
+const ATTESA_SHELL: std::time::Duration = std::time::Duration::from_secs(6);
+const ATTESA_DOPO_LIVELLO: std::time::Duration = std::time::Duration::from_millis(2500);
+
+/// Curva morbida (smoothstep) da 0 a 1.
+fn morbida(x: f32) -> f32 {
+    let x = x.clamp(0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
+}
+
+impl CoreWm {
+    /// Opacità del velo nero della dissolvenza in questo istante (None: niente velo).
+    pub fn opacita_dissolvenza(&mut self) -> Option<f32> {
+        if let Some(u) = self.dissolvenza.uscita {
+            return Some(morbida(u.elapsed().as_secs_f32() / DURATA_USCITA.as_secs_f32()));
+        }
+        if !self.dissolvenza.entrata_attesa {
+            return None;
+        }
+        let inizio = match self.dissolvenza.entrata {
+            Some(i) => i,
+            None => {
+                if self.dissolvenza.primo_livello.is_none()
+                    && self.space.outputs().any(|o| {
+                        smithay::desktop::layer_map_for_output(o).layers().any(|l| l.bbox().size.w > 0)
+                    })
+                {
+                    self.dissolvenza.primo_livello = Some(Instant::now());
+                }
+                let d = &self.dissolvenza;
+                // il greeter non avvisa: basta il suo livello
+                let pronta = d.shell_pronta
+                    || d.primo_livello.map(|t| self.greeter || t.elapsed() >= ATTESA_DOPO_LIVELLO).unwrap_or(false)
+                    || self.avvio.elapsed() >= ATTESA_SHELL;
+                if !pronta {
+                    return Some(1.0);
+                }
+                let ora = Instant::now();
+                self.dissolvenza.entrata = Some(ora);
+                ora
+            }
+        };
+        let a = 1.0 - morbida(inizio.elapsed().as_secs_f32() / DURATA_ENTRATA.as_secs_f32());
+        if a <= 0.0 {
+            self.dissolvenza.entrata_attesa = false;
+            return None;
+        }
+        Some(a)
+    }
+
+    /// Esce dalla sessione dopo la dissolvenza verso il nero.
+    pub fn esci_con_dissolvenza(&mut self) {
+        if self.dissolvenza.uscita.is_some() {
+            return;
+        }
+        self.dissolvenza.uscita = Some(Instant::now());
+        let segnale = self.loop_signal.clone();
+        let ok = self.ciclo.insert_source(
+            smithay::reexports::calloop::timer::Timer::from_duration(DURATA_USCITA + std::time::Duration::from_millis(60)),
+            move |_, _, _| {
+                segnale.stop();
+                smithay::reexports::calloop::timer::TimeoutAction::Drop
+            },
+        );
+        if ok.is_err() {
+            self.loop_signal.stop();
+        }
     }
 }

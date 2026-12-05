@@ -5,7 +5,7 @@
 // hosts.toml e il tema, ION colora il contorno e scrive l'etichetta nella
 // barra. I risultati restano in memoria finché host o tema non cambiano.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::tema::Colore;
 
@@ -18,6 +18,13 @@ pub struct Ambiente {
 #[derive(Default)]
 pub struct Ambienti {
     noti: HashMap<String, Option<Ambiente>>,
+    /// Risultati di prima di un cambio di tema o di host: restano validi
+    /// finché arriva la risposta nuova, così i contorni non lampeggiano.
+    vecchi: HashMap<String, Option<Ambiente>>,
+    /// Host già chiesti a corewmctl, in attesa di risposta.
+    in_corso: HashSet<String>,
+    /// Cresce a ogni svuotamento: le risposte di prima si scartano.
+    generazione: u64,
 }
 
 fn utente(c: char) -> bool {
@@ -54,38 +61,49 @@ pub fn host_da_titolo(titolo: &str) -> Option<String> {
 
 impl Ambienti {
     pub fn svuota(&mut self) {
-        self.noti.clear();
+        let noti = std::mem::take(&mut self.noti);
+        self.vecchi.extend(noti);
+        self.in_corso.clear();
+        self.generazione += 1;
     }
 
     pub fn di(&self, host: &str) -> Option<&Ambiente> {
-        self.noti.get(host).and_then(|a| a.as_ref())
+        self.noti.get(host).or_else(|| self.vecchi.get(host)).and_then(|a| a.as_ref())
     }
 
-    /// Chiede a corewmctl gli host non ancora noti. Vero se qualcosa è cambiato.
-    pub fn risolvi<'a>(&mut self, host: impl Iterator<Item = &'a str>) -> bool {
-        let mut nuovi: Vec<String> = host.filter(|h| !self.noti.contains_key(*h)).map(String::from).collect();
+    /// Host da chiedere a corewmctl: quelli non ancora noti né già chiesti.
+    /// La domanda parte fuori dal ciclo di ION (vedi CoreWm::risolvi_ambienti).
+    pub fn da_chiedere<'a>(&mut self, host: impl Iterator<Item = &'a str>) -> Option<(u64, Vec<String>)> {
+        let mut nuovi: Vec<String> =
+            host.filter(|h| !self.noti.contains_key(*h) && !self.in_corso.contains(*h)).map(String::from).collect();
         nuovi.sort();
         nuovi.dedup();
         if nuovi.is_empty() {
+            return None;
+        }
+        self.in_corso.extend(nuovi.iter().cloned());
+        Some((self.generazione, nuovi))
+    }
+
+    /// La risposta di corewmctl (None se non ha risposto): vero se è servita.
+    pub fn applica(&mut self, generazione: u64, nuovi: &[String], risposta: Option<&[u8]>) -> bool {
+        if generazione != self.generazione {
             return false;
         }
-        let ctl = std::env::var("COREWM_CTL").unwrap_or_else(|_| "corewmctl".into());
-        let risposta = std::process::Command::new(ctl)
-            .args(["--json", "environment"])
-            .args(&nuovi)
-            .stderr(std::process::Stdio::null())
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .and_then(|o| serde_json::from_slice::<serde_json::Value>(&o.stdout).ok());
-        for h in &nuovi {
+        for h in nuovi {
+            self.in_corso.remove(h);
+            self.vecchi.remove(h);
             self.noti.insert(h.clone(), None);
         }
+        let risposta = risposta.and_then(|r| serde_json::from_slice::<serde_json::Value>(r).ok());
         if let Some(serde_json::Value::Array(l)) = risposta {
             for v in l {
                 let (Some(h), Some(c)) = (v["host"].as_str(), v["color"].as_str().and_then(Colore::da_esadecimale)) else {
                     continue;
                 };
+                if !nuovi.iter().any(|n| n == h) {
+                    continue;
+                }
                 let etichetta = v["label"].as_str().unwrap_or("").to_string();
                 self.noti.insert(h.to_string(), Some(Ambiente { colore: c, etichetta }));
             }
@@ -108,5 +126,25 @@ mod test {
         assert_eq!(host_da_titolo("foot"), None);
         assert_eq!(host_da_titolo("x@-ab"), None);
         assert_eq!(host_da_titolo("x@ab."), Some("ab".into()));
+    }
+
+    // la risposta arriva dopo: intanto restano i valori di prima, e una
+    // risposta di prima di uno svuotamento non conta
+    #[test]
+    fn risposte_asincrone() {
+        let mut a = Ambienti::default();
+        let (g, n) = a.da_chiedere(["pve-01", "pve-01", "web"].into_iter()).unwrap();
+        assert_eq!(n, vec!["pve-01".to_string(), "web".to_string()]);
+        assert!(a.da_chiedere(["web"].into_iter()).is_none());
+        let r = br##"[{"host":"pve-01","color":"#ff0000","label":"PROD"}]"##;
+        assert!(a.applica(g, &n, Some(r)));
+        assert_eq!(a.di("pve-01").unwrap().etichetta, "PROD");
+        assert!(a.di("web").is_none());
+        a.svuota();
+        assert_eq!(a.di("pve-01").unwrap().etichetta, "PROD");
+        let (g2, n2) = a.da_chiedere(["pve-01"].into_iter()).unwrap();
+        assert!(!a.applica(g, &n, Some(r)));
+        assert!(a.applica(g2, &n2, None));
+        assert!(a.di("pve-01").is_none());
     }
 }

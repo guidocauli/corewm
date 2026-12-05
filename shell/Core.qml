@@ -1063,7 +1063,18 @@ Singleton {
     Chiamata {
         id: procConfig
         command: [root.ctl, "--json", "config"]
-        alRisultato: function (d) { root.config = d }
+        alRisultato: function (d) { root.config = d; root.configPronta = true }
+    }
+    // avvio: quando configurazione, testi e schermo dell'interfaccia ci sono,
+    // e le icone hanno avuto il tempo di caricarsi, ION toglie il velo nero
+    property bool configPronta: false
+    readonly property bool pronta: configPronta && schermoUI !== null
+    onProntaChanged: if (pronta && !avvisoPronta.avvisato) avvisoPronta.start()
+    Timer {
+        id: avvisoPronta
+        property bool avvisato: false
+        interval: 400
+        onTriggered: { avvisato = true; Quickshell.execDetached([root.ctl, "shell-ready"]) }
     }
     Chiamata {
         id: procHosts

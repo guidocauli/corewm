@@ -1,8 +1,9 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 // Menu contestuale in stile Next, sopra un elemento della barra.
 // voci: [{ testo, azione: function, pericolo, separatore, attivo, spunta, icona, resta }]
-// Si chiude quando il mouse ne esce (o se non ci entra entro 4 s), con una
-// scelta (tranne le voci con resta: true) o chiamando chiudi().
+// Si chiude quando il mouse ne esce (o se non ci entra entro 4 s), con un
+// clic di qualsiasi tasto fuori dal menu (lo chiude ION), con una scelta
+// (tranne le voci con resta: true) o chiamando chiudi().
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
@@ -35,7 +36,13 @@ PopupWindow {
 
     function apri() { visible = true }
     function chiudi() { visible = false }
-    function alterna() { visible = !visible }
+    // il clic che chiude il menu (ION lo chiude alla pressione) può essere lo
+    // stesso che arriva all'elemento che lo apre: non deve riaprirlo
+    property real chiusoAlle: 0
+    function alterna() {
+        if (!visible && Date.now() - chiusoAlle < 400) return
+        visible = !visible
+    }
     // apertura al passaggio del mouse: aspetta che il puntatore ci entri
     function apriSenzaFretta() { if (!visible) visible = true }
 
@@ -47,7 +54,10 @@ PopupWindow {
             else chiusura.restart()
         }
     }
-    onVisibleChanged: if (visible) { entrato = false; chiusura.restart() }
+    onVisibleChanged: {
+        if (visible) { entrato = false; chiusura.restart() }
+        else chiusoAlle = Date.now()
+    }
 
     Smussato {
         anchors.fill: parent
