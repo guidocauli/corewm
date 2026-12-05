@@ -333,147 +333,7 @@ impl CoreWm {
                 }
             }
             InputEvent::Keyboard { event, .. } => {
-                let serial = SERIAL_COUNTER.next_serial();
-                let tempo = Event::time_msec(&event);
-                let premuto = event.state() == KeyState::Pressed;
-                let modificatore = self.modificatore;
-                let Some(kb) = self.seat.get_keyboard() else { return };
-                let mut anello_da_solo = false;
-                let mut nido_da_solo = false;
-                let azione = kb.input::<Azione, _>(self, event.key_code(), event.state(), serial, tempo, |st, mods, h| {
-                    let sym = h.modified_sym();
-                    // Ctrl+Alt+F1…F12: le mappe xkb li traducono in XF86Switch_VT_n
-                    let grezzo = sym.raw();
-                    if premuto && (0x1008fe01..=0x1008fe0c).contains(&grezzo) {
-                        return FilterResult::Intercept(Azione::Console((grezzo - 0x1008fe00) as i32));
-                    }
-                    // da bloccato: solo il cambio di console, tutto il resto va allo sblocco
-                    // greeter: nemmeno le scorciatoie, tutto va al greeter
-                    if st.blocco.is_some() || st.greeter {
-                        return FilterResult::Forward;
-                    }
-                    let attivo_mod = match modificatore {
-                        Modificatore::Alt => mods.alt,
-                        Modificatore::Super => mods.logo,
-                    };
-                    // tastiera catturata: solo Mod+Esc resta a ION
-                    if st.tastiera_catturata() {
-                        if premuto && attivo_mod && !mods.shift && sym == Keysym::Escape {
-                            return FilterResult::Intercept(Azione::RilasciaCattura);
-                        }
-                        return FilterResult::Forward;
-                    }
-                    // Ctrl+Super premuti e rilasciati da soli: nido stabile sì/no
-                    let principale = match modificatore {
-                        Modificatore::Alt => crate::tasti::Modificatore::Alt,
-                        Modificatore::Super => crate::tasti::Modificatore::Super,
-                    };
-                    if st.accordo.tasto(principale, sym, premuto, Mods::da(mods)) {
-                        nido_da_solo = true;
-                        return FilterResult::Forward;
-                    }
-                    // vista delle finestre aperta: la tastiera è sua
-                    if st.esposizione.is_some() {
-                        if !premuto {
-                            return FilterResult::Forward;
-                        }
-                        let a = match sym {
-                            Keysym::Tab => if mods.shift { -1 } else { 1 },
-                            Keysym::ISO_Left_Tab => -1,
-                            Keysym::Right | Keysym::Down => 1,
-                            Keysym::Left | Keysym::Up => -1,
-                            Keysym::Return | Keysym::KP_Enter | Keysym::space => 2,
-                            Keysym::Escape => 3,
-                            Keysym::s | Keysym::S => 4,
-                            _ => 9,
-                        };
-                        return FilterResult::Intercept(Azione::Esposizione(a));
-                    }
-                    // nido degli spazi aperto: la tastiera è sua
-                    if st.nido.is_some() {
-                        if !premuto {
-                            return FilterResult::Forward;
-                        }
-                        let base = h.raw_syms().first().copied().unwrap_or(sym);
-                        let c = match base.key_char() {
-                            Some(c @ '1'..='7') => c as i8 - '0' as i8,
-                            _ => match sym {
-                                Keysym::Return | Keysym::KP_Enter | Keysym::space => 10,
-                                Keysym::Escape => 11,
-                                Keysym::Up => 20,
-                                Keysym::Right => 21,
-                                Keysym::Down => 22,
-                                Keysym::Left => 23,
-                                _ => 0,
-                            },
-                        };
-                        return FilterResult::Intercept(Azione::NidoTasto(c));
-                    }
-                    // scorciatoie personali ([scorciatoie]): prima di quelle di serie
-                    if premuto {
-                        let base = crate::impostazioni_input::minuscolo(h.raw_syms().first().copied().unwrap_or(sym));
-                        let m = Mods::da(mods);
-                        if let Some(k) = st.scorciatoie.iter().position(|(c, s, _)| *c == m && *s == base) {
-                            return match &st.scorciatoie[k].2 {
-                                crate::impostazioni_input::Personale::Niente => FilterResult::Forward,
-                                crate::impostazioni_input::Personale::Azione(a) => FilterResult::Intercept(*a),
-                                crate::impostazioni_input::Personale::Comando(_) => FilterResult::Intercept(Azione::Personale(k as u16)),
-                            };
-                        }
-                    }
-                    // tasti multimediali, con o senza modificatori
-                    if let Some(a) = tasto_multimediale(sym) {
-                        if !premuto {
-                            if st.ripeti_volume.map(|(k, _)| k == sym).unwrap_or(false) {
-                                st.ripeti_volume = None;
-                            }
-                            return FilterResult::Forward;
-                        }
-                        if matches!(sym, Keysym::XF86_AudioRaiseVolume | Keysym::XF86_AudioLowerVolume) {
-                            st.ripeti_tasto_volume(sym, a);
-                        }
-                        return FilterResult::Intercept(a);
-                    }
-                    if let Some(c) = st.tasto_anello.clone() {
-                        if st.rilevatore.tasto(&c, sym, premuto, Mods::da(mods)) {
-                            match c {
-                                // il rilascio del modificatore arriva comunque alle app,
-                                // altrimenti lo crederebbero ancora premuto
-                                Combinazione::Solo(_) => anello_da_solo = true,
-                                Combinazione::Tasto(..) => return FilterResult::Intercept(Azione::Anello),
-                            }
-                        }
-                    }
-                    let attivo = match modificatore {
-                        Modificatore::Alt => mods.alt,
-                        Modificatore::Super => mods.logo,
-                    };
-                    if premuto && attivo {
-                        // il simbolo del tasto al livello base (senza Shift)
-                        let base = h.raw_syms().first().copied().unwrap_or(sym);
-                        if let Some(a) = azione_per(base, mods.shift) {
-                            return FilterResult::Intercept(a);
-                        }
-                    }
-                    if premuto {
-                        st.replica_tasto(h.raw_code().raw(), *mods, tempo);
-                    }
-                    FilterResult::Forward
-                });
-                // un tasto può aver cambiato layout (grp:alt_shift_toggle…)
-                self.aggiorna_layout();
-                if let Some(a) = azione {
-                    self.esegui_azione(a);
-                }
-                if anello_da_solo {
-                    self.alterna_anello();
-                }
-                if nido_da_solo {
-                    if self.esposizione.is_some() {
-                        self.chiudi_esposizione(false);
-                    }
-                    self.esegui_azione(Azione::Nido);
-                }
+                self.tasto_fisico(event.key_code(), event.state(), Event::time_msec(&event));
             }
             InputEvent::PointerMotion { event, .. } => {
                 let Some(p) = self.seat.get_pointer() else { return };
@@ -1430,5 +1290,152 @@ mod test {
         assert_eq!(azione_per(Keysym::minus, true), Some(Azione::Altezza(false)));
         assert_eq!(azione_per(Keysym::Escape, true), Some(Azione::Esci));
         assert_eq!(azione_per(Keysym::Escape, false), Some(Azione::RilasciaCattura));
+    }
+}
+
+impl CoreWm {
+    /// Un tasto, fisico o condiviso (CrossPointer): passa dalle stesse
+    /// scorciatoie e arriva alla finestra con il fuoco (o allo sblocco).
+    pub(crate) fn tasto_fisico(&mut self, codice: smithay::input::keyboard::Keycode, stato: KeyState, tempo: u32) {
+        let serial = SERIAL_COUNTER.next_serial();
+                        let premuto = stato == KeyState::Pressed;
+        let modificatore = self.modificatore;
+        let Some(kb) = self.seat.get_keyboard() else { return };
+        let mut anello_da_solo = false;
+        let mut nido_da_solo = false;
+        let azione = kb.input::<Azione, _>(self, codice, stato, serial, tempo, |st, mods, h| {
+            let sym = h.modified_sym();
+            // Ctrl+Alt+F1…F12: le mappe xkb li traducono in XF86Switch_VT_n
+            let grezzo = sym.raw();
+            if premuto && (0x1008fe01..=0x1008fe0c).contains(&grezzo) {
+                return FilterResult::Intercept(Azione::Console((grezzo - 0x1008fe00) as i32));
+            }
+            // da bloccato: solo il cambio di console, tutto il resto va allo sblocco
+            // greeter: nemmeno le scorciatoie, tutto va al greeter
+            if st.blocco.is_some() || st.greeter {
+                return FilterResult::Forward;
+            }
+            let attivo_mod = match modificatore {
+                Modificatore::Alt => mods.alt,
+                Modificatore::Super => mods.logo,
+            };
+            // tastiera catturata: solo Mod+Esc resta a ION
+            if st.tastiera_catturata() {
+                if premuto && attivo_mod && !mods.shift && sym == Keysym::Escape {
+                    return FilterResult::Intercept(Azione::RilasciaCattura);
+                }
+                return FilterResult::Forward;
+            }
+            // Ctrl+Super premuti e rilasciati da soli: nido stabile sì/no
+            let principale = match modificatore {
+                Modificatore::Alt => crate::tasti::Modificatore::Alt,
+                Modificatore::Super => crate::tasti::Modificatore::Super,
+            };
+            if st.accordo.tasto(principale, sym, premuto, Mods::da(mods)) {
+                nido_da_solo = true;
+                return FilterResult::Forward;
+            }
+            // vista delle finestre aperta: la tastiera è sua
+            if st.esposizione.is_some() {
+                if !premuto {
+                    return FilterResult::Forward;
+                }
+                let a = match sym {
+                    Keysym::Tab => if mods.shift { -1 } else { 1 },
+                    Keysym::ISO_Left_Tab => -1,
+                    Keysym::Right | Keysym::Down => 1,
+                    Keysym::Left | Keysym::Up => -1,
+                    Keysym::Return | Keysym::KP_Enter | Keysym::space => 2,
+                    Keysym::Escape => 3,
+                    Keysym::s | Keysym::S => 4,
+                    _ => 9,
+                };
+                return FilterResult::Intercept(Azione::Esposizione(a));
+            }
+            // nido degli spazi aperto: la tastiera è sua
+            if st.nido.is_some() {
+                if !premuto {
+                    return FilterResult::Forward;
+                }
+                let base = h.raw_syms().first().copied().unwrap_or(sym);
+                let c = match base.key_char() {
+                    Some(c @ '1'..='7') => c as i8 - '0' as i8,
+                    _ => match sym {
+                        Keysym::Return | Keysym::KP_Enter | Keysym::space => 10,
+                        Keysym::Escape => 11,
+                        Keysym::Up => 20,
+                        Keysym::Right => 21,
+                        Keysym::Down => 22,
+                        Keysym::Left => 23,
+                        _ => 0,
+                    },
+                };
+                return FilterResult::Intercept(Azione::NidoTasto(c));
+            }
+            // scorciatoie personali ([scorciatoie]): prima di quelle di serie
+            if premuto {
+                let base = crate::impostazioni_input::minuscolo(h.raw_syms().first().copied().unwrap_or(sym));
+                let m = Mods::da(mods);
+                if let Some(k) = st.scorciatoie.iter().position(|(c, s, _)| *c == m && *s == base) {
+                    return match &st.scorciatoie[k].2 {
+                        crate::impostazioni_input::Personale::Niente => FilterResult::Forward,
+                        crate::impostazioni_input::Personale::Azione(a) => FilterResult::Intercept(*a),
+                        crate::impostazioni_input::Personale::Comando(_) => FilterResult::Intercept(Azione::Personale(k as u16)),
+                    };
+                }
+            }
+            // tasti multimediali, con o senza modificatori
+            if let Some(a) = tasto_multimediale(sym) {
+                if !premuto {
+                    if st.ripeti_volume.map(|(k, _)| k == sym).unwrap_or(false) {
+                        st.ripeti_volume = None;
+                    }
+                    return FilterResult::Forward;
+                }
+                if matches!(sym, Keysym::XF86_AudioRaiseVolume | Keysym::XF86_AudioLowerVolume) {
+                    st.ripeti_tasto_volume(sym, a);
+                }
+                return FilterResult::Intercept(a);
+            }
+            if let Some(c) = st.tasto_anello.clone() {
+                if st.rilevatore.tasto(&c, sym, premuto, Mods::da(mods)) {
+                    match c {
+                        // il rilascio del modificatore arriva comunque alle app,
+                        // altrimenti lo crederebbero ancora premuto
+                        Combinazione::Solo(_) => anello_da_solo = true,
+                        Combinazione::Tasto(..) => return FilterResult::Intercept(Azione::Anello),
+                    }
+                }
+            }
+            let attivo = match modificatore {
+                Modificatore::Alt => mods.alt,
+                Modificatore::Super => mods.logo,
+            };
+            if premuto && attivo {
+                // il simbolo del tasto al livello base (senza Shift)
+                let base = h.raw_syms().first().copied().unwrap_or(sym);
+                if let Some(a) = azione_per(base, mods.shift) {
+                    return FilterResult::Intercept(a);
+                }
+            }
+            if premuto {
+                st.replica_tasto(h.raw_code().raw(), *mods, tempo);
+            }
+            FilterResult::Forward
+        });
+        // un tasto può aver cambiato layout (grp:alt_shift_toggle…)
+        self.aggiorna_layout();
+        if let Some(a) = azione {
+            self.esegui_azione(a);
+        }
+        if anello_da_solo {
+            self.alterna_anello();
+        }
+        if nido_da_solo {
+            if self.esposizione.is_some() {
+                self.chiudi_esposizione(false);
+            }
+            self.esegui_azione(Azione::Nido);
+        }
     }
 }
