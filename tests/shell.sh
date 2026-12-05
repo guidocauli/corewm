@@ -6,6 +6,8 @@
 # Uso: make test-shell   (oppure tests/shell.sh [cartella della shell])
 set -u
 dir=${1:-$(cd "$(dirname "$0")/../shell" && pwd)}
+# assoluta: ION fa partire i programmi dalla home
+dir=$(cd "$dir" && pwd) || exit 2
 QS=${QS:-qs}
 ION=${ION:-$(command -v corewm-ion || echo "$(dirname "$0")/../compositor/target/debug/corewm-ion")}
 DURATA=${DURATA:-16}
