@@ -19,7 +19,7 @@ Flickable {
         id: col
         width: pag.width
         spacing: 12
-        Text {
+        Testo {
             visible: !!pag.s && pag.chip.length === 0 && pag.s.batteries.length === 0 && pag.s.gpus.length === 0
             text: Core.tr("ui.mo_nessun_sensore")
             color: Core.c.dim_text

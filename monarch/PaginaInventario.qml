@@ -8,6 +8,7 @@ import Quickshell
 Item {
     id: pag
     property string filtro: ""
+    property real ultimaPressione: 0
     property string scelto: ""
     readonly property var host: Core.hosts.find(h => h.name === scelto) || null
     Component.onCompleted: { Core.caricaHost(); Core.controllaHost() }
@@ -100,7 +101,7 @@ Item {
         x: 6
         Repeater {
             model: [["ui.mo_h_nome", 0.28], ["ui.mo_h_gruppo", 0.2], ["ui.mo_h_ambiente", 0.17], ["ui.mo_h_indirizzo", 0.35]]
-            Text {
+            Testo {
                 required property var modelData
                 width: (pag.largT - 12) * modelData[1]
                 text: Core.tr(modelData[0]).toUpperCase()
@@ -128,22 +129,34 @@ Item {
                 Item {
                     width: (pag.largT - 12) * 0.28; height: 20
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: pag.statoColore(riga.modelData.name) }
-                    Text {
+                    Testo {
                         x: 14; width: parent.width - 16; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                         text: riga.modelData.name + (riga.modelData.maintenance ? " ⚠" : "")
                         color: riga.modelData.maintenance ? Core.c.maintenance : Core.c.text
                         font.family: Core.fontMono; font.pixelSize: 12
                     }
                 }
-                Text { width: (pag.largT - 12) * 0.2; elide: Text.ElideRight; text: riga.modelData.group || "—"; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Text { width: (pag.largT - 12) * 0.17; elide: Text.ElideRight; text: riga.modelData.environment || "—"; color: riga.modelData.color || Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Text {
+                Testo { width: (pag.largT - 12) * 0.2; elide: Text.ElideRight; text: riga.modelData.group || "—"; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
+                Testo { width: (pag.largT - 12) * 0.17; elide: Text.ElideRight; text: riga.modelData.environment || "—"; color: riga.modelData.color || Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
+                Testo {
                     width: (pag.largT - 12) * 0.35; elide: Text.ElideLeft
                     text: (riga.modelData.user ? riga.modelData.user + "@" : "") + (riga.modelData.address || riga.modelData.url || "") + (riga.modelData.port ? ":" + riga.modelData.port : "")
                     color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
                 }
             }
-            MouseArea { anchors.fill: parent; onClicked: pag.scelto = riga.modelData.name; onDoubleClicked: Core.esegui(["ssh", riga.modelData.name]) }
+            // la pressione sceglie la riga e passa oltre (il testo sotto resta
+            // selezionabile); due pressioni ravvicinate sulla stessa riga aprono ssh
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton
+                onPressed: (m) => {
+                    const ora = Date.now()
+                    if (pag.scelto === riga.modelData.name && ora - pag.ultimaPressione < 400) Core.esegui(["ssh", riga.modelData.name])
+                    pag.scelto = riga.modelData.name
+                    pag.ultimaPressione = ora
+                    m.accepted = false
+                }
+            }
         }
     }
 
@@ -158,12 +171,12 @@ Item {
             id: dett
             width: parent.width
             spacing: 8
-            Text {
+            Testo {
                 text: pag.host ? pag.host.name : ""
                 color: Core.c.accent
                 font.family: Core.fontTitoli; font.pixelSize: 16; font.bold: true
             }
-            Text {
+            Testo {
                 readonly property var st: pag.host ? Core.statoHost[pag.host.name] : null
                 text: st ? Core.tr("ui.mo_h_stato", st.state, st.ms) : Core.tr("ui.mo_h_stato_ignoto")
                 color: pag.host ? pag.statoColore(pag.host.name) : Core.c.dim_text
@@ -210,7 +223,7 @@ Item {
             Row {
                 spacing: 8
                 Pulsante { implicitHeight: 30; dimensione: 12; accento: true; testo: Core.tr("ui.mo_salva"); onPremuto: pag.salva() }
-                Text {
+                Testo {
                     anchors.verticalCenter: parent.verticalCenter
                     text: pag.host ? Core.tr("ui.mo_h_origine", pag.host.origin || "—") : ""
                     color: Core.c.dim_text

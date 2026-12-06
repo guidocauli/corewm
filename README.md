@@ -14,6 +14,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - **Decorazioni alla KDE senza ping-pong**: con `decorations = "next"` ION rispondeva "server" a ogni richiesta "client" di GTK3 (Firefox), che la ripeteva subito: decine di migliaia di messaggi al secondo e un core occupato. Ora il modo si manda solo quando cambia, come chiede il protocollo.
 - **Cursore sul piano hardware**: con OpenGL muovere il mouse sposta il piano del cursore invece di ricomporre lo schermo a ogni movimento (`COREWM_PLANES=0` torna al cursore composto).
 - **Contorni sfumati più leggeri**: con il gradiente i lati delle finestre erano 12 strisce per lato (una trentina di pezzi per finestra da comporre a ogni fotogramma); ora ogni lato è un'unica immagine messa in memoria, con la sfumatura continua riga per riga.
+- **Monarch**: i core di coretemp hanno nomi di seguito per tipo con le CPU logiche che ci girano ("P-core 0 · CPU 0-1", "E-core 3 · CPU 19") invece dei core_id della topologia ("Core 0, 4, 8…, 32…"), con il package in testa; i sensori di ogni chip sono in ordine numerico (temp2 prima di temp10). Valori, elenchi e righe si selezionano con il mouse e si copiano con Ctrl+C; il tasto destro copia la selezione o, senza selezione, tutto il testo.
 - **Menu contestuali della shell**: un clic con qualsiasi tasto fuori dal menu lo chiude (prima solo un secondo clic destro o l'uscita del mouse); il clic sull'elemento che l'ha aperto non lo riapre.
 
 ## Novità della 0.13.0

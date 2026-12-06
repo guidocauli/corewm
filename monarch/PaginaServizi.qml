@@ -85,7 +85,7 @@ Item {
             }
         }
     }
-    Text {
+    Testo {
         anchors { top: testa.bottom; topMargin: 16 }
         visible: pag.errore !== ""
         width: parent.width; wrapMode: Text.Wrap
@@ -107,28 +107,29 @@ Item {
             width: lista.width; height: 38
             color: pag.scelto === modelData.name ? Core.alfa(Core.c.accent, 0.2) : (index % 2 ? Core.alfa(Core.c.surface, 0.5) : "transparent")
             Rectangle { x: 6; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: pag.colore(riga.modelData) }
-            Text {
+            Testo {
                 x: 22; y: 4
                 width: parent.width - 150; elide: Text.ElideRight
                 text: riga.modelData.name
                 color: Core.c.text
                 font.family: Core.fontMono; font.pixelSize: 12
             }
-            Text {
+            Testo {
                 x: 22; y: 20
                 width: parent.width - 150; elide: Text.ElideRight
                 text: riga.modelData.description
                 color: Core.c.dim_text
                 font.family: Core.fontTitoli; font.pixelSize: 10
             }
-            Text {
+            Testo {
                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 horizontalAlignment: Text.AlignRight
                 text: riga.modelData.sub + "\n" + (riga.modelData.enabled || "")
                 color: pag.colore(riga.modelData)
                 font.family: Core.fontMono; font.pixelSize: 10
             }
-            MouseArea { anchors.fill: parent; onClicked: pag.scelto = riga.modelData.name }
+            // la pressione sceglie la riga e passa oltre: il testo sotto resta selezionabile
+            MouseArea { anchors.fill: parent; onPressed: (m) => { pag.scelto = riga.modelData.name; m.accepted = false } }
         }
     }
     // --- servizio scelto: azioni e log ---
@@ -137,13 +138,13 @@ Item {
         anchors { top: testa.bottom; topMargin: 12; left: lista.right; leftMargin: 16; right: parent.right }
         spacing: 8
         visible: !!pag.servizio
-        Text {
+        Testo {
             width: parent.width; elide: Text.ElideRight
             text: pag.servizio ? pag.servizio.name : ""
             color: Core.c.accent
             font.family: Core.fontTitoli; font.pixelSize: 15; font.bold: true
         }
-        Text {
+        Testo {
             text: pag.servizio ? Core.tr("ui.mo_servizio_stato", pag.servizio.active, pag.servizio.sub, pag.servizio.enabled || "—") : ""
             color: Core.c.text
             font.family: Core.fontMono; font.pixelSize: 11

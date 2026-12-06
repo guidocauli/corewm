@@ -361,10 +361,28 @@ func (r *Reader) readSensors() []Sensor {
 	out := []Sensor{}
 	dirs, _ := filepath.Glob(r.path("sys/class/hwmon/hwmon*"))
 	sort.Strings(dirs)
+	var topo map[int]map[int]*coreInfo
 	for _, d := range dirs {
 		chip := strings.TrimSpace(readFile(filepath.Join(d, "name")))
 		inputs, _ := filepath.Glob(filepath.Join(d, "*_input"))
-		sort.Strings(inputs)
+		// temp2 prima di temp10
+		sort.Slice(inputs, func(i, j int) bool {
+			a, b := strings.TrimSuffix(filepath.Base(inputs[i]), "_input"), strings.TrimSuffix(filepath.Base(inputs[j]), "_input")
+			ka, kb := strings.TrimRight(a, "0123456789"), strings.TrimRight(b, "0123456789")
+			if ka != kb {
+				return ka < kb
+			}
+			return numeroFinale(a) < numeroFinale(b)
+		})
+		inizio := len(out)
+		ordine := map[int]int{} // posizione in out → chiave per ordinare i core
+		pk := 0
+		if chip == "coretemp" {
+			if topo == nil {
+				topo = r.topologia()
+			}
+			pk = packageCoretemp(d)
+		}
 		for _, in := range inputs {
 			base := strings.TrimSuffix(filepath.Base(in), "_input")
 			kind := strings.TrimRight(base, "0123456789")
@@ -377,6 +395,12 @@ func (r *Reader) readSensors() []Sensor {
 			if label == "" {
 				label = base
 			}
+			if chip == "coretemp" {
+				if nome, k, ok := nomeCore(topo, pk, label); ok {
+					label = nome
+					ordine[len(out)] = k
+				}
+			}
 			s := Sensor{Chip: chip, Label: label, Kind: kind, Value: v / div}
 			if x := readFile(filepath.Join(d, base+"_max")); x != "" {
 				s.Max = fnum(x) / div
@@ -385,6 +409,24 @@ func (r *Reader) readSensors() []Sensor {
 				s.Crit = fnum(x) / div
 			}
 			out = append(out, s)
+		}
+		// coretemp: prima il package, poi i P-core e gli E-core in ordine
+		if len(ordine) > 0 {
+			parte := out[inizio:]
+			k := make([]int, len(parte))
+			for i := range parte {
+				k[i] = ordine[inizio+i]
+			}
+			idx := make([]int, len(parte))
+			for i := range idx {
+				idx[i] = i
+			}
+			sort.SliceStable(idx, func(a, b int) bool { return k[idx[a]] < k[idx[b]] })
+			ordinati := make([]Sensor, len(parte))
+			for i, j := range idx {
+				ordinati[i] = parte[j]
+			}
+			copy(parte, ordinati)
 		}
 	}
 	return out

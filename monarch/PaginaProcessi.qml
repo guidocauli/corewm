@@ -68,7 +68,7 @@ Item {
         }
         Interruttore { testo: Core.tr("ui.mo_albero"); acceso: pag.albero; onCambiato: v => pag.albero = v }
         Interruttore { testo: Core.tr("ui.mo_solo_miei"); acceso: pag.soloMiei; onCambiato: v => pag.soloMiei = v }
-        Text {
+        Testo {
             text: Core.tr("ui.mo_processi_mostrati", pag.elenco.length)
             color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 11
@@ -106,7 +106,7 @@ Item {
             Item {
                 required property var modelData
                 width: modelData.larg || pag.largNome; height: 22
-                Text {
+                Testo {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr(parent.modelData.key).toUpperCase() + (pag.ordine === parent.modelData.id ? (pag.giu ? " ▾" : " ▴") : "")
                     color: pag.ordine === parent.modelData.id ? Core.c.accent : Core.c.dim_text
@@ -140,8 +140,8 @@ Item {
             Row {
                 x: 6
                 anchors.verticalCenter: parent.verticalCenter
-                Text { width: 70; text: riga.modelData.pid; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Text {
+                Testo { width: 70; text: riga.modelData.pid; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
+                Testo {
                     width: pag.largNome; elide: Text.ElideRight
                     text: (riga.modelData.livello ? "  ".repeat(riga.modelData.livello) + "└ " : "") + riga.modelData.name
                           + (riga.modelData.cmd && riga.modelData.cmd !== riga.modelData.name ? "   " + riga.modelData.cmd : "")
@@ -150,14 +150,15 @@ Item {
                     textFormat: Text.PlainText
                     maximumLineCount: 1
                 }
-                Text { visible: pag.mostra("user"); width: 100; elide: Text.ElideRight; text: riga.modelData.user; color: riga.modelData.user === pag.io ? Core.c.accent : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Text { width: 70; text: riga.modelData.cpu.toFixed(1); color: riga.modelData.cpu > 50 ? Core.c.critical : Core.c.text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Text { width: 90; text: Core.misura(riga.modelData.rss); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Text { visible: pag.mostra("threads"); width: 60; text: riga.modelData.threads; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Text { visible: pag.mostra("nice"); width: 50; text: riga.modelData.nice; color: riga.modelData.nice !== 0 ? Core.c.accent : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Text { visible: pag.mostra("state"); width: 50; text: riga.modelData.state; color: riga.modelData.state === "Z" || riga.modelData.state === "D" ? Core.c.critical : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
+                Testo { visible: pag.mostra("user"); width: 100; elide: Text.ElideRight; text: riga.modelData.user; color: riga.modelData.user === pag.io ? Core.c.accent : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
+                Testo { width: 70; text: riga.modelData.cpu.toFixed(1); color: riga.modelData.cpu > 50 ? Core.c.critical : Core.c.text; font.family: Core.fontMono; font.pixelSize: 11 }
+                Testo { width: 90; text: Core.misura(riga.modelData.rss); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 11 }
+                Testo { visible: pag.mostra("threads"); width: 60; text: riga.modelData.threads; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
+                Testo { visible: pag.mostra("nice"); width: 50; text: riga.modelData.nice; color: riga.modelData.nice !== 0 ? Core.c.accent : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
+                Testo { visible: pag.mostra("state"); width: 50; text: riga.modelData.state; color: riga.modelData.state === "Z" || riga.modelData.state === "D" ? Core.c.critical : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
             }
-            MouseArea { anchors.fill: parent; onClicked: pag.scelto = riga.modelData.pid }
+            // la pressione sceglie la riga e passa oltre: il testo sotto resta selezionabile
+            MouseArea { anchors.fill: parent; onPressed: (m) => { pag.scelto = riga.modelData.pid; m.accepted = false } }
         }
     }
 
@@ -167,7 +168,7 @@ Item {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         spacing: 8
         opacity: pag.proc ? 1 : 0.45
-        Text {
+        Testo {
             width: 220; elide: Text.ElideRight
             text: pag.proc ? pag.proc.pid + " · " + pag.proc.name : Core.tr("ui.mo_nessun_processo")
             color: Core.c.accent
@@ -180,7 +181,7 @@ Item {
             testo: Core.tr(pag.proc && pag.proc.state === "T" ? "ui.mo_riprendi" : "ui.mo_sospendi")
             onPremuto: pag.segnale(pag.proc && pag.proc.state === "T" ? "CONT" : "STOP")
         }
-        Text { text: Core.tr("ui.mo_priorita"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12 }
+        Testo { text: Core.tr("ui.mo_priorita"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12 }
         Repeater {
             model: [-10, -5, 0, 5, 10, 19]
             Pulsante {

@@ -6,6 +6,8 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -53,5 +55,38 @@ func TestRead(t *testing.T) {
 	}
 	if len(s.Sensors) != 1 || s.Sensors[0].Value != 45.5 || s.Sensors[0].Label != "Tctl" {
 		t.Fatalf("sensori %+v", s.Sensors)
+	}
+}
+
+// coretemp su una CPU ibrida: core_id 0 e 4 (P, due CPU ciascuno) e 32, 33
+// (E): nomi di seguito per tipo con le CPU logiche, package in testa,
+// temp2 prima di temp10
+func TestCoretempIbrida(t *testing.T) {
+	root := t.TempDir()
+	cpu := func(n, core int) {
+		scrivi(t, root, filepath.Join("sys/devices/system/cpu", "cpu"+strconv.Itoa(n), "topology/core_id"), strconv.Itoa(core)+"\n")
+		scrivi(t, root, filepath.Join("sys/devices/system/cpu", "cpu"+strconv.Itoa(n), "topology/physical_package_id"), "0\n")
+	}
+	cpu(0, 0)
+	cpu(1, 0)
+	cpu(2, 4)
+	cpu(3, 4)
+	cpu(4, 32)
+	cpu(5, 33)
+	scrivi(t, root, "sys/devices/cpu_atom/cpus", "4-5\n")
+	h := "sys/class/hwmon/hwmon3/"
+	scrivi(t, root, h+"name", "coretemp\n")
+	for _, x := range []struct{ f, l string }{{"temp1", "Package id 0"}, {"temp2", "Core 0"}, {"temp6", "Core 4"}, {"temp10", "Core 32"}, {"temp11", "Core 33"}} {
+		scrivi(t, root, h+x.f+"_input", "50000\n")
+		scrivi(t, root, h+x.f+"_label", x.l+"\n")
+	}
+	r := NewReader(root)
+	var nomi []string
+	for _, s := range r.readSensors() {
+		nomi = append(nomi, s.Label)
+	}
+	atteso := []string{"Package id 0", "P-core 0 · CPU 0-1", "P-core 1 · CPU 2-3", "E-core 0 · CPU 4", "E-core 1 · CPU 5"}
+	if strings.Join(nomi, "|") != strings.Join(atteso, "|") {
+		t.Fatalf("nomi %q", nomi)
 	}
 }

@@ -9,7 +9,7 @@ Item {
     property string testo: ""
     property color colore: Core.coloreUso(valore)
     implicitHeight: 34
-    Text {
+    Testo {
         id: et
         anchors { left: parent.left; top: parent.top }
         width: Math.max(0, b.width - val.implicitWidth - 12)
@@ -18,7 +18,7 @@ Item {
         color: Core.c.dim_text
         font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 1
     }
-    Text {
+    Testo {
         id: val
         anchors { right: parent.right; top: parent.top }
         text: b.testo
