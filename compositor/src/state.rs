@@ -124,6 +124,9 @@ pub struct Finestra {
     pub moto: crate::animazioni::Moto,
     /// Tratti del contorno negli angoli (cache per colore, spessore e scala).
     pub angoli: Vec<Option<((crate::decor::Angolo, crate::tema::Colore, i32, u32), MemoryRenderBuffer)>>,
+    /// Lati verticali sfumati (gradiente): un'immagine per lato invece di
+    /// tante strisce, con la chiave (misura in pixel, colori agli estremi).
+    pub lati_sfumati: [Option<((i32, i32, crate::tema::Colore, crate::tema::Colore), MemoryRenderBuffer)>; 2],
     /// Disegna da sé la barra (GTK4, libadwaita, Chromium): niente barra
     /// Next, solo il contorno, che sta anche sopra.
     pub csd: bool,

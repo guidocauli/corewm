@@ -494,13 +494,47 @@ fn disegna_finestra_dentro<R: Renderer + ImportAll + ImportMem>(
             Point::from((base.x as f64 + (x - corpo.x) as f64 * scala.x, base.y as f64 + (y - corpo.y) as f64 * scala.y))
         };
         let mut lati: Vec<(Rett, crate::tema::Colore)> = Vec::new();
-        for (x, y0, h) in [(corpo.x, corpo.y + tl, corpo.h - tl - ra), (corpo.x + corpo.w - sp, corpo.y + tr, corpo.h - tr - sm)] {
+        for (k, (x, y0, h)) in [(corpo.x, corpo.y + tl, corpo.h - tl - ra), (corpo.x + corpo.w - sp, corpo.y + tr, corpo.h - tr - sm)]
+            .into_iter()
+            .enumerate()
+        {
             let h = h.max(1);
-            for n in 0..strisce {
-                let a = y0 + h * n / strisce;
-                let b = y0 + h * (n + 1) / strisce;
-                if b > a {
-                    lati.push((Rett::new(x, a, sp, b - a), tinta_a((a + b) as f32 / 2.0)));
+            if strisce <= 1 {
+                lati.push((Rett::new(x, y0, sp, h), tinta_a((2 * y0 + h) as f32 / 2.0)));
+                continue;
+            }
+            // gradiente: un'immagine per lato, una riga di pixel per tinta
+            // (prima 12 strisce a tinta unita per lato: una trentina di
+            // elementi per finestra da comporre e confrontare a ogni fotogramma)
+            let p0 = fis(x, y0).to_i32_round::<i32>();
+            let p1 = fis(x + sp.max(1), y0 + h).to_i32_round::<i32>();
+            let (pw, ph) = ((p1.x - p0.x).max(1), (p1.y - p0.y).max(1));
+            let (ca, cb) = (tinta_a(y0 as f32), tinta_a((y0 + h) as f32));
+            let chiave = (pw, ph, ca, cb);
+            if f.lati_sfumati[k].as_ref().map(|(ch, _)| *ch != chiave).unwrap_or(true) {
+                let mut pixel = Vec::with_capacity((pw * ph * 4) as usize);
+                for riga in 0..ph {
+                    let t = decor::mescola(ca, cb, (riga as f32 + 0.5) / ph as f32);
+                    for _ in 0..pw {
+                        pixel.extend_from_slice(&[t.0, t.1, t.2, 255]);
+                    }
+                }
+                let buf = MemoryRenderBuffer::from_slice(&pixel, Fourcc::Abgr8888, (pw, ph), 1, Transform::Normal, None);
+                f.lati_sfumati[k] = Some((chiave, buf));
+            }
+            if let Some((_, buf)) = &f.lati_sfumati[k] {
+                if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
+                    r,
+                    p0.to_f64(),
+                    buf,
+                    Some(alfa),
+                    Some(smithay::utils::Rectangle::from_size((pw as f64, ph as f64).into())),
+                    Some((sp.max(1), h).into()),
+                    Kind::Unspecified,
+                ) {
+                    if let Some(e) = smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, c.schermo) {
+                        v.push(Elemento::RitaglioMemoria(e));
+                    }
                 }
             }
         }
