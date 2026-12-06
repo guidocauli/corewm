@@ -325,6 +325,8 @@ pub struct CoreWm {
     /// Dissolvenza dal nero all'avvio e verso il nero all'uscita.
     pub velo_dissolvenza: smithay::backend::renderer::element::solid::SolidColorBuffer,
     pub dissolvenza: Dissolvenza,
+    pub ultimi_elenchi: Instant,
+    pub elenchi_programmati: bool,
     /// Copie di schermo (wlr-screencopy) in attesa del prossimo disegno.
     pub copie: Vec<crate::screencopy::Copia>,
     /// Ambienti degli host nei titoli (contorno ed etichetta della barra).
@@ -589,6 +591,8 @@ impl CoreWm {
             velo_attenua: Default::default(),
             velo_dissolvenza: Default::default(),
             dissolvenza: Default::default(),
+            ultimi_elenchi: Instant::now(),
+            elenchi_programmati: false,
             copie: Vec::new(),
             ambienti: Default::default(),
             uscite: Default::default(),
@@ -3325,6 +3329,37 @@ impl CoreWm {
         self.risolvi_ambienti(titoli.iter().map(|s| s.as_str()));
     }
 
+    /// Elenchi delle finestre (barre, task manager) e stato per gli iscritti
+    /// IPC: al più ogni PASSO_ELENCHI, con un ultimo giro programmato perché
+    /// l'ultimo cambio arrivi sempre. Rifarli a ogni giro del ciclo (centinaia
+    /// al secondo, uno per evento) costruiva e confrontava ogni volta tutto lo
+    /// stato in JSON e teneva un core occupato.
+    pub fn elenchi_e_notifiche(&mut self) {
+        const PASSO_ELENCHI: std::time::Duration = std::time::Duration::from_millis(40);
+        let passato = self.ultimi_elenchi.elapsed();
+        if passato >= PASSO_ELENCHI {
+            self.ultimi_elenchi = Instant::now();
+            self.aggiorna_elenchi();
+            crate::ipc::notifica(self);
+            return;
+        }
+        if self.elenchi_programmati {
+            return;
+        }
+        self.elenchi_programmati = true;
+        let _ = self.ciclo.insert_source(
+            smithay::reexports::calloop::timer::Timer::from_duration(PASSO_ELENCHI - passato),
+            |_, _, st| {
+                st.elenchi_programmati = false;
+                st.ultimi_elenchi = Instant::now();
+                st.aggiorna_elenchi();
+                crate::ipc::notifica(st);
+                let _ = st.display_handle.flush_clients();
+                smithay::reexports::calloop::timer::TimeoutAction::Drop
+            },
+        );
+    }
+
     /// Chiede a corewmctl, fuori dal ciclo, l'ambiente degli host nuovi.
     fn risolvi_ambienti<'a>(&mut self, host: impl Iterator<Item = &'a str>) {
         let Some((generazione, nuovi)) = self.ambienti.da_chiedere(host) else { return };
@@ -3857,6 +3892,35 @@ pub fn misura_giro(d: std::time::Duration) {
             g.set((Some(Instant::now()), 0, std::time::Duration::ZERO));
         } else {
             g.set((Some(inizio), n, t));
+        }
+    });
+}
+
+thread_local! {
+    static IPC: std::cell::RefCell<(Option<Instant>, std::collections::BTreeMap<String, (u32, std::time::Duration)>)> =
+        std::cell::RefCell::new((None, Default::default()));
+}
+
+/// COREWM_DEBUG_COMMITS=1: comandi IPC ricevuti (e notifiche agli iscritti)
+/// con numero e tempo negli ultimi 5 s.
+pub fn misura_ipc(cmd: &str, d: std::time::Duration) {
+    if !conta_commit_attivo() {
+        return;
+    }
+    IPC.with(|c| {
+        let mut c = c.borrow_mut();
+        let inizio = *c.0.get_or_insert_with(Instant::now);
+        let e = c.1.entry(cmd.to_string()).or_default();
+        e.0 += 1;
+        e.1 += d;
+        if inizio.elapsed() >= std::time::Duration::from_secs(5) {
+            let mut v: Vec<_> = c.1.iter().map(|(k, (n, t))| (*t, *n, k.clone())).collect();
+            v.sort_by(|a, b| b.0.cmp(&a.0));
+            let testo: Vec<String> =
+                v.iter().take(10).map(|(t, n, k)| format!("{k}: {n} ({:.0} ms)", t.as_secs_f64() * 1000.0)).collect();
+            tracing::info!("IPC in 5 s: {}", testo.join(", "));
+            c.1.clear();
+            c.0 = Some(Instant::now());
         }
     });
 }

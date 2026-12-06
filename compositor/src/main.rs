@@ -293,9 +293,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     event_loop.run(None, &mut dati, |dati| {
         let t0 = std::time::Instant::now();
-        dati.aggiorna_elenchi();
+        dati.elenchi_e_notifiche();
         dati.passo_animazioni();
-        ipc::notifica(dati);
         let _ = dati.display_handle.flush_clients();
         state::misura_giro(t0.elapsed());
     })?;

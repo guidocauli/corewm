@@ -135,8 +135,10 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm) -> std::io::Res
                             let _ = (&**flusso).write_all(b"{\"ok\":true}\n");
                             continue;
                         }
+                        let t0 = std::time::Instant::now();
                         let risposta = esegui(dati, &richiesta);
                         let _ = (&**flusso).write_all(format!("{risposta}\n").as_bytes());
+                        crate::state::misura_ipc(richiesta["cmd"].as_str().unwrap_or("?"), t0.elapsed());
                     }
                     Ok(PostAction::Continue)
                 });
@@ -602,6 +604,12 @@ pub fn notifica(st: &mut CoreWm) {
     if st.ipc.iscritti.is_empty() {
         return;
     }
+    let t0 = std::time::Instant::now();
+    notifica_ora(st);
+    crate::state::misura_ipc("(notifica agli iscritti)", t0.elapsed());
+}
+
+fn notifica_ora(st: &mut CoreWm) {
     let testo = stato(st).to_string();
     if testo == st.ipc.ultimo {
         return;
