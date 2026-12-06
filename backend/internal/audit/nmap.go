@@ -164,9 +164,9 @@ type xRun struct {
 				State string `xml:"state,attr"`
 			} `xml:"state"`
 			Service struct {
-				Name      string `xml:"name,attr"`
-				Product   string `xml:"product,attr"`
-				Version   string `xml:"version,attr"`
+				Name      string   `xml:"name,attr"`
+				Product   string   `xml:"product,attr"`
+				Version   string   `xml:"version,attr"`
 				ExtraInfo string   `xml:"extrainfo,attr"`
 				Tunnel    string   `xml:"tunnel,attr"`
 				CPE       []string `xml:"cpe"`

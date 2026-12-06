@@ -347,11 +347,16 @@ fn cambio_da(x: &Value) -> Result<crate::uscite::Cambio, String> {
 }
 
 fn esegui(st: &mut CoreWm, r: &Value) -> Value {
-    crate::tty::sveglia(st);
     let ok = json!({ "ok": true });
     let errore = |e: &str| json!({ "ok": false, "error": e });
     let numero = r["number"].as_u64().or(r["number"].as_u64()).map(|n| n as u32);
     let cmd = r["cmd"].as_str().unwrap_or("");
+    // le domande non cambiano niente sullo schermo: niente risveglio (un
+    // programma che chiede di continuo la posizione del puntatore terrebbe
+    // ION al ritmo pieno del monitor)
+    if !matches!(cmd, "version" | "workspaces" | "lock" | "windows" | "outputs" | "share-cursor" | "task-rect") {
+        crate::tty::sveglia(st);
+    }
     if let Some(v) = crate::condivisione::esegui(st, cmd, r) {
         return v;
     }

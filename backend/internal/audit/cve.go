@@ -216,7 +216,10 @@ func domandaPorta(p Port) (domanda, bool) {
 		return d, false
 	}
 	d.Distro = distroDaBanner(p)
-	d.Nome = strings.TrimSpace(p.Product + " " + strings.Fields(p.Version + " ")[0])
+	d.Nome = p.Product
+	if v := strings.Fields(p.Version); len(v) > 0 {
+		d.Nome = strings.TrimSpace(p.Product + " " + v[0])
+	}
 	return d, true
 }
 
@@ -294,12 +297,14 @@ func LookupCVE(ctx context.Context, s *Scan, o CVEOptions) error {
 	for hi := range s.Hosts {
 		for pi := range s.Hosts[hi].Ports {
 			p := &s.Hosts[hi].Ports[pi]
-			p.CVEs = nil
-			if p.State != "open" {
+			d, ok := domandaPorta(*p)
+			if p.State != "open" || !ok {
+				p.CVEs = nil
 				continue
 			}
-			if d, ok := domandaPorta(*p); ok {
-				p.CVEs = risposte[d.chiave()]
+			// una domanda fallita lascia i CVE trovati prima (aggiornamento senza rete)
+			if l, trovata := risposte[d.chiave()]; trovata {
+				p.CVEs = l
 			}
 		}
 	}

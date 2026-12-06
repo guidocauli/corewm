@@ -330,6 +330,9 @@ pub struct CoreWm {
     pub dissolvenza: Dissolvenza,
     pub ultimi_elenchi: Instant,
     pub elenchi_programmati: bool,
+    /// Domande a corewmctl per tema e configurazione: vale l'ultima.
+    pub domande_tema: u64,
+    pub domande_config: u64,
     /// Copie di schermo (wlr-screencopy) in attesa del prossimo disegno.
     pub copie: Vec<crate::screencopy::Copia>,
     /// Ambienti degli host nei titoli (contorno ed etichetta della barra).
@@ -596,6 +599,8 @@ impl CoreWm {
             dissolvenza: Default::default(),
             ultimi_elenchi: Instant::now(),
             elenchi_programmati: false,
+            domande_tema: 0,
+            domande_config: 0,
             copie: Vec::new(),
             ambienti: Default::default(),
             uscite: Default::default(),
@@ -2659,7 +2664,14 @@ impl CoreWm {
 
     /// Ricarica il tema da corewmctl; le barre si ridisegnano.
     pub fn ricarica_tema(&mut self) {
-        self.ctl_in_disparte(vec!["--json".into(), "theme".into()], |st, uscita| {
+        // conta solo la risposta all'ultima domanda: una più vecchia che
+        // arriva dopo non rimette il tema di prima
+        self.domande_tema = self.domande_tema.wrapping_add(1);
+        let n = self.domande_tema;
+        self.ctl_in_disparte(vec!["--json".into(), "theme".into()], move |st, uscita| {
+            if n != st.domande_tema {
+                return;
+            }
             let Some(t) = uscita.and_then(|u| Tema::da_json(&String::from_utf8_lossy(&u))) else { return };
             st.applica_tema(t);
         });
@@ -2746,7 +2758,12 @@ impl CoreWm {
 
     /// Con la sessione avviata la risposta arriva senza fermare ION.
     pub fn ricarica_config_in_disparte(&mut self) {
-        self.ctl_in_disparte(vec!["--json".into(), "config".into(), "--ion".into()], |st, uscita| {
+        self.domande_config = self.domande_config.wrapping_add(1);
+        let n = self.domande_config;
+        self.ctl_in_disparte(vec!["--json".into(), "config".into(), "--ion".into()], move |st, uscita| {
+            if n != st.domande_config {
+                return;
+            }
             // senza risposta si tiene la configurazione attuale
             if let Some(u) = uscita {
                 st.applica_config(Some(String::from_utf8_lossy(&u).to_string()));

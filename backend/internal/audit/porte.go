@@ -11,6 +11,7 @@ package audit
 
 import (
 	"fmt"
+	"net"
 	"regexp"
 	"sort"
 	"strconv"
@@ -57,6 +58,12 @@ func AnalyzePorts(hosts []Host, ora time.Time) {
 	for i := range hosts {
 		h := &hosts[i]
 		h.Notes = analizzaHost(h)
+		// su questa stessa macchina (loopback) servizi in chiaro e database
+		// non sono raggiungibili dalla rete
+		locale := false
+		if ip := net.ParseIP(h.Address); ip != nil && ip.IsLoopback() {
+			locale = true
+		}
 		for j := range h.Ports {
 			p := &h.Ports[j]
 			if p.State != "open" {
@@ -64,6 +71,15 @@ func AnalyzePorts(hosts []Host, ora time.Time) {
 				continue
 			}
 			p.Notes = analizzaPorta(p, ora)
+			if locale {
+				tenute := p.Notes[:0]
+				for _, n := range p.Notes {
+					if n.Check != "p_cleartext" && n.Check != "p_database" {
+						tenute = append(tenute, n)
+					}
+				}
+				p.Notes = tenute
+			}
 		}
 	}
 }
@@ -338,7 +354,7 @@ func cveENoteNuove(prev, cur *Scan) ([]CVERef, []NoteRef) {
 	}
 	var cve []CVERef
 	var note []NoteRef
-	confrontaNote := len(notePrima) > 0 || prev.Profile == cur.Profile
+	confrontaNote := prev.Analyzed && cur.Analyzed
 	for _, h := range cur.Hosts {
 		tutte := append([]Finding{}, h.Notes...)
 		for _, p := range h.Ports {

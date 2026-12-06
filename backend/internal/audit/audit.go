@@ -179,6 +179,9 @@ type Scan struct {
 	// la ricerca non è riuscita (in tutto o in parte)
 	CVEChecked time.Time `json:"cve_checked,omitempty"`
 	CVEError   string    `json:"cve_error,omitempty"`
+	// Analyzed: le porte hanno le note dell'analisi (scan fatti prima
+	// dell'analisi non le hanno: nel confronto non danno note "nuove")
+	Analyzed bool `json:"analyzed,omitempty"`
 }
 
 // Summary è la riga dello storico.
@@ -199,11 +202,11 @@ type Summary struct {
 	CVEs        int `json:"cves,omitempty"`
 	CVECritical int `json:"cve_critical,omitempty"`
 	// Notes: note dell'analisi delle porte critiche o di attenzione
-	Notes int `json:"notes,omitempty"`
-	OpenPorts  int       `json:"open_ports"`
-	Critical   int       `json:"critical"`
-	Warning    int       `json:"warning"`
-	Changes    int       `json:"changes"`
+	Notes     int `json:"notes,omitempty"`
+	OpenPorts int `json:"open_ports"`
+	Critical  int `json:"critical"`
+	Warning   int `json:"warning"`
+	Changes   int `json:"changes"`
 }
 
 // Summarize riassume uno scan.

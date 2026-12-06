@@ -10,6 +10,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -382,6 +383,10 @@ func (r *Reader) readSensors() []Sensor {
 				topo = r.topologia()
 			}
 			pk = packageCoretemp(d)
+			// più CPU fisiche: un gruppo per package, i core hanno gli stessi nomi
+			if pk > 0 {
+				chip = fmt.Sprintf("coretemp package %d", pk)
+			}
 		}
 		for _, in := range inputs {
 			base := strings.TrimSuffix(filepath.Base(in), "_input")

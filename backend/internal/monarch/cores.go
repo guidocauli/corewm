@@ -20,7 +20,7 @@ import (
 
 // coreInfo: un core fisico di un package.
 type coreInfo struct {
-	cpus []int // CPU logiche, in ordine
+	cpus []int  // CPU logiche, in ordine
 	tipo string // "P", "E" o "" (CPU non ibrida)
 	n    int    // numero di seguito tra i core dello stesso tipo
 }

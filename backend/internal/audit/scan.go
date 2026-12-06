@@ -77,16 +77,18 @@ func Run(ctx context.Context, o Options) (*Scan, error) {
 			if err == nil {
 				nameHosts(s.Hosts, inv)
 				AnalyzePorts(s.Hosts, time.Now())
+				s.Analyzed = true
 				if WithCVE(s.Profile) && !o.NoCVE {
-					// la ricerca dei CVE non fa fallire lo scan: l'errore resta a parte
+					// la ricerca dei CVE non fa fallire lo scan: l'errore resta a
+					// parte, e lo scan non conta come "CVE cercati" (il confronto
+					// col prossimo darebbe tutti i CVE per nuovi)
 					if e := LookupCVE(ctx, s, CVEOptions{Dir: o.Dir, Progress: o.Progress}); e != nil {
 						if errors.Is(e, ErrCancelled) {
 							err = e
 						} else {
 							s.CVEError = e.Error()
 						}
-					}
-					if err == nil {
+					} else {
 						s.CVEChecked = time.Now()
 					}
 				}
@@ -172,14 +174,16 @@ func RefreshCVE(ctx context.Context, id string, o CVEOptions) (*Scan, error) {
 		return nil, i18n.Errorf("scan %s is not a port scan", id)
 	}
 	AnalyzePorts(s.Hosts, time.Now())
+	s.Analyzed = true
 	s.CVEError = ""
 	if e := LookupCVE(ctx, s, o); e != nil {
 		if errors.Is(e, ErrCancelled) {
 			return nil, translated(e)
 		}
 		s.CVEError = e.Error()
+	} else {
+		s.CVEChecked = time.Now()
 	}
-	s.CVEChecked = time.Now()
 	if err := Save(s); err != nil {
 		return s, err
 	}

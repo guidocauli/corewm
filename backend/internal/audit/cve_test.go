@@ -112,8 +112,24 @@ func TestLookupCVE(t *testing.T) {
 	rifiuta := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusForbidden) }))
 	defer rifiuta.Close()
 	o.NVDURL, o.Refresh = rifiuta.URL, true
-	if err := LookupCVE(context.Background(), s, o); err == nil || s.Hosts[0].Ports[0].CVEs != nil {
+	if err := LookupCVE(context.Background(), s, o); err == nil || len(s.Hosts[0].Ports[0].CVEs) != 3 {
 		t.Fatalf("rifiuto: %v %+v", err, s.Hosts[0].Ports[0].CVEs)
+	}
+	// porta senza versione nel CPE né nel servizio: nessuna domanda, niente panico
+	if _, ok := domandaPorta(Port{Product: "x", CPE: []string{"cpe:/a:x:y"}}); ok {
+		t.Fatal("domanda senza versione")
+	}
+	if d, ok := domandaPorta(Port{Product: "nginx", CPE: []string{"cpe:/a:igor_sysoev:nginx:1.22.1"}}); !ok || d.Nome != "nginx" {
+		t.Fatalf("senza versione del servizio %+v", d)
+	}
+}
+
+// sulla stessa macchina niente servizi in chiaro né database "dalla rete"
+func TestAnalyzeLoopback(t *testing.T) {
+	h := []Host{{Address: "127.0.0.1", Status: "up", Ports: []Port{{Proto: "tcp", Port: 23, State: "open", Service: "telnet"}, {Proto: "tcp", Port: 6379, State: "open", Service: "redis"}}}}
+	AnalyzePorts(h, time.Now())
+	if len(h[0].Ports[0].Notes)+len(h[0].Ports[1].Notes) != 0 {
+		t.Fatalf("%+v", h[0].Ports)
 	}
 }
 
@@ -173,9 +189,9 @@ func TestAnalyzePorts(t *testing.T) {
 // CVE nuovi tra due scan con i CVE cercati
 func TestCompareCVE(t *testing.T) {
 	porta := func(cve ...CVE) []Port { return []Port{{Proto: "tcp", Port: 22, State: "open", CVEs: cve}} }
-	prev := &Scan{ID: "a", Kind: KindPorts, Profile: ProfileFootprint, CVEChecked: time.Now(),
+	prev := &Scan{ID: "a", Kind: KindPorts, Profile: ProfileFootprint, CVEChecked: time.Now(), Analyzed: true,
 		Hosts: []Host{{Address: "10.0.0.5", Status: "up", Ports: porta(CVE{ID: "CVE-1", Severity: "high"})}}}
-	cur := &Scan{ID: "b", Kind: KindPorts, Profile: ProfileFootprint, CVEChecked: time.Now(),
+	cur := &Scan{ID: "b", Kind: KindPorts, Profile: ProfileFootprint, CVEChecked: time.Now(), Analyzed: true,
 		Hosts: []Host{{Address: "10.0.0.5", Status: "up", Ports: porta(CVE{ID: "CVE-1", Severity: "high"}, CVE{ID: "CVE-2", Severity: "critical", Score: 9.8}, CVE{ID: "CVE-3", Fixed: true})}}}
 	c := Compare(prev, cur)
 	if len(c.NewCVEs) != 1 || c.NewCVEs[0].ID != "CVE-2" || c.Empty() {

@@ -104,6 +104,8 @@ Item {
                 id: chiave
                 visible: !Core.strumenti.nvd_key
                 width: 300
+                // la chiave non si mostra sullo schermo
+                Component.onCompleted: input.echoMode = TextInput.Password
                 onInvio: if (testo.trim()) { Core.salvaChiaveNVD(testo.trim()); testo = "" }
             }
             Pulsante {
