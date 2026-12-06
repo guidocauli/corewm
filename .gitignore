@@ -2,3 +2,4 @@
 /bin/
 /dist/
 /compositor/target/
+backend/cmd/corewmctl/corewmctl
