@@ -3838,3 +3838,25 @@ impl CoreWm {
         });
     }
 }
+
+thread_local! {
+    static GIRI: std::cell::Cell<(Option<Instant>, u32, std::time::Duration)> = const { std::cell::Cell::new((None, 0, std::time::Duration::ZERO)) };
+}
+
+/// COREWM_DEBUG_COMMITS=1: giri del ciclo e tempo del lavoro di fine giro.
+pub fn misura_giro(d: std::time::Duration) {
+    if !conta_commit_attivo() {
+        return;
+    }
+    GIRI.with(|g| {
+        let (inizio, n, t) = g.get();
+        let inizio = inizio.unwrap_or_else(Instant::now);
+        let (n, t) = (n + 1, t + d);
+        if inizio.elapsed() >= std::time::Duration::from_secs(5) {
+            tracing::info!("ciclo in 5 s: {n} giri, {:.0} ms a fine giro", t.as_secs_f64() * 1000.0);
+            g.set((Some(Instant::now()), 0, std::time::Duration::ZERO));
+        } else {
+            g.set((Some(inizio), n, t));
+        }
+    });
+}

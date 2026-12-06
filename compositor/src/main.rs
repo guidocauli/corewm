@@ -292,10 +292,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         dati.esegui(c);
     }
     event_loop.run(None, &mut dati, |dati| {
+        let t0 = std::time::Instant::now();
         dati.aggiorna_elenchi();
         dati.passo_animazioni();
         ipc::notifica(dati);
         let _ = dati.display_handle.flush_clients();
+        state::misura_giro(t0.elapsed());
     })?;
     // fine della sessione (corewmctl exit, menu Esci): si esce subito, senza
     // aspettare la chiusura ordinata di DRM, libinput e client, che su alcune
