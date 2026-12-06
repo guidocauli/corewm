@@ -1,5 +1,6 @@
 // Morrigan — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
-// CVE: i bollettini dei servizi dell'ultimo port scan mostrato (NVD e OSV),
+// CVE: i bollettini dei servizi dell'ultimo port scan mostrato o dei
+// pacchetti dei servizi in ascolto dell'ultimo audit locale (NVD e OSV),
 // uno per riga con gli host e le porte colpiti, ordinati per gravità; a
 // destra il bollettino scelto (descrizione, CVSS, fonti, stato nella
 // distribuzione, riferimenti). Ricerca, filtro sui corretti dalla
@@ -8,14 +9,23 @@ import QtQuick
 
 Item {
     id: pag
-    readonly property var s: Core.risultati.ports
+    readonly property var s: Core.risultati[Core.fonteCVE]
     property string scelto: ""
     property bool mostraCorretti: false
 
     // un CVE per riga, con le porte colpite
     readonly property var tutti: {
         const m = {}
-        for (const h of (s ? s.hosts || [] : []))
+        // audit locale: i pacchetti, con programmi e socket
+        for (const p of (s && Core.fonteCVE === "local" ? s.packages || [] : []))
+            for (const c of (p.cves || [])) {
+                const x = m[c.id] || (m[c.id] = Object.assign({}, c, { porte: [], prodotti: [] }))
+                for (const k of (p.sockets || [])) if (x.porte.indexOf(k) < 0) x.porte.push(k)
+                const prod = p.name + " " + p.version
+                if (x.prodotti.indexOf(prod) < 0) x.prodotti.push(prod)
+                if (!c.fixed) x.fixed = false
+            }
+        for (const h of (s && Core.fonteCVE === "ports" ? s.hosts || [] : []))
             for (const p of (h.ports || []))
                 for (const c of (p.cves || [])) {
                     const x = m[c.id] || (m[c.id] = Object.assign({}, c, { porte: [], prodotti: [] }))
@@ -45,6 +55,22 @@ Item {
         width: parent.width
         spacing: 10
         Titoletto { width: parent.width; testo: "ui.mr_sez_cve" }
+        // port scan o questa macchina
+        Row {
+            spacing: 8
+            Repeater {
+                model: ["ports", "local"]
+                Pulsante {
+                    required property var modelData
+                    implicitHeight: 26
+                    dimensione: 12
+                    accento: Core.fonteCVE === modelData
+                    contorno: Core.fonteCVE !== modelData
+                    testo: Core.tr("ui.mr_cve_fonte_" + modelData)
+                    onPremuto: { if (Core.fonteCVE !== modelData) { Core.fonteCVE = modelData; Core.filtroCVE = "" } }
+                }
+            }
+        }
         Row {
             spacing: 12
             CampoTesto {
@@ -70,13 +96,13 @@ Item {
                 testo: Core.tr(pag.s && pag.s.cve_checked ? "ui.mr_cve_aggiorna" : "ui.mr_cve_cerca")
                 enabled: Core.lavoro === null && pag.s !== null && !pag.s.error
                 opacity: enabled ? 1 : 0.5
-                onPremuto: Core.avviaCVE(pag.s.id, !!pag.s.cve_checked)
+                onPremuto: Core.avviaCVE(pag.s.id, !!pag.s.cve_checked, Core.fonteCVE)
             }
         }
         Text {
             width: parent.width
             wrapMode: Text.WordWrap
-            text: !pag.s ? Core.tr("ui.mr_cve_senza_scan")
+            text: !pag.s ? Core.tr(Core.fonteCVE === "local" ? "ui.mr_cve_senza_locale" : "ui.mr_cve_senza_scan")
                   : Core.tr("ui.mr_ultimo", Core.quando(pag.s.started), pag.s.target) + " · "
                     + (pag.s.cve_checked ? Core.tr("ui.mr_cve_elenco", pag.tutti.length - pag.nCorretti, pag.nCorretti, Core.quando(pag.s.cve_checked))
                                          : Core.tr("ui.mr_cve_mai"))
@@ -147,7 +173,8 @@ Item {
                     Text { width: 140; text: riga.modelData.id; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12; font.weight: Font.Bold }
                     Text {
                         width: 90
-                        text: riga.modelData.score ? riga.modelData.score.toFixed(1) + " " + Core.tr("ui.mr_gravita_" + riga.modelData.severity) : Core.tr("ui.mr_gravita_nd")
+                        text: riga.modelData.score ? riga.modelData.score.toFixed(1) + " " + Core.tr("ui.mr_gravita_" + riga.modelData.severity)
+                              : Core.tr("ui.mr_gravita_" + (riga.modelData.severity || "nd"))
                         color: Core.coloreCVE(riga.modelData.severity)
                         font.family: Core.fontMono; font.pixelSize: 11
                     }
@@ -202,7 +229,8 @@ Item {
             Testo {
                 width: parent.width
                 wrapMode: TextEdit.Wrap
-                text: [col.c.score ? "CVSS " + col.c.score.toFixed(1) + " · " + Core.tr("ui.mr_gravita_" + col.c.severity) : Core.tr("ui.mr_gravita_nd"),
+                text: [col.c.score ? "CVSS " + col.c.score.toFixed(1) + " · " + Core.tr("ui.mr_gravita_" + col.c.severity)
+                       : Core.tr("ui.mr_gravita_" + (col.c.severity || "nd")),
                        col.c.published ? Core.tr("ui.mr_cve_pubblicato", col.c.published) : "",
                        Core.tr("ui.mr_cve_fonti", (col.c.sources || []).map(x => x.toUpperCase()).join(" + "))].filter(x => x).join("  ·  ")
                 color: Core.coloreCVE(col.c.severity)

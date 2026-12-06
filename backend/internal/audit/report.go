@@ -79,6 +79,11 @@ footer{margin-top:40px;color:var(--fioco);font-size:12px}
 <table><tr><th>{{T "mr_porta"}}</th><th>{{T "mr_indirizzo"}}</th><th>{{T "mr_processo"}}</th><th>{{T "mr_esposizione"}}</th></tr>
 {{range .S.Sockets}}<tr><td>{{.Port}}/{{.Proto}}</td><td>{{.Address}}</td><td>{{.Process}}</td><td class="{{if eq .Exposure "all"}}warning{{else}}info{{end}}">{{T (printf "mr_esp_%s" .Exposure)}}</td></tr>{{end}}
 </table>
+{{if .S.Packages}}<h2>{{T "mr_pacchetti"}} ({{len .S.Packages}})</h2>
+<table><tr><th>{{T "mr_pacchetto"}}</th><th>{{T "mr_versione"}}</th><th>{{T "mr_programmi"}}</th><th>CVE</th></tr>
+{{range .S.Packages}}<tr><td>{{.Name}}</td><td>{{.Version}}</td><td>{{range .Programs}}{{.}} {{end}}<div class="sotto">{{range .Sockets}}{{.}}<br>{{end}}</div></td>
+<td>{{if .CVEs}}<table>{{range .CVEs}}<tr><td class="{{ClasseCVE .}}">{{.ID}}</td><td class="{{ClasseCVE .}}">{{if .Score}}{{printf "%.1f" .Score}}{{end}}</td><td>{{if .Fixed}}<span class="ok">{{T "mr_cve_corretto_breve"}} {{.Distro}}</span>{{else}}{{Breve .Summary}}{{end}}</td></tr>{{end}}</table>{{end}}</td></tr>{{end}}
+</table>{{if .S.CVEError}}<div class="critical">{{.S.CVEError}}</div>{{end}}{{end}}
 {{if .S.Suid}}<h2>{{T "mr_suid"}} ({{len .S.Suid}})</h2><pre>{{range .S.Suid}}{{.}}
 {{end}}</pre>{{end}}{{end}}
 
@@ -161,7 +166,11 @@ func ReportHTML(s *Scan) ([]byte, error) {
 			} else if x.Severity == "high" {
 				cl = "warning"
 			}
-			r = append(r, rigaReport{Classe: cl, Segno: "+", Testo: T("mr_notif_cve", x.ID, fmt.Sprintf("%.1f", x.Score), x.Host, fmt.Sprintf("%d/%s", x.Port, x.Proto))})
+			dove, cosa := x.Host, fmt.Sprintf("%d/%s", x.Port, x.Proto)
+			if x.Package != "" {
+				dove, cosa = x.Package, x.Version
+			}
+			r = append(r, rigaReport{Classe: cl, Segno: "+", Testo: T("mr_notif_cve", x.ID, fmt.Sprintf("%.1f", x.Score), dove, cosa)})
 		}
 		d["Cambi"] = r
 	}

@@ -226,3 +226,72 @@ func TestDomandaPorta(t *testing.T) {
 		t.Fatalf("%q", d.CPE)
 	}
 }
+
+func TestPunteggioCVSS3(t *testing.T) {
+	for v, atteso := range map[string]float64{
+		"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H": 9.8,
+		"CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N": 5.9,
+		"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H": 10,
+		"CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N": 5.5,
+		"CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N": 6.1,
+		"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N": 0,
+		"CVSS:4.0/AV:N": 0,
+	} {
+		if p := punteggioCVSS3(v); p != atteso {
+			t.Errorf("%s: %v, atteso %v", v, p, atteso)
+		}
+	}
+}
+
+func TestVersioneOriginale(t *testing.T) {
+	for v, a := range map[string]string{"1:9.6p1-3ubuntu13.5": "9.6p1", "2.4.62-1~deb12u2": "2.4.62", "9.9p2-1": "9.9p2", "1.2.3+dfsg-4": "1.2.3", "5.1": "5.1"} {
+		if g := versioneOriginale(v); g != a {
+			t.Errorf("%s: %s", v, g)
+		}
+	}
+}
+
+func TestEcosistemaOSV(t *testing.T) {
+	for _, x := range []struct {
+		s    sistema
+		e, l string
+	}{
+		{sistema{ID: "debian", Versione: "12"}, "Debian:12", "Debian 12"},
+		{sistema{ID: "ubuntu", Versione: "24.04", VersioneLunga: "24.04.5 LTS (Noble Numbat)"}, "Ubuntu:24.04:LTS", "Ubuntu 24.04"},
+		{sistema{ID: "ubuntu", Versione: "24.10"}, "Ubuntu:24.10", "Ubuntu 24.10"},
+		{sistema{ID: "almalinux", Versione: "9.5"}, "AlmaLinux:9", "AlmaLinux 9"},
+		{sistema{ID: "arch"}, "", ""},
+	} {
+		if e, l := ecosistemaOSV(x.s); e != x.e || l != x.l {
+			t.Errorf("%+v: %s %s", x.s, e, l)
+		}
+	}
+}
+
+func TestDomandaPacchetto(t *testing.T) {
+	d, ok := domandaPacchetto(Package{Name: "openssh-server", Source: "openssh", Version: "1:9.6p1-3ubuntu13.5", Upstream: "9.6p1", Manager: "dpkg", Ecosystem: "Ubuntu:24.04:LTS"}, "Ubuntu 24.04")
+	if !ok || d.CPE[0] != "cpe:2.3:a:openbsd:openssh:9.6p1" || d.Distro.Nome != "openssh" || d.Distro.Versione != "1:9.6p1-3ubuntu13.5" {
+		t.Fatalf("%+v %+v", d, d.Distro)
+	}
+	// Arch: niente OSV, solo NVD per i servizi noti
+	d, ok = domandaPacchetto(Package{Name: "nginx", Source: "nginx", Version: "1.26.2-1", Upstream: "1.26.2", Manager: "pacman"}, "")
+	if !ok || d.Distro != nil || d.CPE[0] != "cpe:2.3:a:f5:nginx:1.26.2" {
+		t.Fatalf("%+v", d)
+	}
+	if _, ok := domandaPacchetto(Package{Name: "foo", Version: "1-1", Manager: "pacman"}, ""); ok {
+		t.Fatal("pacchetto sconosciuto senza ecosistema")
+	}
+}
+
+func TestParseSSPID(t *testing.T) {
+	l := ParseSS(`tcp LISTEN 0 128 0.0.0.0:22 0.0.0.0:* users:(("sshd",pid=812,fd=3))`)
+	if len(l) != 1 || l[0].Process != "sshd" || l[0].PID != 812 {
+		t.Fatalf("%+v", l)
+	}
+}
+
+func TestPrimaRiga(t *testing.T) {
+	if g := primaRiga("uno\\r\\n\\r\\ndue\nsecondo"); g != "uno due" {
+		t.Errorf("%q", g)
+	}
+}

@@ -6,6 +6,14 @@ import QtQuick
 
 Flickable {
     id: pag
+    // CVE aperti nei pacchetti (e quanti critici o alti)
+    readonly property var nCVE: {
+        let n = 0, g = 0
+        for (const p of (s ? s.packages || [] : []))
+            for (const c of (p.cves || []))
+                if (!c.fixed) { n++; if (c.severity === "critical" || c.severity === "high") g++ }
+        return [n, g]
+    }
     readonly property var s: Core.risultati.local
     readonly property var cambi: s && s.changes ? s.changes : null
     readonly property var nuovi: cambi ? (cambi.new_findings || []).map(f => f.check + "|" + (f.subject || "")) : []
@@ -148,6 +156,76 @@ Flickable {
                     text: Core.tr("ui.mr_esp_" + modelData.exposure)
                     color: modelData.exposure === "all" ? (Core.c.maintenance || "#ffb020") : Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 12
+                }
+            }
+        }
+        // pacchetti dei programmi in ascolto e i loro CVE
+        Titoletto { width: parent.width; testo: "ui.mr_pacchetti"; visible: pag.s !== null && !pag.s.error }
+        Row {
+            visible: pag.s !== null && !pag.s.error
+            x: 12
+            spacing: 10
+            Pulsante {
+                implicitHeight: 24
+                dimensione: 11
+                contorno: true
+                testo: Core.tr(pag.s && pag.s.cve_checked ? "ui.mr_cve_aggiorna" : "ui.mr_cve_cerca")
+                enabled: Core.lavoro === null
+                opacity: enabled ? 1 : 0.5
+                onPremuto: Core.avviaCVE(pag.s.id, !!pag.s.cve_checked, "local")
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: !pag.s ? "" : pag.s.cve_error ? pag.s.cve_error
+                      : (pag.s.packages || []).length === 0 ? Core.tr("ui.mr_pacchetti_nessuno")
+                      : pag.s.cve_checked ? Core.tr("ui.mr_cve_sintesi", pag.nCVE[0], pag.nCVE[1], Core.quando(pag.s.cve_checked))
+                      : Core.tr("ui.mr_cve_mai")
+                color: pag.s && pag.s.cve_error ? Core.c.critical : pag.nCVE[1] > 0 ? Core.c.critical : Core.c.dim_text
+                font.family: Core.fontMono; font.pixelSize: 11
+            }
+        }
+        Repeater {
+            model: pag.s ? (pag.s.packages || []) : []
+            Column {
+                id: pk
+                required property var modelData
+                readonly property var aperti: (modelData.cves || []).filter(c => !c.fixed)
+                readonly property int corretti: (modelData.cves || []).length - aperti.length
+                x: 12
+                width: parent.width - 12
+                Row {
+                    height: 22
+                    Testo { width: 260; elide: Text.ElideRight; text: pk.modelData.name; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                    Testo { width: 230; elide: Text.ElideRight; text: pk.modelData.version; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                    Testo {
+                        width: pk.width - 490
+                        elide: Text.ElideRight
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: pk.modelData.programs.join(", ") + "  ·  " + pk.modelData.sockets.join(", ")
+                        color: pk.modelData.exposure === "all" ? (Core.c.maintenance || "#ffb020") : Core.c.dim_text
+                        font.family: Core.fontMono; font.pixelSize: 11
+                    }
+                }
+                Item {
+                    visible: (pk.modelData.cves || []).length > 0
+                    width: rigaCVE.implicitWidth; height: visible ? 20 : 0
+                    Text {
+                        id: rigaCVE
+                        x: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: (pk.aperti.length ? Core.tr("ui.mr_cve_pacchetto", pk.aperti.length, pk.aperti[0].id, pk.aperti[0].score ? pk.aperti[0].score.toFixed(1) : Core.tr("ui.mr_gravita_" + (pk.aperti[0].severity || "nd")))
+                                              : Core.tr("ui.mr_cve_porta_nessuno"))
+                              + (pk.corretti ? "  ·  " + Core.tr("ui.mr_cve_porta_corretti", pk.corretti, pk.modelData.cves[0].distro || "") : "") + "  ›"
+                        color: pk.aperti.length ? Core.coloreCVE(pk.aperti[0].severity) : "#39ff88"
+                        font.family: Core.fontMono; font.pixelSize: 11; font.underline: areaCVE.containsMouse
+                    }
+                    MouseArea {
+                        id: areaCVE
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { Core.fonteCVE = "local"; Core.filtroCVE = pk.modelData.name; Core.pagina = "cve" }
+                    }
                 }
             }
         }

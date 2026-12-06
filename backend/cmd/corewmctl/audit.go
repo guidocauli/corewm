@@ -260,15 +260,23 @@ func auditCVE(dir, id string, rifai, follow bool) error {
 	if jsonOut {
 		return printJSON(s)
 	}
+	riga := func(dove string, c audit.CVE) {
+		stato := ""
+		if c.Fixed {
+			stato = " (" + i18n.Msg("fixed in") + " " + c.Distro + ")"
+		}
+		fmt.Printf("%s  %-16s %4.1f %-8s%s\n", dove, c.ID, c.Score, c.Severity, stato)
+	}
 	for _, h := range s.Hosts {
 		for _, p := range h.Ports {
 			for _, c := range p.CVEs {
-				stato := ""
-				if c.Fixed {
-					stato = " (" + i18n.Msg("fixed in") + " " + c.Distro + ")"
-				}
-				fmt.Printf("%s  %d/%s  %-16s %4.1f %-8s %s\n", h.Address, p.Port, p.Proto, c.ID, c.Score, c.Severity, stato)
+				riga(fmt.Sprintf("%s %d/%s", h.Address, p.Port, p.Proto), c)
 			}
+		}
+	}
+	for _, p := range s.Packages {
+		for _, c := range p.CVEs {
+			riga(p.Name+" "+p.Version, c)
 		}
 	}
 	if s.CVEError != "" {

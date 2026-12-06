@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -238,23 +239,7 @@ type cercatore struct {
 // riconosciuto e li scrive nelle porte. Un errore di rete non toglie i CVE
 // già trovati: torna insieme ai risultati parziali.
 func LookupCVE(ctx context.Context, s *Scan, o CVEOptions) error {
-	c := &cercatore{o: o, chiave: NVDKey(o.Dir), client: o.Client, cache: o.CacheDir}
-	if c.client == nil {
-		c.client = &http.Client{Timeout: 60 * time.Second}
-	}
-	c.pausa = o.Pause
-	if c.pausa == 0 {
-		// NVD: 5 richieste in 30 s senza chiave, 50 con la chiave
-		c.pausa = 6500 * time.Millisecond
-		if c.chiave != "" {
-			c.pausa = 700 * time.Millisecond
-		}
-	}
-	if c.cache == "" {
-		if d, err := os.UserCacheDir(); err == nil {
-			c.cache = filepath.Join(d, "corewm", "morrigan", "cve")
-		}
-	}
+	c := nuovoCercatore(o)
 	// domande distinte
 	domande := map[string]domanda{}
 	var ordine []string
@@ -272,6 +257,33 @@ func LookupCVE(ctx context.Context, s *Scan, o CVEOptions) error {
 			}
 		}
 	}
+	return c.tutte(ctx, s, domande, ordine)
+}
+
+func nuovoCercatore(o CVEOptions) *cercatore {
+	c := &cercatore{o: o, chiave: NVDKey(o.Dir), client: o.Client, cache: o.CacheDir}
+	if c.client == nil {
+		c.client = &http.Client{Timeout: 60 * time.Second}
+	}
+	c.pausa = o.Pause
+	if c.pausa == 0 {
+		// NVD: 5 richieste in 30 s senza chiave, 50 con la chiave
+		c.pausa = 6500 * time.Millisecond
+		if c.chiave != "" {
+			c.pausa = 700 * time.Millisecond
+		}
+	}
+	if c.cache == "" {
+		if d, err := os.UserCacheDir(); err == nil {
+			c.cache = filepath.Join(d, "corewm", "morrigan", "cve")
+		}
+	}
+	return c
+}
+
+// tutte: le domande del port scan, poi i CVE nelle porte.
+func (c *cercatore) tutte(ctx context.Context, s *Scan, domande map[string]domanda, ordine []string) error {
+	o := c.o
 	risposte := map[string][]CVE{}
 	var primoErr error
 	for i, k := range ordine {
@@ -576,7 +588,7 @@ func (c *cercatore) osv(ctx context.Context, d *pacchettoDistro) ([]CVE, error) 
 			x.ID = id
 			x.Sources = []string{"osv"}
 			if x.Summary == "" {
-				x.Summary = v.Summary
+				x.Summary = primaRiga(v.Summary)
 				if x.Summary == "" {
 					x.Summary = primaRiga(v.Details)
 				}
@@ -585,8 +597,21 @@ func (c *cercatore) osv(ctx context.Context, d *pacchettoDistro) ([]CVE, error) 
 				x.Published = dataBreve(v.Published)
 			}
 			for _, s := range v.Severity {
-				if strings.HasPrefix(s.Type, "CVSS") && x.Vector == "" {
+				switch {
+				case strings.HasPrefix(s.Type, "CVSS_V3") && x.Score == 0:
+					// punteggio dal vettore CVSS 3
 					x.Vector = s.Score
+					if p := punteggioCVSS3(s.Score); p > 0 {
+						x.Score = p
+						x.Severity = gravitaDaPunteggio(p)
+					}
+				case strings.HasPrefix(s.Type, "CVSS") && x.Vector == "":
+					x.Vector = s.Score
+				case s.Type == "Ubuntu" && x.Severity == "":
+					// priorità di Ubuntu: negligible, low, medium, high, critical
+					if g := strings.ToLower(s.Score); g == "low" || g == "medium" || g == "high" || g == "critical" {
+						x.Severity = g
+					}
 				}
 			}
 			for i, ref := range v.References {
@@ -627,12 +652,69 @@ func dataBreve(s string) string {
 }
 
 func primaRiga(s string) string {
+	// alcuni bollettini (Ubuntu) hanno gli a capo scritti come testo "\r\n"
+	s = strings.NewReplacer(`\r\n`, " ", `\n`, " ", `\r`, "", "\r", "").Replace(s)
 	s = strings.TrimSpace(s)
 	if i := strings.IndexByte(s, '\n'); i > 0 {
 		s = s[:i]
 	}
-	if len(s) > 300 {
-		s = s[:300] + "…"
+	s = strings.Join(strings.Fields(s), " ")
+	if r := []rune(s); len(r) > 300 {
+		s = string(r[:300]) + "…"
 	}
 	return s
+}
+
+// punteggioCVSS3: il punteggio di base di un vettore CVSS 3.0/3.1
+// ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" → 9.8); 0 se illeggibile.
+func punteggioCVSS3(v string) float64 {
+	if !strings.HasPrefix(v, "CVSS:3.") {
+		return 0
+	}
+	m := map[string]string{}
+	for _, p := range strings.Split(v, "/")[1:] {
+		if k, x, ok := strings.Cut(p, ":"); ok {
+			m[k] = x
+		}
+	}
+	tab := func(k string, t map[string]float64) (float64, bool) { x, ok := t[m[k]]; return x, ok }
+	av, ok1 := tab("AV", map[string]float64{"N": 0.85, "A": 0.62, "L": 0.55, "P": 0.2})
+	ac, ok2 := tab("AC", map[string]float64{"L": 0.77, "H": 0.44})
+	ui, ok3 := tab("UI", map[string]float64{"N": 0.85, "R": 0.62})
+	cia := map[string]float64{"H": 0.56, "L": 0.22, "N": 0}
+	c, ok4 := tab("C", cia)
+	i, ok5 := tab("I", cia)
+	a, ok6 := tab("A", cia)
+	cambio := m["S"] == "C"
+	prT := map[string]float64{"N": 0.85, "L": 0.62, "H": 0.27}
+	if cambio {
+		prT = map[string]float64{"N": 0.85, "L": 0.68, "H": 0.5}
+	}
+	pr, ok7 := tab("PR", prT)
+	if !(ok1 && ok2 && ok3 && ok4 && ok5 && ok6 && ok7) || (m["S"] != "U" && m["S"] != "C") {
+		return 0
+	}
+	iss := 1 - (1-c)*(1-i)*(1-a)
+	var impatto float64
+	if cambio {
+		impatto = 7.52*(iss-0.029) - 3.25*math.Pow(iss-0.02, 15)
+	} else {
+		impatto = 6.42 * iss
+	}
+	if impatto <= 0 {
+		return 0
+	}
+	sfrutt := 8.22 * av * ac * pr * ui
+	var base float64
+	if cambio {
+		base = math.Min(1.08*(impatto+sfrutt), 10)
+	} else {
+		base = math.Min(impatto+sfrutt, 10)
+	}
+	// arrotondamento per eccesso alla prima cifra (CVSS 3.1)
+	n := int(math.Round(base * 100000))
+	if n%10000 == 0 {
+		return float64(n) / 100000
+	}
+	return (math.Floor(float64(n)/10000) + 1) / 10
 }

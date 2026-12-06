@@ -231,7 +231,11 @@ func notifyChanges(s *Scan) {
 	for _, x := range c.NewCVEs {
 		if x.Severity == "critical" || x.Severity == "high" {
 			critica = critica || x.Severity == "critical"
-			righe = append(righe, i18n.T("ui.mr_notif_cve", x.ID, fmt.Sprintf("%.1f", x.Score), x.Host, fmt.Sprintf("%d/%s", x.Port, x.Proto)))
+			if x.Package != "" {
+				righe = append(righe, i18n.T("ui.mr_notif_cve", x.ID, fmt.Sprintf("%.1f", x.Score), x.Package, x.Version))
+			} else {
+				righe = append(righe, i18n.T("ui.mr_notif_cve", x.ID, fmt.Sprintf("%.1f", x.Score), x.Host, fmt.Sprintf("%d/%s", x.Port, x.Proto)))
+			}
 		}
 	}
 	for _, n := range c.NewNotes {

@@ -53,7 +53,7 @@ func sezioni(out string) map[string]string {
 	return m
 }
 
-var reProcesso = regexp.MustCompile(`users:\(\("([^"]+)"`)
+var reProcesso = regexp.MustCompile(`users:\(\("([^"]+)"(?:,pid=(\d+))?`)
 
 // ParseSS legge "ss -H -tuln[p]": protocollo, indirizzo, porta, processo.
 func ParseSS(out string) []Socket {
@@ -91,6 +91,7 @@ func ParseSS(out string) []Socket {
 		s := Socket{Proto: proto, Address: addr, Port: port}
 		if m := reProcesso.FindStringSubmatch(r); m != nil {
 			s.Process = m[1]
+			s.PID, _ = strconv.Atoi(m[2])
 		}
 		switch {
 		case iface == "lo":
@@ -127,18 +128,49 @@ func ParseSS(out string) []Socket {
 // "ss -H -tuln" (senza processi), per ParseSS.
 func procNet() string {
 	var b strings.Builder
+	proprietari := proprietariSocket()
 	for _, t := range []struct{ file, proto string }{{"tcp", "tcp"}, {"tcp6", "tcp"}, {"udp", "udp"}, {"udp6", "udp"}} {
 		dati, err := os.ReadFile("/proc/net/" + t.file)
 		if err != nil {
 			continue
 		}
-		b.WriteString(ParseProcNet(string(dati), t.proto))
+		b.WriteString(parseProcNet(string(dati), t.proto, proprietari))
 	}
 	return b.String()
 }
 
+// proprietariSocket: inode del socket → processo (PID e nome), dai
+// descrittori in /proc/PID/fd che si possono leggere (i propri processi;
+// tutti con i privilegi). Senza ss è l'unico modo di sapere chi ascolta.
+func proprietariSocket() map[string][2]string {
+	out := map[string][2]string{}
+	dirs, _ := filepath.Glob("/proc/[0-9]*/fd")
+	for _, d := range dirs {
+		fds, err := os.ReadDir(d)
+		if err != nil {
+			continue
+		}
+		pid := filepath.Base(filepath.Dir(d))
+		nome := ""
+		for _, fd := range fds {
+			l, err := os.Readlink(filepath.Join(d, fd.Name()))
+			if err != nil || !strings.HasPrefix(l, "socket:[") {
+				continue
+			}
+			if nome == "" {
+				b, _ := os.ReadFile(filepath.Join("/proc", pid, "comm"))
+				nome = strings.TrimSpace(string(b))
+			}
+			out[strings.TrimSuffix(strings.TrimPrefix(l, "socket:["), "]")] = [2]string{pid, nome}
+		}
+	}
+	return out
+}
+
 // ParseProcNet converte una tabella di /proc/net nel formato di ss.
-func ParseProcNet(dati, proto string) string {
+func ParseProcNet(dati, proto string) string { return parseProcNet(dati, proto, nil) }
+
+func parseProcNet(dati, proto string, proprietari map[string][2]string) string {
 	var b strings.Builder
 	for i, r := range strings.Split(dati, "\n") {
 		c := strings.Fields(r)
@@ -197,7 +229,13 @@ func ParseProcNet(dati, proto string) string {
 		} else if len(raw) == 16 {
 			a = "[" + a + "]"
 		}
-		b.WriteString(proto + " " + stato + " 0 0 " + a + ":" + strconv.FormatUint(port, 10) + " *:*\n")
+		utente := ""
+		if len(c) > 9 {
+			if p, ok := proprietari[c[9]]; ok && p[1] != "" && !strings.ContainsAny(p[1], `"()`) {
+				utente = ` users:(("` + p[1] + `",pid=` + p[0] + `,fd=0))`
+			}
+		}
+		b.WriteString(proto + " " + stato + " 0 0 " + a + ":" + strconv.FormatUint(port, 10) + " *:*" + utente + "\n")
 	}
 	return b.String()
 }

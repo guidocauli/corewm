@@ -150,12 +150,12 @@ Singleton {
     }
     function annulla() { if (procScan.running) procScan.signal(15) }
     // ricerca dei CVE (e analisi delle porte) di uno scan salvato
-    function avviaCVE(id, rifai) {
+    function avviaCVE(id, rifai, kind) {
         if (lavoro || !id) return
         errore = ""
         let cmd = [ctl, "--json", "audit", "cve", id, "--follow"]
         if (rifai) cmd.push("--refresh")
-        lavoro = { kind: "ports", percent: 0, task: "CVE" }
+        lavoro = { kind: kind || "ports", percent: 0, task: "CVE" }
         procScan.command = cmd
         procScan.running = true
     }
@@ -191,6 +191,8 @@ Singleton {
     }
     // filtro della pagina CVE (dalla pagina Porte: "host porta/proto")
     property string filtroCVE: ""
+    // di quale risultato mostra i CVE la pagina CVE: "ports" o "local"
+    property string fonteCVE: "ports"
     function apriURL(u) { if (/^https?:\/\//.test(u)) Quickshell.execDetached([ctl, "open", u]) }
     Process {
         id: procChiave

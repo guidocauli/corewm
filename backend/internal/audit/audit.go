@@ -102,6 +102,7 @@ type Socket struct {
 	Address string `json:"address"`
 	Port    int    `json:"port"`
 	Process string `json:"process,omitempty"`
+	PID     int    `json:"pid,omitempty"`
 	// Exposure: all (tutte le interfacce), local (solo loopback), address
 	Exposure string `json:"exposure"`
 }
@@ -127,7 +128,10 @@ type Changes struct {
 
 // CVERef: un CVE su una porta di un host, per il confronto e le notifiche.
 type CVERef struct {
-	Host     string  `json:"host"`
+	Host string `json:"host"`
+	// Package: audit locale, il pacchetto (con la versione in Version)
+	Package  string  `json:"package,omitempty"`
+	Version  string  `json:"version,omitempty"`
 	Proto    string  `json:"proto"`
 	Port     int     `json:"port"`
 	ID       string  `json:"id"`
@@ -174,7 +178,9 @@ type Scan struct {
 	Findings   []Finding `json:"findings,omitempty"`
 	Sockets    []Socket  `json:"sockets,omitempty"`
 	Suid       []string  `json:"suid,omitempty"`
-	Changes    *Changes  `json:"changes,omitempty"`
+	// Packages: audit locale, i pacchetti dei programmi in ascolto con i CVE
+	Packages []Package `json:"packages,omitempty"`
+	Changes  *Changes  `json:"changes,omitempty"`
 	// CVEChecked: quando si sono cercati i CVE dei servizi; CVEError: perché
 	// la ricerca non è riuscita (in tutto o in parte)
 	CVEChecked time.Time `json:"cve_checked,omitempty"`
@@ -239,6 +245,17 @@ func (s *Scan) Summarize() Summary {
 						r.CVECritical++
 					}
 				}
+			}
+		}
+	}
+	for _, p := range s.Packages {
+		for _, c := range p.CVEs {
+			if c.Fixed {
+				continue
+			}
+			r.CVEs++
+			if c.Severity == "critical" || c.Severity == "high" {
+				r.CVECritical++
 			}
 		}
 	}
@@ -506,6 +523,7 @@ func Compare(prev, cur *Scan) *Changes {
 		ordina(c.ClosedPorts)
 		c.NewCVEs, c.NewNotes = cveENoteNuove(prev, cur)
 	case KindLocal:
+		c.NewCVEs = cvePacchettiNuovi(prev, cur)
 		chiave := func(f Finding) string { return f.Check + "|" + f.Subject }
 		prima := map[string]bool{}
 		for _, f := range prev.Findings {

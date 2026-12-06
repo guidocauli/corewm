@@ -141,7 +141,7 @@ Item {
                 testo: Core.tr(pag.s && pag.s.cve_checked ? "ui.mr_cve_aggiorna" : "ui.mr_cve_cerca")
                 enabled: Core.lavoro === null
                 opacity: enabled ? 1 : 0.5
-                onPremuto: Core.avviaCVE(pag.s.id, !!pag.s.cve_checked)
+                onPremuto: Core.avviaCVE(pag.s.id, !!pag.s.cve_checked, "ports")
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -275,7 +275,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: { Core.filtroCVE = h.modelData.address + " " + p.modelData.port + "/" + p.modelData.proto; Core.pagina = "cve" }
+                            onClicked: { Core.fonteCVE = "ports"; Core.filtroCVE = h.modelData.address + " " + p.modelData.port + "/" + p.modelData.proto; Core.pagina = "cve" }
                         }
                     }
                     // uscita degli script NSE (profili completo, footprint, vuln), le prime righe

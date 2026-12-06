@@ -97,6 +97,22 @@ func Run(ctx context.Context, o Options) (*Scan, error) {
 	case KindLocal:
 		s.Target, s.Profile, s.Ports = machine, "", ""
 		s.Findings, s.Sockets, s.Suid, err = auditLocal(ctx, o.Privileged, s)
+		if err == nil {
+			// i pacchetti dei programmi in ascolto e i loro CVE
+			s.Packages = LocalPackages(ctx, s.Sockets)
+			s.Analyzed = true
+			if !o.NoCVE && len(s.Packages) > 0 {
+				if e := LookupLocalCVE(ctx, s, CVEOptions{Dir: o.Dir, Progress: o.Progress}); e != nil {
+					if errors.Is(e, ErrCancelled) {
+						err = e
+					} else {
+						s.CVEError = e.Error()
+					}
+				} else {
+					s.CVEChecked = time.Now()
+				}
+			}
+		}
 	default:
 		return nil, i18n.Errorf("unknown scan type: %s (arp, ports, local)", o.Kind)
 	}
@@ -170,13 +186,23 @@ func RefreshCVE(ctx context.Context, id string, o CVEOptions) (*Scan, error) {
 	if err != nil {
 		return nil, err
 	}
-	if s.Kind != KindPorts {
-		return nil, i18n.Errorf("scan %s is not a port scan", id)
+	var cerca func(context.Context, *Scan, CVEOptions) error
+	switch s.Kind {
+	case KindPorts:
+		AnalyzePorts(s.Hosts, time.Now())
+		cerca = LookupCVE
+	case KindLocal:
+		// gli scan locali di prima non hanno i pacchetti: si ricavano ora
+		if len(s.Packages) == 0 {
+			s.Packages = LocalPackages(ctx, s.Sockets)
+		}
+		cerca = LookupLocalCVE
+	default:
+		return nil, i18n.Errorf("scan %s is not a port scan or a local audit", id)
 	}
-	AnalyzePorts(s.Hosts, time.Now())
 	s.Analyzed = true
 	s.CVEError = ""
-	if e := LookupCVE(ctx, s, o); e != nil {
+	if e := cerca(ctx, s, o); e != nil {
 		if errors.Is(e, ErrCancelled) {
 			return nil, translated(e)
 		}
