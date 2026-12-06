@@ -179,8 +179,12 @@ pub struct Tty {
     libinput: Libinput,
     attivo: bool,
     ciclo: LoopHandle<'static, Dati>,
-    /// Piani hardware (cursore, overlay, scanout diretto): COREWM_PLANES=1.
-    /// Spenti per prudenza: con alcuni driver lasciano scie e residui.
+    /// Piani hardware. Di base solo il piano del cursore: muovere il mouse
+    /// sposta il piano senza ricomporre lo schermo con OpenGL (prima ogni
+    /// movimento era un fotogramma composto, un terzo di core con un mouse
+    /// veloce). Overlay e scanout diretto restano spenti per prudenza (con
+    /// alcuni driver lasciano scie e residui): COREWM_PLANES=1 li accende,
+    /// COREWM_PLANES=0 spegne anche il cursore.
     piani: FrameFlags,
     /// COREWM_REDRAW=full: ogni fotogramma ridisegna tutto lo schermo,
     /// senza fidarsi dell'età dei buffer (diagnosi di schermi rovinati).
@@ -263,13 +267,27 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         Motore::Gles(r) => (r.egl_context().dmabuf_render_formats().clone(), r.shm_formats().collect::<Vec<_>>(), r.dmabuf_formats()),
         Motore::Pixman(r) => (r.dmabuf_formats(), r.shm_formats().collect::<Vec<_>>(), r.dmabuf_formats()),
     };
+    // con pixman (VM, schede senza 3D) niente piani: il cursore hardware
+    // delle schede emulate è proprio quello che lascia residui
+    let piani = match crate::env_var("COREWM_PLANES", "COREWM_PIANI").as_deref() {
+        Some("1") => FrameFlags::DEFAULT,
+        Some("0") => FrameFlags::empty(),
+        _ if matches!(renderer, Motore::Gles(_)) => FrameFlags::ALLOW_CURSOR_PLANE_SCANOUT,
+        _ => FrameFlags::empty(),
+    };
     let pieno_env = matches!(crate::env_var("COREWM_REDRAW", "COREWM_RIDISEGNO").as_deref(), Some("full") | Some("pieno"));
     tracing::info!(
         "GPU {}: driver {driver}, disegno {}{}, piani hardware {}, ridisegno {}",
         percorso.display(),
         if matches!(renderer, Motore::Gles(_)) { "OpenGL ES" } else { "software (pixman)" },
         if motivo.is_empty() { String::new() } else { format!(": {motivo}") },
-        if crate::env_var("COREWM_PLANES", "COREWM_PIANI").as_deref() == Some("1") { "accesi" } else { "spenti" },
+        if piani == FrameFlags::DEFAULT {
+            "accesi"
+        } else if piani.is_empty() {
+            "spenti"
+        } else {
+            "solo il cursore"
+        },
         if pieno_env { "pieno" } else { "con danni" },
     );
     let nodo_render = nodo.node_with_type(NodeType::Render).and_then(|n| n.ok()).unwrap_or(nodo);
@@ -310,7 +328,7 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         libinput: libinput.clone(),
         attivo: true,
         ciclo: ciclo.clone(),
-        piani: if crate::env_var("COREWM_PLANES", "COREWM_PIANI").as_deref() == Some("1") { FrameFlags::DEFAULT } else { FrameFlags::empty() },
+        piani,
         pieno: pieno_env,
     }));
 
