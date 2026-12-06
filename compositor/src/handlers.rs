@@ -819,7 +819,7 @@ impl smithay::wayland::shell::kde::decoration::KdeDecorationHandler for CoreWm {
     }
 
     fn new_decoration(&mut self, s: &WlSurface, d: &smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::OrgKdeKwinServerDecoration) {
-        d.mode(smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode::Server);
+        modo_kde(s, d, true, true);
         self.decorazione_scelta(s, crate::state::Decorazione::Server);
     }
 
@@ -831,13 +831,35 @@ impl smithay::wayland::shell::kde::decoration::KdeDecorationHandler for CoreWm {
     ) {
         // GTK3 chiede "client" per le finestre con la barra propria (GtkHeaderBar)
         use smithay::reexports::wayland_server::WEnum;
-        if matches!(modo, WEnum::Value(smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode::Client)) && !self.decorazioni_next {
-            d.mode(smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode::Client);
-            self.decorazione_scelta(s, crate::state::Decorazione::Client);
-        } else {
-            d.mode(smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode::Server);
-            self.decorazione_scelta(s, crate::state::Decorazione::Server);
+        let client = matches!(modo, WEnum::Value(smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode::Client)) && !self.decorazioni_next;
+        if modo_kde(s, d, !client, false) {
+            let scelta = if client { crate::state::Decorazione::Client } else { crate::state::Decorazione::Server };
+            self.decorazione_scelta(s, scelta);
         }
     }
+}
+
+/// Manda il modo delle decorazioni solo se cambia; vero se è cambiato.
+/// Il protocollo lascia al server il compito di evitare il ping-pong: GTK3
+/// (Firefox) a ogni "server" ricevuto richiede di nuovo "client", e con le
+/// decorazioni Next imposte la risposta uguale ripetuta teneva ION e il
+/// client a rimbalzarsi messaggi decine di migliaia di volte al secondo.
+fn modo_kde(
+    s: &WlSurface,
+    d: &smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::OrgKdeKwinServerDecoration,
+    server: bool,
+    nuova: bool,
+) -> bool {
+    use smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode;
+    struct ModoKde(std::cell::Cell<Option<bool>>);
+    let prima = with_states(s, |st| {
+        st.data_map.insert_if_missing(|| ModoKde(std::cell::Cell::new(None)));
+        st.data_map.get::<ModoKde>().unwrap().0.replace(Some(server))
+    });
+    if !nuova && prima == Some(server) {
+        return false;
+    }
+    d.mode(if server { Mode::Server } else { Mode::Client });
+    true
 }
 smithay::delegate_kde_decoration!(CoreWm);
