@@ -1,10 +1,10 @@
 #!/bin/sh
 # corewm-inti — Inti, il centro di controllo dell'aspetto di Core:WM
 # Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
-#   corewm-inti [themes|editor|notifications] [THEME]
+#   corewm-inti [themes|editor|wallpapers|notifications] [THEME]
 case "$1" in
     -h|--help) echo "corewm-inti — Guido Cauli <guido.cauli@gmail.com>"
-               echo "usage: corewm-inti [themes|editor|notifications] [THEME]"; exit 0 ;;
+               echo "usage: corewm-inti [themes|editor|wallpapers|notifications] [THEME]"; exit 0 ;;
     -v|--version) echo "corewm-inti @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
 esac
 QML="${COREWM_INTI_QML:-@QML@}"

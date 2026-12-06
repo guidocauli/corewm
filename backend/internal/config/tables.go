@@ -9,6 +9,7 @@ package config
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -575,34 +576,63 @@ func setTable(l *locale, key, value string) (bool, error) {
 // ModiSfondo: come l'immagine riempie lo schermo.
 var WallpaperModes = []string{"fill", "fit", "stretch", "center", "tile"}
 
-// ValidaSfondo controlla uno sfondo di [sfondi]: "#rrggbb" (tinta unita) o
-// "PERCORSO[|modo]" con un percorso assoluto (o ~/…) a un'immagine, o
-// "tema" (solo il colore di fondo del tema, senza lo sfondo di serie).
+// ValidaSfondo controlla uno sfondo di [sfondi]:
+//   - "theme": solo il colore di fondo del tema, senza lo sfondo di serie;
+//   - "default": lo sfondo di serie (per un monitor, anche se "all" dice altro);
+//   - "#rrggbb": tinta unita;
+//   - "gradient:#rrggbb,#rrggbb[,ANGOLO]": sfumatura (angolo 0-359, 0 = dall'alto);
+//   - "PERCORSO[|modo][|every=MINUTI][|shuffle]": un'immagine, o una cartella
+//     (percorso che finisce con /) le cui immagini si alternano ogni MINUTI
+//     (predefinito 30), in ordine o a caso.
 func ValidateWallpaper(v string) error {
 	v = compat.Last(compat.Value(v))
-	if v == "theme" {
+	if v == "theme" || v == "default" {
 		return nil
 	}
+	hex := regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 	if strings.HasPrefix(v, "#") {
-		if !regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`).MatchString(v) {
+		if !hex.MatchString(v) {
 			return i18n.Errorf("wallpapers: color #rrggbb, not %q", v)
 		}
 		return nil
 	}
-	path, mode, with := strings.Cut(v, "|")
+	if g, ok := strings.CutPrefix(v, "gradient:"); ok {
+		p := strings.Split(g, ",")
+		if len(p) < 2 || len(p) > 3 || !hex.MatchString(p[0]) || !hex.MatchString(p[1]) {
+			return i18n.Errorf("wallpapers: gradient:#rrggbb,#rrggbb[,ANGLE]")
+		}
+		if len(p) == 3 {
+			if a, err := strconv.Atoi(p[2]); err != nil || a < 0 || a > 359 {
+				return i18n.Errorf("wallpapers: gradient angle from 0 to 359")
+			}
+		}
+		return nil
+	}
+	parts := strings.Split(v, "|")
+	path := parts[0]
 	if !strings.HasPrefix(path, "/") && !strings.HasPrefix(path, "~/") {
 		return i18n.Errorf("wallpapers: an absolute path to an image (or ~/…), or #rrggbb")
 	}
 	if strings.ContainsAny(path, "\n\"") {
 		return i18n.Errorf("wallpapers: invalid path")
 	}
-	if with {
-		for _, m := range WallpaperModes {
-			if m == mode {
-				return nil
+	mode := false
+	for _, o := range parts[1:] {
+		switch {
+		case slices.Contains(WallpaperModes, o):
+			if mode {
+				return i18n.Errorf("wallpapers: mode %s", strings.Join(WallpaperModes, ", "))
 			}
+			mode = true
+		case strings.HasPrefix(o, "every="):
+			m, err := strconv.Atoi(strings.TrimPrefix(o, "every="))
+			if err != nil || m < 1 || m > 7*24*60 {
+				return i18n.Errorf("wallpapers: every=MINUTES (1-10080)")
+			}
+		case o == "shuffle":
+		default:
+			return i18n.Errorf("wallpapers: mode %s", strings.Join(WallpaperModes, ", "))
 		}
-		return i18n.Errorf("wallpapers: mode %s", strings.Join(WallpaperModes, ", "))
 	}
 	return nil
 }

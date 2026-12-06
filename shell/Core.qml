@@ -1149,6 +1149,8 @@ Singleton {
 
     // il tema si assegna solo se cambia: un oggetto nuovo ridisegna tutto
     property string _temaJson: ""
+    property string _configJson: ""
+    function ricaricaConfig() { procConfig.avvia() }
     function impostaTema(d) {
         if (!d) return
         const j = JSON.stringify(d)
@@ -1170,7 +1172,15 @@ Singleton {
     Chiamata {
         id: procConfig
         command: [root.ctl, "--json", "config"]
-        alRisultato: function (d) { root.config = d; root.configPronta = true }
+        // assegnata solo se cambia: ogni oggetto nuovo ricalcola tutta la shell
+        alRisultato: function (d) {
+            root.configPronta = true
+            if (!d) return
+            const j = JSON.stringify(d)
+            if (j === root._configJson) return
+            root._configJson = j
+            root.config = d
+        }
     }
     // avvio: quando configurazione, testi e schermo dell'interfaccia ci sono,
     // e le icone hanno avuto il tempo di caricarsi, ION toglie il velo nero
@@ -1244,7 +1254,7 @@ Singleton {
     Chiamata {
         id: procConfigSet
         // i colori del tema stanno nella configurazione: si rilegge anche il tema
-        alRisultato: function (d) { root.config = d; root.errore = ""; procTema.avvia() }
+        alRisultato: function (d) { root._configJson = JSON.stringify(d); root.config = d; root.errore = ""; procTema.avvia() }
     }
     Chiamata {
         id: procHostDel

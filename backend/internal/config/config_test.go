@@ -179,8 +179,10 @@ func TestBar(t *testing.T) {
 }
 
 func TestValidateWallpaper(t *testing.T) {
-	good := []string{"theme", "#112233", "/usr/share/sfondi/a.png", "~/Immagini/b.jpg|affianca", "/x.png|riempi"}
-	bad := []string{"", "#12", "relativo.png", "/x.png|storto", "#gggggg"}
+	good := []string{"theme", "default", "#112233", "/usr/share/sfondi/a.png", "~/Immagini/b.jpg|affianca", "/x.png|riempi",
+		"gradient:#000000,#19f0ff", "gradient:#000000,#19f0ff,135", "~/Immagini/|fill|every=15|shuffle", "/a/|every=60"}
+	bad := []string{"", "#12", "relativo.png", "/x.png|storto", "#gggggg", "gradient:#000000", "gradient:#000000,#111111,400",
+		"/a/|every=0", "/a/|fill|fit", "/a/|every=x"}
 	for _, v := range good {
 		if err := ValidateWallpaper(v); err != nil {
 			t.Errorf("%q rifiutato: %v", v, err)

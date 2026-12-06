@@ -411,6 +411,12 @@ Flickable {
             color: Core.c.dim_text
             font.family: Core.fontTitoli; font.pixelSize: 11
         }
+        // sfumature, cartelle a rotazione e anteprime: Inti
+        Pulsante {
+            implicitHeight: 28; dimensione: 11
+            testo: Core.tr("ui.sfondi_inti")
+            onPremuto: Core.apriInti("wallpapers")
+        }
         Repeater {
             model: ["all"].concat(imp.elenco.map(m => m.name))
             Item {
@@ -419,13 +425,23 @@ Flickable {
                 readonly property bool tutti: modelData === "all"
                 readonly property string proprio: (Core.config.wallpapers || {})[modelData] || ""
                 // quello che si vede davvero: il proprio o quello per tutti
-                readonly property string voce: proprio || (Core.config.wallpapers || {})["all"] || ""
+                // ("default" = lo sfondo di serie)
+                readonly property string voceScritta: proprio || (Core.config.wallpapers || {})["all"] || ""
+                readonly property string voce: voceScritta === "default" ? "" : voceScritta
                 readonly property bool tinta: voce.indexOf("#") === 0
                 readonly property bool tema: voce === "theme"
+                readonly property bool sfumata: voce.indexOf("gradient:") === 0
+                readonly property bool cartella: !tinta && !tema && !sfumata && voce.split("|")[0].slice(-1) === "/"
                 // senza voce: lo sfondo di serie (la griglia di Core:WM)
-                readonly property string percorso: tinta || tema ? ""
+                readonly property string percorso: tinta || tema || sfumata || cartella ? ""
                     : (voce || Core.sfondoDiSerie).split("|")[0].replace(/^file:\/\//, "")
-                readonly property string modo: voce.indexOf("|") > 0 ? voce.split("|")[1] : "fill"
+                readonly property var modi: ["fill", "fit", "stretch", "center", "tile"]
+                readonly property string modo: voce.split("|").slice(1).find(x => modi.indexOf(x) >= 0) || "fill"
+                // cambia solo il modo, tenendo le altre opzioni (every=, shuffle)
+                function conModo(v, m) {
+                    const p = v.split("|")
+                    return [p[0], m].concat(p.slice(1).filter(x => modi.indexOf(x) < 0)).join("|")
+                }
                 function salva(v) { Core.salvaConfig("wallpapers." + modelData, v) }
                 width: col.width; height: 64
                 Row {
@@ -459,7 +475,9 @@ Flickable {
                             width: parent.width; elide: Text.ElideRight
                             text: (!rs.proprio && !rs.tutti ? Core.tr("ui.sfondi_come_tutti") + " · " : "")
                                 + (!rs.voce ? Core.tr("ui.sfondi_serie") : rs.tema ? Core.tr("ui.sfondi_tema")
-                                   : rs.tinta ? rs.voce : rs.percorso.replace(/^.*\//, ""))
+                                   : rs.tinta ? rs.voce : rs.sfumata ? Core.tr("ui.sfondi_sfumatura")
+                                   : rs.cartella ? Core.tr("ui.sfondi_cartella", rs.voce.split("|")[0])
+                                   : rs.percorso.replace(/^.*\//, ""))
                             color: Core.c.dim_text
                             font.family: Core.fontMono; font.pixelSize: 10
                         }
@@ -478,11 +496,11 @@ Flickable {
                         width: 108
                         anchors.verticalCenter: parent.verticalCenter
                         latoIcona: 0
-                        enabled: rs.proprio !== "" && rs.percorso !== ""
+                        enabled: rs.proprio !== "" && (rs.percorso !== "" || rs.cartella)
                         opacity: enabled ? 1 : 0.4
-                        voci: ["fill", "fit", "stretch", "center", "tile"].map(x => ({ id: x, text: Core.tr("ui.sfondi_modo_" + x) }))
+                        voci: rs.modi.map(x => ({ id: x, text: Core.tr("ui.sfondi_modo_" + x) }))
                         valore: rs.modo
-                        onScelto: v => { if (v !== rs.modo) rs.salva(rs.proprio.split("|")[0] + "|" + v) }
+                        onScelto: v => { if (v !== rs.modo) rs.salva(rs.conModo(rs.proprio, v)) }
                     }
                     CampoTesto {
                         id: colore

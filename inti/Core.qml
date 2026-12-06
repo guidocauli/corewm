@@ -280,6 +280,69 @@ Singleton {
         })
     }
 
+    // --- sfondi: [wallpapers] in corewm.toml --------------------------------------
+    property var uscite: []
+    Chiamata { id: procUscite; command: [root.ctl, "--json", "outputs"]; fatto: d => root.uscite = (d && d.list ? d.list.filter(o => o.active) : []) }
+    function caricaUscite() { procUscite.avvia(); procConfig.avvia() }
+    // cartella delle immagini dell'utente (xdg-user-dir), altrimenti ~/Pictures
+    property string cartellaImmagini: (Quickshell.env("HOME") || "") + "/Pictures"
+    Process {
+        command: ["xdg-user-dir", "PICTURES"]
+        running: true
+        stdout: StdioCollector { onStreamFinished: { const t = text.trim(); if (t && t !== Quickshell.env("HOME")) root.cartellaImmagini = t } }
+    }
+    function salvaSfondo(monitor, valore) {
+        esegui(["--json", "config-set", "wallpapers." + monitor, valore], function (c, d) {
+            if (c !== 0) return
+            if (d) root.config = d
+            // la shell rilegge corewm.toml e cambia lo sfondo
+            root.esegui(["shell-call", "config", "reload"])
+            root.avviso = root.tr(valore ? "ui.in_sf_salvato" : "ui.in_sf_tolto")
+        })
+    }
+    // voce di [wallpapers] → { tipo, colore, da, a, angolo, percorso, modo, ogni, aCaso }
+    function leggiSfondo(v) {
+        const o = { tipo: "serie", colore: "#000000", da: "#000000", a: "#19f0ff", angolo: 0, percorso: "", modo: "fill", ogni: 30, aCaso: false }
+        v = String(v || "")
+        const nomi = { riempi: "fill", adatta: "fit", estendi: "stretch", centra: "center", affianca: "tile" }
+        if (!v) return o
+        if (v === "theme") { o.tipo = "tema"; return o }
+        if (v === "default") return o
+        if (v.indexOf("#") === 0) { o.tipo = "tinta"; o.colore = v; return o }
+        if (v.indexOf("gradient:") === 0) {
+            const p = v.slice(9).split(",")
+            o.tipo = "sfumatura"; o.da = p[0] || o.da; o.a = p[1] || o.a; o.angolo = Number(p[2] || 0)
+            return o
+        }
+        const parti = v.split("|")
+        o.percorso = parti[0]
+        o.tipo = o.percorso.slice(-1) === "/" ? "cartella" : "immagine"
+        for (const x of parti.slice(1)) {
+            const m = nomi[x] || x
+            if (["fill", "fit", "stretch", "center", "tile"].indexOf(m) >= 0) o.modo = m
+            else if (x.indexOf("every=") === 0) o.ogni = Math.max(1, Number(x.slice(6)) || 30)
+            else if (x === "shuffle") o.aCaso = true
+        }
+        return o
+    }
+    // per un monitor lo sfondo di serie va scritto ("default"): la voce vuota
+    // vorrebbe dire "come tutti i monitor"
+    function scriviSfondo(o, monitor) {
+        switch (o.tipo) {
+        case "serie": return monitor && monitor !== "all" ? "default" : ""
+        case "tema": return "theme"
+        case "tinta": return o.colore
+        case "sfumatura": return "gradient:" + o.da + "," + o.a + (o.angolo ? "," + Math.round(o.angolo) : "")
+        case "immagine": return o.percorso + (o.modo !== "fill" ? "|" + o.modo : "")
+        case "cartella": {
+            let p = o.percorso
+            if (p.slice(-1) !== "/") p += "/"
+            return p + (o.modo !== "fill" ? "|" + o.modo : "") + (o.ogni !== 30 ? "|every=" + Math.round(o.ogni) : "") + (o.aCaso ? "|shuffle" : "")
+        }
+        }
+        return ""
+    }
+
     // --- colori (come themes.go) ---------------------------------------------
     function valido(h) { return /^#[0-9a-fA-F]{6}$/.test(String(h || "").trim()) }
     function rgb(h) { const v = parseInt(h.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255] }

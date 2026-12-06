@@ -11,9 +11,11 @@ Item {
     readonly property var sezioni: [
         { id: "themes", key: "ui.in_sez_temi" },
         { id: "editor", key: "ui.in_sez_editor" },
+        { id: "wallpapers", key: "ui.in_sez_sfondi" },
         { id: "notifications", key: "ui.in_sez_notifiche" }
     ]
-    readonly property var file: ({ themes: "PaginaTemi.qml", editor: "PaginaEditor.qml", notifications: "PaginaNotifiche.qml" })
+    readonly property var file: ({ themes: "PaginaTemi.qml", editor: "PaginaEditor.qml", wallpapers: "PaginaSfondi.qml",
+        notifications: "PaginaNotifiche.qml" })
     function riassunto(id) {
         switch (id) {
         case "themes": return String(Core.temi.length)

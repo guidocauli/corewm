@@ -2,7 +2,7 @@
 //
 // Il centro di controllo dell'aspetto di Core:WM in un'app a sé (una
 // finestra normale): temi, editor dei temi e notifiche, con il motore in corewmctl.
-//   corewm-inti [themes|editor|notifications] [TEMA]
+//   corewm-inti [themes|editor|wallpapers|notifications] [TEMA]
 import QtQuick
 import Quickshell
 import Quickshell.Io
