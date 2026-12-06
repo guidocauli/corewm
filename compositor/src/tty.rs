@@ -64,6 +64,12 @@ struct Schermo {
     in_volo: bool,
     /// Un ridisegno è già programmato con un timer.
     programmato: bool,
+    /// Numero del timer valido: un timer più vecchio, quando scatta, non fa niente.
+    giro: u64,
+    /// Fotogrammi di fila senza niente da ridisegnare: oltre SOGLIA_RIPOSO il
+    /// controllo passa da ogni refresh a ogni INTERVALLO_RIPOSO, finché un
+    /// commit, l'input o un comando IPC non lo risvegliano (vedi sveglia).
+    vuoti: u32,
     /// Solo con pixman: copia dello schermo in memoria normale.
     ombra: Option<Ombra>,
     /// Modi DRM del connettore, nello stesso ordine di quelli dell'Output.
@@ -706,6 +712,8 @@ fn scansiona(dati: &mut Dati) {
                         connettore: info.handle(),
                         in_volo: false,
                         programmato: false,
+                        giro: 0,
+                        vuoti: 0,
                         ombra: None,
                         modi_drm: info.modes().to_vec(),
                         spento,
@@ -1049,6 +1057,38 @@ fn scegli_crtc(
 }
 
 /// Disegna un monitor; se non c'è nulla di nuovo riprova dopo circa un fotogramma.
+/// Con lo schermo fermo da SOGLIA_RIPOSO fotogrammi il controllo dei danni
+/// rallenta a INTERVALLO_RIPOSO: prima ION rifaceva l'elenco degli elementi e
+/// il calcolo dei danni a ogni refresh di ogni monitor anche senza niente da
+/// disegnare, e un core restava occupato.
+const SOGLIA_RIPOSO: u32 = 30;
+const INTERVALLO_RIPOSO: Duration = Duration::from_millis(100);
+
+/// Programma il prossimo disegno; i timer programmati prima non contano più.
+fn programma(ciclo: &LoopHandle<'static, Dati>, s: &mut Schermo, crtc: crtc::Handle, dopo: Duration) {
+    s.giro = s.giro.wrapping_add(1);
+    let giro = s.giro;
+    let _ = ciclo.insert_source(Timer::from_duration(dopo), move |_, _, dati| {
+        let valido = dati.tty.as_ref().and_then(|t| t.schermi.get(&crtc)).map(|s| s.giro == giro).unwrap_or(false);
+        if valido {
+            disegna(dati, crtc);
+        }
+        TimeoutAction::Drop
+    });
+}
+
+/// Qualcosa è cambiato (commit, input, comando): gli schermi a riposo
+/// tornano subito al ritmo del monitor.
+pub fn sveglia(dati: &mut Dati) {
+    let Some(t) = dati.tty.as_mut() else { return };
+    for (crtc, s) in t.schermi.iter_mut() {
+        if s.vuoti >= SOGLIA_RIPOSO && s.programmato && !s.in_volo {
+            s.vuoti = 0;
+            programma(&t.ciclo, s, *crtc, Duration::ZERO);
+        }
+    }
+}
+
 fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
     let st = &mut *dati;
     let Some(mut t) = st.tty.take() else { return };
@@ -1091,6 +1131,11 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
                         );
                     }
                 }
+                if riprova && !s.in_volo {
+                    s.vuoti = s.vuoti.saturating_add(1);
+                } else {
+                    s.vuoti = 0;
+                }
                 s.pieni = s.pieni.saturating_sub(1);
                 // i client ridisegnano al ritmo del monitor
                 let tempo = st.avvio.elapsed();
@@ -1104,15 +1149,15 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
             }
             if riprova && !s.programmato {
                 s.programmato = true;
-                let intervallo = s
-                    .output
-                    .current_mode()
-                    .map(|m| Duration::from_micros(1_000_000_000 / m.refresh.max(1) as u64))
-                    .unwrap_or(Duration::from_millis(16));
-                let _ = t.ciclo.insert_source(Timer::from_duration(intervallo), move |_, _, dati| {
-                    disegna(dati, crtc);
-                    TimeoutAction::Drop
-                });
+                let intervallo = if s.vuoti >= SOGLIA_RIPOSO {
+                    INTERVALLO_RIPOSO
+                } else {
+                    s.output
+                        .current_mode()
+                        .map(|m| Duration::from_micros(1_000_000_000 / m.refresh.max(1) as u64))
+                        .unwrap_or(Duration::from_millis(16))
+                };
+                programma(&t.ciclo, s, crtc, intervallo);
             }
         }
     }

@@ -69,6 +69,7 @@ impl CompositorHandler for CoreWm {
 
     fn commit(&mut self, superficie: &WlSurface) {
         on_commit_buffer_handler::<Self>(superficie);
+        crate::tty::sveglia(self);
         // icona di un trascinamento: si sposta come chiede l'app
         if let Some(t) = self.trascinamento.as_mut().filter(|t| t.icona.as_ref() == Some(superficie)) {
             let delta = with_states(superficie, |s| s.cached_state.get::<SurfaceAttributes>().current().buffer_delta.take());
@@ -80,6 +81,9 @@ impl CompositorHandler for CoreWm {
             let mut radice = superficie.clone();
             while let Some(p) = get_parent(&radice) {
                 radice = p;
+            }
+            if crate::state::conta_commit_attivo() {
+                self.conta_commit(&radice);
             }
             if let Some(w) = self.window_di(&radice) {
                 w.on_commit();

@@ -3796,3 +3796,45 @@ impl CoreWm {
         }
     }
 }
+
+/// COREWM_DEBUG_COMMITS=1: ogni 5 s il registro dice quali superfici hanno
+/// fatto commit e quante volte (per trovare chi ridisegna senza sosta).
+pub fn conta_commit_attivo() -> bool {
+    static ATTIVO: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ATTIVO.get_or_init(|| std::env::var("COREWM_DEBUG_COMMITS").as_deref() == Ok("1"))
+}
+
+thread_local! {
+    static CONTEGGIO: std::cell::RefCell<(Instant, std::collections::BTreeMap<String, u32>)> =
+        std::cell::RefCell::new((Instant::now(), Default::default()));
+}
+
+impl CoreWm {
+    pub fn conta_commit(&self, radice: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface) {
+        let nome = if let Some(w) = self.window_di(radice) {
+            format!("finestra {}", Self::titolo(&w).1)
+        } else {
+            self.space
+                .outputs()
+                .find_map(|o| {
+                    let m = smithay::desktop::layer_map_for_output(o);
+                    m.layer_for_surface(radice, smithay::desktop::WindowSurfaceType::TOPLEVEL)
+                        .map(|l| format!("livello {} ({})", l.namespace(), o.name()))
+                })
+                .or_else(|| self.popups.find_popup(radice).map(|_| "popup".to_string()))
+                .unwrap_or_else(|| "altro".into())
+        };
+        CONTEGGIO.with(|c| {
+            let mut c = c.borrow_mut();
+            *c.1.entry(nome).or_default() += 1;
+            if c.0.elapsed() >= std::time::Duration::from_secs(5) {
+                let mut v: Vec<_> = c.1.iter().map(|(k, n)| (*n, k.clone())).collect();
+                v.sort_by(|a, b| b.0.cmp(&a.0));
+                let testo: Vec<String> = v.iter().take(8).map(|(n, k)| format!("{k}: {n}")).collect();
+                tracing::info!("commit in 5 s: {}", testo.join(", "));
+                c.1.clear();
+                c.0 = Instant::now();
+            }
+        });
+    }
+}

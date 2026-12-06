@@ -316,6 +316,7 @@ fn radice(s: &WlSurface) -> WlSurface {
 
 impl CoreWm {
     pub fn gestisci_input<I: InputBackend>(&mut self, evento: InputEvent<I>) {
+        crate::tty::sveglia(self);
         // ogni evento d'ingresso è attività (per swayidle e simili), tranne
         // gli interruttori (coperchio, modalità tablet)
         if !matches!(evento, InputEvent::SwitchToggle { .. }) {

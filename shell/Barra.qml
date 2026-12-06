@@ -421,11 +421,22 @@ PanelWindow {
                 }
             }
             QtObject { id: rotazione; property real angolo: 0 }
+            // tre giri a ogni nuova notifica critica, poi fermo: un'animazione
+            // senza fine fa ridisegnare barra e compositore a ogni refresh
             NumberAnimation {
+                id: giroAllarme
                 target: rotazione; property: "angolo"
                 from: 0; to: 2 * Math.PI; duration: 1600
-                loops: Animation.Infinite
+                loops: 3
                 running: allarme.visible && Core.anim > 0
+            }
+            property int criticheViste: 0
+            Connections {
+                target: Core
+                function onCriticheChanged() {
+                    if (Core.critiche > allarme.criticheViste && Core.anim > 0) giroAllarme.restart()
+                    allarme.criticheViste = Core.critiche
+                }
             }
             MouseArea {
                 anchors.fill: parent
@@ -491,7 +502,9 @@ PanelWindow {
                 PathLine { x: torta.r; y: torta.r }
             }
         }
-        Behavior on valore { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+        // niente animazione del valore: una Shape animata fa ridisegnare a
+        // Quickshell tutte le sue finestre (sfondi e pannelli a schermo intero
+        // compresi) a ogni fotogramma, e il valore cambia ogni 2 s
     }
     // icona e torta di una risorsa
     component VoceRisorsa: Row {

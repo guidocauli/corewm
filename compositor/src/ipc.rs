@@ -345,6 +345,7 @@ fn cambio_da(x: &Value) -> Result<crate::uscite::Cambio, String> {
 }
 
 fn esegui(st: &mut CoreWm, r: &Value) -> Value {
+    crate::tty::sveglia(st);
     let ok = json!({ "ok": true });
     let errore = |e: &str| json!({ "ok": false, "error": e });
     let numero = r["number"].as_u64().or(r["number"].as_u64()).map(|n| n as u32);
