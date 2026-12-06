@@ -1,0 +1,30 @@
+# Tema Tensor — verdi a fosfori su nero (da Core:Hack)
+name = "tensor"
+title = "Tensor"
+scheme = "dark"
+twin = "light"
+
+[colors]
+background = "#000400"
+surface = "#020a03"
+panel = "#06200c"
+inactive_line = "#0f3a18"
+text = "#b8ffc8"
+dim_text = "#4f9a60"
+accent = "#00ff41"
+critical = "#e8ff5a"
+maintenance = "#ffd23f"
+production = "#e8ff5a"
+test = "#00ff41"
+
+[shapes]
+gap = 8
+line = 1
+bevel = 4
+animation_ms = 120
+transparency = 0.0
+particles = true
+
+[fonts]
+titles = "CoreHack Mono"
+mono = "CoreHack Mono"

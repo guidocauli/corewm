@@ -37,8 +37,14 @@ type Theme struct {
 	Scheme string `toml:"scheme" json:"scheme"`
 	// Gemello: il tema da usare passando allo schema opposto.
 	Twin string `toml:"twin" json:"twin"`
+	// Autore e Descrizione: facoltativi, per i temi scambiati (Inti).
+	Author      string `toml:"author,omitempty" json:"author"`
+	Description string `toml:"description,omitempty" json:"description"`
 	// Utente: il tema sta in ~/.config/corewm/temi (si può eliminare).
-	User   bool `toml:"-" json:"user"`
+	User bool `toml:"-" json:"user"`
+	// DiSerie: esiste un tema di serie con questo nome (un tema dell'utente
+	// con lo stesso nome lo nasconde).
+	Builtin bool `toml:"-" json:"builtin"`
 	Colors struct {
 		// Primario e Secondario: da questi due (e dal fondo) si ricava il
 		// resto della tavolozza; i colori scritti esplicitamente nel tema
@@ -132,6 +138,7 @@ func Load(userDir, name string) (Theme, error) {
 		}
 		t.Scheme = DetectScheme(t)
 		t.User = true
+		t.Builtin = IsBuiltin(name)
 		deriveFromFile(&t, md)
 		return t, nil
 	} else if !errors.Is(err, fs.ErrNotExist) {
@@ -147,8 +154,18 @@ func Load(userDir, name string) (Theme, error) {
 	}
 	md, err := compat.Decode(string(b), Schema, &t)
 	t.Scheme = DetectScheme(t)
+	t.Builtin = true
 	deriveFromFile(&t, md)
 	return t, err
+}
+
+// DiSerie: name è uno dei temi incorporati.
+func IsBuiltin(name string) bool {
+	if !validName(name) {
+		return false
+	}
+	_, err := builtin.ReadFile("themes/" + name + ".toml")
+	return err == nil
 }
 
 // derivaDalFile: un tema che dichiara primario o secondario ricava da loro

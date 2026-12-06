@@ -490,6 +490,8 @@ Singleton {
     // Morrigan, l'auditor di sicurezza (accanto a corewmctl)
     // Monarch: risorse, processi, servizi, inventario e scenari (sezione)
     function apriMonarch(sezione) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-monarch")].concat(sezione ? [sezione] : [])) }
+    // Inti: temi ed editor dei temi (sezione, tema da aprire nell'editor)
+    function apriInti(sezione, tema) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-inti")].concat(sezione ? [sezione] : []).concat(tema ? [tema] : [])) }
     function apriMorrigan(argomenti) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-morrigan")].concat(argomenti || [])) }
     // scan programmati di Morrigan: corewmctl decide quali sono scaduti
     Timer {
@@ -1050,10 +1052,20 @@ Singleton {
         }
     }
 
+    // il tema si assegna solo se cambia: un oggetto nuovo ridisegna tutto
+    property string _temaJson: ""
+    function impostaTema(d) {
+        if (!d) return
+        const j = JSON.stringify(d)
+        if (j === _temaJson) return
+        _temaJson = j
+        tema = d
+    }
+    function ricaricaTema() { procTema.avvia(); procTemiTutti.avvia(); procConfig.avvia() }
     Chiamata {
         id: procTema
         command: [root.ctl, "--json", "theme"]
-        alRisultato: function (d) { root.tema = d }
+        alRisultato: function (d) { root.impostaTema(d) }
     }
     Chiamata {
         id: procTesti
@@ -1123,7 +1135,7 @@ Singleton {
     }
     Chiamata {
         id: procTemaSalva
-        alRisultato: function (d) { root.tema = d; root.errore = ""; procConfig.avvia(); procTemiTutti.avvia() }
+        alRisultato: function (d) { root.impostaTema(d); root.errore = ""; procConfig.avvia(); procTemiTutti.avvia() }
     }
     Chiamata {
         id: procTemaElimina
@@ -1144,7 +1156,7 @@ Singleton {
     }
     Chiamata {
         id: procTemaSet
-        alRisultato: function (d) { root.tema = d }
+        alRisultato: function (d) { root.impostaTema(d) }
     }
     Chiamata {
         id: procSchema

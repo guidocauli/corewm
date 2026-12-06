@@ -1,0 +1,290 @@
+// Inti — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+//
+// Stato condiviso di Inti: tema attivo e testi di Core:WM, l'elenco dei
+// temi, la bozza dell'editor e le chiamate a corewmctl. Offre ai componenti
+// comuni della shell (Smussato, Pulsante…) gli stessi nomi del Core della
+// shell.
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: root
+
+    readonly property string ctl: Quickshell.env("COREWM_CTL") || "corewmctl"
+    property string sezione: "themes"
+
+    // --- tema e testi (come la shell) ---------------------------------------
+    property var tema: ({
+        name: "next",
+        colors: {
+            background: "#06080e", surface: "#0a1018", panel: "#0f2a36",
+            inactive_line: "#1f3242", text: "#d8f6ff", dim_text: "#7f97ab",
+            accent: "#19f0ff", critical: "#ff2bd6", maintenance: "#ffb020",
+            production: "#ff2bd6", test: "#19f0ff"
+        },
+        shapes: { gap: 8, line: 1, bevel: 9, animation_ms: 120, transparency: 0, particles: true },
+        fonts: { titles: "CoreHack Mono", mono: "CoreHack Mono" }
+    })
+    readonly property var c: tema.colors
+    readonly property var forme: tema.shapes
+    readonly property string fontTitoli: tema.fonts.titles
+    readonly property string fontMono: tema.fonts.mono
+    readonly property int anim: forme.animation_ms
+    property var testi: ({})
+    property string lingua: "it"
+    property var config: ({})
+    property string errore: ""
+    property string avviso: ""
+
+    function alfa(colore, a) { const q = Qt.color(colore); return Qt.rgba(q.r, q.g, q.b, a) }
+    readonly property real gradiente: (config.gradient === undefined || config.gradient === null ? 100 : Number(config.gradient)) / 100
+    readonly property real gradientePulsanti: (config.button_gradient === undefined || config.button_gradient === null
+        || Number(config.button_gradient) < 0) ? gradiente : Number(config.button_gradient) / 100
+    function piuChiaro(c, k) { return Qt.lighter(c, 1 + 0.14 * (k === undefined ? gradiente : k)) }
+    function piuScuro(c, k) { return Qt.darker(c, 1 + 0.25 * (k === undefined ? gradiente : k)) }
+    property int giroForme: 0
+    function forza(colore) {
+        const q = Qt.color(colore)
+        return Qt.rgba(q.r, q.g, q.b, Math.max(0, q.a - (giroForme % 2) * 0.002))
+    }
+    function risincronizza() { giri.volte = 0; giri.restart() }
+    Timer {
+        id: giri
+        interval: 90; repeat: true; running: true
+        property int volte: 0
+        onTriggered: { root.giroForme++; if (++volte >= 4) stop() }
+    }
+    function tr(chiave) {
+        let s = testi[chiave]
+        if (s === undefined) s = chiave
+        let i = 1
+        const args = arguments
+        return s.replace(/%[sdq]/g, function () { return i < args.length ? String(args[i++]) : "" })
+    }
+    function valoreConfig(chiave) {
+        const i = chiave.indexOf(".")
+        if (i > 0) {
+            const t = config[chiave.slice(0, i)]
+            if (t && typeof t === "object" && !Array.isArray(t)) return t[chiave.slice(i + 1)]
+        }
+        return config[chiave]
+    }
+    function salvaConfig(chiave, valore) {}
+    function paginaInScorrimento() { return false }
+    function segnaScorrimento() {}
+    // il contagocce è della shell: in Inti il selettore lo nasconde
+    function apriContagocce(f) {}
+
+    // --- chiamate a corewmctl ------------------------------------------------
+    component Chiamata: Process {
+        id: p
+        property var fatto: function (d) {}
+        function avvia() { running = false; running = true }
+        stdout: StdioCollector {
+            onStreamFinished: { if (!text) return; try { p.fatto(JSON.parse(text)) } catch (e) { p.fatto(null) } }
+        }
+        stderr: StdioCollector { onStreamFinished: if (text) root.errore = text.trim().replace(/^corewmctl:\s*/, "") }
+    }
+    // tema e temi si assegnano solo se cambiano: un oggetto nuovo ridisegna tutto
+    property string _tema: ""
+    property string _temi: ""
+    Chiamata {
+        id: procTema
+        command: [root.ctl, "--json", "theme"]
+        fatto: d => { if (!d) return; const j = JSON.stringify(d); if (j !== root._tema) { root._tema = j; root.tema = d } }
+    }
+    Chiamata { id: procTesti; command: [root.ctl, "--json", "texts"]; fatto: d => { if (d) { root.testi = d.texts; root.lingua = d.language } } }
+    Chiamata { id: procConfig; command: [root.ctl, "--json", "config"]; fatto: d => { if (d) root.config = d } }
+    property var temi: []
+    Chiamata {
+        id: procTemi
+        command: [root.ctl, "--json", "themes-all"]
+        fatto: d => { if (!d) return; const j = JSON.stringify(d); if (j !== root._temi) { root._temi = j; root.temi = d } }
+    }
+    function aggiorna() { procTema.avvia(); procTemi.avvia(); procConfig.avvia() }
+    // il tema si può cambiare anche dalla shell o da corewmctl
+    Timer { interval: 5000; running: true; repeat: true; onTriggered: { procTema.avvia(); procTemi.avvia() } }
+
+    Component.onCompleted: { procTesti.avvia(); aggiorna() }
+
+    // --- comandi con l'esito ----------------------------------------------------
+    component Azione: Process {
+        id: az
+        property var poi: null
+        stdout: StdioCollector { id: uscita }
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim()) root.errore = text.trim().replace(/^corewmctl:\s*/, "")
+        }
+        onExited: (codice) => {
+            if (codice === 0) root.errore = ""
+            let d = null
+            try { d = JSON.parse(uscita.text) } catch (e) {}
+            if (az.poi) az.poi(codice, d)
+        }
+    }
+    function esegui(argv, poi) {
+        const p = cAzione.createObject(root, { command: [ctl].concat(argv), poi: function (c, d) { if (poi) poi(c, d); p.destroy() } })
+        p.running = true
+    }
+    Component { id: cAzione; Azione {} }
+
+    readonly property string attivo: tema.name || ""
+    function nomeTema(n) { const t = temi.find(x => x.name === n); return t ? (t.title || t.name) : n }
+
+    function applicaTema(nome) {
+        esegui(["--json", "theme-set", nome], function (c) { if (c === 0) { root.avviso = root.tr("ui.in_applicato", nomeTema(nome)); aggiorna() } })
+    }
+    function eliminaTema(nome) {
+        esegui(["--json", "theme-del", nome], function (c) {
+            if (c !== 0) return
+            if (bozzaDi === nome) bozzaDi = ""
+            aggiorna()
+        })
+    }
+    function espandi(p) { p = String(p || "").trim(); return p.indexOf("~") === 0 ? (Quickshell.env("HOME") || "") + p.slice(1) : p }
+    function esportaTema(nome, percorso) {
+        percorso = espandi(percorso)
+        if (!percorso) return
+        esegui(["theme-export", nome, percorso], function (c) { if (c === 0) root.avviso = root.tr("ui.in_esportato", percorso) })
+    }
+    function importaTema(percorso) {
+        percorso = espandi(percorso)
+        if (!percorso) return
+        esegui(["--json", "theme-import", percorso], function (c, d) {
+            if (c !== 0 || !d) return
+            root.avviso = root.tr("ui.in_importato", d.title || d.name)
+            aggiorna()
+        })
+    }
+
+    // --- editor -------------------------------------------------------------
+    // bozza: copia del tema in modifica; bozzaDi: il tema da cui viene
+    // (un tema proprio si riscrive, uno di serie si salva come nuovo)
+    property var bozza: null
+    property string bozzaDi: ""
+    property bool bozzaDiSerie: false
+    property bool modificata: false
+    // il tema aperto (per Ripristina) e un contatore che i campi di testo
+    // seguono: si riscrivono solo quando arriva un tema, non a ogni tasto
+    property string bozzaOrigine: ""
+    property int caricata: 0
+    function copia(o) { return JSON.parse(JSON.stringify(o)) }
+
+    // apre un tema nell'editor: quello attivo con i colori scelti nelle
+    // impostazioni (com'è sullo schermo), gli altri come sono scritti
+    function apriNellEditor(nome) {
+        const argv = nome === attivo ? ["--json", "theme"] : ["--json", "theme-raw", nome]
+        esegui(argv, function (c, d) {
+            if (c !== 0 || !d) return
+            root.bozza = d
+            root.bozzaDi = d.user ? d.name : ""
+            root.bozzaDiSerie = !d.user
+            root.bozzaOrigine = d.name
+            root.modificata = false
+            root.caricata++
+            root.sezione = "editor"
+        })
+    }
+    function metti(gruppo, chiave, valore) {
+        if (!bozza) return
+        // stesso valore (anche i campi riscritti dopo un caricamento): niente
+        const prima = gruppo ? (bozza[gruppo] || {})[chiave] : bozza[chiave]
+        if (prima === valore || ((prima === undefined || prima === null) && valore === "")) return
+        const b = copia(bozza)
+        if (gruppo) b[gruppo][chiave] = valore
+        else b[chiave] = valore
+        // un fondo nuovo può cambiare lo schema
+        if (gruppo === "colors" && chiave === "background") b.scheme = schemaDi(valore)
+        bozza = b
+        modificata = true
+    }
+    // salva la bozza: come nuovo tema (dal titolo) o sopra quello di origine
+    function salvaBozza(nuovo, applica) {
+        if (!bozza) return
+        const b = copia(bozza)
+        if (!String(b.title || "").trim()) b.title = tr("ui.in_senza_titolo")
+        b.title = String(b.title).trim()
+        // un tema nuovo con il titolo di un altro: si numera ("Amber 2")
+        if (nuovo || !bozzaDi) {
+            const usati = temi.map(t => t.title || t.name)
+            if (usati.indexOf(b.title) >= 0) {
+                let n = 2
+                while (usati.indexOf(b.title + " " + n) >= 0) n++
+                b.title = b.title + " " + n
+            }
+        }
+        const argv = ["--json", "theme-put"]
+        if (!nuovo && bozzaDi) argv.push(bozzaDi)
+        if (applica) argv.push("--apply")
+        argv.push("--data", JSON.stringify(b))
+        esegui(argv, function (c, d) {
+            if (c !== 0 || !d) return
+            root.bozza = d
+            root.bozzaDi = d.name
+            root.bozzaDiSerie = false
+            root.bozzaOrigine = d.name
+            root.modificata = false
+            root.caricata++
+            root.avviso = root.tr(applica ? "ui.in_salvato_applicato" : "ui.in_salvato", d.title || d.name)
+            aggiorna()
+        })
+    }
+
+    // --- colori (come themes.go) ---------------------------------------------
+    function valido(h) { return /^#[0-9a-fA-F]{6}$/.test(String(h || "").trim()) }
+    function rgb(h) { const v = parseInt(h.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255] }
+    function mescola(a, b, f) {
+        if (!valido(a) || !valido(b)) return a
+        const x = rgb(a), y = rgb(b)
+        let s = "#"
+        for (let i = 0; i < 3; i++) s += ("0" + Math.round(x[i] + (y[i] - x[i]) * f).toString(16)).slice(-2)
+        return s
+    }
+    function luminanza(h) {
+        if (!valido(h)) return -1
+        const l = v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4) }
+        const c = rgb(h)
+        return 0.2126 * l(c[0]) + 0.7152 * l(c[1]) + 0.0722 * l(c[2])
+    }
+    function schemaDi(fondo) { return luminanza(fondo) > 0.179 ? "light" : "dark" }
+    // contrasto WCAG tra due colori (1-21)
+    function contrasto(a, b) {
+        const x = luminanza(a), y = luminanza(b)
+        if (x < 0 || y < 0) return 0
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+    }
+    // ricalcola la tavolozza dai colori primario e secondario sul fondo
+    function deriva(primario, secondario) {
+        if (!bozza) return
+        const b = copia(bozza)
+        const c = b.colors
+        const chiaro = (b.scheme || schemaDi(c.background)) === "light"
+        if (valido(primario)) {
+            primario = primario.toLowerCase()
+            c.primary = primario
+            c.accent = primario; c.test = primario
+            if (chiaro) {
+                c.surface = mescola(c.background, "#ffffff", 0.5)
+                c.panel = mescola(c.background, primario, 0.10)
+                c.inactive_line = mescola(c.background, primario, 0.38)
+                c.text = mescola("#050a10", primario, 0.12)
+            } else {
+                c.surface = mescola(c.background, primario, 0.03)
+                c.panel = mescola(c.background, primario, 0.15)
+                c.inactive_line = mescola(mescola(c.background, primario, 0.12), "#8090a0", 0.12)
+                c.text = mescola("#ffffff", primario, 0.15)
+            }
+            c.dim_text = mescola(c.text, c.background, 0.42)
+        }
+        if (valido(secondario)) {
+            secondario = secondario.toLowerCase()
+            c.secondary = secondario
+            c.critical = secondario; c.production = secondario
+        }
+        bozza = b
+        modificata = true
+    }
+}

@@ -1,0 +1,23 @@
+#!/bin/sh
+# corewm-inti — Inti, il centro di controllo dell'aspetto di Core:WM
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+#   corewm-inti [themes|editor] [THEME]
+case "$1" in
+    -h|--help) echo "corewm-inti — Guido Cauli <guido.cauli@gmail.com>"
+               echo "usage: corewm-inti [themes|editor] [THEME]"; exit 0 ;;
+    -v|--version) echo "corewm-inti @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+esac
+QML="${COREWM_INTI_QML:-@QML@}"
+: "${COREWM_CTL:=@CTL@}"
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
+if [ -z "$QS_ICON_THEME" ]; then
+    T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
+    [ -n "$T" ] && export QS_ICON_THEME="$T"
+fi
+# già aperto: si porta davanti, sulla sezione chiesta
+if qs ipc -p "$QML/shell.qml" call inti open "${1:-}" "${2:-}" >/dev/null 2>&1; then
+    "$COREWM_CTL" window-focus --app corewm-inti >/dev/null 2>&1
+    exit 0
+fi
+export COREWM_CTL INTI_SEZIONE="${1:-}" INTI_TEMA="${2:-}"
+exec qs -p "$QML/shell.qml"

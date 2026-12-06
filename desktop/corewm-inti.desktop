@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Inti
+GenericName=Appearance Settings
+GenericName[it]=Aspetto
+Comment=Appearance control center of Core:WM: themes and theme editor
+Comment[it]=Il centro di controllo dell'aspetto di Core:WM: temi ed editor dei temi
+Exec=corewm-inti
+TryExec=corewm-inti
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;Core;
+Keywords=theme;appearance;colors;fonts;tema;aspetto;colori;caratteri;
+StartupNotify=false

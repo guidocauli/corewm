@@ -1,0 +1,30 @@
+# Tema Ami — tavolozza Workbench 1.3: blu, bianco, nero e arancio (da Core:Hack)
+name = "ami"
+title = "Ami"
+scheme = "dark"
+twin = "light"
+
+[colors]
+background = "#0055aa"
+surface = "#0055aa"
+panel = "#00448a"
+inactive_line = "#000022"
+text = "#ffffff"
+dim_text = "#a8c4e4"
+accent = "#ff8800"
+critical = "#ff3300"
+maintenance = "#ffcc00"
+production = "#ff3300"
+test = "#ff8800"
+
+[shapes]
+gap = 4
+line = 2
+bevel = 0
+animation_ms = 0
+transparency = 0.0
+particles = false
+
+[fonts]
+titles = "CoreHack Mono"
+mono = "CoreHack Mono"

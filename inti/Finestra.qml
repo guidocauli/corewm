@@ -1,0 +1,100 @@
+// Inti — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+//
+// La finestra di Inti: sezioni a sinistra, la pagina a destra, in basso
+// avvisi ed errori.
+import QtQuick
+
+Item {
+    id: fin
+    focus: true
+
+    readonly property var sezioni: [
+        { id: "themes", key: "ui.in_sez_temi" },
+        { id: "editor", key: "ui.in_sez_editor" }
+    ]
+    readonly property var file: ({ themes: "PaginaTemi.qml", editor: "PaginaEditor.qml" })
+    function riassunto(id) {
+        switch (id) {
+        case "themes": return String(Core.temi.length)
+        case "editor": return Core.modificata ? "●" : ""
+        }
+        return ""
+    }
+
+    Column {
+        id: menu
+        x: 16; y: 18
+        width: 200
+        spacing: 4
+        Text {
+            text: "INTI"
+            color: Core.c.accent
+            font.family: Core.fontTitoli; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 5
+            bottomPadding: 2
+        }
+        Text {
+            width: menu.width
+            wrapMode: Text.WordWrap
+            text: Core.tr("ui.in_attivo", Core.nomeTema(Core.attivo))
+            color: Core.c.dim_text
+            font.family: Core.fontMono; font.pixelSize: 10
+            bottomPadding: 12
+        }
+        Repeater {
+            model: fin.sezioni
+            Item {
+                id: voce
+                required property var modelData
+                readonly property bool attiva: Core.sezione === modelData.id
+                width: menu.width; height: 32
+                Etichetta {
+                    anchors.fill: parent
+                    fondo: voce.attiva ? Core.c.accent : (area.containsMouse ? Core.alfa(Core.c.accent, 0.2) : Core.c.panel)
+                    colore: voce.attiva ? Core.c.background : Core.c.text
+                    testo: Core.tr(voce.modelData.key)
+                    dimensione: 14
+                }
+                Text {
+                    anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
+                    text: (Core.temi, Core.modificata, fin.riassunto(voce.modelData.id))
+                    color: voce.attiva ? Core.c.background : Core.c.dim_text
+                    font.family: Core.fontMono; font.pixelSize: 10
+                }
+                MouseArea {
+                    id: area
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Core.sezione = voce.modelData.id
+                }
+            }
+        }
+    }
+
+    Item {
+        id: contenuto
+        anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: parent.top; topMargin: 18; bottom: stato.top; bottomMargin: 8 }
+        Loader {
+            anchors.fill: parent
+            source: fin.file[Core.sezione] || fin.file.themes
+        }
+    }
+
+    Item {
+        id: stato
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 16; bottomMargin: 10 }
+        height: 26
+        Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Core.c.inactive_line }
+        Text {
+            anchors { left: parent.left; leftMargin: 224; right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: 3 }
+            elide: Text.ElideRight
+            text: Core.errore || Core.avviso
+            color: Core.errore ? Core.c.critical : Core.c.dim_text
+            font.family: Core.fontMono; font.pixelSize: 12
+            MouseArea { anchors.fill: parent; onClicked: { Core.errore = ""; Core.avviso = "" } }
+        }
+    }
+    // l'avviso sparisce da solo dopo qualche secondo
+    Timer { id: scadenza; interval: 6000; onTriggered: Core.avviso = "" }
+    Connections { target: Core; function onAvvisoChanged() { if (Core.avviso) scadenza.restart() } }
+}

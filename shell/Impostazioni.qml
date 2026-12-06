@@ -311,10 +311,19 @@ FloatingWindow {
                     }
                 }
                 Item { width: 1; height: 4 }
-                Text {
-                    text: Core.tr("ui.opt_tema")
-                    color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                Row {
+                    spacing: 12
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Core.tr("ui.opt_tema")
+                        color: Core.c.dim_text
+                        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                    }
+                    Pulsante {
+                        implicitHeight: 26; dimensione: 11
+                        testo: Core.tr("ui.opt_apri_inti")
+                        onPremuto: Core.apriInti("editor", Core.tema.name)
+                    }
                 }
                 Flow {
                     width: parent.width

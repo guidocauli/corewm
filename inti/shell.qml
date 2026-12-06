@@ -1,0 +1,37 @@
+// Inti — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+//
+// Il centro di controllo dell'aspetto di Core:WM in un'app a sé (una
+// finestra normale): temi ed editor dei temi, con il motore in corewmctl.
+//   corewm-inti [themes|editor] [TEMA]
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+ShellRoot {
+    FloatingWindow {
+        id: finestra
+        title: "Inti"
+        color: Core.c.background
+        implicitWidth: 1240
+        implicitHeight: 820
+        visible: true
+        onVisibleChanged: if (!visible) Qt.quit()
+        Finestra {
+            id: contenuto
+            anchors.fill: parent
+            Component.onCompleted: {
+                Core.sezione = Quickshell.env("INTI_SEZIONE") || "themes"
+                const t = Quickshell.env("INTI_TEMA")
+                if (t) Core.apriNellEditor(t)
+            }
+        }
+    }
+    IpcHandler {
+        target: "inti"
+        // corewm-inti con Inti già aperto: la sezione (e il tema) chiesti
+        function open(section: string, theme: string): void {
+            if (theme) Core.apriNellEditor(theme)
+            else if (section) Core.sezione = section
+        }
+    }
+}

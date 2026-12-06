@@ -66,6 +66,11 @@ ShellRoot {
         function failed(host: string, message: string): void { Core.erroreSsh = { host: host, message: message } }
     }
     IpcHandler {
+        target: "theme"
+        // corewmctl (Inti, theme-set…) ha cambiato il tema o l'elenco dei temi
+        function reload(): void { Core.ricaricaTema() }
+    }
+    IpcHandler {
         target: "ring"
         function toggle(): void { Core.alternaAnello() }
         function open(): void { Core.apriAnello() }

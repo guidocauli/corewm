@@ -1,0 +1,30 @@
+# Tema Introvert — blu neon su nero, linee sottili, nessuno smusso (da Core:Hack)
+name = "introvert"
+title = "Introvert"
+scheme = "dark"
+twin = "light"
+
+[colors]
+background = "#02040a"
+surface = "#050a14"
+panel = "#0a1830"
+inactive_line = "#16294a"
+text = "#cfe6ff"
+dim_text = "#6a84a8"
+accent = "#2f8cff"
+critical = "#ff3060"
+maintenance = "#ffb020"
+production = "#ff3060"
+test = "#2f8cff"
+
+[shapes]
+gap = 6
+line = 1
+bevel = 0
+animation_ms = 100
+transparency = 0.0
+particles = false
+
+[fonts]
+titles = "CoreHack Mono"
+mono = "CoreHack Mono"

@@ -8,6 +8,9 @@ ICONDIR   ?= $(PREFIX)/share/icons
 FILEDIR   := $(PREFIX)/share/corewm/file
 MORRIGANDIR := $(PREFIX)/share/corewm/morrigan
 MONARCHDIR  := $(PREFIX)/share/corewm/monarch
+INTIDIR     := $(PREFIX)/share/corewm/inti
+# componenti della shell usati anche da Inti, oltre ai COMUNI
+COMUNI_INTI := Titoletto SceltaFile SelettoreColore
 # componenti della shell usati anche da Core:File
 COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina
 # un Go più vecchio di go.mod scarica la versione giusta (alcune distribuzioni
@@ -165,6 +168,15 @@ install: build
 	chmod 755 $(PREFIX)/bin/corewm-monarch
 	sed 's|^Exec=corewm-monarch|Exec=$(PREFIX)/bin/corewm-monarch|; s|^TryExec=corewm-monarch|TryExec=$(PREFIX)/bin/corewm-monarch|' \
 	    desktop/corewm-monarch.desktop > $(PREFIX)/share/applications/corewm-monarch.desktop
+	# Inti: il centro di controllo dell'aspetto (app a sé)
+	rm -rf $(INTIDIR)
+	install -d $(INTIDIR)
+	install -m644 inti/*.qml $(INTIDIR)/
+	@for c in $(COMUNI) $(COMUNI_INTI); do install -m644 shell/$$c.qml $(INTIDIR)/; done
+	sed 's|@QML@|$(INTIDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' inti/corewm-inti > $(PREFIX)/bin/corewm-inti
+	chmod 755 $(PREFIX)/bin/corewm-inti
+	sed 's|^Exec=corewm-inti|Exec=$(PREFIX)/bin/corewm-inti|; s|^TryExec=corewm-inti|TryExec=$(PREFIX)/bin/corewm-inti|' \
+	    desktop/corewm-inti.desktop > $(PREFIX)/share/applications/corewm-inti.desktop
 	-update-desktop-database -q $(PREFIX)/share/applications >/dev/null 2>&1
 	@for f in corewm.toml hosts.toml; do \
 		if [ -e $(CONFIG)/corewm/$$f ]; then echo "  $$f: già presente, non lo tocco"; \
@@ -181,7 +193,8 @@ uninstall:
 	rm -f $(PREFIX)/share/applications/corewm-settings.desktop $(PREFIX)/share/applications/corewm-file.desktop
 	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
 	rm -f $(PREFIX)/bin/corewm-monarch $(PREFIX)/share/applications/corewm-monarch.desktop
-	rm -rf $(FILEDIR) $(MORRIGANDIR) $(MONARCHDIR)
+	rm -f $(PREFIX)/bin/corewm-inti $(PREFIX)/share/applications/corewm-inti.desktop
+	rm -rf $(FILEDIR) $(MORRIGANDIR) $(MONARCHDIR) $(INTIDIR)
 	rm -rf $(FONTDIR) $(ICONDIR)/CoreHack-Neon
 	-fc-cache -f >/dev/null 2>&1
 	rm -rf $(SHELLDIR)

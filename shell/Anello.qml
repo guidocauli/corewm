@@ -233,6 +233,8 @@ Rectangle {
             const out = []
             out.push({ title: "Monarch", icon: Core.icona("system-monitor"), dettaglio: Core.tr("ui.mo_sottotitolo"), value: -1, color: "",
                        azione: function () { Core.apriMonarch("system") } })
+            out.push({ title: "Inti", icon: Core.icona("settings-theme"), dettaglio: Core.tr("ui.in_sottotitolo"), value: -1, color: "",
+                       azione: function () { Core.apriInti("themes") } })
             out.push({ title: Core.tr("ui.sistema_monitor"), icon: Core.icona("system-monitor"), dettaglio: Core.config.monitor, value: -1, color: "", azione: mon })
             if (Core.registrazione.active)
                 out.push({ title: Core.tr("ui.registrazione_ferma"), icon: Core.icona("record"), dettaglio: Core.registrazione.file.split("/").pop(), value: -1, color: Core.c.critical,

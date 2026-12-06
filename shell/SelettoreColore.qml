@@ -8,6 +8,8 @@ Column {
     // colore di partenza (#rrggbb)
     property string valore: "#19f0ff"
     property string modo: "hsl"
+    // il contagocce c'è solo nella shell (Inti lo nasconde)
+    property bool conContagocce: true
     signal scelto(string colore)
     spacing: 8
 
@@ -130,6 +132,7 @@ Column {
                     onModificato: if (sel.daEsadecimale(testo)) errore = false
                 }
                 Pulsante {
+                    visible: sel.conContagocce
                     implicitHeight: 30; dimensione: 11
                     testo: Core.tr("ui.contagocce")
                     onPremuto: Core.apriContagocce(function (c) { sel.daEsadecimale(c) })

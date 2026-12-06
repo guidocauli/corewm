@@ -1131,6 +1131,9 @@ func run(cmd string, args []string) error {
 		}
 		return printJSON(themes.Names(config.Path("themes")))
 
+	case "theme-raw", "theme-put", "theme-export", "theme-import":
+		return cmdThemeEdit(dir, cmd, args)
+
 	case "theme-set":
 		if err := atLeast(args, 1, "theme-set NAME"); err != nil {
 			return err
@@ -1326,6 +1329,7 @@ func harmonize(t themes.Theme) []string {
 	if done == nil {
 		done = []string{}
 	}
+	notifyShellTheme()
 	return append(done, others...)
 }
 
