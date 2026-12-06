@@ -70,6 +70,8 @@ struct Schermo {
     /// controllo passa da ogni refresh a ogni INTERVALLO_RIPOSO, finché un
     /// commit, l'input o un comando IPC non lo risvegliano (vedi sveglia).
     vuoti: u32,
+    /// COREWM_DEBUG_COMMITS=1: chiamate, fotogrammi, tempo e danni degli ultimi 5 s.
+    misura: Misura,
     /// Solo con pixman: copia dello schermo in memoria normale.
     ombra: Option<Ombra>,
     /// Modi DRM del connettore, nello stesso ordine di quelli dell'Output.
@@ -714,6 +716,7 @@ fn scansiona(dati: &mut Dati) {
                         programmato: false,
                         giro: 0,
                         vuoti: 0,
+                        misura: Misura::default(),
                         ombra: None,
                         modi_drm: info.modes().to_vec(),
                         spento,
@@ -792,6 +795,7 @@ where
     }
     let esito = s.drm.render_frame(r, &el, fondo, piani);
     let danno = matches!(&esito, Ok(e) if !e.is_empty);
+
     let riprova = match esito {
         Ok(e) if !e.is_empty => match s.drm.queue_frame(()) {
             Ok(()) => {
@@ -1064,6 +1068,39 @@ fn scegli_crtc(
 const SOGLIA_RIPOSO: u32 = 30;
 const INTERVALLO_RIPOSO: Duration = Duration::from_millis(100);
 
+#[derive(Default)]
+struct Misura {
+    inizio: Option<std::time::Instant>,
+    chiamate: u32,
+    fotogrammi: u32,
+    pieni: u32,
+    tempo: Duration,
+}
+
+impl Misura {
+    fn conta(&mut self, nome: &str, durata: Duration, fotogramma: bool, pieno: bool) {
+        let inizio = *self.inizio.get_or_insert_with(std::time::Instant::now);
+        self.chiamate += 1;
+        self.tempo += durata;
+        if fotogramma {
+            self.fotogrammi += 1;
+        }
+        if pieno {
+            self.pieni += 1;
+        }
+        if inizio.elapsed() >= Duration::from_secs(5) {
+            tracing::info!(
+                "{nome} in 5 s: {} controlli, {} fotogrammi ({} pieni), {:.0} ms nel disegno",
+                self.chiamate,
+                self.fotogrammi,
+                self.pieni,
+                self.tempo.as_secs_f64() * 1000.0,
+            );
+            *self = Misura::default();
+        }
+    }
+}
+
 /// Programma il prossimo disegno; i timer programmati prima non contano più.
 fn programma(ciclo: &LoopHandle<'static, Dati>, s: &mut Schermo, crtc: crtc::Handle, dopo: Duration) {
     s.giro = s.giro.wrapping_add(1);
@@ -1116,6 +1153,7 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
                     s.pieni = 3;
                 }
                 let pieno = t.pieno || s.pieni > 0;
+                let misura_inizio = std::time::Instant::now();
                 riprova = match &mut t.renderer {
                     Motore::Gles(r) => fotogramma::<_, GlesTexture>(r, s, st, &output, t.piani, pieno),
                     Motore::Pixman(r) => fotogramma_ombra(r, s, st, &output, t.piani, pieno),
@@ -1130,6 +1168,9 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
                             layer_map_for_output(&output).layers().count()
                         );
                     }
+                }
+                if crate::state::conta_commit_attivo() {
+                    s.misura.conta(&output.name(), misura_inizio.elapsed(), s.in_volo, pieno);
                 }
                 if riprova && !s.in_volo {
                     s.vuoti = s.vuoti.saturating_add(1);

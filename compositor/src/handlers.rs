@@ -68,8 +68,18 @@ impl CompositorHandler for CoreWm {
     }
 
     fn commit(&mut self, superficie: &WlSurface) {
+        // solo un commit che cambia qualcosa risveglia gli schermi a riposo:
+        // un client che chiede solo il prossimo frame callback non deve
+        // riportare ION al ritmo pieno del monitor
+        let cambia = with_states(superficie, |s| {
+            let mut a = s.cached_state.get::<SurfaceAttributes>();
+            let a = a.current();
+            !a.damage.is_empty() || a.buffer.is_some()
+        });
         on_commit_buffer_handler::<Self>(superficie);
-        crate::tty::sveglia(self);
+        if cambia {
+            crate::tty::sveglia(self);
+        }
         // icona di un trascinamento: si sposta come chiede l'app
         if let Some(t) = self.trascinamento.as_mut().filter(|t| t.icona.as_ref() == Some(superficie)) {
             let delta = with_states(superficie, |s| s.cached_state.get::<SurfaceAttributes>().current().buffer_delta.take());
