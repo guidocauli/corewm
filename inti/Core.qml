@@ -108,7 +108,7 @@ Singleton {
     // il tema si può cambiare anche dalla shell o da corewmctl
     Timer { interval: 5000; running: true; repeat: true; onTriggered: { procTema.avvia(); procTemi.avvia() } }
 
-    Component.onCompleted: { procTesti.avvia(); aggiorna() }
+    Component.onCompleted: { procTesti.avvia(); aggiorna(); caricaNotifiche() }
 
     // --- comandi con l'esito ----------------------------------------------------
     component Azione: Process {
@@ -230,6 +230,53 @@ Singleton {
             root.caricata++
             root.avviso = root.tr(applica ? "ui.in_salvato_applicato" : "ui.in_salvato", d.title || d.name)
             aggiorna()
+        })
+    }
+
+    // --- notifiche: storico, regole per app, Non disturbare ------------------------
+    property var impNotifiche: ({ history: true, keep_days: 30, keep_entries: 5000, dnd_until: "", rules: [] })
+    property var appNotifiche: []
+    property var storico: []
+    property bool storicoCaricato: false
+    Chiamata { id: procNotifImp; command: [root.ctl, "--json", "notif-settings"]; fatto: d => { if (d) root.impNotifiche = d } }
+    Chiamata { id: procNotifApps; command: [root.ctl, "--json", "notif-apps"]; fatto: d => { if (d) root.appNotifiche = d } }
+    function caricaNotifiche() { procNotifImp.avvia(); procNotifApps.avvia() }
+    // l'ultima ricerca vince: una risposta più vecchia non sovrascrive
+    property int _ricerca: 0
+    function cercaStorico(testo, app, critiche) {
+        const argv = ["--json", "notif-history", "--limit", "500"]
+        if (testo) argv.push("--search", testo)
+        if (app) argv.push("--app", app)
+        if (critiche) argv.push("--critical")
+        const n = ++_ricerca
+        esegui(argv, function (c, d) { if (n === root._ricerca && c === 0 && d) { root.storico = d; root.storicoCaricato = true } })
+    }
+    function svuotaStorico(poi) {
+        esegui(["--json", "notif-history", "--clear"], function (c) { if (c === 0) { root.storico = []; root.appNotifiche = []; procNotifApps.avvia(); if (poi) poi() } })
+    }
+    // comandi che restituiscono le impostazioni aggiornate
+    function notif(argv, avviso) {
+        esegui(["--json"].concat(argv), function (c, d) {
+            if (c !== 0 || !d) return
+            root.impNotifiche = d
+            if (avviso) root.avviso = avviso
+        })
+    }
+    function regolaDi(app) {
+        const k = String(app).trim().toLowerCase()
+        return (impNotifiche.rules || []).find(r => String(r.app).trim().toLowerCase() === k) || null
+    }
+    function impostaRegola(app, chiave, valore) { notif(["notif-rule", app, chiave + "=" + valore]) }
+    function togliRegola(app) { notif(["notif-rule-del", app]) }
+    function provaSuono(s) { if (s && s !== "none") esegui(["notif-sound", s]) }
+    // orario di Non disturbare: [services] do_not_disturb in corewm.toml
+    function salvaOrarioDnd(v) {
+        esegui(["--json", "config-set", "services.do_not_disturb", v], function (c, d) {
+            if (c !== 0) return
+            if (d) root.config = d
+            // la shell rilegge configurazione e impostazioni delle notifiche
+            root.esegui(["shell-call", "notifications", "reload"])
+            root.avviso = root.tr("ui.in_dnd_orario_salvato")
         })
     }
 

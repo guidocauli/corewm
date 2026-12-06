@@ -128,6 +128,8 @@ ShellRoot {
                                    urgency: ["emerg", "alert", "crit"].indexOf(level) >= 0 ? "critical" : "normal", level: level })
         }
         function dnd(on: bool): void { Core.dndForzato = on }
+        // corewmctl ha cambiato regole, storico o Non disturbare a tempo (Inti)
+        function reload(): void { Core.ricaricaNotifiche() }
     }
     IpcHandler {
         target: "multi"

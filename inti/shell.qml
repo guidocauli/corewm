@@ -1,8 +1,8 @@
 // Inti — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // Il centro di controllo dell'aspetto di Core:WM in un'app a sé (una
-// finestra normale): temi ed editor dei temi, con il motore in corewmctl.
-//   corewm-inti [themes|editor] [TEMA]
+// finestra normale): temi, editor dei temi e notifiche, con il motore in corewmctl.
+//   corewm-inti [themes|editor|notifications] [TEMA]
 import QtQuick
 import Quickshell
 import Quickshell.Io

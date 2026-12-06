@@ -113,7 +113,7 @@ func main() {
 // (--follow, --watch, fm-serve, notify-sources).
 func processoLegato(rest []string) bool {
 	switch rest[0] {
-	case "fm-serve", "notify-sources":
+	case "fm-serve", "notify-sources", "notif-store":
 		return true
 	}
 	for _, a := range rest[1:] {
@@ -1130,6 +1130,9 @@ func run(cmd string, args []string) error {
 			}
 		}
 		return printJSON(themes.Names(config.Path("themes")))
+
+	case "notif-store", "notif-settings", "notif-history", "notif-apps", "notif-rule", "notif-rule-del", "notif-set", "dnd", "notif-sound":
+		return cmdNotif(cmd, args)
 
 	case "theme-raw", "theme-put", "theme-export", "theme-import":
 		return cmdThemeEdit(dir, cmd, args)

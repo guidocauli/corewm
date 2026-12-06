@@ -10,13 +10,18 @@ Item {
 
     readonly property var sezioni: [
         { id: "themes", key: "ui.in_sez_temi" },
-        { id: "editor", key: "ui.in_sez_editor" }
+        { id: "editor", key: "ui.in_sez_editor" },
+        { id: "notifications", key: "ui.in_sez_notifiche" }
     ]
-    readonly property var file: ({ themes: "PaginaTemi.qml", editor: "PaginaEditor.qml" })
+    readonly property var file: ({ themes: "PaginaTemi.qml", editor: "PaginaEditor.qml", notifications: "PaginaNotifiche.qml" })
     function riassunto(id) {
         switch (id) {
         case "themes": return String(Core.temi.length)
         case "editor": return Core.modificata ? "●" : ""
+        case "notifications": {
+            const f = Core.impNotifiche.dnd_until ? Date.parse(Core.impNotifiche.dnd_until) : 0
+            return f > Date.now() ? Core.tr("ui.in_nt_dnd_breve") : ""
+        }
         }
         return ""
     }
@@ -56,7 +61,7 @@ Item {
                 }
                 Text {
                     anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
-                    text: (Core.temi, Core.modificata, fin.riassunto(voce.modelData.id))
+                    text: (Core.temi, Core.modificata, Core.impNotifiche, fin.riassunto(voce.modelData.id))
                     color: voce.attiva ? Core.c.background : Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 10
                 }

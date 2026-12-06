@@ -681,7 +681,7 @@ Singleton {
     // rilegge tutto: testi, tema, configurazione, temi e lingue disponibili
     function ricarica() {
         procTesti.avvia(); procTema.avvia(); procConfig.avvia()
-        procTemi.avvia(); procTemiTutti.avvia(); procLingue.avvia(); aggiorna()
+        procTemi.avvia(); procTemiTutti.avvia(); procLingue.avvia(); procImpNotifiche.avvia(); aggiorna()
     }
 
     // --- spazi di lavoro a nido d'ape --------------------------------------
@@ -849,7 +849,7 @@ Singleton {
         let n = 0
         const v = server.trackedNotifications.values
         for (let i = 0; i < v.length; i++)
-            if (v[i].urgency === NotificationUrgency.Critical) n++
+            if (urgenzaDbus(v[i]) === "critical") n++
         for (let i = 0; i < esterne.length; i++)
             if (esterne[i].urgency === "critical") n++
         return n
@@ -879,14 +879,100 @@ Singleton {
         const da = +m[1] * 60 + +m[2], a = +m[3] * 60 + +m[4]
         return da <= a ? (ora >= da && ora < a) : (ora >= da || ora < a)
     }
-    readonly property bool nonDisturbare: dndForzato === null ? dndOrario : dndForzato
-    function alternaNonDisturbare() { dndForzato = !nonDisturbare }
+    // Non disturbare a tempo (corewmctl dnd, Inti): fino a dnd_until
+    readonly property real dndFino: impNotifiche.dnd_until ? Date.parse(impNotifiche.dnd_until) : 0
+    readonly property bool dndATempo: dndFino > adesso.getTime()
+    readonly property bool nonDisturbare: dndATempo || (dndForzato === null ? dndOrario : dndForzato)
+    // la scelta a mano vale fino al prossimo cambio dell'orario
+    onDndOrarioChanged: dndForzato = null
+    // allo scadere del tempo si aggiorna subito (non al prossimo giro di 30 s)
+    Timer {
+        interval: Math.max(1000, Math.min(root.dndFino - Date.now() + 500, 2147483000))
+        running: root.dndATempo
+        onTriggered: root.adesso = new Date()
+    }
+    function alternaNonDisturbare() {
+        if (nonDisturbare) {
+            if (dndATempo) {
+                impNotifiche = Object.assign({}, impNotifiche, { dnd_until: "" })
+                Quickshell.execDetached([ctl, "dnd", "off"])
+            }
+            dndForzato = dndOrario ? false : null
+        } else dndForzato = true
+    }
+
+    // --- regole per app e storico (notifications.toml, Inti) ----------------
+    property var impNotifiche: ({ history: true, rules: [], dnd_until: "" })
+    // anche la configurazione: l'orario di Non disturbare sta in corewm.toml
+    function ricaricaNotifiche() { procImpNotifiche.avvia(); procConfig.avvia() }
+    readonly property var regoleNotifiche: {
+        const m = {}
+        for (const r of (impNotifiche.rules || [])) m[String(r.app).trim().toLowerCase()] = r
+        return m
+    }
+    // la regola della prima app che ne ha una, altrimenti quella per tutte ("*")
+    function regolaNotifica(nomi) {
+        for (const a of nomi) {
+            const r = regoleNotifiche[String(a || "").trim().toLowerCase()]
+            if (r) return r
+        }
+        return regoleNotifiche["*"] || null
+    }
+    // urgenza delle notifiche D-Bus cambiata da una regola: id → low|normal|critical
+    property var urgenzeForzate: ({})
+    function urgenzaDbus(n) {
+        const f = urgenzeForzate[n.id]
+        if (f) return f
+        return n.urgency === NotificationUrgency.Critical ? "critical" : n.urgency === NotificationUrgency.Low ? "low" : "normal"
+    }
+    // al più un suono ogni 2 s: una raffica di notifiche (journal, script)
+    // non avvia un lettore per ognuna
+    property real ultimoSuono: 0
+    function suonaNotifica(r) {
+        if (!r || !r.sound || r.sound === "none" || nonDisturbare) return
+        const t = Date.now()
+        if (t - ultimoSuono < 2000) return
+        ultimoSuono = t
+        Quickshell.execDetached([ctl, "notif-sound", r.sound])
+    }
+    // storico: una riga JSON a corewmctl notif-store
+    function registraNotifica(e) {
+        if (impNotifiche.history === false || !procStorico.running) return
+        e.time = new Date().toISOString()
+        e.dnd = nonDisturbare
+        procStorico.write(JSON.stringify(e) + "\n")
+    }
+    function arrivoDbus(n) {
+        const app = n.appName || n.desktopEntry || ""
+        const r = regolaNotifica([n.appName, n.desktopEntry])
+        if (r && r.priority) {
+            const u = {}
+            // si tengono solo le notifiche ancora presenti
+            const v = server.trackedNotifications.values
+            for (let i = 0; i < v.length; i++) if (urgenzeForzate[v[i].id]) u[v[i].id] = urgenzeForzate[v[i].id]
+            u[n.id] = r.priority
+            urgenzeForzate = u
+        }
+        const muta = !!(r && r.mute)
+        registraNotifica({ kind: "dbus", app: app, title: n.summary || "", text: n.body || "", urgency: urgenzaDbus(n), muted: muta })
+        if (muta) return
+        n.tracked = true
+        suonaNotifica(r)
+    }
 
     // { fonte, tipo, titolo, testo, urgenza, livello, ora }
     function aggiungiEsterna(n) {
         // sotto il livello minimo ([services] min_level) non si mostra
         const min = livelli.indexOf((config.services || {}).min_level || "")
         if (min >= 0 && n.level && livelli.indexOf(n.level) > min) return
+        // regola della fonte: priorità, muta, suono
+        const r = regolaNotifica([n.source])
+        if (r && r.priority) n.urgency = r.priority
+        const muta = !!(r && r.mute)
+        registraNotifica({ kind: "source", app: n.source || "", title: n.title || n.source || "", text: n.text || "",
+                           urgency: n.urgency || "normal", level: n.level || "", muted: muta })
+        if (muta) return
+        suonaNotifica(r)
         n.id = prossimaEsterna++
         if (!n.time) n.time = new Date().toISOString()
         // la stessa riga della stessa fonte (fonte ripartita) non si ripete
@@ -1027,8 +1113,17 @@ Singleton {
         bodySupported: true
         actionsSupported: true
         imageSupported: false
-        onNotification: n => { n.tracked = true }
+        onNotification: n => root.arrivoDbus(n)
     }
+    Process {
+        id: procStorico
+        command: [root.ctl, "notif-store"]
+        running: true
+        stdinEnabled: true
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("corewm:", text.trim()) }
+        onExited: riavvioStorico.start()
+    }
+    Timer { id: riavvioStorico; interval: 5000; onTriggered: procStorico.running = true }
 
     // --- processi --------------------------------------------------------------
     component Chiamata: Process {
@@ -1107,6 +1202,11 @@ Singleton {
         id: procRisorse
         command: [root.ctl, "--json", "stats"]
         alRisultato: function (d) { root.risorse = d }
+    }
+    Chiamata {
+        id: procImpNotifiche
+        command: [root.ctl, "--json", "notif-settings"]
+        alRisultato: function (d) { if (d) root.impNotifiche = d }
     }
     Chiamata {
         id: procTemi

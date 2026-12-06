@@ -11,13 +11,15 @@ Item {
     readonly property var voci: {
         const l = []
         const v = Core.notifiche.values
-        for (let i = 0; i < v.length; i++)
+        for (let i = 0; i < v.length; i++) {
+            // urgenza D-Bus, o quella di una regola per l'app (Inti)
+            const u = Core.urgenzaDbus(v[i])
             l.push({ type: "dbus", rif: v[i], app: v[i].appName || "", title: v[i].summary || "", text: v[i].body || "",
-                     critica: v[i].urgency === NotificationUrgency.Critical,
-                     level: v[i].urgency === NotificationUrgency.Critical ? "crit" : "", time: "", order: i,
-                     // priorità per il filtro: urgenza D-Bus come livello syslog
-                     prio: v[i].urgency === NotificationUrgency.Critical ? "crit"
-                         : v[i].urgency === NotificationUrgency.Low ? "info" : "notice" })
+                     critica: u === "critical",
+                     level: u === "critical" ? "crit" : "", time: "", order: i,
+                     // priorità per il filtro: urgenza come livello syslog
+                     prio: u === "critical" ? "crit" : u === "low" ? "info" : "notice" })
+        }
         const e = Core.esterne
         for (let i = 0; i < e.length; i++)
             l.push({ type: "source", rif: e[i], app: e[i].source + " · " + e[i].type, title: e[i].title || e[i].source,
@@ -50,12 +52,12 @@ Item {
     function alterna(k) { const a = Object.assign({}, aperti); a[k] = !a[k]; aperti = a }
     function togli(v) { v.type === "dbus" ? v.rif.dismiss() : Core.togliEsterna(v.rif.id) }
 
-    // i tre pulsanti si dividono la larghezza: mai fuori dal pannello
+    // i quattro pulsanti si dividono la larghezza: mai fuori dal pannello
     Row {
         id: testa
         anchors { left: parent.left; right: parent.right }
         spacing: 6
-        readonly property real terzo: (width - 2 * spacing) / 3
+        readonly property real terzo: (width - 3 * spacing) / 4
         Pulsante {
             width: testa.terzo
             implicitHeight: 24; dimensione: 11
@@ -69,6 +71,13 @@ Item {
             implicitHeight: 24; dimensione: 11
             testo: Core.tr("ui.notifiche_fonti")
             onPremuto: Core.apriImpostazioni("notifications")
+        }
+        // storico, regole per app e Non disturbare a tempo: Inti
+        Pulsante {
+            width: testa.terzo
+            implicitHeight: 24; dimensione: 11
+            testo: Core.tr("ui.notifiche_storico")
+            onPremuto: { if (!Core.linguettaFissa) Core.linguetta = ""; Core.apriInti("notifications") }
         }
         Pulsante {
             width: testa.terzo
@@ -110,7 +119,8 @@ Item {
         visible: Core.nonDisturbare
         anchors { top: filtri.bottom; topMargin: 6; left: parent.left; right: parent.right }
         wrapMode: Text.Wrap
-        text: Core.tr("ui.non_disturbare_attivo")
+        text: Core.dndATempo ? Core.tr("ui.non_disturbare_fino", Qt.formatDateTime(new Date(Core.dndFino), "ddd hh:mm"))
+                             : Core.tr("ui.non_disturbare_attivo")
         color: Core.c.maintenance
         font.family: Core.fontMono; font.pixelSize: 11
     }

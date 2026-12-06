@@ -102,6 +102,17 @@ Scenarios, themes and languages
                                 without NAME the name comes from the title
   theme-export NAME [FILE]      writes a theme as TOML (standard output without FILE)
   theme-import FILE [--replace] adds a theme from a TOML file
+  notif-history [--search TEXT] [--app APP] [--critical] [--days N] [--limit N] [--clear]
+                                notification history (newest first)
+  notif-apps                    applications in the history, with count and last notification
+  notif-settings                history, per-app rules and timed Do Not Disturb (notifications.toml)
+  notif-rule APP [mute=on|off] [priority=low|normal|critical|app] [sound=none|default|FILE]
+                                rule for an application ("*" = all the others)
+  notif-rule-del APP            removes the rule of an application
+  notif-set history on|off | keep_days N | keep_entries N
+  dnd [status|off|for MINUTES|until HH:MM]
+                                timed Do Not Disturb
+  notif-sound [default|FILE]    plays a notification sound
   scheme [light|dark]           theme scheme and system preference;
                                 with an argument switches to a theme of that scheme
   appearance                    apply the theme's scheme and colours to apps
@@ -285,7 +296,7 @@ opt_sessione_ripristina = "Restore"
 opt_host_controllo = "HOST CHECK"
 opt_host_controllo_aiuto = "How often hosts are checked (ssh port, then ping): a dot in the Host tab and a notification when one goes down or comes back."
 non_disturbare = "Do not disturb"
-non_disturbare_attivo = "Do not disturb: notifications arrive here, without the alarm in the bar."
+non_disturbare_attivo = "Do not disturb: notifications arrive here, without the alarm in the bar or sounds."
 notifiche_togli_gruppo = "Remove all"
 notifiche_altre = "+ %d more"
 non_disturbare_titolo = "DO NOT DISTURB AND MINIMUM LEVEL"
@@ -459,6 +470,8 @@ mime_other = "OTHER FILE TYPE"
 mime_tipo = "MIME TYPE"
 mime_tipo_aiuto = "E.g. application/x-iso9660-image, text/x-csrc; to find it: xdg-mime query filetype FILE"
 mime_cerca = "Look up"
+notifiche_storico = "HISTORY"
+non_disturbare_fino = "Do Not Disturb until %s: notifications arrive here, without the bar alarm or sounds."
 notifiche_fonti = "SOURCES"
 notifiche_priorita = "Priority"
 notifiche_tutte = "ALL"
@@ -1740,8 +1753,66 @@ mo_sc_massimo = "Maximum wait (s)"
 mo_sc_attesa_aiuto = "Window: waits for the step's window to appear (10 s by default). Host reachable: waits for the hosts to answer before opening them (30 s by default). Pause: waits the given seconds."
 
 # Inti
+in_sez_notifiche = "Notifications"
+in_nt_storico = "History"
+in_nt_regole = "Per-app rules"
+in_nt_dnd = "Do Not Disturb and options"
+in_nt_critica = "Critical"
+in_nt_bassa = "Low"
+in_nt_normale = "Normal"
+in_nt_dell_app = "As sent"
+in_nt_cerca = "SEARCH (TITLE, TEXT, APP)"
+in_nt_app = "APPLICATION"
+in_nt_tutte = "All"
+in_nt_solo_critiche = "Critical only"
+in_nt_svuota = "Clear history"
+in_nt_svuotato = "Notification history cleared"
+in_nt_storico_spento = "History disabled: new notifications are not recorded."
+in_nt_prime = "The %s most recent"
+in_nt_quante = "%s notifications"
+in_nt_mutata = "muted"
+in_nt_in_dnd = "during Do Not Disturb"
+in_nt_vuoto = "No notifications"
+in_nt_regole_aiuto = "Rules match the D-Bus application name (or .desktop entry) and the source name ([notifications]). Muted: the notification does not go to the panel, does not trigger the alarm and plays no sound, but stays in the history. Priority: replaces the urgency sent by the application. Sound: none, the default one of the sound theme (freedesktop) or a file; with Do Not Disturb nothing is played. \"All other applications\" applies to applications without a rule of their own."
+in_nt_aggiungi_app = "APPLICATION OR SOURCE"
+in_nt_aggiungi = "Add rule"
+in_nt_tutte_le_altre = "All other applications"
+in_nt_nello_storico = "%s in the history"
+in_nt_muta = "Mute"
+in_nt_priorita = "PRIORITY"
+in_nt_suono = "SOUND"
+in_nt_nessuno = "None"
+in_nt_suono_default = "Default"
+in_nt_suono_file = "File…"
+in_nt_scegli_suono = "Notification sound (.oga, .ogg, .wav, .flac)"
+in_nt_prova = "Test"
+in_nt_togli_regola = "Remove rule"
+in_nt_dnd_tempo = "TIMED DO NOT DISTURB"
+in_nt_dnd_fino = "Active until %s."
+in_nt_dnd_spento = "Off."
+in_nt_30m = "30 min"
+in_nt_1h = "1 hour"
+in_nt_2h = "2 hours"
+in_nt_4h = "4 hours"
+in_nt_8h = "8 hours"
+in_nt_dnd_disattiva = "Turn off"
+in_nt_dnd_acceso = "Do Not Disturb on"
+in_nt_dnd_spento_ora = "Do Not Disturb off"
+in_nt_fino_alle = "UNTIL (HH:MM)"
+in_nt_attiva = "Turn on"
+in_nt_dnd_orario = "SCHEDULED DO NOT DISTURB"
+in_nt_dnd_orario_aiuto = "Daily interval (22:00-07:00), always, or empty for none ([services] do_not_disturb in corewm.toml). The Do Not Disturb button of the panel overrides it until the next scheduled change."
+in_nt_orario = "SCHEDULE"
+in_dnd_orario_salvato = "Do Not Disturb schedule saved"
+in_nt_opzioni_storico = "HISTORY"
+in_nt_registra = "Record the notification history"
+in_nt_registra_aiuto = "In ~/.local/share/corewm/notifications.jsonl, readable only by the user: notifications can contain confidential text."
+in_nt_giorni = "Days kept"
+in_nt_gg = "days"
+in_nt_voci = "Maximum notifications kept"
+in_nt_dnd_breve = "DND"
 opt_apri_inti = "Theme editor (Inti)"
-in_sottotitolo = "Themes, theme editor and appearance"
+in_sottotitolo = "Themes, theme editor and notifications"
 in_sez_temi = "Themes"
 in_sez_editor = "Editor"
 in_attivo = "Active theme: %s"

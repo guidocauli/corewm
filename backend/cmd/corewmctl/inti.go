@@ -139,7 +139,11 @@ func activateEdited(dir, userDir, name string) error {
 // avvisaShellTema: la shell di questa sessione rilegge tema e temi (Inti e
 // corewmctl cambiano il tema senza passare dalla shell). Non si aspetta:
 // senza shell la chiamata fallisce da sola.
-func notifyShellTheme() {
+func notifyShellTheme() { notifyShell("theme", "reload") }
+
+// avvisaShell chiama una funzione IPC della shell di questa sessione, senza
+// aspettarla.
+func notifyShell(call ...string) {
 	// fuori da una sessione grafica non c'è una shell da avvisare
 	if comp.Socket() == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
 		return
@@ -148,6 +152,6 @@ func notifyShellTheme() {
 	if err != nil {
 		return
 	}
-	c := exec.Command(q, comp.ShellArgs("theme", "reload")...)
+	c := exec.Command(q, comp.ShellArgs(call...)...)
 	_ = c.Start()
 }
