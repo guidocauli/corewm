@@ -775,7 +775,8 @@ PanelWindow {
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                             height: Math.max(colonnaRete.modelData.bps > 0 ? 2 : 0, parent.height * rete.livello(colonnaRete.modelData.bps))
                             color: colonnaRete.modelData.color
-                            Behavior on height { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+                            // niente animazione: con i valori che cambiano ogni 2 s
+                            // la barra si ridisegnava a ogni refresh per 400 ms
                         }
                         // area del suggerimento un po' più larga della barra
                         Item {
