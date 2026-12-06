@@ -47,7 +47,7 @@ func TestTargets(t *testing.T) {
 	if _, err := NmapArgs("quick", "", false, []string{"10.0.0.1", "fe80::1"}); err == nil {
 		t.Error("IPv4 e IPv6 mescolati accettati")
 	}
-	if _, err := NmapArgs("vuln", "", false, nil); err == nil {
+	if _, err := NmapArgs("aggressive", "", false, nil); err == nil {
 		t.Error("profilo sconosciuto accettato")
 	}
 }

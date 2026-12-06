@@ -149,6 +149,16 @@ Singleton {
         procScan.running = true
     }
     function annulla() { if (procScan.running) procScan.signal(15) }
+    // ricerca dei CVE (e analisi delle porte) di uno scan salvato
+    function avviaCVE(id, rifai) {
+        if (lavoro || !id) return
+        errore = ""
+        let cmd = [ctl, "--json", "audit", "cve", id, "--follow"]
+        if (rifai) cmd.push("--refresh")
+        lavoro = { kind: "ports", percent: 0, task: "CVE" }
+        procScan.command = cmd
+        procScan.running = true
+    }
     Process {
         id: procScan
         stdout: SplitParser {
@@ -171,6 +181,26 @@ Singleton {
         }
         stderr: StdioCollector { onStreamFinished: if (text.trim()) root.errore = text.trim().replace(/^corewmctl:\s*/, "") }
         onExited: root.lavoro = null
+    }
+
+    // --- note e CVE --------------------------------------------------------------
+    function testoNota(n) { return tr.apply(root, ["ui.mr_f_" + n.check].concat((n.args || []).map(a => a || "—"))) }
+    function coloreCVE(g) {
+        return g === "critical" ? c.critical : g === "high" ? (c.maintenance || "#ffb020")
+             : g === "medium" ? c.accent : c.dim_text
+    }
+    // filtro della pagina CVE (dalla pagina Porte: "host porta/proto")
+    property string filtroCVE: ""
+    function apriURL(u) { if (/^https?:\/\//.test(u)) Quickshell.execDetached([ctl, "open", u]) }
+    Process {
+        id: procChiave
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) root.errore = text.trim().replace(/^corewmctl:\s*/, "") }
+        onExited: procStrumenti.avvia()
+    }
+    function salvaChiaveNVD(k) {
+        errore = ""
+        procChiave.command = k ? [ctl, "audit", "cve-key", k] : [ctl, "audit", "cve-key", "--remove"]
+        procChiave.running = true
     }
 
     // --- storico ---------------------------------------------------------------

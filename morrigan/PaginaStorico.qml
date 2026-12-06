@@ -15,6 +15,8 @@ Item {
         if (x.error) return Core.tr("ui.mr_errore") + ": " + x.error
         if (x.kind === "arp") return Core.tr("ui.mr_n_dispositivi", x.devices)
         if (x.kind === "ports") return Core.tr("ui.mr_sintesi_porte", x.hosts, x.open_ports)
+            + (x.notes ? " · " + Core.tr("ui.mr_sintesi_note", x.notes) : "")
+            + (x.cves ? " · " + Core.tr("ui.mr_sintesi_cve", x.cves, x.cve_critical || 0) : "")
         return Core.tr("ui.mr_sintesi_locale", x.critical, x.warning)
     }
 

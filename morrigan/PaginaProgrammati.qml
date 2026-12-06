@@ -69,7 +69,7 @@ Flickable {
             visible: pag.tipo === "ports"
             spacing: 8
             Repeater {
-                model: ["discovery", "quick", "full"]
+                model: ["discovery", "quick", "full", "footprint"]
                 Pulsante {
                     required property var modelData
                     implicitHeight: 26; dimensione: 12

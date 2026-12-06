@@ -8,6 +8,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -21,7 +22,7 @@ import (
 	"corewm/internal/i18n"
 )
 
-const auditForm = "audit networks|tools | arp [NETWORK] | scan TARGET... [--profile discovery|quick|full] [--ports P] | local | [--priv] [--follow] | history | show ID | delete ID | report ID [--html|--json-report] [-o FILE] | known [MAC NAME|--remove MAC] | schedules | schedule-add KIND TARGET --every MIN [--profile P] [--ports P] [--no-notify] | schedule-set ID enabled|notify true|false | schedule-del ID | run-scheduled [ID]"
+const auditForm = "audit networks|tools | arp [NETWORK] | scan TARGET... [--profile discovery|quick|full|footprint|vuln] [--ports P] [--no-cve] | local | [--priv] [--follow] | cve ID [--refresh] [--follow] | cve-key [KEY|--remove] | history | show ID | delete ID | report ID [--html|--json-report] [-o FILE] | known [MAC NAME|--remove MAC] | schedules | schedule-add KIND TARGET --every MIN [--profile P] [--ports P] [--no-notify] | schedule-set ID enabled|notify true|false | schedule-del ID | run-scheduled [ID]"
 
 func cmdAudit(dir string, args []string) error {
 	if len(args) == 0 {
@@ -30,6 +31,7 @@ func cmdAudit(dir string, args []string) error {
 	// opzioni comuni
 	var resto []string
 	priv, follow, formato, uscita, profilo, porte, ogni, notifica, rimuovi := false, false, "html", "", "", "", 0, true, false
+	noCVE, rifai := false, false
 	for i := 1; i < len(args); i++ {
 		a := args[i]
 		valore := func() string {
@@ -60,6 +62,10 @@ func cmdAudit(dir string, args []string) error {
 			notifica = false
 		case "--remove":
 			rimuovi = true
+		case "--no-cve":
+			noCVE = true
+		case "--refresh":
+			rifai = true
 		default:
 			resto = append(resto, a)
 		}
@@ -73,13 +79,27 @@ func cmdAudit(dir string, args []string) error {
 			_, err := audit.Find(p)
 			t[p] = err == nil
 		}
+		t["nvd_key"] = audit.NVDKey(dir) != ""
 		return printJSON(t)
 	case "arp", "scan", "local":
 		kind := map[string]string{"arp": audit.KindARP, "scan": audit.KindPorts, "local": audit.KindLocal}[args[0]]
 		if kind == audit.KindPorts && len(resto) == 0 {
 			return i18n.E("cli.form", i18n.Msg(auditForm))
 		}
-		return auditRun(audit.Options{Kind: kind, Target: strings.Join(resto, " "), Profile: profilo, Ports: porte, Privileged: priv, Dir: dir}, follow)
+		return auditRun(audit.Options{Kind: kind, Target: strings.Join(resto, " "), Profile: profilo, Ports: porte, Privileged: priv, NoCVE: noCVE, Dir: dir}, follow)
+	case "cve":
+		if len(resto) != 1 {
+			return i18n.E("cli.form", i18n.Msg(auditForm))
+		}
+		return auditCVE(dir, resto[0], rifai, follow)
+	case "cve-key":
+		if rimuovi {
+			return audit.SetNVDKey(dir, "")
+		}
+		if len(resto) == 0 {
+			return printJSON(map[string]bool{"set": audit.NVDKey(dir) != ""})
+		}
+		return audit.SetNVDKey(dir, resto[0])
 	case "history":
 		h, err := audit.History()
 		if err != nil {
@@ -211,6 +231,50 @@ func cmdAudit(dir string, args []string) error {
 		return nil
 	}
 	return i18n.E("cli.form", i18n.Msg(auditForm))
+}
+
+// auditCVE rifà la ricerca dei CVE di uno scan salvato; con --follow
+// scrive gli eventi come auditRun.
+func auditCVE(dir, id string, rifai, follow bool) error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	enc := json.NewEncoder(os.Stdout)
+	o := audit.CVEOptions{Dir: dir, Refresh: rifai}
+	if follow {
+		o.Progress = func(p float64, task string) {
+			_ = enc.Encode(map[string]any{"event": "progress", "percent": p, "task": task})
+		}
+		_ = enc.Encode(map[string]any{"event": "start", "kind": audit.KindPorts})
+	}
+	s, err := audit.RefreshCVE(ctx, id, o)
+	if follow {
+		if err != nil {
+			_ = enc.Encode(map[string]any{"event": "error", "error": err.Error()})
+			return nil
+		}
+		return enc.Encode(map[string]any{"event": "done", "scan": s})
+	}
+	if err != nil {
+		return err
+	}
+	if jsonOut {
+		return printJSON(s)
+	}
+	for _, h := range s.Hosts {
+		for _, p := range h.Ports {
+			for _, c := range p.CVEs {
+				stato := ""
+				if c.Fixed {
+					stato = " (" + i18n.Msg("fixed in") + " " + c.Distro + ")"
+				}
+				fmt.Printf("%s  %d/%s  %-16s %4.1f %-8s %s\n", h.Address, p.Port, p.Proto, c.ID, c.Score, c.Severity, stato)
+			}
+		}
+	}
+	if s.CVEError != "" {
+		return errors.New(s.CVEError)
+	}
+	return nil
 }
 
 // auditRun esegue uno scan; con --follow scrive eventi JSON (una riga per

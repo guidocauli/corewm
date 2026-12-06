@@ -56,8 +56,17 @@ type Port struct {
 	Service string `json:"service,omitempty"`
 	Product string `json:"product,omitempty"`
 	Version string `json:"version,omitempty"`
-	// Scripts: uscita degli script NSE (profilo completo)
+	// Scripts: uscita degli script NSE (profili completo, footprint, vuln)
 	Scripts map[string]string `json:"scripts,omitempty"`
+	// Tunnel: "ssl" se il servizio parla dentro TLS
+	Tunnel string `json:"tunnel,omitempty"`
+	// CPE: identificativi del prodotto trovati da nmap (cpe:/a:openbsd:openssh:9.2p1)
+	CPE []string `json:"cpe,omitempty"`
+	// Notes: l'analisi della porta (servizi in chiaro, TLS e SSH deboli,
+	// configurazioni rischiose, vulnerabilità segnalate dagli script)
+	Notes []Finding `json:"notes,omitempty"`
+	// CVEs: bollettini CVE del prodotto e della versione (NVD e OSV)
+	CVEs []CVE `json:"cves,omitempty"`
 }
 
 // Host è un host trovato da nmap.
@@ -71,6 +80,10 @@ type Host struct {
 	Ports    []Port `json:"ports"`
 	// Name: nome dell'host nell'inventario di Core:WM
 	Name string `json:"name,omitempty"`
+	// Scripts: script NSE dell'host (smb-os-discovery, smb2-security-mode…)
+	Scripts map[string]string `json:"scripts,omitempty"`
+	// Notes: l'analisi dell'host (dagli script dell'host)
+	Notes []Finding `json:"notes,omitempty"`
 }
 
 // Finding è un risultato dell'audit locale. Il testo si ricava dalla chiave
@@ -106,6 +119,26 @@ type Changes struct {
 	ClosedPorts []PortRef `json:"closed_ports,omitempty"`
 	NewFindings []Finding `json:"new_findings,omitempty"`
 	Resolved    []Finding `json:"resolved,omitempty"`
+	// NewCVEs: CVE aperti comparsi su una porta (nuovi bollettini o nuove
+	// versioni); NewNotes: note nuove dell'analisi delle porte
+	NewCVEs  []CVERef  `json:"new_cves,omitempty"`
+	NewNotes []NoteRef `json:"new_notes,omitempty"`
+}
+
+// CVERef: un CVE su una porta di un host, per il confronto e le notifiche.
+type CVERef struct {
+	Host     string  `json:"host"`
+	Proto    string  `json:"proto"`
+	Port     int     `json:"port"`
+	ID       string  `json:"id"`
+	Severity string  `json:"severity,omitempty"`
+	Score    float64 `json:"score,omitempty"`
+}
+
+// NoteRef: una nota dell'analisi delle porte di un host.
+type NoteRef struct {
+	Host string  `json:"host"`
+	Note Finding `json:"note"`
 }
 
 // PortRef è una porta di un host, per il confronto.
@@ -119,7 +152,7 @@ type PortRef struct {
 // Empty dice se non è cambiato niente.
 func (c *Changes) Empty() bool {
 	return c == nil || len(c.NewDevices)+len(c.GoneDevices)+len(c.MovedIP)+len(c.NewHosts)+len(c.GoneHosts)+
-		len(c.OpenedPorts)+len(c.ClosedPorts)+len(c.NewFindings)+len(c.Resolved) == 0
+		len(c.OpenedPorts)+len(c.ClosedPorts)+len(c.NewFindings)+len(c.Resolved)+len(c.NewCVEs)+len(c.NewNotes) == 0
 }
 
 // Scan è uno scan salvato nello storico.
@@ -142,6 +175,10 @@ type Scan struct {
 	Sockets    []Socket  `json:"sockets,omitempty"`
 	Suid       []string  `json:"suid,omitempty"`
 	Changes    *Changes  `json:"changes,omitempty"`
+	// CVEChecked: quando si sono cercati i CVE dei servizi; CVEError: perché
+	// la ricerca non è riuscita (in tutto o in parte)
+	CVEChecked time.Time `json:"cve_checked,omitempty"`
+	CVEError   string    `json:"cve_error,omitempty"`
 }
 
 // Summary è la riga dello storico.
@@ -157,6 +194,12 @@ type Summary struct {
 	Error      string    `json:"error,omitempty"`
 	Devices    int       `json:"devices"`
 	Hosts      int       `json:"hosts"`
+	// CVEs: CVE ancora aperti (non corretti dalla distribuzione) sulle porte
+	// aperte; CVECritical: quanti critici o alti
+	CVEs        int `json:"cves,omitempty"`
+	CVECritical int `json:"cve_critical,omitempty"`
+	// Notes: note dell'analisi delle porte critiche o di attenzione
+	Notes int `json:"notes,omitempty"`
 	OpenPorts  int       `json:"open_ports"`
 	Critical   int       `json:"critical"`
 	Warning    int       `json:"warning"`
@@ -171,9 +214,28 @@ func (s *Scan) Summarize() Summary {
 		if h.Status == "up" {
 			r.Hosts++
 		}
+		for _, n := range h.Notes {
+			if n.Severity == Critical || n.Severity == Warning {
+				r.Notes++
+			}
+		}
 		for _, p := range h.Ports {
 			if p.State == "open" {
 				r.OpenPorts++
+				for _, n := range p.Notes {
+					if n.Severity == Critical || n.Severity == Warning {
+						r.Notes++
+					}
+				}
+				for _, c := range p.CVEs {
+					if c.Fixed {
+						continue
+					}
+					r.CVEs++
+					if c.Severity == "critical" || c.Severity == "high" {
+						r.CVECritical++
+					}
+				}
 			}
 		}
 	}
@@ -187,7 +249,7 @@ func (s *Scan) Summarize() Summary {
 	}
 	if c := s.Changes; c != nil {
 		r.Changes = len(c.NewDevices) + len(c.GoneDevices) + len(c.MovedIP) + len(c.NewHosts) + len(c.GoneHosts) +
-			len(c.OpenedPorts) + len(c.ClosedPorts) + len(c.NewFindings) + len(c.Resolved)
+			len(c.OpenedPorts) + len(c.ClosedPorts) + len(c.NewFindings) + len(c.Resolved) + len(c.NewCVEs) + len(c.NewNotes)
 	}
 	return r
 }
@@ -439,6 +501,7 @@ func Compare(prev, cur *Scan) *Changes {
 		}
 		ordina(c.OpenedPorts)
 		ordina(c.ClosedPorts)
+		c.NewCVEs, c.NewNotes = cveENoteNuove(prev, cur)
 	case KindLocal:
 		chiave := func(f Finding) string { return f.Check + "|" + f.Subject }
 		prima := map[string]bool{}

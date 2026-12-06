@@ -15,11 +15,12 @@ Item {
     readonly property var sezioni: [
         { id: "arp", key: "ui.mr_sez_rete" },
         { id: "ports", key: "ui.mr_sez_porte" },
+        { id: "cve", key: "ui.mr_sez_cve" },
         { id: "local", key: "ui.mr_sez_locale" },
         { id: "history", key: "ui.mr_sez_storico" },
         { id: "schedules", key: "ui.mr_sez_programmati" }
     ]
-    readonly property var file: ({ arp: "PaginaRete.qml", ports: "PaginaPorte.qml", local: "PaginaLocale.qml",
+    readonly property var file: ({ arp: "PaginaRete.qml", ports: "PaginaPorte.qml", cve: "PaginaCVE.qml", local: "PaginaLocale.qml",
         history: "PaginaStorico.qml", schedules: "PaginaProgrammati.qml" })
 
     Component.onCompleted: {
@@ -64,12 +65,15 @@ Item {
                 }
                 // scan in corso di questo tipo
                 Rectangle {
-                    visible: Core.lavoro !== null && Core.lavoro.kind === voce.modelData.id
+                    id: puntino
+                    visible: Core.lavoro !== null && (Core.lavoro.kind === voce.modelData.id || (voce.modelData.id === "cve" && Core.lavoro.task.indexOf("CVE") === 0))
                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     width: 8; height: 8; radius: 4
                     color: voce.attiva ? Core.c.background : Core.c.critical
                     SequentialAnimation on opacity {
-                        running: parent.visible; loops: Animation.Infinite
+                        // solo mentre si vede: prima girava sempre (parent era la voce),
+                        // e la finestra si ridisegnava di continuo anche a riposo
+                        running: puntino.visible; loops: Animation.Infinite
                         NumberAnimation { to: 0.2; duration: 500 }
                         NumberAnimation { to: 1; duration: 500 }
                     }

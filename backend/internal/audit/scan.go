@@ -24,6 +24,7 @@ type Options struct {
 	Ports      string
 	Privileged bool
 	Scheduled  bool
+	NoCVE      bool   // niente ricerca dei CVE (profili footprint e vuln)
 	Dir        string // cartella della configurazione di Core:WM
 	Progress   func(percent float64, task string)
 }
@@ -75,6 +76,20 @@ func Run(ctx context.Context, o Options) (*Scan, error) {
 			s.Hosts, err = scanPorts(ctx, reali, s.Profile, s.Ports, o.Privileged, o.Progress, s)
 			if err == nil {
 				nameHosts(s.Hosts, inv)
+				AnalyzePorts(s.Hosts, time.Now())
+				if WithCVE(s.Profile) && !o.NoCVE {
+					// la ricerca dei CVE non fa fallire lo scan: l'errore resta a parte
+					if e := LookupCVE(ctx, s, CVEOptions{Dir: o.Dir, Progress: o.Progress}); e != nil {
+						if errors.Is(e, ErrCancelled) {
+							err = e
+						} else {
+							s.CVEError = e.Error()
+						}
+					}
+					if err == nil {
+						s.CVEChecked = time.Now()
+					}
+				}
 			}
 		}
 	case KindLocal:
@@ -144,4 +159,29 @@ func nameHosts(l []Host, inv *hosts.Inventory) {
 			l[i].Name = n
 		}
 	}
+}
+
+// RefreshCVE rifà l'analisi delle porte e la ricerca dei CVE di uno scan
+// salvato (anche di profili che non la fanno da soli) e lo salva.
+func RefreshCVE(ctx context.Context, id string, o CVEOptions) (*Scan, error) {
+	s, err := Load(id)
+	if err != nil {
+		return nil, err
+	}
+	if s.Kind != KindPorts {
+		return nil, i18n.Errorf("scan %s is not a port scan", id)
+	}
+	AnalyzePorts(s.Hosts, time.Now())
+	s.CVEError = ""
+	if e := LookupCVE(ctx, s, o); e != nil {
+		if errors.Is(e, ErrCancelled) {
+			return nil, translated(e)
+		}
+		s.CVEError = e.Error()
+	}
+	s.CVEChecked = time.Now()
+	if err := Save(s); err != nil {
+		return s, err
+	}
+	return s, nil
 }

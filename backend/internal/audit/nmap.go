@@ -21,7 +21,25 @@ const (
 	ProfileDiscovery = "discovery" // solo host attivi
 	ProfileQuick     = "quick"     // 100 porte più comuni, versioni leggere
 	ProfileFull      = "full"      // 1000 porte, versioni, script NSE di base, sistema operativo
+	// ProfileFootprint: 1000 porte, versioni con tutte le sonde, script NSE
+	// sicuri (banner, certificati e cifrari TLS, HTTP, SSH, SMB, RDP…),
+	// sistema operativo con i privilegi; poi l'analisi delle porte e i CVE
+	ProfileFootprint = "footprint"
+	// ProfileVuln: come footprint più gli script NSE "vuln", che provano le
+	// vulnerabilità note: più rumorosi (possono far scattare un IDS), da
+	// usare solo su macchine proprie o con l'autorizzazione
+	ProfileVuln = "vuln"
 )
+
+// script NSE del footprinting: sicuri, senza rete esterna, senza forza
+// bruta, DoS, fuzzing né broadcast
+const scriptSicuri = "(default or safe) and not (broadcast or external or brute or dos or fuzzer or intrusive)"
+
+// Profiles: i profili del port scan, nell'ordine dell'interfaccia.
+var Profiles = []string{ProfileDiscovery, ProfileQuick, ProfileFull, ProfileFootprint, ProfileVuln}
+
+// WithCVE dice se il profilo cerca i CVE dei servizi trovati.
+func WithCVE(profile string) bool { return profile == ProfileFootprint || profile == ProfileVuln }
 
 var (
 	reBersaglio = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.:/\-]*$`)
@@ -99,8 +117,21 @@ func NmapArgs(profile, ports string, priv bool, targets []string) ([]string, err
 		if priv {
 			args = append(args, "-O", "--osscan-limit")
 		}
+	case ProfileFootprint, ProfileVuln:
+		script := scriptSicuri
+		if profile == ProfileVuln {
+			script = "(" + scriptSicuri + ") or (vuln and not (dos or brute or external))"
+		}
+		// alcuni script (i ragni HTTP) possono girare a lungo: un limite a testa
+		args = append(args, tipo, "-sV", "--version-all", "--script", script, "--script-timeout", "45s")
+		if ports == "" {
+			args = append(args, "--top-ports", "1000")
+		}
+		if priv {
+			args = append(args, "-O", "--osscan-limit")
+		}
 	default:
-		return nil, i18n.Errorf("unknown profile: %s (discovery, quick, full)", profile)
+		return nil, i18n.Errorf("unknown profile: %s (discovery, quick, full, footprint, vuln)", profile)
 	}
 	if ports != "" {
 		args = append(args, "-p", ports)
@@ -136,8 +167,9 @@ type xRun struct {
 				Name      string `xml:"name,attr"`
 				Product   string `xml:"product,attr"`
 				Version   string `xml:"version,attr"`
-				ExtraInfo string `xml:"extrainfo,attr"`
-				Tunnel    string `xml:"tunnel,attr"`
+				ExtraInfo string   `xml:"extrainfo,attr"`
+				Tunnel    string   `xml:"tunnel,attr"`
+				CPE       []string `xml:"cpe"`
 			} `xml:"service"`
 			Scripts []struct {
 				ID     string `xml:"id,attr"`
@@ -148,6 +180,10 @@ type xRun struct {
 			Name     string `xml:"name,attr"`
 			Accuracy int    `xml:"accuracy,attr"`
 		} `xml:"os>osmatch"`
+		HostScripts []struct {
+			ID     string `xml:"id,attr"`
+			Output string `xml:"output,attr"`
+		} `xml:"hostscript>script"`
 	} `xml:"host"`
 }
 
@@ -178,8 +214,20 @@ func ParseNmapXML(b []byte) ([]Host, error) {
 		if len(x.OS) > 0 {
 			h.OS = x.OS[0].Name
 		}
+		for _, sc := range x.HostScripts {
+			if h.Scripts == nil {
+				h.Scripts = map[string]string{}
+			}
+			h.Scripts[sc.ID] = strings.TrimSpace(sc.Output)
+		}
 		for _, p := range x.Ports {
-			q := Port{Proto: p.Proto, Port: p.ID, State: p.State.State, Service: p.Service.Name, Product: p.Service.Product, Version: p.Service.Version}
+			q := Port{Proto: p.Proto, Port: p.ID, State: p.State.State, Service: p.Service.Name, Product: p.Service.Product, Version: p.Service.Version,
+				Tunnel: p.Service.Tunnel}
+			for _, c := range p.Service.CPE {
+				if c = strings.TrimSpace(c); c != "" {
+					q.CPE = append(q.CPE, c)
+				}
+			}
 			if p.Service.Tunnel == "ssl" && q.Service != "" && !strings.HasSuffix(q.Service, "s") {
 				q.Service = "ssl/" + q.Service
 			}

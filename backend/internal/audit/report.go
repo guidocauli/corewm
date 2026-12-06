@@ -62,9 +62,14 @@ footer{margin-top:40px;color:var(--fioco);font-size:12px}
 {{if eq .S.Kind "ports"}}<h2>{{T "mr_host"}} ({{len .S.Hosts}})</h2>
 {{range .S.Hosts}}<h3>{{.Address}}{{if .Hostname}} · {{.Hostname}}{{end}}{{if .Name}} · {{.Name}}{{end}} <span class="sotto">{{.Status}}</span></h3>
 <div class="sotto">{{if .MAC}}{{.MAC}} {{.Vendor}}{{end}}{{if .OS}} · {{.OS}}{{end}}</div>
+{{range .Notes}}<div class="{{.Severity}}">▲ {{Nota .}}</div>{{end}}
 {{if .Ports}}<table><tr><th>{{T "mr_porta"}}</th><th>{{T "mr_stato"}}</th><th>{{T "mr_servizio"}}</th><th>{{T "mr_versione"}}</th></tr>
-{{range .Ports}}<tr><td>{{.Port}}/{{.Proto}}</td><td class="{{if eq .State "open"}}ok{{else}}info{{end}}">{{.State}}</td><td>{{.Service}}</td><td>{{.Product}} {{.Version}}{{range $k, $v := .Scripts}}<pre>{{$k}}: {{$v}}</pre>{{end}}</td></tr>{{end}}
-</table>{{else}}<div class="sotto">{{T "mr_nessuna_porta"}}</div>{{end}}{{end}}{{end}}
+{{range .Ports}}<tr><td>{{.Port}}/{{.Proto}}</td><td class="{{if eq .State "open"}}ok{{else}}info{{end}}">{{.State}}</td><td>{{.Service}}</td><td>{{.Product}} {{.Version}}
+{{range .Notes}}<div class="{{.Severity}}">▲ {{Nota .}}</div>{{end}}
+{{if .CVEs}}<table>{{range .CVEs}}<tr><td class="{{ClasseCVE .}}">{{.ID}}</td><td class="{{ClasseCVE .}}">{{if .Score}}{{printf "%.1f" .Score}}{{end}}</td><td>{{if .Fixed}}<span class="ok">{{T "mr_cve_corretto_breve"}} {{.Distro}}</span>{{else}}{{Breve .Summary}}{{end}}</td></tr>{{end}}</table>{{end}}
+{{range $k, $v := .Scripts}}<pre>{{$k}}: {{$v}}</pre>{{end}}</td></tr>{{end}}
+</table>{{else}}<div class="sotto">{{T "mr_nessuna_porta"}}</div>{{end}}{{end}}
+{{if .S.CVEError}}<div class="critical">{{.S.CVEError}}</div>{{end}}{{end}}
 
 {{if eq .S.Kind "local"}}<h2>{{T "mr_riepilogo"}}</h2>
 <div>{{range .Conti}}<span class="chip {{.Classe}}">{{.Testo}}</span>{{end}}</div>
@@ -85,7 +90,27 @@ type rigaReport struct{ Classe, Segno, Testo, Gravita string }
 // ReportHTML: il report HTML nella lingua attiva.
 func ReportHTML(s *Scan) ([]byte, error) {
 	T := func(k string, a ...any) string { return i18n.T("ui."+k, a...) }
-	tpl, err := template.New("r").Funcs(template.FuncMap{"T": func(k string) string { return T(k) }}).Parse(modello)
+	tpl, err := template.New("r").Funcs(template.FuncMap{
+		"T":    func(k string) string { return T(k) },
+		"Nota": FindingText,
+		"ClasseCVE": func(c CVE) string {
+			switch {
+			case c.Fixed:
+				return "ok"
+			case c.Severity == "critical":
+				return "critical"
+			case c.Severity == "high":
+				return "warning"
+			}
+			return "info"
+		},
+		"Breve": func(t string) string {
+			if r := []rune(t); len(r) > 220 {
+				return string(r[:220]) + "…"
+			}
+			return t
+		},
+	}).Parse(modello)
 	if err != nil {
 		return nil, err
 	}
@@ -125,6 +150,18 @@ func ReportHTML(s *Scan) ([]byte, error) {
 		}
 		for _, x := range c.Resolved {
 			r = append(r, rigaReport{Classe: "ok", Segno: "✓", Testo: FindingText(x)})
+		}
+		for _, x := range c.NewNotes {
+			r = append(r, rigaReport{Classe: x.Note.Severity, Segno: "+", Testo: x.Host + " · " + FindingText(x.Note)})
+		}
+		for _, x := range c.NewCVEs {
+			cl := "info"
+			if x.Severity == "critical" {
+				cl = "critical"
+			} else if x.Severity == "high" {
+				cl = "warning"
+			}
+			r = append(r, rigaReport{Classe: cl, Segno: "+", Testo: T("mr_notif_cve", x.ID, fmt.Sprintf("%.1f", x.Score), x.Host, fmt.Sprintf("%d/%s", x.Port, x.Proto))})
 		}
 		d["Cambi"] = r
 	}

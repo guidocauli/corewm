@@ -227,6 +227,17 @@ func notifyChanges(s *Scan) {
 			righe = append(righe, FindingText(f))
 		}
 	}
+	// CVE nuovi critici o alti sui servizi, note nuove dell'analisi delle porte
+	for _, x := range c.NewCVEs {
+		if x.Severity == "critical" || x.Severity == "high" {
+			critica = critica || x.Severity == "critical"
+			righe = append(righe, i18n.T("ui.mr_notif_cve", x.ID, fmt.Sprintf("%.1f", x.Score), x.Host, fmt.Sprintf("%d/%s", x.Port, x.Proto)))
+		}
+	}
+	for _, n := range c.NewNotes {
+		critica = critica || n.Note.Severity == Critical
+		righe = append(righe, n.Host+" · "+FindingText(n.Note))
+	}
 	if len(righe) == 0 {
 		return
 	}
