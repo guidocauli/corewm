@@ -34,9 +34,9 @@ Host
                                 riga per evento
 
 Sistema
-  recent [N]                    documenti recenti (predefinito 20)
+  recent [N]                    documenti recenti (default 20)
   stats                         risorse della macchina
-  open FILE|URL                 apre con l'app predefinita (core-open, l'xdg-open
+  open FILE|URL                 apre con l'app default (core-open, l'xdg-open
                                 di Core:WM); --takeover e --separate come per launch
   record [start [screen|window|MONITOR] [--audio]|stop|toggle|status]
                                 registrazione dello schermo o della finestra (wf-recorder)
@@ -56,7 +56,7 @@ Sistema
   audio volume TIPO ID VALORE   TIPO output, input, playback, record; ID o @default;
                                 VALORE 50, +5, -5 (--max N, fino a 150)
   audio mute TIPO ID [on|off|toggle]
-  audio default output|input ID dispositivo predefinito
+  audio default output|input ID dispositivo default
   audio move playback|record FLUSSO DISPOSITIVO
                                 sposta il flusso di un'app su un altro dispositivo
   audio profile SCHEDA PROFILO  profilo della scheda (stereo analogico, HDMI, A2DP…)
@@ -451,7 +451,7 @@ sc_gruppo = "Gruppo di input / svuota"
 sc_rilascia = "Rilascia tastiera e puntatore catturati"
 sc_esci = "Fine sessione"
 sc_riavvia_shell = "Ricarica Core:WM (configurazione, tema, monitor e shell)"
-mime_titolo = "APP PREDEFINITE"
+mime_titolo = "APP DEFAULT"
 mime_aiuto = "Quale app apre ogni tipo di file e di indirizzo. Le scelte vanno in ~/.config/mimeapps.list e valgono per tutte le app (xdg-open, file manager, browser). Si vedono le app che dichiarano di saper aprire quei tipi."
 mime_nessuna = "nessuna scelta"
 mime_nessuna_app = "Nessuna app installata dichiara di aprire questi tipi."
@@ -519,7 +519,7 @@ note_salvata = "Salvata"
 sez_spazi = "SPAZI DI LAVORO"
 sez_input = "TASTIERA E MOUSE"
 sez_scorciatoie = "SCORCIATOIE"
-sez_predefinite = "APP PREDEFINITE"
+sez_predefinite = "APP DEFAULT"
 sez_notifiche = "NOTIFICHE"
 sez_ssh = "SSH"
 sez_alimentazione = "ALIMENTAZIONE"
@@ -572,7 +572,7 @@ ssh_chiavi = "CHIAVI IN ~/.ssh"
 ssh_nessuna_chiave = "Nessuna chiave: crearne una con il modulo sotto."
 ssh_nell_agente = "nell'agente"
 ssh_protetta = "con passphrase"
-ssh_predefinita = "predefinita"
+ssh_predefinita = "default"
 ssh_carica = "Carica nell'agente"
 ssh_copia_pubblica = "Copia la pubblica"
 ssh_copiata = "Chiave pubblica %s copiata negli appunti."
@@ -607,9 +607,9 @@ host_nuovo_breve = "NUOVO HOST"
 host_impostazioni_ssh = "IMP. SSH"
 opz_connessione = "Connessione"
 opz_connessione_aiuto = "Vuoti = valori default (Impostazioni → SSH) e di ~/.ssh/config. Passaggio \"-\" = nessuno."
-opz_connessione_web_aiuto = "Apertura dell'indirizzo (anche un URL completo, https://wiki.lan/pagina) con il browser predefinito o, per ftp, con l'app associata allo schema. Porta vuota = porta default del protocollo."
+opz_connessione_web_aiuto = "Apertura dell'indirizzo (anche un URL completo, https://wiki.lan/pagina) con il browser default o, per ftp, con l'app associata allo schema. Porta vuota = porta default del protocollo."
 host_apri = "APRI"
-host_proto_aiuto = "Protocollo: ssh (terminale), sftp/ftp (file manager), http/https (browser predefinito). Un indirizzo con lo schema (https://…) lo sceglie da solo."
+host_proto_aiuto = "Protocollo: ssh (terminale), sftp/ftp (file manager), http/https (browser default). Un indirizzo con lo schema (https://…) lo sceglie da solo."
 campo_porta = "porta"
 campo_chiave = "chiave (~/.ssh/id_ed25519)"
 campo_salto = "passaggio (bastion)"
@@ -863,7 +863,7 @@ mr_f_p_http_no_hsts = "HTTPS senza Strict-Transport-Security sulla porta %s"
 mr_f_p_open_proxy = "Proxy aperto sulla porta %s"
 mr_f_p_ftp_anon = "FTP anonimo permesso sulla porta %s"
 mr_f_p_dns_recursion = "DNS ricorsivo aperto sulla porta %s"
-mr_f_p_snmp_public = "SNMP risponde con la community predefinita sulla porta %s"
+mr_f_p_snmp_public = "SNMP risponde con la community default sulla porta %s"
 mr_f_p_smb_signing = "Firma dei messaggi SMB non obbligatoria"
 mr_f_p_smb_guest = "SMB accetta l'accesso come ospite"
 mr_f_p_smbv1 = "SMBv1 attivo"
@@ -1007,7 +1007,7 @@ audio_riproduzione = "APP IN RIPRODUZIONE"
 audio_registrazione = "APP IN REGISTRAZIONE"
 audio_schede = "PROFILI DELLE SCHEDE"
 audio_non_disponibile = "non disponibile"
-audio_predefinito = "Predefinito"
+audio_predefinito = "Default"
 audio_muto_breve = "MUTO"
 audio_monitor = "Monitor di un'uscita"
 audio_nessuno = "Nessun dispositivo"
@@ -2038,7 +2038,7 @@ in_ed_ripristina = "Ripristina"
 "snippet [list] | run NAME [HOST]" = "snippet [list] | run NOME [HOST]"
 "snippet %q is not in [snippet]" = "snippet %q non c'è in [snippet]"
 "note-del PATH" = "note-del PERCORSO"
-"no default app for %s and xdg-open is missing" = "nessuna app predefinita per %s e xdg-open non c'è"
+"no default app for %s and xdg-open is missing" = "nessuna app default per %s e xdg-open non c'è"
 "open: file or URL missing" = "open: manca il file o l'URL"
 "%s: file not found" = "%s: file non trovato"
 "battery-notify: percentage from 0 to 100" = "battery-notify: percentuale da 0 a 100"
