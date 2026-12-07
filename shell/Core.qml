@@ -258,8 +258,9 @@ Singleton {
     // intensità del gradiente chiaro-scuro (corewm.toml gradiente: 0 = spento, 100 = di serie)
     readonly property real gradiente: (config.gradient === undefined || config.gradient === null ? 100 : Number(config.gradient)) / 100
     // pulsanti: gradiente_pulsanti, -1 = come il gradiente generale
+    // gradiente dei pulsanti: in proporzione al generale (-1 o assente = uguale)
     readonly property real gradientePulsanti: (config.button_gradient === undefined || config.button_gradient === null
-        || Number(config.button_gradient) < 0) ? gradiente : Number(config.button_gradient) / 100
+        || Number(config.button_gradient) < 0) ? gradiente : Math.min(2, gradiente * Number(config.button_gradient) / 100)
     function piuChiaro(c, k) { return Qt.lighter(c, 1 + 0.14 * (k === undefined ? gradiente : k)) }
     function piuScuro(c, k) { return Qt.darker(c, 1 + 0.25 * (k === undefined ? gradiente : k)) }
 

@@ -8,6 +8,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **Gradiente di pulsanti e finestre in proporzione al Gradiente generale**: i cursori «Gradiente di pulsanti ed esagoni» e «di barre e contorni delle finestre» ora sono una percentuale del Gradiente (100% uguale, 0 spento, al massimo 200%); prima un valore proprio ignorava il cursore generale.
 - **Inti, il centro di controllo dell'aspetto** (`corewm-inti [themes|editor|wallpapers|notifications] [TEMA]`, dall'anello → Sistema e da Impostazioni → Aspetto): app a finestra, come Monarch e Morrigan.
   - **Temi**: galleria con anteprima di ogni tema (barra, finestre attiva e inattiva con fessura e smusso del tema, notifica critica), schema, origine (di serie o proprio); applica (anche con doppio clic), modifica, esporta in TOML, elimina i temi propri (con conferma), importa da un file.
   - **Editor**: dati del tema (titolo, autore, descrizione), schema chiaro o scuro, derivazione della tavolozza da primario e secondario, tutti gli 11 colori con il selettore RGB/HSL, fessura, spessore delle linee, smusso, trasparenza, durata delle animazioni (0 le spegne), particelle, caratteri dei titoli e monospazio. Anteprima dal vivo e contrasti WCAG (avviso sotto 4,5:1 per il testo e 3:1 per accento, testo secondario e critico). Le modifiche restano in Inti finché non si salvano: shell e ION si ridisegnano solo con Salva (tema attivo) o Salva e applica. Un tema di serie si salva come tema proprio; un titolo già usato si numera.

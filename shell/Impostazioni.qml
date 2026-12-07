@@ -586,7 +586,7 @@ FloatingWindow {
                     unita: "%"
                     nomi: ({ "0": "ui.gradiente_spento" })
                 }
-                // pulsanti e barre delle finestre: come il generale o una intensità propria
+                // pulsanti e barre delle finestre: in proporzione al generale
                 Repeater {
                     model: [["button_gradient", "ui.opt_gradiente_pulsanti"], ["window_gradient", "ui.opt_gradiente_finestre"]]
                     Cursore {
@@ -594,6 +594,7 @@ FloatingWindow {
                         width: colAsp.width
                         chiave: modelData[0]
                         etichetta: modelData[1]
+                        aiuto: "ui.opt_gradiente_proprio_aiuto"
                         predefinito: "-1"
                         minimo: 0; massimo: 200; passo: 10
                         unita: "%"

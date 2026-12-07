@@ -2867,10 +2867,13 @@ impl CoreWm {
         }
         self.anim_ms = crate::animazioni::durata_da_config(&config["animations"]);
         // gradiente delle decorazioni: numero o testo ("50", "0" = spento)
-        // gradiente_finestre e gradiente_pulsanti: -1 (o assenti) = come gradiente
+        // gradiente_finestre e gradiente_pulsanti: in proporzione al generale
+        // (100 = uguale; -1 o assenti = uguale), al massimo 200
         let num = |v: &serde_json::Value| v.as_i64().or_else(|| v.as_str().and_then(|s| s.trim().trim_end_matches('%').parse().ok()));
         let generale = num(&config["gradient"]).map(|n| n.clamp(0, 200) as u16).unwrap_or(100);
-        let proprio = |v: &serde_json::Value| num(v).filter(|n| *n >= 0).map(|n| n.min(200) as u16).unwrap_or(generale);
+        let proprio = |v: &serde_json::Value| {
+            num(v).filter(|n| *n >= 0).map(|n| (u32::from(generale) * n.min(200) as u32 / 100).min(200) as u16).unwrap_or(generale)
+        };
         self.gradiente = proprio(&config["window_gradient"]);
         self.gradiente_pulsanti = proprio(&config["button_gradient"]);
         if let Some(l) = config["language"].as_str().filter(|l| !l.is_empty()) {

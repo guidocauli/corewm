@@ -40,8 +40,9 @@ Singleton {
 
     function alfa(colore, a) { const q = Qt.color(colore); return Qt.rgba(q.r, q.g, q.b, a) }
     readonly property real gradiente: (config.gradient === undefined || config.gradient === null ? 100 : Number(config.gradient)) / 100
+    // gradiente dei pulsanti: in proporzione al generale (-1 o assente = uguale)
     readonly property real gradientePulsanti: (config.button_gradient === undefined || config.button_gradient === null
-        || Number(config.button_gradient) < 0) ? gradiente : Number(config.button_gradient) / 100
+        || Number(config.button_gradient) < 0) ? gradiente : Math.min(2, gradiente * Number(config.button_gradient) / 100)
     function piuChiaro(c, k) { return Qt.lighter(c, 1 + 0.14 * (k === undefined ? gradiente : k)) }
     function piuScuro(c, k) { return Qt.darker(c, 1 + 0.25 * (k === undefined ? gradiente : k)) }
     property int giroForme: 0
