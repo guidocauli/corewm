@@ -455,6 +455,55 @@ Singleton {
         return DesktopEntries.byId(id) || DesktopEntries.heuristicLookup(id)
     }
 
+    // --- icone delle app dall'ultima sessione ---------------------------------
+    // Quickshell legge le voci .desktop dopo l'avvio (con molte app anche
+    // secondi): nel frattempo lanciatori e attività mostrerebbero l'iniziale.
+    // Le icone già trovate stanno in ~/.cache/corewm/icone-app.json, letto
+    // subito; si riscrive solo se cambia, qualche secondo dopo il caricamento.
+    readonly property string dirCache: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/corewm"
+    readonly property bool appPronte: DesktopEntries.applications.values.length > 0
+    property var iconeAppCache: ({})
+    // id chiesti in questa sessione (solo questi finiscono nella cache)
+    property var _iconeChieste: ({})
+    function iconaPerId(id) {
+        if (!id) return ""
+        _iconeChieste[id] = true
+        if (appPronte) {
+            const e = app(id)
+            return e ? iconaApp(e) : ""
+        }
+        return iconeAppCache[id] || ""
+    }
+    FileView {
+        id: fileIconeApp
+        path: root.dirCache + "/icone-app.json"
+        blockLoading: true
+        printErrors: false
+        onLoaded: { try { root.iconeAppCache = JSON.parse(text()) || {} } catch (e) {} }
+    }
+    onAppPronteChanged: if (appPronte) salvaIconeApp.restart()
+    Timer {
+        id: salvaIconeApp
+        interval: 4000
+        onTriggered: {
+            const m = {}
+            for (const id of Object.keys(root._iconeChieste)) {
+                const e = root.app(id)
+                const p = e ? root.iconaApp(e) : ""
+                if (p) m[id] = String(p)
+            }
+            // si tengono anche quelle chieste nelle sessioni precedenti
+            for (const id of Object.keys(root.iconeAppCache)) if (!(id in root._iconeChieste)) m[id] = root.iconeAppCache[id]
+            const j = JSON.stringify(m)
+            if (j === JSON.stringify(root.iconeAppCache)) return
+            root.iconeAppCache = m
+            Quickshell.execDetached(["mkdir", "-p", root.dirCache])
+            scriviIconeApp.restart()
+        }
+    }
+    // la cartella può mancare: si scrive appena dopo il mkdir
+    Timer { id: scriviIconeApp; interval: 300; onTriggered: fileIconeApp.setText(JSON.stringify(root.iconeAppCache)) }
+
     // connessione SSH: se non riesce compare ErroreSsh (corewmctl ssh-failed
     // dal terminale, o l'errore di corewmctl stesso)
     property var erroreSsh: null

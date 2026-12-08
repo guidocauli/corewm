@@ -251,7 +251,7 @@ Item {
                         id: icona
                         x: 7; anchors.verticalCenter: parent.verticalCenter
                         lato: 16
-                        source: Core.iconaApp(tassello.app)
+                        source: Core.iconaPerId(tassello.primo.appId)
                         visible: source != ""
                         opacity: tassello.tutteRidotte ? 0.6 : 1
                     }

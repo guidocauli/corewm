@@ -259,13 +259,15 @@ PanelWindow {
                         linea: areaL.containsMouse ? Core.c.accent : "transparent"
                     }
                     Icona {
+                        id: iconaL
                         anchors.centerIn: parent
                         lato: 22
-                        source: Core.iconaApp(lanciatore.app)
+                        // anche prima che Quickshell abbia letto le app (cache)
+                        source: Core.iconaPerId(lanciatore.modelData)
                         visible: source != ""
                     }
                     Text {
-                        visible: !lanciatore.app
+                        visible: !iconaL.visible
                         anchors.centerIn: parent
                         text: String(lanciatore.modelData).charAt(0).toUpperCase()
                         color: Core.c.dim_text

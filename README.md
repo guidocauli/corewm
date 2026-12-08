@@ -8,6 +8,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **Icone delle app subito all'avvio**: lanciatori della barra e attività usano le icone trovate nella sessione precedente (`~/.cache/corewm/icone-app.json`) finché Quickshell non ha letto le voci .desktop; prima per qualche secondo comparivano le iniziali.
 - **Gradiente di pulsanti e finestre in proporzione al Gradiente generale**: i cursori «Gradiente di pulsanti ed esagoni» e «di barre e contorni delle finestre» ora sono una percentuale del Gradiente (100% uguale, 0 spento, al massimo 200%); prima un valore proprio ignorava il cursore generale.
 - **Inti, il centro di controllo dell'aspetto** (`corewm-inti [themes|editor|wallpapers|notifications] [TEMA]`, dall'anello → Sistema e da Impostazioni → Aspetto): app a finestra, come Monarch e Morrigan.
   - **Temi**: galleria con anteprima di ogni tema (barra, finestre attiva e inattiva con fessura e smusso del tema, notifica critica), schema, origine (di serie o proprio); applica (anche con doppio clic), modifica, esporta in TOML, elimina i temi propri (con conferma), importa da un file.
