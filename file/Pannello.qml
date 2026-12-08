@@ -517,6 +517,8 @@ FocusScope {
             default: fatto = false
             }
         }
+        // «/» o «~» aprono la barra dei percorsi con quel carattere
+        if (!fatto && !ctrl && !alt && (e.text === "/" || e.text === "~")) { modificaPercorso(e.text); fatto = true }
         if (!fatto && !ctrl && !alt && e.text.length === 1 && e.text >= " ") { digita(e.text); fatto = true }
         e.accepted = fatto
     }
@@ -666,12 +668,26 @@ FocusScope {
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.carattere; font.pixelSize: Core.corpo
                 selectByMouse: true
                 clip: true
-                Keys.onReturnPressed: { barraPercorso.modifica = false; pan.vai(pan.luogo, text.trim()); pan.forceActiveFocus() }
-                Keys.onEscapePressed: { barraPercorso.modifica = false; pan.forceActiveFocus() }
-                onActiveFocusChanged: if (!activeFocus) barraPercorso.modifica = false
+                onTextEdited: attesaCompleta.restart()
+                function vaiA(t) {
+                    barraPercorso.modifica = false
+                    completa.chiudi()
+                    pan.vai(pan.luogo, completa.espandi(t.trim()).replace(/(.)\/+$/, "$1"))
+                    pan.forceActiveFocus()
+                }
+                Keys.onReturnPressed: vaiA(completa.scelta >= 0 ? completa.voci[completa.scelta].path : text)
+                Keys.onEnterPressed: vaiA(completa.scelta >= 0 ? completa.voci[completa.scelta].path : text)
+                Keys.onEscapePressed: {
+                    if (completa.voci.length) { completa.chiudi(); return }
+                    barraPercorso.modifica = false; pan.forceActiveFocus()
+                }
+                Keys.onTabPressed: completa.completaTesto()
+                Keys.onDownPressed: if (completa.voci.length) completa.scelta = Math.min(completa.voci.length - 1, completa.scelta + 1)
+                Keys.onUpPressed: if (completa.voci.length) completa.scelta = Math.max(-1, completa.scelta - 1)
+                onActiveFocusChanged: if (!activeFocus) { barraPercorso.modifica = false; completa.chiudi() }
             }
             Flickable {
                 visible: !barraPercorso.modifica
@@ -710,7 +726,7 @@ FocusScope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: pezzo.index > 1 ? " ›" : ""
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: 12
+                                font.family: Core.carattere; font.pixelSize: Core.corpo
                             }
                             Rectangle {
                                 x: separatore.width + 1
@@ -728,7 +744,7 @@ FocusScope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: pezzo.modelData.name
                                 color: pezzo.sopra || pezzo.qui ? Core.c.accent : Core.c.text
-                                font.family: Core.fontMono; font.pixelSize: 12
+                                font.family: Core.carattere; font.pixelSize: Core.corpo
                             }
                             MouseArea {
                                 id: zonaPezzo
@@ -757,12 +773,127 @@ FocusScope {
             }
         }
     }
-    function modificaPercorso() {
-        campoPercorso.text = pan.percorso
+    // suggerimenti sotto la barra dei percorsi
+    Rectangle {
+        id: elencoCompleta
+        visible: barraPercorso.modifica && completa.voci.length > 0
+        z: 50
+        x: testa.x + barraPercorso.x
+        y: testa.y + testa.height + 2
+        width: barraPercorso.width
+        height: Math.min(completa.voci.length, 10) * 26 + 8
+        color: Core.c.panel
+        border.color: Core.c.accent
+        border.width: 1
+        ListView {
+            id: listaCompleta
+            anchors { fill: parent; margins: 4 }
+            clip: true
+            model: completa.voci
+            currentIndex: completa.scelta
+            onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
+            boundsBehavior: Flickable.StopAtBounds
+            delegate: Rectangle {
+                id: sugg
+                required property var modelData
+                required property int index
+                width: listaCompleta.width
+                height: 26
+                color: index === completa.scelta ? Core.alfa(Core.c.accent, 0.25)
+                     : zonaSugg.containsMouse ? Core.alfa(Core.c.accent, 0.12) : "transparent"
+                Text {
+                    x: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 16
+                    elide: Text.ElideMiddle
+                    text: sugg.modelData.name + "/"
+                    color: sugg.index === completa.scelta ? Core.c.accent : Core.c.text
+                    font.family: Core.carattere; font.pixelSize: Core.corpo
+                }
+                MouseArea {
+                    id: zonaSugg
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: campoPercorso.vaiA(sugg.modelData.path)
+                }
+            }
+        }
+    }
+    function modificaPercorso(iniziale) {
+        campoPercorso.text = iniziale !== undefined ? iniziale : pan.percorso
         barraPercorso.modifica = true
         campoPercorso.forceActiveFocus()
-        campoPercorso.selectAll()
+        if (iniziale !== undefined) campoPercorso.cursorPosition = campoPercorso.text.length
+        else campoPercorso.selectAll()
+        completa.chiudi()
     }
+
+    // --- autocompletamento della barra dei percorsi ---------------------------------
+    // le cartelle della cartella scritta fino all'ultima «/», filtrate da quello
+    // che segue; Tab completa, ↑/↓ scelgono, Invio va
+    QtObject {
+        id: completa
+        property string base: ""          // cartella letta (percorso assoluto)
+        property var cartelle: []         // { name, path } delle sue sottocartelle
+        property var voci: []             // quelle che iniziano con il prefisso
+        property int scelta: -1
+        property int giro: 0
+        function espandi(t) { return pan.luogo === "" && t.indexOf("~") === 0 ? Core.home + t.slice(1) : t }
+        function chiudi() { voci = []; scelta = -1 }
+        function aggiorna() {
+            const t = espandi(campoPercorso.text)
+            const i = t.lastIndexOf("/")
+            if (i < 0) { chiudi(); return }
+            const b = t.slice(0, i) || "/"
+            const prefisso = t.slice(i + 1)
+            if (b !== base) {
+                base = b
+                cartelle = []
+                const n = ++giro
+                Core.richiesta("list", { place: pan.luogo, path: b, hidden: true }, d => {
+                    if (n !== completa.giro) return
+                    completa.cartelle = (d.entries || []).filter(v => v.dir).map(v => ({ name: v.name, path: v.path }))
+                    completa.filtra(prefisso)
+                }, () => { if (n === completa.giro) completa.chiudi() })
+                return
+            }
+            filtra(prefisso)
+        }
+        function filtra(prefisso) {
+            if (!barraPercorso.modifica) return
+            // nascoste solo se il prefisso inizia con «.» o sono visibili nel pannello
+            const p = prefisso.toLowerCase()
+            const l = cartelle.filter(c => (c.name[0] !== "." || p[0] === "." || pan.nascosti)
+                                            && c.name.toLowerCase().indexOf(p) === 0)
+            l.sort((a, b) => a.name.localeCompare(b.name))
+            // la sola cartella già scritta per intero non serve
+            voci = (l.length === 1 && l[0].name === prefisso) ? [] : l.slice(0, 200)
+            scelta = -1
+        }
+        // Tab: la voce scelta, l'unica, o la parte comune di tutte
+        function completaTesto() {
+            if (voci.length === 0) return
+            const t = campoPercorso.text
+            const testa = t.slice(0, t.lastIndexOf("/") + 1)
+            let nome
+            if (scelta >= 0) nome = voci[scelta].name + "/"
+            else if (voci.length === 1) nome = voci[0].name + "/"
+            else {
+                nome = voci[0].name
+                for (const v of voci) {
+                    let k = 0
+                    while (k < nome.length && k < v.name.length && nome[k].toLowerCase() === v.name[k].toLowerCase()) k++
+                    nome = nome.slice(0, k)
+                }
+                if (nome.length <= t.length - testa.length) return
+            }
+            campoPercorso.text = testa + nome
+            campoPercorso.cursorPosition = campoPercorso.text.length
+            aggiorna()
+        }
+    }
+    Timer { id: attesaCompleta; interval: 120; onTriggered: completa.aggiorna() }
 
     // --- intestazione delle colonne ------------------------------------------------------
     readonly property var colonne: {
@@ -864,7 +995,7 @@ FocusScope {
                 required property var modelData
                 required property int index
                 width: lista.width
-                height: pan.compatta ? 22 : Math.max(26, pan.latoIcona + 8)
+                height: pan.compatta ? Math.max(22, Core.corpo + 10) : Math.max(26, pan.latoIcona + 8, Core.corpo + 14)
                 readonly property bool scelta: !!pan.selezione[modelData.path]
                 Rectangle {
                     anchors.fill: parent
@@ -898,7 +1029,7 @@ FocusScope {
                                     elide: Text.ElideMiddle
                                     text: riga.modelData.name + (riga.modelData.type === "link" ? "  →" : "")
                                     color: riga.modelData.broken ? Core.c.critical : (riga.modelData.dir ? Core.c.accent : (riga.modelData.hidden ? Core.c.dim_text : Core.c.text))
-                                    font.family: Core.fontMono; font.pixelSize: 12
+                                    font.family: Core.carattere; font.pixelSize: Core.corpo
                                 }
                             }
                             Text {
@@ -921,7 +1052,7 @@ FocusScope {
                                     return ""
                                 }
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: 11
+                                font.family: Core.carattere; font.pixelSize: Core.corpoPiccolo
                             }
                         }
                     }
@@ -1043,8 +1174,8 @@ FocusScope {
             visible: pan.icone
             anchors.fill: parent
             model: pan.icone ? pan.elenco : []
-            cellWidth: Math.max(96, pan.latoIcona + 56)
-            cellHeight: pan.latoIcona + 50
+            cellWidth: Math.max(96, pan.latoIcona + 56, Core.corpoPiccolo * 9)
+            cellHeight: pan.latoIcona + 24 + 2 * Math.ceil(Core.corpoPiccolo * 1.3)
             boundsBehavior: Flickable.StopAtBounds
             interactive: false
             cacheBuffer: 400
@@ -1109,7 +1240,7 @@ FocusScope {
                     elide: Text.ElideRight
                     text: cella.modelData.name
                     color: cella.modelData.broken ? Core.c.critical : (cella.modelData.dir ? Core.c.accent : Core.c.text)
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.carattere; font.pixelSize: Core.corpoPiccolo
                 }
                 MouseArea {
                     id: areaCella

@@ -18,7 +18,7 @@ Item {
     property var pannello
     signal scelto(var v, int pulsante)
     signal rotella(var w)
-    readonly property int altezzaRiga: Math.max(26, lato + 8)
+    readonly property int altezzaRiga: Math.max(26, lato + 8, Core.corpo + 14)
 
     function scorri(d) {
         const max = Math.max(0, l.contentHeight - l.height)
@@ -75,7 +75,7 @@ Item {
                 color: riga.modelData.broken ? Core.c.critical
                      : riga.qui ? Core.c.accent
                      : (riga.modelData.dir ? Core.c.accent : (riga.modelData.hidden ? Core.c.dim_text : Core.c.text))
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.carattere; font.pixelSize: Core.corpo
             }
             Text {
                 id: freccia

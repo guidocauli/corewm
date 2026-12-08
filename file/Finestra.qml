@@ -266,7 +266,7 @@ Item {
         if (ctrl && e.key === Qt.Key_F) { campoCerca.forceActiveFocus(); campoCerca.selectAll(); return true }
         if (ctrl && e.key === Qt.Key_Q) { Qt.quit(); return true }
         if (ctrl && e.key === Qt.Key_W) { Qt.quit(); return true }
-        if (e.key === Qt.Key_F3) { Core.salvaConfig("file.preview", Core.opzSi("preview") ? "false" : "true"); return true }
+        if (e.key === Qt.Key_F3) { fin.alternaAnteprima(); return true }
         if (e.key === Qt.Key_F9) { Core.salvaConfig("file.sidebar", Core.opzSi("sidebar") ? "false" : "true"); return true }
         if (ctrl && e.key === Qt.Key_U) { Core.salvaConfig("file.dual", doppio ? "false" : "true"); return true }
         if (ctrl && e.key === Qt.Key_1) { Core.salvaConfig("file.view", "icons"); return true }
@@ -293,6 +293,14 @@ Item {
 
     // pulsante piccolo della barra: un'icona (file/icone) con il suo
     // suggerimento, o un testo breve
+    // anteprima: il pannello a destra; nella vista a colonne è già l'ultima colonna
+    readonly property bool vistaColonne: attivo ? attivo.aColonne : Core.opz("view") === "columns"
+    readonly property bool anteprimaVisibile: Core.opzSi("preview") && !vistaColonne
+    function alternaAnteprima() {
+        if (vistaColonne) { avviso(Core.tr("ui.fm_anteprima_colonne")); return }
+        Core.salvaConfig("file.preview", Core.opzSi("preview") ? "false" : "true")
+    }
+
     component Tasto: Pulsante {
         id: tasto
         property string icona: ""
@@ -374,7 +382,15 @@ Item {
                 }
                 Tasto { icona: "disks"; accento: fin.mostraDischi; suggerimento: Core.tr("ui.fm_sugg_dischi"); onPremuto: fin.mostraDischi = !fin.mostraDischi }
                 Tasto { icona: "hidden"; accento: Core.opzSi("hidden"); suggerimento: Core.tr("ui.fm_sugg_nascosti"); onPremuto: Core.salvaConfig("file.hidden", Core.opzSi("hidden") ? "false" : "true") }
-                Tasto { icona: "preview"; accento: Core.opzSi("preview"); suggerimento: Core.tr("ui.fm_sugg_anteprima"); onPremuto: Core.salvaConfig("file.preview", Core.opzSi("preview") ? "false" : "true") }
+                // nella vista a colonne l'anteprima è già l'ultima colonna: il pannello
+                // separato non si accende una seconda volta
+                Tasto {
+                    icona: "preview"
+                    accento: fin.anteprimaVisibile
+                    opacity: fin.vistaColonne ? 0.4 : 1
+                    suggerimento: Core.tr(fin.vistaColonne ? "ui.fm_sugg_anteprima_colonne" : "ui.fm_sugg_anteprima")
+                    onPremuto: fin.alternaAnteprima()
+                }
             }
         }
         Row {
@@ -465,10 +481,44 @@ Item {
         }
         Anteprima {
             id: anteprima
-            visible: Core.opzSi("preview")
-            width: visible ? Math.min(360, corpo.width * 0.3) : 0
+            visible: fin.anteprimaVisibile
+            // larghezza: trascinando il bordo sinistro ([file] preview_width)
+            readonly property int salvata: Number(Core.opz("preview_width")) || 0
+            property int trascinata: 0
+            readonly property real massima: Math.max(160, corpo.width * 0.7)
+            width: !visible ? 0 : Math.max(160, Math.min(massima,
+                     trascinata > 0 ? trascinata : salvata > 0 ? salvata : Math.min(360, corpo.width * 0.3)))
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
             pannello: fin.attivo
+        }
+        // maniglia tra pannelli e anteprima
+        MouseArea {
+            visible: anteprima.visible
+            z: 6
+            // tutta la fessura tra pannelli e anteprima, più un margine
+            width: 12
+            x: anteprima.x - 9
+            anchors { top: parent.top; bottom: parent.bottom }
+            cursorShape: Qt.SizeHorCursor
+            hoverEnabled: true
+            preventStealing: true
+            property real inizioX: 0
+            property real inizioL: 0
+            onPressed: m => { inizioX = mapToItem(corpo, m.x, 0).x; inizioL = anteprima.width }
+            onPositionChanged: m => {
+                if (!pressed) return
+                const x = mapToItem(corpo, m.x, 0).x
+                anteprima.trascinata = Math.round(Math.max(160, Math.min(anteprima.massima, inizioL + inizioX - x)))
+            }
+            onReleased: {
+                if (anteprima.trascinata > 0) Core.salvaConfig("file.preview_width", String(anteprima.trascinata))
+            }
+            onDoubleClicked: { anteprima.trascinata = 0; Core.salvaConfig("file.preview_width", "") }
+            Rectangle {
+                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; bottom: parent.bottom }
+                width: 2
+                color: parent.pressed || parent.containsMouse ? Core.c.accent : "transparent"
+            }
         }
     }
 

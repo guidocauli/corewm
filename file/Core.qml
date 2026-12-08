@@ -89,8 +89,14 @@ Singleton {
         folders_first: "true", dual: "false", preview: "false", thumbnails: "true", click: "double", confirm: "true",
         trash: "true", date: "relative", sizes: "readable", col_size: "true", col_date: "true",
         col_permissions: "true", col_owner: "false", col_type: "false", sidebar: "true",
-        separate_process: "false" })
+        separate_process: "false", font: "", font_size: "12", preview_width: "" })
     function opz(k) { const v = (config.file || {})[k]; return (v === undefined || v === "") ? serie[k] : v }
+    // carattere e corpo di elenchi, colonne, icone e barra dei percorsi
+    // ([file] font e font_size); il resto dell'interfaccia segue il tema
+    readonly property string carattere: opz("font") || fontMono
+    readonly property int corpo: Math.max(8, Math.min(32, Number(opz("font_size")) || 12))
+    // testi secondari (dimensioni, date, nomi sotto le icone): un punto in meno
+    readonly property int corpoPiccolo: Math.max(8, corpo - 1)
     function opzSi(k) { return opz(k) === "true" }
 
     component Chiamata: Process {

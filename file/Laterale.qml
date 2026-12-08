@@ -160,7 +160,7 @@ Smussato {
                             id: voce
                             required property var modelData
                             width: gruppo.width
-                            height: 26
+                            height: Math.max(26, Core.corpo + 14)
                             readonly property bool qui: lat.attivo(modelData, gruppo.modelData.type)
                             readonly property bool collegato: modelData.kind === "host" ? (lat.dati.connected || []).indexOf(modelData.name) >= 0
                                                             : modelData.kind === "mount" && modelData.mount.mounted
@@ -180,7 +180,7 @@ Smussato {
                                 elide: Text.ElideRight
                                 text: lat.nome(voce.modelData, gruppo.modelData.type)
                                 color: voce.qui ? Core.c.accent : Core.c.text
-                                font.family: Core.fontMono; font.pixelSize: 12
+                                font.family: Core.carattere; font.pixelSize: Core.corpo
                             }
                             Text {
                                 id: tipoVoce

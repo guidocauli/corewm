@@ -234,6 +234,26 @@ func ValidateTable(table, key, value string) (string, string, error) {
 		}
 		return key, value, nil
 	case "file":
+		switch key {
+		case "font":
+			// famiglia del carattere di elenchi e percorsi (vuoto = quello del tema)
+			if strings.ContainsAny(value, "\n\"") || len(value) > 100 {
+				return "", "", i18n.Errorf("file.font: a font family name")
+			}
+			return key, strings.TrimSpace(value), nil
+		case "font_size":
+			v, err := strconv.Atoi(strings.TrimSpace(strings.TrimSuffix(value, "px")))
+			if err != nil || v < 8 || v > 32 {
+				return "", "", i18n.Errorf("file.font_size: from 8 to 32 (px)")
+			}
+			return key, strconv.Itoa(v), nil
+		case "preview_width":
+			v, err := strconv.Atoi(strings.TrimSpace(strings.TrimSuffix(value, "px")))
+			if err != nil || v < 160 || v > 2000 {
+				return "", "", i18n.Errorf("file.preview_width: from 160 to 2000 (px)")
+			}
+			return key, strconv.Itoa(v), nil
+		}
 		allowed, ok := FileKeys[key]
 		if !ok {
 			return "", "", i18n.Errorf("file: unknown key %q", key)

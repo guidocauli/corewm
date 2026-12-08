@@ -70,6 +70,21 @@ Item {
                     etichetta: "ui.fm_opz_icone"; aiuto: "ui.fm_opz_icone_aiuto"
                     Gradini { width: parent.width; opzione: "icons"; valori: [16, 24, 32, 48, 64, 96, 128]; unita: " px" }
                 }
+                // carattere e corpo di elenchi, colonne, icone e barra dei percorsi
+                VoceOpz {
+                    width: col.width; largControllo: col.largC
+                    etichetta: "ui.fm_opz_carattere"; aiuto: "ui.fm_opz_carattere_aiuto"
+                    SceltaOpz {
+                        opzione: "font"
+                        voci: [{ id: "", text: Core.tr("ui.fm_opz_carattere_default", Core.fontMono) }]
+                            .concat(Qt.fontFamilies().map(f => ({ id: f, text: f })))
+                    }
+                }
+                VoceOpz {
+                    width: col.width; largControllo: col.largC
+                    etichetta: "ui.fm_opz_corpo"
+                    Gradini { width: parent.width; opzione: "font_size"; valori: [9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24]; unita: " px" }
+                }
                 VoceOpz {
                     width: col.width; largControllo: col.largC
                     etichetta: "ui.fm_opz_doppio"; aiuto: "ui.fm_opz_doppio_aiuto"
@@ -82,8 +97,13 @@ Item {
                 }
                 VoceOpz {
                     width: col.width; largControllo: col.largC
-                    etichetta: "ui.fm_opz_anteprima"
-                    Interruttore { anchors.right: parent.right; opzione: "preview" }
+                    etichetta: "ui.fm_opz_anteprima"; aiuto: "ui.fm_opz_anteprima_aiuto"
+                    Interruttore {
+                        anchors.right: parent.right; opzione: "preview"
+                        // nella vista a colonne l'anteprima è già l'ultima colonna
+                        enabled: Core.opz("view") !== "columns"
+                        opacity: enabled ? 1 : 0.4
+                    }
                 }
                 VoceOpz {
                     width: col.width; largControllo: col.largC
