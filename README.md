@@ -8,6 +8,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **La shell non cade più allo sblocco** (Quickshell ≥ 0.3): allo sblocco Quickshell distrugge la superficie di blocco e poi fa un commit con buffer nullo; Smithay lo validava ancora e chiudeva la connessione («Null buffer attached» su un oggetto distrutto), la shell cadeva (exit 255) e ripartiva da zero, con secondi di schermo fermo e iniziali al posto delle icone. ION usa ora una copia di Smithay 0.7.0 con la correzione (`compositor/vendor/smithay`, vedi `LEGGIMI-COREWM.md`), che vale anche per i pannelli layer-shell chiusi con buffer nullo.
 - **Icone delle app subito all'avvio**: lanciatori della barra e attività usano le icone trovate nella sessione precedente (`~/.cache/corewm/icone-app.json`) finché Quickshell non ha letto le voci .desktop; prima per qualche secondo comparivano le iniziali.
 - **Gradiente di pulsanti e finestre in proporzione al Gradiente generale**: i cursori «Gradiente di pulsanti ed esagoni» e «di barre e contorni delle finestre» ora sono una percentuale del Gradiente (100% uguale, 0 spento, al massimo 200%); prima un valore proprio ignorava il cursore generale.
 - **Inti, il centro di controllo dell'aspetto** (`corewm-inti [themes|editor|wallpapers|notifications] [TEMA]`, dall'anello → Sistema e da Impostazioni → Aspetto): app a finestra, come Monarch e Morrigan.

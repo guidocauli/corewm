@@ -1,0 +1,17 @@
+# Smithay 0.7.0 per Core:WM
+
+Copia di smithay 0.7.0 (licenza MIT, LICENSE.txt) usata da ION con
+`[patch.crates-io]` in `compositor/Cargo.toml`. Senza esempi e benchmark (i file test_*.c servono a build.rs).
+
+Modifiche rispetto alla versione pubblicata:
+
+- `src/wayland/session_lock/lock.rs`: l'hook di pre-commit della superficie di
+  blocco non valida i commit arrivati dopo la distruzione della superficie.
+  Quickshell ≥ 0.3 allo sblocco distrugge la superficie e poi fa commit con un
+  buffer nullo: l'errore «Null buffer attached» su un oggetto distrutto
+  chiudeva la connessione e la shell cadeva (exit 255).
+- `src/wayland/shell/wlr_layer/handlers.rs`: lo stesso per le superfici
+  layer-shell (Smithay issue #1979: un pannello chiuso con buffer nullo).
+- `src/lib.rs`: `#![allow(warnings)]`.
+
+Da togliere quando una versione di Smithay pubblicata conterrà le correzioni.

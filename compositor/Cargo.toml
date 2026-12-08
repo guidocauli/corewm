@@ -18,3 +18,10 @@ serde_json = "1"
 
 [profile.release]
 lto = "thin"
+
+# Smithay 0.7.0 con due correzioni (vendor/smithay, licenza MIT): gli hook di
+# pre-commit di layer-shell e session-lock non validano più i commit arrivati
+# dopo la distruzione del ruolo, che chiudevano il client con un errore di
+# protocollo (la shell cadeva allo sblocco e chiudendo un pannello).
+[patch.crates-io]
+smithay = { path = "vendor/smithay" }
