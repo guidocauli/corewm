@@ -1421,7 +1421,8 @@ Singleton {
         onTriggered: if (!procRisorse.running) procRisorse.avvia()
     }
 
-    Component.onCompleted: { ricarica(); monitorCollegati() }
+    // le app possono essere già lette quando Core nasce (ricarica della shell)
+    Component.onCompleted: { ricarica(); monitorCollegati(); if (appPronte) salvaIconeApp.restart() }
 
     // --- prova della shell (tests/shell.sh, COREWM_TEST_SHELL=1): si aprono
     // una dopo l'altra le parti caricate a richiesta, così i loro errori QML

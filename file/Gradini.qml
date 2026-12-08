@@ -10,7 +10,16 @@ Item {
     property string opzione: ""
     property var valori: []
     property string unita: ""
-    readonly property int indice: Math.max(0, valori.map(String).indexOf(String(Core.opz(opzione))))
+    // il valore salvato, o quello della scala più vicino (un valore scritto a mano)
+    readonly property int indice: {
+        const v = String(Core.opz(opzione))
+        const i = valori.map(String).indexOf(v)
+        if (i >= 0) return i
+        const n = Number(v)
+        let m = 0
+        for (let j = 1; j < valori.length; j++) if (Math.abs(valori[j] - n) < Math.abs(valori[m] - n)) m = j
+        return m
+    }
     property int anteprima: -1
     readonly property int mostrato: anteprima >= 0 ? anteprima : indice
     implicitWidth: 250

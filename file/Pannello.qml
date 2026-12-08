@@ -781,7 +781,8 @@ FocusScope {
         x: testa.x + barraPercorso.x
         y: testa.y + testa.height + 2
         width: barraPercorso.width
-        height: Math.min(completa.voci.length, 10) * 26 + 8
+        readonly property int altezzaVoce: Math.max(26, Core.corpo + 12)
+        height: Math.min(completa.voci.length, 10) * altezzaVoce + 8
         color: Core.c.panel
         border.color: Core.c.accent
         border.width: 1
@@ -798,7 +799,7 @@ FocusScope {
                 required property var modelData
                 required property int index
                 width: listaCompleta.width
-                height: 26
+                height: elencoCompleta.altezzaVoce
                 color: index === completa.scelta ? Core.alfa(Core.c.accent, 0.25)
                      : zonaSugg.containsMouse ? Core.alfa(Core.c.accent, 0.12) : "transparent"
                 Text {
@@ -826,6 +827,8 @@ FocusScope {
         campoPercorso.forceActiveFocus()
         if (iniziale !== undefined) campoPercorso.cursorPosition = campoPercorso.text.length
         else campoPercorso.selectAll()
+        // il luogo o il contenuto delle cartelle può essere cambiato: si rilegge
+        completa.base = ""
         completa.chiudi()
     }
 
@@ -899,12 +902,15 @@ FocusScope {
     readonly property var colonne: {
         const l = [{ id: "name", key: "ui.fm_col_name", larg: 0 }]
         if (pan.aColonne) return l
-        if (Core.opzSi("col_size")) l.push({ id: "size", key: "ui.fm_col_size", larg: 90 })
-        if (Core.opzSi("col_type")) l.push({ id: "type", key: "ui.fm_col_type", larg: 140 })
-        if (Core.opzSi("col_date")) l.push({ id: "date", key: "ui.fm_col_date", larg: 130 })
-        if (Core.opzSi("col_permissions")) l.push({ id: "permissions", key: "ui.fm_col_permissions", larg: 96 })
-        if (Core.opzSi("col_owner")) l.push({ id: "owner", key: "ui.fm_col_owner", larg: 120 })
-        if (pan.inRicerca) l.splice(1, 0, { id: "folder", key: "ui.fm_col_folder", larg: 200 })
+        // larghezze per il corpo di serie (11 px nelle colonne): crescono con il corpo
+        const k = Math.max(1, Core.corpoPiccolo / 11)
+        const c = (id, key, larg) => l.push({ id: id, key: key, larg: Math.round(larg * k) })
+        if (Core.opzSi("col_size")) c("size", "ui.fm_col_size", 90)
+        if (Core.opzSi("col_type")) c("type", "ui.fm_col_type", 140)
+        if (Core.opzSi("col_date")) c("date", "ui.fm_col_date", 130)
+        if (Core.opzSi("col_permissions")) c("permissions", "ui.fm_col_permissions", 96)
+        if (Core.opzSi("col_owner")) c("owner", "ui.fm_col_owner", 120)
+        if (pan.inRicerca) l.splice(1, 0, { id: "folder", key: "ui.fm_col_folder", larg: Math.round(200 * k) })
         // le colonne che non ci stanno spariscono, da destra (il nome resta)
         while (l.length > 1 && l.reduce((s, c) => s + c.larg, 0) > pan.width - 170) l.pop()
         return l
@@ -1416,7 +1422,7 @@ FocusScope {
             }
         } else {
             if (aColonne && (r.x > lista.x + lista.width || r.x + r.width < lista.x)) { selezione = s; return }
-            const h = pan.compatta ? 22 : Math.max(26, pan.latoIcona + 8)
+            const h = pan.compatta ? Math.max(22, Core.corpo + 10) : Math.max(26, pan.latoIcona + 8, Core.corpo + 14)
             for (let i = 0; i < elenco.length; i++) {
                 const y = i * h - lista.contentY
                 if (y < r.y + r.height && y + h > r.y) s[elenco[i].path] = true
