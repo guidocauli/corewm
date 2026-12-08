@@ -690,14 +690,18 @@ FocusScope {
                 onActiveFocusChanged: if (!activeFocus) { barraPercorso.modifica = false; completa.chiudi() }
             }
             Flickable {
+                id: scorriPezzi
                 visible: !barraPercorso.modifica
                 anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
                 contentWidth: pezzi.width
                 contentX: Math.max(0, pezzi.width - width)
                 clip: true
                 interactive: pezzi.width > width
+                // tutta la barra, anche il vuoto a destra dei pezzi (il genitore qui
+                // è il contenuto del Flickable, largo solo quanto i pezzi)
                 MouseArea {
-                    width: Math.max(parent.width, pezzi.width); height: parent.height
+                    width: Math.max(scorriPezzi.width, pezzi.width); height: scorriPezzi.height
+                    cursorShape: Qt.IBeamCursor
                     onClicked: pan.modificaPercorso()
                 }
                 Row {
