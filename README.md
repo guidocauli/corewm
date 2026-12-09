@@ -8,6 +8,14 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **Barra dei task**:
+  - stile **a icone grandi** (`[bar] tasks = "icons"`) accanto ai tasselli con il titolo;
+  - voci **riordinabili trascinandole** (l'ordine di gruppi e cassetti resta tra una sessione e l'altra, `~/.cache/corewm/task.json`);
+  - **raggruppamento per categoria** (`group_tasks = "category"`): terminali, browser, sviluppo, ufficio, grafica, multimedia, rete, giochi, scienza, impostazioni, sistema, accessori, dalla voce .desktop;
+  - **cassetti dei task** (`[bar] drawers = ["Server", "Rete"]`): voci della barra che raccolgono finestre. Ci si trascinano sopra dalla barra (o «Nel cassetto» dal menu della finestra); il clic apre il riquadro con le finestre come icone, e trascinandone una fuori dal riquadro torna nella barra. Si creano, rinominano ed eliminano dal menu della barra (tasto destro sulla parte vuota) e da Impostazioni → Generale; l'appartenenza resta tra una sessione e l'altra.
+- **Il fuoco torna alla finestra giusta**: chiudendo una finestra o un dialogo (modale o no) il fuoco va al genitore del dialogo o alla finestra usata per ultima nello spazio, non più a quella dell'ultima colonna o dell'ultima riga della pila.
+- **Popup riposizionati**: ION manda il configure dopo `repositioned`, come vuole il protocollo xdg.
+- `corewmctl config-set` dalla riga di comando avvisa la shell, che rilegge la configurazione.
 - **Core:File**: barra dei percorsi con autocompletamento (si scrive dopo Ctrl+L, un clic sul vuoto della barra o digitando `/` o `~` nell'elenco; le cartelle compaiono sotto mentre si scrive, Tab completa, ↑/↓ scelgono, Invio va); pannello di anteprima ridimensionabile trascinando il bordo sinistro (`[file] preview_width`, doppio clic per il Default); nella vista a colonne il pannello separato non si accende (l'anteprima è già l'ultima colonna); carattere e corpo di elenchi, colonne, icone, barra laterale e percorsi nelle Opzioni (`[file] font`, `font_size` da 8 a 32).
 - **La shell non cade più allo sblocco** (Quickshell ≥ 0.3): allo sblocco Quickshell distrugge la superficie di blocco e poi fa un commit con buffer nullo; Smithay lo validava ancora e chiudeva la connessione («Null buffer attached» su un oggetto distrutto), la shell cadeva (exit 255) e ripartiva da zero, con secondi di schermo fermo e iniziali al posto delle icone. ION usa ora una copia di Smithay 0.7.0 con la correzione (`compositor/vendor/smithay`, vedi `LEGGIMI-COREWM.md`), che vale anche per i pannelli layer-shell chiusi con buffer nullo.
 - **Icone delle app subito all'avvio**: lanciatori della barra e attività usano le icone trovate nella sessione precedente (`~/.cache/corewm/icone-app.json`) finché Quickshell non ha letto le voci .desktop; prima per qualche secondo comparivano le iniziali.
@@ -257,7 +265,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Shell più leggera senza GPU (antialiasing senza framebuffer MSAA) e riavviata in mezzo secondo se cade; uscita dalla sessione immediata.
 - Scala dei monitor (DPI): automatica dai millimetri dichiarati dal monitor, o dalla risoluzione quando mancano (VM: 2560×1440 → 125%); `scale = 1.5` in `corewm.toml` o in Impostazioni; la scala arriva alle app (frazionaria a Qt, GTK4, foot…) e le barre Next restano nitide.
 - Le finestre nuove occupano tutto lo schermo (`larghezza_colonne`); le app lanciate si aprono sul monitor dove sta il puntatore.
-- Task manager: le finestre della stessa app si raggruppano quando non stanno più nella barra (o sempre, o mai: `raggruppa_task`); i tasselli si stringono fino all'icona. Menu contestuale per le icone del tray (anche i sottomenu), clic centrale e rotella.
+- Task manager: le finestre della stessa app si raggruppano quando non stanno più nella barra (o sempre, per categoria, o mai: `group_tasks`); i tasselli si stringono fino all'icona. Menu contestuale per le icone del tray (anche i sottomenu), clic centrale e rotella.
 - Le finestre X11 senza classe (splash di LibreOffice) restano fluttuanti al centro con la loro misura.
 - Supporto Adwaita/libadwaita: le app GNOME tengono la loro barra (niente doppia barra) con il contorno Core:WM tutto intorno, si spostano e ridimensionano dalla loro barra; i colori del tema passano alle app GTK3 e GTK4 e l'accento GNOME segue quello del tema (`adwaita`, `decorations` in `corewm.toml` e in Impostazioni).
 - Le finestre restano dentro la loro cornice anche quando l'app cambia misura da sé (foot con Ctrl +/−); regole `floating` in `corewm.toml` e `corewmctl windows` per scriverle.
@@ -509,7 +517,7 @@ floating = ["pavucontrol", "*Picture-in-Picture*"]
 ```toml
 scale = "auto"                 # o 1, 1.25, 1.5, 2…
 column_width = "full"          # "auto", 0.5…
-group_tasks = "auto"           # "always", "never"
+group_tasks = "auto"           # "always", "category", "never"
 ```
 
 Le app che disegnano la propria barra (GNOME/libadwaita, Chromium, GTK3 con GtkHeaderBar) la tengono: ION non aggiunge la barra Next e chiude il contorno anche in alto. Lo capisce dal protocollo delle decorazioni (modo "client", o nessuna richiesta); le finestre X11 di xwayland-satellite hanno sempre la barra Next. `corewmctl windows` lo mostra in `own_bar`. Per avere la barra Next su tutte:
@@ -526,6 +534,8 @@ left = ["ring", "launchers"]                 # "workspaces": il nido d'ape picco
 center = ["task"]
 right = ["tray", "alarm", "resources", "network", "clock"]
 launchers = ["foot", "firefox", "thunar"]    # id dei .desktop
+tasks = "icons"                              # task a icone grandi ("" = tasselli con il titolo)
+drawers = ["Server", "Rete"]                 # cassetti dei task
 ```
 
 La zona con le attività (`task`) si allarga; un componente sta in una zona sola. Clic destro su un punto vuoto della barra: personalizza.

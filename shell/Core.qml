@@ -11,6 +11,7 @@ import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
+import Quickshell.Wayland
 
 Singleton {
     id: root
@@ -184,6 +185,8 @@ Singleton {
     property var temi: []
 
     // tr("ui.spazio", 3) -> "Spazio 3". Chiave mancante = la chiave stessa.
+    // «1 finestra» / «N finestre»
+    function nFinestre(n) { return n === 1 ? tr("ui.sugg_finestra") : tr("ui.sugg_finestre", n) }
     function tr(chiave) {
         let s = testi[chiave]
         if (s === undefined) s = chiave
@@ -501,6 +504,125 @@ Singleton {
             scriviIconeApp.restart()
         }
     }
+    // --- task della barra: identificativi, ordine e cassetti ---------------------
+    // Condivisi tra le barre di tutti i monitor. Ogni finestra ha un numero
+    // della sessione della shell; l'ordine delle voci (f:N finestra, g:chiave
+    // gruppo, d:nome cassetto) e i cassetti stanno in ~/.cache/corewm/task.json
+    // (le finestre per app e titolo, ritrovate dopo una ricarica della shell).
+    property var _idTask: []
+    property int _prossimoTask: 1
+    function idTask(t) {
+        for (const r of _idTask) if (r.t === t) return r.id
+        return 0
+    }
+    property var ordineTask: []
+    property var cassettoTask: ({})
+    readonly property var cassetti: (config.bar && config.bar.drawers) || []
+    // il cassetto della finestra, se esiste ancora
+    function cassettoDi(t) {
+        const d = cassettoTask[idTask(t)] || ""
+        return d && cassetti.indexOf(d) >= 0 ? d : ""
+    }
+    function mettiInCassetto(ts, nome) {
+        const m = Object.assign({}, cassettoTask)
+        for (const t of ts) {
+            const id = idTask(t)
+            if (!id) continue
+            if (nome) m[id] = nome
+            else delete m[id]
+        }
+        cassettoTask = m
+        salvaTask.restart()
+    }
+    function riordinaTask(ids) { ordineTask = ids; salvaTask.restart() }
+    // nuovo cassetto: «Cassetto N» libero
+    function nuovoCassetto() {
+        let n = 1
+        while (cassetti.indexOf(tr("ui.task_cassetto_n", n)) >= 0) n++
+        const nome = tr("ui.task_cassetto_n", n)
+        salvaConfig("bar.drawers", cassetti.concat([nome]).join(","))
+        return nome
+    }
+    function rinominaCassetto(vecchio, nuovo) {
+        nuovo = String(nuovo).replace(/,/g, " ").trim()
+        if (!nuovo || nuovo === vecchio || cassetti.indexOf(nuovo) >= 0) return
+        salvaConfig("bar.drawers", cassetti.map(c => c === vecchio ? nuovo : c).join(","))
+        const m = {}
+        for (const k of Object.keys(cassettoTask)) m[k] = cassettoTask[k] === vecchio ? nuovo : cassettoTask[k]
+        cassettoTask = m
+        ordineTask = ordineTask.map(x => x === "d:" + vecchio ? "d:" + nuovo : x)
+        salvaTask.restart()
+    }
+    // eliminare un cassetto: le sue finestre tornano nella barra
+    function eliminaCassetto(nome) {
+        salvaConfig("bar.drawers", cassetti.filter(c => c !== nome).join(","))
+        const m = {}
+        for (const k of Object.keys(cassettoTask)) if (cassettoTask[k] !== nome) m[k] = cassettoTask[k]
+        cassettoTask = m
+        salvaTask.restart()
+    }
+    // registro delle finestre: un numero alla comparsa, via alla chiusura
+    property var _taskSalvati: ({ ordine: [], membri: [] })
+    Instantiator {
+        model: ToplevelManager.toplevels
+        delegate: QtObject {
+            required property var modelData
+            Component.onCompleted: {
+                const id = root._prossimoTask++
+                root._idTask = root._idTask.concat([{ t: modelData, id: id }])
+                // dopo una ricarica della shell: il cassetto della stessa app e titolo
+                const s = root._taskSalvati.membri.find(x => x.app === (modelData.appId || "") && x.title === (modelData.title || ""))
+                if (s) { const m = Object.assign({}, root.cassettoTask); m[id] = s.d; root.cassettoTask = m }
+            }
+            Component.onDestruction: {
+                const id = root.idTask(modelData)
+                root._idTask = root._idTask.filter(r => r.t !== modelData)
+                if (root.cassettoTask[id] !== undefined) {
+                    const m = Object.assign({}, root.cassettoTask); delete m[id]; root.cassettoTask = m
+                }
+            }
+        }
+    }
+    FileView {
+        id: fileTask
+        path: root.dirCache + "/task.json"
+        blockLoading: true
+        printErrors: false
+        onLoaded: {
+            try {
+                const d = JSON.parse(text())
+                root._taskSalvati = { ordine: d.ordine || [], membri: d.membri || [] }
+                root.ordineTask = (d.ordine || []).slice()
+                // finestre già registrate prima della lettura del file
+                const m = Object.assign({}, root.cassettoTask)
+                for (const r of root._idTask) {
+                    const x = root._taskSalvati.membri.find(y => y.app === (r.t.appId || "") && y.title === (r.t.title || ""))
+                    if (x && !m[r.id]) m[r.id] = x.d
+                }
+                root.cassettoTask = m
+            } catch (e) {}
+        }
+    }
+    Timer {
+        id: salvaTask
+        interval: 1500
+        onTriggered: {
+            const membri = []
+            for (const r of root._idTask) {
+                const d = root.cassettoTask[r.id]
+                if (d) membri.push({ app: r.t.appId || "", title: r.t.title || "", d: d })
+            }
+            // le finestre cambiano numero da una sessione all'altra: si tengono
+            // solo gruppi e cassetti
+            const j = JSON.stringify({ ordine: root.ordineTask.filter(x => !x.startsWith("f:")), membri: membri })
+            root._taskSalvati = JSON.parse(j)
+            Quickshell.execDetached(["mkdir", "-p", root.dirCache])
+            scriviTask.j = j
+            scriviTask.restart()
+        }
+    }
+    Timer { id: scriviTask; property string j: ""; interval: 300; onTriggered: fileTask.setText(j) }
+
     // la cartella può mancare: si scrive appena dopo il mkdir
     Timer { id: scriviIconeApp; interval: 300; onTriggered: fileIconeApp.setText(JSON.stringify(root.iconeAppCache)) }
 

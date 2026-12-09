@@ -300,6 +300,11 @@ func run(cmd string, args []string) error {
 				harmonize(t)
 			}
 		}
+		// dalla riga di comando la shell non sa del cambio: la si avvisa (lei
+		// usa --json e rilegge la configurazione dalla risposta)
+		if !jsonOut {
+			notifyShell("config", "reload")
+		}
 		return printJSON(g)
 
 	case "appearance":

@@ -118,6 +118,9 @@ pub struct Finestra {
     /// L'utente ha scelto tessera o fluttuante: le regole automatiche non la toccano più.
     pub scelta: bool,
     pub titolo_inviato: (String, String),
+    /// Ordine dell'ultimo fuoco (più alto = più recente): alla chiusura di una
+    /// finestra il fuoco torna a quella usata prima, non all'ultima colonna.
+    pub uso: u64,
     /// Cosa ha chiesto il client per le decorazioni (xdg-decoration, KDE).
     pub decorazione: Decorazione,
     /// Animazioni in corso (comparsa, scomparsa, spostamento).
@@ -431,6 +434,8 @@ pub struct CoreWm {
     pub uscita_attiva: Option<String>,
     /// Ultima finestra usata in ogni spazio (id).
     pub ultima: std::collections::HashMap<u32, u64>,
+    /// Contatore dei fuochi (Finestra::uso).
+    pub giro_uso: u64,
     pub ipc: crate::ipc::Ipc,
     pub condivisione: crate::condivisione::Condivisione,
     /// Modalità sessione: la shell la riavvia il sorvegliante.
@@ -651,6 +656,7 @@ impl CoreWm {
             spazi_attivi: Default::default(),
             uscita_attiva: None,
             ultima: Default::default(),
+            giro_uso: 0,
             ipc: Default::default(),
             condivisione: Default::default(),
             sessione: false,
@@ -1143,8 +1149,24 @@ impl CoreWm {
         self.finestre
             .iter()
             .find(|f| Some(f.id) == id && f.spazio == n && !f.minimizzata)
-            .or_else(|| self.finestre.iter().rev().find(|f| f.spazio == n && !f.minimizzata))
             .map(|f| f.window.clone())
+            .or_else(|| self.usata_prima(n, None))
+    }
+
+    /// La finestra a cui torna il fuoco nello spazio n: il genitore (un
+    /// dialogo chiuso torna alla sua finestra), poi la più recente per uso,
+    /// poi l'ultima aperta.
+    pub fn usata_prima(&self, n: u32, genitore: Option<&WlSurface>) -> Option<Window> {
+        let candidate = || self.finestre.iter().filter(|f| f.spazio == n && !f.minimizzata);
+        if let Some(g) = genitore {
+            if let Some(f) = candidate().find(|f| f.window.toplevel().map(|t| t.wl_surface() == g).unwrap_or(false)) {
+                return Some(f.window.clone());
+            }
+        }
+        candidate()
+            .enumerate()
+            .max_by_key(|(i, f)| (f.uso, *i))
+            .map(|(_, f)| f.window.clone())
     }
 
     /// Va allo spazio n: se è già su un'altra uscita ci si sposta là,
@@ -2159,6 +2181,11 @@ impl CoreWm {
             }
         }
         if let Some(w) = &w {
+            self.giro_uso += 1;
+            let uso = self.giro_uso;
+            if let Some(f) = self.finestra_mut(w) {
+                f.uso = uso;
+            }
             if let Some(f) = self.finestra(w) {
                 let (n, id) = (f.spazio, f.id);
                 self.ultima.insert(n, id);

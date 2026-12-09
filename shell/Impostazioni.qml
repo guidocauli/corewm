@@ -141,8 +141,11 @@ FloatingWindow {
                         { key: "animations", label: "ui.opt_animazioni", aiuto: "ui.opt_animazioni_aiuto", predefinito: "normal",
                           valori: [{ id: "off", text: "ui.anim_spente" }, { id: "fast", text: "ui.anim_veloci" },
                                    { id: "normal", text: "ui.anim_normali" }, { id: "slow", text: "ui.anim_lente" }] },
+                        { key: "bar.tasks", label: "ui.opt_stile_task", aiuto: "ui.opt_stile_task_aiuto", predefinito: "tiles",
+                          valori: [{ id: "tiles", text: "ui.task_stile_tasselli" }, { id: "icons", text: "ui.task_stile_icone" }] },
                         { key: "group_tasks", label: "ui.opt_raggruppa", aiuto: "ui.opt_raggruppa_aiuto", predefinito: "auto",
-                          valori: [{ id: "auto", text: "ui.raggruppa_auto" }, { id: "always", text: "ui.raggruppa_sempre" }, { id: "never", text: "ui.raggruppa_mai" }] },
+                          valori: [{ id: "auto", text: "ui.raggruppa_auto" }, { id: "always", text: "ui.raggruppa_sempre" },
+                                   { id: "category", text: "ui.raggruppa_categoria" }, { id: "never", text: "ui.raggruppa_mai" }] },
                         { key: "decorations", label: "ui.opt_decorazioni", aiuto: "ui.opt_decorazioni_aiuto", predefinito: "auto",
                           valori: [{ id: "auto", text: "ui.decorazioni_auto" }, { id: "next", text: "ui.decorazioni_next" }] },
                         { key: "adwaita", label: "ui.opt_adwaita", aiuto: "ui.opt_adwaita_aiuto", predefinito: "true",
@@ -154,7 +157,9 @@ FloatingWindow {
                         width: colGen.width
                         spacing: 5
                         readonly property string attuale: {
-                            const v = Core.config[modelData.key]
+                            // chiavi di una tabella (bar.tasks) o semplici
+                            const k = modelData.key.split(".")
+                            const v = k.length > 1 ? (Core.config[k[0]] || {})[k[1]] : Core.config[modelData.key]
                             return (v === undefined || v === null || v === "") ? modelData.predefinito : String(v)
                         }
                         Text {
@@ -182,6 +187,46 @@ FloatingWindow {
                             color: Core.c.dim_text
                             font.family: Core.fontTitoli; font.pixelSize: 11
                         }
+                    }
+                }
+                // cassetti dei task: nome modificabile, elimina, nuovo
+                Column {
+                    width: colGen.width
+                    spacing: 6
+                    Text {
+                        text: Core.tr("ui.opt_cassetti")
+                        color: Core.c.dim_text
+                        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                    }
+                    Repeater {
+                        model: Core.cassetti
+                        Row {
+                            id: rigaCassetto
+                            required property string modelData
+                            spacing: 8
+                            CampoTesto {
+                                width: Math.min(colGen.width - 130, 320)
+                                testo: rigaCassetto.modelData
+                                onInvio: Core.rinominaCassetto(rigaCassetto.modelData, testo)
+                            }
+                            Pulsante {
+                                anchors.verticalCenter: parent.verticalCenter
+                                testo: Core.tr("ui.task_elimina_cassetto")
+                                colore: Core.c.critical
+                                onPremuto: Core.eliminaCassetto(rigaCassetto.modelData)
+                            }
+                        }
+                    }
+                    Pulsante {
+                        testo: Core.tr("ui.task_nuovo_cassetto")
+                        onPremuto: Core.nuovoCassetto()
+                    }
+                    Text {
+                        width: colGen.width
+                        wrapMode: Text.Wrap
+                        text: Core.tr("ui.opt_cassetti_aiuto")
+                        color: Core.c.dim_text
+                        font.family: Core.fontTitoli; font.pixelSize: 11
                     }
                 }
                 // valori numerici: cursori a scorrimento

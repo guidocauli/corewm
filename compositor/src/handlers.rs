@@ -236,6 +236,7 @@ impl XdgShellHandler for CoreWm {
             bordi: Default::default(),
             elenco,
             titolo_inviato: Default::default(),
+            uso: 0,
             schermo_intero: false,
             massimizzata: false,
             gruppo: false,
@@ -267,6 +268,8 @@ impl XdgShellHandler for CoreWm {
         else {
             return;
         };
+        // il genitore (per un dialogo) va letto prima che la superficie sparisca
+        let genitore = superficie.parent();
         let f = self.finestre.remove(i);
         if let Some(h) = &f.elenco {
             self.foreign_toplevel_state.remove_toplevel(h);
@@ -287,7 +290,8 @@ impl XdgShellHandler for CoreWm {
         self.disponi();
         if self.fuoco_livello.is_none() && self.attiva().is_none() {
             let n = self.spazio_attivo();
-            let prossima = self.finestre.iter().rev().find(|f| f.spazio == n).map(|f| f.window.clone());
+            // il genitore del dialogo chiuso, altrimenti la finestra usata prima
+            let prossima = self.usata_prima(n, genitore.as_ref());
             self.dai_fuoco(prossima);
         }
     }
@@ -303,7 +307,11 @@ impl XdgShellHandler for CoreWm {
             s.positioner = positioner;
         });
         self.libera_popup(&superficie);
+        // il protocollo vuole «repositioned» seguito dal configure con la
+        // geometria nuova: senza, la posizione resta quella vecchia per l'input
+        // (un popup che cresce verso l'alto riceveva il puntatore spostato)
         superficie.send_repositioned(token);
+        let _ = superficie.send_configure();
     }
 
     // App con la barra propria (GTK4, libadwaita): trascinarla sposta la
@@ -742,7 +750,8 @@ impl smithay::wayland::session_lock::SessionLockHandler for CoreWm {
         tracing::info!("sessione sbloccata");
         self.blocco = None;
         let n = self.spazio_attivo();
-        let w = self.finestre.iter().rev().find(|f| f.spazio == n).map(|f| f.window.clone());
+        // la finestra che aveva il fuoco prima del blocco
+        let w = self.preferita(n);
         self.dai_fuoco(w);
         self.controlla_tastiera_livelli();
         // finestre e livelli tornano subito, per intero

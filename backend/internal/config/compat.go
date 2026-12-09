@@ -48,7 +48,7 @@ func workspaceValues() map[string]*schema {
 var Schema = &schema{Children: map[string]*schema{
 	"layout": enum(), "column_width": enum(), "group_tasks": enum(), "animations": enum(),
 	"gap": enum(), "decorations": enum(), "theme": enum(),
-	"bar":                 {Children: map[string]*schema{"left": enum(), "center": enum(), "right": enum()}},
+	"bar":                 {Children: map[string]*schema{"left": enum(), "center": enum(), "right": enum(), "tasks": enum()}},
 	"input":               {Children: map[string]*schema{"*": enum()}},
 	"file":                {Keys: map[string]string{"data": "date"}, Children: map[string]*schema{"*": {Fn: fileValue}}},
 	"power":               {Children: map[string]*schema{"*": enum()}},

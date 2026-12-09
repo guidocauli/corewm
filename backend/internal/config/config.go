@@ -146,6 +146,11 @@ type Bar struct {
 	// Resources: il blocco di cpu, memoria e dischi su una riga ("row", di
 	// serie) o su più righe ("rows").
 	Resources string `toml:"resources,omitempty" json:"resources"`
+	// Tasks: aspetto delle finestre nella barra: "tiles" (tasselli con il
+	// titolo, di serie) o "icons" (icone grandi).
+	Tasks string `toml:"tasks,omitempty" json:"tasks"`
+	// Drawers: i cassetti dei task (nomi); le finestre ci si trascinano dalla barra.
+	Drawers []string `toml:"drawers,omitempty" json:"drawers"`
 }
 
 // ComponentiBarra sono i pezzi che si possono mettere nella barra.
@@ -190,7 +195,25 @@ func (b Bar) Normalize() Bar {
 	if b.Resources == "rows" {
 		res = "rows"
 	}
-	return Bar{Left: clean(b.Left), Center: clean(b.Center), Right: clean(b.Right), Launchers: launchers, Resources: res}
+	tasks := ""
+	if b.Tasks == "icons" {
+		tasks = "icons"
+	}
+	// cassetti: nomi non vuoti, senza doppioni, al massimo 32 caratteri
+	drawers := []string{}
+	visti := map[string]bool{}
+	for _, d := range b.Drawers {
+		d = strings.TrimSpace(d)
+		if r := []rune(d); len(r) > 32 {
+			d = string(r[:32])
+		}
+		if d != "" && !visti[strings.ToLower(d)] {
+			visti[strings.ToLower(d)] = true
+			drawers = append(drawers, d)
+		}
+	}
+	return Bar{Left: clean(b.Left), Center: clean(b.Center), Right: clean(b.Right), Launchers: launchers, Resources: res,
+		Tasks: tasks, Drawers: drawers}
 }
 
 // DefaultTerminal: foot, o il primo terminale installato se foot manca
@@ -279,7 +302,7 @@ type locale struct {
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "tunnel.NAME", "snippet.NAME"}
+var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "bar.tasks", "bar.drawers", "icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "tunnel.NAME", "snippet.NAME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -353,6 +376,12 @@ func Load() (General, error) {
 	}
 	if readOne.Bar.Launchers != nil {
 		g.Bar.Launchers = readOne.Bar.Launchers
+	}
+	if readOne.Bar.Tasks != "" {
+		g.Bar.Tasks = readOne.Bar.Tasks
+	}
+	if readOne.Bar.Drawers != nil {
+		g.Bar.Drawers = readOne.Bar.Drawers
 	}
 	if readOne.Icons != "" {
 		g.Icons = readOne.Icons
@@ -447,6 +476,10 @@ func Load() (General, error) {
 		}
 		// la barra locale è una copia intera: vale anche la sua scelta delle righe
 		g.Bar.Resources = loc.Bar.Resources
+		g.Bar.Tasks = loc.Bar.Tasks
+		if loc.Bar.Drawers != nil {
+			g.Bar.Drawers = loc.Bar.Drawers
+		}
 		if loc.Bar.Launchers != nil {
 			g.Bar.Launchers = loc.Bar.Launchers
 		}
@@ -498,7 +531,7 @@ func Load() (General, error) {
 			g.Margin = n
 		}
 	}
-	if g.GroupTasks != "auto" && g.GroupTasks != "always" && g.GroupTasks != "never" {
+	if g.GroupTasks != "auto" && g.GroupTasks != "always" && g.GroupTasks != "never" && g.GroupTasks != "category" {
 		g.GroupTasks = "auto"
 	}
 	if loc.Scale != nil {
@@ -685,8 +718,8 @@ func Set(key, value string, headerLine ...string) error {
 			l.WindowGradient = s
 		}
 	case "group_tasks":
-		if s != nil && *s != "auto" && *s != "always" && *s != "never" {
-			return i18n.Errorf("group_tasks: auto, always or never, not %q", *s)
+		if s != nil && *s != "auto" && *s != "always" && *s != "never" && *s != "category" {
+			return i18n.Errorf("group_tasks: auto, always, category or never, not %q", *s)
 		}
 		l.GroupTasks = s
 	case "scale":
@@ -777,6 +810,25 @@ func Set(key, value string, headerLine ...string) error {
 					}
 					*z = remove(*z, c)
 				}
+			}
+		}
+		n := l.Bar.Normalize()
+		l.Bar = &n
+	case "bar.tasks", "bar.drawers":
+		if key == "bar.tasks" && value != "" && value != "tiles" && value != "icons" {
+			return i18n.Errorf("bar.tasks: tiles or icons")
+		}
+		if l.Bar == nil {
+			current, _ := Load()
+			b := current.Bar
+			l.Bar = &b
+		}
+		if key == "bar.tasks" {
+			l.Bar.Tasks = value
+		} else {
+			l.Bar.Drawers = nil
+			for _, p := range strings.Split(value, ",") {
+				l.Bar.Drawers = append(l.Bar.Drawers, p)
 			}
 		}
 		n := l.Bar.Normalize()

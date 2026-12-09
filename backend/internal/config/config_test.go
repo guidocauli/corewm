@@ -166,6 +166,14 @@ func TestBar(t *testing.T) {
 	if strings.Join(g.Bar.Right, ",") != "tray,clock" {
 		t.Fatalf("destra: %+v", g.Bar.Right)
 	}
+	Set("bar.tasks", "icons")
+	Set("bar.drawers", "Lavoro, Server, lavoro, ")
+	if g, _ := Load(); g.Bar.Tasks != "icons" || strings.Join(g.Bar.Drawers, "|") != "Lavoro|Server" {
+		t.Fatalf("task e cassetti: %q %+v", g.Bar.Tasks, g.Bar.Drawers)
+	}
+	if Set("bar.tasks", "grandi") == nil {
+		t.Fatal("bar.tasks non valido accettato")
+	}
 	Set("bar.launchers", "foot, firefox")
 	g, _ = Load()
 	if strings.Join(g.Bar.Launchers, ",") != "foot,firefox" {
