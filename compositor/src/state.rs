@@ -77,6 +77,9 @@ const Z_FLUTTUANTI: u8 = Z_TESSERE + 1;
 pub const Z_SCHERMO_INTERO: u8 = Z_TESSERE + 2;
 const Z_SOPRA_INTERO: u8 = Z_TESSERE + 3;
 
+/// Dopo quanto la tastiera catturata si vede (contorno ed etichetta magenta).
+pub const CATTURA_VISIBILE_MS: u64 = 300;
+
 pub struct Finestra {
     /// Identificativo stabile (per i protocolli degli elenchi di finestre).
     pub id: u64,
@@ -453,6 +456,10 @@ pub struct CoreWm {
     /// swayidle avviato da ION in sessione, con il comando e i minuti usati.
     pub swayidle: Option<(std::process::Child, String, i64)>,
     pub shortcuts_inhibit_state: smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitState,
+    /// Da quando ogni superficie tiene la tastiera catturata: lo stile magenta
+    /// compare dopo CATTURA_VISIBILE_MS, così un blocco aperto e chiuso subito
+    /// (kitty a ogni Invio) non fa lampeggiare contorno ed etichetta.
+    pub catture_da: std::collections::HashMap<smithay::reexports::wayland_server::backend::ObjectId, std::time::Instant>,
     pub pointer_constraints_state: smithay::wayland::pointer_constraints::PointerConstraintsState,
     pub relative_pointer_state: smithay::wayland::relative_pointer::RelativePointerManagerState,
     /// Gesture del touchpad inoltrate alle app (zoom a due dita).
@@ -668,6 +675,7 @@ impl CoreWm {
             inibitori: Vec::new(),
             swayidle: None,
             shortcuts_inhibit_state,
+            catture_da: std::collections::HashMap::new(),
             pointer_constraints_state,
             relative_pointer_state,
             pointer_gestures_state,
@@ -2990,17 +2998,22 @@ impl CoreWm {
         self.seat.keyboard_shortcuts_inhibitor_for_surface(&s).map(|i| i.is_active()).unwrap_or(false)
     }
 
-    /// Id delle finestre che tengono la tastiera catturata (per la barra magenta).
+    /// Id delle finestre che tengono la tastiera catturata (per la barra magenta),
+    /// da almeno CATTURA_VISIBILE_MS.
     pub fn catturate(&self) -> Vec<u64> {
+        use smithay::reexports::wayland_server::Resource;
         use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitorSeat;
         self.finestre
             .iter()
             .filter(|f| {
-                f.window
-                    .toplevel()
-                    .and_then(|t| self.seat.keyboard_shortcuts_inhibitor_for_surface(t.wl_surface()))
-                    .map(|i| i.is_active())
-                    .unwrap_or(false)
+                let Some(t) = f.window.toplevel() else { return false };
+                let attivo = self.seat.keyboard_shortcuts_inhibitor_for_surface(t.wl_surface()).map(|i| i.is_active()).unwrap_or(false);
+                attivo
+                    && self
+                        .catture_da
+                        .get(&t.wl_surface().id())
+                        .map(|d| d.elapsed() >= std::time::Duration::from_millis(CATTURA_VISIBILE_MS))
+                        .unwrap_or(true)
             })
             .map(|f| f.id)
             .collect()

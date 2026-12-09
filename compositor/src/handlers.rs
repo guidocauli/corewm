@@ -692,8 +692,19 @@ impl smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitHandl
     fn new_inhibitor(&mut self, inibitore: smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitor) {
         // RDP, VNC, virt-viewer: i tasti vanno alla macchina remota. Si esce
         // sempre con Mod+Esc (e Ctrl+Alt+F1…F12 restano al sistema).
+        use smithay::reexports::wayland_server::Resource;
         tracing::info!("una finestra cattura la tastiera (Mod+Esc per rilasciarla)");
         inibitore.activate();
+        // lo stile si mostra solo se il blocco dura: si ridisegna allo scadere
+        self.catture_da.retain(|id, _| id.is_null() == false && self.finestre.iter().any(|f| f.window.toplevel().map(|t| &t.wl_surface().id() == id).unwrap_or(false)));
+        self.catture_da.insert(inibitore.wl_surface().id(), std::time::Instant::now());
+        let _ = self.ciclo.insert_source(
+            smithay::reexports::calloop::timer::Timer::from_duration(std::time::Duration::from_millis(crate::state::CATTURA_VISIBILE_MS + 20)),
+            |_, _, st| {
+                crate::tty::sveglia(st);
+                smithay::reexports::calloop::timer::TimeoutAction::Drop
+            },
+        );
     }
 }
 smithay::delegate_keyboard_shortcuts_inhibit!(CoreWm);
