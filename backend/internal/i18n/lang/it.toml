@@ -125,6 +125,17 @@ Scenari, temi e lingue
   window AZIONE ID              close, float, minimize, restore, maximize, fullscreen,
                                 group o focus su una finestra (id da windows)
   expose                        vista delle finestre dello spazio (Super+Tab)
+  brightness [screen|keyboard] [get|+N|-N|N|toggle]
+                                retroilluminazione dello schermo (logind, o ddcutil per i
+                                monitor esterni) o della tastiera, in percentuale
+  airplane [status|on|off|toggle]
+                                modalità aereo: tutte le radio spente (rfkill)
+  bluetooth [status|on|off|toggle]
+  output-mode [status|extend|duplicate|internal|external|next]
+                                monitor come con il tasto Fn dello schermo
+  shot [screen [MONITOR]|window [ID]|area X,Y LxA] [--delay S] [--cursor] [--no-clip]
+                                schermata in [services] screenshots (o Immagini/Schermate)
+                                e negli appunti (grim, wl-copy)
   dpms [off|on|toggle|status] [MONITOR]
                                 riposo dei monitor (DPMS); l'attività li riaccende
   power                         stato di alimentazione: inattività, batteria, coperchio
@@ -258,6 +269,29 @@ task_menu_barra = "TASK"
 task_apri_cassetto = "Apri"
 task_rinomina_cassetto = "Rinomina… (Impostazioni)"
 task_elimina_cassetto = "Elimina cassetto"
+osd_luminosita = "LUMINOSITÀ DELLO SCHERMO"
+osd_luce_tastiera = "RETROILLUMINAZIONE DELLA TASTIERA"
+osd_aereo_on = "Modalità aereo attiva"
+osd_aereo_off = "Modalità aereo disattivata"
+osd_bluetooth_on = "Bluetooth acceso"
+osd_bluetooth_off = "Bluetooth spento"
+osd_un_monitor = "Un solo monitor collegato"
+osd_schermata = "Schermata salvata"
+osd_schermata_appunti = "Schermata salvata e copiata negli appunti"
+osd_schermata_apri = "Clic per aprirla"
+schermi_modo_extend = "Estesa"
+schermi_modo_duplicate = "Duplicata"
+schermi_modo_internal = "Solo interno"
+schermi_modo_external = "Solo esterno"
+schermi_modo_attuale = "attuale"
+cattura_area = "Area"
+cattura_finestra = "Finestra"
+cattura_schermo = "Schermo"
+cattura_ritardo = "Ritardo"
+cattura_cattura = "Cattura"
+cattura_annulla = "Annulla"
+cattura_menu = "Cattura schermo"
+cattura_dettaglio = "Area, finestra o schermo · Stamp"
 task_rilascia_fuori = "Trascinare una finestra fuori dal riquadro per riportarla nella barra."
 task_cassetto_vuoto = "Cassetto vuoto: trascinare qui le finestre dalla barra, o usare «Nel cassetto» dal loro menu."
 raggruppa_categoria = "Per categoria"
@@ -2197,9 +2231,9 @@ in_ed_ripristina = "Ripristina"
 "services.host_check: seconds from 15 to 3600, or 0 for off" = "services.host_check: secondi da 15 a 3600, o 0 per spento"
 "services.do_not_disturb: HH:MM-HH:MM (e.g. 22:00-07:00), always or off" = "services.do_not_disturb: HH:MM-HH:MM (es. 22:00-07:00), always o off"
 "services.min_level: %s" = "services.min_level: %s"
-"services.recordings: an absolute path (or ~/…)" = "services.recordings: un percorso assoluto (o ~/…)"
+"services.%s: an absolute path (or ~/…)" = "services.%s: un percorso assoluto (o ~/…)"
 "services.session: restore or off" = "services.session: restore o off"
-"services: host_check, do_not_disturb, min_level, recordings or session" = "services: host_check, do_not_disturb, min_level, recordings o session"
+"services: host_check, do_not_disturb, min_level, recordings, screenshots or session" = "services: host_check, do_not_disturb, min_level, recordings, screenshots o session"
 "power.%s: a number from %d to %d" = "power.%s: un numero da %d a %d"
 "power.%s: %s" = "power.%s: %s"
 "power: dim, screen_off, suspend (also _battery), idle_action, battery_low, battery_critical, critical_action, lid or lid_ac" = "power: dim, screen_off, suspend (anche _battery), idle_action, battery_low, battery_critical, critical_action, lid o lid_ac"
@@ -2391,3 +2425,19 @@ in_ed_ripristina = "Ripristina"
 "%d critical, %d warnings, %d changes" = "%d critici, %d avvisi, %d cambiamenti"
 "audit networks|tools | arp [NETWORK] | scan TARGET... [--profile discovery|quick|full] [--ports P] | local | [--priv] [--follow] | history | show ID | delete ID | report ID [--html|--json-report] [-o FILE] | known [MAC NAME|--remove MAC] | schedules | schedule-add KIND TARGET --every MIN [--profile P] [--ports P] [--no-notify] | schedule-set ID enabled|notify true|false | schedule-del ID | run-scheduled [ID]" = "audit networks|tools | arp [RETE] | scan BERSAGLIO... [--profile discovery|quick|full] [--ports P] | local | [--priv] [--follow] | history | show ID | delete ID | report ID [--html|--json-report] [-o FILE] | known [MAC NOME|--remove MAC] | schedules | schedule-add TIPO BERSAGLIO --every MIN [--profile P] [--ports P] [--no-notify] | schedule-set ID enabled|notify true|false | schedule-del ID | run-scheduled [ID]"
 "IPv4 and IPv6 targets cannot be mixed in one scan" = "IPv4 e IPv6 non si possono mescolare nello stesso scan"
+"cannot change the brightness of %s (logind, permissions or brightnessctl)" = "non posso cambiare la luminosità di %s (logind, permessi o brightnessctl)"
+"cannot change the radios (no access to /dev/rfkill, rfkill or nmcli)" = "non posso cambiare le radio (niente accesso a /dev/rfkill, rfkill o nmcli)"
+"invalid area: %s %s (e.g. 100,200 640x480)" = "area non valida: %s %s (es. 100,200 640x480)"
+"invalid delay: %s (0 to 60 seconds)" = "ritardo non valido: %s (da 0 a 60 secondi)"
+"invalid value: %s" = "valore non valido: %s"
+"no Bluetooth adapter" = "nessun adattatore Bluetooth"
+"no backlight found (and ddcutil is not installed for external monitors)" = "nessuna retroilluminazione (e per i monitor esterni manca ddcutil)"
+"no backlight found and the monitor does not answer DDC/CI" = "nessuna retroilluminazione e il monitor non risponde a DDC/CI"
+"no internal panel: only extend and duplicate" = "nessun pannello interno: solo estesa e duplicata"
+"no keyboard backlight found" = "nessuna retroilluminazione della tastiera"
+"no radio devices (rfkill)" = "nessun dispositivo radio (rfkill)"
+"no window to capture" = "nessuna finestra da catturare"
+"only one monitor connected" = "c'è un solo monitor collegato"
+"the area is outside the screen" = "l'area è fuori dallo schermo"
+"unknown mode: %s (extend, duplicate, internal, external)" = "modalità sconosciuta: %s (extend, duplicate, internal, external)"
+"Screenshots" = "Schermate"

@@ -345,7 +345,33 @@ Item {
 
                     // tassello in stile Next: angoli tagliati in alto a sinistra e in
                     // basso a destra, come le finestre; a sinistra la cella dell'icona
+                    // icone grandi: niente tassello, un alone sotto il mouse (più
+                    // forte sul cassetto bersaglio) e un trattino sotto l'attiva
                     Shape {
+                        visible: attivita.aIcone && (tassello.sopra || tassello.bersaglio || tassello.attiva)
+                        anchors.fill: parent
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            strokeColor: "transparent"
+                            fillGradient: RadialGradient {
+                                centerX: tassello.width / 2; centerY: tassello.height / 2
+                                centerRadius: Math.min(tassello.width, tassello.height) / 2
+                                focalX: centerX; focalY: centerY
+                                GradientStop { position: 0; color: Core.alfa(Core.c.accent, tassello.bersaglio ? 0.55 : tassello.sopra ? 0.38 : 0.14) }
+                                GradientStop { position: 0.55; color: Core.alfa(Core.c.accent, tassello.bersaglio ? 0.2 : tassello.sopra ? 0.12 : 0.04) }
+                                GradientStop { position: 1; color: "transparent" }
+                            }
+                            PathPolyline { path: [Qt.point(0, 0), Qt.point(tassello.width, 0), Qt.point(tassello.width, tassello.height), Qt.point(0, tassello.height), Qt.point(0, 0)] }
+                        }
+                    }
+                    Rectangle {
+                        visible: attivita.aIcone && (tassello.attiva || tassello.multiplo || (tassello.cassetto && tassello.gruppo.length > 0))
+                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 }
+                        width: tassello.attiva ? 16 : 6; height: 2
+                        color: tassello.attiva ? Core.c.accent : Core.alfa(Core.c.dim_text, 0.8)
+                    }
+                    Shape {
+                        visible: !attivita.aIcone
                         anchors.fill: parent
                         preferredRendererType: Shape.CurveRenderer
                         ShapePath {

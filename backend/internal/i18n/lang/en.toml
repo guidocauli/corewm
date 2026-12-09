@@ -125,6 +125,17 @@ Scenarios, themes and languages
   window ACTION ID              close, float, minimize, restore, maximize, fullscreen,
                                 group or focus on a window (id from windows)
   expose                        windows of the workspace in small (Super+Tab)
+  brightness [screen|keyboard] [get|+N|-N|N|toggle]
+                                screen backlight (logind, or ddcutil for external
+                                monitors) or keyboard backlight, in percent
+  airplane [status|on|off|toggle]
+                                airplane mode: all radios off (rfkill)
+  bluetooth [status|on|off|toggle]
+  output-mode [status|extend|duplicate|internal|external|next]
+                                monitors as with the Fn display key
+  shot [screen [OUTPUT]|window [ID]|area X,Y WxH] [--delay S] [--cursor] [--no-clip]
+                                screenshot in [services] screenshots (or Pictures/Screenshots)
+                                and in the clipboard (grim, wl-copy)
   dpms [off|on|toggle|status] [OUTPUT]
                                 monitor power saving (DPMS); activity turns them back on
   power                         power status: idle time, battery, lid
@@ -257,6 +268,29 @@ task_menu_barra = "TASKS"
 task_apri_cassetto = "Open"
 task_rinomina_cassetto = "Rename… (Settings)"
 task_elimina_cassetto = "Delete drawer"
+osd_luminosita = "SCREEN BRIGHTNESS"
+osd_luce_tastiera = "KEYBOARD BACKLIGHT"
+osd_aereo_on = "Airplane mode on"
+osd_aereo_off = "Airplane mode off"
+osd_bluetooth_on = "Bluetooth on"
+osd_bluetooth_off = "Bluetooth off"
+osd_un_monitor = "Only one monitor connected"
+osd_schermata = "Screenshot saved"
+osd_schermata_appunti = "Screenshot saved and copied to the clipboard"
+osd_schermata_apri = "Click to open it"
+schermi_modo_extend = "Extend"
+schermi_modo_duplicate = "Duplicate"
+schermi_modo_internal = "Internal only"
+schermi_modo_external = "External only"
+schermi_modo_attuale = "current"
+cattura_area = "Area"
+cattura_finestra = "Window"
+cattura_schermo = "Screen"
+cattura_ritardo = "Delay"
+cattura_cattura = "Capture"
+cattura_annulla = "Cancel"
+cattura_menu = "Screenshot"
+cattura_dettaglio = "Area, window or screen · Print"
 task_rilascia_fuori = "Drag a window outside the frame to put it back in the bar."
 task_cassetto_vuoto = "Empty drawer: drag windows here from the bar, or use «In drawer» from their menu."
 raggruppa_categoria = "By category"

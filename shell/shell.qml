@@ -41,6 +41,16 @@ ShellRoot {
             Opzioni { screen: ui.modelData }
             Multi { screen: ui.modelData }
             OsdAudio { screen: ui.modelData }
+            OsdSistema { screen: ui.modelData }
+            OsdSchermi { screen: ui.modelData }
+        }
+    }
+    // cattura dello schermo: una foto ferma per monitor
+    Variants {
+        model: Core.catturaAperta ? Quickshell.screens : []
+        Cattura {
+            required property var modelData
+            schermo: modelData
         }
     }
 
@@ -172,6 +182,32 @@ ShellRoot {
         function mute(): void { Core.tastoAudio("mute") }
         function micMute(): void { Core.tastoAudio("mic-mute") }
         function mixer(): void { Core.alternaLinguetta("audio") }
+    }
+    IpcHandler {
+        target: "brightness"
+        // tasti Fn della luminosità (da ION)
+        function raise(): void { Core.tastoLuce("raise") }
+        function lower(): void { Core.tastoLuce("lower") }
+        function kbdRaise(): void { Core.tastoLuce("kbdRaise") }
+        function kbdLower(): void { Core.tastoLuce("kbdLower") }
+        function kbdToggle(): void { Core.tastoLuce("kbdToggle") }
+    }
+    IpcHandler {
+        target: "radio"
+        function airplane(): void { Core.tastoRadio("airplane") }
+        function bluetooth(): void { Core.tastoRadio("bluetooth") }
+    }
+    IpcHandler {
+        target: "display"
+        // tasto Fn dello schermo: estesa, duplicata, solo esterno, solo interno
+        function cycle(): void { Core.tastoSchermi() }
+    }
+    IpcHandler {
+        target: "shot"
+        // Stamp: menu (area, finestra, schermo); Maiusc+Stamp, Alt+Stamp
+        function menu(): void { Core.tastoCattura("menu") }
+        function screen(): void { Core.tastoCattura("screen") }
+        function window(): void { Core.tastoCattura("window") }
     }
     IpcHandler {
         target: "data"

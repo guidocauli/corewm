@@ -50,9 +50,19 @@ type Window struct {
 	Maximized bool   `json:"maximized,omitempty"`
 	Minimized bool   `json:"minimized,omitempty"`
 	// Corpo: dove si vede il contenuto [x, y, w, h] (coordinate globali)
-	Body     []int `json:"body,omitempty"`
+	Body []int `json:"body,omitempty"`
+	// Tassello: la finestra con barra e contorno di ION
+	Tile     *Rect `json:"tile,omitempty"`
 	Activate bool  `json:"active"`
 	Urgent   bool  `json:"urgent"`
+}
+
+// Rect: rettangolo in coordinate globali.
+type Rect struct {
+	X int `json:"x"`
+	Y int `json:"y"`
+	W int `json:"width"`
+	H int `json:"height"`
 }
 
 // Stato è l'evento mandato a chi segue il compositore.

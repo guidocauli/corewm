@@ -92,6 +92,8 @@ var ShortcutActions = []string{
 	"notifications", "clipboard", "host", "notes", "lock",
 	"search", "keyboard-layout", "volume-up", "volume-down", "mute", "mic-mute", "mixer",
 	"play-pause", "media-next", "media-previous", "media-stop",
+	"brightness-up", "brightness-down", "kbd-brightness-up", "kbd-brightness-down",
+	"display-mode", "airplane", "bluetooth", "screenshot", "screenshot-screen", "screenshot-window",
 }
 
 var freeName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,40}$`)
@@ -733,16 +735,16 @@ func ValidateService(key, value string) error {
 			}
 		}
 		return i18n.Errorf("services.min_level: %s", strings.Join(NotificationLevels, ", "))
-	case "recordings":
+	case "recordings", "screenshots":
 		if !strings.HasPrefix(value, "/") && !strings.HasPrefix(value, "~/") {
-			return i18n.Errorf("services.recordings: an absolute path (or ~/…)")
+			return i18n.Errorf("services.%s: an absolute path (or ~/…)", key)
 		}
 	case "session":
 		if value != "restore" && value != "off" {
 			return i18n.Errorf("services.session: restore or off")
 		}
 	default:
-		return i18n.Errorf("services: host_check, do_not_disturb, min_level, recordings or session")
+		return i18n.Errorf("services: host_check, do_not_disturb, min_level, recordings, screenshots or session")
 	}
 	return nil
 }

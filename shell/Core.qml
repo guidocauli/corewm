@@ -976,6 +976,127 @@ Singleton {
         else return
         if (audioOsd) osdAudio = { tipo: tipo, quando: Date.now() }
     }
+    // --- tasti Fn: luminosità, radio, monitor; schermate -------------------------
+    // indicatore a schermo: { tipo: "brightness"|"keyboard"|"airplane"|"bluetooth"|
+    // "display-single"|"error"|"shot", valore (%), acceso, testo, file, quando }
+    property var osdSistema: null
+    function mostraOsd(o) { o.quando = Date.now(); osdSistema = o }
+    // comando con risposta JSON; l'errore va all'indicatore, non alla barra
+    component Comando: Process {
+        id: com
+        property var alRisultato: function (dati) {}
+        property var alErrore: function (testo) { root.mostraOsd({ tipo: "error", testo: testo }) }
+        function avvia(argv) { if (argv) command = [root.ctl, "--json"].concat(argv); running = false; running = true }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!text) return
+                try { com.alRisultato(JSON.parse(text)) }
+                catch (e) { console.warn("corewm: risposta non valida da", com.command, e) }
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim()) com.alErrore(text.trim().replace(/^corewmctl:\s*/, ""))
+        }
+    }
+    readonly property int lucePasso: 5
+    // pressioni arrivate mentre il comando precedente gira: si sommano
+    property int _luceResto: 0
+    property string _luceDi: ""
+    function tastoLuce(azione) {
+        const tastiera = azione.indexOf("kbd") === 0
+        const di = tastiera ? "keyboard" : "screen"
+        if (azione === "kbdToggle") { procLuce.avvia(["brightness", "keyboard", "toggle"]); return }
+        const passo = /aise$/.test(azione) ? lucePasso : -lucePasso
+        if (procLuce.running && _luceDi === di) { _luceResto += passo; return }
+        _luceDi = di
+        procLuce.avvia(["brightness", di, (passo > 0 ? "+" : "") + passo])
+    }
+    Comando {
+        id: procLuce
+        alRisultato: d => root.mostraOsd({ tipo: d.kind === "keyboard" ? "keyboard" : "brightness", valore: d.percent })
+        onExited: if (root._luceResto !== 0) {
+            const r = root._luceResto
+            root._luceResto = 0
+            avvia(["brightness", root._luceDi, (r > 0 ? "+" : "") + r])
+        }
+    }
+    function tastoRadio(tipo) { procRadio.avvia([tipo === "bluetooth" ? "bluetooth" : "airplane", "toggle"]) }
+    Comando {
+        id: procRadio
+        alRisultato: d => {
+            if (procRadio.command.indexOf("bluetooth") >= 0) root.mostraOsd({ tipo: "bluetooth", acceso: !!d.bluetooth })
+            else root.mostraOsd({ tipo: "airplane", acceso: !!d.airplane })
+        }
+    }
+    // scelta dei monitor (tasto Fn dello schermo): ogni pressione passa alla
+    // modalità seguente; si applica 1,5 s dopo l'ultima, o subito con un clic
+    // { modi: ["extend", …], attuale, indice }
+    property var schermiScelta: null
+    function tastoSchermi() {
+        if (schermiScelta) {
+            schermiScelta = Object.assign({}, schermiScelta, { indice: (schermiScelta.indice + 1) % schermiScelta.modi.length })
+            applicaSchermi.restart()
+            return
+        }
+        if (!procSchermi.running) procSchermi.avvia(["output-mode", "status"])
+    }
+    function scegliSchermi(i) {
+        if (!schermiScelta) return
+        schermiScelta = Object.assign({}, schermiScelta, { indice: i })
+        applicaSchermi.stop()
+        applicaSchermi.triggered()
+    }
+    Comando {
+        id: procSchermi
+        alRisultato: d => {
+            const modi = d.available || []
+            if (modi.length < 2) { root.mostraOsd({ tipo: "display-single" }); return }
+            const i = modi.indexOf(d.mode)
+            root.schermiScelta = { modi: modi, attuale: d.mode, indice: (i + 1) % modi.length }
+            applicaSchermi.restart()
+        }
+    }
+    Timer {
+        id: applicaSchermi
+        interval: 1500
+        onTriggered: {
+            const s = root.schermiScelta
+            root.schermiScelta = null
+            if (s && s.modi[s.indice] !== s.attuale) procSchermiSet.avvia(["output-mode", s.modi[s.indice]])
+        }
+    }
+    Comando { id: procSchermiSet }
+    // schermate: "menu" apre la selezione (area, finestra, schermo) su ogni
+    // monitor; "screen" e "window" catturano subito
+    property bool catturaAperta: false
+    property string catturaModo: "area"       // area, window, screen
+    property int catturaRitardo: 0            // secondi, solo per finestra e schermo dal menu
+    function tastoCattura(modo) {
+        if (modo === "menu") { if (!catturaAperta) { catturaModo = "area"; catturaAperta = true } return }
+        if (catturaAperta) return
+        cattura([modo])
+    }
+    // dall'anello: si aspetta che l'anello sparisca prima della foto ferma
+    function apriCattura() { ritardoCattura.restart() }
+    Timer { id: ritardoCattura; interval: 300; onTriggered: root.tastoCattura("menu") }
+    // argv come per corewmctl shot. Le catture dal vivo aspettano che gli
+    // indicatori a schermo (anche l'anteprima della schermata prima) spariscano
+    property bool catturaInCorso: false
+    property var _catturaArgv: []
+    function cattura(argv) {
+        _catturaArgv = ["shot"].concat(argv)
+        catturaInCorso = true
+        if (argv[0] === "crop") avviaCattura.triggered()
+        else avviaCattura.restart()
+    }
+    Timer { id: avviaCattura; interval: 200; onTriggered: procCattura.avvia(root._catturaArgv) }
+    Comando {
+        id: procCattura
+        alRisultato: d => root.mostraOsd({ tipo: "shot", file: d.file || "", acceso: !!d.clipboard })
+        onExited: root.catturaInCorso = false
+    }
+    function apriFile(f) { if (f) Quickshell.execDetached(["core-open", f]) }
+
     // icona del volume: muto, basso, medio, alto
     function iconaVolume(d) {
         if (!d || d.mute || d.volume === 0) return "audio-muted"

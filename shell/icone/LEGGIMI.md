@@ -29,3 +29,6 @@ I nomi italiani delle versioni precedenti (`spicchio-app`, `sistema-cpu`, `lingu
 
 L'id di un'app è il nome del suo file `.desktop` senza estensione; `corewmctl windows`
 mostra l'app_id delle finestre aperte.
+| `osd-brightness`, `osd-keyboard-brightness`, `osd-airplane`, `osd-bluetooth` | indicatore a schermo dei tasti Fn (di serie in questa cartella) |
+| `display-extend`, `display-duplicate`, `display-internal`, `display-external` | scelta dei monitor del tasto Fn (di serie in questa cartella) |
+| `screenshot-area`, `screenshot-window`, `screenshot-screen` | cattura dello schermo, anello (di serie in questa cartella) |

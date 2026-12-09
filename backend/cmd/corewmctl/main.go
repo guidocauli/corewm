@@ -673,6 +673,15 @@ func run(cmd string, args []string) error {
 		}
 		return comp.Command("expose", nil)
 
+	case "brightness":
+		return cmdBrightness(args)
+	case "airplane", "bluetooth":
+		return cmdRadio(cmd, args)
+	case "output-mode":
+		return cmdOutputMode(args)
+	case "shot":
+		return cmdShot(args)
+
 	case "dpms":
 		// riposo dei monitor: off, on, toggle, status (tutti o uno)
 		if err := requireION(); err != nil {

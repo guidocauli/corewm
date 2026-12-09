@@ -168,6 +168,16 @@ pub fn azione_da_nome(n: &str) -> Option<Azione> {
         "media-next" => Azione::Shell("media next"),
         "media-previous" => Azione::Shell("media previous"),
         "media-stop" => Azione::Shell("media stop"),
+        "brightness-up" => Azione::Shell("brightness raise"),
+        "brightness-down" => Azione::Shell("brightness lower"),
+        "kbd-brightness-up" => Azione::Shell("brightness kbdRaise"),
+        "kbd-brightness-down" => Azione::Shell("brightness kbdLower"),
+        "display-mode" => Azione::Shell("display cycle"),
+        "airplane" => Azione::Shell("radio airplane"),
+        "bluetooth" => Azione::Shell("radio bluetooth"),
+        "screenshot" => Azione::Shell("shot menu"),
+        "screenshot-screen" => Azione::Shell("shot screen"),
+        "screenshot-window" => Azione::Shell("shot window"),
         _ => return None,
     })
 }
@@ -205,6 +215,42 @@ pub fn tasto_multimediale(k: Keysym) -> Option<Azione> {
         Keysym::XF86_AudioStop => Azione::Shell("media stop"),
         _ => return None,
     })
+}
+
+/// Tasti Fn di sistema e Stamp: luminosità, schermi, radio, schermate. Vanno
+/// alla shell (indicatore a schermo, scelta dei monitor, selezione dell'area).
+pub fn tasto_sistema(k: Keysym, shift: bool, alt: bool) -> Option<Azione> {
+    Some(match k {
+        Keysym::XF86_MonBrightnessUp => Azione::Shell("brightness raise"),
+        Keysym::XF86_MonBrightnessDown => Azione::Shell("brightness lower"),
+        Keysym::XF86_KbdBrightnessUp => Azione::Shell("brightness kbdRaise"),
+        Keysym::XF86_KbdBrightnessDown => Azione::Shell("brightness kbdLower"),
+        Keysym::XF86_KbdLightOnOff => Azione::Shell("brightness kbdToggle"),
+        Keysym::XF86_Display => Azione::Shell("display cycle"),
+        // come GNOME: il tasto della radio (anche «WLAN») è la modalità aereo
+        Keysym::XF86_RFKill | Keysym::XF86_WLAN => Azione::Shell("radio airplane"),
+        Keysym::XF86_Bluetooth => Azione::Shell("radio bluetooth"),
+        // Stamp: selezione (area, finestra, schermo); Maiusc: lo schermo;
+        // Alt (o Sys_Req, che è Alt+Stamp in molte mappe): la finestra attiva
+        Keysym::Sys_Req => Azione::Shell("shot window"),
+        Keysym::Print if alt => Azione::Shell("shot window"),
+        Keysym::Print if shift => Azione::Shell("shot screen"),
+        Keysym::Print => Azione::Shell("shot menu"),
+        _ => return None,
+    })
+}
+
+/// I tasti che si ripetono tenendoli premuti (le app non li vedono).
+pub fn si_ripete(k: Keysym) -> bool {
+    matches!(
+        k,
+        Keysym::XF86_AudioRaiseVolume
+            | Keysym::XF86_AudioLowerVolume
+            | Keysym::XF86_MonBrightnessUp
+            | Keysym::XF86_MonBrightnessDown
+            | Keysym::XF86_KbdBrightnessUp
+            | Keysym::XF86_KbdBrightnessDown
+    )
 }
 
 /// Scorciatoie di base, con il modificatore premuto. `tasto` è il simbolo del
@@ -1294,6 +1340,13 @@ mod test {
         assert_eq!(azione_per(Keysym::minus, true), Some(Azione::Altezza(false)));
         assert_eq!(azione_per(Keysym::Escape, true), Some(Azione::Esci));
         assert_eq!(azione_per(Keysym::Escape, false), Some(Azione::RilasciaCattura));
+        assert_eq!(tasto_sistema(Keysym::Print, false, false), Some(Azione::Shell("shot menu")));
+        assert_eq!(tasto_sistema(Keysym::Print, true, false), Some(Azione::Shell("shot screen")));
+        assert_eq!(tasto_sistema(Keysym::Print, false, true), Some(Azione::Shell("shot window")));
+        assert_eq!(tasto_sistema(Keysym::XF86_WLAN, false, false), Some(Azione::Shell("radio airplane")));
+        assert_eq!(tasto_sistema(Keysym::a, false, false), None);
+        assert!(si_ripete(Keysym::XF86_MonBrightnessDown) && !si_ripete(Keysym::Print));
+        assert_eq!(azione_da_nome("screenshot-window"), Some(Azione::Shell("shot window")));
     }
 }
 
@@ -1314,8 +1367,16 @@ impl CoreWm {
             if premuto && (0x1008fe01..=0x1008fe0c).contains(&grezzo) {
                 return FilterResult::Intercept(Azione::Console((grezzo - 0x1008fe00) as i32));
             }
-            // da bloccato: solo il cambio di console, tutto il resto va allo sblocco
+            // da bloccato: solo il cambio di console e la luminosità dello
+            // schermo, tutto il resto va allo sblocco
             // greeter: nemmeno le scorciatoie, tutto va al greeter
+            if st.blocco.is_some() && !st.greeter && matches!(sym, Keysym::XF86_MonBrightnessUp | Keysym::XF86_MonBrightnessDown) {
+                if !premuto {
+                    st.ripeti_volume = None;
+                    return FilterResult::Forward;
+                }
+                return FilterResult::Intercept(Azione::Shell(if sym == Keysym::XF86_MonBrightnessUp { "brightness raise" } else { "brightness lower" }));
+            }
             if st.blocco.is_some() || st.greeter {
                 return FilterResult::Forward;
             }
@@ -1388,15 +1449,15 @@ impl CoreWm {
                     };
                 }
             }
-            // tasti multimediali, con o senza modificatori
-            if let Some(a) = tasto_multimediale(sym) {
+            // tasti multimediali e di sistema, con o senza modificatori
+            if let Some(a) = tasto_multimediale(sym).or_else(|| tasto_sistema(sym, mods.shift, mods.alt)) {
                 if !premuto {
                     if st.ripeti_volume.map(|(k, _)| k == sym).unwrap_or(false) {
                         st.ripeti_volume = None;
                     }
                     return FilterResult::Forward;
                 }
-                if matches!(sym, Keysym::XF86_AudioRaiseVolume | Keysym::XF86_AudioLowerVolume) {
+                if si_ripete(sym) {
                     st.ripeti_tasto_volume(sym, a);
                 }
                 return FilterResult::Intercept(a);

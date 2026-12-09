@@ -236,6 +236,8 @@ Rectangle {
             out.push({ title: "Inti", icon: Core.icona("settings-theme"), dettaglio: Core.tr("ui.in_sottotitolo"), value: -1, color: "",
                        azione: function () { Core.apriInti("themes") } })
             out.push({ title: Core.tr("ui.sistema_monitor"), icon: Core.icona("system-monitor"), dettaglio: Core.config.monitor, value: -1, color: "", azione: mon })
+            out.push({ title: Core.tr("ui.cattura_menu"), icon: Core.icona("screenshot-area"), dettaglio: Core.tr("ui.cattura_dettaglio"), value: -1, color: "",
+                       azione: function () { Core.apriCattura() } })
             if (Core.registrazione.active)
                 out.push({ title: Core.tr("ui.registrazione_ferma"), icon: Core.icona("record"), dettaglio: Core.registrazione.file.split("/").pop(), value: -1, color: Core.c.critical,
                            azione: function () { Core.fermaRegistrazione() } })

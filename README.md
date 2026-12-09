@@ -8,6 +8,13 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **Tasti Fn**:
+  - **luminosità** dello schermo (`XF86MonBrightnessUp/Down`, anche a schermo bloccato) e della tastiera (`XF86KbdBrightness*`, `XF86KbdLightOnOff`), con indicatore a schermo; tenendo premuto si ripete. `corewmctl brightness [screen|keyboard] [get|+N|-N|N|toggle]`: retroilluminazione con logind (nessun permesso speciale), poi scrittura diretta, poi brightnessctl; senza retroilluminazione i monitor esterni con ddcutil;
+  - **schermi multipli** (`XF86Display`): scelta tra Estesa, Duplicata, Solo esterno e Solo interno; ogni pressione passa alla seguente e la scelta si applica dopo un secondo e mezzo (o subito con un clic). Senza pannello interno solo Estesa e Duplicata. `corewmctl output-mode [status|extend|duplicate|internal|external|next]`;
+  - **modalità aereo** (`XF86RFKill`, `XF86WLAN`) e **Bluetooth** (`XF86Bluetooth`), con rfkill: `corewmctl airplane|bluetooth [status|on|off|toggle]`.
+- **Cattura dello schermo**: Stamp apre su ogni monitor una foto ferma con i modi **Area** (si traccia e si sposta il rettangolo, Invio o doppio clic), **Finestra** (clic sulla finestra, con barra e contorno) e **Schermo**, e un ritardo di 0, 3, 5 o 10 s; Tab cambia modo, Esc annulla. Maiusc+Stamp cattura subito lo schermo, Alt+Stamp la finestra attiva. Il file va in `[services] screenshots` (o Immagini/Schermate) e negli appunti; un'anteprima in basso lo apre con un clic. Anche dall'anello (Sistema → Cattura schermo) e con `corewmctl shot`. Servono grim e wl-copy.
+- Nuove azioni per `[shortcuts]`: `brightness-up`, `brightness-down`, `kbd-brightness-up`, `kbd-brightness-down`, `display-mode`, `airplane`, `bluetooth`, `screenshot`, `screenshot-screen`, `screenshot-window`.
+- **Icone grandi della barra dei task** senza tassello: un alone al passaggio del mouse (più forte sul cassetto in cui si sta rilasciando) e un trattino sotto la finestra attiva.
 - **Barra dei task**:
   - stile **a icone grandi** (`[bar] tasks = "icons"`) accanto ai tasselli con il titolo;
   - voci **riordinabili trascinandole** (l'ordine di gruppi e cassetti resta tra una sessione e l'altra, `~/.cache/corewm/task.json`);
