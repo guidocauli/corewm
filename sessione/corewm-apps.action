@@ -1,0 +1,4 @@
+# corewm-apps — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+# dnf post-transaction-actions: le shell Core:WM aperte rimettono in pari i
+# menu delle app (corewmctl apps-refresh --auto).
+*:any:/bin/sh -c 'mkdir -p /var/lib/corewm && date +%s > /var/lib/corewm/apps-changed'

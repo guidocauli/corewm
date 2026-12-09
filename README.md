@@ -8,6 +8,15 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **Menu delle app in pari**:
+  - `corewmctl apps-refresh` (anche dall'anello: Sistema → Aggiorna i menu delle app) rilegge l'ambiente di login e aggiunge a PATH, XDG_DATA_DIRS e XDG_CONFIG_DIRS le cartelle comparse dopo l'accesso (Flatpak, Snap, `/etc/profile.d`). Le passa a ION (nuovo comando IPC `setenv`), a D-Bus e a systemd, e riavvia la shell solo se l'ambiente è cambiato;
+  - preferiti e lanciatori con un id `.desktop` cambiato (es. `firefox` → `org.mozilla.firefox`) passano al nuovo id quando lo si trova senza ambiguità; gli altri si segnalano;
+  - toglie dalla cache delle icone i file spariti e aggiorna il database MIME di `~/.local/share/applications`;
+  - **da sé dopo gli aggiornamenti dei pacchetti**: `make install-session` mette un hook per pacman (`/etc/pacman.d/hooks/corewm-apps.hook`), apt (`/etc/apt/apt.conf.d/90corewm-apps`) o dnf (post-transaction-actions), che scrive `/var/lib/corewm/apps-changed`; la shell lo osserva e lancia l'aggiornamento (in silenzio se non cambia niente).
+  Le voci `.desktop` aggiunte o modificate nelle cartelle già note le vede Quickshell subito.
+- **Anello, stile a icone**: le icone vanno a capo prima di arrivare al 15% della larghezza dello schermo dal bordo, con le righe in più lontane dall'esagono (oltre lo spazio disponibile si scorre; frecce su e giù cambiano riga); lo spicchio App mostra tutti i preferiti. L'etichetta della voce compare e cambia in dissolvenza.
+- **Icone della barra dei task**: più grandi; l'attiva più brillante, le altre un po' spente, le minimizzate desaturate.
+- ION: lo stato delle finestre (minimizzata, massimizzata, schermo intero) arriva a barre e task manager anche quando non cambia la finestra attiva.
 - **Tasti Fn**:
   - **luminosità** dello schermo (`XF86MonBrightnessUp/Down`, anche a schermo bloccato) e della tastiera (`XF86KbdBrightness*`, `XF86KbdLightOnOff`), con indicatore a schermo; tenendo premuto si ripete. `corewmctl brightness [screen|keyboard] [get|+N|-N|N|toggle]`: retroilluminazione con logind (nessun permesso speciale), poi scrittura diretta, poi brightnessctl; senza retroilluminazione i monitor esterni con ddcutil;
   - **schermi multipli** (`XF86Display`): scelta tra Estesa, Duplicata, Solo esterno e Solo interno; ogni pressione passa alla seguente e la scelta si applica dopo un secondo e mezzo (o subito con un clic). Senza pannello interno solo Estesa e Duplicata. `corewmctl output-mode [status|extend|duplicate|internal|external|next]`;

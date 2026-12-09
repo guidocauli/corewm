@@ -13,6 +13,7 @@
 // Usa il protocollo wlr-foreign-toplevel-management di ION.
 import QtQuick
 import QtQuick.Shapes
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -27,9 +28,9 @@ Item {
     // aspetto: tasselli con il titolo o icone grandi
     readonly property bool aIcone: (Core.config.bar || {}).tasks === "icons"
     readonly property int spazio: aIcone ? 4 : 6
-    readonly property int minimo: aIcone ? 42 : 34      // solo icona
-    readonly property int massimo: aIcone ? 42 : 190
-    readonly property int altezzaT: aIcone ? 42 : 30
+    readonly property int minimo: aIcone ? 46 : 34      // solo icona
+    readonly property int massimo: aIcone ? 46 : 190
+    readonly property int altezzaT: aIcone ? 46 : 30
 
     // solo le finestre di questo schermo (se il compositore lo dice)
     readonly property var finestre: {
@@ -416,9 +417,17 @@ Item {
                         visible: !tassello.cassetto && source != ""
                         x: attivita.aIcone ? (tassello.width - lato) / 2 : 7
                         anchors.verticalCenter: parent.verticalCenter
-                        lato: attivita.aIcone ? 28 : 16
+                        lato: attivita.aIcone ? 34 : 18
                         source: tassello.primo ? Core.iconaPerId(tassello.primo.appId) : ""
-                        opacity: tassello.tutteRidotte ? 0.6 : 1
+                        // attiva più brillante, le altre un po' spente; minimizzate
+                        // anche desaturate. L'effetto (una texture ferma, ridisegnata
+                        // solo quando cambia lo stato) c'è solo dove serve.
+                        opacity: tassello.tutteRidotte ? 0.7 : tassello.attiva || tassello.sopra ? 1 : 0.8
+                        layer.enabled: tassello.attiva || tassello.tutteRidotte
+                        layer.effect: MultiEffect {
+                            brightness: tassello.attiva ? 0.14 : 0
+                            saturation: tassello.tutteRidotte ? -0.6 : tassello.attiva ? 0.1 : 0
+                        }
                     }
                     Text {
                         visible: !tassello.cassetto && !icona.visible

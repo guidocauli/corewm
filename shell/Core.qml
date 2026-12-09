@@ -1097,6 +1097,56 @@ Singleton {
     }
     function apriFile(f) { if (f) Quickshell.execDetached(["core-open", f]) }
 
+    // --- menu delle app in pari con le app installate --------------------------
+    // corewmctl apps-refresh: ambiente di login (cartelle nuove di PATH e
+    // XDG_DATA_DIRS), id .desktop cambiati di preferiti e lanciatori, cache delle
+    // icone. A mano (anello, IPC) o da sé dopo un aggiornamento dei pacchetti:
+    // gli hook di pacman, apt e dnf scrivono /var/lib/corewm/apps-changed.
+    function aggiornaApp(auto) {
+        if (procAggiornaApp.running) return
+        procAggiornaApp.automatico = !!auto
+        procAggiornaApp.avvia(["apps-refresh"].concat(auto ? ["--auto"] : []))
+    }
+    // le app consentite (OnlyShowIn, TryExec…) si rileggono
+    function ricaricaApp() { procApps.avvia() }
+    Comando {
+        id: procAggiornaApp
+        property bool automatico: false
+        // con il riavvio della shell l'esito lo mostra la shell nuova
+        alRisultato: d => { if (!d.shell_restart) root.esitoApp(d, automatico) }
+    }
+    function esitoApp(d, auto) {
+        let cartelle = 0
+        for (const k in (d.added || {})) cartelle += d.added[k].length
+        const fissi = (d.fixed || []).length, mancano = (d.missing || []).length
+        // da sé: zitti se non è cambiato niente
+        if (auto && cartelle === 0 && fissi === 0) return
+        const parti = [tr("ui.app_aggiornate", d.apps || 0)]
+        if (cartelle) parti.push(tr("ui.app_cartelle_nuove", cartelle))
+        if (fissi) parti.push(tr("ui.app_id_corretti", fissi))
+        if (mancano) parti.push(tr("ui.app_id_mancanti", mancano) + ": " + d.missing.join(", "))
+        mostraOsd({ tipo: "apps", testo: parti.join(" · ") })
+    }
+    // esito di un aggiornamento che ha riavviato la shell (scritto da corewmctl)
+    FileView {
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/corewm/apps-refresh.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const d = JSON.parse(text())
+                if (d.shell_restart && Date.now() / 1000 - d.time < 30) root.esitoApp(d, false)
+            } catch (e) {}
+        }
+    }
+    FileView {
+        path: "/var/lib/corewm/apps-changed"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: attesaAggiornaApp.restart()
+    }
+    // un aggiornamento dei pacchetti tocca il file più volte: si aspetta la fine
+    Timer { id: attesaAggiornaApp; interval: 4000; onTriggered: root.aggiornaApp(true) }
+
     // icona del volume: muto, basso, medio, alto
     function iconaVolume(d) {
         if (!d || d.mute || d.volume === 0) return "audio-muted"

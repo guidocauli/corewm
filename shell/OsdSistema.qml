@@ -19,7 +19,7 @@ PanelWindow {
     readonly property bool barra: d.tipo === "brightness" || d.tipo === "keyboard"
     anchors { bottom: true }
     margins.bottom: osd.inVista ? 90 : 0
-    implicitWidth: osd.inVista ? (cattura || d.tipo === "error" ? 440 : 320) : 1
+    implicitWidth: osd.inVista ? (cattura || d.tipo === "error" || d.tipo === "apps" ? 460 : 320) : 1
     implicitHeight: osd.inVista ? (cattura ? 92 : 62) : 1
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
@@ -30,12 +30,12 @@ PanelWindow {
     mask: Region { item: osd.cattura && osd.inVista ? fondo : null }
     Binding { target: osd.contentItem; property: "visible"; value: osd.inVista }
 
-    onDChanged: if (Core.osdSistema) { mostra = true; nascondi.interval = cattura ? 4000 : d.tipo === "error" ? 3000 : 1500; nascondi.restart() }
+    onDChanged: if (Core.osdSistema) { mostra = true; nascondi.interval = cattura || d.tipo === "apps" ? 4000 : d.tipo === "error" ? 3000 : 1500; nascondi.restart() }
     Timer { id: nascondi; interval: 1500; onTriggered: osd.mostra = false }
 
     readonly property string icona: ({
         brightness: "osd-brightness", keyboard: "osd-keyboard-brightness", airplane: "osd-airplane",
-        bluetooth: "osd-bluetooth", "display-single": "display-external", shot: "screenshot-area"
+        bluetooth: "osd-bluetooth", "display-single": "display-external", shot: "screenshot-area", apps: "sector-app"
     })[d.tipo] || ""
     readonly property string titolo: d.tipo === "brightness" ? Core.tr("ui.osd_luminosita")
         : d.tipo === "keyboard" ? Core.tr("ui.osd_luce_tastiera")
@@ -43,7 +43,7 @@ PanelWindow {
         : d.tipo === "bluetooth" ? Core.tr(d.acceso ? "ui.osd_bluetooth_on" : "ui.osd_bluetooth_off")
         : d.tipo === "display-single" ? Core.tr("ui.osd_un_monitor")
         : d.tipo === "shot" ? Core.tr(d.acceso ? "ui.osd_schermata_appunti" : "ui.osd_schermata")
-        : d.tipo === "error" ? String(d.testo || "") : ""
+        : d.tipo === "error" || d.tipo === "apps" ? String(d.testo || "") : ""
 
     Smussato {
         id: fondo
@@ -82,7 +82,7 @@ PanelWindow {
                 width: parent.width
                 elide: Text.ElideRight
                 maximumLineCount: 2
-                wrapMode: osd.d.tipo === "error" ? Text.WordWrap : Text.NoWrap
+                wrapMode: osd.d.tipo === "error" || osd.d.tipo === "apps" ? Text.WordWrap : Text.NoWrap
                 text: osd.titolo
                 color: osd.d.tipo === "error" ? Core.c.critical : osd.barra ? Core.c.dim_text : Core.c.text
                 font.family: Core.fontTitoli; font.pixelSize: osd.barra ? 12 : 13

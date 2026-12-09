@@ -139,7 +139,10 @@ impl ElencoWlr {
                                 }
                             }
                         }
-                        if prima.attiva != i.attiva {
+                        // attiva, massimizzata, schermo intero, minimizzata: prima
+                        // si rimandava solo al cambio dell'attiva, e una finestra
+                        // minimizzata senza cambio di fuoco restava «normale»
+                        if stato(prima) != stato(i) {
                             m.state(stato(i));
                         }
                         m.done();

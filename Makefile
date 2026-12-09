@@ -67,11 +67,20 @@ install-session:
 	if [ -e /etc/pam.d/common-auth ]; then echo '@include common-auth'; else echo 'auth include login'; fi \
 	    > $(DESTDIR)/etc/pam.d/corewm
 	chmod 644 $(DESTDIR)/etc/pam.d/corewm
+	# menu delle app in pari dopo gli aggiornamenti dei pacchetti (pacman, apt, dnf)
+	install -d -m755 $(DESTDIR)/var/lib/corewm
+	test -e $(DESTDIR)/var/lib/corewm/apps-changed || date +%s > $(DESTDIR)/var/lib/corewm/apps-changed
+	chmod 644 $(DESTDIR)/var/lib/corewm/apps-changed
+	if [ -d $(DESTDIR)/etc/pacman.d ]; then install -Dm644 sessione/corewm-apps.hook $(DESTDIR)/etc/pacman.d/hooks/corewm-apps.hook; fi
+	if [ -d $(DESTDIR)/etc/apt/apt.conf.d ]; then install -m644 sessione/corewm-apps.apt $(DESTDIR)/etc/apt/apt.conf.d/90corewm-apps; fi
+	if [ -d $(DESTDIR)/etc/dnf/plugins/post-transaction-actions.d ]; then install -m644 sessione/corewm-apps.action $(DESTDIR)/etc/dnf/plugins/post-transaction-actions.d/corewm-apps.action; fi
 	@echo "Sessione Core:WM installata: sceglila nel greeter o scrivi corewm-session da una console."
 
 uninstall-session:
 	rm -f $(DESTDIR)$(SISTEMA)/bin/corewm-ion $(DESTDIR)$(SISTEMA)/bin/corewm-comp $(DESTDIR)$(SISTEMA)/bin/corewm-session
 	rm -f $(DESTDIR)$(SESSIONI)/corewm.desktop $(DESTDIR)$(PORTALI)/corewm-portals.conf $(DESTDIR)$(PORTALI)/CoreWM-portals.conf $(DESTDIR)/etc/pam.d/corewm
+	rm -f $(DESTDIR)/etc/pacman.d/hooks/corewm-apps.hook $(DESTDIR)/etc/apt/apt.conf.d/90corewm-apps $(DESTDIR)/etc/dnf/plugins/post-transaction-actions.d/corewm-apps.action
+	rm -rf $(DESTDIR)/var/lib/corewm
 
 # Seraph, il greeter grafico per greetd: va eseguito come root dopo
 # "make build comp" fatto come utente:   make build comp && sudo make install-seraph

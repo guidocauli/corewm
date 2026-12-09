@@ -1,0 +1,18 @@
+# corewm-apps.hook — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+# Hook di pacman: dopo un'installazione, un aggiornamento o una rimozione che
+# tocca app, programmi o profili di sistema, le shell Core:WM aperte rimettono
+# in pari i menu (corewmctl apps-refresh --auto).
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = usr/share/applications/*
+Target = usr/bin/*
+Target = etc/profile.d/*
+Target = etc/profile
+
+[Action]
+Description = Core:WM: updating the app menus...
+When = PostTransaction
+Exec = /bin/sh -c 'mkdir -p /var/lib/corewm && date +%s > /var/lib/corewm/apps-changed'

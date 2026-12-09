@@ -92,6 +92,10 @@ Scenari, temi e lingue
   themes-all                    tutti i temi con i colori
   theme [NOME]                  mostra il tema attivo o quello indicato
   apps                          app da mostrare (specifica Desktop Entry: Hidden, NoDisplay, OnlyShowIn, TryExec)
+  apps-refresh [--auto] [--no-restart]
+                                rimette in pari i menu con le app installate: PATH e XDG_DATA_DIRS
+                                del login (cartelle nuove dopo l'accesso, es. Flatpak), id .desktop
+                                cambiati nei preferiti e nei lanciatori, cache delle icone
   scenario-del NOME             elimina uno scenario salvato da Core:WM
   theme-set NOME                sceglie il tema attivo
   theme-save TITOLO [NOME]      salva il tema attivo (con i colori scelti) come tema proprio
@@ -269,6 +273,12 @@ task_menu_barra = "TASK"
 task_apri_cassetto = "Apri"
 task_rinomina_cassetto = "Rinomina… (Impostazioni)"
 task_elimina_cassetto = "Elimina cassetto"
+app_aggiorna = "Aggiorna i menu delle app"
+app_aggiorna_dettaglio = "Percorsi del login, id .desktop, icone"
+app_aggiornate = "Menu delle app aggiornati: %s app"
+app_cartelle_nuove = "%s cartelle nuove"
+app_id_corretti = "%s id corretti"
+app_id_mancanti = "%s senza app"
 osd_luminosita = "LUMINOSITÀ DELLO SCHERMO"
 osd_luce_tastiera = "RETROILLUMINAZIONE DELLA TASTIERA"
 osd_aereo_on = "Modalità aereo attiva"
@@ -2441,3 +2451,7 @@ in_ed_ripristina = "Ripristina"
 "the area is outside the screen" = "l'area è fuori dallo schermo"
 "unknown mode: %s (extend, duplicate, internal, external)" = "modalità sconosciuta: %s (extend, duplicate, internal, external)"
 "Screenshots" = "Schermate"
+"login environment not read" = "ambiente di login non letto"
+"no application" = "nessuna app"
+"applications" = "app"
+"the shell restarts to read the new folders" = "la shell si riavvia per leggere le cartelle nuove"

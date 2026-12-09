@@ -98,6 +98,59 @@ pub fn importa_ambiente(st: &CoreWm) {
     ));
 }
 
+/// Variabili che la sessione stessa decide: non si cambiano da fuori.
+const AMBIENTE_FISSO: &[&str] = &[
+    "WAYLAND_DISPLAY", "DISPLAY", "XDG_RUNTIME_DIR", "XDG_SESSION_ID", "XDG_SESSION_TYPE", "XDG_SESSION_DESKTOP",
+    "XDG_SESSION_CLASS", "XDG_CURRENT_DESKTOP", "XDG_SEAT", "XDG_VTNR", "DBUS_SESSION_BUS_ADDRESS", "HOME", "USER",
+    "LOGNAME", "SHELL", "PWD", "SSH_AUTH_SOCK",
+];
+
+/// Nome di variabile accettabile per l'ambiente della sessione.
+pub fn variabile_ammessa(nome: &str) -> bool {
+    let mut c = nome.chars();
+    matches!(c.next(), Some(p) if p.is_ascii_alphabetic() || p == '_')
+        && c.all(|x| x.is_ascii_alphanumeric() || x == '_')
+        && nome.len() <= 64
+        && !AMBIENTE_FISSO.contains(&nome)
+        && !nome.starts_with("COREWM_")
+}
+
+/// Aggiorna l'ambiente della sessione (corewmctl apps-refresh: PATH e
+/// XDG_DATA_DIRS cambiati dopo il login): lo ereditano le app avviate da qui
+/// in poi, la shell riavviata, D-Bus e systemd. Restituisce i nomi cambiati.
+pub fn imposta_ambiente(st: &CoreWm, vars: &serde_json::Map<String, serde_json::Value>) -> Result<Vec<String>, String> {
+    let mut nuove = Vec::new();
+    for (k, v) in vars {
+        let Some(v) = v.as_str() else { return Err(format!("{k}: not a string")) };
+        if !variabile_ammessa(k) {
+            return Err(format!("{k}: not allowed"));
+        }
+        if v.contains('\0') {
+            return Err(format!("{k}: invalid value"));
+        }
+        nuove.push((k.clone(), v.to_string()));
+    }
+    let mut cambiate = Vec::new();
+    for (k, v) in nuove {
+        if std::env::var(&k).ok().as_deref() != Some(v.as_str()) {
+            std::env::set_var(&k, &v);
+            cambiate.push(k);
+        }
+    }
+    if !cambiate.is_empty() {
+        let nomi = cambiate.join(" ");
+        if crate::env_var("COREWM_OWN_BUS", "COREWM_BUS_PROPRIO").as_deref() == Some("1") {
+            st.esegui(&format!("dbus-update-activation-environment {nomi} 2>/dev/null; true"));
+        } else {
+            st.esegui(&format!(
+                "dbus-update-activation-environment --systemd {nomi} 2>/dev/null || dbus-update-activation-environment {nomi}; \
+                 systemctl --user import-environment {nomi} 2>/dev/null; true"
+            ));
+        }
+    }
+    Ok(cambiate)
+}
+
 pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) {
     std::env::set_var("WAYLAND_DISPLAY", &st.socket_name);
     std::env::set_var("XDG_SESSION_TYPE", "wayland");
@@ -164,4 +217,15 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
         // controllata spesso: se cade, la shell torna quasi subito
         TimeoutAction::ToDuration(Duration::from_millis(500))
     });
+}
+
+#[cfg(test)]
+mod test_ambiente {
+    use super::variabile_ammessa;
+    #[test]
+    fn nomi() {
+        assert!(variabile_ammessa("PATH") && variabile_ammessa("XDG_DATA_DIRS") && variabile_ammessa("_X1"));
+        assert!(!variabile_ammessa("WAYLAND_DISPLAY") && !variabile_ammessa("COREWM_SOCK") && !variabile_ammessa("1A"));
+        assert!(!variabile_ammessa("A-B") && !variabile_ammessa("") && !variabile_ammessa("HOME"));
+    }
 }

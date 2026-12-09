@@ -224,7 +224,8 @@ Rectangle {
         }
         if (scelto < 0) return []
         switch (spicchi[scelto].id) {
-        case "app": return app("", 10)
+        // a icone stanno tutti i preferiti (su più righe); a righe i primi 10
+        case "app": return app("", dock ? 60 : 10)
         // i file recenti (il clic sullo spicchio apre il file manager)
         case "file": return documenti("", 12)
         case "host": return host("", 9)
@@ -236,6 +237,8 @@ Rectangle {
             out.push({ title: "Inti", icon: Core.icona("settings-theme"), dettaglio: Core.tr("ui.in_sottotitolo"), value: -1, color: "",
                        azione: function () { Core.apriInti("themes") } })
             out.push({ title: Core.tr("ui.sistema_monitor"), icon: Core.icona("system-monitor"), dettaglio: Core.config.monitor, value: -1, color: "", azione: mon })
+            out.push({ title: Core.tr("ui.app_aggiorna"), icon: Core.icona("sector-app"), dettaglio: Core.tr("ui.app_aggiorna_dettaglio"), value: -1, color: "",
+                       azione: function () { Core.aggiornaApp(false) } })
             out.push({ title: Core.tr("ui.cattura_menu"), icon: Core.icona("screenshot-area"), dettaglio: Core.tr("ui.cattura_dettaglio"), value: -1, color: "",
                        azione: function () { Core.apriCattura() } })
             if (Core.registrazione.active)
@@ -613,42 +616,57 @@ Rectangle {
             }
         }
         // --- stile dock: icone affiancate, la prima vicino all'esagono ---
-        ListView {
+        // Le icone vanno a capo prima di arrivare al 15% della larghezza dello
+        // schermo dal bordo; le righe in più si allontanano dall'esagono (verso
+        // l'alto sopra, verso il basso sotto). Oltre lo spazio disponibile si scorre.
+        GridView {
             id: barraDock
             readonly property real lato: 56
-            readonly property real largMax: anello.lato === 0 || anello.lato === 3 ? anello.width - 80
-                                          : anello.width / 2 - anello.raggioEst - anello.distacco - 30
-            orientation: ListView.Horizontal
+            readonly property real passo: lato + 8
+            readonly property real cellaAlta: lato + 16
+            readonly property real margine: anello.width * 0.15
+            readonly property real largMax: anello.lato === 0 || anello.lato === 3 ? anello.width - 2 * margine
+                                          : anello.specchio ? anello.cx - anello.raggioEst - anello.distacco - margine
+                                          : anello.width - margine - (anello.cx + anello.raggioEst + anello.distacco)
+            readonly property int perRiga: Math.max(1, Math.floor((largMax + 8) / passo))
+            readonly property int righe: Math.max(1, Math.ceil(count / perRiga))
+            // posto per le righe, tolta l'etichetta
+            readonly property int righeMax: Math.max(1, Math.floor((anello.spazioElenco - 56) / cellaAlta))
+            flow: GridView.FlowLeftToRight
             layoutDirection: anello.specchio ? Qt.RightToLeft : Qt.LeftToRight
-            spacing: 8
-            width: Math.min(contentWidth, largMax)
-            height: lato + 24
-            clip: false
-            interactive: contentWidth > width
+            verticalLayoutDirection: anello.versoAlto ? GridView.BottomToTop : GridView.TopToBottom
+            cellWidth: passo
+            cellHeight: cellaAlta
+            width: Math.max(1, Math.min(count, perRiga)) * passo
+            height: Math.min(righe, righeMax) * cellaAlta
+            clip: righe > righeMax
+            interactive: righe > righeMax
             boundsBehavior: Flickable.StopAtBounds
             visible: !anello.vuoto && anello.dock
             model: anello.aperto && anello.dock ? anello.vociDock() : []
             highlightMoveDuration: Core.anim
-            x: anello.lato === 0 || anello.lato === 3 ? anello.cx - width / 2
-               : anello.specchio ? anello.cx - anello.raggioEst - anello.distacco - width
+            x: anello.lato === 0 || anello.lato === 3 ? anello.cx - (width - 8) / 2
+               : anello.specchio ? anello.cx - anello.raggioEst - anello.distacco - width + 8
                : anello.cx + anello.raggioEst + anello.distacco
             y: anello.lato === 0 ? anello.cy - anello.raggioEst * 0.87 - anello.distacco - height
                : anello.lato === 3 ? anello.cy + anello.raggioEst * 0.87 + anello.distacco
                : anello.lato === 1 || anello.lato === 5 ? anello.cy - 10 - height
                : anello.cy + 10
+            // spostamenti da tastiera e rotella: d = ±1 (voce) o ±perRiga (riga)
+            function sposta(d) { if (count > 0) currentIndex = Math.max(0, Math.min(count - 1, currentIndex + d)) }
             WheelHandler {
                 target: null
                 onWheel: ev => {
                     const d = ev.angleDelta.y !== 0 ? ev.angleDelta.y : ev.angleDelta.x
-                    if (d < 0) barraDock.incrementCurrentIndex(); else barraDock.decrementCurrentIndex()
+                    barraDock.sposta(d < 0 ? 1 : -1)
                 }
             }
             delegate: Item {
                 id: cellaDock
                 required property var modelData
                 required property int index
-                readonly property bool attiva: ListView.isCurrentItem
-                width: barraDock.lato; height: barraDock.height
+                readonly property bool attiva: GridView.isCurrentItem
+                width: barraDock.lato; height: barraDock.cellaAlta
                 Smussato {
                     id: tessera
                     sfumato: true
@@ -709,14 +727,25 @@ Rectangle {
                 }
             }
         }
-        // descrizione della voce scelta, sul lato lontano dall'esagono
+        // descrizione della voce scelta, sul lato lontano dall'esagono. Compare e
+        // sparisce in dissolvenza; cambiando voce si ridissolve (il testo resta
+        // quello dell'ultima voce mentre svanisce)
         Smussato {
             id: etichettaDock
             readonly property var voce: barraDock.currentItem ? barraDock.currentItem.modelData : null
+            property var mostrata: null
+            onVoceChanged: {
+                if (!voce) return
+                mostrata = voce
+                if (Core.anim > 0) comparsaDock.restart()
+            }
+            readonly property bool presente: barraDock.visible && voce !== null
             readonly property real centro: barraDock.currentItem
                 ? barraDock.x + barraDock.currentItem.x - barraDock.contentX + barraDock.lato / 2 : 0
-            visible: barraDock.visible && voce !== null
-            opacity: barraDock.opacity
+            property real velo: presente ? 1 : 0
+            Behavior on velo { enabled: Core.anim > 0; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            visible: velo > 0.01 && mostrata !== null
+            opacity: velo * lampo * barraDock.opacity
             width: Math.max(testoDock.implicitWidth, dettaglioDock.implicitWidth) + 28
             height: dettaglioDock.text ? 46 : 30
             x: Math.max(8, Math.min(anello.width - width - 8, centro - width / 2))
@@ -725,12 +754,12 @@ Rectangle {
             riempimento: Core.c.background
             linea: Core.c.accent
             Behavior on x { NumberAnimation { duration: Core.anim; easing.type: Easing.OutCubic } }
-            // il testo di ogni voce compare in dissolvenza
-            onVoceChanged: if (voce && Core.anim > 0) dissolvenzaDock.restart()
+            // nuova voce: l'etichetta intera riappare dal trasparente
+            property real lampo: 1
             NumberAnimation {
-                id: dissolvenzaDock
-                target: contenutoDock; property: "opacity"
-                from: 0; to: 1; duration: Math.max(Core.anim, 120); easing.type: Easing.OutCubic
+                id: comparsaDock
+                target: etichettaDock; property: "lampo"
+                from: 0.2; to: 1; duration: Math.max(Core.anim, 160); easing.type: Easing.OutCubic
             }
             Column {
                 id: contenutoDock
@@ -739,15 +768,15 @@ Rectangle {
                 Text {
                     id: testoDock
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: etichettaDock.voce ? etichettaDock.voce.title : ""
-                    color: etichettaDock.voce && etichettaDock.voce.pericolo ? Core.c.critical : Core.c.text
+                    text: etichettaDock.mostrata ? etichettaDock.mostrata.title : ""
+                    color: etichettaDock.mostrata && etichettaDock.mostrata.pericolo ? Core.c.critical : Core.c.text
                     font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
                 }
                 Text {
                     id: dettaglioDock
                     visible: text !== ""
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: etichettaDock.voce ? (etichettaDock.voce.dettaglio || "") : ""
+                    text: etichettaDock.mostrata ? (etichettaDock.mostrata.dettaglio || "") : ""
                     color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 11
                 }
@@ -824,9 +853,13 @@ Rectangle {
                         }
                     } else if (anello.dock && (event.key === Qt.Key_Left || event.key === Qt.Key_Right
                                                || event.key === Qt.Key_Down || event.key === Qt.Key_Up)) {
-                        // dock: avanti = lontano dall'esagono
-                        const avanti = event.key === (anello.specchio ? Qt.Key_Left : Qt.Key_Right) || event.key === Qt.Key_Down
-                        if (avanti) barraDock.incrementCurrentIndex(); else barraDock.decrementCurrentIndex()
+                        // dock: avanti = lontano dall'esagono; su e giù cambiano riga
+                        // (le righe in più sono più lontane dall'esagono)
+                        if (event.key === Qt.Key_Left || event.key === Qt.Key_Right)
+                            barraDock.sposta(event.key === (anello.specchio ? Qt.Key_Left : Qt.Key_Right) ? 1 : -1)
+                        else if (barraDock.righe > 1)
+                            barraDock.sposta(((event.key === Qt.Key_Up) === anello.versoAlto ? 1 : -1) * barraDock.perRiga)
+                        else barraDock.sposta(event.key === Qt.Key_Down ? 1 : -1)
                         event.accepted = true
                     } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
                         // con le righe verso l'alto la prima è in basso

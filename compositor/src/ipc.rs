@@ -494,6 +494,13 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             let aggiornato = st.ricarica_tutto();
             json!({ "ok": true, "ion_updated": aggiornato, "version": env!("CARGO_PKG_VERSION") })
         }
+        "setenv" => match r["vars"].as_object() {
+            Some(m) => match crate::sessione::imposta_ambiente(st, m) {
+                Ok(c) => json!({ "ok": true, "changed": c }),
+                Err(e) => errore(&e),
+            },
+            None => errore("setenv: vars {NAME: value}"),
+        },
         "nest" => {
             st.esegui_azione(crate::input::Azione::Nido);
             json!({ "ok": true, "open": st.nido.is_some() })

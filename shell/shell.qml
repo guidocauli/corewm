@@ -102,6 +102,12 @@ ShellRoot {
         function query(text: string): void { Core.testoRicerca = text; if (!Core.ricercaAperta) Core.alternaRicerca() }
     }
     IpcHandler {
+        target: "apps"
+        // corewmctl apps-refresh avvisa la shell; refresh lo lancia da qui
+        function reload(): void { Core.ricaricaApp() }
+        function refresh(): void { Core.aggiornaApp(false) }
+    }
+    IpcHandler {
         target: "launcher"
         function toggle(): void { Core.alternaLanciatore() }
         function open(): void { Core.chiudiAnello(); Core.lanciatoreAperto = true }
