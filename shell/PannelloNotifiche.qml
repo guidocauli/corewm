@@ -216,7 +216,6 @@ Item {
                         }
                         Flow {
                             width: parent.width
-                            visible: voce.azioni.length > 0
                             spacing: 6
                             topPadding: 2
                             Repeater {
@@ -227,6 +226,15 @@ Item {
                                     testo: modelData.text
                                     onPremuto: Core.azioneNotifica(voce.modelData.rif, modelData.identifier)
                                 }
+                            }
+                            // silenzia l'app (o il programma del journal): regola in Inti
+                            Pulsante {
+                                readonly property string chiave: Core.chiaveSilenzio(voce.modelData.rif)
+                                visible: chiave !== ""
+                                implicitHeight: 22; dimensione: 10
+                                colore: Core.c.dim_text
+                                testo: Core.tr("ui.notifiche_silenzia", chiave)
+                                onPremuto: Core.silenziaNotifiche(chiave)
                             }
                         }
                     }

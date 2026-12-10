@@ -140,6 +140,26 @@ func Start(ctx context.Context, l []config.Source, u *Output) {
 	wg.Wait()
 }
 
+// Righe del journal note per essere innocue, che non si notificano: il
+// programma (SYSLOG_IDENTIFIER) e un pezzo del messaggio. Su sistemi senza
+// systemd-homed o senza /etc/tcb (Arch, Debian…) accounts-daemon le scrive a
+// ogni avvio o accesso.
+var harmlessJournal = []struct{ ident, text string }{
+	{"accounts-daemon", "couldn't list homed users"},
+	{"accounts-daemon", "Unable to open /etc/tcb"},
+	{"accounts-daemon", "Impossibile aprire /etc/tcb"},
+}
+
+// innocua: la riga è tra quelle note per essere innocue
+func harmless(ident, text string) bool {
+	for _, h := range harmlessJournal {
+		if ident == h.ident && strings.Contains(text, h.text) {
+			return true
+		}
+	}
+	return false
+}
+
 var priority = map[string]string{"emerg": "0", "alert": "1", "crit": "2", "err": "3", "warning": "4", "notice": "5", "info": "6"}
 
 func journal(ctx context.Context, f config.Source, u *Output) {
@@ -173,6 +193,9 @@ func journal(ctx context.Context, f config.Source, u *Output) {
 		title := strVal(r["SYSLOG_IDENTIFIER"])
 		if title == "" {
 			title = strings.TrimSuffix(strVal(r["_SYSTEMD_UNIT"]), ".service")
+		}
+		if harmless(title, text) {
+			continue
 		}
 		pr, err := strconv.Atoi(strVal(r["PRIORITY"]))
 		urg := "normal"

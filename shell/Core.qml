@@ -1304,12 +1304,30 @@ Singleton {
     }
 
     // { fonte, tipo, titolo, testo, urgenza, livello, ora }
+    // nome con cui si silenzia una notifica: l'app D-Bus, il programma del
+    // journal (es. accounts-daemon), la fonte per le altre
+    function chiaveSilenzio(n) {
+        if (n.appName !== undefined) return n.appName || n.desktopEntry || ""
+        return n.type === "journal" && n.title ? n.title : (n.source || "")
+    }
+    // «Silenzia» dal pannello: regola mute in notifications.toml (Inti la
+    // mostra e la toglie) e via le notifiche di quell'app già presenti
+    function silenziaNotifiche(nome) {
+        if (!nome) return
+        procSilenzia.avvia(["notif-rule", nome, "mute=on"])
+        const k = nome.trim().toLowerCase()
+        const v = server.trackedNotifications.values.slice()
+        for (const x of v) if (String(x.appName || x.desktopEntry || "").trim().toLowerCase() === k) x.dismiss()
+        esterne = esterne.filter(x => String(chiaveSilenzio(x)).trim().toLowerCase() !== k)
+    }
+    Comando { id: procSilenzia; onExited: root.ricaricaNotifiche() }
     function aggiungiEsterna(n) {
         // sotto il livello minimo ([services] min_level) non si mostra
         const min = livelli.indexOf((config.services || {}).min_level || "")
         if (min >= 0 && n.level && livelli.indexOf(n.level) > min) return
-        // regola della fonte: priorità, muta, suono
-        const r = regolaNotifica([n.source])
+        // regola: del programma del journal (o del titolo) se c'è, altrimenti
+        // della fonte; priorità, muta, suono
+        const r = regolaNotifica([chiaveSilenzio(n), n.source])
         if (r && r.priority) n.urgency = r.priority
         const muta = !!(r && r.mute)
         registraNotifica({ kind: "source", app: n.source || "", title: n.title || n.source || "", text: n.text || "",

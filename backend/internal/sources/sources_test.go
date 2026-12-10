@@ -95,3 +95,15 @@ func TestLevelOf(t *testing.T) {
 		}
 	}
 }
+
+func TestRigheInnocue(t *testing.T) {
+	if !harmless("accounts-daemon", "couldn't list homed users: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: …") {
+		t.Error("homed")
+	}
+	if !harmless("accounts-daemon", "Unable to open /etc/tcb: File o directory non esistente") {
+		t.Error("tcb")
+	}
+	if harmless("sshd", "Unable to open /etc/tcb") || harmless("accounts-daemon", "segfault") {
+		t.Error("troppo largo")
+	}
+}

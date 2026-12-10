@@ -8,6 +8,10 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **Notifiche**:
+  - ogni notifica ha un pulsante «Silenzia APP» che scrive la regola `mute` in `notifications.toml` (Inti la mostra e la toglie) e toglie quelle già presenti di quell'app;
+  - per le notifiche del journal la regola vale anche per il singolo programma (es. `accounts-daemon`), non solo per la fonte intera;
+  - le righe del journal note per essere innocue non si notificano più: accounts-daemon senza systemd-homed («couldn't list homed users») o senza `/etc/tcb`.
 - ION: contorno ed etichetta magenta della «tastiera catturata» (keyboard-shortcuts-inhibit) solo se il blocco dura almeno 300 ms; kitty recente lo apre e lo chiude a ogni Invio o Ctrl+C e faceva lampeggiare la finestra. Il blocco delle scorciatoie resta immediato.
 - **Menu delle app in pari**:
   - `corewmctl apps-refresh` (anche dall'anello: Sistema → Aggiorna i menu delle app) rilegge l'ambiente di login e aggiunge a PATH, XDG_DATA_DIRS e XDG_CONFIG_DIRS le cartelle comparse dopo l'accesso (Flatpak, Snap, `/etc/profile.d`). Le passa a ION (nuovo comando IPC `setenv`), a D-Bus e a systemd, e riavvia la shell solo se l'ambiente è cambiato;
