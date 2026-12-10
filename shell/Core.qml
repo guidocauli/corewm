@@ -1097,6 +1097,23 @@ Singleton {
     }
     function apriFile(f) { if (f) Quickshell.execDetached(["core-open", f]) }
 
+    // Durante un drag and drop Quickshell non manda la richiesta di attivazione
+    // (foreign-toplevel): la finestra si cerca per app e titolo tra quelle di
+    // ION e si porta in primo piano con corewmctl window focus.
+    function attivaDaTrascinamento(t) {
+        procAttivaTrascinamento.cercata = { app: t.appId || "", title: t.title || "" }
+        procAttivaTrascinamento.avvia(["windows"])
+    }
+    Comando {
+        id: procAttivaTrascinamento
+        property var cercata: ({})
+        alRisultato: d => {
+            const l = (d || []).filter(w => w.app === cercata.app && w.title === cercata.title)
+            const w = l.find(x => !x.active) || l[0]
+            if (w) root.esegui(["window", "focus", String(w.id)])
+        }
+    }
+
     // --- menu delle app in pari con le app installate --------------------------
     // corewmctl apps-refresh: ambiente di login (cartelle nuove di PATH e
     // XDG_DATA_DIRS), id .desktop cambiati di preferiti e lanciatori, cache delle

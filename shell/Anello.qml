@@ -138,6 +138,20 @@ Rectangle {
             }))
     }
 
+    // finestre aperte (i task della barra) per titolo o app: il clic la porta in
+    // primo piano, anche da un altro spazio o monitor
+    function finestre(query, limite) {
+        const w = query.split(/\s+/).filter(x => x)
+        return ToplevelManager.toplevels.values
+            .filter(t => w.every(p => contiene(t.title, p) || contiene(t.appId, p)))
+            .slice(0, limite)
+            .map(t => ({
+                title: t.title || t.appId, dettaglio: Core.tr("ui.ric_finestra_aperta") + (t.appId ? " · " + t.appId : ""),
+                value: -1, color: "", icon: Core.iconaPerId(t.appId),
+                azione: function () { t.activate() }
+            }))
+    }
+
     function documenti(query, limite) {
         return Core.recenti
             .filter(d => !query || contiene(d.name, query))
@@ -217,7 +231,7 @@ Rectangle {
         }
         if (q) {
             const calc = calcoli(testo)
-            const trovati = calc.concat(snippet(q, 2, false), app(q, 5), host(q, 4), documenti(q, 3), scenari(q, 2)).slice(0, 10)
+            const trovati = calc.concat(finestre(q, 3), snippet(q, 2, false), app(q, 5), host(q, 4), documenti(q, 3), scenari(q, 2)).slice(0, 10)
             // un calcolo riuscito non è un comando da eseguire
             if (calc.length) return trovati
             return trovati.length ? trovati.concat(comandi(testo)) : comandi(testo)

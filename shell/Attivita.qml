@@ -512,6 +512,16 @@ Item {
                         color: Core.c.accent
                     }
 
+                    // un file (o altro) trascinato da un'app e tenuto sopra il task:
+                    // la finestra viene in primo piano, per lasciarlo lì
+                    SoffermaTrascina {
+                        anchors.fill: parent
+                        enabled: !tassello.cassetto
+                        onSoffermato: {
+                            const g = tassello.gruppo.filter(t => !t.activated)
+                            if (g.length) Core.attivaDaTrascinamento(g[0])
+                        }
+                    }
                     MouseArea {
                         id: area
                         anchors.fill: parent

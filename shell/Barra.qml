@@ -218,6 +218,11 @@ PanelWindow {
                                : info && info.urgent ? Core.c.critical
                                : info ? Core.c.dim_text
                                : Core.c.inactive_line
+                    // un file trascinato e tenuto sopra: si va a quello spazio
+                    SoffermaTrascina {
+                        anchors.fill: parent
+                        onSoffermato: Core.vaiA(parent.numero)
+                    }
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor

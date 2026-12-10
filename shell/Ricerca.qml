@@ -99,8 +99,10 @@ Rectangle {
             out.app = app.slice(0, 60).map(x => x.v)
             out.file = fileTrovati.map(voceFile)
             out.win = ToplevelManager.toplevels.values
-                .filter(t => punti(t.title, [t.appId], w) > 0)
-                .map(t => ({ tipo: "win", titolo: t.title || t.appId, sotto: t.appId, dati: t, chiave: "w" + t.appId + t.title }))
+                .map(t => ({ s: punti(t.title, [t.appId], w), t: t }))
+                .filter(x => x.s > 0)
+                .sort((a, b) => b.s - a.s)
+                .map(x => ({ tipo: "win", titolo: x.t.title || x.t.appId, sotto: x.t.appId, dati: x.t, chiave: "w" + x.t.appId + x.t.title }))
             out.host = (Core.hosts || [])
                 .filter(h => punti(h.name, [h.address, h.type, h.purpose, h.description].concat(h.tags || []), w) > 0)
                 .map(h => ({ tipo: "host", titolo: h.name, sotto: h.address || "", dati: h, chiave: "h" + h.name }))
@@ -116,7 +118,7 @@ Rectangle {
     }
     // in "Tutto" pochi per tipo; con un filtro tutti
     readonly property var limiti: ({ calc: 1, app: 6, win: 4, cmd: 4, file: 8, host: 4, set: 3 })
-    readonly property var ordine: q === "" ? ["file", "win"] : soloComandi ? ["cmd"] : ["calc", "app", "win", "cmd", "file", "host", "set"]
+    readonly property var ordine: q === "" ? ["file", "win"] : soloComandi ? ["cmd"] : ["calc", "win", "app", "cmd", "file", "host", "set"]
     readonly property var risultati: {
         const out = []
         const t = perTipo

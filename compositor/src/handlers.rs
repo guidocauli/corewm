@@ -635,8 +635,21 @@ impl ClientDndGrabHandler for CoreWm {
         });
     }
 
-    fn dropped(&mut self, _target: Option<WlSurface>, _validated: bool, _seat: Seat<Self>) {
+    fn dropped(&mut self, target: Option<WlSurface>, validated: bool, _seat: Seat<Self>) {
         self.trascinamento = None;
+        // rilasciato su un'altra finestra: prende il fuoco, così la vista (se
+        // la striscia è scorsa per raggiungerla) resta su di lei
+        let dest = target.filter(|_| validated).and_then(|t| {
+            self.finestre.iter().find(|f| f.window.toplevel().map(|x| x.wl_surface() == &t).unwrap_or(false)).map(|f| f.window.clone())
+        });
+        // fuori dal callback: qui Smithay tiene in prestito i dati del seat, e
+        // cambiare il fuoco (che rimette il focus degli appunti) lo farebbe cadere
+        self.ciclo.insert_idle(move |st| {
+            if dest.is_some() {
+                st.dai_fuoco(dest);
+            }
+            st.libera_viste();
+        });
     }
 }
 impl ServerDndGrabHandler for CoreWm {}

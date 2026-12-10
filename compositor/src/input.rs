@@ -729,6 +729,11 @@ impl CoreWm {
             p.frame(self);
             return;
         }
+        // drag and drop di un'app: sul bordo del monitor la striscia delle
+        // colonne scorre, per arrivare alle finestre fuori vista
+        if self.trascinamento.is_some() {
+            self.scorri_trascinando(pos);
+        }
         if self.trascina.is_some() {
             self.sopra_pulsante = None;
         }

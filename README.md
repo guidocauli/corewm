@@ -8,6 +8,12 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **Trascinamento dei file (Core:File)**: l'icona del file (con il numero degli elementi, se sono più d'uno) segue il puntatore, anche verso browser e altre app. Durante qualunque drag and drop:
+  - sul bordo del monitor la striscia delle colonne scorre fino alle finestre fuori vista;
+  - tenendo il contenuto per un attimo sopra un task della barra quella finestra viene in primo piano, e sopra un esagono degli spazi si va a quello spazio (anche di un'altra riga o di un altro monitor);
+  - al rilascio prende il fuoco la finestra che lo riceve;
+  - la tastiera (Super+numero e simili) funziona come sempre.
+- **Ricerca**: l'anello e Super+Spazio cercano anche tra i titoli delle finestre aperte, e le mostrano per prime; scegliendone una la si porta in primo piano.
 - **Notifiche**:
   - ogni notifica ha un pulsante «Silenzia APP» che scrive la regola `mute` in `notifications.toml` (Inti la mostra e la toglie) e toglie quelle già presenti di quell'app;
   - per le notifiche del journal la regola vale anche per il singolo programma (es. `accounts-daemon`), non solo per la fonte intera;

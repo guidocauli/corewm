@@ -1328,9 +1328,56 @@ FocusScope {
             Drag.dragType: Drag.Automatic
             Drag.supportedActions: Qt.CopyAction | Qt.MoveAction | Qt.LinkAction
             Drag.mimeData: dati
+            // l'anteprima appesa in basso a destra della punta del puntatore
+            Drag.hotSpot: Qt.point(-14, -12)
             Drag.onDragFinished: a => { pan.inTrascinamento = false; trascina.Drag.active = false; trascina.x = 0; trascina.y = 0 }
         }
         QtObject { id: areaTrascinamento; property bool premuto: false }
+        // anteprima del trascinamento: icona del primo file, quanti sono e il
+        // nome; fotografata con grabToImage diventa l'icona del drag and drop
+        // (la vedono anche browser e altre app, che la ricevono da ION).
+        // Sta fuori dall'area visibile: si disegna solo per la foto.
+        Item {
+            id: anteprimaTrascina
+            x: -width - 50; y: 0
+            width: Math.min(260, 56 + nomeTrascina.implicitWidth + 14); height: 52
+            property var voce: null
+            property int quanti: 0
+            visible: voce !== null
+            Smussato {
+                anchors.fill: parent
+                smusso: 6
+                riempimento: Core.alfa(Core.c.background, 0.92)
+                linea: Core.c.accent
+            }
+            Icona {
+                id: iconaTrascina
+                x: 8; anchors.verticalCenter: parent.verticalCenter
+                lato: 36
+                source: anteprimaTrascina.voce ? Core.iconaDi(anteprimaTrascina.voce, 36) : ""
+            }
+            Text {
+                id: nomeTrascina
+                anchors { left: iconaTrascina.right; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                elide: Text.ElideMiddle
+                text: anteprimaTrascina.voce ? (anteprimaTrascina.quanti > 1 ? Core.tr("ui.fm_n_elementi", anteprimaTrascina.quanti) : anteprimaTrascina.voce.name) : ""
+                color: Core.c.text
+                font.family: Core.fontMono; font.pixelSize: 12
+            }
+            // più file: il numero in un esagono sull'icona
+            Hex {
+                visible: anteprimaTrascina.quanti > 1
+                x: 30; y: 2
+                width: 22; height: 20
+                riempimento: Core.c.accent
+                Text {
+                    anchors.centerIn: parent
+                    text: anteprimaTrascina.quanti > 99 ? "99+" : anteprimaTrascina.quanti
+                    color: Core.c.background
+                    font.family: Core.fontMono; font.pixelSize: 10; font.weight: Font.Bold
+                }
+            }
+        }
 
         Text {
             visible: pan.elenco.length === 0 && !pan.caricamento
@@ -1395,7 +1442,17 @@ FocusScope {
         if (!areaTrascinamento.premuto || inTrascinamento) return
         if (Math.abs(trascina.x - puntoPremuto.x) + Math.abs(trascina.y - puntoPremuto.y) > 10) {
             inTrascinamento = true
-            trascina.Drag.active = true
+            const sel = selezionate()
+            anteprimaTrascina.voce = sel.length ? sel[0] : elenco[premutoSu] || null
+            anteprimaTrascina.quanti = sel.length
+            // si parte quando la foto dell'anteprima è pronta (un fotogramma);
+            // se nel frattempo il tasto è stato lasciato, niente trascinamento
+            const ok = anteprimaTrascina.grabToImage(r => {
+                if (!areaTrascinamento.premuto) { inTrascinamento = false; return }
+                trascina.Drag.imageSource = r.url
+                trascina.Drag.active = true
+            })
+            if (!ok) trascina.Drag.active = true
         }
     }
     function cliccato(i, m) {
