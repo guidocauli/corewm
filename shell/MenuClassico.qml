@@ -21,11 +21,43 @@ PopupWindow {
     readonly property int altaVoce: 30
     // altezza massima di una colonna: il resto scorre
     readonly property int altezzaMax: Math.max(300, (sopra && sopra.Window.window && sopra.Window.window.screen ? sopra.Window.window.screen.height : 1080) * 0.7)
-    // colonne aperte: [voci livello 0, voci del sottomenu, …]; scelte: indice aperto per livello
+    // colonne aperte: [voci livello 0, voci del sottomenu, …]; scelte: indice
+    // aperto per livello; ancore: per ogni sottomenu, dove sta la voce padre
+    // (dall'alto con la barra in alto, dal fondo con la barra in basso: il
+    // popup cresce verso l'alto e il fondo resta fermo). Le colonne a schermo
+    // seguono il ListModel livelli, non questi array: aprire un sottomenu
+    // aggiunge o toglie solo le colonne dopo, quelle sotto il mouse restano
+    // (rifarle a ogni passaggio faceva lampeggiare l'evidenziazione).
     property var colonne: []
     property var scelte: []
+    property var ancore: []
+    ListModel { id: livelli }
+    function altezzaColonna(v) {
+        let h = 12
+        for (const x of v) h += x.separatore ? 9 : altaVoce
+        return Math.min(altezzaMax, h)
+    }
+    // y di ogni colonna e altezza del popup: un sottomenu parte all'altezza
+    // della voce padre se ci sta, altrimenti si appoggia al bordo
+    readonly property var geo: {
+        const alt = colonne.map(altezzaColonna)
+        const ys = []
+        let h = 0
+        if (Core.barraInAlto) {
+            for (let i = 0; i < alt.length; i++) {
+                const y = i === 0 ? 0 : Math.max(0, Math.min(ancore[i] - 6, altezzaMax - alt[i]))
+                ys.push(y)
+                h = Math.max(h, y + alt[i])
+            }
+        } else {
+            for (const a of alt) h = Math.max(h, a)
+            for (let i = 0; i < alt.length; i++)
+                ys.push(i === 0 ? h - alt[i] : Math.max(0, Math.min(h - ancore[i] - 6, h - alt[i])))
+        }
+        return { h: Math.max(1, h), y: ys, alt: alt }
+    }
     implicitWidth: Math.max(1, colonne.length * (larghezza + 4))
-    implicitHeight: Math.max(1, Math.min(altezzaMax, Math.max(...colonne.map(c => c.length * altaVoce)) + 12))
+    implicitHeight: geo.h
 
     // --- voci ------------------------------------------------------------------
     // { text, icon, azione, figli: function () → voci, separatore, dettaglio }
@@ -102,19 +134,32 @@ PopupWindow {
         if (visible) { visible = false; return }
         colonne = [principali()]
         scelte = []
+        ancore = [0]
+        livelli.clear()
+        livelli.append({ livello: 0 })
         visible = true
     }
-    // passaggio su una voce: il suo sottomenu (o niente) al livello dopo
-    function apriLivello(livello, indice) {
+    // passaggio su una voce: il suo sottomenu (o niente) al livello dopo;
+    // cima = y della voce nel popup
+    function apriLivello(livello, indice, cima) {
         // il ritardo può scadere a menu già chiuso
         if (!visible || !colonne[livello]) return
+        // già aperto: niente da rifare
+        if (scelte[livello] === indice) return
         const v = colonne[livello][indice]
         const c = colonne.slice(0, livello + 1)
+        const a = ancore.slice(0, livello + 1)
         const s = scelte.slice(0, livello)
         s[livello] = indice
-        if (v && v.figli) c.push(v.figli())
+        if (v && v.figli) {
+            c.push(v.figli())
+            a.push(Core.barraInAlto ? cima : geo.h - cima)
+        }
+        while (livelli.count > livello + 1) livelli.remove(livelli.count - 1)
         colonne = c
+        ancore = a
         scelte = s
+        if (c.length > livello + 1) livelli.append({ livello: livello + 1 })
     }
 
     property bool entrato: false
@@ -127,7 +172,7 @@ PopupWindow {
     }
     onVisibleChanged: {
         if (visible) { entrato = false; chiusura.restart() }
-        else { attesa.stop(); chiusoAlle = Date.now(); colonne = []; scelte = [] }
+        else { attesa.stop(); chiusoAlle = Date.now(); livelli.clear(); colonne = []; scelte = []; ancore = [] }
     }
     // il passaggio aspetta un attimo: attraversando le voci in diagonale verso
     // il sottomenu non si cambia sottomenu
@@ -136,20 +181,25 @@ PopupWindow {
         interval: 140
         property int livello: -1
         property int indice: -1
-        onTriggered: menu.apriLivello(livello, indice)
+        property real cima: 0
+        onTriggered: menu.apriLivello(livello, indice, cima)
     }
 
-    Row {
-        spacing: 4
+    Item {
+        id: fila
+        anchors.fill: parent
         Repeater {
-            model: menu.colonne
+            model: livelli
             Smussato {
                 id: colonna
-                required property var modelData
-                required property int index
+                required property int livello
+                // le voci si leggono una volta: la colonna non cambia finché vive
+                property var voci: []
+                Component.onCompleted: voci = menu.colonne[livello] || []
+                x: livello * (menu.larghezza + 4)
                 width: menu.larghezza
-                height: Math.min(menu.altezzaMax, modelData.length * menu.altaVoce + 12)
-                y: Core.barraInAlto ? 0 : menu.height - height
+                height: menu.geo.alt[livello] || 0
+                y: menu.geo.y[livello] || 0
                 smusso: 8
                 sfumato: true
                 riempimento: Core.c.background
@@ -158,14 +208,14 @@ PopupWindow {
                     anchors { fill: parent; margins: 6 }
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    model: colonna.modelData
+                    model: colonna.voci
                     delegate: Item {
                         id: voce
                         required property var modelData
                         required property int index
                         width: ListView.view.width
                         height: modelData.separatore ? 9 : menu.altaVoce
-                        readonly property bool aperta: menu.scelte[colonna.index] === index && !!modelData.figli
+                        readonly property bool aperta: menu.scelte[colonna.livello] === index && !!modelData.figli
                         Rectangle {
                             visible: voce.modelData.separatore === true
                             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 4 }
@@ -212,12 +262,13 @@ PopupWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onContainsMouseChanged: if (containsMouse) {
-                                attesa.livello = colonna.index
+                                attesa.livello = colonna.livello
                                 attesa.indice = voce.index
+                                attesa.cima = voce.mapToItem(fila, 0, 0).y
                                 attesa.restart()
                             }
                             onClicked: {
-                                if (voce.modelData.figli) { attesa.stop(); menu.apriLivello(colonna.index, voce.index); return }
+                                if (voce.modelData.figli) { attesa.stop(); menu.apriLivello(colonna.livello, voce.index, voce.mapToItem(fila, 0, 0).y); return }
                                 const a = voce.modelData.azione
                                 menu.visible = false
                                 if (a) a()
