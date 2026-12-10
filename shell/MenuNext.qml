@@ -1,6 +1,6 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 // Menu contestuale in stile Next, sopra un elemento della barra.
-// voci: [{ testo, azione: function, pericolo, separatore, attivo, spunta, icona, resta }]
+// voci: [{ testo, azione: function, pericolo, separatore, attivo, spunta, icona, resta, pallino: "pieno"|"vuoto" }]
 // Si chiude quando il mouse ne esce (o se non ci entra entro 4 s), con un
 // clic di qualsiasi tasto fuori dal menu (lo chiude ION), con una scelta
 // (tranne le voci con resta: true) o chiamando chiudi().
@@ -16,11 +16,13 @@ PopupWindow {
     property int larghezza: 230
     // da che parte si apre: sopra l'elemento (barra) o a sinistra (linguette)
     property bool aSinistra: false
+    // sotto l'elemento: la barra sta in alto (bar.position = top)
+    property bool versoIlBasso: false
     visible: false
     anchor.item: sopra
-    anchor.edges: aSinistra ? Edges.Left : Edges.Top
-    anchor.gravity: aSinistra ? Edges.Left : Edges.Top
-    anchor.margins.top: aSinistra ? 0 : -6
+    anchor.edges: aSinistra ? Edges.Left : versoIlBasso ? Edges.Bottom : Edges.Top
+    anchor.gravity: aSinistra ? Edges.Left : versoIlBasso ? Edges.Bottom : Edges.Top
+    anchor.margins.top: aSinistra ? 0 : versoIlBasso ? 6 : -6
     anchor.margins.left: aSinistra ? -6 : 0
     // larga quanto la voce più lunga (mai meno di larghezza): niente testo tagliato
     implicitWidth: {
@@ -84,6 +86,16 @@ PopupWindow {
                     required property var modelData
                     width: colonna.width
                     height: modelData.separatore ? 7 : 26
+                    // pallino delle finestre: pieno aperta, vuoto ridotta
+                    Rectangle {
+                        visible: !!voce.modelData.pallino
+                        z: 1
+                        x: 12; anchors.verticalCenter: parent.verticalCenter
+                        width: 8; height: 8; radius: 4
+                        color: voce.modelData.pallino === "pieno" ? Core.c.accent : "transparent"
+                        border.color: voce.modelData.pallino === "pieno" ? Core.c.accent : Core.c.dim_text
+                        border.width: 1.5
+                    }
                     Rectangle {
                         visible: voce.modelData.separatore === true
                         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 4 }
@@ -93,6 +105,7 @@ PopupWindow {
                     VoceMenu {
                         visible: voce.modelData.separatore !== true
                         anchors.fill: parent
+                        rientro: voce.modelData.pallino ? 16 : 0
                         enabled: voce.modelData.active !== false
                         pericolo: voce.modelData.pericolo === true
                         testo: (voce.modelData.spunta === true ? "✓ " : voce.modelData.spunta === false ? "   " : "")

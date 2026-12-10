@@ -341,6 +341,8 @@ pub struct CoreWm {
     pub domande_config: u64,
     /// Copie di schermo (wlr-screencopy) in attesa del prossimo disegno.
     pub copie: Vec<crate::screencopy::Copia>,
+    /// Miniature di finestre chieste da IPC, disegnate al prossimo fotogramma.
+    pub miniature: Vec<crate::screencopy::Miniatura>,
     /// Ambienti degli host nei titoli (contorno ed etichetta della barra).
     pub ambienti: crate::ambienti::Ambienti,
     /// Configurazione dei monitor (wlr-output-management).
@@ -614,6 +616,7 @@ impl CoreWm {
             domande_tema: 0,
             domande_config: 0,
             copie: Vec::new(),
+            miniature: Vec::new(),
             ambienti: Default::default(),
             uscite: Default::default(),
             uscite_note: Vec::new(),

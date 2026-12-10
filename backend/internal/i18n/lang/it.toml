@@ -92,6 +92,9 @@ Scenari, temi e lingue
   themes-all                    tutti i temi con i colori
   theme [NOME]                  mostra il tema attivo o quello indicato
   apps                          app da mostrare (specifica Desktop Entry: Hidden, NoDisplay, OnlyShowIn, TryExec)
+  thumbnail [--size LxA] ID|APP<TAB>TITOLO...
+                                miniature PNG delle finestre (anche di altri spazi o
+                                ridotte), per le anteprime dei task della shell
   apps-refresh [--auto] [--no-restart]
                                 rimette in pari i menu con le app installate: PATH e XDG_DATA_DIRS
                                 del login (cartelle nuove dopo l'accesso, es. Flatpak), id .desktop
@@ -809,6 +812,32 @@ ric_impostazioni = "Sezione delle Impostazioni"
 ric_esegui_riga = "Esegui la riga di comando"
 ric_programma = "Programma nel PATH"
 ric_finestra_aperta = "Finestra aperta"
+opt_posizione_barra = "POSIZIONE DELLA BARRA"
+opt_posizione_barra_aiuto = "Bordo dello schermo su cui sta la barra; menu e riquadri della barra si aprono verso il centro."
+barra_in_basso = "In basso"
+barra_in_alto = "In alto"
+opt_clic_anello = "CLIC SULL'ESAGONO DELLA BARRA"
+opt_clic_anello_aiuto = "Cosa apre il clic sull'esagono a sinistra della barra. Super e Mod+R aprono sempre l'anello."
+clic_anello_esagono = "Anello"
+clic_anello_classico = "Menu classico"
+opt_anteprime = "ANTEPRIME DEI TASK"
+opt_anteprime_aiuto = "Passando sopra un task, una miniatura della finestra con titolo e spazio di lavoro; su un gruppo o un cassetto una riga di miniature."
+opt_ritardo_anteprime = "RITARDO DELLE ANTEPRIME"
+opt_ritardo_anteprime_aiuto = "Tempo di permanenza sul task prima che compaia l'anteprima."
+ritardo_150 = "150 ms"
+ritardo_500 = "500 ms"
+ritardo_1000 = "1 s"
+mc_applicazioni = "Applicazioni"
+mc_recenti = "Documenti recenti"
+mc_host = "Host"
+mc_scenari = "Scenari"
+mc_sistema = "Sistema"
+mc_impostazioni = "Impostazioni"
+mc_blocca = "Blocca la sessione"
+mc_sessione = "Sessione…"
+mc_vuoto = "(nessuna voce)"
+sugg_menu_classico = "Menu: app, documenti, host, sistema, impostazioni (Super: anello)"
+ant_nessuna = "nessuna anteprima"
 ric_invio_chiude = "[Invio per chiudere]"
 ric_cerco = "ricerca…"
 ric_n_risultati = "risultati: %s"
@@ -2457,3 +2486,8 @@ in_ed_ripristina = "Ripristina"
 "no application" = "nessuna app"
 "applications" = "app"
 "the shell restarts to read the new folders" = "la shell si riavvia per leggere le cartelle nuove"
+"invalid size: %s (e.g. 440x280)" = "misura non valida: %s (es. 440x280)"
+"bar.position: bottom or top" = "bar.position: bottom o top"
+"bar.previews: on or off" = "bar.previews: on o off"
+"bar.ring_click: hex or classic" = "bar.ring_click: hex o classic"
+"bar.preview_delay: milliseconds from 0 to 3000" = "bar.preview_delay: millisecondi da 0 a 3000"

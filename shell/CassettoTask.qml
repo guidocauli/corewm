@@ -17,9 +17,9 @@ PopupWindow {
 
     visible: false
     anchor.item: sopra
-    anchor.edges: Edges.Top
-    anchor.gravity: Edges.Top
-    anchor.margins.top: -6
+    anchor.edges: Core.barraInAlto ? Edges.Bottom : Edges.Top
+    anchor.gravity: Core.barraInAlto ? Edges.Bottom : Edges.Top
+    anchor.margins.top: Core.barraInAlto ? 6 : -6
     color: "transparent"
     readonly property int cella: 96
     readonly property int colonne: Math.max(1, Math.min(6, finestre.length))
@@ -93,6 +93,14 @@ PopupWindow {
                             color: voce.modelData.activated ? Core.alfa(Core.c.accent, 0.18)
                                  : voce.sopra ? Core.alfa(Core.c.panel, 0.95) : "transparent"
                             border.color: voce.modelData.activated ? Core.c.accent : voce.sopra ? Core.alfa(Core.c.accent, 0.6) : "transparent"
+                        }
+                        // pallino a sinistra: pieno se la finestra è aperta, vuoto se ridotta
+                        Rectangle {
+                            x: 8; y: 8
+                            width: 8; height: 8; radius: 4
+                            color: voce.modelData.minimized ? "transparent" : Core.c.accent
+                            border.color: voce.modelData.minimized ? Core.c.dim_text : Core.c.accent
+                            border.width: 1.5
                         }
                         Icona {
                             id: ic

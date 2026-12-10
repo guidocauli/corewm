@@ -151,6 +151,15 @@ type Bar struct {
 	Tasks string `toml:"tasks,omitempty" json:"tasks"`
 	// Drawers: i cassetti dei task (nomi); le finestre ci si trascinano dalla barra.
 	Drawers []string `toml:"drawers,omitempty" json:"drawers"`
+	// Position: "bottom" (Default) o "top".
+	Position string `toml:"position,omitempty" json:"position"`
+	// Previews: anteprime delle finestre al passaggio sui task ("" = sì, "off").
+	Previews string `toml:"previews,omitempty" json:"previews"`
+	// PreviewDelay: dopo quanto compaiono, in ms (0 = 500).
+	PreviewDelay int `toml:"preview_delay,omitempty" json:"preview_delay"`
+	// RingClick: il clic sull'esagono della barra apre l'anello ("" o "hex")
+	// o il menu classico a elenco con sottomenu ("classic").
+	RingClick string `toml:"ring_click,omitempty" json:"ring_click"`
 }
 
 // ComponentiBarra sono i pezzi che si possono mettere nella barra.
@@ -212,8 +221,26 @@ func (b Bar) Normalize() Bar {
 			drawers = append(drawers, d)
 		}
 	}
+	pos := ""
+	if b.Position == "top" {
+		pos = "top"
+	}
+	prev := ""
+	if b.Previews == "off" {
+		prev = "off"
+	}
+	ritardo := b.PreviewDelay
+	if ritardo < 0 {
+		ritardo = 0
+	} else if ritardo > 3000 {
+		ritardo = 3000
+	}
+	clic := ""
+	if b.RingClick == "classic" {
+		clic = "classic"
+	}
 	return Bar{Left: clean(b.Left), Center: clean(b.Center), Right: clean(b.Right), Launchers: launchers, Resources: res,
-		Tasks: tasks, Drawers: drawers}
+		Tasks: tasks, Drawers: drawers, Position: pos, Previews: prev, PreviewDelay: ritardo, RingClick: clic}
 }
 
 // DefaultTerminal: foot, o il primo terminale installato se foot manca
@@ -302,7 +329,7 @@ type locale struct {
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "bar.tasks", "bar.drawers", "icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "tunnel.NAME", "snippet.NAME"}
+var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "bar.tasks", "bar.drawers", "bar.position", "bar.previews", "bar.preview_delay", "bar.ring_click", "icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "tunnel.NAME", "snippet.NAME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -382,6 +409,18 @@ func Load() (General, error) {
 	}
 	if readOne.Bar.Drawers != nil {
 		g.Bar.Drawers = readOne.Bar.Drawers
+	}
+	if readOne.Bar.Position != "" {
+		g.Bar.Position = readOne.Bar.Position
+	}
+	if readOne.Bar.Previews != "" {
+		g.Bar.Previews = readOne.Bar.Previews
+	}
+	if readOne.Bar.PreviewDelay != 0 {
+		g.Bar.PreviewDelay = readOne.Bar.PreviewDelay
+	}
+	if readOne.Bar.RingClick != "" {
+		g.Bar.RingClick = readOne.Bar.RingClick
 	}
 	if readOne.Icons != "" {
 		g.Icons = readOne.Icons
@@ -477,6 +516,10 @@ func Load() (General, error) {
 		// la barra locale è una copia intera: vale anche la sua scelta delle righe
 		g.Bar.Resources = loc.Bar.Resources
 		g.Bar.Tasks = loc.Bar.Tasks
+		g.Bar.Position = loc.Bar.Position
+		g.Bar.Previews = loc.Bar.Previews
+		g.Bar.PreviewDelay = loc.Bar.PreviewDelay
+		g.Bar.RingClick = loc.Bar.RingClick
 		if loc.Bar.Drawers != nil {
 			g.Bar.Drawers = loc.Bar.Drawers
 		}
@@ -814,18 +857,45 @@ func Set(key, value string, headerLine ...string) error {
 		}
 		n := l.Bar.Normalize()
 		l.Bar = &n
-	case "bar.tasks", "bar.drawers":
+	case "bar.tasks", "bar.drawers", "bar.position", "bar.previews", "bar.preview_delay", "bar.ring_click":
 		if key == "bar.tasks" && value != "" && value != "tiles" && value != "icons" {
 			return i18n.Errorf("bar.tasks: tiles or icons")
+		}
+		if key == "bar.position" && value != "" && value != "bottom" && value != "top" {
+			return i18n.Errorf("bar.position: bottom or top")
+		}
+		if key == "bar.previews" && value != "" && value != "on" && value != "off" {
+			return i18n.Errorf("bar.previews: on or off")
+		}
+		if key == "bar.ring_click" && value != "" && value != "hex" && value != "classic" {
+			return i18n.Errorf("bar.ring_click: hex or classic")
+		}
+		ritardo := 0
+		if key == "bar.preview_delay" && value != "" {
+			n, err := strconv.Atoi(value)
+			if err != nil || n < 0 || n > 3000 {
+				return i18n.Errorf("bar.preview_delay: milliseconds from 0 to 3000")
+			}
+			ritardo = n
 		}
 		if l.Bar == nil {
 			current, _ := Load()
 			b := current.Bar
 			l.Bar = &b
 		}
+		switch key {
+		case "bar.position":
+			l.Bar.Position = value
+		case "bar.previews":
+			l.Bar.Previews = value
+		case "bar.preview_delay":
+			l.Bar.PreviewDelay = ritardo
+		case "bar.ring_click":
+			l.Bar.RingClick = value
+		}
 		if key == "bar.tasks" {
 			l.Bar.Tasks = value
-		} else {
+		} else if key == "bar.drawers" {
 			l.Bar.Drawers = nil
 			for _, p := range strings.Split(value, ",") {
 				l.Bar.Drawers = append(l.Bar.Drawers, p)

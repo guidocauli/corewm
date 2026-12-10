@@ -53,6 +53,94 @@ pub struct Copia {
     con_danno: bool,
 }
 
+/// Miniatura di una finestra chiesta da IPC (anteprime dei task della shell):
+/// si disegna fuori schermo alla prima occasione e si scrive in PNG.
+pub struct Miniatura {
+    pub finestra: u64,
+    pub file: std::path::PathBuf,
+    /// Lato massimo in pixel (larghezza, altezza).
+    pub massimo: (i32, i32),
+}
+
+/// Disegna le miniature in attesa: solo la finestra (senza la barra di ION),
+/// ridotta per stare nel massimo. Funziona anche per le finestre di altri
+/// spazi o ridotte: il loro ultimo contenuto resta nei buffer del client.
+pub fn miniature<R, T>(r: &mut R, st: &mut CoreWm)
+where
+    R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + 'static,
+    R::TextureId: Clone + Send + 'static,
+{
+    if st.miniature.is_empty() {
+        return;
+    }
+    for m in std::mem::take(&mut st.miniature) {
+        if let Err(e) = miniatura::<R, T>(r, st, &m) {
+            tracing::warn!("miniatura di {}: {e}", m.finestra);
+        }
+    }
+}
+
+fn miniatura<R, T>(r: &mut R, st: &mut CoreWm, m: &Miniatura) -> Result<(), String>
+where
+    R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + 'static,
+    R::TextureId: Clone + Send + 'static,
+{
+    use smithay::backend::renderer::element::{surface::{render_elements_from_surface_tree, WaylandSurfaceRenderElement}, Kind};
+    use smithay::utils::{Logical, Point, Scale};
+    let capovolta = righe_capovolte::<R, T>(r)?;
+    let f = st.finestre.iter().find(|f| f.id == m.finestra).ok_or("finestra sparita")?;
+    let w = f.window.clone();
+    let superficie = w.toplevel().map(|t| t.wl_surface().clone()).ok_or("non è una toplevel")?;
+    let g = w.geometry();
+    if g.size.w <= 0 || g.size.h <= 0 {
+        return Err("finestra senza misura".into());
+    }
+    let fattore = (m.massimo.0 as f64 / g.size.w as f64).min(m.massimo.1 as f64 / g.size.h as f64).min(1.0);
+    let (lw, lh) = (((g.size.w as f64 * fattore).round() as i32).max(1), ((g.size.h as f64 * fattore).round() as i32).max(1));
+    let scala = Scale::from(fattore);
+    let base = Point::<i32, Logical>::from((-g.loc.x, -g.loc.y)).to_f64().to_physical(scala).to_i32_round();
+    let elementi: Vec<WaylandSurfaceRenderElement<R>> = render_elements_from_surface_tree(r, &superficie, base, scala, 1.0, Kind::Unspecified);
+    let mut tex: T = Offscreen::<T>::create_buffer(r, Fourcc::Abgr8888, (lw, lh).into()).map_err(|e| format!("texture: {e}"))?;
+    // la riduzione la fa la scala del disegno: gli elementi prendono le misure da qui
+    let mut danni = OutputDamageTracker::new((lw, lh), fattore, Transform::Normal);
+    let mut fb = r.bind(&mut tex).map_err(|e| format!("bind: {e}"))?;
+    danni.render_output(r, &mut fb, 0, &elementi, [0.0, 0.0, 0.0, 0.0]).map_err(|e| format!("disegno: {e:?}"))?;
+    let mappa = r
+        .copy_framebuffer(&fb, Rectangle::from_size((lw, lh).into()), Fourcc::Argb8888)
+        .map_err(|e| format!("lettura: {e}"))?;
+    drop(fb);
+    let px = r.map_texture(&mappa).map_err(|e| format!("mappa: {e}"))?;
+    let (uw, uh) = (lw as usize, lh as usize);
+    if px.len() < uw * uh * 4 {
+        return Err("lettura corta".into());
+    }
+    // B G R A (premoltiplicato) → R G B A per tiny-skia, righe dall'alto
+    let mut rgba = vec![0u8; uw * uh * 4];
+    for y in 0..uh {
+        let sy = if capovolta { uh - 1 - y } else { y };
+        for x in 0..uw {
+            let i = (sy * uw + x) * 4;
+            let o = (y * uw + x) * 4;
+            let a = px[i + 3];
+            rgba[o] = px[i + 2].min(a);
+            rgba[o + 1] = px[i + 1].min(a);
+            rgba[o + 2] = px[i].min(a);
+            rgba[o + 3] = a;
+        }
+    }
+    let immagine = tiny_skia::Pixmap::from_vec(rgba, tiny_skia::IntSize::from_wh(lw as u32, lh as u32).ok_or("misura")?)
+        .ok_or("immagine")?;
+    let dati = immagine.encode_png().map_err(|e| format!("png: {e}"))?;
+    // scritta a parte e poi rinominata: la shell non legge mai mezzo file
+    if let Some(d) = m.file.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    let tmp = m.file.with_extension("tmp");
+    std::fs::write(&tmp, dati).map_err(|e| format!("scrittura: {e}"))?;
+    std::fs::rename(&tmp, &m.file).map_err(|e| format!("rinomina: {e}"))?;
+    Ok(())
+}
+
 pub fn crea_globale(dh: &DisplayHandle) {
     dh.create_global::<CoreWm, ZwlrScreencopyManagerV1, ()>(VERSIONE, ());
 }
@@ -227,6 +315,7 @@ where
     R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + 'static,
     R::TextureId: Clone + Send + 'static,
 {
+    miniature::<R, T>(r, st);
     if st.copie.iter().all(|c| &c.uscita != o) {
         return;
     }

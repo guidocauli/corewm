@@ -673,6 +673,8 @@ func run(cmd string, args []string) error {
 		}
 		return comp.Command("expose", nil)
 
+	case "thumbnail":
+		return cmdThumbnail(args)
 	case "apps-refresh":
 		return cmdAppsRefresh(args)
 	case "brightness":

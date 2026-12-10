@@ -8,6 +8,11 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **Anteprime dei task** (come Aero): passando sopra un task compare la miniatura della finestra con titolo e spazio di lavoro; su un gruppo o un cassetto una riga di miniature. Clic: la finestra in primo piano; tasto centrale: la chiude. Le disegna ION (nuovo comando IPC `thumbnail`, `corewmctl thumbnail`), anche per finestre ridotte o di altri spazi. `[bar] previews = "off"` le spegne, `preview_delay` ne regola il ritardo (Impostazioni → Generale).
+- **Pallini negli elenchi dei task** (menu dei gruppi, riquadro dei cassetti, anteprime): pieno per le finestre aperte, vuoto per le ridotte.
+- **Nido**: il tasto centrale apre solo il selettore degli spazi e non prende più la finestra sotto il puntatore; le finestre si spostano nel nido con il tasto destro.
+- **Barra**: arriva sempre da un bordo all'altro dello schermo (ION riserva prima lo spazio delle barre orizzontali, poi quello dei pannelli verticali come le linguette); `[bar] position = "top"` la mette in alto, con menu, cassetti e anteprime che si aprono verso il basso.
+- **Menu classico**: con `[bar] ring_click = "classic"` il clic sull'esagono della barra apre un menu a elenco con sottomenu (preferiti, applicazioni per categoria, documenti recenti, host, scenari, sistema, impostazioni, sessione); Super e Mod+R aprono sempre l'anello.
 - **Trascinamento dei file (Core:File)**: l'icona del file (con il numero degli elementi, se sono più d'uno) segue il puntatore, anche verso browser e altre app. Durante qualunque drag and drop:
   - sul bordo del monitor la striscia delle colonne scorre fino alle finestre fuori vista;
   - tenendo il contenuto per un attimo sopra un task della barra quella finestra viene in primo piano, e sopra un esagono degli spazi si va a quello spazio (anche di un'altra riga o di un altro monitor);

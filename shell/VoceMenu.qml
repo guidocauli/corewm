@@ -8,6 +8,8 @@ Item {
     property string testo: ""
     property color colore: Core.c.accent
     property bool pericolo: false
+    // spazio a sinistra del testo (per un segno disegnato dal menu, es. il pallino)
+    property int rientro: 0
     signal premuto()
     implicitHeight: 28
     opacity: enabled ? 1 : 0.45
@@ -24,7 +26,7 @@ Item {
         }
     }
     Text {
-        anchors { left: parent.left; leftMargin: 12; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: 12 + v.rientro; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
         elide: Text.ElideRight
         text: v.testo
         color: v.pericolo ? Core.c.critical : (zona.containsMouse && v.enabled ? v.colore : Core.c.text)

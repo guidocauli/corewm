@@ -704,13 +704,13 @@ impl CoreWm {
                 self.uscita_attiva = Some(o.name());
             }
         }
-        // tasto centrale premuto e trascinato: si apre subito il nido
-        if let Some((da, _, _, w)) = self.attesa_nido.clone() {
+        // tasto centrale premuto e trascinato: si apre subito il nido, solo per
+        // scegliere lo spazio (le finestre si prendono nel nido con il destro)
+        if let Some((da, _, _, _)) = self.attesa_nido.clone() {
             let d = pos - da;
             if (d.x * d.x + d.y * d.y).sqrt() >= crate::nido::SOGLIA_TRASCINA {
-                // trascinata una finestra: la si porta; altrimenti si cambia spazio
                 self.attesa_nido = None;
-                self.apri_nido(true, da, w);
+                self.apri_nido(true, da, None);
                 self.aggiorna_scelta_nido(pos);
             }
         }
@@ -1009,13 +1009,6 @@ impl CoreWm {
                     .unwrap_or(false);
                 let modo = self.tasto_centrale.clone();
                 let sfondo = self.sullo_sfondo(pos);
-                // la finestra sotto il puntatore (barra Next o contenuto): trascinata, si porta
-                let finestra = match self.sotto(pos) {
-                    Sotto::Barra(w, _) => Some(w),
-                    Sotto::Superficie(s, _, None) => self.window_di(&radice(&s)),
-                    _ => None,
-                }
-                .filter(|w| self.finestra(w).map(|f| !f.schermo_intero).unwrap_or(false));
                 let subito = match modo.as_str() {
                     "off" => None,
                     "super" => modificatore.then_some(true),
@@ -1023,13 +1016,13 @@ impl CoreWm {
                     _ => Some(modificatore || sfondo),
                 };
                 match subito {
-                    Some(true) if finestra.is_none() => {
+                    Some(true) => {
                         self.apri_nido(true, pos, None);
                         return;
                     }
-                    Some(_) => {
-                        // fermo = scegli lo spazio, trascinato = porta la finestra, breve = clic all'app
-                        self.attesa_nido = Some((pos, Instant::now(), tempo, finestra));
+                    Some(false) => {
+                        // tenuto o trascinato = nido per scegliere lo spazio, breve = clic all'app
+                        self.attesa_nido = Some((pos, Instant::now(), tempo, None));
                         let _ = self.ciclo.insert_source(
                             smithay::reexports::calloop::timer::Timer::from_duration(std::time::Duration::from_millis(crate::nido::ATTESA_TASTO_MS)),
                             |_, _, st| {

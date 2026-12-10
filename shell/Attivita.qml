@@ -268,7 +268,9 @@ Item {
     // elenco delle finestre di un gruppo, con "chiudi tutte"
     function vociGruppo(g) {
         const v = g.windows.map(t => ({
-            text: (t.activated ? "▸ " : "") + (t.title || nomeApp(t)) + (t.minimized ? " ·" : ""),
+            // pallino pieno: finestra aperta; vuoto: ridotta
+            text: t.title || nomeApp(t),
+            pallino: t.minimized ? "vuoto" : "pieno",
             azione: () => attivita.alterna(t)
         }))
         v.push(...vociCassetto(g.windows))
@@ -278,12 +280,16 @@ Item {
         return v
     }
 
+    // anteprime delle finestre al passaggio sui task ([bar] previews)
+    AnteprimaTask { id: anteprima }
+
     // il vuoto della barra: menu con aspetto, raggruppamento e cassetti
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.RightButton
         onClicked: { menuBarra.voci = attivita.vociBarra(); menuBarra.alterna() }
         MenuNext {
+            versoIlBasso: Core.barraInAlto
             id: menuBarra
             sopra: parent
             titolo: Core.tr("ui.task_menu_barra")
@@ -532,7 +538,7 @@ Item {
                         // trascinamento: oltre 8 px con il tasto sinistro premuto
                         property real inizioX: 0
                         property bool mosso: false
-                        onPressed: m => { inizioX = m.x; mosso = false }
+                        onPressed: m => { inizioX = m.x; mosso = false; anteprima.chiudi() }
                         onPositionChanged: m => {
                             if (!(pressed && (m.buttons & Qt.LeftButton))) return
                             if (!mosso && Math.abs(m.x - inizioX) > 8) {
@@ -545,6 +551,12 @@ Item {
                         onReleased: m => { if (mosso) attivita.fineTrascina() }
                         onCanceled: { if (mosso) { attivita.trascinato = ""; attivita.vociTrascinate = [] } mosso = false }
                         onContainsMouseChanged: {
+                            // con le anteprime niente suggerimento: titolo e spazio sono nel riquadro
+                            if (Core.anteprimeTask) {
+                                if (containsMouse && attivita.trascinato === "" && tassello.gruppo.length) anteprima.entra(tassello, tassello.gruppo)
+                                else anteprima.esce()
+                                return
+                            }
                             if (!attivita.suggeritore || attivita.trascinato !== "") return
                             if (!containsMouse) { attivita.suggeritore.nascondi(tassello); return }
                             const g = tassello.gruppo
@@ -585,6 +597,7 @@ Item {
                     }
 
                     MenuNext {
+                        versoIlBasso: Core.barraInAlto
                         id: menu
                         sopra: tassello
                         titolo: tassello.multiplo || tassello.cassetto ? tassello.scritta.toUpperCase() : ""

@@ -267,7 +267,21 @@ impl LayerMap {
             let mut zone = output_rect;
             trace!("Arranging layers into {:?}", output_rect.size);
 
-            for layer in self.layers.iter() {
+            // Core:WM: le barre orizzontali a tutta larghezza (ancorate a sinistra
+            // e a destra, con zona esclusiva) riservano il loro spazio per prime,
+            // così arrivano da un bordo all'altro e i pannelli verticali si
+            // fermano sopra o sotto di loro, qualunque sia l'ordine di creazione
+            let mut ordinati: Vec<&LayerSurface> = self.layers.iter().collect();
+            ordinati.sort_by_key(|l| {
+                let d = with_states(l.wl_surface(), |states| {
+                    *states.cached_state.get::<LayerSurfaceCachedState>().current()
+                });
+                let orizzontale = d.anchor.contains(Anchor::LEFT) && d.anchor.contains(Anchor::RIGHT)
+                    && (d.anchor.contains(Anchor::TOP) != d.anchor.contains(Anchor::BOTTOM));
+                let esclusiva = matches!(d.exclusive_zone, ExclusiveZone::Exclusive(_));
+                if orizzontale && esclusiva { 0 } else { 1 }
+            });
+            for layer in ordinati.into_iter() {
                 let surface = layer.wl_surface();
 
                 with_surface_tree_downward(

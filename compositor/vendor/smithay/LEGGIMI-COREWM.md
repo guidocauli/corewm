@@ -12,6 +12,11 @@ Modifiche rispetto alla versione pubblicata:
   chiudeva la connessione e la shell cadeva (exit 255).
 - `src/wayland/shell/wlr_layer/handlers.rs`: lo stesso per le superfici
   layer-shell (Smithay issue #1979: un pannello chiuso con buffer nullo).
+- `src/desktop/wayland/layer.rs` (`LayerMap::arrange`): le barre orizzontali
+  a tutta larghezza con zona esclusiva riservano il loro spazio per prime,
+  così arrivano da un bordo all'altro qualunque sia l'ordine di creazione dei
+  pannelli (scelta di Core:WM, non una correzione: resta anche dopo).
 - `src/lib.rs`: `#![allow(warnings)]`.
 
-Da togliere quando una versione di Smithay pubblicata conterrà le correzioni.
+Da togliere quando una versione di Smithay pubblicata conterrà le correzioni
+(l'ordine delle barre va allora portato in ION).

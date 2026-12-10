@@ -92,6 +92,9 @@ Scenarios, themes and languages
   themes-all                    all themes with their colours
   theme [NAME]                  show the active theme or the given one
   apps                          apps to show (Desktop Entry spec: Hidden, NoDisplay, OnlyShowIn, TryExec)
+  thumbnail [--size WxH] ID|APP<TAB>TITLE...
+                                PNG thumbnails of windows (also on other workspaces or
+                                minimized), for the task previews of the shell
   apps-refresh [--auto] [--no-restart]
                                 bring menus up to date with the installed apps: login PATH and
                                 XDG_DATA_DIRS (new folders after the login, e.g. Flatpak),
@@ -808,6 +811,32 @@ ric_impostazioni = "Settings section"
 ric_esegui_riga = "Run the command line"
 ric_programma = "Program in PATH"
 ric_finestra_aperta = "Open window"
+opt_posizione_barra = "BAR POSITION"
+opt_posizione_barra_aiuto = "Screen edge the bar sits on; bar menus and panels open towards the centre."
+barra_in_basso = "Bottom"
+barra_in_alto = "Top"
+opt_clic_anello = "CLICK ON THE BAR HEXAGON"
+opt_clic_anello_aiuto = "What the hexagon on the left of the bar opens. Super and Mod+R always open the ring."
+clic_anello_esagono = "Ring"
+clic_anello_classico = "Classic menu"
+opt_anteprime = "TASK PREVIEWS"
+opt_anteprime_aiuto = "Hovering a task shows a thumbnail of the window with title and workspace; a group or a drawer shows a row of thumbnails."
+opt_ritardo_anteprime = "PREVIEW DELAY"
+opt_ritardo_anteprime_aiuto = "How long the pointer rests on a task before the preview appears."
+ritardo_150 = "150 ms"
+ritardo_500 = "500 ms"
+ritardo_1000 = "1 s"
+mc_applicazioni = "Applications"
+mc_recenti = "Recent documents"
+mc_host = "Hosts"
+mc_scenari = "Scenarios"
+mc_sistema = "System"
+mc_impostazioni = "Settings"
+mc_blocca = "Lock the session"
+mc_sessione = "Session…"
+mc_vuoto = "(no entries)"
+sugg_menu_classico = "Menu: apps, documents, hosts, system, settings (Super: ring)"
+ant_nessuna = "no preview"
 ric_invio_chiude = "[Enter to close]"
 ric_cerco = "searching…"
 ric_n_risultati = "results: %s"

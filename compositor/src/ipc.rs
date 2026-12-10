@@ -494,6 +494,23 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             let aggiornato = st.ricarica_tutto();
             json!({ "ok": true, "ion_updated": aggiornato, "version": env!("CARGO_PKG_VERSION") })
         }
+        // miniatura di una finestra in PNG (anteprime dei task): si disegna al
+        // prossimo fotogramma; il file compare quando è pronto
+        "thumbnail" => {
+            let id = r["id"].as_u64().unwrap_or(0);
+            let lw = r["width"].as_i64().unwrap_or(440).clamp(16, 1600) as i32;
+            let lh = r["height"].as_i64().unwrap_or(280).clamp(16, 1200) as i32;
+            if !st.finestre.iter().any(|f| f.id == id) {
+                errore("thumbnail: no such window")
+            } else {
+                let dir = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir).join("corewm").join("miniature");
+                let file = dir.join(format!("{id}.png"));
+                st.miniature.retain(|m| m.finestra != id);
+                st.miniature.push(crate::screencopy::Miniatura { finestra: id, file: file.clone(), massimo: (lw, lh) });
+                crate::tty::sveglia(st);
+                json!({ "ok": true, "file": file.to_string_lossy() })
+            }
+        }
         "setenv" => match r["vars"].as_object() {
             Some(m) => match crate::sessione::imposta_ambiente(st, m) {
                 Ok(c) => json!({ "ok": true, "changed": c }),

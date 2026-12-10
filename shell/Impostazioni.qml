@@ -141,8 +141,16 @@ FloatingWindow {
                         { key: "animations", label: "ui.opt_animazioni", aiuto: "ui.opt_animazioni_aiuto", predefinito: "normal",
                           valori: [{ id: "off", text: "ui.anim_spente" }, { id: "fast", text: "ui.anim_veloci" },
                                    { id: "normal", text: "ui.anim_normali" }, { id: "slow", text: "ui.anim_lente" }] },
+                        { key: "bar.position", label: "ui.opt_posizione_barra", aiuto: "ui.opt_posizione_barra_aiuto", predefinito: "bottom",
+                          valori: [{ id: "bottom", text: "ui.barra_in_basso" }, { id: "top", text: "ui.barra_in_alto" }] },
+                        { key: "bar.ring_click", label: "ui.opt_clic_anello", aiuto: "ui.opt_clic_anello_aiuto", predefinito: "hex",
+                          valori: [{ id: "hex", text: "ui.clic_anello_esagono" }, { id: "classic", text: "ui.clic_anello_classico" }] },
                         { key: "bar.tasks", label: "ui.opt_stile_task", aiuto: "ui.opt_stile_task_aiuto", predefinito: "tiles",
                           valori: [{ id: "tiles", text: "ui.task_stile_tasselli" }, { id: "icons", text: "ui.task_stile_icone" }] },
+                        { key: "bar.previews", label: "ui.opt_anteprime", aiuto: "ui.opt_anteprime_aiuto", predefinito: "on",
+                          valori: [{ id: "on", text: "ui.attivo" }, { id: "off", text: "ui.disattivo" }] },
+                        { key: "bar.preview_delay", label: "ui.opt_ritardo_anteprime", aiuto: "ui.opt_ritardo_anteprime_aiuto", predefinito: "500",
+                          valori: [{ id: "150", text: "ui.ritardo_150" }, { id: "500", text: "ui.ritardo_500" }, { id: "1000", text: "ui.ritardo_1000" }] },
                         { key: "group_tasks", label: "ui.opt_raggruppa", aiuto: "ui.opt_raggruppa_aiuto", predefinito: "auto",
                           valori: [{ id: "auto", text: "ui.raggruppa_auto" }, { id: "always", text: "ui.raggruppa_sempre" },
                                    { id: "category", text: "ui.raggruppa_categoria" }, { id: "never", text: "ui.raggruppa_mai" }] },
@@ -160,7 +168,7 @@ FloatingWindow {
                             // chiavi di una tabella (bar.tasks) o semplici
                             const k = modelData.key.split(".")
                             const v = k.length > 1 ? (Core.config[k[0]] || {})[k[1]] : Core.config[modelData.key]
-                            return (v === undefined || v === null || v === "") ? modelData.predefinito : String(v)
+                            return (v === undefined || v === null || v === "" || v === 0) ? modelData.predefinito : String(v)
                         }
                         Text {
                             text: Core.tr(scelta.modelData.label)

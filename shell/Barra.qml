@@ -18,7 +18,8 @@ PanelWindow {
     required property var modelData
     screen: modelData
 
-    anchors { left: true; right: true; bottom: true }
+    // in basso (Default) o in alto: [bar] position
+    anchors { left: true; right: true; bottom: !Core.barraInAlto; top: Core.barraInAlto }
     implicitHeight: 52
     color: Core.c.surface
     WlrLayershell.namespace: "corewm-barra"
@@ -72,6 +73,7 @@ PanelWindow {
     }
     Item { id: puntoMenu; x: fondoBarra.mouseX; y: 0; width: 1; height: 1 }
     MenuNext {
+        versoIlBasso: Core.barraInAlto
         id: menuBarra
         sopra: puntoMenu
         titolo: Core.tr("ui.barra_titolo")
@@ -108,9 +110,9 @@ PanelWindow {
         property string testo: ""
         visible: false
         anchor.item: sopra
-        anchor.edges: Edges.Top
-        anchor.gravity: Edges.Top
-        anchor.margins.top: -6
+        anchor.edges: Core.barraInAlto ? Edges.Bottom : Edges.Top
+        anchor.gravity: Core.barraInAlto ? Edges.Bottom : Edges.Top
+        anchor.margins.top: Core.barraInAlto ? 6 : -6
         implicitWidth: Math.min(420, testoSugg.implicitWidth + 22)
         implicitHeight: testoSugg.implicitHeight + 14
         color: "transparent"
@@ -190,11 +192,14 @@ PanelWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Core.alternaAnello()
+                // [bar] ring_click = classic: il menu a elenco al posto dell'anello
+                // (Mod+R e le altre scorciatoie aprono sempre l'anello)
+                onClicked: Core.menuClassico ? menuClassico.alterna() : Core.alternaAnello()
                 onContainsMouseChanged: containsMouse
-                    ? barra.suggerisci(pulsanteAnello, Core.tr("ui.sugg_anello"))
+                    ? barra.suggerisci(pulsanteAnello, Core.tr(Core.menuClassico ? "ui.sugg_menu_classico" : "ui.sugg_anello"))
                     : barra.nascondi(pulsanteAnello)
             }
+            MenuClassico { id: menuClassico; sopra: pulsanteAnello }
         }
     }
 
@@ -296,6 +301,7 @@ PanelWindow {
                             : barra.nascondi(lanciatore)
                     }
                     MenuNext {
+                        versoIlBasso: Core.barraInAlto
                         id: menuL
                         sopra: lanciatore
                         titolo: (lanciatore.app ? lanciatore.app.name : lanciatore.modelData).toUpperCase()
@@ -373,6 +379,7 @@ PanelWindow {
                     }
                     readonly property var corrente: pila.length > 0 && aperti.length === pila.length ? aperti[pila.length - 1] : apri
                     MenuNext {
+                        versoIlBasso: Core.barraInAlto
                         id: menuTray
                         sopra: voceTray
                         larghezza: 260
@@ -561,6 +568,7 @@ PanelWindow {
                 }
             }
             MenuNext {
+                versoIlBasso: Core.barraInAlto
                 id: menuRisorse
                 sopra: risorse
                 titolo: Core.tr("ui.comp_resources").toUpperCase()
@@ -623,6 +631,7 @@ PanelWindow {
                 }
             }
             MenuNext {
+                versoIlBasso: Core.barraInAlto
                 id: menuTas
                 sopra: tas
                 titolo: Core.tr("ui.tastiera_layout").toUpperCase()
@@ -703,6 +712,7 @@ PanelWindow {
             }
             }
             MenuNext {
+                versoIlBasso: Core.barraInAlto
                 id: menuAudio
                 sopra: aud
                 titolo: Core.tr("ui.audio_uscita").toUpperCase()

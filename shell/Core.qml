@@ -1164,6 +1164,15 @@ Singleton {
     // un aggiornamento dei pacchetti tocca il file più volte: si aspetta la fine
     Timer { id: attesaAggiornaApp; interval: 4000; onTriggered: root.aggiornaApp(true) }
 
+    // barra in alto ([bar] position = top): menu e riquadri della barra si
+    // aprono verso il basso
+    readonly property bool barraInAlto: ((config.bar || {}).position || "") === "top"
+    // anteprime delle finestre sui task ([bar] previews, preview_delay)
+    readonly property bool anteprimeTask: ((config.bar || {}).previews || "") !== "off"
+    readonly property int ritardoAnteprime: Number((config.bar || {}).preview_delay) || 500
+    // clic sull'esagono della barra: anello o menu classico ([bar] ring_click)
+    readonly property bool menuClassico: ((config.bar || {}).ring_click || "") === "classic"
+
     // icona del volume: muto, basso, medio, alto
     function iconaVolume(d) {
         if (!d || d.mute || d.volume === 0) return "audio-muted"
