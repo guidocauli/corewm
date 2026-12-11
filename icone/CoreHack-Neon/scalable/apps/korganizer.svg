@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- korganizer - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- korganizer - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#ffc13b"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g><path d="M8 14 H56 V56 H8 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M8 24 H56" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M20 8 V18 M44 8 V18" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M22.63 33.49 L22.63 46.51 M30.44 33.49 L22.63 41.56 M25.23 39.22 L30.44 46.51" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M37.47 33.49 Q33.56 33.49 33.56 40.00 Q33.56 46.51 37.47 46.51 Q41.37 46.51 41.37 40.00 Q41.37 33.49 37.47 33.49 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>

@@ -25,7 +25,7 @@ Poi scegli "CoreHack Neon" / then pick "CoreHack Neon":
 
 ## Cosa contiene / What's inside
 
-458 icone disegnate e 485 nomi alternativi (link simbolici) / 458 drawn icons and 485 alternative names (symlinks):
+463 icone disegnate e 490 nomi alternativi (link simbolici) / 463 drawn icons and 490 alternative names (symlinks):
 cartelle e luoghi, dispositivi, azioni, stati, tipi di file, categorie e pannelli delle impostazioni, e le app più
 diffuse (terminali, browser, posta, file manager, editor, lettori, ufficio, giochi, strumenti di sistema). Le icone
 che mancano vengono da Adwaita, Breeze o hicolor (`Inherits`); le icone "-symbolic" della barra di GNOME restano

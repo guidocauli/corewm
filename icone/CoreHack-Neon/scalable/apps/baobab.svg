@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- baobab - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- baobab - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#00e5ff"/><stop offset="1" stop-color="#2a7bff"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g><path d="M4 16 H60 V48 H4 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M10 42 H16" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M25.63 24.49 L30.05 24.49 Q33.18 24.49 33.18 27.75 Q33.18 31.00 30.05 31.00 L25.63 31.00 M30.05 31.00 Q33.70 31.00 33.70 34.26 Q33.70 37.51 30.05 37.51 L25.63 37.51 L25.63 24.49" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M36.56 24.49 L40.99 24.49 Q44.11 24.49 44.11 27.75 Q44.11 31.00 40.99 31.00 L36.56 31.00 M40.99 31.00 Q44.63 31.00 44.63 34.26 Q44.63 37.51 40.99 37.51 L36.56 37.51 L36.56 24.49" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>

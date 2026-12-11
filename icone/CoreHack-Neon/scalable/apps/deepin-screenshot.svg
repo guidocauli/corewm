@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- deepin-screenshot - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- deepin-screenshot - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#ff2e97"/><stop offset="1" stop-color="#b04dff"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g><path d="M6 18 V6 H18" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M46 6 H58 V18" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M58 46 V58 H46" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M18 58 H6 V46" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M19.50 23.32 L24.01 23.32 Q29.92 23.32 29.92 32.00 Q29.92 40.68 24.01 40.68 L19.50 40.68 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M34.08 40.68 L34.08 23.32 L39.99 23.32 Q44.50 23.32 44.50 28.01 Q44.50 32.69 39.99 32.69 L34.08 32.69" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>

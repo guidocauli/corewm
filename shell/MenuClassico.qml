@@ -39,25 +39,39 @@ PopupWindow {
     }
     // y di ogni colonna e altezza del popup: un sottomenu parte all'altezza
     // della voce padre se ci sta, altrimenti si appoggia al bordo
+    // Il popup ha un'altezza fissa (la massima di una colonna) e riceve il
+    // mouse solo sulle colonne (mask): se crescesse con il sottomenu, nel
+    // frame del ridimensionamento il contenuto scorrerebbe sotto il puntatore,
+    // che finirebbe su un'altra voce e aprirebbe il suo sottomenu.
     readonly property var geo: {
         const alt = colonne.map(altezzaColonna)
+        const h = altezzaMax
         const ys = []
-        let h = 0
-        if (Core.barraInAlto) {
-            for (let i = 0; i < alt.length; i++) {
-                const y = i === 0 ? 0 : Math.max(0, Math.min(ancore[i] - 6, altezzaMax - alt[i]))
-                ys.push(y)
-                h = Math.max(h, y + alt[i])
-            }
-        } else {
-            for (const a of alt) h = Math.max(h, a)
-            for (let i = 0; i < alt.length; i++)
+        for (let i = 0; i < alt.length; i++) {
+            if (Core.barraInAlto)
+                ys.push(i === 0 ? 0 : Math.max(0, Math.min(ancore[i] - 6, h - alt[i])))
+            else
                 ys.push(i === 0 ? h - alt[i] : Math.max(0, Math.min(h - ancore[i] - 6, h - alt[i])))
         }
-        return { h: Math.max(1, h), y: ys, alt: alt }
+        return { h: h, y: ys, alt: alt }
     }
     implicitWidth: Math.max(1, colonne.length * (larghezza + 4))
-    implicitHeight: geo.h
+    implicitHeight: altezzaMax
+    component Zona: Region {
+        required property int livello
+        x: livello * (menu.larghezza + 4)
+        y: menu.geo.y[livello] || 0
+        width: livello < menu.colonne.length ? menu.larghezza : 0
+        height: menu.geo.alt[livello] || 0
+    }
+    mask: Region {
+        Zona { livello: 0 }
+        Zona { livello: 1 }
+        Zona { livello: 2 }
+        Zona { livello: 3 }
+        Zona { livello: 4 }
+        Zona { livello: 5 }
+    }
 
     // --- voci ------------------------------------------------------------------
     // { text, icon, azione, figli: function () → voci, separatore, dettaglio }
@@ -86,7 +100,7 @@ PopupWindow {
         const ordine = ["terminal", "browser", "dev", "office", "graphics", "media", "network", "games", "science", "settings", "system", "utility", "other"]
         return ordine.filter(k => per[k]).map(k => ({
             text: Core.tr("ui.task_cat_" + k),
-            icon: "",
+            icon: Core.icona("category-" + k),
             figli: () => per[k].sort((a, b) => a.name.localeCompare(b.name)).map(voceApp)
         }))
     }
@@ -99,7 +113,7 @@ PopupWindow {
         if (l.length) l.push({ separatore: true })
         l.push({ text: Core.tr("ui.mc_applicazioni"), icon: Core.icona("sector-app"), figli: applicazioni })
         l.push({ text: Core.tr("ui.mc_recenti"), icon: Core.icona("sector-file"), figli: () => {
-            const r = (Core.recenti || []).slice(0, 15).map(d => ({ text: d.name, icon: "", dettaglio: d.folder, azione: () => Core.apriDocumento(d.path) }))
+            const r = (Core.recenti || []).slice(0, 15).map(d => ({ text: d.name, icon: Core.icona("file-document"), dettaglio: d.folder, azione: () => Core.apriDocumento(d.path) }))
             return r.length ? r : [{ text: Core.tr("ui.mc_vuoto"), disattiva: true }]
         } })
         l.push({ text: Core.tr("ui.mc_host"), icon: Core.icona("sector-host"), figli: () => {
@@ -107,7 +121,7 @@ PopupWindow {
             return h.length ? h : [{ text: Core.tr("ui.mc_vuoto"), disattiva: true }]
         } })
         l.push({ text: Core.tr("ui.mc_scenari"), icon: Core.icona("sector-scenarios"), figli: () => {
-            const s = (Core.scenari || []).map(x => ({ text: x.name, icon: "", dettaglio: x.description || "", azione: () => Core.apriScenario(x) }))
+            const s = (Core.scenari || []).map(x => ({ text: x.name, icon: Core.icona("scenario"), dettaglio: x.description || "", azione: () => Core.apriScenario(x) }))
             return s.length ? s : [{ text: Core.tr("ui.mc_vuoto"), disattiva: true }]
         } })
         l.push({ text: Core.tr("ui.mc_sistema"), icon: Core.icona("sector-system"), figli: () => [
@@ -120,7 +134,7 @@ PopupWindow {
             { text: Core.tr("ui.app_aggiorna"), icon: Core.icona("sector-app"), azione: () => Core.aggiornaApp(false) }
         ] })
         l.push({ text: Core.tr("ui.mc_impostazioni"), icon: Core.icona("sector-settings"), figli: () =>
-            Core.sezioniImpostazioni.map(z => ({ text: Core.tr(z.key), icon: "", azione: () => Core.apriImpostazioni(z.id) })) })
+            Core.sezioniImpostazioni.map(z => ({ text: Core.tr(z.key), icon: Core.icona("settings-" + z.id), azione: () => Core.apriImpostazioni(z.id) })) })
         l.push({ separatore: true })
         l.push({ text: Core.tr("ui.mc_blocca"), icon: Core.icona("session-lock"), azione: () => Core.blocca() })
         l.push({ text: Core.tr("ui.mc_sessione"), icon: Core.icona("session-exit"), azione: () => { Core.sessioneAperta = true } })

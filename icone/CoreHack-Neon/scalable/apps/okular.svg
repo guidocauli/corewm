@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- okular - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- okular - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#00e5ff"/><stop offset="1" stop-color="#2a7bff"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g><path d="M6 12 C16 8 26 10 32 15 C38 10 48 8 58 12 V52 C48 48 38 50 32 55 C26 50 16 48 6 52 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M25.75 24.56 Q21.29 24.56 21.29 32.00 Q21.29 39.44 25.75 39.44 Q30.21 39.44 30.21 32.00 Q30.21 24.56 25.75 24.56 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M33.79 24.56 L33.79 39.44 M42.71 24.56 L33.79 33.79 M36.76 31.11 L42.71 39.44" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>

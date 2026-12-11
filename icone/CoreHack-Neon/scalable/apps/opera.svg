@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- opera - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- opera - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#00e5ff"/><stop offset="1" stop-color="#ff2e97"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g><circle cx="32" cy="32" r="23" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M25.23 23.94 Q20.39 23.94 20.39 32.00 Q20.39 40.06 25.23 40.06 Q30.07 40.06 30.07 32.00 Q30.07 23.94 25.23 23.94 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M33.93 40.06 L33.93 23.94 L39.42 23.94 Q43.61 23.94 43.61 28.29 Q43.61 32.64 39.42 32.64 L33.93 32.64" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>

@@ -92,7 +92,7 @@ Singleton {
         "system-load": ["utilities-system-monitor"],
         "system-battery": ["battery"],
         "system-network": ["network-transmit-receive", "network-wired", "network-wireless"],
-        "system-monitor": ["btop", "htop", "utilities-system-monitor"],
+        "system-monitor": ["utilities-system-monitor", "btop", "htop"],
         "settings-open": ["preferences-system"],
         "settings-theme": ["preferences-desktop-theme"],
         "settings-language": ["preferences-desktop-keyboard", "input-keyboard"],
@@ -151,7 +151,37 @@ Singleton {
         "session-exit": ["system-log-out"],
         "session-suspend": ["system-shutdown-panel"],
         "session-reboot": ["system-reboot"],
-        "session-poweroff": ["system-shutdown"]
+        "session-poweroff": ["system-shutdown"],
+        // categorie delle app (menu classico)
+        "category-terminal": ["utilities-terminal"],
+        "category-browser": ["web-browser", "internet-web-browser"],
+        "category-dev": ["applications-development"],
+        "category-office": ["applications-office"],
+        "category-graphics": ["applications-graphics"],
+        "category-media": ["applications-multimedia"],
+        "category-network": ["applications-internet"],
+        "category-games": ["applications-games"],
+        "category-science": ["applications-science"],
+        "category-settings": ["preferences-system"],
+        "category-system": ["applications-system"],
+        "category-utility": ["applications-utilities"],
+        "category-other": ["applications-other"],
+        // sezioni delle impostazioni
+        "settings-generale": ["preferences-system"],
+        "settings-appearance": ["preferences-desktop-theme"],
+        "settings-app": ["applications-all", "view-app-grid"],
+        "settings-bar": ["preferences-desktop"],
+        "settings-schermi": ["preferences-desktop-display", "video-display"],
+        "settings-workspaces": ["view-app-grid"],
+        "settings-input": ["preferences-desktop-keyboard", "input-keyboard"],
+        "settings-power": ["preferences-system-power"],
+        "settings-audio": ["preferences-desktop-sound"],
+        "settings-shortcuts": ["input-keyboard", "preferences-desktop-keyboard"],
+        "settings-defaults": ["preferences-other", "applications-other"],
+        "settings-notifications": ["indicator-messages-new", "mail-unread"],
+        "settings-host": ["network-server"],
+        "settings-ssh": ["utilities-terminal"],
+        "settings-scenarios": ["folder-projects"]
     })
     function icona(nome) {
         if (icone[nome]) return icone[nome]

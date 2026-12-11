@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- betterbird - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- betterbird - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#ff2e97"/><stop offset="1" stop-color="#b04dff"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g><path d="M6 14 H58 V50 H6 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M6 14 L16 22 M58 14 L48 22" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M21.29 25.56 L26.35 25.56 Q29.92 25.56 29.92 29.28 Q29.92 33.00 26.35 33.00 L21.29 33.00 M26.35 33.00 Q30.51 33.00 30.51 36.72 Q30.51 40.44 26.35 40.44 L21.29 40.44 L21.29 25.56" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M33.79 25.56 L38.84 25.56 Q42.42 25.56 42.42 29.28 Q42.42 33.00 38.84 33.00 L33.79 33.00 M38.84 33.00 Q43.01 33.00 43.01 36.72 Q43.01 40.44 38.84 40.44 L33.79 40.44 L33.79 25.56" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>

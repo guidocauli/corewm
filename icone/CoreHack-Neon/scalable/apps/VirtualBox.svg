@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- VirtualBox - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- VirtualBox - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#966eff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g><path d="M6 8 H58 V44 H6 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M32 44 V52" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M20 54 H44" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M10 12 H14" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M22.18 19.18 L26.27 32.82 L30.36 19.18" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M33.64 19.18 L38.27 19.18 Q41.55 19.18 41.55 22.59 Q41.55 26.00 38.27 26.00 L33.64 26.00 M38.27 26.00 Q42.09 26.00 42.09 29.41 Q42.09 32.82 38.27 32.82 L33.64 32.82 L33.64 19.18" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>

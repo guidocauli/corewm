@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- engrampa - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- engrampa - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#2d7dff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g><path d="M14 6 H50 V58 H14 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M32 6 V10 M28 10 H32 M32 14 H36 M28 18 H32" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M30.44 32.49 L22.63 32.49 L22.63 45.51 L30.44 45.51 M22.63 39.00 L28.61 39.00" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M33.56 45.51 L33.56 32.49 L41.37 45.51 L41.37 32.49" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>

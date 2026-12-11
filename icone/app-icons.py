@@ -33,7 +33,7 @@ def svg(titolo, elementi, colori):
             extra = f' fill="none" stroke="#ffffff" stroke-width="{w}" stroke-opacity="{op}"'
         return "<g>" + "".join(e[:-2] + extra + "/>" for e in elementi) + "</g>"
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- {titolo} - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- {titolo} - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 {strato(7.6, 0.07)}
@@ -240,7 +240,7 @@ F = {
     ("foot", [], "@orme"), ("gnome-terminal", ["org.gnome.Terminal"], "GT"), ("kgx", ["org.gnome.Console"], "CN"),
     ("kitty", [], "KI"), ("konsole", ["org.kde.konsole"], "KO"), ("lxterminal", [], "LX"), ("mate-terminal", [], "MT"),
     ("org.wezfurlong.wezterm", [], "WZ"), ("xfce4-terminal", ["org.xfce.terminal"], "XF"),
-    ("terminator", [], "@mirino"), ("xterm", [], "X")]),
+    ("terminator", [], "@mirino"), ("xterm", [], "X"), ("mini.xterm", [], "XM")]),
  "virtuali": ("virtuale", "VirtualBox", "virtual-machine", [], [
     ("VirtualBox", ["virtualbox"], "VB"), ("gnome-boxes", ["org.gnome.Boxes"], "BX"),
     ("virt-manager", ["org.virt_manager.virt-manager"], "VM"), ("virt-viewer", [], "@occhio"),
@@ -251,7 +251,8 @@ F = {
     ("onlyoffice-desktopeditors", [], "OO"), ("wps-office-wpsmain", [], "WR")]),
  "calcolatrici": ("calcolatrice", "accessories-calculator", "accessories-calculator", [], [
     ("galculator", [], "GA"), ("gnome-calculator", ["org.gnome.Calculator"], "GC"),
-    ("qalculate", ["io.github.Qalculate", "qalculate-gtk"], "Q"), ("kcalc", ["org.kde.kcalc"], "KC"), ("mate-calc", [], "MC")]),
+    ("qalculate", ["io.github.Qalculate", "qalculate-gtk"], "Q"), ("kcalc", ["org.kde.kcalc"], "KC"), ("mate-calc", [], "MC"),
+    ("libreoffice-math", ["org.libreoffice.LibreOffice.math"], "LM")]),
  "caratteri": ("caratteri", "accessories-character-map", "accessories-character-map", ["fonts", "preferences-desktop-font"], [
     ("font-manager", [], "FM"), ("gnome-font-viewer", ["org.gnome.font-viewer"], "FV"), ("gucharmap", [], "@omega"),
     ("org.gnome.Characters", [], "CH"), ("kfontview", ["org.kde.kfontview"], "KF")]),
@@ -297,7 +298,8 @@ F = {
  "pittura": ("tavolozza", "applications-painting", "applications-painting", ["image-editor"], [
     ("pinta", ["com.github.PintaProject.Pinta"], "PI"), ("darktable", [], "DT"), ("gimp", ["org.gimp.GIMP"], "GP"),
     ("inkscape", ["org.inkscape.Inkscape"], "IK"), ("kolourpaint", ["org.kde.kolourpaint"], "KP"),
-    ("krita", ["org.kde.krita"], "KR"), ("mypaint", [], "MP"), ("rawtherapee", [], "RT")]),
+    ("krita", ["org.kde.krita"], "KR"), ("mypaint", [], "MP"), ("rawtherapee", [], "RT"),
+    ("libreoffice-draw", ["org.libreoffice.LibreOffice.draw"], "LD"), ("display-im6.q16", ["display-im7.q16", "imagemagick"], "IM")]),
  "archivi": ("archivio", "archive-manager", "archive-manager", ["utilities-file-archiver"], [
     ("ark", ["org.kde.ark"], "AR"), ("engrampa", [], "EN"), ("file-roller", ["org.gnome.FileRoller", "org.gnome.ArchiveManager"], "FR"),
     ("peazip", [], "PZ"), ("xarchiver", [], "XA")]),
@@ -370,7 +372,8 @@ F = {
  "meteo": ("nuvola", "gnome-weather", "weather", [], [
     ("gnome-weather", ["org.gnome.Weather"], "GW"), ("kweather", ["org.kde.kweather"], "KW")]),
  "fogli": ("griglia", "gnumeric", "office-spreadsheet", [], [
-    ("gnumeric", [], "GN"), ("libreoffice-calc", ["org.libreoffice.LibreOffice.calc"], "LC"), ("wps-office-etmain", [], "ET")]),
+    ("gnumeric", [], "GN"), ("libreoffice-calc", ["org.libreoffice.LibreOffice.calc"], "LC"), ("wps-office-etmain", [], "ET"),
+    ("libreoffice-base", ["org.libreoffice.LibreOffice.base"], "LB")]),
  "aiuto": ("aiuto", "help-about", "help-about", ["help-browser", "help-contents", "system-help"], [
     ("khelpcenter", ["org.kde.khelpcenter"], "KH"), ("yelp", ["org.gnome.Yelp"], "YE")]),
  "presentazioni": ("lavagna", "libreoffice-impress", "office-presentation", [], [
@@ -404,14 +407,19 @@ def costruisci(apps, scrivi=True):
     fatti, link = 0, 0
     tutti = {}
     for fam, (sag, base, generico, generici, prog) in F.items():
+        fg = os.path.join(apps, generico + ".svg")
         fb = os.path.join(apps, base + ".svg")
-        if os.path.islink(fb):
+        if generico != base and os.path.isfile(fg) and not os.path.islink(fg):
+            fb = fg          # già separato in un giro precedente
+        elif os.path.islink(fb):
             fb = os.path.join(apps, os.readlink(fb))
         if not os.path.exists(fb):
             errori.append(f"{fam}: manca il disegno di base {base}")
             continue
         colori = colori_di(fb)
         disegno_base = open(fb).read()
+        if fb != fg and "(app-icons.py)" in disegno_base:
+            errori.append(f"{fam}: {base} è già l'icona di un programma e manca {generico}")
         segni = set()
         for nome, alias, segno in prog:
             if segno in segni:

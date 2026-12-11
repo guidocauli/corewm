@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- audacity - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- audacity - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#ffc13b"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g><path d="M6 10 H58 V54 H6 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M11 46 L17 46 L20 40 L24 50 L28 43 L32 47 L36 42 L40 48 L44 44 L47 46 L53 46" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M23.07 31.20 L26.79 18.80 L30.51 31.20 M24.56 26.49 L29.02 26.49" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M33.49 18.80 L33.49 27.48 Q33.49 31.20 37.21 31.20 Q40.93 31.20 40.93 27.48 L40.93 18.80" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- kweather - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- kweather - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#ff2e97"/><stop offset="1" stop-color="#b04dff"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g><path d="M16 48 H48 C58 48 60 34 50 32 C50 20 34 16 28 26 C18 22 10 30 14 38 C6 40 8 48 16 48 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M24.36 33.04 L24.36 42.96 M30.31 33.04 L24.36 39.19 M26.35 37.40 L30.31 42.96" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M32.69 33.04 L34.43 42.96 L36.17 36.21 L37.90 42.96 L39.64 33.04" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>

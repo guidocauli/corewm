@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- lutris - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- lutris - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#2d7dff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g><path d="M14 20 H50 C60 20 62 46 53 49 C46 51 44 42 39 42 H25 C20 42 18 51 11 49 C2 46 4 20 14 20 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M24.41 24.73 L24.41 35.27 L30.74 35.27" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M33.26 24.73 L33.26 32.11 Q33.26 35.27 36.43 35.27 Q39.59 35.27 39.59 32.11 L39.59 24.73" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<!-- mpv - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<!-- mpv - CoreHack Neon (app-icons.py), Guido Cauli <guido.cauli@gmail.com> -->
 <defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#00e5ff"/><stop offset="1" stop-color="#7b74ff"/></linearGradient></defs>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g><path d="M6 10 H58 V54 H6 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M11 15 V18 M11 24 V27 M11 33 V36 M11 42 V45 M11 50 V51" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M53 15 V18 M53 24 V27 M53 33 V36 M53 42 V45 M53 50 V51" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M20.54 39.44 L20.54 24.56 L25.75 33.49 L30.96 24.56 L30.96 39.44" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M34.53 39.44 L34.53 24.56 L39.59 24.56 Q43.46 24.56 43.46 28.58 Q43.46 32.60 39.59 32.60 L34.53 32.60" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>
