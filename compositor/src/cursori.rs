@@ -287,6 +287,56 @@ pub fn disegna(t: &Tema, icona: CursorIcon, fase: u8, scala: f64) -> (MemoryRend
     (buf, (w, h), punta)
 }
 
+/// Lato logico del distintivo del trascinamento.
+pub const LATO_DISTINTIVO: f64 = 20.0;
+
+/// Fase (nella cache dei cursori) dei distintivi del trascinamento: forme
+/// Copy e Alias con questa fase sono il «+» e gli anelli, non i cursori.
+pub const FASE_DISTINTIVO: u8 = 255;
+
+/// L'azione di un trascinamento secondo i tasti premuti, per il distintivo:
+/// None = sposta (niente distintivo), Copy = «+», Alias = anelli (collega).
+pub fn distintivo_per_tasti(ctrl: bool, shift: bool, alt: bool) -> Option<CursorIcon> {
+    if alt || (ctrl && shift) {
+        Some(CursorIcon::Alias)
+    } else if ctrl {
+        Some(CursorIcon::Copy)
+    } else {
+        None
+    }
+}
+
+/// Il distintivo accanto all'icona trascinata: un tondo scuro con «+»
+/// (copia) o due anelli intrecciati (collega).
+pub fn distintivo_trascinamento(t: &Tema, forma: CursorIcon, scala: f64) -> (MemoryRenderBuffer, (i32, i32), (f64, f64)) {
+    let lato_px = ((LATO_DISTINTIVO * scala).round() as u32).max(8);
+    // disegnato su una griglia di 16 e portato al lato del distintivo
+    let k = lato_px as f32 / 16.0;
+    let mut p = Pennello { pix: Pixmap::new(lato_px, lato_px).unwrap(), tf: Tf::from_scale(k, k), t };
+    p.pieno(&percorso(|pb| pb.push_circle(8.0, 8.0, 7.0)));
+    let mut l = Paint::default();
+    l.anti_alias = true;
+    l.set_color(p.accento());
+    if forma == CursorIcon::Alias {
+        let anelli = percorso(|pb| {
+            pb.push_circle(6.0, 8.0, 2.7);
+            pb.push_circle(10.0, 8.0, 2.7);
+        });
+        p.pix.stroke_path(&anelli, &l, &Stroke { width: 1.3, ..Default::default() }, p.tf, None);
+    } else {
+        let piu = percorso(|pb| {
+            pb.move_to(4.6, 8.0);
+            pb.line_to(11.4, 8.0);
+            pb.move_to(8.0, 4.6);
+            pb.line_to(8.0, 11.4);
+        });
+        p.pix.stroke_path(&piu, &l, &Stroke { width: 1.7, line_cap: LineCap::Round, ..Default::default() }, p.tf, None);
+    }
+    let (w, h) = (p.pix.width() as i32, p.pix.height() as i32);
+    let buf = MemoryRenderBuffer::from_slice(&p.pix.take(), Fourcc::Abgr8888, (w, h), 1, Transform::Normal, None);
+    (buf, (w, h), (LATO_DISTINTIVO / 2.0, LATO_DISTINTIVO / 2.0))
+}
+
 #[cfg(test)]
 fn immagine(t: &Tema, icona: CursorIcon, fase: u8, scala: f64) -> Pixmap {
     disegna_pixmap(t, icona, fase, scala).0
@@ -543,6 +593,26 @@ mod prove {
                 foglio.draw_pixmap(cx, cy, pix.as_ref(), &tiny_skia::PixmapPaint::default(), Tf::identity(), None);
             }
             foglio.save_png(file).unwrap();
+        }
+    }
+}
+
+#[cfg(test)]
+mod prove_distintivo {
+    use super::*;
+
+    #[test]
+    fn tasti_e_distintivi() {
+        assert_eq!(distintivo_per_tasti(false, false, false), None);
+        assert_eq!(distintivo_per_tasti(false, true, false), None); // Shift sposta: niente
+        assert_eq!(distintivo_per_tasti(true, false, false), Some(CursorIcon::Copy));
+        assert_eq!(distintivo_per_tasti(false, false, true), Some(CursorIcon::Alias));
+        assert_eq!(distintivo_per_tasti(true, true, false), Some(CursorIcon::Alias));
+        let t = Tema::default();
+        for f in [CursorIcon::Copy, CursorIcon::Alias] {
+            let (_, px, c) = distintivo_trascinamento(&t, f, 2.0);
+            assert_eq!(px, (40, 40));
+            assert_eq!(c, (10.0, 10.0));
         }
     }
 }

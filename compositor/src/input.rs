@@ -1490,6 +1490,8 @@ impl CoreWm {
         if self.trascinamento.is_some() {
             let seat = self.seat.clone();
             smithay::wayland::selection::data_device::refresh_dnd_action(&seat, self);
+            // il distintivo (copia, collega) sull'icona cambia subito
+            crate::tty::sveglia(self);
         }
         // un tasto può aver cambiato layout (grp:alt_shift_toggle…)
         self.aggiorna_layout();

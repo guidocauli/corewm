@@ -930,6 +930,34 @@ fn sotto_il_mouse<R: Renderer + ImportAll + ImportMem>(
     if st.trascinamento.is_some() && !st.seat.get_pointer().map(|p| p.is_grabbed()).unwrap_or(false) {
         st.trascinamento = None;
     }
+    // copia o collega (Ctrl, Alt o Ctrl+Shift): un distintivo sull'angolo
+    // dell'icona trascinata; senza (sposta) niente
+    if st.trascinamento.is_some() {
+        let m = st.seat.get_keyboard().map(|k| k.modifier_state()).unwrap_or_default();
+        if let Some(forma) = crate::cursori::distintivo_per_tasti(m.ctrl, m.shift, m.alt) {
+            let chiave = (forma, crate::cursori::FASE_DISTINTIVO, (scala.x * 100.0).round() as u32);
+            if !st.cursori.contains_key(&chiave) {
+                st.cursori.insert(chiave, crate::cursori::distintivo_trascinamento(&st.tema, forma, scala.x));
+            }
+            if let Some((buf, px, centro)) = st.cursori.get(&chiave) {
+                let lato = crate::cursori::LATO_DISTINTIVO as i32;
+                // sul bordo alto dell'icona (che pende in basso a destra della
+                // punta), a destra della freccia del cursore
+                let pos = rel + Point::from((30.0, 12.0)) - Point::from(*centro);
+                if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
+                    r,
+                    pos.to_physical(scala),
+                    buf,
+                    None,
+                    Some(smithay::utils::Rectangle::from_size((px.0 as f64, px.1 as f64).into())),
+                    Some((lato, lato).into()),
+                    Kind::Unspecified,
+                ) {
+                    v.push(Elemento::Memoria(e));
+                }
+            }
+        }
+    }
     let tipo = match &st.trascinamento {
         Some(t) => {
             if let Some(icona) = t.icona.as_ref().filter(|s| smithay::utils::IsAlive::alive(*s)) {
