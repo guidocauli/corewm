@@ -1,1 +1,10 @@
-cheese.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- webcamoid - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#ff4d5e"/><stop offset="1" stop-color="#ff2e97"/></linearGradient></defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g><path d="M6 20 H20 L24 13 H40 L44 20 H58 V52 H6 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M21.50 29.18 L23.88 42.82 L26.27 33.54 L28.66 42.82 L31.05 29.18" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M42.50 31.36 Q40.87 29.18 38.68 29.18 Q34.32 29.18 34.32 36.00 Q34.32 42.82 38.68 42.82 Q40.87 42.82 42.50 40.64" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>
+<g><path d="M6 20 H20 L24 13 H40 L44 20 H58 V52 H6 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/><path d="M21.50 29.18 L23.88 42.82 L26.27 33.54 L28.66 42.82 L31.05 29.18" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/><path d="M42.50 31.36 Q40.87 29.18 38.68 29.18 Q34.32 29.18 34.32 36.00 Q34.32 42.82 38.68 42.82 Q40.87 42.82 42.50 40.64" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/></g>
+<g><path d="M6 20 H20 L24 13 H40 L44 20 H58 V52 H6 Z" fill="none" stroke="url(#g0)" stroke-width="3"/><path d="M21.50 29.18 L23.88 42.82 L26.27 33.54 L28.66 42.82 L31.05 29.18" fill="none" stroke="url(#g0)" stroke-width="3"/><path d="M42.50 31.36 Q40.87 29.18 38.68 29.18 Q34.32 29.18 34.32 36.00 Q34.32 42.82 38.68 42.82 Q40.87 42.82 42.50 40.64" fill="none" stroke="url(#g0)" stroke-width="3"/></g>
+<g><path d="M6 20 H20 L24 13 H40 L44 20 H58 V52 H6 Z" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/><path d="M21.50 29.18 L23.88 42.82 L26.27 33.54 L28.66 42.82 L31.05 29.18" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/><path d="M42.50 31.36 Q40.87 29.18 38.68 29.18 Q34.32 29.18 34.32 36.00 Q34.32 42.82 38.68 42.82 Q40.87 42.82 42.50 40.64" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/></g>
+</g>
+</svg>

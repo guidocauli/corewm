@@ -25,13 +25,21 @@ Poi scegli "CoreHack Neon" / then pick "CoreHack Neon":
 
 ## Cosa contiene / What's inside
 
-178 icone disegnate e 757 nomi alternativi (link simbolici) / 178 drawn icons and 757 alternative names (symlinks):
+458 icone disegnate e 485 nomi alternativi (link simbolici) / 458 drawn icons and 485 alternative names (symlinks):
 cartelle e luoghi, dispositivi, azioni, stati, tipi di file, categorie e pannelli delle impostazioni, e le app più
 diffuse (terminali, browser, posta, file manager, editor, lettori, ufficio, giochi, strumenti di sistema). Le icone
 che mancano vengono da Adwaita, Breeze o hicolor (`Inherits`); le icone "-symbolic" della barra di GNOME restano
 quelle monocromatiche del sistema.
 
-Le icone delle app sono simboli generici (un globo per i browser, un prompt per i terminali): nessun logo di marchi.
+Ogni programma ha la sua icona: la sagoma della famiglia (un globo per i browser, uno schermo per i terminali, una
+busta per la posta) con dentro un emblema o le iniziali al neon, e una tinta propria; due programmi diversi non
+condividono mai lo stesso disegno. I nomi generici (web-browser, utilities-terminal, mail-client…) restano sul disegno
+di famiglia. Nessun logo di marchi: emblemi originali e iniziali del nome. Le icone dei programmi si rigenerano con
+`python3 ../app-icons.py`.
+
+Every program has its own icon: the family outline (a globe for browsers, a screen for terminals, an envelope for
+mail) with a neon emblem or the initials inside, and its own tint; two different programs never share a drawing.
+Generic names stay on the family drawing. No brand logos: original emblems and initials.
 
 ## Rigenerare / Rebuild
 

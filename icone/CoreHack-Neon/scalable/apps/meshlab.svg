@@ -1,1 +1,10 @@
-applications-3d.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- meshlab - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#ff4d5e"/><stop offset="1" stop-color="#ff2e97"/></linearGradient></defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g><path d="M32.0 7.0 L53.7 19.5 L53.7 44.5 L32.0 57.0 L10.3 44.5 L10.3 19.5 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M19.59 40.06 L19.59 23.94 L25.23 33.61 L30.87 23.94 L30.87 40.06" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M34.74 23.94 L34.74 40.06 L44.41 40.06" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>
+<g><path d="M32.0 7.0 L53.7 19.5 L53.7 44.5 L32.0 57.0 L10.3 44.5 L10.3 19.5 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/><path d="M19.59 40.06 L19.59 23.94 L25.23 33.61 L30.87 23.94 L30.87 40.06" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/><path d="M34.74 23.94 L34.74 40.06 L44.41 40.06" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/></g>
+<g><path d="M32.0 7.0 L53.7 19.5 L53.7 44.5 L32.0 57.0 L10.3 44.5 L10.3 19.5 Z" fill="none" stroke="url(#g0)" stroke-width="3"/><path d="M19.59 40.06 L19.59 23.94 L25.23 33.61 L30.87 23.94 L30.87 40.06" fill="none" stroke="url(#g0)" stroke-width="3"/><path d="M34.74 23.94 L34.74 40.06 L44.41 40.06" fill="none" stroke="url(#g0)" stroke-width="3"/></g>
+<g><path d="M32.0 7.0 L53.7 19.5 L53.7 44.5 L32.0 57.0 L10.3 44.5 L10.3 19.5 Z" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/><path d="M19.59 40.06 L19.59 23.94 L25.23 33.61 L30.87 23.94 L30.87 40.06" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/><path d="M34.74 23.94 L34.74 40.06 L44.41 40.06" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/></g>
+</g>
+</svg>

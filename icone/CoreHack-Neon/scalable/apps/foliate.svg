@@ -1,1 +1,10 @@
-atril.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- foliate - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#2d7dff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g><path d="M6 12 C16 8 26 10 32 15 C38 10 48 8 58 12 V52 C48 48 38 50 32 55 C26 50 16 48 6 52 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M21.20 42.80 Q21.20 21.20 42.80 21.20 Q42.80 42.80 21.20 42.80 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M21.20 42.80 L36.80 27.20" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>
+<g><path d="M6 12 C16 8 26 10 32 15 C38 10 48 8 58 12 V52 C48 48 38 50 32 55 C26 50 16 48 6 52 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/><path d="M21.20 42.80 Q21.20 21.20 42.80 21.20 Q42.80 42.80 21.20 42.80 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/><path d="M21.20 42.80 L36.80 27.20" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/></g>
+<g><path d="M6 12 C16 8 26 10 32 15 C38 10 48 8 58 12 V52 C48 48 38 50 32 55 C26 50 16 48 6 52 Z" fill="none" stroke="url(#g0)" stroke-width="3"/><path d="M21.20 42.80 Q21.20 21.20 42.80 21.20 Q42.80 42.80 21.20 42.80 Z" fill="none" stroke="url(#g0)" stroke-width="3"/><path d="M21.20 42.80 L36.80 27.20" fill="none" stroke="url(#g0)" stroke-width="3"/></g>
+<g><path d="M6 12 C16 8 26 10 32 15 C38 10 48 8 58 12 V52 C48 48 38 50 32 55 C26 50 16 48 6 52 Z" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/><path d="M21.20 42.80 Q21.20 21.20 42.80 21.20 Q42.80 42.80 21.20 42.80 Z" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/><path d="M21.20 42.80 L36.80 27.20" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/></g>
+</g>
+</svg>

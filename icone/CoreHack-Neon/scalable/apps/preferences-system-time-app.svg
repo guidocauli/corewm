@@ -1,1 +1,10 @@
-gnome-clocks.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- org.gnome.clocks - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#ffc13b"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient></defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g><circle cx="32" cy="32" r="23" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M32 18 V32 L42 38" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>
+<g><circle cx="32" cy="32" r="23" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/><path d="M32 18 V32 L42 38" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/></g>
+<g><circle cx="32" cy="32" r="23" fill="none" stroke="url(#g0)" stroke-width="3"/><path d="M32 18 V32 L42 38" fill="none" stroke="url(#g0)" stroke-width="3"/></g>
+<g><circle cx="32" cy="32" r="23" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/><path d="M32 18 V32 L42 38" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/></g>
+</g>
+</svg>

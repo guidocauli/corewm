@@ -1,1 +1,10 @@
-caja.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- nautilus - CoreHack Neon, Guido Cauli <guido.cauli@gmail.com> -->
+<defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop offset="0" stop-color="#ff2e97"/><stop offset="1" stop-color="#b04dff"/></linearGradient></defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g><path d="M6 14 H24 L30 20 H58 V52 H6 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/><path d="M32.00 37.00 Q34.20 34.80 35.30 37.00 Q36.40 40.30 32.00 41.40 Q26.50 41.40 26.50 37.00 Q26.50 30.40 33.10 30.40 Q40.80 30.40 40.80 38.10 Q40.80 46.90 32.00 46.90 Q22.10 46.90 22.10 37.00" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="7.6" stroke-opacity="0.07"/></g>
+<g><path d="M6 14 H24 L30 20 H58 V52 H6 Z" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/><path d="M32.00 37.00 Q34.20 34.80 35.30 37.00 Q36.40 40.30 32.00 41.40 Q26.50 41.40 26.50 37.00 Q26.50 30.40 33.10 30.40 Q40.80 30.40 40.80 38.10 Q40.80 46.90 32.00 46.90 Q22.10 46.90 22.10 37.00" fill="none" fill-opacity="0" stroke="url(#g0)" stroke-width="4.8" stroke-opacity="0.24"/></g>
+<g><path d="M6 14 H24 L30 20 H58 V52 H6 Z" fill="none" stroke="url(#g0)" stroke-width="3"/><path d="M32.00 37.00 Q34.20 34.80 35.30 37.00 Q36.40 40.30 32.00 41.40 Q26.50 41.40 26.50 37.00 Q26.50 30.40 33.10 30.40 Q40.80 30.40 40.80 38.10 Q40.80 46.90 32.00 46.90 Q22.10 46.90 22.10 37.00" fill="none" stroke="url(#g0)" stroke-width="3"/></g>
+<g><path d="M6 14 H24 L30 20 H58 V52 H6 Z" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/><path d="M32.00 37.00 Q34.20 34.80 35.30 37.00 Q36.40 40.30 32.00 41.40 Q26.50 41.40 26.50 37.00 Q26.50 30.40 33.10 30.40 Q40.80 30.40 40.80 38.10 Q40.80 46.90 32.00 46.90 Q22.10 46.90 22.10 37.00" fill="none" stroke="#ffffff" stroke-width="0.84" stroke-opacity="0.4"/></g>
+</g>
+</svg>
