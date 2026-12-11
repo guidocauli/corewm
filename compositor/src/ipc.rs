@@ -28,6 +28,8 @@
 //   {"cmd":"task-rect","app":"foot","output":"DP-1","x":0,"y":0,"w":160,"h":30}
 //                                      dov'è nella barra il tasto di una finestra che compare
 //   {"cmd":"nest"}                      nido degli spazi (apre o chiude)
+//   {"cmd":"dnd-mods"}                  tasti premuti all'ultimo rilascio di un
+//                                       trascinamento (ctrl, shift, alt, age_ms)
 //   {"cmd":"action","name":"focus-right"}  un'azione delle scorciatoie (vedi [shortcuts])
 //   {"cmd":"reload"}                    ricarica tema, configurazione, monitor e shell;
 //                                       "ion_updated": serve uscire e rientrare
@@ -517,6 +519,13 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
                 Err(e) => errore(&e),
             },
             None => errore("setenv: vars {NAME: value}"),
+        },
+        "dnd-mods" => match st.ultimo_rilascio {
+            Some((ctrl, shift, alt, quando)) => json!({
+                "ok": true, "ctrl": ctrl, "shift": shift, "alt": alt,
+                "age_ms": quando.elapsed().as_millis() as u64
+            }),
+            None => json!({ "ok": true, "none": true }),
         },
         "nest" => {
             st.esegui_azione(crate::input::Azione::Nido);

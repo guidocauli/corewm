@@ -16,6 +16,12 @@ Modifiche rispetto alla versione pubblicata:
   a tutta larghezza con zona esclusiva riservano il loro spazio per prime,
   così arrivano da un bordo all'altro qualunque sia l'ordine di creazione dei
   pannelli (scelta di Core:WM, non una correzione: resta anche dopo).
+- `src/wayland/selection/data_device/dnd_grab.rs` e `mod.rs`: nuova funzione
+  pubblica `refresh_dnd_action(seat, handler)`. Rifà la scelta dell'azione del
+  trascinamento in corso con `action_choice` e la comunica a sorgente e
+  destinazione; ION la chiama quando cambiano i tasti modificatori. L'offerta
+  attiva resta nei dati del seat (`CurrentDnd`) con le azioni chieste dalla
+  destinazione (scelta di Core:WM, non una correzione: resta anche dopo).
 - `src/lib.rs`: `#![allow(warnings)]`.
 
 Da togliere quando una versione di Smithay pubblicata conterrà le correzioni

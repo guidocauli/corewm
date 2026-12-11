@@ -1486,6 +1486,11 @@ impl CoreWm {
             }
             FilterResult::Forward
         });
+        // durante un trascinamento i tasti cambiano l'azione (copia, sposta, chiedi)
+        if self.trascinamento.is_some() {
+            let seat = self.seat.clone();
+            smithay::wayland::selection::data_device::refresh_dnd_action(&seat, self);
+        }
         // un tasto può aver cambiato layout (grp:alt_shift_toggle…)
         self.aggiorna_layout();
         if let Some(a) = azione {

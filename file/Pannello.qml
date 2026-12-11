@@ -113,25 +113,60 @@ FocusScope {
         }, () => pan.vai(l, p, true))
     }
     function ricarica() {
-        const sel = selezione, cur = cursore >= 0 && cursore < elenco.length ? elenco[cursore].path : ""
         const n = giroVai
         Core.richiesta("list", { place: luogo, path: percorso, hidden: nascosti }, d => {
             if (n !== pan.giroVai || d.place !== pan.luogo || d.path !== pan.percorso) return
-            // il nuovo elenco riparte dall'alto: si torna dove si era
-            const vista = pan.icone ? griglia : lista, y = vista.contentY
-            pan.voci = d.entries
-            Qt.callLater(() => vista.contentY = Math.max(0, Math.min(y, vista.contentHeight - vista.height)))
-            pan.scrivibile = d.writable
-            pan.erroreCartella = ""
-            const nuova = {}
-            for (const v of d.entries) if (sel[v.path]) nuova[v.path] = true
-            pan.selezione = nuova
-            const i = pan.elenco.findIndex(v => v.path === cur)
-            pan.cursore = i >= 0 ? i : Math.min(pan.cursore, pan.elenco.length - 1)
-            pan.scegliCreato()
+            pan.applicaElenco(d)
         }, e => pan.erroreCartella = e)
     }
+    // un elenco nuovo della cartella attuale: restano scorrimento, scelta e cursore
+    function applicaElenco(d) {
+        const sel = selezione, cur = cursore >= 0 && cursore < elenco.length ? elenco[cursore].path : ""
+        // il nuovo elenco riparte dall'alto: si torna dove si era
+        const vista = icone ? griglia : lista, y = vista.contentY
+        voci = d.entries
+        Qt.callLater(() => vista.contentY = Math.max(0, Math.min(y, vista.contentHeight - vista.height)))
+        scrivibile = d.writable
+        erroreCartella = ""
+        const nuova = {}
+        for (const v of d.entries) if (sel[v.path]) nuova[v.path] = true
+        selezione = nuova
+        const i = elenco.findIndex(v => v.path === cur)
+        cursore = i >= 0 ? i : Math.min(cursore, elenco.length - 1)
+        scegliCreato()
+    }
     onNascostiChanged: if (percorso !== "") { ricarica(); Qt.callLater(aggiornaColonne, true) }
+
+    // Aggiornamento periodico: la cartella si rilegge da sola (anche le
+    // modifiche fatte da altri programmi) e la vista cambia solo se l'elenco
+    // è diverso. Ogni 3 s in locale, 10 s nei luoghi remoti; con cartelle
+    // grandi o lente da leggere l'intervallo si allunga (5 ms per voce, 20
+    // volte la durata della lettura).
+    property string firmaVoci: ""
+    onVociChanged: firmaVoci = JSON.stringify(voci)
+    property int durataLettura: 0
+    readonly property int intervalloAgg: Math.max(luogo === "" ? 3000 : 10000, durataLettura * 20, voci.length * 5)
+    Timer {
+        interval: pan.intervalloAgg
+        repeat: true
+        running: pan.percorso !== "" && !pan.inRicerca
+        onTriggered: pan.ricontrolla()
+    }
+    property bool ricontrollando: false
+    function ricontrolla() {
+        // non durante un caricamento, un trascinamento o un rettangolo di selezione
+        if (ricontrollando || caricamento || inTrascinamento || inRicerca || percorso === "") return
+        ricontrollando = true
+        const n = giroVai, t0 = Date.now()
+        Core.richiesta("list", { place: luogo, path: percorso, hidden: nascosti }, d => {
+            pan.ricontrollando = false
+            pan.durataLettura = Date.now() - t0
+            if (n !== pan.giroVai || d.place !== pan.luogo || d.path !== pan.percorso || pan.inRicerca) return
+            if (JSON.stringify(d.entries) === pan.firmaVoci && d.writable === pan.scrivibile) return
+            pan.applicaElenco(d)
+            if (pan.aColonne) pan.aggiornaColonne(true)
+        }, () => pan.ricontrollando = false)
+    }
     function su() {
         if (inRicerca) { esciRicerca(); return }
         if (percorso === "/" || percorso === "") return
@@ -1330,7 +1365,15 @@ FocusScope {
             Drag.mimeData: dati
             // l'anteprima appesa in basso a destra della punta del puntatore
             Drag.hotSpot: Qt.point(-14, -12)
-            Drag.onDragFinished: a => { pan.inTrascinamento = false; trascina.Drag.active = false; trascina.x = 0; trascina.y = 0 }
+            // a fine trascinamento il pulsante non torna alla MouseArea: si
+            // considera lasciato prima di riportare l'oggetto all'origine,
+            // altrimenti quel movimento farebbe partire un altro trascinamento
+            Drag.onDragFinished: a => {
+                areaTrascinamento.premuto = false
+                trascina.Drag.active = false
+                trascina.x = 0; trascina.y = 0
+                pan.inTrascinamento = false
+            }
         }
         QtObject { id: areaTrascinamento; property bool premuto: false }
         // anteprima del trascinamento: icona del primo file, quanti sono e il
@@ -1418,8 +1461,11 @@ FocusScope {
             if (v.dir) finestra.apriNellAltro(pan, luogo, v.path)
             return
         }
-        // premuto su un elemento già scelto: si trascina tutta la selezione
-        if (!selezione[v.path] || (m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) clic(i, m.modifiers)
+        // premuto su un elemento già scelto: si trascina tutta la selezione;
+        // con Ctrl (copia al rilascio) la scelta cambia solo con un clic senza
+        // trascinare, in cliccato()
+        ctrlSuScelto = !!selezione[v.path] && (m.modifiers & Qt.ControlModifier) && !(m.modifiers & Qt.ShiftModifier)
+        if (!selezione[v.path] || (!ctrlSuScelto && (m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)))) clic(i, m.modifiers)
         else cursore = i
         const percorsi = percorsiSelezionati()
         const uri = luogo === "" ? percorsi.map(p => "file://" + encodeURI(p)).join("\r\n") : ""
@@ -1455,8 +1501,10 @@ FocusScope {
             if (!ok) trascina.Drag.active = true
         }
     }
+    property bool ctrlSuScelto: false
     function cliccato(i, m) {
         if (m.button !== Qt.LeftButton) return
+        if (ctrlSuScelto) { ctrlSuScelto = false; clic(i, m.modifiers); return }
         // clic su un elemento già scelto (senza trascinare): solo lui
         if (!(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) && nSelezionati > 1) clic(i, 0)
         if (Core.opz("click") === "single" && !(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) apri(elenco[i])

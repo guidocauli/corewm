@@ -141,6 +141,7 @@ where
                     }
                     // disable the offers
                     self.pending_offers.clear();
+                    set_current_dnd(&self.seat, None);
                     if let Some(offer_data) = self.offer_data.take() {
                         offer_data.lock().unwrap().active = false;
                     }
@@ -166,6 +167,9 @@ where
                         accepted: true,
                         finished: false,
                         chosen_action: DndAction::empty(),
+                        dnd_actions: DndAction::empty(),
+                        preferred: DndAction::empty(),
+                        actions_set: false,
                     }));
                     for device in seat_data
                         .known_data_devices()
@@ -199,6 +203,7 @@ where
                         device.enter(serial.into(), &surface, x, y, Some(&offer));
                         self.pending_offers.push(offer);
                     }
+                    set_current_dnd(&self.seat, Some((offer_data.clone(), self.pending_offers.clone(), source.clone())));
                     self.offer_data = Some(offer_data);
                 } else {
                     // only send if we are on a surface of the same client
@@ -503,6 +508,49 @@ struct OfferData {
     accepted: bool,
     finished: bool,
     chosen_action: DndAction,
+    // CoreWM: le azioni chieste dalla destinazione, per rifare la scelta
+    // quando cambiano i tasti modificatori (refresh_dnd_action)
+    dnd_actions: DndAction,
+    preferred: DndAction,
+    actions_set: bool,
+}
+
+/// CoreWM: l'offerta del trascinamento in corso, nei dati del seat.
+#[derive(Debug, Default)]
+struct CurrentDnd(RefCell<Option<(Arc<Mutex<OfferData>>, Vec<WlDataOffer>, WlDataSource)>>);
+
+fn set_current_dnd<D: SeatHandler + 'static>(seat: &Seat<D>, v: Option<(Arc<Mutex<OfferData>>, Vec<WlDataOffer>, WlDataSource)>) {
+    seat.user_data().insert_if_missing(CurrentDnd::default);
+    if let Some(c) = seat.user_data().get::<CurrentDnd>() {
+        *c.0.borrow_mut() = v;
+    }
+}
+
+/// CoreWM: rifà la scelta dell'azione del trascinamento in corso (per
+/// esempio perché sono cambiati i tasti modificatori) con
+/// `DataDeviceHandler::action_choice`, e la comunica a sorgente e
+/// destinazione se è cambiata.
+pub fn refresh_dnd_action<D>(seat: &Seat<D>, handler: &mut D)
+where
+    D: DataDeviceHandler + SeatHandler + 'static,
+{
+    let Some(cur) = seat.user_data().get::<CurrentDnd>().and_then(|c| c.0.borrow().clone()) else {
+        return;
+    };
+    let (data, offers, source) = cur;
+    let mut data = data.lock().unwrap();
+    if !data.active || data.dropped || !data.actions_set || !source.is_alive() {
+        return;
+    }
+    let source_actions = with_source_metadata(&source, |meta| meta.dnd_action).unwrap_or_else(|_| DndAction::empty());
+    let chosen_action = handler.action_choice(source_actions & data.dnd_actions, data.preferred);
+    if chosen_action != data.chosen_action {
+        data.chosen_action = chosen_action;
+        for offer in offers.iter().filter(|o| o.is_alive()) {
+            offer.action(chosen_action);
+        }
+        source.action(chosen_action);
+    }
 }
 
 #[derive(Debug)]
@@ -627,6 +675,9 @@ where
             let source_actions =
                 with_source_metadata(source, |meta| meta.dnd_action).unwrap_or_else(|_| DndAction::empty());
             let possible_actions = source_actions & dnd_actions;
+            data.dnd_actions = dnd_actions;
+            data.preferred = preferred_action;
+            data.actions_set = true;
             let chosen_action = handler.action_choice(possible_actions, preferred_action);
             // check that the user provided callback respects that one precise action should be chosen
             debug_assert!(

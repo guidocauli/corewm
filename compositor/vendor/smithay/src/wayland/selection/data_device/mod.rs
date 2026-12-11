@@ -100,7 +100,7 @@ mod server_dnd_grab;
 mod source;
 
 pub use device::{DataDeviceUserData, DND_ICON_ROLE};
-pub use dnd_grab::DnDGrab;
+pub use dnd_grab::{refresh_dnd_action, DnDGrab};
 pub use server_dnd_grab::ServerDnDGrab;
 pub use source::{with_source_metadata, DataSourceUserData, SourceMetadata};
 

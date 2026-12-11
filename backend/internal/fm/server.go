@@ -32,6 +32,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"corewm/internal/comp"
 	"corewm/internal/i18n"
 )
 
@@ -310,6 +311,14 @@ func (s *Server) op(r Request) (any, error) {
 			s.send(map[string]any{"event": "thumb", "id": r.ID, "path": p, "thumb": out})
 		})
 		return map[string]int{"count": len(r.Paths)}, nil
+	case "dnd_mods":
+		// i tasti premuti al rilascio di un trascinamento: su Wayland Qt non
+		// li dà alla destinazione, ION li annota (fuori da ION: nessuno)
+		out := map[string]any{}
+		if !comp.Active() || comp.Ask(map[string]any{"cmd": "dnd-mods"}, &out) != nil {
+			return map[string]any{"none": true}, nil
+		}
+		return out, nil
 	case "places":
 		return s.places(), nil
 	case "list":

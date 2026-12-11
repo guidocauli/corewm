@@ -96,14 +96,23 @@ Item {
         if (percorsi.length === 0) return
         const m = drop.modifiers || 0
         drop.accept(Qt.CopyAction)
-        // Ctrl copia, Shift sposta, Ctrl+Shift collega; di serie sposta nello
-        // stesso luogo e copia tra luoghi diversi (come Thunar)
-        if ((m & Qt.ControlModifier) && (m & Qt.ShiftModifier)) {
+        // Qt su Wayland non passa i tasti alla destinazione: si chiedono a ION,
+        // che li annota al rilascio (valgono se il rilascio è appena avvenuto)
+        if (m) { rilascioConTasti(m & Qt.ControlModifier, m & Qt.ShiftModifier, m & Qt.AltModifier, daLuogo, aLuogo, dir, percorsi); return }
+        Core.richiesta("dnd_mods", {}, k => {
+            const ok = k && !k.none && k.age_ms !== undefined && k.age_ms < 3000
+            fin.rilascioConTasti(ok && k.ctrl, ok && k.shift, ok && k.alt, daLuogo, aLuogo, dir, percorsi)
+        }, () => fin.rilascioConTasti(false, false, false, daLuogo, aLuogo, dir, percorsi))
+    }
+    // Ctrl copia, Shift sposta, Alt (o Ctrl+Shift) collega; senza tasti sposta
+    // nello stesso luogo e copia tra luoghi diversi (come Thunar e Dolphin)
+    function rilascioConTasti(ctrl, shift, alt, daLuogo, aLuogo, dir, percorsi) {
+        if (alt || (ctrl && shift)) {
             if (daLuogo !== aLuogo) { avviso(Core.tr("ui.fm_collega_altro_luogo")); return }
             Core.richiesta("connect", { place: aLuogo, paths: percorsi, folder: dir }, null, e => fin.avviso(e))
             return
         }
-        const sposta = (m & Qt.ShiftModifier) ? true : (m & Qt.ControlModifier) ? false : daLuogo === aLuogo
+        const sposta = shift ? true : ctrl ? false : daLuogo === aLuogo
         // spostare nella cartella dove già sono: niente da fare
         const l = sposta && daLuogo === aLuogo ? percorsi.filter(p => (p.replace(/\/[^\/]*$/, "") || "/") !== dir) : percorsi
         if (l.length) attivo.trasferisci(daLuogo, l, aLuogo, dir, sposta)

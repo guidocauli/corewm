@@ -425,6 +425,11 @@ pub struct CoreWm {
     /// Trascinamento (drag and drop) di un client in corso: l'icona che l'app
     /// ha dato, o il tipo di contenuto per l'elemento di Core:WM sotto il mouse.
     pub trascinamento: Option<TrascinamentoDnd>,
+    /// Tasti premuti (ctrl, shift, alt) all'ultimo rilascio di un
+    /// trascinamento, e quando: le app Qt su Wayland non li ricevono e li
+    /// chiedono a ION (comando IPC dnd-mods) per scegliere copia, sposta o
+    /// collega.
+    pub ultimo_rilascio: Option<(bool, bool, bool, std::time::Instant)>,
     /// Elemento sotto il mouse già disegnato, per tipo.
     pub elemento_trascina: Option<(crate::decor::Trascinato, MemoryRenderBuffer)>,
     pub rilevatore: crate::tasti::Rilevatore,
@@ -657,6 +662,7 @@ impl CoreWm {
             premuto_pulsante: None,
             fumetto: None,
             trascinamento: None,
+            ultimo_rilascio: None,
             elemento_trascina: None,
             rilevatore: Default::default(),
             accordo: Default::default(),

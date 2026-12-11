@@ -2,6 +2,7 @@
 //
 // Gestori dei protocolli Wayland.
 
+use smithay::reexports::wayland_server::protocol::wl_data_device_manager::DndAction;
 use smithay::{
     backend::renderer::utils::on_commit_buffer_handler,
     delegate_compositor, delegate_cursor_shape, delegate_data_control, delegate_data_device,
@@ -624,6 +625,31 @@ impl DataDeviceHandler for CoreWm {
     fn data_device_state(&self) -> &DataDeviceState {
         &self.data_device_state
     }
+    /// L'azione di un trascinamento la sceglie il compositore con i tasti
+    /// premuti, come negli altri desktop: Shift sposta, Ctrl copia, Alt (o
+    /// Ctrl+Shift) chiede (i file manager lo usano per il collegamento).
+    /// Senza tasti, l'azione preferita dalla destinazione.
+    fn action_choice(&mut self, available: DndAction, preferred: DndAction) -> DndAction {
+        let m = self.seat.get_keyboard().map(|k| k.modifier_state()).unwrap_or_default();
+        crate::handlers::azione_trascinamento(m.ctrl, m.shift, m.alt, available, preferred)
+    }
+}
+
+/// La scelta dell'azione di un trascinamento (vedi `action_choice`).
+pub fn azione_trascinamento(ctrl: bool, shift: bool, alt: bool, available: DndAction, preferred: DndAction) -> DndAction {
+    let voluta = if alt || (ctrl && shift) {
+        DndAction::Ask
+    } else if ctrl {
+        DndAction::Copy
+    } else if shift {
+        DndAction::Move
+    } else {
+        DndAction::empty()
+    };
+    if !voluta.is_empty() && available.contains(voluta) {
+        return voluta;
+    }
+    smithay::wayland::selection::data_device::default_action_chooser(available, preferred)
 }
 impl ClientDndGrabHandler for CoreWm {
     fn started(&mut self, source: Option<WlDataSource>, icon: Option<WlSurface>, _seat: Seat<Self>) {
@@ -640,6 +666,8 @@ impl ClientDndGrabHandler for CoreWm {
 
     fn dropped(&mut self, target: Option<WlSurface>, validated: bool, _seat: Seat<Self>) {
         self.trascinamento = None;
+        let m = self.seat.get_keyboard().map(|k| k.modifier_state()).unwrap_or_default();
+        self.ultimo_rilascio = Some((m.ctrl, m.shift, m.alt, std::time::Instant::now()));
         // rilasciato su un'altra finestra: prende il fuoco, così la vista (se
         // la striscia è scorsa per raggiungerla) resta su di lei
         let dest = target.filter(|_| validated).and_then(|t| {
@@ -900,3 +928,22 @@ fn modo_kde(
     true
 }
 smithay::delegate_kde_decoration!(CoreWm);
+
+#[cfg(test)]
+mod prove_trascinamento {
+    use super::*;
+
+    #[test]
+    fn tasti_e_azioni() {
+        let tutte = DndAction::Copy | DndAction::Move | DndAction::Ask;
+        assert_eq!(azione_trascinamento(false, true, false, tutte, DndAction::Copy), DndAction::Move);
+        assert_eq!(azione_trascinamento(true, false, false, tutte, DndAction::Move), DndAction::Copy);
+        assert_eq!(azione_trascinamento(false, false, true, tutte, DndAction::Move), DndAction::Ask);
+        assert_eq!(azione_trascinamento(true, true, false, tutte, DndAction::Move), DndAction::Ask);
+        // senza tasti: la preferita della destinazione
+        assert_eq!(azione_trascinamento(false, false, false, tutte, DndAction::Move), DndAction::Move);
+        // il tasto chiede un'azione che la sorgente non offre: si torna alla scelta di base
+        assert_eq!(azione_trascinamento(false, true, false, DndAction::Copy, DndAction::Copy), DndAction::Copy);
+        assert_eq!(azione_trascinamento(false, false, true, DndAction::Copy | DndAction::Move, DndAction::Move), DndAction::Move);
+    }
+}
