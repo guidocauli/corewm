@@ -12,7 +12,8 @@
 //   - preferiti e lanciatori della barra con un id .desktop sparito (l'app ha
 //     cambiato nome del file, es. firefox → org.mozilla.firefox) passano al
 //     nuovo id quando lo si trova senza ambiguità; gli altri si segnalano;
-//   - la cache delle icone delle app perde i file che non esistono più;
+//   - la cache delle icone delle app perde i file che non esistono più e si
+//     rifà l'elenco delle icone proprie dei programmi (app-icons);
 //   - update-desktop-database per ~/.local/share/applications (tipi MIME).
 //
 // --auto: lanciato dalla shell dopo un aggiornamento dei pacchetti (hook di
@@ -306,6 +307,8 @@ func cmdAppsRefresh(args []string) error {
 
 	// 3. cache delle icone e database dei tipi MIME
 	res.IconsDropped = pruneIconCache()
+	// le icone che le app installano da sé (app_icons = "original")
+	_, _ = writeOriginalIcons()
 	if u, err := exec.LookPath("update-desktop-database"); err == nil {
 		_ = exec.Command(u, "-q", filepath.Join(desktop.DataHome(), "applications")).Run()
 	}

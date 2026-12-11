@@ -32,7 +32,7 @@ Item {
     function sorgente(ic) {
         if (!ic) return ""
         if (ic.indexOf("/") === 0 || ic.indexOf("file:") === 0 || ic.indexOf("image:") === 0) return ic
-        return Quickshell.iconPath(ic, true)
+        return Core.iconaPerNome(ic)
     }
     function scegli(id) { scelto(id); aperta = false }
     function alterna() {

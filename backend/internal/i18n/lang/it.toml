@@ -99,6 +99,8 @@ Scenari, temi e lingue
                                 rimette in pari i menu con le app installate: PATH e XDG_DATA_DIRS
                                 del login (cartelle nuove dopo l'accesso, es. Flatpak), id .desktop
                                 cambiati nei preferiti e nei lanciatori, cache delle icone
+  app-icons                      scrive in ~/.cache/corewm/icone-originali.json le icone che le app
+                                installano da sé (hicolor, pixmaps, percorso nel .desktop)
   scenario-del NOME             elimina uno scenario salvato da Core:WM
   theme-set NOME                sceglie il tema attivo
   theme-save TITOLO [NOME]      salva il tema attivo (con i colori scelti) come tema proprio
@@ -308,6 +310,10 @@ cattura_dettaglio = "Area, finestra o schermo · Stamp"
 task_rilascia_fuori = "Trascinare una finestra fuori dal riquadro per riportarla nella barra."
 task_cassetto_vuoto = "Cassetto vuoto: trascinare qui le finestre dalla barra, o usare «Nel cassetto» dal loro menu."
 raggruppa_categoria = "Per categoria"
+opt_icone_app = "ICONE DELLE APP"
+opt_icone_app_aiuto = "Originali: l'icona che il programma installa (hicolor, pixmaps), quella del tema di icone solo se il programma non ne ha una. Tema: sempre l'icona del tema di icone."
+icone_app_originali = "Originali"
+icone_app_tema = "Tema di icone"
 opt_stile_task = "TASK NELLA BARRA"
 opt_stile_task_aiuto = "Tasselli con il titolo che si stringono fino all'icona, o icone grandi. Le voci si riordinano trascinandole; clic destro sul vuoto della barra per le stesse scelte."
 opt_cassetti = "CASSETTI DEI TASK"
@@ -2202,6 +2208,7 @@ in_ed_ripristina = "Ripristina"
 "lock_after: minutes from 0 (never) to 1440, not %q" = "lock_after: minuti da 0 (mai) a 1440, non %q"
 "layout: columns or stack, not %q" = "layout: columns o stack, non %q"
 "icons: the name of an icon theme, not a path" = "icons: il nome di un tema di icone, non un percorso"
+"app_icons: original or theme, not %q" = "app_icons: original o theme, non %q"
 "%s: a #rrggbb color, not %q" = "%s: un colore #rrggbb, non %q"
 "decorations: auto or next, not %q" = "decorations: auto o next, non %q"
 "adwaita: true or false, not %q" = "adwaita: true o false, non %q"

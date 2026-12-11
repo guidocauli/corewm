@@ -154,6 +154,8 @@ FloatingWindow {
                         { key: "group_tasks", label: "ui.opt_raggruppa", aiuto: "ui.opt_raggruppa_aiuto", predefinito: "auto",
                           valori: [{ id: "auto", text: "ui.raggruppa_auto" }, { id: "always", text: "ui.raggruppa_sempre" },
                                    { id: "category", text: "ui.raggruppa_categoria" }, { id: "never", text: "ui.raggruppa_mai" }] },
+                        { key: "app_icons", label: "ui.opt_icone_app", aiuto: "ui.opt_icone_app_aiuto", predefinito: "original",
+                          valori: [{ id: "original", text: "ui.icone_app_originali" }, { id: "theme", text: "ui.icone_app_tema" }] },
                         { key: "decorations", label: "ui.opt_decorazioni", aiuto: "ui.opt_decorazioni_aiuto", predefinito: "auto",
                           valori: [{ id: "auto", text: "ui.decorazioni_auto" }, { id: "next", text: "ui.decorazioni_next" }] },
                         { key: "adwaita", label: "ui.opt_adwaita", aiuto: "ui.opt_adwaita_aiuto", predefinito: "true",

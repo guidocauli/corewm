@@ -199,7 +199,7 @@ Item {
                 lato: 20
                 source: {
                     const e = (fl.s.icon ? Core.app(fl.s.icon) : null) || (fl.s.app ? Core.app(fl.s.app) : null)
-                    return e ? Core.iconaApp(e) : (fl.s.icon ? Quickshell.iconPath(fl.s.icon, true) : "")
+                    return e ? Core.iconaApp(e) : (fl.s.icon ? Core.iconaPerNome(fl.s.icon) : "")
                 }
             }
             Altoparlante {

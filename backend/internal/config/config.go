@@ -77,6 +77,10 @@ type General struct {
 	// Icone: tema di icone per la shell e per le app (gsettings, GTK3);
 	// vuoto = si lascia quello del sistema.
 	Icons string `toml:"icons" json:"icons"`
+	// IconeApp: "original" = l'icona che il programma installa da sé
+	// (hicolor, pixmaps, percorso nel .desktop), quella del tema solo se manca;
+	// "theme" = sempre quella del tema di icone.
+	AppIcons string `toml:"app_icons" json:"app_icons"`
 	// ColorePrimario e ColoreSecondario ("#rrggbb"): i colori principali del
 	// tema, qualunque tema sia scelto; il resto della tavolozza si ricava da
 	// loro. Vuoti = quelli del tema.
@@ -275,6 +279,7 @@ func Defaults() General {
 		GroupTasks:     "auto",
 		Bar:            DefaultBar(),
 		Icons:          "CoreHack-Neon",
+		AppIcons:       "original",
 		Animations:     "normal",
 		Gap:            "theme",
 		Gradient:       100,
@@ -301,6 +306,7 @@ type locale struct {
 	GroupTasks         *string           `toml:"group_tasks,omitempty"`
 	Bar                *Bar              `toml:"bar,omitempty"`
 	Icons              *string           `toml:"icons,omitempty"`
+	AppIcons           *string           `toml:"app_icons,omitempty"`
 	PrimaryColor       *string           `toml:"primary_color,omitempty"`
 	SecondaryColor     *string           `toml:"secondary_color,omitempty"`
 	Animations         *string           `toml:"animations,omitempty"`
@@ -329,7 +335,7 @@ type locale struct {
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "bar.tasks", "bar.drawers", "bar.position", "bar.previews", "bar.preview_delay", "bar.ring_click", "icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "tunnel.NAME", "snippet.NAME"}
+var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "bar.tasks", "bar.drawers", "bar.position", "bar.previews", "bar.preview_delay", "bar.ring_click", "icons", "app_icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "tunnel.NAME", "snippet.NAME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -424,6 +430,9 @@ func Load() (General, error) {
 	}
 	if readOne.Icons != "" {
 		g.Icons = readOne.Icons
+	}
+	if readOne.AppIcons != "" {
+		g.AppIcons = readOne.AppIcons
 	}
 	if readOne.PrimaryColor != "" {
 		g.PrimaryColor = readOne.PrimaryColor
@@ -533,6 +542,12 @@ func Load() (General, error) {
 	}
 	if loc.Icons != nil {
 		g.Icons = *loc.Icons
+	}
+	if loc.AppIcons != nil {
+		g.AppIcons = *loc.AppIcons
+	}
+	if g.AppIcons != "theme" {
+		g.AppIcons = "original"
 	}
 	if loc.PrimaryColor != nil {
 		g.PrimaryColor = *loc.PrimaryColor
@@ -730,6 +745,11 @@ func Set(key, value string, headerLine ...string) error {
 			s = &empty
 		}
 		l.Icons = s
+	case "app_icons":
+		if s != nil && *s != "original" && *s != "theme" {
+			return i18n.Errorf("app_icons: original or theme, not %q", *s)
+		}
+		l.AppIcons = s
 	case "primary_color", "secondary_color":
 		if s != nil {
 			v := strings.ToLower(*s)

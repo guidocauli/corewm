@@ -99,6 +99,8 @@ Scenarios, themes and languages
                                 bring menus up to date with the installed apps: login PATH and
                                 XDG_DATA_DIRS (new folders after the login, e.g. Flatpak),
                                 renamed .desktop ids in favorites and launchers, icon cache
+  app-icons                      writes to ~/.cache/corewm/icone-originali.json the icons the apps
+                                install themselves (hicolor, pixmaps, path in the .desktop file)
   scenario-del NAME             deletes a scenario saved by Core:WM
   theme-set NAME                choose the active theme
   theme-save TITLE [NAME]       saves the active theme (with the chosen colours) as your own
@@ -307,6 +309,10 @@ cattura_dettaglio = "Area, window or screen · Print"
 task_rilascia_fuori = "Drag a window outside the frame to put it back in the bar."
 task_cassetto_vuoto = "Empty drawer: drag windows here from the bar, or use «In drawer» from their menu."
 raggruppa_categoria = "By category"
+opt_icone_app = "APP ICONS"
+opt_icone_app_aiuto = "Original: the icon the program installs (hicolor, pixmaps), the icon theme's only when the program has none. Theme: always the icon theme's icon."
+icone_app_originali = "Original"
+icone_app_tema = "Icon theme"
 opt_stile_task = "TASKS IN THE BAR"
 opt_stile_task_aiuto = "Tiles with the title that shrink down to the icon, or large icons. Items are reordered by dragging them; right click on the empty part of the bar for the same choices."
 opt_cassetti = "TASK DRAWERS"

@@ -197,7 +197,9 @@ Singleton {
         iconeUtente.folder = ""
         iconeUtente.folder = f
     }
-    // icona di un'app: quella Core:WM per id o per categoria, poi quella del tema
+    // icona di un'app: quella Core:WM per id o per categoria (cartella icone),
+    // poi quella che il programma installa da sé (app_icons = "original"),
+    // infine quella del tema di icone
     function iconaApp(e) {
         if (!e) return ""
         const id = String(e.id || "").replace(/\.desktop$/, "")
@@ -205,7 +207,32 @@ Singleton {
         if (!p && e.categories)
             for (const c of e.categories) { p = icone["category-" + c]; if (p) break }
         if (p) return p
-        return e.icon ? Quickshell.iconPath(e.icon, true) : ""
+        return iconaPerNome(e.icon)
+    }
+    // icona per nome freedesktop (il campo Icon di un .desktop)
+    function iconaPerNome(n) {
+        if (!n) return ""
+        const o = iconeProprie ? iconeOriginali[n] : ""
+        if (o) return "file://" + o
+        return Quickshell.iconPath(n, true)
+    }
+    // Le icone dei programmi (hicolor, pixmaps, percorso nel .desktop): le
+    // trova corewmctl app-icons, all'avvio e dopo apps-refresh.
+    readonly property bool iconeProprie: ((config.app_icons || "original") !== "theme")
+    property var iconeOriginali: ({})
+    FileView {
+        id: fileIconeOriginali
+        path: root.dirCache + "/icone-originali.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.iconeOriginali = JSON.parse(text()) || {} } catch (e) {} }
+    }
+    // il file può nascere dopo l'avvio: si rilegge quando corewmctl ha finito
+    Timer { id: rileggiOriginali; interval: 2500; onTriggered: fileIconeOriginali.reload() }
+    function cercaIconeOriginali() {
+        esegui(["app-icons"])
+        rileggiOriginali.restart()
     }
 
     // --- testi per chiave ----------------------------------------------------
@@ -514,7 +541,7 @@ Singleton {
         printErrors: false
         onLoaded: { try { root.iconeAppCache = JSON.parse(text()) || {} } catch (e) {} }
     }
-    onAppPronteChanged: if (appPronte) salvaIconeApp.restart()
+    onAppPronteChanged: if (appPronte) { salvaIconeApp.restart(); cercaIconeOriginali() }
     Timer {
         id: salvaIconeApp
         interval: 4000
@@ -1789,7 +1816,7 @@ Singleton {
     }
 
     // le app possono essere già lette quando Core nasce (ricarica della shell)
-    Component.onCompleted: { ricarica(); monitorCollegati(); if (appPronte) salvaIconeApp.restart() }
+    Component.onCompleted: { ricarica(); monitorCollegati(); if (appPronte) { salvaIconeApp.restart(); cercaIconeOriginali() } }
 
     // --- prova della shell (tests/shell.sh, COREWM_TEST_SHELL=1): si aprono
     // una dopo l'altra le parti caricate a richiesta, così i loro errori QML

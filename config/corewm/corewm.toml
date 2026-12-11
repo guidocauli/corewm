@@ -11,6 +11,8 @@ theme = "next"               # next, amber, contrast, light o un tema in themes/
 # secondary_color = "#ffb000" # della tavolozza si ricava da loro
 # gradient = 100              # sfumatura di barre e pulsanti: 0 spenta … 200
 # language = "it"             # vuoto = dalla variabile LANG
+# app_icons = "original"      # icone delle app: original (quella del programma,
+                              # il tema solo se manca) o theme (sempre il tema)
 
 # App preferite nello spicchio App (nome del file .desktop senza estensione)
 favorites = ["foot", "firefox", "corewm-file", "org.gnome.TextEditor"]

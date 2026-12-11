@@ -677,6 +677,8 @@ func run(cmd string, args []string) error {
 		return cmdThumbnail(args)
 	case "apps-refresh":
 		return cmdAppsRefresh(args)
+	case "app-icons":
+		return cmdAppIcons(args)
 	case "brightness":
 		return cmdBrightness(args)
 	case "airplane", "bluetooth":
