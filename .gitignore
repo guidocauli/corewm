@@ -3,3 +3,4 @@
 /dist/
 /compositor/target/
 backend/cmd/corewmctl/corewmctl
+__pycache__/
