@@ -8,6 +8,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **Cursori Next per tutte le forme**: ION disegna in stile Next ogni cursore che le app chiedono per nome (cursor-shape): mano, testo, mirino, cella, sposta, afferra, ridimensiona in ogni verso, colonne e righe, zoom, vietato, aiuto, menu contestuale, copia, collegamento. L'attesa è un esagono che gira, e l'avvio in corso è una freccia con lo stesso esagono piccolo. Sono vettoriali alla scala di ogni monitor e seguono i colori del tema. Spostando una finestra il cursore diventa una mano chiusa.
 - **Anteprime dei task** (come Aero): passando sopra un task compare la miniatura della finestra con titolo e spazio di lavoro; su un gruppo o un cassetto una riga di miniature. Clic: la finestra in primo piano; tasto centrale: la chiude. Le disegna ION (nuovo comando IPC `thumbnail`, `corewmctl thumbnail`), anche per finestre ridotte o di altri spazi. `[bar] previews = "off"` le spegne, `preview_delay` ne regola il ritardo (Impostazioni → Generale).
 - **Pallini negli elenchi dei task** (menu dei gruppi, riquadro dei cassetti, anteprime): pieno per le finestre aperte, vuoto per le ridotte.
 - **Nido**: il tasto centrale apre solo il selettore degli spazi e non prende più la finestra sotto il puntatore; le finestre si spostano nel nido con il tasto destro.
@@ -435,7 +436,7 @@ sudo make install-session      # corewm-ion e corewm-session in /usr/local/bin,
 
 `corewm-session` imposta l'ambiente Wayland (`XDG_CURRENT_DESKTOP=CoreWM`, Firefox, Qt, SDL, Electron, Java), prende la tastiera da `localectl`, legge le variabili da `~/.config/corewm/environment`, apre un bus D-Bus se manca e avvia `corewm-ion --session`. In modalità sessione il compositore avvia la shell e la riavvia se cade, esegue i comandi di `~/.config/corewm/startup` (uno per riga) e passa l'ambiente a D-Bus e a systemd, così i portali (`corewm-portals.conf`, backend GTK) trovano il display. Il registro è in `~/.local/state/corewm/session.log`.
 
-Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in `COREWM_DRM`), una sessione libseat (logind o seatd), libinput (tap sul touchpad attivo) e dmabuf per i client accelerati. I monitor collegati si affiancano da sinistra a destra, anche a caldo; `Ctrl+Alt+F1…F12` cambia console. Il cursore è una freccia Next disegnata dal compositore, oppure quello scelto dall'app.
+Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in `COREWM_DRM`), una sessione libseat (logind o seatd), libinput (tap sul touchpad attivo) e dmabuf per i client accelerati. I monitor collegati si affiancano da sinistra a destra, anche a caldo; `Ctrl+Alt+F1…F12` cambia console. I cursori con nome (freccia, mano, testo, mirino, attesa…) li disegna il compositore in stile Next; le app che mandano una propria immagine di cursore la vedono così com'è.
 
 ## Tasti
 

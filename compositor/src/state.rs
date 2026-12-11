@@ -358,7 +358,9 @@ pub struct CoreWm {
     pub nodi: std::collections::HashMap<(usize, i32, bool, crate::tema::Colore, crate::tema::Colore), MemoryRenderBuffer>,
     /// Cursore chiesto dai client; da TTY lo disegna Core:WM.
     pub cursore: smithay::input::pointer::CursorImageStatus,
-    pub cursore_buf: Option<MemoryRenderBuffer>,
+    /// Cursori con nome già disegnati: (forma, fase, scala×100) → immagine,
+    /// misura in pixel, punta logica. Si svuota al cambio di tema o di scala.
+    pub cursori: std::collections::HashMap<(smithay::input::pointer::CursorIcon, u8, u32), (MemoryRenderBuffer, (i32, i32), (f64, f64))>,
     /// Tasto dell'anello (dalla configurazione di Core:WM).
     pub tasto_anello: Option<crate::tasti::Combinazione>,
     /// Regole "fluttuanti" di corewm.toml (app_id o titolo, con * e ?).
@@ -414,7 +416,6 @@ pub struct CoreWm {
     pub sul_bordo: Option<(i8, i8)>,
     /// Scorrimento accumulato con Super+rotella (touchpad e rotelle fini).
     pub scorri_colonne: f64,
-    pub cursore_bordo: Option<((i8, i8), MemoryRenderBuffer)>,
     /// Pulsante della barra sotto il puntatore (finestra, parte, da quando:
     /// il suggerimento compare dopo un attimo) e pulsante tenuto premuto.
     pub sopra_pulsante: Option<(u64, crate::decor::Parte, Instant)>,
@@ -624,7 +625,7 @@ impl CoreWm {
             monitor_generale: crate::uscite::generale(),
             nodi: Default::default(),
             cursore: smithay::input::pointer::CursorImageStatus::default_named(),
-            cursore_buf: None,
+            cursori: Default::default(),
             tasto_anello: None,
             fluttuanti: Vec::new(),
             regole: Vec::new(),
@@ -652,7 +653,6 @@ impl CoreWm {
             strisce: HashMap::new(),
             sul_bordo: None,
             scorri_colonne: 0.0,
-            cursore_bordo: None,
             sopra_pulsante: None,
             premuto_pulsante: None,
             fumetto: None,
@@ -2722,7 +2722,7 @@ impl CoreWm {
         tracing::info!("tema: {} ({})", t.nome, t.schema);
         let fessura_cambiata = t.fessura != self.fessura();
         self.tema = t;
-        self.cursore_buf = None;
+        self.cursori.clear();
         self.elemento_trascina = None;
         for f in &mut self.finestre {
             f.deco = None;

@@ -590,6 +590,9 @@ impl SeatHandler for CoreWm {
 
     fn cursor_image(&mut self, _seat: &Seat<Self>, immagine: CursorImageStatus) {
         self.cursore = immagine;
+        // un cursore nuovo (anche l'attesa che gira) va disegnato subito,
+        // pure con lo schermo a riposo
+        crate::tty::sveglia(self);
     }
 
     /// Bloc Maiusc, Bloc Num e Bloc Scorr: i LED delle tastiere seguono lo

@@ -102,7 +102,7 @@ impl CoreWm {
             for f in &mut self.finestre {
                 f.deco = None;
             }
-            self.cursore_buf = None;
+            self.cursori.clear();
             self.nodi.clear();
             // con la scala cambia la misura logica dei monitor: niente buchi
             // né sovrapposizioni tra quelli vicini (ripara_uscite dispone)
