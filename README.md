@@ -8,6 +8,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **Morrigan dall'installatore**: `./install.sh` propone di scaricare da GitHub, compilare e installare l'ultima versione di Morrigan (`--morrigan` senza chiedere, `--no-morrigan` mai); `--update` lo aggiorna se c'è già. Prove in `tests/morrigan.sh` (`make test`; con `MORRIGAN_RETE=1` anche l'installazione vera).
 - **Morrigan è un programma a sé**: l'auditor di sicurezza esce da Core:WM e diventa [Morrigan](https://github.com/guidocauli/morrigan), per Linux, BSD, macOS e Windows, con l'interfaccia grafica in Go e Fyne (`morrigan-gui`) e la riga di comando `morrigan`. Core:WM lo apre se è installato (anello → Sistema, menu classico, pannello Host «Scansiona (Morrigan)», inventario di Monarch, sempre con gli host dell'inventario); `corewmctl audit` e `corewm-morrigan` non ci sono più e l'installazione toglie la vecchia copia. Storico, dispositivi noti, scan programmati e chiave NVD passano a Morrigan al suo primo avvio; gli scan programmati li avvia il timer del sistema (`morrigan timer install`), non più la shell.
 - **Trascinamento con i tasti**: Ctrl copia, Shift sposta, Alt (o Ctrl+Shift) collega; senza tasti Core:File sposta nello stesso luogo e copia tra luoghi diversi. Su Wayland Qt non passa i tasti all'app che riceve il rilascio. Per questo ION annota i tasti premuti al rilascio (comando IPC `dnd-mods`) e Core:File li chiede a lui. Vale anche per i file trascinati da altre app. ION sceglie inoltre l'azione del drag and drop in base ai tasti, come GNOME e KDE, e la aggiorna se li cambi durante il trascinamento: così anche le altre app ricevono copia, sposta o «chiedi». Sull'icona trascinata ION mostra l'azione: niente per sposta, un «+» per copia, due anelli per collega.
 - **Core:File si aggiorna da solo**: la cartella mostrata si rilegge periodicamente e cambia solo se l'elenco è diverso. L'intervallo è di 3 s in locale e 10 s nei luoghi remoti, e si allunga per le cartelle grandi o lente (5 ms per voce). Mostra quindi file creati, cancellati o cambiati da altri programmi.
@@ -408,7 +409,8 @@ L'installatore riconosce la distribuzione (Arch, Debian/Ubuntu/Mint, Fedora/RHEL
 2. cerca Quickshell e, se manca, propone la via adatta: repository (Arch, Fedora), AUR, COPR, oppure lo compila da sorgente (Debian, Ubuntu, Mint, RHEL e derivate), anche con un Qt privato se quello della distribuzione è più vecchio del 6.6;
 3. compila `corewmctl` e installa shell e configurazione in `~/.local` e `~/.config`, senza toccare i file che hai già;
 4. compila ION (alcuni minuti la prima volta) e, con `sudo`, installa la sessione **Core:WM** per i greeter;
-5. se trova la riga di Core:WM lasciata da una versione precedente nella configurazione di Sway, la toglie (con copia di sicurezza).
+5. se trova la riga di Core:WM lasciata da una versione precedente nella configurazione di Sway, la toglie (con copia di sicurezza);
+6. propone [Morrigan](https://github.com/guidocauli/morrigan), l'auditor di sicurezza: scarica da GitHub l'ultima versione (il tag più recente, altrimenti `main`) e la installa con il suo installatore, dipendenze comprese, nello stesso prefisso; le voci di Morrigan nella shell compaiono da sole.
 
 | Opzione | Effetto |
 | --- | --- |
@@ -416,6 +418,7 @@ L'installatore riconosce la distribuzione (Arch, Debian/Ubuntu/Mint, Fedora/RHEL
 | `--yes` | Risponde sì a tutte le domande |
 | `--no-packages` | Non installa pacchetti di sistema |
 | `--seraph` | Installa anche Seraph, il greeter per greetd |
+| `--morrigan` / `--no-morrigan` | Installa Morrigan senza chiedere / non lo installa né lo aggiorna (con `--update` si aggiorna se è già installato) |
 | `--no-refresh` | Non aggiorna gli indici dei repository |
 | `--update` | Aggiornamento: `git pull`, compilazione e installazione senza pacchetti né domande; la sessione si reinstalla (sudo) solo se ION o i suoi file sono cambiati; dentro Core:WM riavvia la shell |
 | `--uninstall` | Toglie Core:WM e, se vuoi, la sessione e la configurazione |

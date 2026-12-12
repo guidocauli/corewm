@@ -38,6 +38,9 @@ Singleton {
     property string errore: ""
 
     function alfa(colore, a) { const q = Qt.color(colore); return Qt.rgba(q.r, q.g, q.b, a) }
+    // icona del tema per nome (Tendina della shell; le icone originali dei
+    // programmi le conosce solo la shell)
+    function iconaPerNome(n) { return n ? Quickshell.iconPath(n, true) : "" }
     readonly property real gradiente: (config.gradient === undefined || config.gradient === null ? 100 : Number(config.gradient)) / 100
     // gradiente dei pulsanti: in proporzione al generale (-1 o assente = uguale)
     readonly property real gradientePulsanti: (config.button_gradient === undefined || config.button_gradient === null

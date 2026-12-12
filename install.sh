@@ -15,7 +15,7 @@ QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PREFIX="${PREFIX:-$HOME/.local}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-SI=0; PROVA=0; SENZA_PACCHETTI=0; SENZA_AGGIORNAMENTO=0; DISINSTALLA=0; AGGIORNA=0; SERAPH=0; LINGUA=""
+SI=0; PROVA=0; SENZA_PACCHETTI=0; SENZA_AGGIORNAMENTO=0; DISINSTALLA=0; AGGIORNA=0; SERAPH=0; MORRIGAN=""; LINGUA=""
 ARGOMENTI=("$@")
 
 # --- messaggi ----------------------------------------------------------------
@@ -79,6 +79,8 @@ for ((i = 0; i < ${#args[@]}; i++)); do
     case "${args[$i]}" in --lang|--lingua) LINGUA="${args[$((i + 1))]:-}" ;; esac
 done
 carica_lingua "${LINGUA:-$(lingua_da_ambiente)}"
+# la lingua per gli installatori esterni (Morrigan: it o en)
+case "${LINGUA:-$(lingua_da_ambiente)}" in it*) LINGUA_ATTIVA=it ;; *) LINGUA_ATTIVA=en ;; esac
 
 # opzioni in inglese; i nomi italiani delle versioni precedenti restano validi
 while [ $# -gt 0 ]; do
@@ -88,6 +90,8 @@ while [ $# -gt 0 ]; do
         --no-packages|--senza-pacchetti) SENZA_PACCHETTI=1 ;;
         --no-refresh|--senza-aggiornamento) SENZA_AGGIORNAMENTO=1 ;;
         --seraph) SERAPH=1 ;;
+        --morrigan) MORRIGAN=1 ;;
+        --no-morrigan) MORRIGAN=0 ;;
         --uninstall|--disinstalla) DISINSTALLA=1 ;;
         --update|--aggiorna) AGGIORNA=1; SENZA_PACCHETTI=1 ;;
         --session|--sessione) ;;   # la sessione si installa sempre (opzione rimasta per compatibilità)
@@ -852,6 +856,16 @@ if [ "$AGGIORNA" = 1 ]; then
     fi
 elif [ "$SERAPH" = 1 ] || { [ "$SI" != 1 ] && chiedi seraph_chiedi; }; then
     installa_seraph || avviso seraph_saltato
+fi
+
+# --- Morrigan, l'auditor di sicurezza (programma a sé) ----------------------------
+# Scaricamento e installazione in installer/morrigan.sh; con --update si
+# aggiorna se è già installato; un errore lì non ferma Core:WM.
+# shellcheck source=installer/morrigan.sh
+. "$QUI/installer/morrigan.sh"
+if [ "$MORRIGAN" = 1 ] || { [ "$MORRIGAN" != 0 ] && { if [ "$AGGIORNA" = 1 ]; then morrigan_installato; else chiedi morrigan_chiedi; fi; }; }; then
+    passo passo_morrigan
+    installa_morrigan || avviso morrigan_fallito
 fi
 
 # --- verifica -------------------------------------------------------------------

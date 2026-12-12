@@ -27,6 +27,7 @@ build:
 
 test:
 	sh tests/comuni.sh
+	bash tests/morrigan.sh
 	cd backend && go vet ./... && go test ./...
 	@if command -v cargo >/dev/null; then cd compositor && cargo test --quiet; \
 	else echo "  cargo assente: salto i test del compositore"; fi
