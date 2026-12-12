@@ -82,7 +82,7 @@ if [ "${MORRIGAN_RETE:-0}" = 1 ]; then
 	PROVA=0 SENZA_PACCHETTI=1 PREFIX=$T/vero
 	: >"$USCITA"
 	if installa_morrigan >"$T/log" 2>&1; then passa; else fallisce "rete: installazione" "$(tail -n 20 "$T/log")"; fi
-	for f in bin/morrigan bin/morrigan-gui share/applications/morrigan.desktop; do
+	for f in bin/morrigan bin/morrigan-gui share/applications/io.github.guidocauli.morrigan.desktop; do
 		if [ -e "$PREFIX/$f" ]; then passa; else fallisce "rete: manca $f" "$(tail -n 20 "$T/log")"; fi
 	done
 	if "$PREFIX/bin/morrigan" version >/dev/null 2>&1; then passa; else fallisce "rete: morrigan version"; fi

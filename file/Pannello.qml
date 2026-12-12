@@ -48,6 +48,24 @@ FocusScope {
 
     // --- elenco ordinato -------------------------------------------------------
     readonly property var elenco: ordina(inRicerca ? risultati : voci)
+    // Il modello delle viste: una riga per percorso, aggiornata per differenza
+    // (prefisso e suffisso comuni restano). Le righe che restano non si
+    // ricreano: niente lampeggio né miniature ricaricate quando l'elenco
+    // cambia di poco (aggiornamento periodico, file nuovi, rinomine). I dati
+    // della riga vengono dal suo percorso (perPercorso).
+    ListModel { id: modelloElenco }
+    readonly property var perPercorso: { const m = {}; for (const v of elenco) m[v.path] = v; return m }
+    onElencoChanged: sincronizzaModello()
+    function sincronizzaModello() {
+        const nuovi = elenco.map(v => v.path)
+        const m = modelloElenco
+        let i = 0
+        while (i < m.count && i < nuovi.length && m.get(i).chiave === nuovi[i]) i++
+        let a = m.count - 1, b = nuovi.length - 1
+        while (a >= i && b >= i && m.get(a).chiave === nuovi[b]) { a--; b-- }
+        if (a >= i) m.remove(i, a - i + 1)
+        for (let k = i; k <= b; k++) m.insert(k, { chiave: nuovi[k] })
+    }
     function ordina(l0) {
         const l = (l0 || []).slice()
         const prima = Core.opzSi("folders_first")
@@ -164,8 +182,9 @@ FocusScope {
             if (n !== pan.giroVai || d.place !== pan.luogo || d.path !== pan.percorso || pan.inRicerca) return
             if (JSON.stringify(d.entries) === pan.firmaVoci && d.writable === pan.scrivibile) return
             pan.applicaElenco(d)
-            if (pan.aColonne) pan.aggiornaColonne(true)
         }, () => pan.ricontrollando = false)
+        // le colonne degli antenati: ciascuna si riscrive solo se è cambiata
+        if (aColonne) for (const a of antenati) caricaColonna(a, true)
     }
     function su() {
         if (inRicerca) { esciRicerca(); return }
@@ -237,6 +256,9 @@ FocusScope {
         }
         Core.richiesta("list", { place: l, path: p, hidden: nascosti }, d => {
             if (l !== pan.luogoColonne) return
+            // uguale a prima: la colonna resta com'è (niente lampeggio)
+            const prima = pan.cacheColonne[k]
+            if (prima && !prima.caricamento && !prima.errore && JSON.stringify(prima.voci) === JSON.stringify(d.entries)) return
             const c = Object.assign({}, pan.cacheColonne)
             c[k] = { voci: d.entries, errore: "", caricamento: false }
             pan.cacheColonne = c
@@ -1031,14 +1053,15 @@ FocusScope {
             x: pan.aColonne ? pan.antenati.length * pan.largColonna - pan.scorriX : 0
             width: pan.aColonne ? pan.largColonna : parent.width
             height: parent.height
-            model: pan.icone ? [] : pan.elenco
+            model: pan.icone ? [] : modelloElenco
             boundsBehavior: Flickable.StopAtBounds
             interactive: false
             cacheBuffer: 400
             delegate: Item {
                 id: riga
-                required property var modelData
                 required property int index
+                required property string chiave
+                readonly property var modelData: pan.perPercorso[chiave] || ({})
                 width: lista.width
                 height: pan.compatta ? Math.max(22, Core.corpo + 10) : Math.max(26, pan.latoIcona + 8, Core.corpo + 14)
                 readonly property bool scelta: !!pan.selezione[modelData.path]
@@ -1218,7 +1241,7 @@ FocusScope {
             id: griglia
             visible: pan.icone
             anchors.fill: parent
-            model: pan.icone ? pan.elenco : []
+            model: pan.icone ? modelloElenco : []
             cellWidth: Math.max(96, pan.latoIcona + 56, Core.corpoPiccolo * 9)
             cellHeight: pan.latoIcona + 24 + 2 * Math.ceil(Core.corpoPiccolo * 1.3)
             boundsBehavior: Flickable.StopAtBounds
@@ -1226,8 +1249,9 @@ FocusScope {
             cacheBuffer: 400
             delegate: Item {
                 id: cella
-                required property var modelData
                 required property int index
+                required property string chiave
+                readonly property var modelData: pan.perPercorso[chiave] || ({})
                 width: griglia.cellWidth
                 height: griglia.cellHeight
                 readonly property bool scelta: !!pan.selezione[modelData.path]
