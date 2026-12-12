@@ -737,8 +737,6 @@ func run(cmd string, args []string) error {
 	case "audio":
 		return cmdAudio(args)
 
-	case "audit":
-		return cmdAudit(dir, args)
 
 	case "search":
 		// file (documenti recenti, plocate/locate, la home) e comandi nel PATH

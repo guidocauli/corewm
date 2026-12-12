@@ -228,8 +228,6 @@ xdg-user-dir|xdg-user-dirs|xdg-user-dirs|xdg-user-dirs|0
 notify-send|libnotify|libnotify-bin|libnotify|0
 pactl|libpulse|pulseaudio-utils|pulseaudio-utils|0
 amixer|alsa-utils|alsa-utils|alsa-utils|0
-nmap|nmap|nmap|nmap|0
-arp-scan|arp-scan|arp-scan|arp-scan|0
 pkexec|polkit|pkexec|polkit|0
 "
 # ION si compila da sorgente ("pc:" = libreria controllata con pkg-config)
@@ -256,7 +254,7 @@ gsettings|glib2|libglib2.0-bin|glib2|0
 dconf|dconf|dconf-cli|dconf|0
 "
 passo passo_dipendenze
-# arp-scan, greetd e altri stanno in /usr/sbin, fuori dal PATH degli utenti
+# greetd e altri stanno in /usr/sbin, fuori dal PATH degli utenti
 # Debian; la Rust di rustup (~/.cargo) vale come quella della distribuzione
 PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 [ -x "$HOME/.cargo/bin/cargo" ] && PATH="$HOME/.cargo/bin:$PATH"

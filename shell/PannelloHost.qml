@@ -273,6 +273,7 @@ Item {
                 onPremuto: if (pannello.scelto) Core.esegui(["ping", pannello.scelto.name])
             }
             Azione {
+                visible: Core.morrigan !== ""
                 icona: "host-act-scan"; suggerimento: Core.tr("ui.sugg_host_morrigan")
                 onPremuto: if (pannello.scelto) Core.apriMorrigan(["--scan", pannello.scelto.name])
             }

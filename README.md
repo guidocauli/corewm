@@ -8,6 +8,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **Morrigan è un programma a sé**: l'auditor di sicurezza esce da Core:WM e diventa [Morrigan](https://github.com/guidocauli/morrigan), per Linux, BSD, macOS e Windows, con l'interfaccia grafica in Go e Fyne (`morrigan-gui`) e la riga di comando `morrigan`. Core:WM lo apre se è installato (anello → Sistema, menu classico, pannello Host «Scansiona (Morrigan)», inventario di Monarch, sempre con gli host dell'inventario); `corewmctl audit` e `corewm-morrigan` non ci sono più e l'installazione toglie la vecchia copia. Storico, dispositivi noti, scan programmati e chiave NVD passano a Morrigan al suo primo avvio; gli scan programmati li avvia il timer del sistema (`morrigan timer install`), non più la shell.
 - **Trascinamento con i tasti**: Ctrl copia, Shift sposta, Alt (o Ctrl+Shift) collega; senza tasti Core:File sposta nello stesso luogo e copia tra luoghi diversi. Su Wayland Qt non passa i tasti all'app che riceve il rilascio. Per questo ION annota i tasti premuti al rilascio (comando IPC `dnd-mods`) e Core:File li chiede a lui. Vale anche per i file trascinati da altre app. ION sceglie inoltre l'azione del drag and drop in base ai tasti, come GNOME e KDE, e la aggiorna se li cambi durante il trascinamento: così anche le altre app ricevono copia, sposta o «chiedi». Sull'icona trascinata ION mostra l'azione: niente per sposta, un «+» per copia, due anelli per collega.
 - **Core:File si aggiorna da solo**: la cartella mostrata si rilegge periodicamente e cambia solo se l'elenco è diverso. L'intervallo è di 3 s in locale e 10 s nei luoghi remoti, e si allunga per le cartelle grandi o lente (5 ms per voce). Mostra quindi file creati, cancellati o cambiati da altri programmi.
 - **Correzione**: dopo un trascinamento Core:File ne faceva partire da solo un secondo a vuoto. Per questo un trascinamento ogni due falliva.
@@ -328,7 +329,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Tutte le app | `Super+P` o un clic sullo spicchio App: griglia a tutto schermo con ricerca, filtri per tipologia (categorie freedesktop) e ordine per tipologia o per nome; mostra le app secondo la specifica Desktop Entry (`corewmctl apps`: Hidden, NoDisplay, OnlyShowIn/NotShowIn, TryExec) e le avvia con `corewmctl launch`; clic destro = azioni del `.desktop` |
 | Spazi a nido d'ape | Tasto centrale tenuto: il nido dei 7 spazi con le miniature; `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` le finestre in piccolo, `Super+Shift+Tab` il nido |
 | Core:File | File manager a uno o due pannelli: questa macchina e host via SFTP/sshfs, coda delle copie, cestino, anteprima, ricerca, permessi, ACL e checksum (`corewm-file`) |
-| Morrigan | Auditor di sicurezza: scoperta della LAN (arp-scan), port scan (nmap), audit di questa macchina, storico con i cambiamenti, report HTML e JSON, scan programmati con notifiche (`corewm-morrigan`, `corewmctl audit`) |
+| Morrigan | Auditor di sicurezza, programma a sé ([github.com/guidocauli/morrigan](https://github.com/guidocauli/morrigan)): Core:WM lo apre se è installato, con gli host dell'inventario |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |
 | Dischi (Core:File) | Dischi e file system: panoramica dello spazio usato sui file system dei dischi, dischi con partizioni e volumi (LUKS, LVM), rimovibili con monta, smonta ed espelli (udisks2), tutti i montaggi (dischi, rete, memoria, altri) con lo spazio occupato |
 | Host | Inventario in `hosts.toml` con regole per nome; host ssh, sftp, ftp, http e https (`protocollo`), ciascuno con la sua icona: i web si aprono col browser predefinito; opzioni contestuali (`Super+O` sulla finestra attiva, clic destro nel pannello) salvate in `hosts.local.toml` |
@@ -385,7 +386,6 @@ Uso delle dipendenze facoltative:
 | `libnotify` | Notifiche della batteria e di errore di `corewmctl` |
 | `pipewire`, `pipewire-pulse`, `wireplumber` | Server audio: l'installatore li propone e, se c'è PulseAudio, chiede se sostituirlo (pipewire-pulse lo rimpiazza; le app continuano a funzionare) |
 | `libpulse` / `pulseaudio-utils` (`pactl`) | Audio con PulseAudio o PipeWire (pipewire-pulse): volume, dispositivi, mixer. Con PipeWire senza pipewire-pulse si usano `wpctl` e `pw-dump`, già installati con PipeWire |
-| `nmap`, `arp-scan`, `pkexec` | Morrigan: port scan, scoperta della LAN, privilegi per gli scan (password di amministratore) |
 | `alsa-utils` (`amixer`) | Audio senza server (solo ALSA): volume e muto di Master e Capture |
 | `xwayland-satellite` | App X11 |
 | `xdg-desktop-portal-wlr`, `xdg-desktop-portal-gtk` | Condivisione dello schermo, selettori di file, schema chiaro/scuro alle app |

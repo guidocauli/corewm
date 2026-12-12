@@ -126,13 +126,13 @@ PopupWindow {
         } })
         l.push({ text: Core.tr("ui.mc_sistema"), icon: Core.icona("sector-system"), figli: () => [
             { text: "Monarch", icon: Core.icona("system-monitor"), azione: () => Core.apriMonarch("system") },
-            { text: "Inti", icon: Core.icona("settings-theme"), azione: () => Core.apriInti("themes") },
-            { text: "Morrigan", icon: Core.icona("security"), azione: () => Core.apriMorrigan([]) },
+            { text: "Inti", icon: Core.icona("settings-theme"), azione: () => Core.apriInti("themes") }
+        ].concat(Core.morrigan ? [{ text: "Morrigan", icon: Core.icona("security"), azione: () => Core.apriMorrigan([]) }] : []).concat([
             { text: Core.tr("ui.sistema_monitor"), icon: Core.icona("system-monitor"), azione: () => Core.apriMonitor() },
             { separatore: true },
             { text: Core.tr("ui.cattura_menu"), icon: Core.icona("screenshot-area"), azione: () => Core.apriCattura() },
             { text: Core.tr("ui.app_aggiorna"), icon: Core.icona("sector-app"), azione: () => Core.aggiornaApp(false) }
-        ] })
+        ]) })
         l.push({ text: Core.tr("ui.mc_impostazioni"), icon: Core.icona("sector-settings"), figli: () =>
             Core.sezioniImpostazioni.map(z => ({ text: Core.tr(z.key), icon: Core.icona("settings-" + z.id), azione: () => Core.apriImpostazioni(z.id) })) })
         l.push({ separatore: true })

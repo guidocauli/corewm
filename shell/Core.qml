@@ -716,16 +716,26 @@ Singleton {
     function apriScenario(s) { esegui(["scenario", s.name]) }
     function eliminaScenario(nome) { procScenarioDel.command = [ctl, "--json", "scenario-del", nome]; procScenarioDel.avvia() }
     function apriMonitor() { esegui(["term", config.monitor]) }
-    // Morrigan, l'auditor di sicurezza (accanto a corewmctl)
     // Monarch: risorse, processi, servizi, inventario e scenari (sezione)
     function apriMonarch(sezione) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-monarch")].concat(sezione ? [sezione] : [])) }
     // Inti: temi ed editor dei temi (sezione, tema da aprire nell'editor)
     function apriInti(sezione, tema) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-inti")].concat(sezione ? [sezione] : []).concat(tema ? [tema] : [])) }
-    function apriMorrigan(argomenti) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-morrigan")].concat(argomenti || [])) }
-    // scan programmati di Morrigan: corewmctl decide quali sono scaduti
-    Timer {
-        interval: 5 * 60 * 1000; running: true; repeat: true
-        onTriggered: Quickshell.execDetached([root.ctl, "audit", "run-scheduled"])
+    // Morrigan, l'auditor di sicurezza: un programma a sé
+    // (github.com/guidocauli/morrigan); le sue voci ci sono se è installato.
+    // Si cerca all'avvio e quando si rileggono le app (dopo un'installazione).
+    property string morrigan: ""
+    Process {
+        id: procMorrigan
+        running: true
+        command: ["sh", "-c", "command -v morrigan-gui || command -v morrigan"]
+        stdout: StdioCollector { onStreamFinished: root.morrigan = text.trim().split("\n")[0] }
+    }
+    function cercaMorrigan() { if (!procMorrigan.running) procMorrigan.running = true }
+    function apriMorrigan(argomenti) {
+        if (!morrigan) return
+        // la riga di comando apre la GUI con "morrigan gui"
+        const gui = /morrigan-gui$/.test(morrigan) ? [] : ["gui"]
+        Quickshell.execDetached([morrigan].concat(gui).concat(argomenti || []))
     }
     // i comandi configurati possono avere argomenti: passano dalla shell
     function apriFileManager() { Quickshell.execDetached(["sh", "-c", config.file_manager]) }
@@ -1182,7 +1192,7 @@ Singleton {
         procAggiornaApp.avvia(["apps-refresh"].concat(auto ? ["--auto"] : []))
     }
     // le app consentite (OnlyShowIn, TryExec…) si rileggono
-    function ricaricaApp() { procApps.avvia() }
+    function ricaricaApp() { procApps.avvia(); cercaMorrigan() }
     Comando {
         id: procAggiornaApp
         property bool automatico: false
@@ -1190,6 +1200,7 @@ Singleton {
         alRisultato: d => { if (!d.shell_restart) root.esitoApp(d, automatico) }
     }
     function esitoApp(d, auto) {
+        cercaMorrigan()
         let cartelle = 0
         for (const k in (d.added || {})) cartelle += d.added[k].length
         const fissi = (d.fixed || []).length, mancano = (d.missing || []).length

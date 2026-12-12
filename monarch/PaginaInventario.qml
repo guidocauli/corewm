@@ -188,9 +188,10 @@ Item {
                 Pulsante { implicitHeight: 28; dimensione: 11; accento: true; testo: Core.tr("ui.mo_connetti"); onPremuto: Core.esegui(pag.host.protocol && pag.host.protocol !== "ssh" && pag.host.url ? ["open", pag.host.url] : ["ssh", pag.host.name]) }
                 Pulsante { implicitHeight: 28; dimensione: 11; testo: Core.tr("ui.host_sftp"); onPremuto: Core.esegui(["sftp", pag.host.name]) }
                 Pulsante {
+                    visible: Core.morrigan !== ""
                     implicitHeight: 28; dimensione: 11
                     testo: Core.tr("ui.mo_scansiona")
-                    onPremuto: Quickshell.execDetached([Core.ctl.replace(/corewmctl$/, "corewm-morrigan"), "--scan", pag.host.name])
+                    onPremuto: Core.apriMorrigan(["--scan", pag.host.name])
                 }
                 Pulsante {
                     implicitHeight: 28; dimensione: 11

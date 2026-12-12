@@ -6,6 +6,7 @@ SHELLDIR  := $(CONFIG)/quickshell/corewm
 FONTDIR   ?= $(PREFIX)/share/fonts/corewm
 ICONDIR   ?= $(PREFIX)/share/icons
 FILEDIR   := $(PREFIX)/share/corewm/file
+# la vecchia Morrigan dentro Core:WM (si toglie all'installazione)
 MORRIGANDIR := $(PREFIX)/share/corewm/morrigan
 MONARCHDIR  := $(PREFIX)/share/corewm/monarch
 INTIDIR     := $(PREFIX)/share/corewm/inti
@@ -159,15 +160,9 @@ install: build
 	chmod 755 $(PREFIX)/bin/corewm-file
 	sed 's|^Exec=corewm-file|Exec=$(PREFIX)/bin/corewm-file|; s|^TryExec=corewm-file|TryExec=$(PREFIX)/bin/corewm-file|' \
 	    desktop/corewm-file.desktop > $(PREFIX)/share/applications/corewm-file.desktop
-	# Morrigan, l'auditor di sicurezza (app a sé, con i componenti della shell)
-	rm -rf $(MORRIGANDIR)
-	install -d $(MORRIGANDIR)
-	install -m644 morrigan/*.qml $(MORRIGANDIR)/
-	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(MORRIGANDIR)/; done
-	sed 's|@QML@|$(MORRIGANDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' morrigan/corewm-morrigan > $(PREFIX)/bin/corewm-morrigan
-	chmod 755 $(PREFIX)/bin/corewm-morrigan
-	sed 's|^Exec=corewm-morrigan|Exec=$(PREFIX)/bin/corewm-morrigan|; s|^TryExec=corewm-morrigan|TryExec=$(PREFIX)/bin/corewm-morrigan|' \
-	    desktop/corewm-morrigan.desktop > $(PREFIX)/share/applications/corewm-morrigan.desktop
+	# Morrigan ora è un programma a sé (github.com/guidocauli/morrigan): via
+	# la vecchia copia dentro Core:WM
+	rm -rf $(MORRIGANDIR) $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
 	# Monarch: risorse, processi, servizi, inventario e scenari (app a sé)
 	rm -rf $(MONARCHDIR)
 	install -d $(MONARCHDIR)

@@ -77,6 +77,19 @@ Singleton {
     function segnaScorrimento() {}
 
     // --- chiamate a corewmctl ------------------------------------------------
+    // Morrigan (programma a sé): il pulsante «Scansiona» c'è se è installato
+    property string morrigan: ""
+    Process {
+        running: true
+        command: ["sh", "-c", "command -v morrigan-gui || command -v morrigan"]
+        stdout: StdioCollector { onStreamFinished: root.morrigan = text.trim().split("\n")[0] }
+    }
+    function apriMorrigan(argomenti) {
+        if (!morrigan) return
+        const gui = /morrigan-gui$/.test(morrigan) ? [] : ["gui"]
+        Quickshell.execDetached([morrigan].concat(gui).concat(argomenti || []))
+    }
+
     component Chiamata: Process {
         id: p
         property var fatto: function (d) {}
