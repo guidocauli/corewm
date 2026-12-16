@@ -105,8 +105,9 @@ func SalvaAccount(a Account) (Account, error) {
 			return a, i18n.Errorf("the address is missing")
 		}
 	case TipoGoogle, TipoMicrosoft:
-		if strings.TrimSpace(a.ClientID) == "" {
-			return a, i18n.Errorf("the OAuth client ID is missing")
+		// senza un client proprio si usa quello di Core:Cal, se c'è
+		if conClient(a).ClientID == "" {
+			return a, i18n.Errorf("no OAuth client for this service: enter a client ID, or see calendar-oauth.toml in the README")
 		}
 	default:
 		return a, i18n.Errorf("%s: unknown account type", a.Tipo)

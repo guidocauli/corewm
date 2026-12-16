@@ -11,48 +11,83 @@ import Quickshell.Io
 Item {
     id: d
     property bool aperto: false
-    property string tipo: "caldav"
+    // tipo del nuovo account: "email" (dedotto dall'indirizzo) o uno preciso
+    property string tipo: "email"
     property string togliendo: ""           // id dell'account in conferma di rimozione
+    property var client: ({})               // servizi con il client di Core:Cal
+    property var proposta: null             // corewm-cal account-guess
+    property bool avanzate: false
     signal chiuso()
     visible: aperto
     z: 60
 
     function apri() {
         aperto = true; togliendo = ""
+        // il modulo riparte vuoto
+        for (const x of [cEmail, cNome, cUrl, cUtente, cPassword, cClient, cSegreto, cTenant]) { x.testo = ""; x.errore = false }
+        proposta = null; avanzate = false; tipo = "email"
         Core.risincronizza()
         Core.caricaAccount()
+        Core.esegui(["oauth-clients"], (c, x) => { if (x) d.client = x })
         pannello.forceActiveFocus()
     }
     function chiudi() { if (accesso.running) accesso.running = false; aperto = false; Core.errore = ""; chiuso() }
 
     readonly property var vociTipo: [
+        { id: "email", text: Core.tr("ui.cal_tipo_email"), dettaglio: Core.tr("ui.cal_tipo_email_d") },
+        { id: "google", text: "Gmail / Google", dettaglio: Core.tr("ui.cal_tipo_google") },
+        { id: "microsoft", text: "Outlook / Microsoft 365", dettaglio: Core.tr("ui.cal_tipo_microsoft") },
         { id: "caldav", text: "CalDAV", dettaglio: Core.tr("ui.cal_tipo_caldav") },
-        { id: "google", text: "Google", dettaglio: Core.tr("ui.cal_tipo_google") },
-        { id: "microsoft", text: "Microsoft 365 / Outlook", dettaglio: Core.tr("ui.cal_tipo_microsoft") },
         { id: "ics", text: Core.tr("ui.cal_abbonamento"), dettaglio: Core.tr("ui.cal_tipo_ics") }]
     function nomeTipo(t) { const v = vociTipo.find(x => x.id === t); return v ? v.text : t }
+    // il servizio effettivo: scelto, o dedotto dall'email
+    readonly property string servizio: tipo === "email" ? (proposta ? proposta.type : "") : tipo
+    readonly property bool oauth: servizio === "google" || servizio === "microsoft"
+    // senza il client di Core:Cal il client proprio è obbligatorio
+    readonly property bool serveClient: oauth && !d.client[servizio]
+
+    // riconoscimento mentre si scrive l'indirizzo
+    Timer {
+        id: tIndovina
+        interval: 400
+        onTriggered: {
+            const e = cEmail.testo.trim()
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { d.proposta = null; return }
+            Core.esegui(["account-guess", e], (c, p) => {
+                if (!p || e !== cEmail.testo.trim()) return
+                d.proposta = p
+                if (p.type === "caldav") cUrl.testo = p.url || ""
+            })
+        }
+    }
 
     function aggiungi() {
-        const nome = cNome.testo.trim() || nomeTipo(tipo)
-        const argv = ["account-add", "--type", tipo, "--name", nome]
-        if (tipo === "caldav" || tipo === "ics") {
+        const email = cEmail.testo.trim()
+        const s = servizio
+        if (tipo === "email" && !s) { cEmail.errore = true; cEmail.input.forceActiveFocus(); return }
+        if (!s) return
+        const nome = cNome.testo.trim() || email || nomeTipo(s)
+        const argv = ["account-add", "--type", s, "--name", nome]
+        if (s === "caldav" || s === "ics") {
             if (!cUrl.testo.trim()) { cUrl.errore = true; return }
             argv.push("--url", cUrl.testo.trim())
         }
-        if (tipo === "caldav" && cUtente.testo.trim()) argv.push("--user", cUtente.testo.trim())
-        if (tipo === "google" || tipo === "microsoft") {
-            if (!cClient.testo.trim()) { cClient.errore = true; return }
-            argv.push("--client-id", cClient.testo.trim())
-        }
-        if (tipo === "google" && cSegreto.testo.trim()) argv.push("--client-secret", cSegreto.testo.trim())
-        if (tipo === "microsoft" && cTenant.testo.trim()) argv.push("--tenant", cTenant.testo.trim())
+        // CalDAV: l'utente è l'email se non è scritto; Google e Microsoft:
+        // l'email propone l'account nella pagina di accesso
+        const utente = s === "caldav" ? (cUtente.testo.trim() || email) : email
+        if (utente && s !== "ics") argv.push("--user", utente)
+        if (d.oauth && cClient.testo.trim()) argv.push("--client-id", cClient.testo.trim())
+        else if (d.serveClient) { d.avanzate = true; cClient.errore = true; return }
+        if (s === "google" && cSegreto.testo.trim()) argv.push("--client-secret", cSegreto.testo.trim())
+        if (s === "microsoft" && cTenant.testo.trim()) argv.push("--tenant", cTenant.testo.trim())
         let pw = ""
-        if (tipo === "caldav" && cPassword.testo) { argv.push("--password-stdin"); pw = cPassword.testo + "\n" }
+        if (s === "caldav" && cPassword.testo) { argv.push("--password-stdin"); pw = cPassword.testo + "\n" }
         Core.esegui(argv, (c, a) => {
             if (c !== 0 || !a) return
-            for (const x of [cNome, cUrl, cUtente, cPassword, cClient, cSegreto, cTenant]) x.testo = ""
+            for (const x of [cEmail, cNome, cUrl, cUtente, cPassword, cClient, cSegreto, cTenant]) x.testo = ""
+            d.proposta = null
             Core.caricaAccount()
-            if (a.type === "google" || a.type === "microsoft") d.accedi(a.id)
+            if (a.type === "google" || a.type === "microsoft") d.accedi(a.id, false)
             else Core.sincronizza(a.id)
         }, pw)
     }
@@ -62,10 +97,13 @@ Item {
     property string accessoAccount: ""
     property string accessoUrl: ""
     property string accessoCodice: ""
-    function accedi(id) {
+    // codice: per Microsoft, accesso con il codice del dispositivo (da un
+    // altro computer o telefono)
+    function accedi(id, codice) {
+        if (accesso.running) accesso.running = false
         accessoAccount = id; accessoUrl = ""; accessoCodice = ""
         Core.errore = ""
-        accesso.command = [Core.cal, "--json", "login", id]
+        accesso.command = [Core.cal, "--json", "login", id].concat(codice ? ["--device"] : [])
         accesso.running = true
     }
     Process {
@@ -159,7 +197,12 @@ Item {
                             Pulsante {
                                 visible: ra.modelData.type === "google" || ra.modelData.type === "microsoft"
                                 testo: Core.tr("ui.cal_accedi"); dimensione: 11; height: 28
-                                onPremuto: d.accedi(ra.modelData.id)
+                                onPremuto: d.accedi(ra.modelData.id, false)
+                            }
+                            Pulsante {
+                                visible: ra.modelData.type === "microsoft"
+                                testo: Core.tr("ui.cal_con_codice"); dimensione: 11; height: 28
+                                onPremuto: d.accedi(ra.modelData.id, true)
                             }
                             Pulsante { testo: Core.tr("ui.cal_sincronizza"); dimensione: 11; height: 28; onPremuto: Core.sincronizza(ra.modelData.id) }
                             Pulsante {
@@ -223,42 +266,67 @@ Item {
                     Column {
                         width: (parent.width - 12) / 2; spacing: 5
                         Text { text: Core.tr("ui.cal_tipo"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
-                        Tendina { width: parent.width; voci: d.vociTipo; valore: d.tipo; larghezzaElenco: 380; onScelto: x => d.tipo = x }
+                        Tendina { width: parent.width; voci: d.vociTipo; valore: d.tipo; larghezzaElenco: 400; onScelto: x => { d.tipo = x; d.avanzate = false } }
                     }
-                    CampoTesto { id: cNome; width: (parent.width - 12) / 2; etichetta: Core.tr("ui.cal_nome"); mono: false }
+                    CampoTesto { id: cNome; width: (parent.width - 12) / 2; etichetta: Core.tr("ui.cal_nome"); mono: false; aiuto: Core.tr("ui.cal_nome_aiuto") }
                 }
+                CampoTesto {
+                    id: cEmail; width: parent.width
+                    visible: d.tipo !== "ics" && d.tipo !== "caldav"
+                    etichetta: Core.tr("ui.cal_email")
+                    onModificato: if (d.tipo === "email") tIndovina.restart()
+                    onInvio: d.aggiungi()
+                }
+                // cosa si è capito dall'indirizzo, o come funziona il tipo scelto
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: d.tipo === "caldav" ? Core.tr("ui.cal_aiuto_caldav") : d.tipo === "google" ? Core.tr("ui.cal_aiuto_google")
-                        : d.tipo === "microsoft" ? Core.tr("ui.cal_aiuto_microsoft") : Core.tr("ui.cal_aiuto_ics")
-                    color: Core.c.dim_text
+                    visible: text !== ""
+                    text: {
+                        const s = d.servizio
+                        if (d.tipo === "email" && !s) return Core.tr("ui.cal_aiuto_email")
+                        if (s === "google") return (d.tipo === "email" ? Core.tr("ui.cal_riconosciuto", "Google") + " " : "")
+                                                   + (d.serveClient ? Core.tr("ui.cal_aiuto_client") : Core.tr("ui.cal_aiuto_google_oauth"))
+                        if (s === "microsoft") return (d.tipo === "email" ? Core.tr("ui.cal_riconosciuto", "Microsoft") + " " : "")
+                                                      + (d.serveClient ? Core.tr("ui.cal_aiuto_client") : Core.tr("ui.cal_aiuto_microsoft_oauth"))
+                        if (s === "caldav") return (d.tipo === "email" ? Core.tr("ui.cal_riconosciuto", "CalDAV") + " " : "") + Core.tr("ui.cal_aiuto_caldav")
+                        if (s === "ics") return Core.tr("ui.cal_aiuto_ics")
+                        return ""
+                    }
+                    color: d.serveClient ? Core.c.maintenance : Core.c.dim_text
                     font.family: Core.fontTitoli; font.pixelSize: 11
                 }
                 CampoTesto {
                     id: cUrl; width: parent.width
-                    visible: d.tipo === "caldav" || d.tipo === "ics"
-                    etichetta: d.tipo === "ics" ? Core.tr("ui.cal_url_ics") : Core.tr("ui.cal_url_caldav")
+                    visible: d.servizio === "caldav" || d.servizio === "ics"
+                    etichetta: d.servizio === "ics" ? Core.tr("ui.cal_url_ics") : Core.tr("ui.cal_url_caldav")
                 }
                 Row {
                     width: parent.width; spacing: 12
-                    visible: d.tipo === "caldav"
-                    CampoTesto { id: cUtente; width: (parent.width - 12) / 2; etichetta: Core.tr("ui.cal_utente") }
+                    visible: d.servizio === "caldav"
+                    CampoTesto { id: cUtente; width: (parent.width - 12) / 2; etichetta: Core.tr("ui.cal_utente"); aiuto: d.tipo === "email" ? Core.tr("ui.cal_utente_aiuto") : "" }
                     CampoTesto { id: cPassword; width: (parent.width - 12) / 2; etichetta: Core.tr("ui.cal_password"); input.echoMode: TextInput.Password; onInvio: d.aggiungi() }
+                }
+                // client OAuth proprio: facoltativo se Core:Cal ne ha uno
+                Interruttore {
+                    visible: d.oauth && !d.serveClient
+                    testo: Core.tr("ui.cal_client_proprio")
+                    acceso: d.avanzate
+                    onCambiato: x => d.avanzate = x
                 }
                 CampoTesto {
                     id: cClient; width: parent.width
-                    visible: d.tipo === "google" || d.tipo === "microsoft"
+                    visible: d.oauth && (d.avanzate || d.serveClient)
                     etichetta: "Client ID"
                 }
                 CampoTesto {
                     id: cSegreto; width: parent.width
-                    visible: d.tipo === "google"
+                    visible: d.servizio === "google" && (d.avanzate || d.serveClient)
                     etichetta: "Client secret"
                     input.echoMode: TextInput.Password
                 }
                 CampoTesto {
                     id: cTenant; width: parent.width
-                    visible: d.tipo === "microsoft"
+                    visible: d.servizio === "microsoft" && (d.avanzate || d.serveClient)
                     etichetta: "Tenant"
                     aiuto: Core.tr("ui.cal_tenant_aiuto")
                 }

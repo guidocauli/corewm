@@ -243,7 +243,7 @@ func run(cmd string, args []string) error {
 		}
 		type voce struct {
 			cal.Calendario
-			Ultima   time.Time `json:"last_sync,omitempty"`
+			Ultima   time.Time `json:"last_sync,omitzero"`
 			Errore   string    `json:"error,omitempty"`
 			InAttesa int       `json:"pending,omitempty"`
 		}
@@ -609,9 +609,28 @@ func run(cmd string, args []string) error {
 		}
 		return nil
 
+	case "account-guess":
+		// il servizio di un indirizzo email (per l'app, mentre lo si scrive)
+		if len(args) != 1 {
+			return i18n.Errorf("account-guess EMAIL")
+		}
+		return printJSON(cal.DaEmail(context.Background(), args[0]))
+
+	case "oauth-clients":
+		// per quali servizi c'è il client di Core:Cal (accesso senza configurare niente)
+		return printJSON(cal.ClientDisponibili())
+
 	case "account-add", "account-set":
 		o := leggiOpzioni(args, "password-stdin")
 		a := cal.Account{}
+		// --email: tipo, server e nome dall'indirizzo (gmail.com → Google…)
+		if e := o.s("email"); e != "" && cmd == "account-add" {
+			p := cal.DaEmail(context.Background(), e)
+			if p.Tipo == "" {
+				return i18n.Errorf("%s: not an email address", e)
+			}
+			a.Tipo, a.URL, a.Nome, a.Utente = p.Tipo, p.URL, p.Nome, p.Email
+		}
 		if cmd == "account-set" {
 			if len(o.pos) != 1 {
 				return i18n.Errorf("account-set ID [options]")
@@ -660,16 +679,17 @@ func run(cmd string, args []string) error {
 	case "login":
 		// OAuth (Google, Microsoft): con --json una riga {url, code} appena
 		// pronta (l'app la mostra), poi {"ok": true}
-		if len(args) != 1 {
-			return i18n.Errorf("login ACCOUNT")
+		o := leggiOpzioni(args, "device")
+		if len(o.pos) != 1 {
+			return i18n.Errorf("login ACCOUNT [--device]")
 		}
-		a, ok := cal.TrovaAccount(args[0])
+		a, ok := cal.TrovaAccount(o.pos[0])
 		if !ok {
-			return i18n.Errorf("%s: account not found", args[0])
+			return i18n.Errorf("%s: account not found", o.pos[0])
 		}
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 		defer stop()
-		err := cal.Accedi(ctx, a, func(x cal.Accesso) {
+		err := cal.Accedi(ctx, a, o.b("device"), func(x cal.Accesso) {
 			if jsonOut {
 				b, _ := json.Marshal(x)
 				fmt.Println(string(b))

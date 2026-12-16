@@ -58,6 +58,10 @@ func clientBasic(utente, password string) *http.Client {
 // ---------------------------------------------------------------- OAuth2
 
 func configOAuth(a Account) *oauth2.Config {
+	a = conClient(a)
+	if a.ClientID == "" {
+		return nil
+	}
 	switch a.Tipo {
 	case TipoGoogle:
 		return &oauth2.Config{
@@ -128,72 +132,30 @@ type Accesso struct {
 }
 
 // Accedi fa il login OAuth di un account e salva il token. mostra riceve
-// l'indirizzo da aprire (e il codice per Microsoft) appena è pronto.
-func Accedi(ctx context.Context, a Account, mostra func(Accesso)) error {
+// l'indirizzo da aprire appena è pronto (con dispositivo anche il codice da
+// inserire: per i computer senza browser, Microsoft).
+func Accedi(ctx context.Context, a Account, dispositivo bool, mostra func(Accesso)) error {
 	cfg := configOAuth(a)
 	if cfg == nil {
+		if a.Tipo == TipoGoogle || a.Tipo == TipoMicrosoft {
+			return i18n.Errorf("%s: no OAuth client for this service (see calendar-oauth.toml in the README)", a.Nome)
+		}
 		return i18n.Errorf("%s: this account has no OAuth login", a.Nome)
 	}
 	var tok *oauth2.Token
-	switch a.Tipo {
-	case TipoMicrosoft:
+	var err error
+	if dispositivo && a.Tipo == TipoMicrosoft {
 		d, err := cfg.DeviceAuth(ctx)
 		if err != nil {
 			return err
 		}
 		mostra(Accesso{URL: d.VerificationURI, Codice: d.UserCode})
 		apriBrowser(d.VerificationURI)
-		tok, err = cfg.DeviceAccessToken(ctx, d)
-		if err != nil {
+		if tok, err = cfg.DeviceAccessToken(ctx, d); err != nil {
 			return err
 		}
-	case TipoGoogle:
-		l, err := net.Listen("tcp", "127.0.0.1:0")
-		if err != nil {
-			return err
-		}
-		defer l.Close()
-		cfg.RedirectURL = fmt.Sprintf("http://127.0.0.1:%d/", l.Addr().(*net.TCPAddr).Port)
-		b := make([]byte, 16)
-		rand.Read(b)
-		stato := hex.EncodeToString(b)
-		verifier := oauth2.GenerateVerifier()
-		url := cfg.AuthCodeURL(stato, oauth2.AccessTypeOffline, oauth2.S256ChallengeOption(verifier),
-			oauth2.SetAuthURLParam("prompt", "consent"))
-		codici := make(chan string, 1)
-		srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			q := r.URL.Query()
-			if q.Get("state") != stato {
-				http.Error(w, "state", http.StatusBadRequest)
-				return
-			}
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprint(w, "<html><body style='font-family:sans-serif;background:#06080e;color:#19f0ff'><h2>Core:Cal</h2><p>"+
-				i18n.T("ui.cal_login_ok")+"</p></body></html>")
-			select {
-			case codici <- q.Get("code"):
-			default:
-			}
-		})}
-		go srv.Serve(l)
-		defer srv.Close()
-		mostra(Accesso{URL: url})
-		apriBrowser(url)
-		var codice string
-		select {
-		case codice = <-codici:
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(10 * time.Minute):
-			return i18n.Errorf("login timed out")
-		}
-		if codice == "" {
-			return i18n.Errorf("login refused")
-		}
-		tok, err = cfg.Exchange(ctx, codice, oauth2.VerifierOption(verifier))
-		if err != nil {
-			return err
-		}
+	} else if tok, err = accessoLoopback(ctx, a, cfg, mostra); err != nil {
+		return err
 	}
 	b, _ := json.Marshal(tok)
 	return SalvaSegreto(a.ID, string(b))
@@ -277,4 +239,80 @@ func erroreREST(res *http.Response) error {
 		return i18n.Errorf("access denied (sign in again): %s", msg)
 	}
 	return fmt.Errorf("HTTP %d: %s", res.StatusCode, msg)
+}
+
+// accessoLoopback: il browser torna su un indirizzo locale con il codice
+// (PKCE). Google vuole 127.0.0.1, Microsoft localhost (in ascolto su IPv4 e
+// IPv6: il browser può risolverlo in tutti e due).
+func accessoLoopback(ctx context.Context, a Account, cfg *oauth2.Config, mostra func(Accesso)) (*oauth2.Token, error) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return nil, err
+	}
+	porta := l.Addr().(*net.TCPAddr).Port
+	ascolti := []net.Listener{l}
+	host := "127.0.0.1"
+	if a.Tipo == TipoMicrosoft {
+		host = "localhost"
+		if l6, err := net.Listen("tcp", fmt.Sprintf("[::1]:%d", porta)); err == nil {
+			ascolti = append(ascolti, l6)
+		}
+	}
+	cfg.RedirectURL = fmt.Sprintf("http://%s:%d/", host, porta)
+	b := make([]byte, 16)
+	rand.Read(b)
+	stato := hex.EncodeToString(b)
+	verifier := oauth2.GenerateVerifier()
+	opz := []oauth2.AuthCodeOption{oauth2.S256ChallengeOption(verifier)}
+	if a.Tipo == TipoGoogle {
+		// Google: il token di rinnovo solo con access_type=offline
+		opz = append(opz, oauth2.AccessTypeOffline, oauth2.SetAuthURLParam("prompt", "consent"))
+	} else {
+		// Microsoft: il rinnovo viene dallo scope offline_access
+		opz = append(opz, oauth2.SetAuthURLParam("prompt", "select_account"))
+	}
+	// l'indirizzo dell'account: la pagina di accesso lo propone già
+	if strings.Contains(a.Utente, "@") {
+		opz = append(opz, oauth2.SetAuthURLParam("login_hint", a.Utente))
+	}
+	url := cfg.AuthCodeURL(stato, opz...)
+	codici := make(chan [2]string, 1)
+	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if q.Get("state") != stato {
+			http.Error(w, "state", http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		testo := i18n.T("ui.cal_login_ok")
+		if q.Get("error") != "" {
+			testo = i18n.T("ui.cal_login_rifiutato")
+		}
+		fmt.Fprint(w, "<html><body style='font-family:sans-serif;background:#06080e;color:#19f0ff'><h2>Core:Cal</h2><p>"+testo+"</p></body></html>")
+		select {
+		case codici <- [2]string{q.Get("code"), q.Get("error_description") + q.Get("error")}:
+		default:
+		}
+	})}
+	for _, x := range ascolti {
+		go srv.Serve(x)
+	}
+	defer srv.Close()
+	mostra(Accesso{URL: url})
+	apriBrowser(url)
+	var esito [2]string
+	select {
+	case esito = <-codici:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-time.After(10 * time.Minute):
+		return nil, i18n.Errorf("login timed out")
+	}
+	if esito[0] == "" {
+		if esito[1] != "" {
+			return nil, i18n.Errorf("login refused: %s", esito[1])
+		}
+		return nil, i18n.Errorf("login refused")
+	}
+	return cfg.Exchange(ctx, esito[0], oauth2.VerifierOption(verifier))
 }

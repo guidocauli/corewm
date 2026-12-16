@@ -19,9 +19,10 @@ uso: corewm-cal [--json] COMANDO
   calendars | calendar-add NOME [--color C] | calendar-set ID [--name N] [--color C] [--hidden true|false] | calendar-remove ID
   import FILE [--calendar ID] [--format ics|todotxt|csv|markdown|org]
   export [--calendar ID] [--format F] [-o FILE]
-  accounts | account-add --type caldav|google|microsoft|ics --name N [--url U] [--user U] [--password-stdin]
+  accounts | account-add --email EMAIL | --type caldav|google|microsoft|ics --name N [--url U] [--user U] [--password-stdin]
              [--password-command CMD] [--client-id ID] [--client-secret S] [--tenant T] [--refresh MIN]
-  account-set ID [opzioni] | account-remove ID | login ID (OAuth: Google, Microsoft)
+  account-set ID [opzioni] | account-remove ID | login ID [--device] (OAuth: Google, Microsoft)
+  account-guess EMAIL | oauth-clients   servizio di un indirizzo; client OAuth di Core:Cal
   sync [ACCOUNT]                    sincronizza ora
   serve                             servizio: promemoria e sincronia periodica
   service install|remove|status     servizio utente systemd (corewm-cal serve)
@@ -1043,6 +1044,19 @@ cal_fatto = "Fatto"
 cal_sola_lettura = "sola lettura"
 cal_mai_sincronizzato = "mai sincronizzato"
 cal_personale = "Personale"
+cal_tipo_email = "Indirizzo email"
+cal_tipo_email_d = "Gmail, Outlook, iCloud, il proprio dominio…"
+cal_email = "Indirizzo email"
+cal_nome_aiuto = "Vuoto: l'indirizzo email"
+cal_aiuto_email = "Scrivi l'indirizzo: Gmail e Google Workspace, Outlook.com, Hotmail e Microsoft 365 si collegano con l'accesso dal browser; iCloud, Fastmail, Nextcloud e gli altri server CalDAV con la password."
+cal_riconosciuto = "Servizio: %s."
+cal_aiuto_google_oauth = "Con «Aggiungi» si apre la pagina di accesso di Google: niente password da scrivere qui. Calendari e attività (Google Tasks) si sincronizzano."
+cal_aiuto_microsoft_oauth = "Con «Aggiungi» si apre la pagina di accesso di Microsoft (account personali e di lavoro): niente password da scrivere qui. Calendari e attività (To Do) si sincronizzano."
+cal_aiuto_client = "Questa build di Core:Cal non ha un client OAuth per il servizio: serve il Client ID di un'app registrata (vedi il README, «Account Google e Microsoft»)."
+cal_client_proprio = "Client OAuth proprio"
+cal_con_codice = "Con codice"
+cal_utente_aiuto = "Vuoto: l'indirizzo email"
+cal_login_rifiutato = "Accesso non concesso: si può chiudere questa pagina."
 linguetta_calendario = "CALENDARIO"
 cal_apri_app = "Apri Core:Cal"
 ric_tipo_cal = "Calendario"
@@ -1186,8 +1200,8 @@ cal_solo_questa = "Solo questa"
 cal_tenant_aiuto = "Vuoto: common (account personali e di lavoro)"
 cal_tipo = "Tipo"
 cal_tipo_caldav = "Nextcloud, Radicale, iCloud, Fastmail…"
-cal_tipo_google = "Calendario e Tasks, OAuth"
-cal_tipo_microsoft = "Outlook e To Do, OAuth"
+cal_tipo_google = "Calendario e Tasks"
+cal_tipo_microsoft = "Outlook.com, Hotmail, Microsoft 365, To Do"
 cal_tipo_ics = "Sola lettura"
 cal_titolo = "Titolo"
 cal_tutta_la_serie = "Tutta la serie"
@@ -2087,6 +2101,12 @@ in_ed_salva_nuovo_applica = "Salva come nuovo e applica"
 in_ed_ripristina = "Ripristina"
 
 [msg]
+"login refused: %s" = "accesso rifiutato: %s"
+"%s: no OAuth client for this service (see calendar-oauth.toml in the README)" = "%s: nessun client OAuth per questo servizio (vedi calendar-oauth.toml nel README)"
+"no OAuth client for this service: enter a client ID, or see calendar-oauth.toml in the README" = "nessun client OAuth per questo servizio: inserisci un client ID o vedi calendar-oauth.toml nel README"
+"login ACCOUNT [--device]" = "login ACCOUNT [--device]"
+"account-guess EMAIL" = "account-guess EMAIL"
+"%s: not an email address" = "%s: non è un indirizzo email"
 "%s: invalid calendar id" = "%s: id del calendario non valido"
 "%s: calendar not found" = "%s: calendario non trovato"
 "%s: no event or task" = "%s: nessun evento o attività"

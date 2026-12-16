@@ -303,7 +303,7 @@ func sincronizzaCalendario(ctx context.Context, r remoto, rc calRemoto, c Calend
 // StatoAccount: per l'app (ultima sincronia, errori, modifiche in attesa).
 type StatoAccount struct {
 	Account
-	Ultima   time.Time `json:"last_sync,omitempty"`
+	Ultima   time.Time `json:"last_sync,omitzero"`
 	Errore   string    `json:"error,omitempty"`
 	InAttesa int       `json:"pending"`
 }

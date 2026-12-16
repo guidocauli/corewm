@@ -15,6 +15,12 @@ INTIDIR     := $(PREFIX)/share/corewm/inti
 COMUNI_INTI := Titoletto SceltaFile SelettoreColore
 # componenti della shell usati anche da Core:File
 COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina
+# client OAuth di Core:Cal per gli account normali di Google e Microsoft:
+# da oauth.env (fuori dal repository, vedi oauth.env.example) o dall'ambiente
+-include oauth.env
+CAL_LDFLAGS := -X corewm/internal/cal.GoogleClientID=$(COREWM_GOOGLE_CLIENT_ID) \
+               -X corewm/internal/cal.GoogleClientSecret=$(COREWM_GOOGLE_CLIENT_SECRET) \
+               -X corewm/internal/cal.MicrosoftClientID=$(COREWM_MICROSOFT_CLIENT_ID)
 # un Go più vecchio di go.mod scarica la versione giusta (alcune distribuzioni
 # mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
 export GOTOOLCHAIN ?= auto
@@ -26,7 +32,7 @@ all: build
 build:
 	cd backend && go build -trimpath -ldflags "-s -w" -o ../bin/corewmctl ./cmd/corewmctl
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-index ./cmd/corewm-index
-	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-cal ./cmd/corewm-cal
+	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE) $(CAL_LDFLAGS)" -o ../bin/corewm-cal ./cmd/corewm-cal
 
 test:
 	sh tests/comuni.sh
@@ -222,7 +228,7 @@ file-files:
 # Core:Cal da solo (calendario, attività e promemoria), senza la shell di
 # Core:WM: servono Quickshell e corewm-cal; corewmctl, se c'è, dà il tema
 install-cal:
-	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-cal ./cmd/corewm-cal
+	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE) $(CAL_LDFLAGS)" -o ../bin/corewm-cal ./cmd/corewm-cal
 	install -Dm755 bin/corewm-cal $(PREFIX)/bin/corewm-cal
 	@$(MAKE) --no-print-directory cal-files
 	-update-desktop-database -q $(PREFIX)/share/applications >/dev/null 2>&1

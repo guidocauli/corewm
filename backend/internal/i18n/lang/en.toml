@@ -19,9 +19,10 @@ usage: corewm-cal [--json] COMMAND
   calendars | calendar-add NAME [--color C] | calendar-set ID [--name N] [--color C] [--hidden true|false] | calendar-remove ID
   import FILE [--calendar ID] [--format ics|todotxt|csv|markdown|org]
   export [--calendar ID] [--format F] [-o FILE]
-  accounts | account-add --type caldav|google|microsoft|ics --name N [--url U] [--user U] [--password-stdin]
+  accounts | account-add --email EMAIL | --type caldav|google|microsoft|ics --name N [--url U] [--user U] [--password-stdin]
              [--password-command CMD] [--client-id ID] [--client-secret S] [--tenant T] [--refresh MIN]
-  account-set ID [options] | account-remove ID | login ID (OAuth: Google, Microsoft)
+  account-set ID [options] | account-remove ID | login ID [--device] (OAuth: Google, Microsoft)
+  account-guess EMAIL | oauth-clients   service of an address; Core:Cal OAuth clients
   sync [ACCOUNT]                    synchronize now
   serve                             service: reminders and periodic sync
   service install|remove|status     systemd user service (corewm-cal serve)
@@ -1042,6 +1043,19 @@ cal_fatto = "Done"
 cal_sola_lettura = "read-only"
 cal_mai_sincronizzato = "never synchronized"
 cal_personale = "Personal"
+cal_tipo_email = "Email address"
+cal_tipo_email_d = "Gmail, Outlook, iCloud, your own domain…"
+cal_email = "Email address"
+cal_nome_aiuto = "Empty: the email address"
+cal_aiuto_email = "Type the address: Gmail and Google Workspace, Outlook.com, Hotmail and Microsoft 365 connect by signing in from the browser; iCloud, Fastmail, Nextcloud and other CalDAV servers with the password."
+cal_riconosciuto = "Service: %s."
+cal_aiuto_google_oauth = "«Add» opens the Google sign-in page: no password to type here. Calendars and tasks (Google Tasks) are synchronized."
+cal_aiuto_microsoft_oauth = "«Add» opens the Microsoft sign-in page (personal and work accounts): no password to type here. Calendars and tasks (To Do) are synchronized."
+cal_aiuto_client = "This Core:Cal build has no OAuth client for the service: the Client ID of a registered app is needed (see the README, «Google and Microsoft accounts»)."
+cal_client_proprio = "Own OAuth client"
+cal_con_codice = "With code"
+cal_utente_aiuto = "Empty: the email address"
+cal_login_rifiutato = "Access not granted: this page can be closed."
 linguetta_calendario = "CALENDAR"
 cal_apri_app = "Open Core:Cal"
 ric_tipo_cal = "Calendar"
@@ -1185,8 +1199,8 @@ cal_solo_questa = "This one only"
 cal_tenant_aiuto = "Empty: common (personal and work accounts)"
 cal_tipo = "Type"
 cal_tipo_caldav = "Nextcloud, Radicale, iCloud, Fastmail…"
-cal_tipo_google = "Calendar and Tasks, OAuth"
-cal_tipo_microsoft = "Outlook and To Do, OAuth"
+cal_tipo_google = "Calendar and Tasks"
+cal_tipo_microsoft = "Outlook.com, Hotmail, Microsoft 365, To Do"
 cal_tipo_ics = "Read-only"
 cal_titolo = "Title"
 cal_tutta_la_serie = "Whole series"

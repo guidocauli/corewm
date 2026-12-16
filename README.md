@@ -25,7 +25,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
   - Prima indicizzazione: circa 1500 file e 4 milioni di parole in 10 s. Un aggiornamento senza cambi richiede 0,2 s, e a riposo il servizio non consuma CPU.
 - **Core:Cal, calendario, attività e promemoria** (`corewm-calendar`, motore `corewm-cal`): un'app a sé, come Core:File, che funziona anche senza Core:WM (`make install-cal`).
   - **Offline-first**: ogni calendario è una cartella con un `.ics` per elemento (`~/.local/share/corewm/calendars`, lo stesso formato *vdir* di khal, todoman e vdirsyncer). Si lavora senza rete; le modifiche si inviano alla sincronia successiva. Se lo stesso elemento cambia sia qui sia sul server vince il server, e la copia locale resta in `.conflitti/`.
-  - **Calendari online**: CalDAV (Nextcloud, Radicale, iCloud, Fastmail…; basta il dominio, il calendario si trova da sé), Google Calendar e Google Tasks (OAuth con il client del proprio progetto Google Cloud), Microsoft 365 / Outlook e To Do (OAuth con codice del dispositivo, via Microsoft Graph), abbonamenti `.ics`/`webcal://` in sola lettura. Le password e i token vanno nel portachiavi (Secret Service, `secret-tool`); senza portachiavi in un file leggibile solo dall'utente. In alternativa `password_command` (`pass`, `gopass`…).
+  - **Calendari online**: basta l'indirizzo email. Gmail e Google Workspace (Calendar e Tasks) e Outlook.com, Hotmail, Live e Microsoft 365 (calendari e To Do, via Microsoft Graph) si collegano con l'accesso dal browser (OAuth con PKCE: la password non passa da Core:Cal); i domini propri si riconoscono dai server di posta (MX). iCloud, Fastmail, Yahoo, GMX, Posteo, mailbox.org e i server CalDAV (Nextcloud, Radicale…; basta il dominio, il calendario si trova da sé) con la password, meglio una password per le app. Per Microsoft c'è anche l'accesso con codice, da un altro dispositivo. Abbonamenti `.ics`/`webcal://` in sola lettura. Le password e i token vanno nel portachiavi (Secret Service, `secret-tool`); senza portachiavi in un file leggibile solo dall'utente. In alternativa `password_command` (`pass`, `gopass`…).
   - **Formati**: iCalendar `.ics` (importa ed esporta, con fusi orari, ricorrenze, eccezioni e promemoria; le proprietà che non conosce restano com'erano), todo.txt, CSV (Outlook, Google, fogli di calcolo; intestazioni in italiano o inglese), Markdown (anche le attività di Obsidian con 📅 ⏫) e Org-mode (TODO/DONE, SCHEDULED, DEADLINE). Un file `.ics` aperto con Core:Cal si importa.
   - **L'app**: viste mese, settimana, giorno e agenda; attività a destra con aggiunta veloce, scadenze, priorità e completamento; mese piccolo e calendari (mostra/nascondi, nome, colore) a sinistra. Nella settimana e nel giorno gli eventi si spostano trascinandoli (15 minuti per passo, da un giorno all'altro) e si allungano dal bordo in basso. Ripetizioni (ogni giorno, settimana, giorni feriali, mese, anno o una RRULE qualunque); per un'occorrenza si sceglie se cambiarla da sola o con tutta la serie. Un'attività che si ripete, completata, passa alla scadenza successiva e si chiude dopo l'ultima. Ricerca in tutti i calendari. Tasti: ←/→, T oggi, M/S/G/A viste, N nuovo evento, Ctrl+F cerca, Ctrl+R sincronizza.
   - **Promemoria**: il servizio `corewm-cal serve` manda le notifiche (con «Apri», «Rimanda 10 min», «Fatto») e sincronizza gli account a intervalli (15 minuti; 6 ore per gli abbonamenti). In Core:WM lo avvia la shell; altrimenti `corewm-cal service install` (servizio utente systemd) o il pulsante dell'app. È uno solo anche se avviato più volte e a riposo non consuma CPU.
@@ -385,6 +385,31 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Alimentazione | Attenuazione, blocco, standby dei monitor (DPMS) e azione di sistema per inattività, con tempi propri a batteria; soglie di batteria bassa e critica; azione alla chiusura del coperchio (Impostazioni → Alimentazione, `[power]`, `corewmctl dpms`) |
 | Temi | Next, Next chiaro, Ambra, Alto contrasto; temi propri in `~/.config/corewm/themes/`; colori primario e secondario scelti dall'utente con qualunque tema. Ogni tema è chiaro o scuro (dichiarato con `scheme`, altrimenti riconosciuto dalla luminosità del fondo); cambiando tema la preferenza passa alle app GTK, Qt e al portale |
 | Lingue | Tutti i testi sono a chiavi: italiano e inglese inclusi, altre lingue in `~/.config/corewm/lang/<codice>.toml` |
+
+## Account Google e Microsoft (Core:Cal)
+
+Per gli account normali Core:Cal usa un client OAuth suo, uno per Google e uno per Microsoft. Così l'utente scrive solo l'indirizzo email e accede dal browser. I client si registrano una volta sola per chi compila e distribuisce Core:Cal; non vanno nel repository.
+
+- **Dove vanno**: in `oauth.env` nella cartella dei sorgenti (vedi `oauth.env.example`, ignorato da git), che `make` inserisce in `corewm-cal`; oppure, senza ricompilare, in `~/.config/corewm/calendar-oauth.toml` o `/etc/corewm/calendar-oauth.toml`:
+  ```toml
+  [google]
+  client_id = "….apps.googleusercontent.com"
+  client_secret = "…"
+  [microsoft]
+  client_id = "…"
+  ```
+  Un account può sempre usare un client proprio («Client OAuth proprio» nell'app, `--client-id` dalla riga di comando).
+- **Google** (console.cloud.google.com):
+  1. un progetto;
+  2. "API e servizi" → abilitare **Google Calendar API** e **Google Tasks API**;
+  3. "Schermata consenso OAuth": tipo **Esterno**, scope `…/auth/calendar` e `…/auth/tasks`. Lo stato va portato a **In produzione**: in "Test" i token durano 7 giorni e possono accedere solo gli utenti di prova. Finché l'app non è verificata da Google, all'accesso compare l'avviso "app non verificata" (si prosegue con "Avanzate"), e il limite è di 100 utenti;
+  4. "Credenziali" → "ID client OAuth" di tipo **App desktop**: client ID e client secret (per le app desktop il secret non è riservato).
+- **Microsoft** (portale Entra, "Registrazioni app"):
+  1. nuova registrazione con tipi di account **"qualsiasi directory organizzativa e account Microsoft personali"** (così valgono Outlook.com e Hotmail oltre a Microsoft 365);
+  2. "Autenticazione" → piattaforma **App per dispositivi mobili e desktop** con URI di reindirizzamento `http://localhost`; **"Consenti flussi client pubblici" = Sì** (per l'accesso con codice);
+  3. "Autorizzazioni API" → Microsoft Graph, delegate: `Calendars.ReadWrite`, `Tasks.ReadWrite`, `offline_access`;
+  4. l'ID dell'applicazione (client) è il client ID; non serve un secret. Alcune organizzazioni richiedono il consenso di un amministratore per le app esterne.
+- Senza client, per Google resta l'**indirizzo segreto in formato iCal** del calendario (Impostazioni di Google Calendar) come abbonamento, in sola lettura.
 
 ## Dipendenze
 

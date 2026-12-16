@@ -58,7 +58,7 @@ type StatoSync struct {
 	Voci       map[string]VoceSync `json:"items"`             // file → remoto
 	Cambiati   map[string]bool     `json:"dirty,omitempty"`   // file cambiati in locale
 	Cancellati map[string]string   `json:"deleted,omitempty"` // href → etag
-	Ultima     time.Time           `json:"last_sync,omitempty"`
+	Ultima     time.Time           `json:"last_sync,omitzero"`
 	Errore     string              `json:"error,omitempty"`
 }
 
