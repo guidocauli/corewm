@@ -9,6 +9,9 @@ case "$1" in
 esac
 QML="${COREWM_FILE_QML:-@QML@}"
 : "${COREWM_CTL:=@CTL@}"
+# l'indice dei documenti (facoltativo: senza, niente tag e ricerca per contenuto)
+: "${COREWM_INDEX:=@INDEX@}"
+command -v "$COREWM_INDEX" >/dev/null 2>&1 || COREWM_INDEX=corewm-index
 command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
 # una cartella relativa diventa assoluta; un host (HOST:/…) resta com'è
 case "$1" in
@@ -32,7 +35,7 @@ if [ -z "$QS_ICON_THEME" ]; then
     esiste_tema "$T" || T="$(sed -n 's/^gtk-icon-theme-name *= *//p' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" 2>/dev/null | head -1)"
     esiste_tema "$T" && export QS_ICON_THEME="$T"
 fi
-export COREWM_FILE_DIR="$D" COREWM_CTL
+export COREWM_FILE_DIR="$D" COREWM_CTL COREWM_INDEX
 # di serie una finestra nuova nel Core:File già avviato (meno memoria);
 # file.separate_process = true per un processo per finestra
 if [ "$("$COREWM_CTL" config-get file.separate_process 2>/dev/null)" != "true" ] &&

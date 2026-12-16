@@ -582,6 +582,13 @@ func (s *Server) op(r Request) (any, error) {
 			})
 		})
 		return map[string]int{"job": id}, nil
+	case "index_search":
+		// ricerca per contenuto e tag nell'indice dei documenti, sotto la
+		// cartella (solo in locale); voci come quelle della ricerca per nome
+		if r.Place != "" {
+			return []Entry{}, nil
+		}
+		return IndexSearch(r.Text, Clean(Local{}, r.Path))
 	case "checksum":
 		f, err := s.fs(r.Place)
 		if err != nil {

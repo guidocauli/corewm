@@ -6,6 +6,21 @@
 name = "English"
 
 [cli]
+index_usage = """
+usage: corewm-index [--json] COMMAND
+  status                         index state: documents, formats, folders, service
+  update [--full]                update now (--full: start over; user tags stay)
+  serve                          service: indexes changed files at once (inotify)
+  search QUERY… [--limit N]      full text; filters tag:TAG #TAG type:pdf|text|code|office|image… in:DIR
+  info PATH                      MIME type, tags, topics and words of a file
+  tags [PREFIX] [--limit N]      tags in the index with their file count (* = user)
+  tag-add TAG[,TAG…] PATH…       add user tags
+  tag-remove TAG[,TAG…] PATH…    remove user tags (or hide automatic ones)
+  tag-restore TAG PATH…          show a hidden automatic tag again
+  folders                        indexed folders (~/.config/corewm/index.toml)
+  folder-add DIR | folder-remove DIR
+  service install|remove|status  systemd user service (corewm-index serve)
+"""
 enter_closes = "Press Enter to close…"
 unknown_key = "key %q cannot be changed (valid: %s)"
 local_config_1 = "Written by the Core:WM Settings window."
@@ -996,6 +1011,34 @@ fm_esegui_uscita = "exited with code"
 fm_apri_altro_pannello = "Open in the other pane"
 fm_apri_con = "Open with…"
 fm_apri_con_titolo = "Open with (%s)"
+fm_risultati_indice = "Search for «%s» in the whole index"
+fm_cerca_indice = "Search: name, content, #tag…"
+fm_col_contenuto = "Content"
+fm_tag = "Tags"
+fm_tag_aggiunti = "Tags added to %d files"
+fm_tag_tolti = "Tags removed from %d files"
+fm_tag_piu_file = "%d files: the tags written here are added to or removed from all of them."
+fm_tag_non_ancora = "Not indexed yet: user tags already apply."
+fm_tag_fuori = "Outside the indexed folders: only user tags apply."
+fm_tag_indicizzato = "Indexed · %s · %s words"
+fm_tag_utente = "User tags"
+fm_tag_auto = "Automatic tags"
+fm_tag_argomenti = "Topics"
+fm_tag_nascosti = "Hidden"
+fm_tag_nuovo = "Tags (comma separated)"
+fm_tag_aiuto = "✕ on an automatic tag hides it for this file (↺ restores it). Search with #tag or tag:name in the search field."
+fm_tag_parole = "Most used words"
+fm_ix_titolo = "Document index"
+fm_ix_stato = "%s documents · %s words · %s"
+fm_ix_ultimo = "updated %s"
+fm_ix_aggiungi_cartella = "Index «%s»"
+fm_ix_aggiorna = "Update now"
+fm_ix_aggiorno = "Updating…"
+fm_ix_servizio = "Automatic update"
+fm_ix_servizio_aiuto = "User service (systemd) that indexes changed files at once, at low priority. Off: update with «Update now»."
+fm_ix_servizio_attivo = "The service is running: changed files are indexed within seconds."
+fm_ix_dal_servizio = "The service keeps the index up to date."
+fm_ix_esito = "%s files, %s indexed, %s removed (%s s)"
 fm_app_per_tipo = "Application for type…"
 fm_app_altra = "Other application…"
 fm_app_titolo = "Application for type"

@@ -2,7 +2,8 @@
 //
 // Proprietà di uno o più elementi: generale (tipo, posizione, dimensione
 // totale), permessi (griglia rwx, ottale, ricorsivo), ACL (getfacl/setfacl,
-// anche su un host) e checksum (md5, sha1, sha256, sha512, con confronto).
+// anche su un host), checksum (md5, sha1, sha256, sha512, con confronto) e
+// tag (Core:Index: automatici, argomenti, dell'utente, parole più usate).
 import QtQuick
 
 Item {
@@ -24,13 +25,15 @@ Item {
     property string algoritmo: "sha256"
     property string somma: ""
     property bool calcolo: false
+    property var infoIndice: null           // corewm-index info (un file)
+    readonly property bool conTag: Core.indiceAttivo && luogo === "" && voci.length > 0 && voci.every(v => !v.dir)
     signal chiuso()
     visible: aperto
     z: 55
 
-    function apri(l, v) {
-        luogo = l; voci = v; scheda = "generale"
-        conteggio = null; dettagli = null; acl = ""; erroreAcl = ""; somma = ""; calcolo = false; ricorsivo = false
+    function apri(l, v, sch) {
+        luogo = l; voci = v; scheda = sch || "generale"
+        conteggio = null; dettagli = null; acl = ""; erroreAcl = ""; somma = ""; calcolo = false; ricorsivo = false; infoIndice = null
         aperto = true
         tasti.forceActiveFocus()
         const percorsi = v.map(x => x.path)
@@ -40,8 +43,30 @@ Item {
             ottale.testo = pr.modo
         }, e => pr.finestra.avviso(e))
         Core.richiesta("size", { place: l, paths: percorsi }, d => pr.conteggio = d, e => pr.conteggio = { error: e })
+        if (scheda === "tag") caricaTag()
     }
     function chiudi() { aperto = false; chiuso() }
+    // tag: informazioni dall'indice e cambi
+    function caricaTag() {
+        if (!una) { infoIndice = null; return }
+        const p = prima.path
+        Core.indiceEsegui(["info", p], d => { if (pr.prima && pr.prima.path === p) pr.infoIndice = d }, e => pr.finestra.avviso(e))
+    }
+    function tagFatto(azione, tag) {
+        if (!tag.trim()) return
+        Core.cambiaTag(azione, tag.trim(), voci.map(v => v.path), () => {
+            pr.caricaTag()
+            if (!pr.una) pr.finestra.avviso(Core.tr(azione === "tag-add" ? "ui.fm_tag_aggiunti" : "ui.fm_tag_tolti", pr.voci.length), true)
+        })
+    }
+    function tagDi(tipo) { return !infoIndice ? [] : infoIndice.tags.filter(t => tipo === "removed" ? t.removed : (!t.removed && t.kind === tipo)) }
+    // suggerimenti: i tag dell'indice che iniziano come l'ultimo scritto
+    function suggerimenti(testo) {
+        const ultimo = testo.split(",").pop().trim().toLowerCase()
+        if (!ultimo) return []
+        const gia = infoIndice ? infoIndice.tags.filter(t => !t.removed).map(t => t.tag) : []
+        return Core.tagIndice.filter(t => t.tag.toLowerCase().indexOf(ultimo) === 0 && gia.indexOf(t.tag) < 0).slice(0, 8)
+    }
     onApertoChanged: if (aperto) Core.risincronizza()
     onSchedaChanged: Core.risincronizza()
     onModoChanged: if (ottale.testo !== modo) ottale.testo = modo
@@ -113,16 +138,18 @@ Item {
             spacing: 6
             Repeater {
                 model: [{ id: "generale", t: "ui.fm_generale" }, { id: "permissions", t: "ui.fm_permessi" },
-                        { id: "acl", t: "ui.fm_acl" }, { id: "checksum", t: "ui.fm_checksum" }]
+                        { id: "acl", t: "ui.fm_acl" }, { id: "checksum", t: "ui.fm_checksum" }, { id: "tag", t: "ui.fm_tag" }]
                 Pulsante {
                     required property var modelData
-                    visible: modelData.id === "generale" || modelData.id === "permissions" || (pr.una && (modelData.id === "acl" || !pr.prima.dir))
+                    visible: modelData.id === "tag" ? pr.conTag
+                             : modelData.id === "generale" || modelData.id === "permissions" || (pr.una && (modelData.id === "acl" || !pr.prima.dir))
                     implicitHeight: 28; dimensione: 11
                     testo: Core.tr(modelData.t)
                     accento: pr.scheda === modelData.id
                     onPremuto: {
                         pr.scheda = modelData.id
                         if (modelData.id === "acl" && !pr.acl) pr.caricaAcl()
+                        if (modelData.id === "tag") pr.caricaTag()
                     }
                 }
             }
@@ -372,6 +399,169 @@ Item {
                     text: confronto.testo.trim().toLowerCase() === pr.somma ? "✓ " + Core.tr("ui.fm_coincide") : "✕ " + Core.tr("ui.fm_non_coincide")
                     color: confronto.testo.trim().toLowerCase() === pr.somma ? Core.c.accent : Core.c.critical
                     font.family: Core.fontMono; font.pixelSize: 12; font.bold: true
+                }
+            }
+            // --- tag (Core:Index) ---
+            Flickable {
+                id: scorriTag
+                visible: pr.scheda === "tag"
+                anchors.fill: parent
+                contentHeight: colTag.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Column {
+                    id: colTag
+                    width: scorriTag.width
+                    spacing: 10
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        text: {
+                            if (!pr.una) return Core.tr("ui.fm_tag_piu_file", pr.voci.length)
+                            const i = pr.infoIndice
+                            if (!i) return Core.tr("ui.fm_calcolo")
+                            if (!i.indexed) return Core.tr(i.in_folders ? "ui.fm_tag_non_ancora" : "ui.fm_tag_fuori")
+                            const d = i.doc
+                            return Core.tr("ui.fm_tag_indicizzato", d.mime, Number(d.words).toLocaleString(Qt.locale(), "f", 0))
+                                   + (d.lang ? "  ·  " + d.lang : "") + (d.title ? "\n" + d.title : "")
+                        }
+                        color: Core.c.dim_text
+                        font.family: Core.fontMono; font.pixelSize: 11
+                    }
+                    // gruppi di tag: utente, automatici, argomenti, nascosti
+                    Repeater {
+                        model: pr.una ? [{ tipo: "user", t: "ui.fm_tag_utente" }, { tipo: "tag", t: "ui.fm_tag_auto" },
+                                         { tipo: "topic", t: "ui.fm_tag_argomenti" }, { tipo: "removed", t: "ui.fm_tag_nascosti" }] : []
+                        Column {
+                            id: gruppoTag
+                            required property var modelData
+                            readonly property var elenco: pr.tagDi(modelData.tipo)
+                            visible: elenco.length > 0
+                            width: colTag.width
+                            spacing: 5
+                            Text {
+                                text: Core.tr(gruppoTag.modelData.t).toUpperCase()
+                                color: Core.c.dim_text
+                                font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                            }
+                            Flow {
+                                width: parent.width
+                                spacing: 6
+                                Repeater {
+                                    model: gruppoTag.elenco
+                                    Rectangle {
+                                        id: chip
+                                        required property var modelData
+                                        readonly property bool nascosto: gruppoTag.modelData.tipo === "removed"
+                                        readonly property color tinta: gruppoTag.modelData.tipo === "user" ? Core.c.accent
+                                            : gruppoTag.modelData.tipo === "topic" ? Core.c.maintenance : Core.c.text
+                                        width: nomeChip.implicitWidth + azioneChip.implicitWidth + 22
+                                        height: 24; radius: 3
+                                        color: Core.alfa(chip.tinta, nascosto ? 0.04 : 0.12)
+                                        border.width: 1
+                                        border.color: Core.alfa(chip.tinta, nascosto ? 0.25 : 0.6)
+                                        Text {
+                                            id: nomeChip
+                                            x: 8; anchors.verticalCenter: parent.verticalCenter
+                                            text: "#" + chip.modelData.tag
+                                            color: chip.nascosto ? Core.c.dim_text : chip.tinta
+                                            font.family: Core.fontMono; font.pixelSize: 11
+                                            font.strikeout: chip.nascosto
+                                        }
+                                        Text {
+                                            id: azioneChip
+                                            anchors { left: nomeChip.right; leftMargin: 6; verticalCenter: parent.verticalCenter }
+                                            text: chip.nascosto ? "↺" : "✕"
+                                            color: areaChip.containsMouse ? (chip.nascosto ? Core.c.accent : Core.c.critical) : Core.c.dim_text
+                                            font.pixelSize: 11
+                                            MouseArea {
+                                                id: areaChip
+                                                anchors { fill: parent; margins: -5 }
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: pr.tagFatto(chip.nascosto ? "tag-restore" : "tag-remove", chip.modelData.tag)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // aggiungi (o togli, con più file)
+                    Row {
+                        width: colTag.width
+                        spacing: 8
+                        CampoTesto {
+                            id: nuovoTag
+                            width: parent.width - aggiungiTag.width - (togliTag.visible ? togliTag.width + 8 : 0) - 8
+                            etichetta: Core.tr("ui.fm_tag_nuovo").toUpperCase()
+                            onInvio: { pr.tagFatto("tag-add", testo); testo = "" }
+                        }
+                        Pulsante {
+                            id: aggiungiTag
+                            anchors.top: parent.top; anchors.topMargin: 20
+                            implicitHeight: 32; dimensione: 11; accento: true
+                            testo: Core.tr("ui.fm_app_aggiungi")
+                            onPremuto: { pr.tagFatto("tag-add", nuovoTag.testo); nuovoTag.testo = "" }
+                        }
+                        Pulsante {
+                            id: togliTag
+                            visible: !pr.una
+                            anchors.top: parent.top; anchors.topMargin: 20
+                            implicitHeight: 32; dimensione: 11
+                            testo: Core.tr("ui.fm_app_togli")
+                            onPremuto: { pr.tagFatto("tag-remove", nuovoTag.testo); nuovoTag.testo = "" }
+                        }
+                    }
+                    Flow {
+                        width: colTag.width
+                        spacing: 6
+                        visible: sugg.count > 0
+                        Repeater {
+                            id: sugg
+                            model: pr.suggerimenti(nuovoTag.testo)
+                            Text {
+                                required property var modelData
+                                text: "#" + modelData.tag + " (" + modelData.count + ")"
+                                color: areaSugg.containsMouse ? Core.c.accent : Core.c.dim_text
+                                font.family: Core.fontMono; font.pixelSize: 11
+                                MouseArea {
+                                    id: areaSugg
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        const parti = nuovoTag.testo.split(",")
+                                        parti[parti.length - 1] = modelData.tag
+                                        nuovoTag.testo = parti.join(", ")
+                                        nuovoTag.input.forceActiveFocus()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        width: colTag.width
+                        wrapMode: Text.Wrap
+                        text: Core.tr("ui.fm_tag_aiuto")
+                        color: Core.c.dim_text
+                        font.family: Core.fontMono; font.pixelSize: 10
+                    }
+                    // parole più usate
+                    Text {
+                        visible: !!pr.infoIndice && pr.infoIndice.words.length > 0
+                        text: Core.tr("ui.fm_tag_parole").toUpperCase()
+                        color: Core.c.dim_text
+                        font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                    }
+                    Text {
+                        visible: !!pr.infoIndice && pr.infoIndice.words.length > 0
+                        width: colTag.width
+                        wrapMode: Text.Wrap
+                        text: !pr.infoIndice ? "" : pr.infoIndice.words.map(w => w.word + "\u00a0" + w.count).join("   ·   ")
+                        color: Core.c.text
+                        font.family: Core.fontMono; font.pixelSize: 11
+                    }
                 }
             }
         }

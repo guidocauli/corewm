@@ -24,6 +24,7 @@ all: build
 
 build:
 	cd backend && go build -trimpath -ldflags "-s -w" -o ../bin/corewmctl ./cmd/corewmctl
+	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-index ./cmd/corewm-index
 
 test:
 	sh tests/comuni.sh
@@ -122,6 +123,7 @@ uninstall-seraph:
 
 install: build
 	install -Dm755 bin/corewmctl $(PREFIX)/bin/corewmctl
+	install -Dm755 bin/corewm-index $(PREFIX)/bin/corewm-index
 	# core-open, l'xdg-open di Core:WM, e l'xdg-open che lo richiama
 	# (corewm-session mette share/corewm/bin in testa al PATH)
 	sed 's|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' apri/core-open > $(PREFIX)/bin/core-open
@@ -187,15 +189,17 @@ install: build
 # solo corewmctl (motore dei file, tema e testi di default incorporati)
 install-file: build
 	install -Dm755 bin/corewmctl $(PREFIX)/bin/corewmctl
+	install -Dm755 bin/corewm-index $(PREFIX)/bin/corewm-index
 	@$(MAKE) --no-print-directory file-files
 	-update-desktop-database -q $(PREFIX)/share/applications >/dev/null 2>&1
 	@echo
 	@echo "Core:File installato: corewm-file (servono Quickshell e, facoltativi, sshfs, acl, glib2, poppler)"
+	@echo "Indice dei documenti: corewm-index service install (o Core:File → Opzioni)"
 
 uninstall-file:
 	rm -rf $(FILEDIR)
 	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/share/applications/corewm-file.desktop
-	@echo "corewmctl resta (lo usa anche Core:WM): rm $(PREFIX)/bin/corewmctl se non serve"
+	@echo "corewmctl e corewm-index restano (li usa anche Core:WM; corewm-index service remove ferma il servizio)"
 
 # i file di Core:File: QML, componenti comuni, icone, carattere, avvio e .desktop
 file-files:
@@ -205,13 +209,14 @@ file-files:
 	install -m644 file/icone/*.svg $(FILEDIR)/icone/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(FILEDIR)/; done
 	install -m644 fonts/CoreHackMono.ttf $(FILEDIR)/
-	sed 's|@QML@|$(FILEDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' file/corewm-file > $(PREFIX)/bin/corewm-file
+	sed 's|@QML@|$(FILEDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@INDEX@|$(PREFIX)/bin/corewm-index|; s|@VERSIONE@|$(VERSIONE)|' file/corewm-file > $(PREFIX)/bin/corewm-file
 	chmod 755 $(PREFIX)/bin/corewm-file
 	sed 's|^Exec=corewm-file|Exec=$(PREFIX)/bin/corewm-file|; s|^TryExec=corewm-file|TryExec=$(PREFIX)/bin/corewm-file|' \
 	    desktop/corewm-file.desktop > $(PREFIX)/share/applications/corewm-file.desktop
 
 uninstall:
-	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
+	-$(PREFIX)/bin/corewm-index service remove >/dev/null 2>&1
+	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-index $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
 	rm -f $(PREFIX)/bin/core-open $(PREFIX)/share/corewm/bin/xdg-open
 	rm -f $(PREFIX)/share/applications/corewm-settings.desktop $(PREFIX)/share/applications/corewm-file.desktop
 	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop

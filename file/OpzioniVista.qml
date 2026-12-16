@@ -9,10 +9,37 @@ import QtQuick
 Item {
     id: o
     property bool aperto: false
+    property var finestra: null
     visible: aperto
     z: 55
     function chiudi() { aperto = false }
-    onApertoChanged: if (aperto) { tasti.forceActiveFocus(); Core.risincronizza() }
+    onApertoChanged: if (aperto) { tasti.forceActiveFocus(); Core.risincronizza(); Core.aggiornaIndice(); servizioStato() }
+    // indice dei documenti: servizio, aggiornamento, cartelle
+    property var servizio: null             // { installed, running }
+    property bool aggiorno: false
+    property string esitoIndice: ""
+    function servizioStato() {
+        if (!Core.indiceAttivo) return
+        Core.indiceEsegui(["service", "status"], d => o.servizio = d, () => o.servizio = null)
+    }
+    function servizioCambia() {
+        const azione = servizio && servizio.installed ? "remove" : "install"
+        Core.indiceEsegui(["service", azione], () => { o.servizioStato(); Core.aggiornaIndice() },
+                          e => { o.esitoIndice = e; o.servizioStato() })
+    }
+    function aggiornaOra() {
+        aggiorno = true; esitoIndice = ""
+        Core.indiceEsegui(["update"], d => {
+            o.aggiorno = false
+            o.esitoIndice = !d ? "" : d.service ? Core.tr("ui.fm_ix_dal_servizio")
+                : Core.tr("ui.fm_ix_esito", d.seen, d.indexed, d.removed, Number(d.seconds).toFixed(1))
+            Core.aggiornaIndice()
+        }, e => { o.aggiorno = false; o.esitoIndice = e })
+    }
+    function cartella(azione, d) {
+        Core.indiceEsegui([azione, d], () => { Core.aggiornaIndice(); if (azione === "folder-add" && !(o.servizio && o.servizio.running)) o.aggiornaOra() },
+                          e => o.esitoIndice = e)
+    }
 
     // elenco a tendina per un'opzione di [file]
     component SceltaOpz: Tendina {
@@ -249,6 +276,100 @@ Item {
                     width: col.width; largControllo: col.largC
                     etichetta: "ui.fm_opz_processo"; aiuto: "ui.fm_opz_processo_aiuto"
                     Interruttore { anchors.right: parent.right; opzione: "separate_process" }
+                }
+
+                // --- indice dei documenti (Core:Index) ---
+                Titoletto { visible: Core.indiceAttivo; width: col.width; testo: "ui.fm_ix_titolo" }
+                Text {
+                    visible: Core.indiceAttivo
+                    width: col.width
+                    leftPadding: 10
+                    wrapMode: Text.Wrap
+                    text: {
+                        const s = Core.statoIndice
+                        if (!s) return ""
+                        return Core.tr("ui.fm_ix_stato", Number(s.documents).toLocaleString(Qt.locale(), "f", 0),
+                                       Number(s.words).toLocaleString(Qt.locale(), "f", 0), Core.misura(s.db_size))
+                            + (s.last_scan && s.last_scan.indexOf("0001") !== 0 ? "  ·  " + Core.tr("ui.fm_ix_ultimo", Qt.formatDateTime(new Date(s.last_scan), "yyyy-MM-dd hh:mm")) : "")
+                    }
+                    color: Core.c.dim_text
+                    font.family: Core.fontMono; font.pixelSize: 11
+                }
+                Repeater {
+                    model: Core.indiceAttivo && Core.statoIndice ? Core.statoIndice.folders : []
+                    Item {
+                        id: rigaCart
+                        required property string modelData
+                        width: col.width
+                        height: 26
+                        Text {
+                            x: 20; width: parent.width - 60
+                            anchors.verticalCenter: parent.verticalCenter
+                            elide: Text.ElideMiddle
+                            text: rigaCart.modelData.replace(new RegExp("^" + Core.home.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(/|$)"), "~$1")
+                            color: Core.c.text
+                            font.family: Core.fontMono; font.pixelSize: 12
+                        }
+                        Text {
+                            anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                            text: "✕"
+                            color: togliCart.containsMouse ? Core.c.critical : Core.c.dim_text
+                            font.pixelSize: 12
+                            MouseArea { id: togliCart; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: o.cartella("folder-remove", rigaCart.modelData) }
+                        }
+                    }
+                }
+                Flow {
+                    visible: Core.indiceAttivo
+                    width: col.width
+                    leftPadding: 10
+                    spacing: 8
+                    Pulsante {
+                        implicitHeight: 28; dimensione: 11
+                        visible: !!o.finestra && o.finestra.attivo.luogo === "" && !!Core.statoIndice
+                                 && !Core.statoIndice.folders.some(f => o.finestra.attivo.percorso === f || o.finestra.attivo.percorso.indexOf(f + "/") === 0)
+                        testo: Core.tr("ui.fm_ix_aggiungi_cartella", o.finestra ? (o.finestra.attivo.percorso.replace(/^.*\//, "") || "/") : "")
+                        onPremuto: o.cartella("folder-add", o.finestra.attivo.percorso)
+                    }
+                    Pulsante {
+                        implicitHeight: 28; dimensione: 11
+                        opacity: o.aggiorno ? 0.5 : 1
+                        testo: Core.tr(o.aggiorno ? "ui.fm_ix_aggiorno" : "ui.fm_ix_aggiorna")
+                        onPremuto: if (!o.aggiorno) o.aggiornaOra()
+                    }
+                }
+                VoceOpz {
+                    visible: Core.indiceAttivo
+                    width: col.width; largControllo: col.largC
+                    etichetta: "ui.fm_ix_servizio"; aiuto: o.servizio && o.servizio.running ? "ui.fm_ix_servizio_attivo" : "ui.fm_ix_servizio_aiuto"
+                    Item {
+                        anchors.right: parent.right
+                        width: 52; height: 26
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: height / 2
+                            readonly property bool acceso: !!o.servizio && o.servizio.installed
+                            color: acceso ? Core.alfa(Core.c.accent, 0.25) : Core.c.background
+                            border.width: 1
+                            border.color: acceso ? Core.c.accent : Core.c.inactive_line
+                            Rectangle {
+                                width: 18; height: 18; radius: 9; y: 4
+                                x: parent.acceso ? parent.width - width - 4 : 4
+                                color: parent.acceso ? Core.c.accent : Core.c.dim_text
+                                Behavior on x { NumberAnimation { duration: Core.anim } }
+                            }
+                        }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: o.servizioCambia() }
+                    }
+                }
+                Text {
+                    visible: Core.indiceAttivo && o.esitoIndice !== ""
+                    width: col.width
+                    leftPadding: 10
+                    wrapMode: Text.Wrap
+                    text: o.esitoIndice
+                    color: Core.c.dim_text
+                    font.family: Core.fontMono; font.pixelSize: 11
                 }
 
                 // --- tasti ---

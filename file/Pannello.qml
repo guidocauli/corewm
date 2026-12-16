@@ -318,12 +318,35 @@ FocusScope {
         arrivati = []
         selezione = {}
         cursore = 0
+        // nell'indice dei documenti (in locale): contenuto e tag; con #tag,
+        // tag:, type: o in: solo l'indice (la ricerca per nome non li capisce)
+        const giro = ++giroRicerca
+        const soloIndice = /(^|\s)(#\S|tag:|type:|tipo:|in:)/.test(t)
+        if (luogo === "" && Core.indiceAttivo) {
+            cercaIndice = true
+            Core.richiesta("index_search", { place: "", path: percorso, text: t }, l => {
+                if (giro !== pan.giroRicerca) return
+                pan.cercaIndice = false
+                // i file già trovati per nome prendono estratto e tag
+                const per = {}
+                for (const v of l) per[v.path] = v
+                const unisci = a => a.map(v => per[v.path] ? Object.assign({}, v, { snippet: per[v.path].snippet, tags: per[v.path].tags }) : v)
+                const gia = {}
+                for (const v of pan.risultati.concat(pan.arrivati)) gia[v.path] = true
+                pan.risultati = unisci(pan.risultati)
+                pan.arrivati = unisci(pan.arrivati).concat(l.filter(v => !gia[v.path]))
+                versa.start()
+            }, e => { if (giro === pan.giroRicerca) { pan.cercaIndice = false; if (soloIndice) finestra.avviso(e) } })
+        }
+        if (soloIndice && luogo === "" && Core.indiceAttivo) { idRicerca = -1; return }
         idRicerca = Core.richiesta("search", { place: luogo, path: percorso, text: t, hidden: nascosti },
                                    d => {
                                        const l = Core.lavori.find(x => x.id === d.job)
                                        pan.lavoroRicerca = l && l.state !== "running" ? -1 : d.job
                                    })
     }
+    property int giroRicerca: 0
+    property bool cercaIndice: false    // ricerca nell'indice in corso
     // i risultati arrivano uno per volta: si aggiungono a gruppi
     property var arrivati: []
     Timer {
@@ -342,6 +365,8 @@ FocusScope {
         if (lavoroRicerca >= 0) Core.annullaLavoro(lavoroRicerca)
         lavoroRicerca = -1
         idRicerca = -1
+        giroRicerca++
+        cercaIndice = false
         if (inRicerca) { inRicerca = false; risultati = []; selezione = {} }
     }
 
@@ -600,6 +625,9 @@ FocusScope {
         // applicazione per tipo: uno o più file dello stesso tipo
         if (vs.length > 0 && vs.every(v => !v.dir && v.mime && v.mime === vs[0].mime))
             voci.push({ text: Core.tr("ui.fm_app_per_tipo"), azione: () => finestra.appPerTipo(pan, vs) })
+        // tag (indice dei documenti, file locali)
+        if (Core.indiceAttivo && luogo === "" && vs.every(v => !v.dir))
+            voci.push({ text: Core.tr("ui.fm_tag") + "…", azione: () => finestra.proprieta(pan, vs, "tag") })
         // archivi (su questa macchina): estrai gli archivi scelti, comprimi la scelta
         if (luogo === "" && !nelCestino) {
             voci.push({ separatore: true, title: Core.tr("ui.fm_archivi") })
@@ -829,7 +857,9 @@ FocusScope {
                     Text {
                         visible: pan.inRicerca
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Core.tr("ui.fm_risultati", pan.testoRicerca, pan.percorso)
+                        // in:/ (un tag della barra laterale): in tutto l'indice
+                        text: /\sin:\/$/.test(pan.testoRicerca) ? Core.tr("ui.fm_risultati_indice", pan.testoRicerca.replace(/\s+in:\/$/, ""))
+                                                                 : Core.tr("ui.fm_risultati", pan.testoRicerca, pan.percorso)
                         color: Core.c.accent
                         font.family: Core.fontMono; font.pixelSize: 12
                     }
@@ -975,6 +1005,9 @@ FocusScope {
         if (Core.opzSi("col_permissions")) c("permissions", "ui.fm_col_permissions", 96)
         if (Core.opzSi("col_owner")) c("owner", "ui.fm_col_owner", 120)
         if (pan.inRicerca) l.splice(1, 0, { id: "folder", key: "ui.fm_col_folder", larg: Math.round(200 * k) })
+        // contenuto: estratto e tag dall'indice dei documenti
+        if (pan.inRicerca && pan.risultati.some(v => v.snippet || (v.tags && v.tags.length)))
+            l.splice(2, 0, { id: "match", key: "ui.fm_col_contenuto", larg: Math.round(320 * k) })
         // le colonne che non ci stanno spariscono, da destra (il nome resta)
         while (l.length > 1 && l.reduce((s, c) => s + c.larg, 0) > pan.width - 170) l.pop()
         return l
@@ -1108,10 +1141,12 @@ FocusScope {
                                 x: 6; width: parent.width - 10
                                 anchors.verticalCenter: parent.verticalCenter
                                 elide: parent.modelData.id === "folder" ? Text.ElideLeft : Text.ElideRight
+                                textFormat: parent.modelData.id === "match" ? Text.StyledText : Text.PlainText
                                 horizontalAlignment: parent.modelData.id === "size" ? Text.AlignRight : Text.AlignLeft
                                 rightPadding: parent.modelData.id === "size" ? 10 : 0
                                 text: {
                                     const v = riga.modelData
+                                    if (!v || v.path === undefined) return ""   // riga che sta sparendo (elenco cambiato)
                                     switch (parent.modelData.id) {
                                     case "size": return v.dir ? "" : Core.misura(v.size)
                                     case "date": return Core.data(v.changed)
@@ -1119,6 +1154,7 @@ FocusScope {
                                     case "owner": return v.owner + ":" + v.group
                                     case "type": return v.dir ? Core.tr("ui.fm_cartella") : v.mime
                                     case "folder": return v.path.replace(/\/[^\/]*$/, "") || "/"
+                                    case "match": return Core.evidenzia(v)
                                     }
                                     return ""
                                 }
@@ -1149,7 +1185,7 @@ FocusScope {
                 }
                 DropArea {
                     anchors.fill: parent
-                    enabled: riga.modelData.dir
+                    enabled: !!riga.modelData && riga.modelData.dir === true
                     keys: ["application/x-corewm-file", "text/uri-list"]
                     onEntered: riga.opacity = 0.6
                     onExited: riga.opacity = 1
@@ -1456,7 +1492,7 @@ FocusScope {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             text: pan.erroreCartella ? pan.erroreCartella
-                : pan.inRicerca ? (pan.lavoroRicerca >= 0 ? Core.tr("ui.fm_cerco") : Core.tr("ui.fm_nessun_risultato"))
+                : pan.inRicerca ? (pan.lavoroRicerca >= 0 || pan.cercaIndice ? Core.tr("ui.fm_cerco") : Core.tr("ui.fm_nessun_risultato"))
                 : Core.tr("ui.fm_vuota")
             color: pan.erroreCartella ? Core.c.critical : Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 12

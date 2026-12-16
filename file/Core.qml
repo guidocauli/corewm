@@ -132,7 +132,61 @@ Singleton {
         interval: 3000; running: true; repeat: true
         onTriggered: { procTema.avvia(); procConfig.avvia() }
     }
-    Component.onCompleted: { procTesti.avvia(); procTema.avvia(); procConfig.avvia() }
+    Component.onCompleted: { procTesti.avvia(); procTema.avvia(); procConfig.avvia(); aggiornaIndice() }
+
+    // --- indice dei documenti (Core:Index, corewm-index) ---------------------
+    // facoltativo: senza il programma le sue funzioni non compaiono
+    readonly property string indice: Quickshell.env("COREWM_INDEX") || "corewm-index"
+    property var statoIndice: null          // corewm-index status (null = non installato)
+    readonly property bool indiceAttivo: statoIndice !== null
+    property var tagIndice: []              // i tag più usati (barra laterale)
+    signal tagCambiati()
+    Component {
+        id: compIndice
+        Process {
+            id: pi
+            property var fatto: null
+            property var sbagliato: null
+            property string uscita: ""
+            property string errori: ""
+            stdout: StdioCollector { onStreamFinished: pi.uscita = text }
+            stderr: StdioCollector { onStreamFinished: pi.errori = text }
+            onExited: code => {
+                // gli StdioCollector chiudono dopo l'uscita: si aspetta un giro
+                Qt.callLater(() => {
+                    if (code === 0) {
+                        let d = null
+                        try { d = pi.uscita.trim() ? JSON.parse(pi.uscita) : null } catch (e) {}
+                        if (pi.fatto) pi.fatto(d)
+                    } else if (pi.sbagliato) pi.sbagliato(pi.errori.trim().replace(/^corewm-index:\s*/, "") || ("exit " + code))
+                    pi.destroy()
+                })
+            }
+        }
+    }
+    // esegue corewm-index --json ARGOMENTI…
+    function indiceEsegui(argomenti, fatto, sbagliato) {
+        const p = compIndice.createObject(root, { command: [indice, "--json"].concat(argomenti), fatto: fatto || null, sbagliato: sbagliato || null })
+        p.running = true
+    }
+    function aggiornaIndice() {
+        indiceEsegui(["status"], d => root.statoIndice = d, () => root.statoIndice = null)
+        indiceEsegui(["tags", "--limit", "40"], d => root.tagIndice = d || [], () => root.tagIndice = [])
+    }
+    // cambia i tag di uno o più file (azione: tag-add, tag-remove, tag-restore)
+    function cambiaTag(azione, tag, percorsi, fatto) {
+        indiceEsegui([azione, tag].concat(percorsi), d => { root.tagCambiati(); root.aggiornaIndice(); if (fatto) fatto(d) },
+                     e => root.errore = e)
+    }
+    Timer { interval: 300000; running: true; repeat: true; onTriggered: root.aggiornaIndice() }
+    // estratto della ricerca (\x02 … \x03 intorno alle parole trovate) e tag
+    function evidenzia(v) {
+        const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        let t = v.snippet ? esc(v.snippet).replace(/\u0002/g, "<font color='" + c.accent + "'>").replace(/\u0003/g, "</font>") : ""
+        if (v.tags && v.tags.length)
+            t = "<font color='" + c.maintenance + "'>#" + v.tags.slice(0, 3).map(esc).join(" #") + "</font>" + (t ? "  " + t : "")
+        return t
+    }
 
     // --- icone ---------------------------------------------------------------
     function iconaDi(v, lato) {

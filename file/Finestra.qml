@@ -124,7 +124,15 @@ Item {
         Core.richiesta("delete", { place: "", paths: t.paths, trash: true }, null, e => fin.avviso(e))
     }
     function rilascioEsterno(drop, luogo, dir) { rilascio(drop, luogo, dir) }
-    function proprieta(pan, voci) { proprieta_.apri(pan.luogo, voci) }
+    function proprieta(pan, voci, scheda) { proprieta_.apri(pan.luogo, voci, scheda) }
+    // un tag della barra laterale: cerca in tutto l'indice (in:/)
+    function cercaTag(tag) {
+        const t = "#" + (tag.indexOf(" ") >= 0 ? "\"" + tag + "\"" : tag)
+        campoCerca.text = t
+        if (attivo.luogo !== "") attivo.vai("", Core.home)
+        attivo.cerca(t + " in:/")
+        attivo.forceActiveFocus()
+    }
     function segnalibro(p) { Core.richiesta("bookmark", { path: p }, () => fin.caricaLuoghi(), e => fin.avviso(e)) }
     function svuotaCestino() {
         conferma(Core.tr("ui.fm_svuota_cestino"), Core.tr("ui.fm_svuota_testo"), Core.tr("ui.fm_svuota_cestino"), true,
@@ -424,7 +432,7 @@ Item {
                     Text {
                         visible: !parent.text && !parent.activeFocus
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Core.tr("ui.fm_cerca_qui")
+                        text: Core.tr(Core.indiceAttivo ? "ui.fm_cerca_indice" : "ui.fm_cerca_qui")
                         color: Core.c.dim_text
                         font: parent.font
                     }
@@ -600,7 +608,7 @@ Item {
     DialogoApp { id: dialogoApp; anchors.fill: parent; finestra: fin }
     DialogoArchivio { id: dialogoArchivio; anchors.fill: parent; finestra: fin }
     DialogoPgp { id: dialogoPgp; anchors.fill: parent; finestra: fin }
-    OpzioniVista { id: opzioni; anchors.fill: parent; onApertoChanged: if (!aperto) fin.attivo.forceActiveFocus() }
+    OpzioniVista { id: opzioni; anchors.fill: parent; finestra: fin; onApertoChanged: if (!aperto) fin.attivo.forceActiveFocus() }
 
     // il fumetto dei suggerimenti, sopra tutto
     Rectangle {

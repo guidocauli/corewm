@@ -35,6 +35,9 @@ type Entry struct {
 	Icon        string `json:"icon"`
 	Hidden      bool   `json:"hidden"`
 	Executable  bool   `json:"executable"`
+	// dalla ricerca nell'indice dei documenti (corewm-index)
+	Snippet string   `json:"snippet,omitempty"`
+	Tags    []string `json:"tags,omitempty"`
 }
 
 var userNames sync.Map

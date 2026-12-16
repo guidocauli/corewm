@@ -2,7 +2,8 @@
 //
 // Barra laterale: luoghi, segnalibri (GTK, come Thunar), volumi montati e
 // host: quelli di Core:WM con SFTP (nel pannello, montaggio sshfs, terminale)
-// e i montaggi salvati (SMB, NFS, SFTP, FTP, WebDAV, FUSE; + ne aggiunge).
+// e i montaggi salvati (SMB, NFS, SFTP, FTP, WebDAV, FUSE; + ne aggiunge);
+// i tag più usati dell'indice dei documenti (un clic li cerca ovunque).
 // Un clic apre nel pannello attivo; il tasto centrale nell'altro pannello.
 import QtQuick
 import Quickshell
@@ -213,6 +214,47 @@ Smussato {
                                 keys: ["application/x-corewm-file", "text/uri-list"]
                                 onDropped: d => lat.finestra.rilascioCestino(d)
                             }
+                        }
+                    }
+                }
+            }
+            // tag dell'indice dei documenti: i più usati, come etichette
+            Text {
+                visible: Core.indiceAttivo && Core.tagIndice.length > 0
+                topPadding: 8; bottomPadding: 4
+                text: Core.tr("ui.fm_tag").toUpperCase()
+                color: Core.c.dim_text
+                font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+            }
+            Flow {
+                visible: Core.indiceAttivo && Core.tagIndice.length > 0
+                width: col.width
+                spacing: 4
+                leftPadding: 6
+                Repeater {
+                    // prima quelli dell'utente, poi gli automatici, poi gli argomenti
+                    model: ["user", "tag", "topic"].reduce((l, k) => l.concat(Core.tagIndice.filter(t => t.kind === k)), []).slice(0, 16)
+                    Rectangle {
+                        id: et
+                        required property var modelData
+                        readonly property color tinta: modelData.kind === "user" ? Core.c.accent : Core.c.dim_text
+                        width: testoEt.implicitWidth + 12; height: 20; radius: 3
+                        color: areaEt.containsMouse ? Core.alfa(Core.c.accent, 0.15) : "transparent"
+                        border.width: 1
+                        border.color: Core.alfa(et.tinta, 0.5)
+                        Text {
+                            id: testoEt
+                            anchors.centerIn: parent
+                            text: "#" + et.modelData.tag
+                            color: areaEt.containsMouse ? Core.c.accent : et.tinta
+                            font.family: Core.fontMono; font.pixelSize: 10
+                        }
+                        MouseArea {
+                            id: areaEt
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: lat.finestra.cercaTag(et.modelData.tag)
                         }
                     }
                 }

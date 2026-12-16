@@ -72,7 +72,10 @@ Rectangle {
         } catch (x) { return null }
     }
     function voceFile(f) {
-        return { tipo: "file", titolo: f.name, sotto: f.dir || f.folder || "", dati: f, chiave: "f" + f.path }
+        // dall'indice dei documenti: tag ed estratto al posto della cartella
+        const indice = (f.tags && f.tags.length ? "#" + f.tags.slice(0, 3).join(" #") + "  " : "")
+                       + (f.snippet ? f.snippet.replace(/[\u0002\u0003]/g, "") : "")
+        return { tipo: "file", titolo: f.name, sotto: indice || f.dir || f.folder || "", dati: f, chiave: "f" + f.path }
     }
     readonly property var perTipo: {
         if (!aperto) return ({})

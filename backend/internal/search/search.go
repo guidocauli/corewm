@@ -1,6 +1,7 @@
 // Package search cerca file e comandi per la ricerca di Core:WM (Mod+Spazio):
 // documenti recenti, l'indice di plocate/locate quando c'è, altrimenti una
-// visita a tempo della home; i programmi nel PATH. Anteprima dei file.
+// visita a tempo della home; il contenuto e i tag dell'indice dei documenti
+// (corewm-index, se c'è); i programmi nel PATH. Anteprima dei file.
 //
 // Core:WM — Guido Cauli <guido.cauli@gmail.com>
 // Licenza GPL-3.0
@@ -10,6 +11,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"io/fs"
 	"mime"
 	"net/http"
@@ -18,6 +20,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -35,6 +38,8 @@ type File struct {
 	Size     int64     `json:"size"`
 	Modified time.Time `json:"modified"`
 	Recent   bool      `json:"recent,omitempty"`
+	Snippet  string    `json:"snippet,omitempty"` // dall'indice dei documenti
+	Tags     []string  `json:"tags,omitempty"`
 	score    int
 }
 
@@ -143,7 +148,26 @@ func Search(ctx context.Context, q string, limit int) Result {
 			aggiungi(p, false)
 		}
 	}
-	walk(ctx, home, w, tempo, func(p string) { aggiungi(p, false) })
+	// l'indice dei documenti in parallelo con la visita (al più 1,2 s)
+	indice := make(chan []indexHit, 1)
+	go func() { indice <- cercaIndice(ctx, q, 20) }()
+	if !soloIndice(q) {
+		walk(ctx, home, w, tempo, func(p string) { aggiungi(p, false) })
+	}
+	for i, h := range <-indice {
+		f, ok := visti[h.Path]
+		if !ok {
+			fi, err := os.Stat(h.Path)
+			if err != nil {
+				continue
+			}
+			f = &File{Path: h.Path, Name: filepath.Base(h.Path), Dir: filepath.Dir(h.Path), Size: fi.Size(), Modified: fi.ModTime(), score: 40 - i}
+			visti[h.Path] = f
+		} else {
+			f.score += 40
+		}
+		f.Snippet, f.Tags = h.Snippet, h.Tags
+	}
 	for _, f := range visti {
 		r.Files = append(r.Files, *f)
 	}
@@ -160,6 +184,56 @@ func Search(ctx context.Context, q string, limit int) Result {
 	r.Commands = Commands(w[0], 15)
 	return r
 }
+
+// risultato dell'indice dei documenti
+type indexHit struct {
+	Path    string   `json:"path"`
+	Snippet string   `json:"snippet"`
+	Tags    []string `json:"tags"`
+}
+
+// soloIndice: una ricerca con filtri dell'indice (#tag, tag:, type:, in:)
+func soloIndice(q string) bool {
+	for _, w := range strings.Fields(q) {
+		if (strings.HasPrefix(w, "#") && len(w) > 1) || strings.HasPrefix(w, "tag:") || strings.HasPrefix(w, "type:") || strings.HasPrefix(w, "in:") {
+			return true
+		}
+	}
+	return false
+}
+
+// cercaIndice chiede a corewm-index (se c'è) contenuto e tag.
+func cercaIndice(ctx context.Context, q string, max int) []indexHit {
+	bin := os.Getenv("COREWM_INDEX")
+	if bin == "" {
+		if exe, err := os.Executable(); err == nil {
+			if p := filepath.Join(filepath.Dir(exe), "corewm-index"); fileExists(p) {
+				bin = p
+			}
+		}
+	}
+	if bin == "" {
+		if p, err := exec.LookPath("corewm-index"); err == nil {
+			bin = p
+		}
+	}
+	if bin == "" {
+		return nil
+	}
+	ctx, stop := context.WithTimeout(ctx, 1200*time.Millisecond)
+	defer stop()
+	out, err := exec.CommandContext(ctx, bin, "--json", "search", q, "--limit", strconv.Itoa(max)).Output()
+	if err != nil {
+		return nil
+	}
+	var l []indexHit
+	if json.Unmarshal(out, &l) != nil {
+		return nil
+	}
+	return l
+}
+
+func fileExists(p string) bool { st, err := os.Stat(p); return err == nil && !st.IsDir() }
 
 // locate: l'indice di plocate o mlocate (solo la home, senza file nascosti).
 func locate(ctx context.Context, w []string, home string, max int) ([]string, bool) {

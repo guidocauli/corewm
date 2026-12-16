@@ -8,6 +8,22 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
+- **Core:Index, l'indice dei documenti** (`corewm-index`): legge il testo dei documenti nelle cartelle scelte (di default Documenti e Scrivania) e li rende cercabili per contenuto, come Spotlight. Per ogni file tiene tipo MIME, lingua, parole più usate, tag e argomenti estratti in automatico, e i tag dell'utente.
+  - **Formati**: testo e sorgenti, Markdown, HTML, PDF (con `pdftotext` di poppler), OpenDocument (odt, ods, odp), Office (docx, xlsx, pptx), EPUB, RTF. Gli altri file (immagini, audio, archivi…) si trovano per nome, cartella e tipo.
+  - **Tag automatici**, in locale e senza modelli: le parole con il TF-IDF più alto. Titolo, intestazioni e nome del file pesano di più, singolare e plurale si uniscono, e le parole comuni a più di metà dei documenti non diventano tag. Per i sorgenti i tag vengono dai commenti.
+  - **Argomenti**: frasi chiave di 2-3 parole che tornano nel testo, le parole chiave dei metadati (PDF, Office) e il linguaggio dei sorgenti. Le frasi presenti in oltre il 15% dei documenti sono formulario e non si tengono.
+  - **Tag dell'utente**: si aggiungono, si tolgono e si nascondono quelli automatici. Restano quando il file cambia o viene spostato o rinominato.
+  - **Ricerca**: con prefisso e senza accenti ("citta" trova "città"), ordinata per rilevanza (il nome e i tag pesano più del testo), con estratto. Filtri: `#tag` o `tag:nome`, `type:pdf|text|code|office|image…`, `in:CARTELLA`.
+  - **Aggiornamento**: incrementale (solo i file nuovi o cambiati), oppure il servizio `corewm-index serve` con inotify, che indicizza i cambi dopo 2 s e segue spostamenti e cartelle nuove. Lavora a priorità bassa (nice 15, disco idle) e fa una scansione completa ogni 6 ore. `corewm-index service install` lo attiva come servizio utente systemd.
+  - L'indice è in SQLite con FTS5 (`~/.local/share/corewm/index.db`), le cartelle in `~/.config/corewm/index.toml`. Riga di comando: `status`, `update [--full]`, `search`, `info`, `tags`, `tag-add`, `tag-remove`, `tag-restore`, `folder-add`, `folder-remove`, `service`.
+  - **In Core:File**:
+    - la ricerca trova anche per contenuto e tag, con una colonna "Contenuto" (tag ed estratto con le parole trovate);
+    - la scheda **Tag** delle Proprietà (anche dal menu contestuale «Tag…», anche per più file) mostra tag dell'utente, automatici, argomenti, nascosti e parole più usate, e aggiunge tag con suggerimenti;
+    - la barra laterale elenca i tag più usati (un clic li cerca in tutto l'indice);
+    - nelle Opzioni c'è la sezione **Indice dei documenti**: stato, cartelle, «Aggiorna ora», aggiornamento automatico.
+  - **Nella ricerca di Core:WM** (Super+Spazio, anello) compaiono i documenti trovati per contenuto o #tag, con tag ed estratto.
+  - Prima indicizzazione: circa 1500 file e 4 milioni di parole in 10 s. Un aggiornamento senza cambi richiede 0,2 s, e a riposo il servizio non consuma CPU.
+- **Correzione (Core:File)**: passando ai risultati di una ricerca, le righe che sparivano scrivevano avvisi nel registro («Unable to assign undefined»).
 - **Applicazione per tipo (Core:File)**: dal menu contestuale di uno o più file dello stesso tipo, o da «Apri con» → «Altra applicazione…», si sceglie l'applicazione che apre quel tipo MIME. La finestra mostra la descrizione del tipo, la scelta attuale e i tipi padre.
   - **Compatibili secondo xdg**: le app che dichiarano il tipo, quelle associate (`[Added Associations]`), quelle con un jolly (`image/*`) e quelle di un tipo padre di shared-mime-info (`text/x-python` → `text/plain`), meno le `[Removed Associations]`. Ogni app dice perché è compatibile.
   - **Tutte le applicazioni**: a richiesta anche le altre app installate. Un'app che non dichiara il tipo viene anche associata, così la vedono xdg-mime e GIO.
@@ -447,7 +463,7 @@ sudo make install-session      # corewm-ion e corewm-session in /usr/local/bin,
 Solo **Core:File**, in qualsiasi desktop (GNOME, KDE, Sway, X11…), senza shell, ION e sessione:
 
 ```
-make install-file              # corewm-file, corewmctl (il motore dei file) e la voce nel menu
+make install-file              # corewm-file, corewmctl (il motore dei file), corewm-index e la voce nel menu
 make uninstall-file
 ```
 
