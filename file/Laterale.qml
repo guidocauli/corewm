@@ -146,14 +146,6 @@ Smussato {
                             }
                         }
                     }
-                    Text {
-                        visible: gruppo.modelData.type === "net" && gruppo.modelData.entries.length === 0
-                        width: gruppo.width
-                        wrapMode: Text.Wrap
-                        text: Core.tr("ui.fm_nessun_host")
-                        color: Core.c.inactive_line
-                        font.family: Core.fontMono; font.pixelSize: 10
-                    }
                     Repeater {
                         model: gruppo.modelData.entries
                         Item {

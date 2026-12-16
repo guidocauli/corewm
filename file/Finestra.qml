@@ -166,7 +166,6 @@ Item {
             const m = x
             voci.push({ text: (m.mounted ? "● " : "○ ") + m.name + "  · " + m.type.toUpperCase(), azione: () => fin.apriMount(m, pan !== fin.attivo ? pan : null) })
         }
-        if (h.length === 0 && mm.length === 0) voci.push({ separatore: true }, { text: Core.tr("ui.fm_nessun_host"), disattivo: true })
         voci.push({ separatore: true }, { text: Core.tr("ui.fm_mount_nuovo") + "…", azione: () => dialogoMount.apri(null) })
         menuSotto(voci, chi)
     }
