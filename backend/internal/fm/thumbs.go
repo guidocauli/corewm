@@ -24,7 +24,6 @@ import (
 	"runtime"
 	"sync"
 	"time"
-
 )
 
 // reduce rimpicciolisce src in dst facendo la media dei pixel di ogni

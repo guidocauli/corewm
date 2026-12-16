@@ -493,7 +493,7 @@ func run(cmd string, args []string) error {
 		sources.Start(ctx, l, sources.NewOutput(os.Stdout))
 		return nil
 
-	case "defaults", "default-get", "default-set":
+	case "defaults", "default-get", "default-set", "app-custom", "app-custom-remove":
 		return cmdDefaults(cmd, args)
 
 	case "fm-serve":
@@ -736,7 +736,6 @@ func run(cmd string, args []string) error {
 
 	case "audio":
 		return cmdAudio(args)
-
 
 	case "search":
 		// file (documenti recenti, plocate/locate, la home) e comandi nel PATH

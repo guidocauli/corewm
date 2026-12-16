@@ -42,9 +42,9 @@ func TestNuovoID(t *testing.T) {
 	for id, voluto := range map[string]string{
 		"firefox": "org.mozilla.firefox", "firefox.desktop": "org.mozilla.firefox",
 		"nautilus": "org.gnome.Nautilus", "nautilus-x": "org.gnome.Nautilus",
-		"foo":      "", // due candidati
-		"flatpak":  "", // il programma flatpak non identifica un'app
-		"pippo":    "com.example.Pippo", "nessuna": "",
+		"foo":     "", // due candidati
+		"flatpak": "", // il programma flatpak non identifica un'app
+		"pippo":   "com.example.Pippo", "nessuna": "",
 	} {
 		if n := newDesktopID(id, all); n != voluto {
 			t.Errorf("%s: %q, voluto %q", id, n, voluto)

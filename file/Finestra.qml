@@ -229,7 +229,9 @@ Item {
         conferma(Core.tr("ui.fm_mount_rimuovi"), Core.tr("ui.fm_mount_rimuovi_testo", m.name), Core.tr("ui.fm_mount_rimuovi"), true,
                  () => Core.richiesta("mount_remove", { name: m.name }, () => fin.caricaLuoghi(), e => fin.avviso(e)))
     }
-    // apri con: le app che dichiarano il tipo
+    // applicazione per tipo: file dello stesso tipo
+    function appPerTipo(pan, vs) { dialogoApp.apri(pan, vs) }
+    // apri con: le app compatibili secondo xdg (anche per tipo padre e jolly)
     function apriCon(pan, v, x, y) {
         appPer.pan = pan; appPer.voce = v; appPer.punto = Qt.point(x === undefined ? pan.width / 2 : x, y === undefined ? pan.height / 3 : y)
         appPer.command = [Core.ctl, "--json", "default-get", v.mime || "application/octet-stream"]
@@ -258,6 +260,7 @@ Item {
                 }
                 if (d.candidate.length === 0) voci.push({ text: Core.tr("ui.fm_nessuna_app"), disattivo: true })
                 voci.push({ separatore: true })
+                voci.push({ text: Core.tr("ui.fm_app_altra"), azione: () => fin.appPerTipo(pan, [v]) })
                 voci.push({ text: Core.tr("ui.fm_ricorda_app"), spunta: true, resta: true,
                             active: () => fin.ricordaApp, azione: () => fin.ricordaApp = !fin.ricordaApp })
                 fin.ricordaApp = false
@@ -595,6 +598,7 @@ Item {
     Dialogo { id: dialogo; anchors.fill: parent; onChiuso: fin.attivo.forceActiveFocus() }
     Proprieta { id: proprieta_; anchors.fill: parent; finestra: fin; onChiuso: fin.attivo.forceActiveFocus() }
     DialogoMount { id: dialogoMount; anchors.fill: parent; finestra: fin }
+    DialogoApp { id: dialogoApp; anchors.fill: parent; finestra: fin }
     DialogoArchivio { id: dialogoArchivio; anchors.fill: parent; finestra: fin }
     DialogoPgp { id: dialogoPgp; anchors.fill: parent; finestra: fin }
     OpzioniVista { id: opzioni; anchors.fill: parent; onApertoChanged: if (!aperto) fin.attivo.forceActiveFocus() }

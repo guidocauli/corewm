@@ -597,6 +597,9 @@ FocusScope {
             voci.push({ text: Core.tr("ui.fm_esegui_terminale"), azione: () => pan.esegui(uno, true) })
         }
         if (uno && !uno.dir) voci.push({ text: Core.tr("ui.fm_apri_con"), sotto: true, azione: () => finestra.apriCon(pan, uno, x, y) })
+        // applicazione per tipo: uno o più file dello stesso tipo
+        if (vs.length > 0 && vs.every(v => !v.dir && v.mime && v.mime === vs[0].mime))
+            voci.push({ text: Core.tr("ui.fm_app_per_tipo"), azione: () => finestra.appPerTipo(pan, vs) })
         // archivi (su questa macchina): estrai gli archivi scelti, comprimi la scelta
         if (luogo === "" && !nelCestino) {
             voci.push({ separatore: true, title: Core.tr("ui.fm_archivi") })

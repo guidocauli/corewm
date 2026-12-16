@@ -45,7 +45,7 @@ type Theme struct {
 	// DiSerie: esiste un tema di serie con questo nome (un tema dell'utente
 	// con lo stesso nome lo nasconde).
 	Builtin bool `toml:"-" json:"builtin"`
-	Colors struct {
+	Colors  struct {
 		// Primario e Secondario: da questi due (e dal fondo) si ricava il
 		// resto della tavolozza; i colori scritti esplicitamente nel tema
 		// vincono. Primario: accento, test, linee e pannelli; secondario:

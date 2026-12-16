@@ -1,0 +1,117 @@
+// xdg_test.go — Guido Cauli <guido.cauli@gmail.com>
+
+package mime
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"corewm/internal/desktop"
+)
+
+func ambiente(t *testing.T) (conf, data string) {
+	dir := t.TempDir()
+	conf, data = filepath.Join(dir, "conf"), filepath.Join(dir, "data")
+	t.Setenv("XDG_CONFIG_HOME", conf)
+	t.Setenv("XDG_CONFIG_DIRS", filepath.Join(dir, "nessuna"))
+	t.Setenv("XDG_DATA_HOME", data)
+	t.Setenv("XDG_DATA_DIRS", filepath.Join(dir, "nessuna"))
+	app := filepath.Join(data, "applications")
+	os.MkdirAll(app, 0o755)
+	os.MkdirAll(filepath.Join(data, "mime", "text"), 0o755)
+	scrivi := func(p, testo string) { os.WriteFile(p, []byte(testo), 0o644) }
+	scrivi(filepath.Join(data, "mime", "subclasses"), "text/x-python application/x-executable\n")
+	scrivi(filepath.Join(data, "mime", "aliases"), "text/x-python3 text/x-python\n")
+	scrivi(filepath.Join(data, "mime", "text", "x-python.xml"), `<?xml version="1.0"?><mime-type xmlns="http://www.freedesktop.org/standards/shared-mime-info" type="text/x-python"><comment>Python script</comment><comment xml:lang="it">Script Python</comment></mime-type>`)
+	for id, mt := range map[string]string{"ed": "text/plain;", "py": "text/x-python;", "vis": "image/*;", "tolta": "text/x-python;", "nulla": ""} {
+		scrivi(filepath.Join(app, id+".desktop"), "[Desktop Entry]\nType=Application\nName="+id+"\nExec=sh %f\nMimeType="+mt+"\n")
+	}
+	os.MkdirAll(conf, 0o755)
+	scrivi(filepath.Join(conf, "mimeapps.list"), "[Removed Associations]\ntext/x-python=tolta.desktop;\n")
+	return
+}
+
+func TestCompatible(t *testing.T) {
+	ambiente(t)
+	if c := Canonical("text/x-python3"); c != "text/x-python" {
+		t.Fatalf("alias: %s", c)
+	}
+	if p := Parents("text/x-python"); strings.Join(p, ",") != "application/x-executable,text/plain" {
+		t.Fatalf("padri: %v", p)
+	}
+	if c := Comment("text/x-python", "it"); c != "Script Python" {
+		t.Fatalf("descrizione it: %q", c)
+	}
+	if c := Comment("text/x-python", "de"); c != "Python script" {
+		t.Fatalf("descrizione de: %q", c)
+	}
+	l := Compatible(desktop.All(), "text/x-python3")
+	var got []string
+	for _, a := range l {
+		got = append(got, a.ID+":"+a.Reason+":"+a.Via)
+	}
+	if strings.Join(got, " ") != "py.desktop:declared: ed.desktop:parent:text/plain" {
+		t.Fatalf("compatibili: %v", got)
+	}
+	if l := Compatible(desktop.All(), "image/png"); len(l) != 1 || l[0].Reason != ReasonWildcard || l[0].Via != "image/*" {
+		t.Fatalf("jolly: %v", l)
+	}
+	altre := Others(desktop.All(), l)
+	if len(altre) != 3 {
+		t.Fatalf("altre: %v", altre)
+	}
+}
+
+func TestCustom(t *testing.T) {
+	conf, data := ambiente(t)
+	if _, err := NewCustom("text/x-python", "", "nessuncomando-xyz", false); err == nil {
+		t.Fatal("comando inesistente accettato")
+	}
+	id, err := NewCustom("text/x-python", "Shell", "sh -c 'cat \"$1\"' x", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// stesso comando per un altro tipo: stessa app, due tipi
+	if id2, _ := NewCustom("text/markdown", "Shell", "sh -c 'cat \"$1\"' x", true); id2 != id {
+		t.Fatalf("id diverso: %s %s", id, id2)
+	}
+	v, err := desktop.Find(id)
+	if err != nil || !IsCustom(v) || !v.Terminal || !strings.HasSuffix(v.Exec, " %f") || len(v.Mime) != 2 || v.Icon != "utilities-terminal" {
+		t.Fatalf("app: %+v %v", v, err)
+	}
+	if l := Compatible(desktop.All(), "text/x-python"); l[0].ID != id+".desktop" || l[0].Reason != ReasonAdded || !l[0].Custom {
+		t.Fatalf("compatibili: %v", l)
+	}
+	Set([]string{"text/x-python"}, id)
+	if err := RemoveCustom(id); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(conf, "mimeapps.list"))
+	if strings.Contains(string(b), "corewm-custom") || !strings.Contains(string(b), "text/x-python=tolta.desktop;") {
+		t.Fatalf("mimeapps.list:\n%s", b)
+	}
+	if _, err := os.Stat(filepath.Join(data, "applications", id+".desktop")); err == nil {
+		t.Fatal("file rimasto")
+	}
+	if RemoveCustom("ed") == nil {
+		t.Fatal("tolta un'app non custom")
+	}
+}
+
+func TestAssociate(t *testing.T) {
+	conf, _ := ambiente(t)
+	Associate("text/x-python", "tolta")
+	Associate("text/x-python", "ed")
+	b, _ := os.ReadFile(filepath.Join(conf, "mimeapps.list"))
+	if string(b) != "[Removed Associations]\n\n[Added Associations]\ntext/x-python=ed.desktop;tolta.desktop;\n" {
+		t.Fatalf("%q", b)
+	}
+	// corewm-mimeapps.list di ~/.config non nasconde più la scelta
+	os.WriteFile(filepath.Join(conf, "corewm-mimeapps.list"), []byte("[Default Applications]\ntext/plain=py.desktop;\n"), 0o644)
+	Set([]string{"text/plain"}, "ed")
+	if d := Default("text/plain"); d != "ed.desktop" {
+		t.Fatalf("predefinita: %s", d)
+	}
+}

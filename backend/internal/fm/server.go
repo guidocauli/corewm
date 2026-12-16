@@ -67,15 +67,15 @@ type Request struct {
 
 // Lavoro è un'operazione lunga (copia, spostamento, eliminazione, ricerca…).
 type Job struct {
-	ID          int      `json:"id"`
-	Kind        string   `json:"type"`
-	Description string   `json:"description"`
-	State       string   `json:"state"` // running, done, error, cancelled
-	Error       string   `json:"error,omitempty"`
+	ID          int    `json:"id"`
+	Kind        string `json:"type"`
+	Description string `json:"description"`
+	State       string `json:"state"` // running, done, error, cancelled
+	Error       string `json:"error,omitempty"`
 	// Message: l'esito di un lavoro finito bene (es. chi ha firmato)
 	Message  string   `json:"message,omitempty"`
 	Progress Progress `json:"progress"`
-	cancel      context.CancelFunc
+	cancel   context.CancelFunc
 }
 
 // Ambiente: ciò che il motore chiede a corewmctl.

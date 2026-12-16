@@ -106,6 +106,12 @@ type App struct {
 	Name  string `json:"name"`
 	Icon  string `json:"icon"`
 	Types int    `json:"types"` // quanti dei tipi della categoria apre
+	Exec  string `json:"exec,omitempty"`
+	// Compatible: perché l'app apre il tipo (declared, added, wildcard,
+	// parent) e da dove (il jolly o il tipo padre)
+	Reason string `json:"reason,omitempty"`
+	Via    string `json:"via,omitempty"`
+	Custom bool   `json:"custom,omitempty"`
 }
 
 // Candidate per un elenco di tipi, prima quelle che ne aprono di più.
@@ -122,7 +128,9 @@ func Candidate(allOf []*desktop.Entry, kinds []string) []App {
 			}
 		}
 		if n > 0 && v.Installed() {
-			out = append(out, App{ID: v.ID, Name: v.Name, Icon: v.Icon, Types: n})
+			a := appOf(v)
+			a.Types = n
+			out = append(out, a)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -139,6 +147,15 @@ func Candidate(allOf []*desktop.Entry, kinds []string) []App {
 func Set(kinds []string, id string) error {
 	if id != "" && !strings.HasSuffix(id, ".desktop") {
 		id += ".desktop"
+	}
+	// corewm-mimeapps.list in ~/.config ha la precedenza su mimeapps.list:
+	// una scelta vecchia lì nasconderebbe la nuova
+	if own := filepath.Join(desktop.ConfigHome(), "corewm-mimeapps.list"); fileExists(own) {
+		for _, k := range kinds {
+			if err := editListIn(own, "Default Applications", k, func([]string) []string { return nil }); err != nil {
+				return err
+			}
+		}
 	}
 	path := File()
 	b, err := os.ReadFile(path)
@@ -220,3 +237,5 @@ func newOnes(kinds []string, id string) []string {
 	}
 	return l
 }
+
+func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }

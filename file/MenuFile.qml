@@ -21,6 +21,8 @@ Item {
 
     TextMetrics { id: metro; font.family: Core.fontMono; font.pixelSize: 12 }
     TextMetrics { id: metroTasti; font.family: Core.fontMono; font.pixelSize: 10 }
+    // titoli delle sezioni: maiuscolo, spaziatura 2 px per lettera
+    TextMetrics { id: metroTitolo; font.family: Core.fontTitoli; font.pixelSize: 9 }
     property real larghezza: 220
     property real altezza: 40
     function apri(v, x, y) {
@@ -29,7 +31,14 @@ Item {
         while (v.length && v[v.length - 1].separatore && !v[v.length - 1].title) v = v.slice(0, -1)
         let w = 160, h = 12
         for (const e of v) {
-            if (e.separatore) { h += e.title ? 24 : 9; continue }
+            if (e.separatore) {
+                h += e.title ? 24 : 9
+                if (e.title) {
+                    metroTitolo.text = e.title.toUpperCase()
+                    w = Math.max(w, metroTitolo.advanceWidth + 2 * e.title.length + 24)
+                }
+                continue
+            }
             h += 28
             metro.text = e.text || ""
             metroTasti.text = e.tasti || ""
