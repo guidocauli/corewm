@@ -17,11 +17,20 @@ case "$1" in
     *:/*) D="$1" ;;
     *) D="$(cd "$1" 2>/dev/null && pwd)" || D="$1" ;;
 esac
-# tema di icone: quello di Core:WM, altrimenti quello di GTK
+# tema di icone: quello di Core:WM se è installato (senza Core:WM il suo
+# default, CoreHack-Neon, può mancare), altrimenti quello di GTK
+esiste_tema() {
+    [ -n "$1" ] || return 1
+    for d in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons" \
+             $(printf %s "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" | tr ':' ' ' | sed 's|\([^ ]*\)|\1/icons|g'); do
+        [ -f "$d/$1/index.theme" ] && return 0
+    done
+    return 1
+}
 if [ -z "$QS_ICON_THEME" ]; then
     T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
-    [ -n "$T" ] || T="$(sed -n 's/^gtk-icon-theme-name *= *//p' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" 2>/dev/null | head -1)"
-    [ -n "$T" ] && export QS_ICON_THEME="$T"
+    esiste_tema "$T" || T="$(sed -n 's/^gtk-icon-theme-name *= *//p' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" 2>/dev/null | head -1)"
+    esiste_tema "$T" && export QS_ICON_THEME="$T"
 fi
 export COREWM_FILE_DIR="$D" COREWM_CTL
 # di serie una finestra nuova nel Core:File già avviato (meno memoria);

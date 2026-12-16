@@ -39,6 +39,10 @@ Singleton {
     property var config: ({ file: {} })
     property string errore: ""
 
+    // CoreHack Mono, il carattere del tema di default: Core:File ne porta una
+    // copia, così ce l'ha anche senza Core:WM installato
+    FontLoader { source: Qt.resolvedUrl("CoreHackMono.ttf") }
+
     function alfa(colore, a) { const q = Qt.color(colore); return Qt.rgba(q.r, q.g, q.b, a) }
     // icona del tema per nome (Tendina della shell; le icone originali dei
     // programmi le conosce solo la shell)

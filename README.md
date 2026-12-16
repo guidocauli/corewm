@@ -16,6 +16,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
   - Anche «Apri con» elenca ora le app compatibili per tipo padre e jolly.
   - Una scelta vecchia in `~/.config/corewm-mimeapps.list`, che ha la precedenza su `mimeapps.list`, non nasconde più quella nuova.
   - Nuovi comandi: `corewmctl default-get TIPO --all`, `app-custom TIPO COMANDO [--name NOME] [--terminal] [--default]`, `app-custom-remove ID`.
+- **Core:File da solo** (`make install-file`): si installa senza la shell, ION e la sessione di Core:WM, con il solo `corewmctl` come motore. Senza configurazione di Core:WM ha comunque il tema di default (Next) e il carattere CoreHack Mono, di cui porta una copia caricata da sé. Il tema di icone di Core:WM si usa solo se è installato, altrimenti quello di GTK; prima Core:File chiedeva CoreHack-Neon anche quando mancava e restava senza icone.
 - **Correzione**: nei menu contestuali di Core:File i titoli di sezione lunghi («Archivi e cifratura») erano tagliati.
 
 - **Morrigan dall'installatore**: `./install.sh` propone di scaricare da GitHub, compilare e installare l'ultima versione di Morrigan (`--morrigan` senza chiedere, `--no-morrigan` mai); `--update` lo aggiorna se c'è già. Prove in `tests/morrigan.sh` (`make test`; con `MORRIGAN_RETE=1` anche l'installazione vera).
@@ -442,6 +443,15 @@ make install-comp              # compila ION in ~/.local/bin (come utente)
 sudo make install-session      # corewm-ion e corewm-session in /usr/local/bin,
                                # voce "Core:WM" in /usr/share/wayland-sessions
 ```
+
+Solo **Core:File**, in qualsiasi desktop (GNOME, KDE, Sway, X11…), senza shell, ION e sessione:
+
+```
+make install-file              # corewm-file, corewmctl (il motore dei file) e la voce nel menu
+make uninstall-file
+```
+
+Servono Quickshell e Go per compilare `corewmctl`. Senza configurazione di Core:WM, Core:File usa il tema di default Next con il suo carattere CoreHack Mono (ne porta una copia). Se manca il tema di icone di Core:WM, usa quello di GTK.
 
 ## Avvio
 
