@@ -9,6 +9,7 @@ package cal
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -556,12 +557,70 @@ func Completa(calID, uid string, fatto bool) (Elemento, error) {
 		return e, i18n.Errorf("%s: not a task", e.Titolo)
 	}
 	if fatto {
+		// un'attività che si ripete passa alla scadenza successiva; si
+		// chiude solo dopo l'ultima
+		if e.Ricorrenza != "" {
+			if ok, err := prossimaScadenza(&e); err != nil {
+				return e, err
+			} else if ok {
+				e.Fatto, e.Stato, e.Percentuale = nil, "NEEDS-ACTION", 0
+				return Salva(e, "all", "")
+			}
+		}
 		ora := time.Now()
 		e.Fatto, e.Stato, e.Percentuale = &ora, "COMPLETED", 100
 	} else {
 		e.Fatto, e.Stato, e.Percentuale = nil, "NEEDS-ACTION", 0
 	}
 	return Salva(e, "all", "")
+}
+
+// prossimaScadenza sposta inizio e scadenza di un'attività ripetuta alla
+// ripetizione successiva (COUNT scende di uno); false se non ce ne sono più.
+func prossimaScadenza(e *Elemento) (bool, error) {
+	rif := e.Scadenza
+	if rif == nil {
+		rif = e.Inizio
+	}
+	if rif == nil {
+		return false, nil
+	}
+	regola := strings.TrimPrefix(strings.TrimSpace(e.Ricorrenza), "RRULE:")
+	opt, err := rrule.StrToROptionInLocation(regola, Locale())
+	if err != nil {
+		return false, err
+	}
+	if opt.Count == 1 {
+		return false, nil
+	}
+	opt.Dtstart = rif.In(Locale())
+	r, err := rrule.NewRRule(*opt)
+	if err != nil {
+		return false, err
+	}
+	dopo := r.After(opt.Dtstart, false)
+	if dopo.IsZero() {
+		return false, nil
+	}
+	delta := dopo.Sub(opt.Dtstart)
+	if e.Scadenza != nil {
+		s := e.Scadenza.Add(delta)
+		e.Scadenza = &s
+	}
+	if e.Inizio != nil {
+		s := e.Inizio.Add(delta)
+		e.Inizio = &s
+	}
+	if opt.Count > 1 {
+		parti := strings.Split(regola, ";")
+		for i, x := range parti {
+			if strings.HasPrefix(strings.ToUpper(x), "COUNT=") {
+				parti[i] = "COUNT=" + strconv.Itoa(opt.Count-1)
+			}
+		}
+		e.Ricorrenza = strings.Join(parti, ";")
+	}
+	return true, nil
 }
 
 // Cerca eventi e attività per titolo, luogo, note e categorie.

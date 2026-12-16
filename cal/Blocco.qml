@@ -89,9 +89,9 @@ Item {
         onReleased: {
             premuto = false
             if (!mosso || b.fisso) { b.passi = 0; b.giorni = 0; b.passiFine = 0; return }
-            const mi = b.passi * 15 + b.giorni * 1440
-            const mf = bordo ? b.passiFine * 15 : mi
-            b.vista.sposta(b.e, bordo ? 0 : mi, mf)
+            const mi = b.passi * 15
+            if (bordo) b.vista.sposta(b.e, 0, 0, b.passiFine * 15)
+            else b.vista.sposta(b.e, b.giorni, mi, mi)
             // resta dov'è finché i dati riletti non lo rimettono a posto
             tRitorno.restart()
         }

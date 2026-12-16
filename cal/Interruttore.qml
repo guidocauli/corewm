@@ -1,5 +1,7 @@
 // Core:Cal — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
-// Interruttore acceso/spento con etichetta: un clic (o Spazio) lo cambia.
+// Interruttore acceso/spento con etichetta: un clic (o Spazio) chiede il
+// cambio con cambiato(); lo stato lo decide chi lo usa (acceso resta legato
+// al suo valore anche dopo i clic).
 import QtQuick
 
 Item {
@@ -13,7 +15,7 @@ Item {
     opacity: attivo ? 1 : 0.45
     activeFocusOnTab: true
     Keys.onSpacePressed: alterna()
-    function alterna() { if (attivo) { acceso = !acceso; cambiato(acceso) } }
+    function alterna() { if (attivo) cambiato(!acceso) }
 
     Row {
         id: riga

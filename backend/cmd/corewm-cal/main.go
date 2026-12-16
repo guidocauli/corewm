@@ -292,7 +292,7 @@ func run(cmd string, args []string) error {
 			c.Nome = v
 		}
 		if v := o.s("color"); v != "" {
-			c.Colore = v
+			c.Colore, c.ColoreScelto = v, true
 		}
 		if v := o.s("hidden"); v != "" {
 			c.Nascosto = v == "true"

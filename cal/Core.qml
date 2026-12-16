@@ -183,8 +183,7 @@ Singleton {
     function intero(e) {
         if (e.type === "todo") return e.due_all_day || !e.due
         if (e.all_day) return true
-        const s = inizioDi(e), f = fineDi(e)
-        return f - mezzanotte(s) > 24 * 3600000
+        return fineDi(e) - inizioDi(e) >= 24 * 3600000
     }
     // gli elementi che toccano il giorno g (mezzanotte)
     function delGiorno(lista, g) {

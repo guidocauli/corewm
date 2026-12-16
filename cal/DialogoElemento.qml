@@ -66,11 +66,12 @@ Item {
         const c = Core.calendari.find(ok) || Core.calendari.find(c => !c.read_only)
         return c ? c.id : ""
     }
-    function nuovo(t, s, giornoIntero) {
+    function nuovo(t, s, giornoIntero, tieni) {
         orig = null; tipo = t; sola = false
         _carico = true
         calendario = calPredefinito(t)
-        titolo.testo = ""; luogo.testo = ""; categorie.testo = ""; note.text = ""
+        // tieni: cambiando tra evento e attività resta quello già scritto
+        if (!tieni) { titolo.testo = ""; luogo.testo = ""; categorie.testo = ""; note.text = "" }
         ricorrenza = ""; regola.testo = ""; priorita = 0; fatta = false
         intero = !!giornoIntero
         durata = intero ? 86400000 : 3600000
@@ -80,7 +81,8 @@ Item {
             promemoria = ""
         } else {
             mettiData(dataI, oraI, s)
-            mettiData(dataF, oraF, new Date(s.getTime() + durata))
+            // tutto il giorno: la fine mostrata è l'ultimo giorno (incluso)
+            mettiData(dataF, oraF, intero ? s : new Date(s.getTime() + durata))
             promemoria = intero ? "-540" : "15"
         }
         fineToccata = false
@@ -119,6 +121,12 @@ Item {
         aperto = true
         Core.risincronizza()
         if (!sola) titolo.input.forceActiveFocus(); else pannello.forceActiveFocus()
+    }
+    // inizio di un evento nuovo dal giorno nei campi (o la prossima ora di oggi)
+    function inizioPredefinito() {
+        const g = Core.leggiData(dataI.testo) || finestra.giorno
+        const o = new Date()
+        return new Date(g.getFullYear(), g.getMonth(), g.getDate(), Math.min(23, o.getHours() + 1), 0)
     }
     function mettiData(cd, co, t) {
         cd.testo = t ? Core.giornoIso(t) : ""
@@ -243,8 +251,8 @@ Item {
                 Row {
                     visible: !d.orig
                     spacing: 8
-                    Pulsante { testo: Core.tr("ui.cal_evento"); dimensione: 12; height: 28; accento: d.tipo === "event"; onPremuto: if (d.tipo !== "event") d.nuovo("event", Core.leggiData(dataI.testo, oraI.testo) || new Date(), false) }
-                    Pulsante { testo: Core.tr("ui.cal_attivita_1"); dimensione: 12; height: 28; accento: d.tipo === "todo"; onPremuto: if (d.tipo !== "todo") d.nuovo("todo", null, false) }
+                    Pulsante { testo: Core.tr("ui.cal_evento"); dimensione: 12; height: 28; accento: d.tipo === "event"; onPremuto: if (d.tipo !== "event") d.nuovo("event", d.inizioPredefinito(), false, true) }
+                    Pulsante { testo: Core.tr("ui.cal_attivita_1"); dimensione: 12; height: 28; accento: d.tipo === "todo"; onPremuto: if (d.tipo !== "todo") d.nuovo("todo", null, false, true) }
                 }
                 CampoTesto {
                     id: titolo

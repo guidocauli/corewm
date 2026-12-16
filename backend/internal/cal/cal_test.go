@@ -296,3 +296,29 @@ func TestEccezioneRegola(t *testing.T) {
 		t.Fatalf("la serie ha %d occorrenze, attese 5", len(tutti))
 	}
 }
+
+// completare un'attività ripetuta la porta alla scadenza successiva; dopo
+// l'ultima (COUNT) si chiude
+func TestAttivitaRipetuta(t *testing.T) {
+	t.Setenv("COREWM_CAL_DIR", t.TempDir())
+	t.Setenv("TZ", "Europe/Rome")
+	if err := SalvaCalendario(Calendario{ID: "c", Nome: "C", Colore: "#fff"}); err != nil {
+		t.Fatal(err)
+	}
+	d := time.Date(2026, 12, 18, 0, 0, 0, 0, Locale())
+	e, err := Salva(Elemento{Calendario: "c", Tipo: "todo", Titolo: "Backup", Scadenza: &d, ScadGiorno: true, Ricorrenza: "FREQ=WEEKLY;COUNT=2"}, "all", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err = Completa("c", e.UID, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Fatto != nil || e.Scadenza == nil || e.Scadenza.In(Locale()).Day() != 25 || !e.ScadGiorno {
+		t.Fatalf("dopo il primo completamento: %+v", e)
+	}
+	e, _ = Completa("c", e.UID, true)
+	if e.Fatto == nil || e.Stato != "COMPLETED" {
+		t.Fatalf("l'ultima ripetizione non si chiude: %+v", e)
+	}
+}

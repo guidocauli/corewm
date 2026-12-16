@@ -36,16 +36,19 @@ type Calendario struct {
 	SolaLettura bool     `json:"read_only,omitempty"`
 	Componenti  []string `json:"components,omitempty"` // VEVENT, VTODO (vuoto = entrambi)
 	Nascosto    bool     `json:"hidden,omitempty"`
-	Dir         string   `json:"-"`
+	// colore scelto dall'utente: la sincronia non lo cambia con quello del server
+	ColoreScelto bool   `json:"color_set,omitempty"`
+	Dir          string `json:"-"`
 }
 
 // meta in .corewm.json (nome e colore stanno nei file vdir)
 type metaFile struct {
-	Account     string   `json:"account,omitempty"`
-	Remoto      string   `json:"remote,omitempty"`
-	SolaLettura bool     `json:"read_only,omitempty"`
-	Componenti  []string `json:"components,omitempty"`
-	Nascosto    bool     `json:"hidden,omitempty"`
+	Account      string   `json:"account,omitempty"`
+	Remoto       string   `json:"remote,omitempty"`
+	SolaLettura  bool     `json:"read_only,omitempty"`
+	Componenti   []string `json:"components,omitempty"`
+	Nascosto     bool     `json:"hidden,omitempty"`
+	ColoreScelto bool     `json:"color_set,omitempty"`
 }
 
 // StatoSync: la sincronia di un calendario con il server.
@@ -136,7 +139,7 @@ func LeggiCalendario(id string) (Calendario, error) {
 	if b, err := os.ReadFile(filepath.Join(dir, ".corewm.json")); err == nil {
 		json.Unmarshal(b, &m)
 	}
-	c.Account, c.Remoto, c.SolaLettura, c.Componenti, c.Nascosto = m.Account, m.Remoto, m.SolaLettura, m.Componenti, m.Nascosto
+	c.Account, c.Remoto, c.SolaLettura, c.Componenti, c.Nascosto, c.ColoreScelto = m.Account, m.Remoto, m.SolaLettura, m.Componenti, m.Nascosto, m.ColoreScelto
 	return c, nil
 }
 
@@ -155,7 +158,7 @@ func SalvaCalendario(c Calendario) error {
 	if err := scriviAtomico(filepath.Join(dir, "color"), []byte(c.Colore+"\n")); err != nil {
 		return err
 	}
-	b, _ := json.MarshalIndent(metaFile{c.Account, c.Remoto, c.SolaLettura, c.Componenti, c.Nascosto}, "", "  ")
+	b, _ := json.MarshalIndent(metaFile{c.Account, c.Remoto, c.SolaLettura, c.Componenti, c.Nascosto, c.ColoreScelto}, "", "  ")
 	return scriviAtomico(filepath.Join(dir, ".corewm.json"), b)
 }
 

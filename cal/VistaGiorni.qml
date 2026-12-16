@@ -26,8 +26,9 @@ Item {
             const interi = l.filter(e => Core.intero(e) || e.type === "todo")
             const ore = l.filter(e => !(Core.intero(e) || e.type === "todo")).map(e => {
                 const s = Core.inizioDi(e), f = Core.fineDi(e)
-                const a = Math.max(s, g), b = Math.min(Math.max(f, s.getTime() + 1800000), fine)
-                return { e: e, a: (a - g) / 3600000, b: (b - g) / 3600000 }
+                const ore = d => d <= g ? 0 : d >= fine ? 24 : d.getHours() + d.getMinutes() / 60
+                const a = ore(s)
+                return { e: e, a: a, b: Math.max(ore(f), Math.min(24, a + 0.5)) }
             })
             // colonne: ogni evento nella prima libera; un gruppo finisce quando
             // il successivo comincia dopo la fine di tutti
@@ -189,11 +190,13 @@ Item {
 
     // applica uno spostamento: minuti all'inizio e alla fine, chiedendo per
     // le ricorrenze se vale per l'occorrenza o per tutta la serie
-    function sposta(e, minutiInizio, minutiFine) {
+    function sposta(e, giorni, minutiInizio, minutiFine) {
         const s = Core.data(e.start), f = Core.data(e.end) || s
         const x = Object.assign({}, e)
-        x.start = Core.rfc(new Date(s.getTime() + minutiInizio * 60000))
-        x.end = Core.rfc(new Date(Math.max(f.getTime() + minutiFine * 60000, s.getTime() + minutiInizio * 60000 + 900000)))
+        const ns = new Date(s.getFullYear(), s.getMonth(), s.getDate() + giorni, s.getHours(), s.getMinutes() + minutiInizio)
+        const nf = new Date(f.getFullYear(), f.getMonth(), f.getDate() + giorni, f.getHours(), f.getMinutes() + minutiFine)
+        x.start = Core.rfc(ns)
+        x.end = Core.rfc(new Date(Math.max(nf.getTime(), ns.getTime() + 900000)))
         if (e.recurring) {
             finestra.chiedi(Core.tr("ui.cal_ricorrente"), Core.tr("ui.cal_ricorrente_testo"), [
                 { testo: Core.tr("ui.annulla") },

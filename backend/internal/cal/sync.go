@@ -138,9 +138,9 @@ func SincronizzaAccount(ctx context.Context, a Account) EsitoSync {
 			c = Calendario{ID: IDLibero(a.Nome + " " + rc.Nome), Account: a.ID, Remoto: rc.ID}
 		}
 		c.Nome, c.SolaLettura, c.Componenti = rc.Nome, rc.SolaLettura, rc.Componenti
-		if rc.Colore != "" {
+		if rc.Colore != "" && !c.ColoreScelto {
 			c.Colore = normalizzaColore(rc.Colore)
-		} else if c.Colore == "" {
+		} else if !ok && rc.Colore == "" {
 			c.Colore = firstNonEmpty(a.Colore, ColoreLibero())
 		}
 		if err := SalvaCalendario(c); err != nil {
