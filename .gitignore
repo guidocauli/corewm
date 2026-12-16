@@ -4,3 +4,4 @@
 /compositor/target/
 backend/cmd/corewmctl/corewmctl
 __pycache__/
+*.test
