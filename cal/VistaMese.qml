@@ -10,6 +10,13 @@ Item {
     required property var finestra
     readonly property real alt: (height - intestazione.height) / 6
     readonly property real larg: width / 7
+    // bordi su pixel interi: le linee della griglia restano nette a ogni misura
+    function xDi(c) { return Math.round(c * larg) }
+    function yDi(r) { return intestazione.height + Math.round(r * alt) }
+    // contenuto secondo lo spazio: ora e titolo, solo titolo, solo puntini
+    readonly property bool stretti: larg < 112
+    readonly property bool minuscoli: larg < 62 || alt < 58
+    readonly property int corpo: larg >= 160 && alt >= 120 ? 12 : 11
     // gli elementi per giorno, calcolati una volta per ogni lettura dei dati
     readonly property var perGiorno: {
         if (!visible) return []
@@ -25,9 +32,10 @@ Item {
             model: 7
             Text {
                 required property int index
-                width: v.larg; height: 30
+                width: v.xDi(index + 1) - v.xDi(index); height: 30
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                text: Core.giornoBreve((index + Core.primoGiorno) % 7).toUpperCase()
+                text: v.larg < 52 ? Core.giornoBreve((index + Core.primoGiorno) % 7).charAt(0).toUpperCase()
+                                  : Core.giornoBreve((index + Core.primoGiorno) % 7).toUpperCase()
                 color: Core.c.dim_text
                 font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
             }
@@ -43,10 +51,12 @@ Item {
             readonly property bool oggi: g.getTime() === v.finestra.oggi.getTime()
             readonly property bool scelto: g.getTime() === v.finestra.giorno.getTime()
             readonly property var lista: v.perGiorno[index] || []
-            readonly property int posto: Math.max(0, Math.floor((height - 26) / 19))
-            x: (index % 7) * v.larg
-            y: intestazione.height + Math.floor(index / 7) * v.alt
-            width: v.larg; height: v.alt
+            readonly property int posto: Math.max(0, Math.floor((height - 26) / (v.corpo + 8)))
+            x: v.xDi(index % 7)
+            y: v.yDi(Math.floor(index / 7))
+            width: v.xDi(index % 7 + 1) - x
+            height: v.yDi(Math.floor(index / 7) + 1) - y
+            clip: true
             Rectangle {
                 anchors.fill: parent
                 color: cella.scelto ? Core.alfa(Core.c.accent, 0.08) : (cella.fuori ? Core.alfa(Core.c.surface, 0.6) : "transparent")
@@ -65,18 +75,30 @@ Item {
                 Text {
                     id: num
                     anchors.centerIn: parent
-                    text: cella.g.getDate() === 1 ? cella.g.getDate() + " " + Core.nomeMese(cella.g.getMonth()).slice(0, 3) : cella.g.getDate()
+                    text: cella.g.getDate() === 1 && !v.stretti ? cella.g.getDate() + " " + Core.nomeMese(cella.g.getMonth()).slice(0, 3) : cella.g.getDate()
                     color: cella.oggi ? Core.c.background : (cella.fuori ? Core.c.dim_text : Core.c.text)
                     font.family: Core.fontMono; font.pixelSize: 12; font.weight: cella.oggi ? Font.Bold : Font.Normal
                 }
             }
+            // riquadri minuscoli: un puntino per elemento (fino a 6), clic: il giorno
+            Flow {
+                visible: v.minuscoli
+                x: 5; y: 26
+                width: cella.width - 10
+                spacing: 3
+                Repeater {
+                    model: v.minuscoli ? cella.lista.slice(0, 6) : []
+                    Rectangle { required property var modelData; width: 6; height: 6; radius: 3; color: Core.coloreDi(modelData) }
+                }
+            }
             Column {
+                visible: !v.minuscoli
                 x: 3; y: 24
                 width: cella.width - 6
                 spacing: 1
                 Repeater {
                     model: cella.lista.length > cella.posto ? cella.lista.slice(0, Math.max(0, cella.posto - 1)) : cella.lista
-                    Voce { required property var modelData; elemento: modelData; width: parent.width; finestra: v.finestra }
+                    Voce { required property var modelData; elemento: modelData; width: parent.width; finestra: v.finestra; mostraOra: !v.stretti; corpo: v.corpo }
                 }
                 Text {
                     visible: cella.lista.length > cella.posto

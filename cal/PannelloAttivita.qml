@@ -16,9 +16,17 @@ Item {
         color: Core.c.accent
         font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 2
     }
+    // chiude il pannello (si riapre dalla linguetta sul bordo o con Ctrl+T)
+    Pulsante {
+        id: chiudi
+        anchors { right: parent.right; rightMargin: 10; verticalCenter: titolo.verticalCenter }
+        testo: "»"; dimensione: 13; width: 30; height: 24
+        onPremuto: p.finestra.alternaAttivita()
+    }
     Interruttore {
-        anchors { right: parent.right; rightMargin: 14; verticalCenter: titolo.verticalCenter }
-        testo: Core.tr("ui.cal_completate")
+        anchors { right: chiudi.left; rightMargin: 10; verticalCenter: titolo.verticalCenter }
+        // stretto: solo l'interruttore (il titolo resta leggibile)
+        testo: p.width >= 290 ? Core.tr("ui.cal_completate") : ""
         acceso: Core.mostraFatte
         onCambiato: x => Core.mostraFatte = x
     }

@@ -103,6 +103,36 @@ Singleton {
     Chiamata { id: procConfig; command: [root.ctl, "--json", "config"]; fatto: d => { const j = JSON.stringify(d); if (j !== root._config) { root._config = j; root.config = d } } }
     Chiamata { id: procTesti; command: [root.cal, "--json", "texts"]; fatto: d => { root.testi = d.texts; root.lingua = d.language } }
 
+    // --- disposizione della finestra (pannelli, larghezze) ---------------------
+    // ~/.config/corewm/calendar-ui.json: resta tra un avvio e l'altro
+    readonly property var uiSerie: ({ tasks: true, tasks_width: 300, sidebar: true })
+    property var ui: uiSerie
+    readonly property string dirConfig: (Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/corewm"
+    FileView {
+        id: fileUi
+        path: root.dirConfig + "/calendar-ui.json"
+        printErrors: false
+        onLoaded: { try { root.ui = Object.assign({}, root.uiSerie, JSON.parse(text())) } catch (e) {} }
+    }
+    function salvaUi(k, v) {
+        if (ui[k] === v) return
+        const u = Object.assign({}, ui)
+        u[k] = v
+        ui = u
+        tUi.restart()
+    }
+    Timer {
+        id: tUi
+        interval: 500
+        onTriggered: { procDirUi.running = false; procDirUi.running = true }
+    }
+    // la cartella può mancare (Core:Cal senza Core:WM): prima la si crea
+    Process {
+        id: procDirUi
+        command: ["mkdir", "-p", root.dirConfig]
+        onExited: fileUi.setText(JSON.stringify(root.ui, null, 2) + "\n")
+    }
+
     // --- comandi di corewm-cal ----------------------------------------------
     component Azione: Process {
         id: az

@@ -18,8 +18,10 @@ import (
 
 func TestDaEmail(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	vecchio := cercaMX
-	defer func() { cercaMX = vecchio }()
+	vecchio, vecchioRealm := cercaMX, dominioMicrosoft
+	defer func() { cercaMX, dominioMicrosoft = vecchio, vecchioRealm }()
+	// un ente con la posta filtrata da un suo server ma il tenant Microsoft 365
+	dominioMicrosoft = func(_ context.Context, e string) bool { return strings.HasSuffix(e, "@ricerca.it") }
 	cercaMX = func(_ context.Context, dom string) ([]*net.MX, error) {
 		switch dom {
 		case "azienda.it":
@@ -30,14 +32,15 @@ func TestDaEmail(t *testing.T) {
 		return nil, &net.DNSError{Err: "no such host", Name: dom}
 	}
 	casi := map[string][2]string{
-		"Mario.Rossi@Gmail.com": {TipoGoogle, ""},
-		"a@hotmail.it":          {TipoMicrosoft, ""},
-		"a@outlook.de":          {TipoMicrosoft, ""},
-		"a@icloud.com":          {TipoCalDAV, "https://caldav.icloud.com/"},
-		"a@azienda.it":          {TipoGoogle, ""},
-		"a@ente.it":             {TipoMicrosoft, ""},
-		"a@casa.example":        {TipoCalDAV, "https://casa.example/"},
-		"niente":                {"", ""},
+		"Mario.Rossi@Gmail.com":   {TipoGoogle, ""},
+		"a@hotmail.it":            {TipoMicrosoft, ""},
+		"a@outlook.de":            {TipoMicrosoft, ""},
+		"a@icloud.com":            {TipoCalDAV, "https://caldav.icloud.com/"},
+		"a@azienda.it":            {TipoGoogle, ""},
+		"a@ente.it":               {TipoMicrosoft, ""},
+		"a@casa.example":          {TipoCalDAV, "https://casa.example/"},
+		"nome.cognome@ricerca.it": {TipoMicrosoft, ""},
+		"niente":                  {"", ""},
 	}
 	for e, atteso := range casi {
 		p := DaEmail(context.Background(), e)

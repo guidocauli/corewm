@@ -21,6 +21,20 @@ Item {
     property string cerca: ""
     property var risultati: []
     property date oggi: Core.mezzanotte(new Date())
+    // disposizione: barra in alto compatta quando lo spazio è poco; la
+    // barra laterale si nasconde da sé nelle finestre strette
+    readonly property bool compatta: width < 1180
+    // finestre strettissime: la ricerca è un pulsante e si apre al posto delle viste
+    readonly property bool minima: width < 820
+    property bool cercaAperta: false
+    readonly property bool campoVisibile: !minima || cercaAperta || cerca !== ""
+    function apriRicerca() { cercaAperta = true; Qt.callLater(() => campoCerca.input.forceActiveFocus()) }
+    readonly property bool laterale: Core.ui.sidebar && width >= 860
+    readonly property bool attivitaAperte: !!Core.ui.tasks
+    // larghezza delle attività: quella scelta, dentro i limiti della finestra
+    property real larghezzaTrascinata: -1
+    readonly property real larghezzaAttivita: Math.round(Math.max(220, Math.min(larghezzaTrascinata > 0 ? larghezzaTrascinata : Core.ui.tasks_width, width * 0.45)))
+    function alternaAttivita() { Core.salvaUi("tasks", !attivitaAperte) }
 
     // il giorno cambia a mezzanotte (anche con la finestra aperta per giorni)
     Timer {
@@ -85,8 +99,10 @@ Item {
     Keys.onPressed: ev => {
         if (dialogo.aperto || account.aperto || file.aperto || conferma.aperto) return
         const ctrl = ev.modifiers & Qt.ControlModifier
-        if (ctrl && ev.key === Qt.Key_F) { campoCerca.input.forceActiveFocus(); ev.accepted = true; return }
+        if (ctrl && ev.key === Qt.Key_F) { apriRicerca(); ev.accepted = true; return }
         if (ctrl && ev.key === Qt.Key_R) { Core.sincronizza(""); ev.accepted = true; return }
+        if (ctrl && ev.key === Qt.Key_T) { alternaAttivita(); ev.accepted = true; return }
+        if (ctrl && ev.key === Qt.Key_B) { Core.salvaUi("sidebar", !Core.ui.sidebar); ev.accepted = true; return }
         if (ctrl) return
         switch (ev.key) {
         case Qt.Key_Left: case Qt.Key_PageUp: sposta(-1); break
@@ -114,8 +130,14 @@ Item {
             id: sinistra
             anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
             spacing: 6
+            Pulsante {
+                testo: "◧"; dimensione: 14; width: 36; height: 32
+                accento: f.laterale
+                visible: f.width >= 860
+                onPremuto: Core.salvaUi("sidebar", !Core.ui.sidebar)
+            }
             Pulsante { testo: "◀"; dimensione: 13; width: 36; height: 32; onPremuto: f.sposta(-1) }
-            Pulsante { testo: Core.tr("ui.cal_oggi"); dimensione: 13; height: 32; onPremuto: f.vai("") }
+            Pulsante { testo: f.compatta ? "●" : Core.tr("ui.cal_oggi"); dimensione: 13; height: 32; width: f.compatta ? 36 : implicitWidth; onPremuto: f.vai("") }
             Pulsante { testo: "▶"; dimensione: 13; width: 36; height: 32; onPremuto: f.sposta(1) }
         }
         // il titolo del periodo: nello spazio libero, rimpicciolito se serve
@@ -133,24 +155,33 @@ Item {
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             spacing: 6
             Repeater {
-                model: [["month", "ui.cal_mese"], ["week", "ui.cal_settimana"], ["day", "ui.cal_giorno"], ["agenda", "ui.cal_agenda"]]
+                model: f.minima && f.campoVisibile ? [] : [["month", "ui.cal_mese"], ["week", "ui.cal_settimana"], ["day", "ui.cal_giorno"], ["agenda", "ui.cal_agenda"]]
                 Pulsante {
                     required property var modelData
-                    testo: Core.tr(modelData[1]); dimensione: 12; height: 32
+                    testo: f.compatta ? Core.tr(modelData[1]).charAt(0) : Core.tr(modelData[1]); dimensione: 12; height: 32
+                    width: f.compatta ? 34 : implicitWidth
                     accento: f.vista === modelData[0]
                     onPremuto: f.vista = modelData[0]
                 }
             }
             Item { width: 8; height: 1 }
+            Pulsante {
+                visible: !f.campoVisibile
+                testo: "⌕"; dimensione: 15; width: 36; height: 32
+                onPremuto: f.apriRicerca()
+            }
             Item {
-                width: 210; height: 34
+                visible: f.campoVisibile
+                width: f.compatta ? 140 : 210; height: 34
                 anchors.verticalCenter: parent.verticalCenter
                 CampoTesto {
                     id: campoCerca
                     width: parent.width
                     testo: f.cerca
                     onModificato: f.cerca = testo
-                    Keys.onEscapePressed: { f.cerca = ""; f.forceActiveFocus() }
+                    Keys.onEscapePressed: { f.cerca = ""; f.cercaAperta = false; f.forceActiveFocus() }
+                    // stretta: il campo vuoto si richiude quando perde il fuoco
+                    input.onActiveFocusChanged: if (!input.activeFocus && !f.cerca) f.cercaAperta = false
                 }
                 Text {
                     visible: !campoCerca.testo && !campoCerca.input.activeFocus
@@ -160,8 +191,8 @@ Item {
                 }
             }
             Item { width: 8; height: 1 }
-            Pulsante { testo: "+ " + Core.tr("ui.cal_evento"); dimensione: 12; height: 32; accento: true; onPremuto: f.nuovo("event") }
-            Pulsante { testo: "+ " + Core.tr("ui.cal_attivita_1"); dimensione: 12; height: 32; onPremuto: f.nuovo("todo") }
+            Pulsante { testo: f.compatta ? "+" : "+ " + Core.tr("ui.cal_evento"); dimensione: f.compatta ? 15 : 12; height: 32; width: f.compatta ? 36 : implicitWidth; accento: true; onPremuto: f.nuovo("event") }
+            Pulsante { testo: f.compatta ? "+☐" : "+ " + Core.tr("ui.cal_attivita_1"); dimensione: 12; height: 32; width: f.compatta ? 40 : implicitWidth; onPremuto: f.nuovo("todo") }
             Pulsante {
                 id: pSync
                 testo: Core.sincronizzando ? "…" : "⟳"
@@ -192,6 +223,7 @@ Item {
             anchors { fill: parent; margins: 8 }
             Repeater {
                 model: [
+                    [f.attivitaAperte ? "ui.cal_nascondi_attivita" : "ui.cal_mostra_attivita", () => f.alternaAttivita()],
                     ["ui.cal_account", () => account.apri()],
                     ["ui.cal_importa", () => file.apri("import")],
                     ["ui.cal_esporta", () => file.apri("export")],
@@ -216,13 +248,15 @@ Item {
     Laterale {
         id: laterale
         anchors { left: parent.left; top: barra.bottom; bottom: stato.top }
-        width: 236
+        width: f.laterale ? 236 : 0
+        visible: f.laterale
+        clip: true
         finestra: f
     }
-    Rectangle { anchors { left: laterale.right; top: barra.bottom; bottom: stato.top } width: 1; color: Core.c.inactive_line }
+    Rectangle { visible: f.laterale; anchors { left: laterale.right; top: barra.bottom; bottom: stato.top } width: 1; color: Core.c.inactive_line }
     Item {
         id: centro
-        anchors { left: laterale.right; leftMargin: 1; right: attivita.left; rightMargin: 1; top: barra.bottom; bottom: stato.top }
+        anchors { left: laterale.right; leftMargin: f.laterale ? 1 : 0; right: f.attivitaAperte ? attivita.left : linguetta.left; rightMargin: 1; top: barra.bottom; bottom: stato.top }
         clip: true
         VistaMese {
             anchors.fill: parent
@@ -240,12 +274,57 @@ Item {
             finestra: f
         }
     }
-    Rectangle { anchors { right: attivita.left; top: barra.bottom; bottom: stato.top } width: 1; color: Core.c.inactive_line }
+    Rectangle { visible: f.attivitaAperte; anchors { right: attivita.left; top: barra.bottom; bottom: stato.top } width: 1; color: Core.c.inactive_line }
     PannelloAttivita {
         id: attivita
         anchors { right: parent.right; top: barra.bottom; bottom: stato.top }
-        width: 300
+        width: f.attivitaAperte ? f.larghezzaAttivita : 0
+        visible: f.attivitaAperte
+        clip: true
         finestra: f
+    }
+    // bordo delle attività: trascinato cambia la larghezza (doppio clic: quella di default)
+    MouseArea {
+        id: maniglia
+        visible: f.attivitaAperte
+        anchors { top: barra.bottom; bottom: stato.top; horizontalCenter: attivita.left }
+        width: 8
+        z: 5
+        hoverEnabled: true
+        cursorShape: Qt.SizeHorCursor
+        preventStealing: true
+        onPositionChanged: m => {
+            if (!pressed) return
+            f.larghezzaTrascinata = f.width - mapToItem(f, m.x, 0).x
+        }
+        onReleased: {
+            if (f.larghezzaTrascinata > 0) Core.salvaUi("tasks_width", f.larghezzaAttivita)
+            f.larghezzaTrascinata = -1
+        }
+        onDoubleClicked: { f.larghezzaTrascinata = -1; Core.salvaUi("tasks_width", Core.uiSerie.tasks_width) }
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 2; height: parent.height
+            color: Core.c.accent
+            opacity: maniglia.containsMouse || maniglia.pressed ? 0.8 : 0
+        }
+    }
+    // attività chiuse: una linguetta sul bordo le riapre (con quante sono)
+    Rectangle {
+        id: linguetta
+        visible: !f.attivitaAperte
+        anchors { right: parent.right; top: barra.bottom; bottom: stato.top }
+        width: visible ? 28 : 0
+        color: lm.containsMouse ? Core.alfa(Core.c.accent, 0.1) : Core.c.surface
+        Rectangle { anchors { left: parent.left; top: parent.top; bottom: parent.bottom } width: 1; color: Core.c.inactive_line }
+        Text {
+            anchors.centerIn: parent
+            rotation: -90
+            text: Core.tr("ui.cal_attivita").toUpperCase() + (Core.attivita.length ? "  " + Core.attivita.filter(e => !Core.fatta(e)).length : "")
+            color: Core.c.accent
+            font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 2
+        }
+        MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: f.alternaAttivita() }
     }
 
     // --- stato in basso -------------------------------------------------------------

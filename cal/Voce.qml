@@ -11,7 +11,10 @@ Item {
     readonly property bool pieno: Core.intero(elemento) && elemento.type !== "todo"
     readonly property color colore: Core.coloreDi(elemento)
     readonly property bool fatta: Core.fatta(elemento)
-    height: 18
+    // riquadri stretti: solo il titolo, senza l'ora
+    property bool mostraOra: true
+    property int corpo: 11
+    height: corpo + 7
 
     Rectangle {
         anchors.fill: parent
@@ -35,13 +38,13 @@ Item {
             font.pixelSize: 12
         }
         Text {
-            readonly property string ora: voce.pieno ? "" : Core.orario(voce.elemento)
+            readonly property string ora: voce.pieno || !voce.mostraOra ? "" : Core.orario(voce.elemento)
             width: parent.width - x
             anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
             text: (ora ? ora.split("–")[0] + " " : "") + voce.elemento.summary
             color: voce.pieno ? Core.testoSu(voce.colore) : Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: 11
+            font.family: Core.fontTitoli; font.pixelSize: voce.corpo
             font.strikeout: voce.fatta
         }
     }

@@ -68,7 +68,11 @@ Item {
                 width: v.larg; height: 34
                 Text {
                     anchors.centerIn: parent
-                    text: Core.giornoBreve(parent.g.getDay()).toUpperCase() + " " + parent.g.getDate()
+                    width: parent.width - 4
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    // colonne strette: solo l'iniziale del giorno
+                    text: (v.larg < 70 ? Core.giornoBreve(parent.g.getDay()).charAt(0) : Core.giornoBreve(parent.g.getDay())).toUpperCase() + " " + parent.g.getDate()
                     color: parent.oggi ? Core.c.accent : Core.c.text
                     font.family: Core.fontTitoli; font.pixelSize: 13; font.letterSpacing: 1
                     font.weight: parent.oggi ? Font.Bold : Font.Normal

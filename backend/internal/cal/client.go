@@ -15,7 +15,11 @@ package cal
 
 import (
 	"context"
+	"encoding/json"
+	"io"
 	"net"
+	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -160,6 +164,11 @@ func DaEmail(ctx context.Context, email string) Proposta {
 				break
 			}
 		}
+		// i server di posta possono passare da un filtro dell'ente: si chiede a
+		// Microsoft se il dominio è di un tenant Microsoft 365
+		if p.Tipo == "" && dominioMicrosoft(c, email) {
+			p.Tipo, p.Come = TipoMicrosoft, "realm"
+		}
 		if p.Tipo == "" {
 			// dominio proprio: Nextcloud, Radicale… (la scoperta CalDAV
 			// parte dal dominio: .well-known e record SRV)
@@ -176,4 +185,26 @@ func DaEmail(ctx context.Context, email string) Proposta {
 		p.Serve = "password"
 	}
 	return p
+}
+
+// dominioMicrosoft: il dominio dell'indirizzo è in un tenant Microsoft Entra
+// (Microsoft 365)? Lo dice il servizio pubblico "userrealm" usato dalle
+// pagine di accesso: Managed o Federated sì, Unknown no.
+var dominioMicrosoft = func(ctx context.Context, email string) bool {
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://login.microsoftonline.com/common/userrealm/"+url.PathEscape(email)+"?api-version=2.0", nil)
+	if err != nil {
+		return false
+	}
+	r, err := (&http.Client{Transport: &trasporto{}}).Do(req)
+	if err != nil {
+		return false
+	}
+	defer r.Body.Close()
+	var x struct {
+		NameSpaceType string `json:"NameSpaceType"`
+	}
+	if r.StatusCode != 200 || json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&x) != nil {
+		return false
+	}
+	return x.NameSpaceType == "Managed" || x.NameSpaceType == "Federated"
 }
