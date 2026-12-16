@@ -1,7 +1,7 @@
 #!/bin/sh
 # tests/comuni.sh — Core:WM — Guido Cauli <guido.cauli@gmail.com>
 # I componenti comuni della shell (COMUNI del Makefile) vanno anche in
-# Core:File, Monarch e Seraph, che hanno un loro Core.qml: ogni Core.NOME che
+# Core:File, Core:Cal, Monarch e Seraph, che hanno un loro Core.qml: ogni Core.NOME che
 # usano deve esistere anche lì, altrimenti li mostrano rotti (riempimenti, testi).
 set -u
 cd "$(dirname "$0")/.."
@@ -9,7 +9,7 @@ comuni=$(sed -n 's/^COMUNI *:= *//p' Makefile)
 errori=0
 for c in $comuni; do
     for nome in $(grep -o 'Core\.[A-Za-z_][A-Za-z0-9_]*' "shell/$c.qml" | sort -u | sed 's/^Core\.//'); do
-        for core in file/Core.qml monarch/Core.qml seraph/Core.qml inti/Core.qml; do
+        for core in file/Core.qml cal/Core.qml monarch/Core.qml seraph/Core.qml inti/Core.qml; do
             if ! grep -Eq "(property [a-z ]*\b$nome\b|function $nome\b|id: $nome\b)" "$core"; then
                 echo "comuni: shell/$c.qml usa Core.$nome, che manca in $core" >&2
                 errori=1
@@ -26,5 +26,5 @@ for c in $(sed -n 's/^COMUNI_INTI *:= *//p' Makefile); do
         fi
     done
 done
-[ $errori -eq 0 ] && echo "comuni: i componenti comuni trovano tutto in Core:File, Monarch, Seraph e Inti"
+[ $errori -eq 0 ] && echo "comuni: i componenti comuni trovano tutto in Core:File, Core:Cal, Monarch, Seraph e Inti"
 exit $errori

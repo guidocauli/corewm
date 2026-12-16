@@ -737,6 +737,29 @@ Singleton {
         const gui = /morrigan-gui$/.test(morrigan) ? [] : ["gui"]
         Quickshell.execDetached([morrigan].concat(gui).concat(argomenti || []))
     }
+    // Core:Cal, il calendario: un'app a sé (corewm-cal e corewm-calendar,
+    // accanto a corewmctl o nel PATH); il pannello dell'orologio e le voci
+    // della ricerca ci sono se è installato.
+    readonly property string calCli: ctl.indexOf("/") >= 0 ? ctl.replace(/corewmctl$/, "corewm-cal") : "corewm-cal"
+    property bool calendario: false
+    Process {
+        id: procCalendario
+        running: true
+        command: ["sh", "-c", "command -v \"$1\" >/dev/null || command -v corewm-cal >/dev/null", "sh", root.calCli]
+        onExited: (codice) => {
+            root.calendario = codice === 0
+            // il servizio dei promemoria e della sincronia: uno solo (se c'è
+            // già, anche quello di systemd, il nuovo esce subito)
+            if (root.calendario) Quickshell.execDetached(["sh", "-c",
+                "if command -v \"$0\" >/dev/null; then exec \"$0\" serve; else exec corewm-cal serve; fi", root.calCli])
+        }
+    }
+    function cercaCalendario() { if (!procCalendario.running) procCalendario.running = true }
+    function apriCalendario(giorno, nuovo) {
+        const app = ctl.indexOf("/") >= 0 ? ctl.replace(/corewmctl$/, "corewm-calendar") : "corewm-calendar"
+        Quickshell.execDetached(["sh", "-c", "if command -v \"$0\" >/dev/null; then exec \"$0\" \"$@\"; else exec corewm-calendar \"$@\"; fi", app]
+            .concat(giorno ? ["--date", giorno] : []).concat(nuovo ? ["--new", nuovo] : []))
+    }
     // i comandi configurati possono avere argomenti: passano dalla shell
     function apriFileManager() { Quickshell.execDetached(["sh", "-c", config.file_manager]) }
     function apriTerminale() { Quickshell.execDetached(["sh", "-c", config.terminal || "foot"]) }
@@ -1192,7 +1215,7 @@ Singleton {
         procAggiornaApp.avvia(["apps-refresh"].concat(auto ? ["--auto"] : []))
     }
     // le app consentite (OnlyShowIn, TryExec…) si rileggono
-    function ricaricaApp() { procApps.avvia(); cercaMorrigan() }
+    function ricaricaApp() { procApps.avvia(); cercaMorrigan(); cercaCalendario() }
     Comando {
         id: procAggiornaApp
         property bool automatico: false

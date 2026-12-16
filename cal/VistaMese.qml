@@ -1,0 +1,92 @@
+// Core:Cal — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+// Vista del mese: sei settimane; in ogni giorno gli eventi che ci stanno
+// (prima quelli di tutto il giorno, poi per ora) e "+N" per gli altri.
+// Clic su un giorno: lo sceglie; doppio clic: nuovo evento; clic su un
+// evento: lo apre.
+import QtQuick
+
+Item {
+    id: v
+    required property var finestra
+    readonly property real alt: (height - intestazione.height) / 6
+    readonly property real larg: width / 7
+    // gli elementi per giorno, calcolati una volta per ogni lettura dei dati
+    readonly property var perGiorno: {
+        if (!visible) return []
+        const l = []
+        for (let i = 0; i < 42; i++) l.push(Core.ordina(Core.delGiorno(Core.elementi, Core.piuGiorni(finestra.inizio, i))))
+        return l
+    }
+
+    Row {
+        id: intestazione
+        height: 30
+        Repeater {
+            model: 7
+            Text {
+                required property int index
+                width: v.larg; height: 30
+                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                text: Core.giornoBreve((index + Core.primoGiorno) % 7).toUpperCase()
+                color: Core.c.dim_text
+                font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+            }
+        }
+    }
+    Repeater {
+        model: 42
+        Item {
+            id: cella
+            required property int index
+            readonly property date g: Core.piuGiorni(v.finestra.inizio, index)
+            readonly property bool fuori: g.getMonth() !== v.finestra.giorno.getMonth()
+            readonly property bool oggi: g.getTime() === v.finestra.oggi.getTime()
+            readonly property bool scelto: g.getTime() === v.finestra.giorno.getTime()
+            readonly property var lista: v.perGiorno[index] || []
+            readonly property int posto: Math.max(0, Math.floor((height - 26) / 19))
+            x: (index % 7) * v.larg
+            y: intestazione.height + Math.floor(index / 7) * v.alt
+            width: v.larg; height: v.alt
+            Rectangle {
+                anchors.fill: parent
+                color: cella.scelto ? Core.alfa(Core.c.accent, 0.08) : (cella.fuori ? Core.alfa(Core.c.surface, 0.6) : "transparent")
+                border.width: 1
+                border.color: Core.alfa(Core.c.inactive_line, 0.8)
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: v.finestra.giorno = cella.g
+                onDoubleClicked: v.finestra.nuovo("event", new Date(cella.g.getFullYear(), cella.g.getMonth(), cella.g.getDate(), 9, 0))
+            }
+            Rectangle {
+                x: 4; y: 4
+                width: Math.max(22, num.implicitWidth + 10); height: 18
+                color: cella.oggi ? Core.c.accent : "transparent"
+                Text {
+                    id: num
+                    anchors.centerIn: parent
+                    text: cella.g.getDate() === 1 ? cella.g.getDate() + " " + Core.nomeMese(cella.g.getMonth()).slice(0, 3) : cella.g.getDate()
+                    color: cella.oggi ? Core.c.background : (cella.fuori ? Core.c.dim_text : Core.c.text)
+                    font.family: Core.fontMono; font.pixelSize: 12; font.weight: cella.oggi ? Font.Bold : Font.Normal
+                }
+            }
+            Column {
+                x: 3; y: 24
+                width: cella.width - 6
+                spacing: 1
+                Repeater {
+                    model: cella.lista.length > cella.posto ? cella.lista.slice(0, Math.max(0, cella.posto - 1)) : cella.lista
+                    Voce { required property var modelData; elemento: modelData; width: parent.width; finestra: v.finestra }
+                }
+                Text {
+                    visible: cella.lista.length > cella.posto
+                    text: "+" + (cella.lista.length - Math.max(0, cella.posto - 1))
+                    color: Core.c.dim_text
+                    font.family: Core.fontMono; font.pixelSize: 11
+                    leftPadding: 4
+                    MouseArea { anchors.fill: parent; onClicked: { v.finestra.giorno = cella.g; v.finestra.vista = "day" } }
+                }
+            }
+        }
+    }
+}

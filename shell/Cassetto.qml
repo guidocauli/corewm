@@ -83,7 +83,8 @@ PanelWindow {
                   : Core.linguetta === "notifications" ? "PannelloNotifiche.qml"
                   : Core.linguetta === "clipboard" ? "PannelloAppunti.qml"
                   : Core.linguetta === "notes" ? "PannelloNote.qml"
-                  : Core.linguetta === "audio" ? "PannelloAudio.qml" : ""
+                  : Core.linguetta === "audio" ? "PannelloAudio.qml"
+                  : Core.linguetta === "calendar" ? "PannelloCalendario.qml" : ""
         }
     }
 

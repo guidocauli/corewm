@@ -49,6 +49,23 @@ type Result struct {
 	Source   string   `json:"source"` // locate, walk
 	Files    []File   `json:"files"`
 	Commands []string `json:"commands"`
+	Events   []Evento `json:"events"` // Core:Cal (corewm-cal), se c'è
+}
+
+// Evento: un evento o un'attività di Core:Cal trovati dalla ricerca
+type Evento struct {
+	Calendar     string `json:"calendar"`
+	UID          string `json:"uid"`
+	Type         string `json:"type"`
+	Summary      string `json:"summary"`
+	Location     string `json:"location,omitempty"`
+	Start        string `json:"start,omitempty"`
+	End          string `json:"end,omitempty"`
+	AllDay       bool   `json:"all_day,omitempty"`
+	Due          string `json:"due,omitempty"`
+	Completed    string `json:"completed,omitempty"`
+	CalendarName string `json:"calendar_name,omitempty"`
+	Color        string `json:"color,omitempty"`
 }
 
 // cartelle che non si visitano (pesanti o senza documenti)
@@ -99,7 +116,7 @@ func nascosto(path, home string) bool {
 
 // Search cerca file (nella home) e comandi; limit per i file.
 func Search(ctx context.Context, q string, limit int) Result {
-	r := Result{Query: q, Files: []File{}, Commands: []string{}}
+	r := Result{Query: q, Files: []File{}, Commands: []string{}, Events: []Evento{}}
 	w := parole(q)
 	if len(w) == 0 {
 		return r
@@ -151,6 +168,8 @@ func Search(ctx context.Context, q string, limit int) Result {
 	// l'indice dei documenti in parallelo con la visita (al più 1,2 s)
 	indice := make(chan []indexHit, 1)
 	go func() { indice <- cercaIndice(ctx, q, 20) }()
+	eventi := make(chan []Evento, 1)
+	go func() { eventi <- cercaCalendario(ctx, q, 20) }()
 	if !soloIndice(q) {
 		walk(ctx, home, w, tempo, func(p string) { aggiungi(p, false) })
 	}
@@ -182,6 +201,9 @@ func Search(ctx context.Context, q string, limit int) Result {
 		r.Files = r.Files[:limit]
 	}
 	r.Commands = Commands(w[0], 15)
+	if l := <-eventi; l != nil {
+		r.Events = l
+	}
 	return r
 }
 
@@ -202,21 +224,48 @@ func soloIndice(q string) bool {
 	return false
 }
 
+// programma accanto a corewmctl, nel PATH o dalla variabile d'ambiente
+func programma(variabile, nome string) string {
+	if bin := os.Getenv(variabile); bin != "" {
+		return bin
+	}
+	if exe, err := os.Executable(); err == nil {
+		if p := filepath.Join(filepath.Dir(exe), nome); fileExists(p) {
+			return p
+		}
+	}
+	if p, err := exec.LookPath(nome); err == nil {
+		return p
+	}
+	return ""
+}
+
+// cercaCalendario chiede a corewm-cal (se c'è) eventi e attività.
+func cercaCalendario(ctx context.Context, q string, max int) []Evento {
+	// i filtri dell'indice (#tag, type:…) non riguardano il calendario
+	if soloIndice(q) {
+		return nil
+	}
+	bin := programma("COREWM_CAL", "corewm-cal")
+	if bin == "" {
+		return nil
+	}
+	ctx, stop := context.WithTimeout(ctx, 800*time.Millisecond)
+	defer stop()
+	out, err := exec.CommandContext(ctx, bin, "--json", "search", q, "--limit", strconv.Itoa(max)).Output()
+	if err != nil {
+		return nil
+	}
+	var l []Evento
+	if json.Unmarshal(out, &l) != nil {
+		return nil
+	}
+	return l
+}
+
 // cercaIndice chiede a corewm-index (se c'è) contenuto e tag.
 func cercaIndice(ctx context.Context, q string, max int) []indexHit {
-	bin := os.Getenv("COREWM_INDEX")
-	if bin == "" {
-		if exe, err := os.Executable(); err == nil {
-			if p := filepath.Join(filepath.Dir(exe), "corewm-index"); fileExists(p) {
-				bin = p
-			}
-		}
-	}
-	if bin == "" {
-		if p, err := exec.LookPath("corewm-index"); err == nil {
-			bin = p
-		}
-	}
+	bin := programma("COREWM_INDEX", "corewm-index")
 	if bin == "" {
 		return nil
 	}

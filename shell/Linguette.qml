@@ -41,7 +41,7 @@ PanelWindow {
         { id: "host",      key: "ui.linguetta_host" },
         { id: "notes",      key: "ui.linguetta_note" },
         { id: "audio",      key: "ui.linguetta_audio" }
-    ]
+    ].concat(Core.calendario ? [{ id: "calendar", key: "ui.linguetta_calendario" }] : [])
 
     Column {
         id: colonna

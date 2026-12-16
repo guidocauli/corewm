@@ -22,7 +22,7 @@ Rectangle {
     color: ric.aperto ? Core.alfa(Core.c.background, 0.55) : "transparent"
 
     // tipologie, nell'ordine dei filtri
-    readonly property var tipi: ["app", "cmd", "file", "win", "host", "set"]
+    readonly property var tipi: ["app", "cmd", "file", "cal", "win", "host", "set"]
     property string filtro: ""
     property int indice: 0
     readonly property string testo: campo.text
@@ -71,6 +71,27 @@ Rectangle {
             return Math.round(v * 1e10) / 1e10
         } catch (x) { return null }
     }
+    // Core:Cal: eventi e attività (corewm-cal search, tramite corewmctl search)
+    property var eventiTrovati: []
+    function due(n) { return (n < 10 ? "0" : "") + n }
+    function giornoEvento(e) {
+        const t = e.type === "todo" ? (e.due || e.start) : e.start
+        if (!t) return ""
+        const d = new Date(t)
+        return d.getFullYear() + "-" + due(d.getMonth() + 1) + "-" + due(d.getDate())
+    }
+    function quandoEvento(e) {
+        const t = e.type === "todo" ? (e.due || e.start) : e.start
+        if (!t) return ""
+        const d = new Date(t)
+        return d.toLocaleDateString(Qt.locale(Core.lingua), Locale.ShortFormat)
+               + (e.all_day || (e.type === "todo" && !e.start && e.due && /T00:00:00/.test(e.due)) ? "" : " " + due(d.getHours()) + ":" + due(d.getMinutes()))
+    }
+    function voceEvento(e) {
+        return { tipo: "cal", titolo: (e.type === "todo" ? (e.completed ? "☑ " : "☐ ") : "") + e.summary,
+                 sotto: [quandoEvento(e), e.location, e.calendar_name].filter(x => x).join(" · "), dati: e,
+                 chiave: "e" + e.calendar + e.uid + (e.start || "") }
+    }
     function voceFile(f) {
         // dall'indice dei documenti: tag ed estratto al posto della cartella
         const indice = (f.tags && f.tags.length ? "#" + f.tags.slice(0, 3).join(" #") + "  " : "")
@@ -80,7 +101,7 @@ Rectangle {
     readonly property var perTipo: {
         if (!aperto) return ({})
         const w = q.toLowerCase().split(/\s+/).filter(x => x)
-        const out = { calc: [], app: [], cmd: [], file: [], win: [], host: [], set: [] }
+        const out = { calc: [], app: [], cmd: [], file: [], cal: [], win: [], host: [], set: [] }
         // vuoto: documenti recenti e finestre aperte
         if (w.length === 0) {
             out.file = (Core.recenti || []).map(d => ({ tipo: "file", titolo: d.name, sotto: d.folder, dati: { path: d.path, name: d.name, dir: d.folder, recent: true }, chiave: "f" + d.path }))
@@ -101,6 +122,7 @@ Rectangle {
             app.sort((a, b) => b.s - a.s || a.v.titolo.localeCompare(b.v.titolo))
             out.app = app.slice(0, 60).map(x => x.v)
             out.file = fileTrovati.map(voceFile)
+            out.cal = eventiTrovati.map(voceEvento)
             out.win = ToplevelManager.toplevels.values
                 .map(t => ({ s: punti(t.title, [t.appId], w), t: t }))
                 .filter(x => x.s > 0)
@@ -120,8 +142,8 @@ Rectangle {
         return out
     }
     // in "Tutto" pochi per tipo; con un filtro tutti
-    readonly property var limiti: ({ calc: 1, app: 6, win: 4, cmd: 4, file: 8, host: 4, set: 3 })
-    readonly property var ordine: q === "" ? ["file", "win"] : soloComandi ? ["cmd"] : ["calc", "win", "app", "cmd", "file", "host", "set"]
+    readonly property var limiti: ({ calc: 1, app: 6, win: 4, cmd: 4, file: 8, cal: 4, host: 4, set: 3 })
+    readonly property var ordine: q === "" ? ["file", "win"] : soloComandi ? ["cmd"] : ["calc", "win", "app", "cmd", "file", "cal", "host", "set"]
     readonly property var risultati: {
         const out = []
         const t = perTipo
@@ -150,7 +172,7 @@ Rectangle {
         interval: 160
         onTriggered: {
             procCerca.running = false
-            if (!ric.aperto || ric.q === "") { ric.fileTrovati = []; ric.comandiTrovati = []; ric.cercando = false; return }
+            if (!ric.aperto || ric.q === "") { ric.fileTrovati = []; ric.comandiTrovati = []; ric.eventiTrovati = []; ric.cercando = false; return }
             procCerca.command = [Core.ctl, "--json", "search", ric.q, "--limit", "60"]
             ric.cercando = true
             procCerca.running = true
@@ -166,6 +188,7 @@ Rectangle {
                     if (d.query !== ric.q) return
                     ric.fileTrovati = d.files || []
                     ric.comandiTrovati = d.commands || []
+                    ric.eventiTrovati = d.events || []
                 } catch (e) {}
             }
         }
@@ -215,6 +238,7 @@ Rectangle {
         case "win": chiudi(); v.dati.activate(); break
         case "host": chiudi(); Core.apriHost(v.dati); break
         case "set": chiudi(); Core.apriImpostazioni(v.dati.id); break
+        case "cal": chiudi(); Core.apriCalendario(ric.giornoEvento(v.dati)); break
         }
     }
     function nomeTipo(k) { return Core.tr("ui.ric_tipo_" + k) }
@@ -444,6 +468,7 @@ Rectangle {
             if (v.tipo === "host") return Core.iconaHost(v.dati)
             if (v.tipo === "file") return Quickshell.iconPath(v.dati.is_dir ? "folder" : "text-x-generic", true)
             if (v.tipo === "set") return Core.icona("settings") || Quickshell.iconPath("preferences-system", true)
+            if (v.tipo === "cal") return Quickshell.iconPath(v.dati.type === "todo" ? "task-due" : "x-office-calendar", true) || Quickshell.iconPath("x-office-calendar", true)
             return ""
         }
         Icona { id: im; anchors.fill: parent; lato: iv.lato; source: iv.sorgente; asynchronous: true }
@@ -485,6 +510,7 @@ Rectangle {
                         [Core.tr("ui.ric_dimensione"), dati.is_dir ? Core.tr("ui.ric_voci", dati.count || 0) : Core.dimensione(dati.size)],
                         [Core.tr("ui.ric_modificato"), Qt.formatDateTime(new Date(dati.modified), "yyyy-MM-dd hh:mm")]]
             case "cmd": return [[Core.tr("ui.ric_cartella"), "~"]]
+            case "cal": return [[Core.tr("ui.ric_quando"), ric.quandoEvento(d)], [Core.tr("ui.ric_luogo"), d.location || ""], [Core.tr("ui.ric_calendario"), d.calendar_name || d.calendar]]
             }
             return []
         }
@@ -497,6 +523,7 @@ Rectangle {
             case "win": return [[Core.tr("ui.ric_attiva_finestra"), false]]
             case "host": return [[Core.tr("ui.ric_connetti"), false]]
             case "set": return [[Core.tr("ui.ric_apri"), false]]
+            case "cal": return [[Core.tr("ui.ric_apri_calendario"), false]]
             }
             return []
         }

@@ -861,6 +861,13 @@ PanelWindow {
                     ? barra.suggerisci(parent, orologio.date.toLocaleDateString(Qt.locale(Core.lingua), Locale.LongFormat))
                     : barra.nascondi(parent)
             }
+            // con Core:Cal: clic = mese e agenda (linguetta Calendario)
+            MouseArea {
+                anchors { fill: parent; margins: -4 }
+                enabled: Core.calendario
+                cursorShape: Core.calendario ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onClicked: Core.alternaLinguetta("calendar")
+            }
         }
     }
 

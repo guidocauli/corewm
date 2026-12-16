@@ -1,0 +1,61 @@
+#!/bin/sh
+# corewm-calendar — Core:Cal, il calendario di Core:WM
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+#   corewm-calendar [--date AAAA-MM-GG] [--new event|todo] [FILE.ics]
+# Un file .ics si importa (nel primo calendario scrivibile) e poi si apre
+# Core:Cal; se è già avviato, gli si chiede di mostrare la data.
+D="" NUOVO="" FILE=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help) echo "corewm-calendar @VERSIONE@ — Core:Cal — Guido Cauli <guido.cauli@gmail.com>"
+                   echo "usage: corewm-calendar [--date YYYY-MM-DD] [--new event|todo] [FILE.ics]"; exit 0 ;;
+        -v|--version) echo "corewm-calendar @VERSIONE@ — Core:Cal — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+        --date) D="$2"; shift ;;
+        --date=*) D="${1#--date=}" ;;
+        --new) NUOVO="$2"; shift ;;
+        --new=*) NUOVO="${1#--new=}" ;;
+        *) FILE="$1" ;;
+    esac
+    shift
+done
+QML="${COREWM_CAL_QML:-@QML@}"
+: "${COREWM_CAL:=@CAL@}"
+: "${COREWM_CTL:=@CTL@}"
+command -v "$COREWM_CAL" >/dev/null 2>&1 || COREWM_CAL=corewm-cal
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
+# senza Core:WM: tema di default
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=""
+case "$FILE" in
+    file://*) FILE="$(printf %s "${FILE#file://}" | sed 's/%20/ /g')" ;;
+esac
+if [ -n "$FILE" ]; then
+    "$COREWM_CAL" import "$FILE" || exit 1
+    # la data del primo evento del file
+    [ -n "$D" ] || D="$(sed -n 's/^DTSTART[^:]*:\([0-9]\{4\}\)\([0-9]\{2\}\)\([0-9]\{2\}\).*/\1-\2-\3/p' "$FILE" | head -1)"
+fi
+# tema di icone: quello di Core:WM se c'è, altrimenti quello di GTK
+esiste_tema() {
+    [ -n "$1" ] || return 1
+    for d in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons" \
+             $(printf %s "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" | tr ':' ' ' | sed 's|\([^ ]*\)|\1/icons|g'); do
+        [ -f "$d/$1/index.theme" ] && return 0
+    done
+    return 1
+}
+if [ -z "$QS_ICON_THEME" ]; then
+    T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
+    esiste_tema "$T" || T="$(sed -n 's/^gtk-icon-theme-name *= *//p' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" 2>/dev/null | head -1)"
+    esiste_tema "$T" && export QS_ICON_THEME="$T"
+fi
+export COREWM_CAL COREWM_CTL COREWM_CAL_DATE="$D"
+# già avviato: mostra la data (o apre il nuovo elemento) in quella finestra
+if [ -n "$NUOVO" ]; then
+    if qs ipc -p "$QML/shell.qml" call cal open "$D" >/dev/null 2>&1; then
+        qs ipc -p "$QML/shell.qml" call cal add "$NUOVO" >/dev/null 2>&1
+        exit 0
+    fi
+elif qs ipc -p "$QML/shell.qml" call cal open "$D" >/dev/null 2>&1; then
+    exit 0
+fi
+export COREWM_CAL_NEW="$NUOVO"
+exec qs -p "$QML/shell.qml"

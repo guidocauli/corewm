@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=Core:Cal
+GenericName=Calendar
+GenericName[it]=Calendario
+Comment=Calendar, tasks and reminders of Core:WM: CalDAV, Google, Microsoft 365, .ics subscriptions
+Comment[it]=Calendario, attività e promemoria di Core:WM: CalDAV, Google, Microsoft 365, abbonamenti .ics
+Exec=corewm-calendar %f
+TryExec=corewm-calendar
+Icon=x-office-calendar
+Terminal=false
+Categories=Office;Calendar;ProjectManagement;Utility;Core;
+MimeType=text/calendar;
+Keywords=calendar;calendario;todo;attività;tasks;agenda;caldav;ics;
+StartupNotify=false
+Actions=new-event;new-task;
+
+[Desktop Action new-event]
+Name=New event
+Name[it]=Nuovo evento
+Exec=corewm-calendar --new event
+
+[Desktop Action new-task]
+Name=New task
+Name[it]=Nuova attività
+Exec=corewm-calendar --new todo

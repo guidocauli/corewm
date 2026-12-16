@@ -6,6 +6,7 @@ SHELLDIR  := $(CONFIG)/quickshell/corewm
 FONTDIR   ?= $(PREFIX)/share/fonts/corewm
 ICONDIR   ?= $(PREFIX)/share/icons
 FILEDIR   := $(PREFIX)/share/corewm/file
+CALDIR    := $(PREFIX)/share/corewm/cal
 # la vecchia Morrigan dentro Core:WM (si toglie all'installazione)
 MORRIGANDIR := $(PREFIX)/share/corewm/morrigan
 MONARCHDIR  := $(PREFIX)/share/corewm/monarch
@@ -18,13 +19,14 @@ COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto T
 # mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
 export GOTOOLCHAIN ?= auto
 
-.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files dist clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
+.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files dist clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
 
 all: build
 
 build:
 	cd backend && go build -trimpath -ldflags "-s -w" -o ../bin/corewmctl ./cmd/corewmctl
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-index ./cmd/corewm-index
+	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-cal ./cmd/corewm-cal
 
 test:
 	sh tests/comuni.sh
@@ -124,6 +126,7 @@ uninstall-seraph:
 install: build
 	install -Dm755 bin/corewmctl $(PREFIX)/bin/corewmctl
 	install -Dm755 bin/corewm-index $(PREFIX)/bin/corewm-index
+	install -Dm755 bin/corewm-cal $(PREFIX)/bin/corewm-cal
 	# core-open, l'xdg-open di Core:WM, e l'xdg-open che lo richiama
 	# (corewm-session mette share/corewm/bin in testa al PATH)
 	sed 's|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' apri/core-open > $(PREFIX)/bin/core-open
@@ -154,6 +157,8 @@ install: build
 	sed 's|^Exec=corewmctl|Exec=$(PREFIX)/bin/corewmctl|' desktop/corewm-settings.desktop > $(PREFIX)/share/applications/corewm-settings.desktop
 	# Core:File, il file manager (app a sé, con i componenti della shell)
 	@$(MAKE) --no-print-directory file-files
+	# Core:Cal, il calendario (app a sé, con i componenti della shell)
+	@$(MAKE) --no-print-directory cal-files
 	# Morrigan ora è un programma a sé (github.com/guidocauli/morrigan): via
 	# la vecchia copia dentro Core:WM
 	rm -rf $(MORRIGANDIR) $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
@@ -214,15 +219,45 @@ file-files:
 	sed 's|^Exec=corewm-file|Exec=$(PREFIX)/bin/corewm-file|; s|^TryExec=corewm-file|TryExec=$(PREFIX)/bin/corewm-file|' \
 	    desktop/corewm-file.desktop > $(PREFIX)/share/applications/corewm-file.desktop
 
+# Core:Cal da solo (calendario, attività e promemoria), senza la shell di
+# Core:WM: servono Quickshell e corewm-cal; corewmctl, se c'è, dà il tema
+install-cal:
+	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-cal ./cmd/corewm-cal
+	install -Dm755 bin/corewm-cal $(PREFIX)/bin/corewm-cal
+	@$(MAKE) --no-print-directory cal-files
+	-update-desktop-database -q $(PREFIX)/share/applications >/dev/null 2>&1
+	@echo
+	@echo "Core:Cal installato: corewm-calendar (servono Quickshell e, per i promemoria, notify-send)"
+	@echo "Promemoria e sincronia in background: corewm-cal service install (o dall'app)"
+
+uninstall-cal:
+	-$(PREFIX)/bin/corewm-cal service remove >/dev/null 2>&1
+	rm -rf $(CALDIR)
+	rm -f $(PREFIX)/bin/corewm-cal $(PREFIX)/bin/corewm-calendar $(PREFIX)/share/applications/corewm-calendar.desktop
+	@echo "I calendari restano in ~/.local/share/corewm/calendars e gli account in ~/.config/corewm/calendar.toml"
+
+# i file di Core:Cal: QML, componenti comuni, carattere, avvio e .desktop
+cal-files:
+	rm -rf $(CALDIR)
+	install -d $(CALDIR) $(PREFIX)/bin $(PREFIX)/share/applications
+	install -m644 cal/*.qml $(CALDIR)/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(CALDIR)/; done
+	install -m644 fonts/CoreHackMono.ttf $(CALDIR)/
+	sed 's|@QML@|$(CALDIR)|; s|@CAL@|$(PREFIX)/bin/corewm-cal|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' cal/corewm-calendar > $(PREFIX)/bin/corewm-calendar
+	chmod 755 $(PREFIX)/bin/corewm-calendar
+	sed 's|^Exec=corewm-calendar|Exec=$(PREFIX)/bin/corewm-calendar|; s|^TryExec=corewm-calendar|TryExec=$(PREFIX)/bin/corewm-calendar|' \
+	    desktop/corewm-calendar.desktop > $(PREFIX)/share/applications/corewm-calendar.desktop
+
 uninstall:
 	-$(PREFIX)/bin/corewm-index service remove >/dev/null 2>&1
-	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-index $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
+	-$(PREFIX)/bin/corewm-cal service remove >/dev/null 2>&1
+	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-index $(PREFIX)/bin/corewm-cal $(PREFIX)/bin/corewm-calendar $(PREFIX)/share/applications/corewm-calendar.desktop $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
 	rm -f $(PREFIX)/bin/core-open $(PREFIX)/share/corewm/bin/xdg-open
 	rm -f $(PREFIX)/share/applications/corewm-settings.desktop $(PREFIX)/share/applications/corewm-file.desktop
 	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
 	rm -f $(PREFIX)/bin/corewm-monarch $(PREFIX)/share/applications/corewm-monarch.desktop
 	rm -f $(PREFIX)/bin/corewm-inti $(PREFIX)/share/applications/corewm-inti.desktop
-	rm -rf $(FILEDIR) $(MORRIGANDIR) $(MONARCHDIR) $(INTIDIR)
+	rm -rf $(FILEDIR) $(CALDIR) $(MORRIGANDIR) $(MONARCHDIR) $(INTIDIR)
 	rm -rf $(FONTDIR) $(ICONDIR)/CoreHack-Neon
 	-fc-cache -f >/dev/null 2>&1
 	rm -rf $(SHELLDIR)
