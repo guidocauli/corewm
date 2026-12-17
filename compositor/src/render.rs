@@ -1031,9 +1031,6 @@ where
 
     // suggerimento in alto
     let testo = match (n.portata.is_some(), n.tenuto, it) {
-        // aperto tenendo Super
-        (false, true, true) if n.da_tasto => "SPAZI DI LAVORO · VERSO UNO SPAZIO, FRECCE O 1–7 · RILASCIA SUPER · ESC ANNULLA".to_string(),
-        (false, true, false) if n.da_tasto => "WORKSPACES · MOVE TOWARDS ONE, ARROWS OR 1–7 · RELEASE SUPER · ESC CANCELS".to_string(),
         (true, _, true) => "SPOSTA LA FINESTRA · LASCIALA SULLO SPAZIO DOVE VA · ESC ANNULLA".to_string(),
         (true, _, false) => "MOVE THE WINDOW · DROP IT ON THE WORKSPACE IT GOES TO · ESC CANCELS".to_string(),
         (false, true, true) => "SPAZI DI LAVORO · VERSO UNO SPAZIO E RILASCIA · ESC ANNULLA".to_string(),

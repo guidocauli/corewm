@@ -6,9 +6,8 @@
 //   il suo esagono, e al rilascio si passa lì. Un clic breve resta dell'app
 //   (incolla), e anche un trascinamento partito prima del tempo (scorrimento
 //   automatico, pan nei programmi di grafica).
-// - Super tenuto premuto da solo (premuto e rilasciato apre l'anello): come
-//   il tasto centrale, e in più frecce e 1…7; al rilascio di Super si va
-//   allo spazio scelto, Esc annulla.
+// - Mod+Esc (o Mod+Shift+Tab, Ctrl+Mod): il nido resta aperto, si sceglie
+//   con un clic, 1…7 o frecce e Invio.
 // - Nel nido aperto, tasto destro tenuto su una miniatura: si prende quella
 //   finestra; rilasciato sopra un altro esagono, la finestra va in quello
 //   spazio e il nido resta aperto.
@@ -30,17 +29,16 @@ pub const POSIZIONI: [(i32, i32); 7] = [(0, 0), (0, -1), (1, -1), (1, 0), (0, 1)
 pub const SOGLIA_DIREZIONE: f64 = 36.0;
 /// Quanto si tiene premuto il tasto centrale prima che si apra il nido.
 pub const ATTESA_TASTO_MS: u64 = 450;
-/// Quanto si tiene premuto Super da solo prima che si apra il nido.
-pub const ATTESA_SUPER_MS: u64 = 450;
 /// Spostato più di così prima del tempo, il tasto centrale torna all'app.
 pub const SOGLIA_TRASCINA: f64 = 18.0;
 
 pub struct Nido {
     pub uscita: String,
-    /// Aperto tenendo premuto il tasto centrale (o Super): si sceglie al rilascio.
+    /// Aperto tenendo premuto il tasto centrale: si sceglie al rilascio.
     pub tenuto: bool,
-    /// Aperto tenendo premuto Super: si sceglie al rilascio di Super.
-    pub da_tasto: bool,
+    /// Il puntatore si è allontanato da dove il nido si è aperto: da lì in
+    /// poi l'esagono sotto il puntatore è la scelta.
+    pub mosso: bool,
     /// Dove stava il puntatore all'apertura.
     pub origine: Point<f64, Logical>,
     pub scelta: Option<u32>,
@@ -183,7 +181,7 @@ impl CoreWm {
         self.nido = Some(Nido {
             uscita: o.name(),
             tenuto,
-            da_tasto: false,
+            mosso: false,
             origine,
             scelta: if tenuto { None } else { Some(self.numero_attivo()) },
             inizio: Instant::now(),
@@ -215,12 +213,15 @@ impl CoreWm {
         let d = p - n.origine;
         let lontano = (d.x * d.x + d.y * d.y).sqrt() >= SOGLIA_DIREZIONE;
         n.puntatore = p;
-        // tenuto (tasto centrale o Super): finché il puntatore resta vicino a
-        // dove si è aperto non si sceglie niente, nemmeno l'esagono che
-        // capita lì sotto: tenere e rilasciare senza muoversi lascia dove si
-        // è (con Super resta la scelta fatta con le frecce)
-        if n.tenuto && !lontano && n.portata.is_none() {
-            n.scelta = if n.da_tasto { n.scelta } else { None };
+        // finché il puntatore resta vicino a dove il nido si è aperto non si
+        // sceglie l'esagono che capita lì sotto: tenuto e rilasciato senza
+        // muoversi si resta dove si è; aperto da tastiera (Mod+Esc) resta la
+        // scelta di frecce e numeri
+        n.mosso |= lontano;
+        if !n.mosso && n.portata.is_none() {
+            if n.tenuto {
+                n.scelta = None;
+            }
             return;
         }
         n.scelta = match (sotto, n.tenuto) {

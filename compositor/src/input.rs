@@ -40,6 +40,9 @@ pub enum Azione {
     /// layout di tastiera successivo (azione "keyboard-layout" delle scorciatoie)
     LayoutSuccessivo,
     Chiudi,
+    /// Mod+Esc: libera ciò che è preso (mouse della condivisione, puntatore
+    /// bloccato); se non c'è niente, il nido degli spazi.
+    EscONido,
     Fluttua,
     SchermoIntero,
     Massimizza,
@@ -261,15 +264,9 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         let n = c as u32 - '0' as u32;
         return Some(if shift { Azione::SpostaIn(n) } else { Azione::Spazio(n) });
     }
-    // nido d'ape: la shell sa quale cella è vicina a quale
-    let nido = |vai: &'static str, sposta: &'static str| Some(Azione::Shell(if shift { sposta } else { vai }));
     match lettera {
-        Some('q') => return nido("workspaces go q", "workspaces move q"),
-        Some('w') => return nido("workspaces go w", "workspaces move w"),
-        Some('e') => return nido("workspaces go e", "workspaces move e"),
-        Some('a') => return nido("workspaces go a", "workspaces move a"),
-        Some('s') => return nido("workspaces go s", "workspaces move s"),
-        Some('d') => return nido("workspaces go d", "workspaces move d"),
+        // chiude la finestra attiva (come Mod+Shift+X)
+        Some('q') if !shift => return Some(Azione::Chiudi),
         Some('o') if !shift => return Some(Azione::Shell("options window")),
         Some(',') if !shift => return Some(Azione::Shell("settings open ''")),
         Some('r') if shift => return Some(Azione::Ricarica),
@@ -298,7 +295,8 @@ pub fn azione_per(tasto: Keysym, shift: bool) -> Option<Azione> {
         // ricerca al centro dello schermo
         Keysym::space => Azione::Shell("search toggle"),
         Keysym::Escape if shift => Azione::Esci,
-        Keysym::Escape => Azione::RilasciaCattura,
+        // il nido degli spazi (o libera mouse e puntatore presi)
+        Keysym::Escape => Azione::EscONido,
         Keysym::Tab if !shift => Azione::Esposizione(0),
         // il nido degli spazi di lavoro
         Keysym::Tab | Keysym::ISO_Left_Tab => Azione::Nido,
@@ -533,7 +531,6 @@ impl CoreWm {
                     // Super+rotella non è "Super da solo": l'anello non si apre al rilascio
                     self.rilevatore.annulla();
                     self.accordo.annulla();
-                    self.super_tenuto = None;
                     // scatti della rotella (120 per scatto) o pixel del touchpad
                     let mut q = 0.0;
                     for asse in [Axis::Horizontal, Axis::Vertical] {
@@ -666,6 +663,13 @@ impl CoreWm {
                 }
             }
             Azione::RilasciaCattura => self.rilascia_cattura(),
+            Azione::EscONido => {
+                if self.qualcosa_preso() {
+                    self.rilascia_cattura();
+                } else {
+                    self.esegui_azione(Azione::Nido);
+                }
+            }
             Azione::RiavviaShell => self.riavvia_la_shell(),
             Azione::LayoutSuccessivo => {
                 self.scegli_layout("next");
@@ -906,26 +910,6 @@ impl CoreWm {
         }
     }
 
-    /// Super è tenuto premuto da solo abbastanza (la stessa pressione):
-    /// si apre il nido, che si chiude al rilascio di Super.
-    pub fn controlla_super_tenuto(&mut self, pressione: u64) {
-        if self.super_tenuto != Some(pressione) || self.nido.is_some() || self.esposizione.is_some() || self.blocco.is_some() || self.greeter {
-            return;
-        }
-        if self.seat.get_pointer().map(|p| p.is_grabbed()).unwrap_or(true) || self.trascina.is_some() || self.attesa_nido.is_some() {
-            return;
-        }
-        self.super_tenuto = None;
-        // al rilascio non si apre l'anello (né il nido stabile di Ctrl+Super)
-        self.rilevatore.annulla();
-        self.accordo.annulla();
-        let pos = self.seat.get_pointer().map(|p| p.current_location()).unwrap_or_default();
-        self.apri_nido(true, pos, None);
-        if let Some(n) = self.nido.as_mut() {
-            n.da_tasto = true;
-        }
-    }
-
     /// Il tasto centrale è tenuto premuto abbastanza: si apre il nido.
     pub fn controlla_attesa_nido(&mut self) {
         if let Some((pos, t, _, _)) = self.attesa_nido {
@@ -991,20 +975,6 @@ impl CoreWm {
             }
             if col_destro && !(codice == BTN_CENTRALE && stato == ButtonState::Released) {
                 // con una finestra in mano gli altri tasti non scelgono
-                return;
-            }
-            let da_tasto = self.nido.as_ref().map(|n| n.da_tasto).unwrap_or(false);
-            if da_tasto && codice == BTN_SINISTRO && stato == ButtonState::Pressed {
-                // aperto tenendo Super: un clic su uno spazio ci va, fuori chiude
-                match self.geometria_nido().and_then(|(g, _)| g.sotto(pos.x, pos.y)) {
-                    Some(k) => {
-                        if let Some(n) = self.nido.as_mut() {
-                            n.scelta = Some(k);
-                        }
-                        self.chiudi_nido(true);
-                    }
-                    None => self.chiudi_nido(false),
-                }
                 return;
             }
             if tenuto {
@@ -1102,7 +1072,6 @@ impl CoreWm {
             // Super+clic non è "Super da solo"
             self.rilevatore.annulla();
             self.accordo.annulla();
-            self.super_tenuto = None;
         }
         if stato == ButtonState::Pressed && !p.is_grabbed() {
             let pos = p.current_location();
@@ -1204,8 +1173,15 @@ impl CoreWm {
                             inoltra = false;
                             self.dai_fuoco(Some(w.clone()));
                             self.inizia(w, pos, ModoTrascina::Ridimensiona);
-                        } else if self.attiva().as_ref() != Some(&w) {
-                            self.dai_fuoco(Some(w));
+                        } else {
+                            if self.attiva().as_ref() != Some(&w) {
+                                self.dai_fuoco(Some(w));
+                            }
+                            // tastiera rilasciata con Mod+Esc: un clic nella
+                            // finestra la ricattura (VM, RDP, VNC)
+                            if codice == BTN_SINISTRO {
+                                self.ricattura_al_clic();
+                            }
                         }
                     }
                 }
@@ -1353,8 +1329,12 @@ mod test {
         assert_eq!(azione_per(Keysym::_3, false), Some(Azione::Spazio(3)));
         assert_eq!(azione_per(Keysym::_3, true), Some(Azione::SpostaIn(3)));
         assert_eq!(azione_per(Keysym::_8, false), None);
-        assert_eq!(azione_per(Keysym::q, false), Some(Azione::Shell("workspaces go q")));
-        assert_eq!(azione_per(Keysym::d, true), Some(Azione::Shell("workspaces move d")));
+        assert_eq!(azione_per(Keysym::q, false), Some(Azione::Chiudi));
+        assert_eq!(azione_per(Keysym::q, true), None);
+        for k in [Keysym::w, Keysym::e, Keysym::a, Keysym::s, Keysym::d] {
+            assert_eq!(azione_per(k, false), None);
+            assert_eq!(azione_per(k, true), None);
+        }
         assert_eq!(azione_per(Keysym::Tab, false), Some(Azione::Esposizione(0)));
         assert_eq!(azione_per(Keysym::Tab, true), Some(Azione::Nido));
         assert_eq!(azione_da_nome("workspace-3"), Some(Azione::Spazio(3)));
@@ -1373,7 +1353,7 @@ mod test {
         assert_eq!(azione_per(Keysym::m, true), Some(Azione::ColonnaPiena));
         assert_eq!(azione_per(Keysym::minus, true), Some(Azione::Altezza(false)));
         assert_eq!(azione_per(Keysym::Escape, true), Some(Azione::Esci));
-        assert_eq!(azione_per(Keysym::Escape, false), Some(Azione::RilasciaCattura));
+        assert_eq!(azione_per(Keysym::Escape, false), Some(Azione::EscONido));
         assert_eq!(tasto_sistema(Keysym::Print, false, false), Some(Azione::Shell("shot menu")));
         assert_eq!(tasto_sistema(Keysym::Print, true, false), Some(Azione::Shell("shot screen")));
         assert_eq!(tasto_sistema(Keysym::Print, false, true), Some(Azione::Shell("shot window")));
@@ -1394,8 +1374,6 @@ impl CoreWm {
         let Some(kb) = self.seat.get_keyboard() else { return };
         let mut anello_da_solo = false;
         let mut nido_da_solo = false;
-        let mut super_premuto: Option<u64> = None;
-        let mut super_rilasciato = false;
         let azione = kb.input::<Azione, _>(self, codice, stato, serial, tempo, |st, mods, h| {
             let sym = h.modified_sym();
             // Ctrl+Alt+F1…F12: le mappe xkb li traducono in XF86Switch_VT_n
@@ -1432,30 +1410,6 @@ impl CoreWm {
                 Modificatore::Alt => crate::tasti::Modificatore::Alt,
                 Modificatore::Super => crate::tasti::Modificatore::Super,
             };
-            // Super (il modificatore principale) tenuto premuto da solo: nido
-            // degli spazi; ogni altro tasto lo annulla. Rilasciato con il nido
-            // aperto così: si va allo spazio scelto
-            let e_super = principale.tasti().contains(&sym);
-            if premuto {
-                let altri = match principale {
-                    crate::tasti::Modificatore::Alt => mods.logo || mods.ctrl || mods.shift,
-                    _ => mods.alt || mods.ctrl || mods.shift,
-                };
-                if e_super && !altri && st.nido.is_none() && st.esposizione.is_none() {
-                    st.pressioni_super += 1;
-                    st.super_tenuto = Some(st.pressioni_super);
-                    super_premuto = st.super_tenuto;
-                } else {
-                    st.super_tenuto = None;
-                }
-            } else if e_super {
-                st.super_tenuto = None;
-                if st.nido.as_ref().map(|n| n.da_tasto).unwrap_or(false) {
-                    // il rilascio arriva comunque alle app (non resti "premuto")
-                    super_rilasciato = true;
-                    return FilterResult::Forward;
-                }
-            }
             if st.accordo.tasto(principale, sym, premuto, Mods::da(mods)) {
                 nido_da_solo = true;
                 return FilterResult::Forward;
@@ -1559,18 +1513,6 @@ impl CoreWm {
         self.aggiorna_layout();
         if let Some(a) = azione {
             self.esegui_azione(a);
-        }
-        if let Some(n) = super_premuto {
-            let _ = self.ciclo.insert_source(
-                smithay::reexports::calloop::timer::Timer::from_duration(std::time::Duration::from_millis(crate::nido::ATTESA_SUPER_MS)),
-                move |_, _, st| {
-                    st.controlla_super_tenuto(n);
-                    smithay::reexports::calloop::timer::TimeoutAction::Drop
-                },
-            );
-        }
-        if super_rilasciato {
-            self.chiudi_nido(true);
         }
         if anello_da_solo {
             self.alterna_anello();

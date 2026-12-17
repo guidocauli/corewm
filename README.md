@@ -8,11 +8,12 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## In sviluppo (dopo la 0.13.0)
 
-- **Nido degli spazi con la pressione prolungata**:
-  - **Super tenuto premuto da solo** apre il nido; Super premuto e rilasciato apre l'anello, come prima. Mentre lo si tiene si va verso uno spazio con il puntatore, o si sceglie con le frecce o 1…7; al rilascio di Super si va lì, Esc annulla. Un altro tasto o un clic prima del tempo restano una scorciatoia normale (Super+Q, Super+trascinamento).
-  - **Tasto centrale**: il nido si apre solo con la pressione prolungata, anche sullo sfondo e con Super (prima lì si apriva subito alla pressione). Un clic breve resta dell'app (incolla); anche un trascinamento partito prima del tempo torna all'app (scorrimento automatico, pan nei programmi di grafica), invece di aprire il nido.
-  - Tenuto e rilasciato senza spostarsi si resta dove si è: prima si andava nello spazio il cui esagono capitava sotto il puntatore.
-  - Tempo della pressione prolungata: 450 ms per tutti e due.
+- **Scorciatoie degli spazi riviste**:
+  - **`Super+Q` chiude la finestra attiva** (resta anche `Super+Shift+X`).
+  - **`Super+Esc` apre il nido degli spazi** (stabile: clic, 1…7 o frecce e Invio). Con la tastiera catturata da una VM, un RDP o un VNC, o con il puntatore bloccato o preso dalla condivisione, `Super+Esc` li rilascia come prima; la tastiera si ricattura con un clic nella finestra.
+  - Tolte le scorciatoie `Super+Q W E / A S D` (spazio accanto nel nido d'ape, con Shift la finestra): restano `Super+1…7` e `Super+Shift+1…7`.
+  - Super premuto e rilasciato apre l'anello come sempre.
+- **Tasto centrale**: il nido si apre solo con la pressione prolungata (450 ms), anche sullo sfondo e con Super (prima lì si apriva subito alla pressione). Un clic breve resta dell'app (incolla); anche un trascinamento partito prima del tempo torna all'app (scorrimento automatico, pan nei programmi di grafica), invece di aprire il nido. Tenuto e rilasciato senza spostarsi si resta dove si è: prima si andava nello spazio il cui esagono capitava sotto il puntatore.
 - **CoreHack Mono aggiornato** da Core:Hack: S, s, 5, 8 e le lettere con la S (Ş ş Ś ś Š š) rifiniti; la S non si confonde più con il 5.
 - **Core:File, montaggi SFTP con chiave SSH specifica**: vedi sotto (Host e montaggi).
 - **Core:Index, l'indice dei documenti** (`corewm-index`): legge il testo dei documenti nelle cartelle scelte (di default Documenti e Scrivania) e li rende cercabili per contenuto, come Spotlight. Per ogni file tiene tipo MIME, lingua, parole più usate, tag e argomenti estratti in automatico, e i tag dell'utente.
@@ -306,7 +307,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## Novità della 0.7.0
 
-- **Nido degli spazi**: tenendo premuto il tasto centrale del mouse (o Super da solo, dalla versione in sviluppo) i sette spazi compaiono come esagoni grandi con le miniature delle loro finestre; si va verso uno spazio (o sopra il suo esagono) e si rilascia. Premuto su una finestra e trascinato, la finestra segue il puntatore come anteprima e va nello spazio su cui la si lascia; anche dal menu della barra («Sposta nello spazio»). Un clic breve arriva comunque alle app (incolla). Anche da tastiera con `Super+Shift+Tab` o `Ctrl+Super` premuti e rilasciati da soli (`corewmctl nest`); così aperto resta stabile: un clic su un esagono ci va, un clic fuori chiude, una miniatura trascinata col tasto sinistro (o col destro) va nello spazio su cui la si lascia. Il nido d'ape piccolo non è più nella barra di serie.
+- **Nido degli spazi**: tenendo premuto il tasto centrale del mouse i sette spazi compaiono come esagoni grandi con le miniature delle loro finestre; si va verso uno spazio (o sopra il suo esagono) e si rilascia. Premuto su una finestra e trascinato, la finestra segue il puntatore come anteprima e va nello spazio su cui la si lascia; anche dal menu della barra («Sposta nello spazio»). Un clic breve arriva comunque alle app (incolla). Anche da tastiera con `Super+Shift+Tab` o `Ctrl+Super` premuti e rilasciati da soli (`corewmctl nest`); così aperto resta stabile: un clic su un esagono ci va, un clic fuori chiude, una miniatura trascinata col tasto sinistro (o col destro) va nello spazio su cui la si lascia. Il nido d'ape piccolo non è più nella barra di serie.
 - **Gesture del touchpad** come in Niri: tre dita in orizzontale scorrono le colonne, in verticale cambiano spazio (le righe scorrono animate); quattro o più dita che si chiudono aprono il nido in modo stabile, riaprendole si chiude. Il pizzico a due dita e le gesture a quattro dita arrivano alle app (zoom nei browser).
 - **Impostazioni** nuove: Spazi di lavoro (nome, disposizione e monitor di ognuno, tasto centrale), Tastiera e mouse (layout, varianti e opzioni xkb, ripetizione, velocità e accelerazione, mancini, scorrimento naturale, tocco, clic, gesture: applicati subito), Scorciatoie (personali: comandi, azioni di ION o «-» per liberarne una di serie; elenco di quelle di serie), App predefinite (per categoria o tipo MIME, in `mimeapps.list`), Notifiche (fonti), SSH.
 - **SSH**: impostazioni di serie (utente, porta, chiave, ProxyJump, keepalive, inoltro dell'agente, connessioni condivise, opzioni), chiavi in `~/.ssh` (nuova ED25519, carica nell'agente, copia la pubblica), agente unico per utente avviato dalla sessione, importazione degli host da `~/.ssh/config`; per ogni host chiave e host di passaggio. La linguetta Host fa SSH, SFTP (nel file manager), copia della chiave (`ssh-copy-id`) e ping.
@@ -357,7 +358,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - **ION**, il compositore Wayland di Core:WM (`corewm-ion` 0.3.0), con la sessione `Core:WM` per GDM, SDDM, LightDM e greetd.
 - Funziona con e senza GPU: OpenGL ES su una scheda vera, disegno software con pixman su VM e schede senza 3D (display standard di Proxmox/QEMU, qxl, simpledrm, ast, mgag200).
 - Schermo intero e massimizzazione, blocco dello schermo integrato e inattività (swayidle, idle-inhibit), app X11 con xwayland-satellite.
-- Console remote e VM: cattura della tastiera, puntatore bloccato e movimento relativo; `Mod+Esc` rilascia sempre.
+- Console remote e VM: cattura della tastiera, puntatore bloccato e movimento relativo; `Mod+Esc` rilascia sempre (un clic nella finestra ricattura la tastiera).
 - Screenshot e condivisione dello schermo (grim, wf-recorder, xdg-desktop-portal-wlr).
 - Contorno della finestra nel colore dell'ambiente dell'host, nodi esagonali alle giunzioni, input di gruppo (`Mod+G`).
 - Font CoreHack Mono predefinito, temi chiari e scuri riconosciuti in automatico, task manager nella barra, tasto dell'anello configurabile.
@@ -370,7 +371,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Task manager | Un tassello smussato per finestra con icona, esagono dell'ambiente e nome dell'host o dell'app; ciano la finestra attiva. Clic: porta in primo piano; sulla finestra attiva la riduce nella barra, e un altro clic la ripristina com'era. Clic centrale: chiude. Clic destro: menu con riduci/ripristina, opzioni dell'host, chiudi |
 | Anello (`Super` da solo, modificabile) | Sei spicchi. Sopra, a icone: App (W), Sistema (E), Impostazioni (Q); sotto, a elenco: Host (D), Scenari (S), File recenti (A). Ogni spicchio è anche un pulsante (clic o Maiusc+Invio): tutte le app, monitor delle risorse, impostazioni, gestore degli host, gestore degli scenari, file manager. Ricerca unica su app, documenti, host e scenari; anche comandi, con la shell dell'utente (`$SHELL`), in sottofondo o nel terminale (`>` davanti per avere solo quelli) |
 | Tutte le app | `Super+P` o un clic sullo spicchio App: griglia a tutto schermo con ricerca, filtri per tipologia (categorie freedesktop) e ordine per tipologia o per nome; mostra le app secondo la specifica Desktop Entry (`corewmctl apps`: Hidden, NoDisplay, OnlyShowIn/NotShowIn, TryExec) e le avvia con `corewmctl launch`; clic destro = azioni del `.desktop` |
-| Spazi a nido d'ape | Tasto centrale o Super tenuti: il nido dei 7 spazi con le miniature; `Super+Q W E / A S D` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` le finestre in piccolo, `Super+Shift+Tab` il nido |
+| Spazi a nido d'ape | Tasto centrale tenuto o `Super+Esc`: il nido dei 7 spazi con le miniature; `Super+1…7` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` le finestre in piccolo, `Super+Shift+Tab` il nido |
 | Core:File | File manager a uno o due pannelli: questa macchina e host via SFTP/sshfs, coda delle copie, cestino, anteprima, ricerca, permessi, ACL e checksum (`corewm-file`) |
 | Core:Cal | Calendario, attività e promemoria: archivio locale `.ics`, CalDAV, Google, Microsoft 365, abbonamenti; todo.txt, CSV, Markdown, Org-mode (`corewm-calendar`) |
 | Morrigan | Auditor di sicurezza, programma a sé ([github.com/guidocauli/morrigan](https://github.com/guidocauli/morrigan)): Core:WM lo apre se è installato, con gli host dell'inventario |
@@ -529,7 +530,6 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | --- | --- |
 | `Super` (premuto e rilasciato da solo) | Anello. Si cambia in Impostazioni → Generale (`ring_key`: `Super+Space`, `Menu`, `F12`, `Ctrl+Alt+H`…) |
 | `Super+Invio` | Terminale |
-| `Super+Q W E / A S D` | Spazio di lavoro vicino nel nido d'ape; con `Shift` porta la finestra |
 | `Super+1…7` | Spazio di lavoro per numero; con `Shift` porta la finestra |
 | `Super+Tab` | Finestre dello spazio in piccolo (Tab/frecce scelgono, Invio o clic aprono, S ordina per app, Esc chiude) |
 | `Super+Shift+Tab` | Nido degli spazi di lavoro (clic, 1–7 o frecce e Invio) |
@@ -544,7 +544,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | `Super+L` | Blocca lo schermo |
 | `Super+P` | Tutte le app a tutto schermo (azione `launcher`) |
 | `Super+F1…F5` | Linguette: terminale, notifiche, appunti, host, note |
-| `Super+Shift+X` | Chiude la finestra |
+| `Super+Q`, `Super+Shift+X` | Chiude la finestra |
 | `Super+frecce` / `Super+Shift+frecce` | Fuoco / spostamento: a colonne ←/→ tra le colonne e ↑/↓ nella colonna; nella pila nell'ordine del tiling |
 | `Super+Shift+Spazio` | Tessera ↔ fluttuante |
 | `Super+F` / `Super+M` | Schermo intero / massimizza |
@@ -562,7 +562,7 @@ Da TTY o da un greeter `corewm-ion` usa DRM/KMS sulla GPU primaria (o quella in 
 | Trascinamento sulla fessura tra principale e pila | Sposta la divisione |
 | Trascinamento dei bordi e degli angoli di una fluttuante | La ridimensiona da quel lato (il cursore diventa una doppia freccia) |
 | `Super+G` / `Super+Shift+G` | Finestra dentro o fuori dal gruppo di input / svuota il gruppo |
-| `Super+Esc` | Rilascia (e riprende) tastiera e mouse catturati da console remote e VM |
+| `Super+Esc` | Nido degli spazi; con tastiera o mouse catturati da console remote e VM li rilascia (un clic nella finestra ricattura la tastiera) |
 | `Super+Shift+Esc` | Menu di fine sessione: blocca, esci, sospendi, riavvia, spegni (se la shell non risponde, esce subito) |
 | `Super+Shift+R` | Ricarica Core:WM dopo un aggiornamento: configurazione, tema, monitor e shell (anche `corewmctl reload` o Anello → Impostazioni → Ricarica) |
 | `Ctrl+Alt+F1…F12` | Cambia console |
@@ -791,7 +791,7 @@ Protocolli: xdg-shell (popup, dialoghi), xdg-decoration e decorazioni KDE (sempr
 
 **Blocco, inattività e alimentazione.** ION supporta `ext-session-lock`, usato dal blocco integrato (e da swaylock, se scelto): da bloccato si vede e riceve input solo lo sblocco, e se il programma di blocco cade la sessione resta bloccata. ION conta l'inattività e, con i tempi di `[power]` e `lock_after` (Impostazioni → Alimentazione), attenua lo schermo, blocca la sessione con il comando di `lock`, mette i monitor in standby (DPMS: segnale spento, finestre invariate) ed esegue un'azione di sistema (sospensione, ibernazione, sospensione ibrida, spegnimento) con tempi propri a batteria. Il primo input risveglia i monitor. Video e presentazioni sospendono il conteggio (idle-inhibit). Batteria: notifica sotto `battery_low`, azione sotto `battery_critical`. Coperchio: di default lo gestisce logind; con un'azione propria (blocco, standby, sospensione…) ION prende l'inibitore `handle-lid-switch` e, con monitor esterni attivi, mette in standby solo il pannello interno. `swayidle` blocca prima della sospensione. Da riga di comando: `corewmctl dpms off|on|toggle|status [MONITOR]`, `corewmctl power`; i client possono usare `wlr-output-power-management` (wlopm, swayidle).
 
-**Console remote e VM.** RDP, VNC e virt-viewer possono catturare la tastiera: tutti i tasti vanno alla macchina remota e la barra della finestra diventa magenta con la scritta TASTIERA. Restano sempre a ION `Ctrl+Alt+F1…F12` e **`Mod+Esc`**, che rilascia la tastiera e il mouse bloccato (premuto di nuovo riprende la cattura). Le VM e i giochi possono bloccare o confinare il puntatore e ricevere il movimento relativo.
+**Console remote e VM.** RDP, VNC e virt-viewer possono catturare la tastiera: tutti i tasti vanno alla macchina remota e la barra della finestra diventa magenta con la scritta TASTIERA. Restano sempre a ION `Ctrl+Alt+F1…F12` e **`Mod+Esc`**, che rilascia la tastiera e il mouse bloccato; un clic nella finestra ricattura la tastiera. Senza niente di catturato `Mod+Esc` apre il nido degli spazi. Le VM e i giochi possono bloccare o confinare il puntatore e ricevere il movimento relativo.
 
 **App GTK3.** ION offre anche il protocollo di decorazione di KDE, che GTK3 rispetta: Thunar, Mousepad, Pluma e simili tolgono la barra e le ombre proprie e prendono quella Next. Le app GTK4/libadwaita disegnano sempre la loro barra; da tessere non hanno ombre.
 

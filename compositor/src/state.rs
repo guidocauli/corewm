@@ -435,11 +435,7 @@ pub struct CoreWm {
     pub rilevatore: crate::tasti::Rilevatore,
     /// Ctrl+Super da soli: apre e chiude il nido.
     pub accordo: crate::tasti::Accordo,
-    /// Super premuto da solo e ancora tenuto (per il nido tenendolo
-    /// premuto), con il numero della pressione: il timer controlla che sia
-    /// ancora la stessa.
-    pub super_tenuto: Option<u64>,
-    pub pressioni_super: u64,
+
     /// Tasto del volume tenuto premuto (tasto, giro della ripetizione).
     pub ripeti_volume: Option<(smithay::input::keyboard::Keysym, u32)>,
     pub annidato: bool,
@@ -671,8 +667,7 @@ impl CoreWm {
             elemento_trascina: None,
             rilevatore: Default::default(),
             accordo: Default::default(),
-            super_tenuto: None,
-            pressioni_super: 0,
+
             ripeti_volume: None,
             annidato,
             tty: None,
@@ -3035,7 +3030,32 @@ impl CoreWm {
             .collect()
     }
 
-    /// Mod+Esc: rilascia (o riprende) tastiera catturata e puntatore bloccato.
+    /// Qualcosa da liberare con Mod+Esc fuori dalla tastiera catturata: il
+    /// mouse preso dalla condivisione o il puntatore bloccato da una finestra.
+    pub fn qualcosa_preso(&self) -> bool {
+        if self.condivisione.presa {
+            return true;
+        }
+        let Some(p) = self.seat.get_pointer() else { return false };
+        let Some(fuoco) = p.current_focus() else { return false };
+        smithay::wayland::pointer_constraints::with_pointer_constraint(&fuoco, &p, |c| c.map(|c| c.is_active()).unwrap_or(false))
+    }
+
+    /// Un clic dentro una finestra che aveva catturato la tastiera (rilasciata
+    /// con Mod+Esc) gliela ridà, come fanno i visualizzatori di VM.
+    pub fn ricattura_al_clic(&mut self) {
+        use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitorSeat;
+        let Some(s) = self.seat.get_keyboard().and_then(|k| k.current_focus()) else { return };
+        if let Some(i) = self.seat.keyboard_shortcuts_inhibitor_for_surface(&s) {
+            if !i.is_active() {
+                tracing::info!("tastiera di nuovo catturata dalla finestra (clic)");
+                i.activate();
+            }
+        }
+    }
+
+    /// Mod+Esc: rilascia tastiera catturata e puntatore bloccato (la tastiera
+    /// si ricattura con un clic nella finestra).
     pub fn rilascia_cattura(&mut self) {
         use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitorSeat;
         // mouse preso dalla condivisione: Mod+Esc lo restituisce al desktop
@@ -3048,9 +3068,6 @@ impl CoreWm {
             if i.is_active() {
                 tracing::info!("tastiera rilasciata dalla finestra");
                 i.inactivate();
-            } else {
-                tracing::info!("tastiera di nuovo catturata dalla finestra");
-                i.activate();
             }
         }
         if let Some(p) = self.seat.get_pointer() {

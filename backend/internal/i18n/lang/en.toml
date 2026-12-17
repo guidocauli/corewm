@@ -151,7 +151,7 @@ Scenarios, themes and languages
                                 with an argument switches to a theme of that scheme
   appearance                    apply the theme's scheme and colours to apps
                                 (portal, GTK3/GTK4, libadwaita)
-  nest                          workspace nest (Super+Shift+Tab, Ctrl+Super, middle button held)
+  nest                          workspace nest (Super+Esc, Super+Shift+Tab, middle button held)
   reload [--notify]             reload Core:WM after an update: configuration, theme,
                                 monitors and shell (Super+Shift+R)
   action NAME                   an ION action as from the shortcuts (focus-right,
@@ -481,7 +481,7 @@ spazi_monitor_righe = "One row per monitor"
 spazi_monitor_separati = "One workspace per monitor"
 spazi_monitor_aiuto = "One row per monitor: the workspace is the same on every monitor and each has its own row of windows; switching workspace switches them all together. One workspace per monitor: each monitor shows its own independent workspace (a workspace's monitor is chosen above)."
 spazi_nido = "WORKSPACE NEST"
-spazi_nido_aiuto = "Long press of the middle mouse button, or of Super alone (Super pressed and released opens the ring): the seven workspaces appear as big hexagons with their windows inside. Move towards a workspace, or over its hexagon, and release; releasing without moving stays where you are. With Super also arrows and 1…7, and the chosen workspace is activated when Super is released. A short middle click, or a drag started right away, still belongs to the app (paste, autoscroll). To move a window to another workspace: in the nest, right button on a thumbnail and release on the destination hexagon (or use «Move to workspace» in the bar menu). From the keyboard: Super+Shift+Tab, or Ctrl+Super pressed and released with no other key; opened this way the nest stays open: click a hexagon to activate it, click outside to close, drag a thumbnail (left or right button) to move the window. On the touchpad: three fingers horizontally scroll the columns, vertically switch workspace; pinching in with four or more fingers opens the nest, pinching out closes it."
+spazi_nido_aiuto = "Long press of the middle mouse button: the seven workspaces appear as big hexagons with their windows inside. Move towards a workspace, or over its hexagon, and release; releasing without moving stays where you are. A short middle click, or a drag started right away, still belongs to the app (paste, autoscroll). To move a window to another workspace: in the nest, right button on a thumbnail and release on the destination hexagon (or use «Move to workspace» in the bar menu). From the keyboard: Super+Esc, Super+Shift+Tab, or Ctrl+Super pressed and released with no other key; opened this way the nest stays open: click a hexagon to activate it, click outside to close, drag a thumbnail (left or right button) to move the window. On the touchpad: three fingers horizontally scroll the columns, vertically switch workspace; pinching in with four or more fingers opens the nest, pinching out closes it."
 spazi_tasto = "MIDDLE BUTTON"
 spazi_tasto_aiuto = "Long press of the middle button. Always: anywhere; a short click or a drag still reaches apps (paste, autoscroll). On the background: only where there are no windows (or with Super). With Super: only while holding Super."
 spazi_tasto_sempre = "Held, anywhere"
@@ -549,7 +549,6 @@ sc_fuoco = "Focus left, right, up, down"
 sc_sposta = "Move the window"
 sc_spazio = "Go to workspace"
 sc_manda = "Send the window to workspace"
-sc_vicini = "Next workspace in the nest (Shift takes the window)"
 sc_esposizione = "Workspace windows in small"
 sc_nido = "Workspace nest"
 sc_ricerca = "Search: apps, commands, files, windows, hosts"
@@ -562,7 +561,7 @@ blocco_assente_testo = "The built-in lock screen needs Quickshell with the PAM m
 sc_opzioni = "Host options of the window"
 sc_impostazioni = "Settings"
 sc_gruppo = "Input group / clear"
-sc_rilascia = "Release captured keyboard and pointer"
+sc_rilascia = "With a captured keyboard or pointer: releases them (a click in the window captures it again)"
 sc_esci = "End session"
 sc_riavvia_shell = "Reload Core:WM (configuration, theme, monitors and shell)"
 mime_titolo = "DEFAULT APPS"
@@ -986,7 +985,7 @@ file_recenti_quanti = "%d files"
 scenari_vuoto = "No scenarios. Add them in ~/.config/corewm/scenarios.toml"
 documenti_vuoto = "No recent documents"
 panoramica = "OVERVIEW"
-panoramica_aiuto = "Super + Q W E / A S D moves · Shift moves the window"
+panoramica_aiuto = "Q W E / A S D or 1…7 choose · Enter goes · Esc closes"
 spazio = "Workspace %s"
 notifiche_vuoto = "No notifications"
 appunti_vuoto = "Clipboard empty"

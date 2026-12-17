@@ -73,12 +73,12 @@ Usage: corewm-ion [options]
 
 Shortcuts (Mod = modifier):
   Mod+Enter             terminal
-  Mod+Shift+X           close the window
+  Mod+Q, Mod+Shift+X    close the window
   Mod+Shift+Space       tiled ↔ floating
   Mod+arrows            focus the neighbouring window
   Mod+Shift+arrows      move the window in the tiling
   Mod+1…7               workspace; with Shift the window goes there
-  Mod+Q W E / A S D     neighbouring workspace in the honeycomb; with Shift take the window
+  Mod+Esc               workspace nest (with a captured keyboard: release it)
   Mod+Tab               overview         Mod+O  host options
   Mod+,                 settings         Mod+F1…F5  tabs
   Mod+Shift+R           reload Core:WM (configuration, theme, monitors, shell)
