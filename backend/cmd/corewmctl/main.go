@@ -31,6 +31,7 @@ import (
 	"corewm/internal/comp"
 	"corewm/internal/config"
 	"corewm/internal/desktop"
+	"corewm/internal/fm"
 	"corewm/internal/hosts"
 	"corewm/internal/i18n"
 	"corewm/internal/recent"
@@ -64,6 +65,16 @@ func setLanguage() {
 var jsonOut bool
 
 func main() {
+	// avviato da ssh come SSH_ASKPASS per un montaggio SFTP con chiave
+	// protetta (Core:File): stampa la passphrase e basta
+	if os.Getenv(fm.AskpassVar) == "1" {
+		domanda := ""
+		if len(os.Args) > 1 {
+			domanda = os.Args[1]
+		}
+		fmt.Println(fm.RispostaAskpass(domanda))
+		return
+	}
 	setLanguage()
 	args := os.Args[1:]
 	var rest []string

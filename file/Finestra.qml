@@ -181,8 +181,9 @@ Item {
     // nel pannello attivo, o nell'altro (altro: true) o in quello indicato
     function apriMount(m, altro, password) {
         if (m.ask_password && !m.mounted && password === undefined) {
-            dialogo.chiediPassword(Core.tr("ui.fm_mount_password_titolo", m.name),
-                                   m.user ? Core.tr("ui.fm_mount_password_testo", m.user, m.address) : m.address,
+            dialogo.chiediPassword(Core.tr(m.identity_file ? "ui.fm_mount_passphrase_titolo" : "ui.fm_mount_password_titolo", m.name),
+                                   m.identity_file ? Core.tr("ui.fm_mount_passphrase_testo", m.identity_file.replace(/^.*\//, ""), m.address)
+                                   : m.user ? Core.tr("ui.fm_mount_password_testo", m.user, m.address) : m.address,
                                    pw => fin.apriMount(m, altro, pw))
             return
         }

@@ -659,6 +659,9 @@ type Stato struct {
 
 func (d *DB) Stato() (Stato, error) {
 	s := Stato{File: d.path, Formati: map[string]int{}, Cartelle: Carica().Cartelle}
+	if s.Cartelle == nil {
+		s.Cartelle = []string{} // [] e non null nel JSON (Core:File)
+	}
 	d.db.QueryRow(`SELECT count(*), coalesce(sum(words), 0), coalesce(sum(format <> ''), 0) FROM docs`).Scan(&s.Documenti, &s.Parole, &s.ConTesto)
 	rows, err := d.db.Query(`SELECT format, count(*) FROM docs GROUP BY format`)
 	if err != nil {

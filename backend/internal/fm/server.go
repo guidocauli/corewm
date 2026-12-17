@@ -34,6 +34,7 @@ import (
 
 	"corewm/internal/comp"
 	"corewm/internal/i18n"
+	"corewm/internal/ssh"
 )
 
 // Richiesta di QML.
@@ -855,6 +856,9 @@ func (s *Server) op(r Request) (any, error) {
 			return nil
 		})
 		return map[string]int{"job": id}, nil
+	case "ssh_keys":
+		// le chiavi di ~/.ssh per i montaggi SFTP (protette, nell'agente)
+		return ssh.Keys()
 	case "mount_save":
 		return s.saveMount(r.Name, r.Mount)
 	case "mount_remove":
@@ -1205,7 +1209,8 @@ func (s *Server) places() map[string]any {
 		on, _ := m.m.Mounted(roots)
 		mounts = append(mounts, map[string]any{"name": m.m.Name, "type": m.m.Type, "address": m.m.Address, "port": m.m.Port,
 			"path": m.m.Path, "user": m.m.User, "domain": m.m.Domain, "command": m.m.Command, "ask_password": m.m.AskPassword,
-			"uri": m.m.URI(), "mounted": on, "saved": m.saved})
+			"identity_file": m.m.IdentityFile,
+			"uri":           m.m.URI(), "mounted": on, "saved": m.saved})
 	}
 	s.mu.Lock()
 	linked := []string{}

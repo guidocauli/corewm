@@ -296,7 +296,7 @@ Item {
                     font.family: Core.fontMono; font.pixelSize: 11
                 }
                 Repeater {
-                    model: Core.indiceAttivo && Core.statoIndice ? Core.statoIndice.folders : []
+                    model: Core.indiceAttivo && Core.statoIndice ? (Core.statoIndice.folders || []) : []
                     Item {
                         id: rigaCart
                         required property string modelData
@@ -327,7 +327,7 @@ Item {
                     Pulsante {
                         implicitHeight: 28; dimensione: 11
                         visible: !!o.finestra && o.finestra.attivo.luogo === "" && !!Core.statoIndice
-                                 && !Core.statoIndice.folders.some(f => o.finestra.attivo.percorso === f || o.finestra.attivo.percorso.indexOf(f + "/") === 0)
+                                 && !(Core.statoIndice.folders || []).some(f => o.finestra.attivo.percorso === f || o.finestra.attivo.percorso.indexOf(f + "/") === 0)
                         testo: Core.tr("ui.fm_ix_aggiungi_cartella", o.finestra ? (o.finestra.attivo.percorso.replace(/^.*\//, "") || "/") : "")
                         onPremuto: o.cartella("folder-add", o.finestra.attivo.percorso)
                     }

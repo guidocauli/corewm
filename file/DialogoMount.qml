@@ -13,6 +13,27 @@ Item {
     property string tipo: "smb"
     property bool chiedi: false
     property string errore: ""
+    // sftp: chiave specifica ("" = default: agente, chiavi di default, ~/.ssh/config)
+    property string chiave: ""
+    property bool chiaveAltra: false        // un file fuori dall'elenco di ~/.ssh
+    property var chiavi: []                 // corewmctl: ssh_keys
+    function abbrevia(p) { return p.indexOf(Core.home + "/") === 0 ? "~" + p.slice(Core.home.length) : p }
+    function espandi(p) { return p.indexOf("~/") === 0 ? Core.home + p.slice(1) : p }
+    readonly property var chiaveScelta: chiavi.find(k => k.path === espandi(chiave)) || null
+    // la passphrase serve se la chiave è protetta e non è già nell'agente
+    readonly property bool servePassphrase: !!chiaveScelta && chiaveScelta.encrypted && !chiaveScelta.in_agent
+    readonly property var vociChiave: [{ id: "", text: Core.tr("ui.fm_mount_chiave_default"), dettaglio: Core.tr("ui.fm_mount_chiave_default_d") }]
+        .concat(chiavi.map(k => ({ id: k.path, text: k.name,
+            dettaglio: [k.type, k.encrypted ? Core.tr("ui.fm_mount_chiave_protetta") : "", k.in_agent ? Core.tr("ui.fm_mount_chiave_agente") : ""].filter(x => x).join(" · ") })))
+        .concat([{ id: "#altra", text: Core.tr("ui.fm_mount_chiave_altra") }])
+    function scegliChiave(v) {
+        errore = ""
+        if (v === "#altra") { chiaveAltra = true; chiave = ""; fileChiave.testo = ""; Qt.callLater(() => fileChiave.input.forceActiveFocus()); return }
+        chiaveAltra = false
+        chiave = v
+        // chiave protetta e non nell'agente: la passphrase si chiede al montaggio
+        if (servePassphrase) chiedi = true
+    }
     visible: aperto
     z: 58
 
@@ -40,6 +61,14 @@ Item {
         utente.testo = m ? (m.user || "") : ""
         dominio.testo = m ? (m.domain || "") : ""
         comando.testo = m ? (m.command || "") : ""
+        chiave = m ? (m.identity_file || "") : ""
+        chiaveAltra = false
+        fileChiave.testo = chiave
+        Core.richiesta("ssh_keys", {}, l => {
+            d.chiavi = l || []
+            // un file salvato che non è tra le chiavi di ~/.ssh: "Altro file"
+            if (d.chiave && !d.chiaveScelta) { d.chiaveAltra = true; fileChiave.testo = d.chiave }
+        }, () => d.chiavi = [])
         aperto = true
         Qt.callLater(() => nome.input.forceActiveFocus())
     }
@@ -50,7 +79,8 @@ Item {
     function dati() {
         return { name: nome.testo.trim(), type: tipo, address: indirizzo.testo.trim(), port: Number(porta.testo) || 0,
                  path: percorso.testo.trim(), user: utente.testo.trim(), domain: dominio.testo.trim(),
-                 command: comando.testo.trim(), ask_password: chiedi }
+                 command: comando.testo.trim(), ask_password: chiedi,
+                 identity_file: tipo !== "sftp" ? "" : chiaveAltra ? fileChiave.testo.trim() : abbrevia(chiave) }
     }
     function salva(monta) {
         const m = dati()
@@ -148,6 +178,36 @@ Item {
                     CampoTesto { id: utente; width: d.tipo === "smb" ? (parent.width - 12) / 2 : parent.width; etichetta: Core.tr("ui.fm_mount_utente").toUpperCase() }
                     CampoTesto { id: dominio; visible: d.tipo === "smb"; width: (parent.width - 12) / 2; etichetta: Core.tr("ui.fm_mount_dominio").toUpperCase() }
                 }
+                // sftp: la chiave da usare
+                Row {
+                    visible: d.tipo === "sftp"
+                    width: parent.width
+                    spacing: 12
+                    Column {
+                        width: d.chiaveAltra ? (parent.width - 12) / 2 : parent.width
+                        spacing: 5
+                        Text {
+                            text: Core.tr("ui.fm_mount_chiave").toUpperCase()
+                            color: Core.c.dim_text
+                            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                        }
+                        Tendina {
+                            width: parent.width
+                            latoIcona: 0
+                            larghezzaElenco: Math.max(width, 360)
+                            voci: d.vociChiave
+                            valore: d.chiaveAltra ? "#altra" : (d.chiaveScelta ? d.chiaveScelta.path : d.chiave)
+                            onScelto: v => d.scegliChiave(v)
+                        }
+                    }
+                    CampoTesto {
+                        id: fileChiave
+                        visible: d.chiaveAltra
+                        width: (parent.width - 12) / 2
+                        etichetta: Core.tr("ui.fm_mount_chiave_file").toUpperCase()
+                        aiuto: Core.tr("ui.fm_mount_chiave_file_aiuto")
+                    }
+                }
                 CampoTesto {
                     id: comando
                     visible: !d.rete
@@ -165,7 +225,7 @@ Item {
                         width: parent.width - 70
                         anchors.verticalCenter: parent.verticalCenter
                         wrapMode: Text.Wrap
-                        text: Core.tr("ui.fm_mount_chiedi_password")
+                        text: d.tipo === "sftp" && (d.chiave || d.chiaveAltra) ? Core.tr("ui.fm_mount_chiedi_passphrase") : Core.tr("ui.fm_mount_chiedi_password")
                         color: Core.c.text
                         font.family: Core.fontTitoli; font.pixelSize: 13
                     }
@@ -187,8 +247,9 @@ Item {
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: Core.tr(d.tipo === "sftp" ? "ui.fm_mount_nota_sftp" : d.tipo === "fuse" ? "ui.fm_mount_nota_fuse" : "ui.fm_mount_nota_gvfs")
-                    color: Core.c.dim_text
+                    text: d.tipo === "sftp" && d.servePassphrase && !d.chiedi ? Core.tr("ui.fm_mount_nota_passphrase")
+                        : Core.tr(d.tipo === "sftp" ? "ui.fm_mount_nota_sftp" : d.tipo === "fuse" ? "ui.fm_mount_nota_fuse" : "ui.fm_mount_nota_gvfs")
+                    color: d.tipo === "sftp" && d.servePassphrase && !d.chiedi ? Core.c.maintenance : Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 11
                 }
                 Text {

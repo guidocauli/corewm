@@ -3,7 +3,9 @@
 // Montaggi salvati di Core:File (mounts.toml nella cartella di Core:WM):
 // file system di rete che si montano senza privilegi.
 //
-//	sftp            sshfs (chiavi, agente o password chiesta al montaggio)
+//	sftp            sshfs (chiavi, agente o password chiesta al montaggio;
+//	                anche una chiave specifica, con la passphrase chiesta
+//	                al montaggio se è protetta)
 //	smb, nfs, ftp,  GVfs (gio mount): il montaggio compare in
 //	webdav, webdavs /run/user/UID/gvfs
 //	fuse            un comando FUSE qualsiasi (rclone mount, s3fs…) con
@@ -43,8 +45,12 @@ type NetMount struct {
 	User    string `toml:"user,omitempty" json:"user"`
 	Domain  string `toml:"domain,omitempty" json:"domain"`
 	Command string `toml:"command,omitempty" json:"command"`
-	// AskPassword: la password si chiede a ogni montaggio
+	// AskPassword: la password (o la passphrase della chiave) si chiede a
+	// ogni montaggio
 	AskPassword bool `toml:"ask_password,omitempty" json:"ask_password"`
+	// IdentityFile (sftp): la chiave privata da usare, solo quella
+	// (IdentitiesOnly); "" = chiavi di default, agente e ~/.ssh/config
+	IdentityFile string `toml:"identity_file,omitempty" json:"identity_file"`
 }
 
 // MountTypes sono i tipi ammessi.
@@ -114,8 +120,25 @@ func (m *NetMount) Validate() error {
 	if m.Port < 0 || m.Port > 65535 {
 		return i18n.Errorf("port out of range")
 	}
-	if strings.ContainsAny(m.Address+m.User+m.Domain+m.Path, "\n\r") {
+	m.IdentityFile = strings.TrimSpace(m.IdentityFile)
+	if strings.ContainsAny(m.Address+m.User+m.Domain+m.Path+m.IdentityFile, "\n\r") {
 		return i18n.Errorf("fields must be on one line")
+	}
+	if m.Type != "sftp" {
+		m.IdentityFile = ""
+	} else if m.IdentityFile != "" {
+		// la chiave deve esistere ed essere una chiave privata leggibile
+		k := espandiCasa(m.IdentityFile)
+		if !filepath.IsAbs(k) {
+			return i18n.Errorf("key: an absolute path or ~/…")
+		}
+		st, err := os.Stat(k)
+		if err != nil || st.IsDir() {
+			return i18n.Errorf("key %s not found", m.IdentityFile)
+		}
+		if !chiavePrivata(k) {
+			return i18n.Errorf("%s is not a private key", m.IdentityFile)
+		}
 	}
 	if m.Type == "fuse" {
 		if m.Command == "" || !strings.Contains(m.Command, "{point}") {
@@ -294,22 +317,44 @@ func (m NetMount) DoMount(password string) (string, error) {
 		if dir == "" {
 			dir = "/"
 		}
-		args := []string{dest + ":" + dir, point, "-o", "reconnect,ServerAliveInterval=15,follow_symlinks"}
-		if m.Port > 0 {
-			args = append(args, "-p", strconv.Itoa(m.Port))
+		args, env, stdin := m.argomentiSSHFS(dest+":"+dir, point, password)
+		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+		defer cancel()
+		c := exec.CommandContext(ctx, "sshfs", args...)
+		if env != nil {
+			c.Env = env
 		}
-		if password != "" {
-			args = append(args, "-o", "password_stdin")
-		} else {
-			args = append(args, "-o", "BatchMode=yes")
+		if stdin != "" {
+			c.Stdin = strings.NewReader(stdin)
 		}
-		c := exec.Command("sshfs", args...)
-		if password != "" {
-			c.Stdin = strings.NewReader(password + "\n")
+		// i messaggi in un file, non in una pipe: sshfs va in background e il
+		// suo ssh resta vivo con lo stderr ereditato, e una pipe non si
+		// chiuderebbe mai (Core:File resterebbe in attesa)
+		f, err := os.CreateTemp("", "corewm-sshfs-*.log")
+		if err != nil {
+			return "", err
 		}
-		if out, err := c.CombinedOutput(); err != nil {
+		defer os.Remove(f.Name())
+		defer f.Close()
+		c.Stdout, c.Stderr = f, f
+		if err := c.Run(); err != nil {
+			out, _ := os.ReadFile(f.Name())
+			msg := strings.TrimSpace(string(out))
+			if ctx.Err() != nil {
+				msg = i18n.Errorf("timed out connecting to %s", m.Address).Error()
+				_ = exec.Command("fusermount3", "-u", point).Run()
+			}
+			if msg == "" {
+				msg = err.Error()
+			}
+			// sshfs non riporta il motivo di ssh: lo si chiede a ssh stesso
+			if ctx.Err() == nil {
+				if d := m.diagnosiSSH(args, env, password); d != "" {
+					msg = d
+				}
+			}
 			_ = os.Remove(point)
-			return "", errors.New(strings.TrimSpace(string(out)))
+			return "", errors.New(msg)
 		}
 		return point, nil
 	default: // fuse
@@ -383,4 +428,148 @@ func (m NetMount) DoUnmount() error {
 		}
 	}
 	return i18n.Errorf("fusermount not found")
+}
+
+// argomentiSSHFS: argomenti, ambiente (nil = quello di Core:File) e stdin di
+// sshfs. Con una chiave specifica ssh usa solo quella; se è protetta, la
+// "password" chiesta al montaggio è la sua passphrase e arriva a ssh da
+// corewmctl come SSH_ASKPASS (nell'ambiente del solo sshfs: niente file e
+// niente riga di comando). Senza password: BatchMode, nessuna domanda.
+func (m NetMount) argomentiSSHFS(sorgente, point, password string) ([]string, []string, string) {
+	args := []string{sorgente, point, "-o", "reconnect,ServerAliveInterval=15,follow_symlinks"}
+	if m.Port > 0 {
+		args = append(args, "-p", strconv.Itoa(m.Port))
+	}
+	args = append(args, opzioniSSHTest...)
+	chiave := ""
+	if m.IdentityFile != "" {
+		chiave = espandiCasa(m.IdentityFile)
+		// le opzioni di FUSE sono separate da virgole: nel percorso si proteggono
+		args = append(args, "-o", "IdentityFile="+strings.ReplaceAll(chiave, ",", "\\,"), "-o", "IdentitiesOnly=yes")
+	}
+	switch {
+	case password != "" && chiave != "" && chiaveProtetta(chiave):
+		exe, err := os.Executable()
+		if err != nil {
+			exe = "corewmctl"
+		}
+		env := append(os.Environ(), "SSH_ASKPASS="+exe, "SSH_ASKPASS_REQUIRE=force",
+			AskpassVar+"=1", AskpassSegreto+"="+password)
+		// senza un terminale ssh chiede solo all'askpass
+		args = append(args, "-o", "NumberOfPasswordPrompts=1")
+		return args, env, ""
+	case password != "":
+		return append(args, "-o", "password_stdin"), nil, password + "\n"
+	default:
+		return append(args, "-o", "BatchMode=yes"), nil, ""
+	}
+}
+
+// RispostaAskpass: cosa risponde corewmctl quando ssh lo avvia come
+// SSH_ASKPASS (con AskpassVar=1). Alla domanda della passphrase o della
+// password il segreto; a ogni altra domanda (la chiave di un host
+// sconosciuto: "yes/no") "no", come con BatchMode: rispondere col segreto
+// farebbe richiedere ssh all'infinito.
+func RispostaAskpass(domanda string) string {
+	d := strings.ToLower(domanda)
+	if strings.Contains(d, "passphrase") || strings.Contains(d, "password") {
+		return os.Getenv(AskpassSegreto)
+	}
+	return "no"
+}
+
+// AskpassVar e AskpassSegreto: corewmctl avviato da ssh come SSH_ASKPASS
+// con AskpassVar=1 risponde con RispostaAskpass e termina (cmd/corewmctl).
+const (
+	AskpassVar     = "COREWM_SSH_ASKPASS"
+	AskpassSegreto = "COREWM_SSH_ASKPASS_SECRET"
+)
+
+// diagnosiSSH: dopo un montaggio fallito, ssh con le stesse opzioni dice
+// perché (sshfs riporta solo "Connection reset by peer"). "" = niente di
+// riconoscibile.
+func (m NetMount) diagnosiSSH(argsSSHFS, env []string, password string) string {
+	args := []string{"-o", "ConnectTimeout=15"}
+	for i := 2; i < len(argsSSHFS); i++ {
+		switch a := argsSSHFS[i]; {
+		case a == "-p" && i+1 < len(argsSSHFS):
+			args = append(args, "-p", argsSSHFS[i+1])
+			i++
+		case a == "-o" && i+1 < len(argsSSHFS):
+			o := argsSSHFS[i+1]
+			i++
+			// solo le opzioni di ssh (Nome=valore con la maiuscola)
+			if k, _, ok := strings.Cut(o, "="); ok && k != "" && k[0] >= 'A' && k[0] <= 'Z' {
+				args = append(args, "-o", strings.ReplaceAll(o, "\\,", ","))
+			}
+		}
+	}
+	// ssh vuole l'indirizzo senza parentesi (anche IPv6), sshfs con
+	dest := m.Address
+	if m.User != "" {
+		dest = m.User + "@" + dest
+	}
+	args = append(args, "-T", "--", dest, "true")
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	c := exec.CommandContext(ctx, "ssh", args...)
+	if env == nil && password != "" {
+		// password del server (password_stdin in sshfs): qui via askpass
+		exe, _ := os.Executable()
+		env = append(os.Environ(), "SSH_ASKPASS="+exe, "SSH_ASKPASS_REQUIRE=force", AskpassVar+"=1", AskpassSegreto+"="+password)
+	}
+	if env != nil {
+		c.Env = env
+	}
+	out, err := c.CombinedOutput()
+	if err == nil {
+		return ""
+	}
+	t := string(out)
+	switch {
+	case strings.Contains(t, "REMOTE HOST IDENTIFICATION HAS CHANGED"):
+		return i18n.Errorf("%s: the host key has CHANGED (possible attack, or the server was reinstalled): check it, then fix ~/.ssh/known_hosts", m.Address).Error()
+	case strings.Contains(t, "Host key verification failed") || strings.Contains(t, "No ED25519 host key is known") || strings.Contains(t, "host key is known"):
+		return i18n.Errorf("%s: unknown host key; connect once with ssh %s to check and accept it", m.Address, m.Address).Error()
+	case strings.Contains(t, "Permission denied"):
+		if m.IdentityFile != "" {
+			return i18n.Errorf("access denied: wrong passphrase, or key %s not authorized on the server", filepath.Base(espandiCasa(m.IdentityFile))).Error()
+		}
+		return i18n.Errorf("access denied: wrong password or no authorized key").Error()
+	case strings.Contains(t, "Could not resolve hostname"), strings.Contains(t, "Connection refused"), strings.Contains(t, "timed out"), strings.Contains(t, "No route to host"):
+		righe := strings.Split(strings.TrimSpace(t), "\n")
+		return strings.TrimSpace(righe[len(righe)-1])
+	}
+	return ""
+}
+
+// opzioniSSHTest: opzioni di ssh in più, solo nei test (ssh legge la
+// configurazione dalla casa dell'utente di sistema, non da $HOME)
+var opzioniSSHTest []string
+
+func espandiCasa(p string) string {
+	if p == "~" || strings.HasPrefix(p, "~/") {
+		if h, err := os.UserHomeDir(); err == nil {
+			return filepath.Join(h, strings.TrimPrefix(p, "~"))
+		}
+	}
+	return p
+}
+
+// chiavePrivata: il file comincia come una chiave privata (OpenSSH, PEM, PuTTY no)
+func chiavePrivata(p string) bool {
+	f, err := os.Open(p)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	b := make([]byte, 64)
+	n, _ := f.Read(b)
+	t := string(b[:n])
+	return strings.HasPrefix(t, "-----BEGIN ") && strings.Contains(t, "PRIVATE KEY")
+}
+
+// chiaveProtetta: ssh-keygen -y con passphrase vuota fallisce
+func chiaveProtetta(p string) bool {
+	return exec.Command("ssh-keygen", "-y", "-P", "", "-f", p).Run() != nil
 }
