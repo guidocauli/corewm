@@ -435,6 +435,11 @@ pub struct CoreWm {
     pub rilevatore: crate::tasti::Rilevatore,
     /// Ctrl+Super da soli: apre e chiude il nido.
     pub accordo: crate::tasti::Accordo,
+    /// Super premuto da solo e ancora tenuto (per il nido tenendolo
+    /// premuto), con il numero della pressione: il timer controlla che sia
+    /// ancora la stessa.
+    pub super_tenuto: Option<u64>,
+    pub pressioni_super: u64,
     /// Tasto del volume tenuto premuto (tasto, giro della ripetizione).
     pub ripeti_volume: Option<(smithay::input::keyboard::Keysym, u32)>,
     pub annidato: bool,
@@ -666,6 +671,8 @@ impl CoreWm {
             elemento_trascina: None,
             rilevatore: Default::default(),
             accordo: Default::default(),
+            super_tenuto: None,
+            pressioni_super: 0,
             ripeti_volume: None,
             annidato,
             tty: None,

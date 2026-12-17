@@ -2,10 +2,13 @@
 //
 // Nido degli spazi di lavoro: i sette spazi come esagoni grandi a schermo
 // intero, sopra tutto, con dentro le miniature delle loro finestre.
-// - Tasto centrale tenuto fermo (o premuto sullo sfondo): si va verso uno
-//   spazio, o sopra il suo esagono, e al rilascio si passa lì.
-// - Tasto centrale premuto su una finestra e trascinato: la finestra segue il
-//   puntatore come un'anteprima; rilasciata su un esagono va in quello spazio.
+// - Tasto centrale tenuto premuto (fermo): si va verso uno spazio, o sopra
+//   il suo esagono, e al rilascio si passa lì. Un clic breve resta dell'app
+//   (incolla), e anche un trascinamento partito prima del tempo (scorrimento
+//   automatico, pan nei programmi di grafica).
+// - Super tenuto premuto da solo (premuto e rilasciato apre l'anello): come
+//   il tasto centrale, e in più frecce e 1…7; al rilascio di Super si va
+//   allo spazio scelto, Esc annulla.
 // - Nel nido aperto, tasto destro tenuto su una miniatura: si prende quella
 //   finestra; rilasciato sopra un altro esagono, la finestra va in quello
 //   spazio e il nido resta aperto.
@@ -26,14 +29,18 @@ pub const POSIZIONI: [(i32, i32); 7] = [(0, 0), (0, -1), (1, -1), (1, 0), (0, 1)
 /// Distanza minima dal punto di partenza perché conti la direzione.
 pub const SOGLIA_DIREZIONE: f64 = 36.0;
 /// Quanto si tiene premuto il tasto centrale prima che si apra il nido.
-pub const ATTESA_TASTO_MS: u64 = 260;
-/// Quanto lo si sposta (premuto) perché si apra subito.
+pub const ATTESA_TASTO_MS: u64 = 450;
+/// Quanto si tiene premuto Super da solo prima che si apra il nido.
+pub const ATTESA_SUPER_MS: u64 = 450;
+/// Spostato più di così prima del tempo, il tasto centrale torna all'app.
 pub const SOGLIA_TRASCINA: f64 = 18.0;
 
 pub struct Nido {
     pub uscita: String,
-    /// Aperto tenendo premuto il tasto centrale: si sceglie al rilascio.
+    /// Aperto tenendo premuto il tasto centrale (o Super): si sceglie al rilascio.
     pub tenuto: bool,
+    /// Aperto tenendo premuto Super: si sceglie al rilascio di Super.
+    pub da_tasto: bool,
     /// Dove stava il puntatore all'apertura.
     pub origine: Point<f64, Logical>,
     pub scelta: Option<u32>,
@@ -176,6 +183,7 @@ impl CoreWm {
         self.nido = Some(Nido {
             uscita: o.name(),
             tenuto,
+            da_tasto: false,
             origine,
             scelta: if tenuto { None } else { Some(self.numero_attivo()) },
             inizio: Instant::now(),
@@ -207,12 +215,19 @@ impl CoreWm {
         let d = p - n.origine;
         let lontano = (d.x * d.x + d.y * d.y).sqrt() >= SOGLIA_DIREZIONE;
         n.puntatore = p;
+        // tenuto (tasto centrale o Super): finché il puntatore resta vicino a
+        // dove si è aperto non si sceglie niente, nemmeno l'esagono che
+        // capita lì sotto: tenere e rilasciare senza muoversi lascia dove si
+        // è (con Super resta la scelta fatta con le frecce)
+        if n.tenuto && !lontano && n.portata.is_none() {
+            n.scelta = if n.da_tasto { n.scelta } else { None };
+            return;
+        }
         n.scelta = match (sotto, n.tenuto) {
             (Some(k), _) => Some(k),
             // la finestra portata va solo dove la si lascia, sopra un esagono
             (None, _) if n.portata.is_some() => None,
-            (None, true) if lontano => Some(direzione(d.x, d.y)),
-            (None, true) => None,
+            (None, true) => Some(direzione(d.x, d.y)),
             (None, false) => n.scelta,
         };
     }

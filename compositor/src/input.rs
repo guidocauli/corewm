@@ -533,6 +533,7 @@ impl CoreWm {
                     // Super+rotella non è "Super da solo": l'anello non si apre al rilascio
                     self.rilevatore.annulla();
                     self.accordo.annulla();
+                    self.super_tenuto = None;
                     // scatti della rotella (120 per scatto) o pixel del touchpad
                     let mut q = 0.0;
                     for asse in [Axis::Horizontal, Axis::Vertical] {
@@ -704,14 +705,16 @@ impl CoreWm {
                 self.uscita_attiva = Some(o.name());
             }
         }
-        // tasto centrale premuto e trascinato: si apre subito il nido, solo per
-        // scegliere lo spazio (le finestre si prendono nel nido con il destro)
-        if let Some((da, _, _, _)) = self.attesa_nido.clone() {
+        // tasto centrale premuto e spostato prima del tempo: non è una
+        // pressione prolungata ma un trascinamento dell'app (scorrimento
+        // automatico, pan): la pressione trattenuta le arriva adesso
+        if let Some((da, _, t0, _)) = self.attesa_nido.clone() {
             let d = pos - da;
             if (d.x * d.x + d.y * d.y).sqrt() >= crate::nido::SOGLIA_TRASCINA {
                 self.attesa_nido = None;
-                self.apri_nido(true, da, None);
-                self.aggiorna_scelta_nido(pos);
+                p.motion(self, None, &MotionEvent { location: da, serial, time: t0 });
+                p.button(self, &ButtonEvent { button: BTN_CENTRALE, state: ButtonState::Pressed, serial: SERIAL_COUNTER.next_serial(), time: t0 });
+                p.frame(self);
             }
         }
         if self.nido.is_some() {
@@ -903,6 +906,26 @@ impl CoreWm {
         }
     }
 
+    /// Super è tenuto premuto da solo abbastanza (la stessa pressione):
+    /// si apre il nido, che si chiude al rilascio di Super.
+    pub fn controlla_super_tenuto(&mut self, pressione: u64) {
+        if self.super_tenuto != Some(pressione) || self.nido.is_some() || self.esposizione.is_some() || self.blocco.is_some() || self.greeter {
+            return;
+        }
+        if self.seat.get_pointer().map(|p| p.is_grabbed()).unwrap_or(true) || self.trascina.is_some() || self.attesa_nido.is_some() {
+            return;
+        }
+        self.super_tenuto = None;
+        // al rilascio non si apre l'anello (né il nido stabile di Ctrl+Super)
+        self.rilevatore.annulla();
+        self.accordo.annulla();
+        let pos = self.seat.get_pointer().map(|p| p.current_location()).unwrap_or_default();
+        self.apri_nido(true, pos, None);
+        if let Some(n) = self.nido.as_mut() {
+            n.da_tasto = true;
+        }
+    }
+
     /// Il tasto centrale è tenuto premuto abbastanza: si apre il nido.
     pub fn controlla_attesa_nido(&mut self) {
         if let Some((pos, t, _, _)) = self.attesa_nido {
@@ -970,6 +993,20 @@ impl CoreWm {
                 // con una finestra in mano gli altri tasti non scelgono
                 return;
             }
+            let da_tasto = self.nido.as_ref().map(|n| n.da_tasto).unwrap_or(false);
+            if da_tasto && codice == BTN_SINISTRO && stato == ButtonState::Pressed {
+                // aperto tenendo Super: un clic su uno spazio ci va, fuori chiude
+                match self.geometria_nido().and_then(|(g, _)| g.sotto(pos.x, pos.y)) {
+                    Some(k) => {
+                        if let Some(n) = self.nido.as_mut() {
+                            n.scelta = Some(k);
+                        }
+                        self.chiudi_nido(true);
+                    }
+                    None => self.chiudi_nido(false),
+                }
+                return;
+            }
             if tenuto {
                 if codice == BTN_CENTRALE && stato == ButtonState::Released {
                     self.aggiorna_scelta_nido(pos);
@@ -1009,19 +1046,17 @@ impl CoreWm {
                     .unwrap_or(false);
                 let modo = self.tasto_centrale.clone();
                 let sfondo = self.sullo_sfondo(pos);
-                let subito = match modo.as_str() {
-                    "off" => None,
-                    "super" => modificatore.then_some(true),
-                    "background" => (modificatore || sfondo).then_some(true),
-                    _ => Some(modificatore || sfondo),
+                // dove vale la pressione prolungata (sempre, sullo sfondo, con Super)
+                let vale = match modo.as_str() {
+                    "off" => false,
+                    "super" => modificatore,
+                    "background" => modificatore || sfondo,
+                    _ => true,
                 };
-                match subito {
-                    Some(true) => {
-                        self.apri_nido(true, pos, None);
-                        return;
-                    }
-                    Some(false) => {
-                        // tenuto o trascinato = nido per scegliere lo spazio, breve = clic all'app
+                match vale {
+                    true => {
+                        // tenuto premuto = nido; breve o spostato prima del
+                        // tempo = dell'app (clic, incolla, trascinamento)
                         self.attesa_nido = Some((pos, Instant::now(), tempo, None));
                         let _ = self.ciclo.insert_source(
                             smithay::reexports::calloop::timer::Timer::from_duration(std::time::Duration::from_millis(crate::nido::ATTESA_TASTO_MS)),
@@ -1032,7 +1067,7 @@ impl CoreWm {
                         );
                         return;
                     }
-                    None => {}
+                    false => {}
                 }
             } else if stato == ButtonState::Released {
                 if let Some((_, _, t0, _)) = self.attesa_nido.take() {
@@ -1067,6 +1102,7 @@ impl CoreWm {
             // Super+clic non è "Super da solo"
             self.rilevatore.annulla();
             self.accordo.annulla();
+            self.super_tenuto = None;
         }
         if stato == ButtonState::Pressed && !p.is_grabbed() {
             let pos = p.current_location();
@@ -1358,6 +1394,8 @@ impl CoreWm {
         let Some(kb) = self.seat.get_keyboard() else { return };
         let mut anello_da_solo = false;
         let mut nido_da_solo = false;
+        let mut super_premuto: Option<u64> = None;
+        let mut super_rilasciato = false;
         let azione = kb.input::<Azione, _>(self, codice, stato, serial, tempo, |st, mods, h| {
             let sym = h.modified_sym();
             // Ctrl+Alt+F1…F12: le mappe xkb li traducono in XF86Switch_VT_n
@@ -1394,6 +1432,30 @@ impl CoreWm {
                 Modificatore::Alt => crate::tasti::Modificatore::Alt,
                 Modificatore::Super => crate::tasti::Modificatore::Super,
             };
+            // Super (il modificatore principale) tenuto premuto da solo: nido
+            // degli spazi; ogni altro tasto lo annulla. Rilasciato con il nido
+            // aperto così: si va allo spazio scelto
+            let e_super = principale.tasti().contains(&sym);
+            if premuto {
+                let altri = match principale {
+                    crate::tasti::Modificatore::Alt => mods.logo || mods.ctrl || mods.shift,
+                    _ => mods.alt || mods.ctrl || mods.shift,
+                };
+                if e_super && !altri && st.nido.is_none() && st.esposizione.is_none() {
+                    st.pressioni_super += 1;
+                    st.super_tenuto = Some(st.pressioni_super);
+                    super_premuto = st.super_tenuto;
+                } else {
+                    st.super_tenuto = None;
+                }
+            } else if e_super {
+                st.super_tenuto = None;
+                if st.nido.as_ref().map(|n| n.da_tasto).unwrap_or(false) {
+                    // il rilascio arriva comunque alle app (non resti "premuto")
+                    super_rilasciato = true;
+                    return FilterResult::Forward;
+                }
+            }
             if st.accordo.tasto(principale, sym, premuto, Mods::da(mods)) {
                 nido_da_solo = true;
                 return FilterResult::Forward;
@@ -1497,6 +1559,18 @@ impl CoreWm {
         self.aggiorna_layout();
         if let Some(a) = azione {
             self.esegui_azione(a);
+        }
+        if let Some(n) = super_premuto {
+            let _ = self.ciclo.insert_source(
+                smithay::reexports::calloop::timer::Timer::from_duration(std::time::Duration::from_millis(crate::nido::ATTESA_SUPER_MS)),
+                move |_, _, st| {
+                    st.controlla_super_tenuto(n);
+                    smithay::reexports::calloop::timer::TimeoutAction::Drop
+                },
+            );
+        }
+        if super_rilasciato {
+            self.chiudi_nido(true);
         }
         if anello_da_solo {
             self.alterna_anello();
