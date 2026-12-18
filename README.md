@@ -6,9 +6,17 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
-## Novità della 2026.12.14
+## Novità della prossima versione
 
-- **Numerazione per data**: dopo la 0.13.0 le versioni sono `ANNO.MESE.NUMERO` (tag `v2026.12.14`), come Morrigan.
+- **Core:Project, progetti e attività** (`corewm-project`, motore `corewm-proj`): un'app a sé, come Core:Cal e Core:Zettel, per organizzare in locale il lavoro di una o poche persone; funziona anche senza Core:WM (`make install-project`). Prima fase:
+  - **viste personali**: Raccolta (ciò che si cattura senza progetto), Oggi, Settimana, In ritardo, Tutte le aperte, con i conteggi; ricerca e filtro per tag;
+  - **cattura veloce** dal campo in alto (`Ctrl+N`), anche con tag, priorità e scadenza nel testo: `Chiamare il fornitore #lavoro !2 @ven` (`@oggi`, `@domani`, `@lun…@dom`, `@2026-12-31`); da fuori con `corewm-project --capture TESTO` o `corewm-proj add`;
+  - **progetti** con colore, stato (attivo, in pausa, chiuso, archiviato), date e avanzamento; **albero delle attività (WBS)** con numerazione 1, 1.1, 1.2…, rami da piegare, rientri da tastiera (`Tab`/`Maiusc+Tab`, `Alt+↑↓`), avanzamento e ore sommati dalle sotto-attività (pesati con la stima);
+  - **bacheca** per stato (da fare, in corso, in attesa, chiuse) con le schede da trascinare;
+  - **dettaglio** dell'attività: stato, priorità, progetto, inizio e scadenza (anche `oggi`, `+3`, `25/12`), ricorrenza (ogni giorno, settimana, due settimane, mese, anno: chiudendola torna da fare con la data successiva), stima, tag, avanzamento, note, sotto-attività, **dipendenze** FS/SS/FF/SF (senza cicli; le attività bloccate sono segnate) e **ore lavorate** inserite a mano;
+  - **scadenze in Core:Cal**: le attività con una scadenza compaiono come attività nel calendario di sola lettura «Core:Project», aggiornato da sé;
+  - **importazione ed esportazione**: JSON di tutto l'archivio (reimportato si unisce senza doppioni: vince la modifica più recente) e CSV delle attività (anche da un foglio di calcolo, colonne in inglese o in italiano, separate da virgole o punti e virgola);
+  - i dati stanno in un database SQLite locale (`~/.local/share/corewm/project/progetti.db`), con un registro delle modifiche e ID univoci, pronti per la sincronia tra poche persone delle fasi successive (dossier di documenti, report, grafici, schemi, cartelle e servizi remoti).
 - **Archivi da altre app e da xdg (Core:File)**: comprimere ed estrarre si richiama dal terminale o da un altro programma, con la procedura di Core:File in una finestra piccola (non il file manager), l'avanzamento e, alla fine, «Apri la cartella» (la cartella estratta, o quella dell'archivio con l'archivio scelto):
   - `corewm-file --extract FILE…`: la procedura di estrazione (contenuto, cartella di arrivo, cartella col nome dell'archivio, file già presenti, password);
   - `corewm-file --extract-here FILE…`: subito, accanto all'archivio (in una cartella col suo nome, se non ne ha già una sola); se l'archivio è cifrato si apre la procedura per la password;
@@ -16,6 +24,10 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
   - `corewm-file --compress FILE…`: la procedura di creazione (nome, formato, livello, volumi, password).
   Accettano anche gli URI `file://`. Con Core:File già aperto la finestra nasce nello stesso processo (`qs ipc call file archive MODO PERCORSI CARTELLA`, i percorsi uno per riga).
   **Core:File Archivi** (`corewm-file-archive.desktop`) è il programma xdg per gli archivi: zip, 7z, rar, tar con ogni compressione, gz, bz2, xz, zst, lz, lzma, cab, iso. Compare fra le app dei tipi di archivio (Apri con, Impostazioni → App predefinite → Archivi, `xdg-mime`): aprire un archivio mostra la procedura di estrazione; l'azione «Estrai qui» estrae subito.
+
+## Novità della 2026.12.14
+
+- **Numerazione per data**: dopo la 0.13.0 le versioni sono `ANNO.MESE.NUMERO` (tag `v2026.12.14`), come Morrigan.
 - **Correzioni (Core:File)**:
   - **Estrazione** rifatta: ogni archivio si estrae prima in una cartella provvisoria nella destinazione, poi si sposta, così i file già presenti si trattano allo stesso modo con ogni formato. «Rinomina i nuovi» dà `nome (2)` (prima 7-Zip scriveva `nome_1` e con i tar i file nuovi non arrivavano affatto); «Salta» e «Sostituisci» uniscono le cartelle. Un'estrazione annullata o fallita non lascia mezzi file. Si estraggono anche i file compressi da soli (`.gz`, `.bz2`, `.xz`, `.zst`, `.lz`, `.lzma`).
   - **Elenchi che sparivano**: dopo che una cartella cambiava, l'elenco poteva restare vuoto pur avendo i file, perché la vista si spostava fuori dal contenuto (non teneva conto dell'origine della lista). Le letture della cartella in parallelo non si sovrascrivono più con una risposta vecchia; un errore passato se ne va da solo; se il motore dei file cade e riparte, le cartelle aperte si rileggono; un errore in un lavoro non fa più cadere il motore.
@@ -399,6 +411,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Spazi a nido d'ape | Tasto centrale tenuto o `Super+Esc`: il nido dei 7 spazi con le miniature; `Super+1…7` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` le finestre in piccolo, `Super+Shift+Tab` il nido |
 | Core:File | File manager a uno o due pannelli: questa macchina e host via SFTP/sshfs, coda delle copie, cestino, anteprima, ricerca, permessi, ACL e checksum (`corewm-file`) |
 | Core:Cal | Calendario, attività e promemoria: archivio locale `.ics`, CalDAV, Google, Microsoft 365, abbonamenti; todo.txt, CSV, Markdown, Org-mode (`corewm-calendar`) |
+| Core:Project | Progetti e attività in locale: raccolta, oggi, settimana, albero WBS, bacheca, dipendenze, ore, ricorrenze, scadenze in Core:Cal, JSON e CSV (`corewm-project`) |
 | Core:Zettel | Note Zettelkasten in Markdown, compatibili con zettelnote e Obsidian: editor con anteprima, grafo dei collegamenti, backlink, menzioni non collegate, rinomina che aggiorna i collegamenti (`corewm-zettel`) |
 | Morrigan | Auditor di sicurezza, programma a sé ([github.com/guidocauli/morrigan](https://github.com/guidocauli/morrigan)): Core:WM lo apre se è installato, con gli host dell'inventario |
 | Linguette | Terminale rapido, Notifiche, Appunti (password mascherate), Host, Note; `Super+F1…F5` |

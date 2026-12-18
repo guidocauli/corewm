@@ -107,7 +107,7 @@ jobs:
           tar -xzf dist/corewm-*-linux-${{ matrix.arch }}.tar.gz -C "$d"
           b="$(echo "$d"/corewm-*/bin)"
           cat "$b/.precompilato"
-          for p in corewmctl corewm-index corewm-cal corewm-zk corewm-ion; do
+          for p in corewmctl corewm-index corewm-cal corewm-zk corewm-proj corewm-ion; do
             "$b/$p" --version
           done
           rm -rf "$d"
@@ -144,7 +144,7 @@ jobs:
             echo "### Pacchetti"
             echo
             echo "- \`corewm-$v.tar.gz\`: sorgenti (si compilano con l'installatore)."
-            echo "- \`corewm-$v-linux-amd64.tar.gz\`, \`corewm-$v-linux-arm64.tar.gz\`: sorgenti con i binari già compilati (corewmctl, corewm-index, corewm-cal, corewm-zk e ION); l'installatore li riconosce e non serve né Go né Rust. Servono glibc 2.39 o più recente (Ubuntu 24.04, Debian 13, Fedora 40, Arch)."
+            echo "- \`corewm-$v-linux-amd64.tar.gz\`, \`corewm-$v-linux-arm64.tar.gz\`: sorgenti con i binari già compilati (corewmctl, corewm-index, corewm-cal, corewm-zk, corewm-proj e ION); l'installatore li riconosce e non serve né Go né Rust. Servono glibc 2.39 o più recente (Ubuntu 24.04, Debian 13, Fedora 40, Arch)."
           } >> dist/note.md
 
       - uses: actions/download-artifact@v4

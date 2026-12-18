@@ -1,0 +1,48 @@
+#!/bin/sh
+# corewm-project — Core:Project, progetti e attività di Core:WM
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+#   corewm-project [--capture TESTO] [PROGETTO]
+# Una sola finestra: se Core:Project è già avviato, gli si chiede di
+# mostrare il progetto (o di aggiungere l'attività alla raccolta).
+PROG="" CATTURA="" CONCATTURA=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help) echo "corewm-project @VERSIONE@ — Core:Project — Guido Cauli <guido.cauli@gmail.com>"
+                   echo "usage: corewm-project [--capture TEXT] [PROJECT]"; exit 0 ;;
+        -v|--version) echo "corewm-project @VERSIONE@ — Core:Project — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+        --capture) CONCATTURA=1; CATTURA="$2"; shift ;;
+        --capture=*) CONCATTURA=1; CATTURA="${1#--capture=}" ;;
+        *) PROG="$1" ;;
+    esac
+    shift
+done
+QML="${COREWM_PROJ_QML:-@QML@}"
+: "${COREWM_PROJ:=@PROJ@}"
+: "${COREWM_CTL:=@CTL@}"
+command -v "$COREWM_PROJ" >/dev/null 2>&1 || COREWM_PROJ=corewm-proj
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
+# senza Core:WM: tema di default
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=""
+# tema di icone: quello di Core:WM se c'è, altrimenti quello di GTK
+esiste_tema() {
+    [ -n "$1" ] || return 1
+    for d in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons" \
+             $(printf %s "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" | tr ':' ' ' | sed 's|\([^ ]*\)|\1/icons|g'); do
+        [ -f "$d/$1/index.theme" ] && return 0
+    done
+    return 1
+}
+if [ -z "$QS_ICON_THEME" ]; then
+    T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
+    esiste_tema "$T" || T="$(sed -n 's/^gtk-icon-theme-name *= *//p' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" 2>/dev/null | head -1)"
+    esiste_tema "$T" && export QS_ICON_THEME="$T"
+fi
+export COREWM_PROJ COREWM_CTL
+# già avviato: si chiede alla finestra aperta
+if [ -n "$CONCATTURA" ]; then
+    qs ipc -p "$QML/shell.qml" call project capture "$CATTURA" >/dev/null 2>&1 && exit 0
+elif qs ipc -p "$QML/shell.qml" call project open "$PROG" >/dev/null 2>&1; then
+    exit 0
+fi
+export COREWM_PROJ_OPEN="$PROG" COREWM_PROJ_CAPTURE="$CATTURA"
+exec qs -p "$QML/shell.qml"

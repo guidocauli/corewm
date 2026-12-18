@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Core:Project
+GenericName=Projects and tasks
+GenericName[it]=Progetti e attività
+Comment=Local projects and tasks of Core:WM: inbox, today, WBS tree, board, dependencies, hours, due dates in Core:Cal
+Comment[it]=Progetti e attività di Core:WM, in locale: raccolta, oggi, albero WBS, bacheca, dipendenze, ore, scadenze in Core:Cal
+Exec=corewm-project
+TryExec=corewm-project
+Icon=x-office-calendar
+Terminal=false
+Categories=Office;ProjectManagement;Core;
+Keywords=project;task;todo;wbs;gantt;kanban;progetto;attività;
+StartupNotify=false
+Actions=capture;
+
+[Desktop Action capture]
+Name=New task
+Name[it]=Nuova attività
+Exec=corewm-project --capture ""
