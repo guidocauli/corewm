@@ -1956,8 +1956,21 @@ impl CoreWm {
         }
     }
 
+    /// Una tessera massimizzata che si ridimensiona da tastiera (Mod+R,
+    /// Mod+−/+, Mod+Shift+−/+, Mod+Shift+M) smette di essere massimizzata:
+    /// torna nella sua colonna (o nella pila) e la misura nuova si vede.
+    /// Le fluttuanti e lo schermo intero restano come sono.
+    fn smassimizza_tessera_attiva(&mut self) {
+        let Some(w) = self.attiva() else { return };
+        let tessera = self.finestra(&w).map(|f| f.massimizzata && !f.fluttuante && !f.schermo_intero).unwrap_or(false);
+        if tessera {
+            self.imposta_massimizzata(&w, false);
+        }
+    }
+
     /// Larghezza: Mod+R (proposte), Mod+−/+ (passi); nella pila il rapporto.
     pub fn larghezza(&mut self, passo: Option<f64>) {
+        self.smassimizza_tessera_attiva();
         match (self.colonne_attive(), passo) {
             (Some(n), p) => {
                 if let Some(s) = self.strisce.get_mut(&n) {
@@ -1979,6 +1992,7 @@ impl CoreWm {
 
     /// Altezza relativa della finestra attiva nella colonna o nella pila.
     pub fn altezza(&mut self, piu: bool) {
+        self.smassimizza_tessera_attiva();
         let Some(w) = self.attiva() else { return };
         if let Some(f) = self.finestra_mut(&w) {
             f.peso = if piu { (f.peso * 1.25).min(10.0) } else { (f.peso / 1.25).max(0.1) };
@@ -1988,6 +2002,7 @@ impl CoreWm {
 
     /// Mod+Shift+M: la colonna attiva occupa tutta la larghezza (e ritorno).
     pub fn colonna_piena(&mut self) {
+        self.smassimizza_tessera_attiva();
         if let Some(n) = self.colonne_attive() {
             if let Some(s) = self.strisce.get_mut(&n) {
                 s.commuta_piena();

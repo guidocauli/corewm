@@ -2,6 +2,7 @@
 // Notifiche: quelle del servizio freedesktop (D-Bus) e quelle delle altre
 // fonti di [notifiche] (journal, comandi, file di log, ntfy), dalla più nuova.
 import QtQuick
+import Quickshell
 import Quickshell.Services.Notifications
 
 Item {
@@ -51,6 +52,20 @@ Item {
     }
     function alterna(k) { const a = Object.assign({}, aperti); a[k] = !a[k]; aperti = a }
     function togli(v) { v.type === "dbus" ? v.rif.dismiss() : Core.togliEsterna(v.rif.id) }
+    // una notifica negli appunti (wl-copy, come la linguetta Appunti):
+    // «APP  hh:mm», il titolo e il testo; il segno ✓ resta un attimo
+    property var copiata: null
+    function copia(v) {
+        const righe = []
+        const testa = (v.app || "") + (v.time ? "  " + Qt.formatDateTime(new Date(v.time), "yyyy-MM-dd hh:mm") : "")
+        if (testa.trim()) righe.push(testa.trim())
+        if (v.title) righe.push(v.title)
+        if (v.text) righe.push(v.text)
+        Quickshell.execDetached(["wl-copy", "--", righe.join("\n")])
+        copiata = v
+        tCopiata.restart()
+    }
+    Timer { id: tCopiata; interval: 1500; onTriggered: pannello.copiata = null }
 
     // i quattro pulsanti si dividono la larghezza: mai fuori dal pannello
     Row {
@@ -169,13 +184,17 @@ Item {
                     readonly property bool dbus: modelData.type === "dbus"
                     readonly property var azioni: dbus && modelData.rif ? Array.prototype.filter.call(modelData.rif.actions, a => a.identifier !== "default" && a.text) : []
 
-                    // clic sul corpo: l'app si apre al punto della notifica
+                    // clic sul corpo: l'app si apre al punto della notifica;
+                    // clic destro: la notifica negli appunti
                     MouseArea {
                         anchors.fill: parent
-                        enabled: voce.dbus
                         hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Core.azioneNotifica(voce.modelData.rif, "default")
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        cursorShape: voce.dbus ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: m => {
+                            if (m.button === Qt.RightButton) pannello.copia(voce.modelData)
+                            else if (voce.dbus) Core.azioneNotifica(voce.modelData.rif, "default")
+                        }
                     }
 
                     Column {
@@ -239,10 +258,20 @@ Item {
                         }
                     }
                     Pulsante {
+                        id: togliVoce
                         anchors { right: parent.right; top: parent.top; margins: 8 }
                         implicitWidth: 28; implicitHeight: 18
                         testo: "×"
                         onPremuto: pannello.togli(voce.modelData)
+                    }
+                    // copia negli appunti: app, ora, titolo e testo
+                    Pulsante {
+                        anchors { right: parent.right; top: togliVoce.bottom; rightMargin: 8; topMargin: 4 }
+                        implicitWidth: 28; implicitHeight: 18
+                        dimensione: 11
+                        testo: pannello.copiata === voce.modelData ? "✓" : "⧉"
+                        accento: pannello.copiata === voce.modelData
+                        onPremuto: pannello.copia(voce.modelData)
                     }
                 }
             }
