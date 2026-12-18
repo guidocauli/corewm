@@ -228,7 +228,7 @@ install-file: build
 
 uninstall-file:
 	rm -rf $(FILEDIR)
-	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/share/applications/corewm-file.desktop
+	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/share/applications/corewm-file.desktop $(PREFIX)/share/applications/corewm-file-archive.desktop
 	@echo "corewmctl e corewm-index restano (li usa anche Core:WM; corewm-index service remove ferma il servizio)"
 
 # i file di Core:File: QML, componenti comuni, icone, carattere, avvio e .desktop
@@ -243,6 +243,9 @@ file-files:
 	chmod 755 $(PREFIX)/bin/corewm-file
 	sed 's|^Exec=corewm-file|Exec=$(PREFIX)/bin/corewm-file|; s|^TryExec=corewm-file|TryExec=$(PREFIX)/bin/corewm-file|' \
 	    desktop/corewm-file.desktop > $(PREFIX)/share/applications/corewm-file.desktop
+	# il programma per gli archivi (xdg): la procedura di estrazione di Core:File
+	sed 's|^Exec=corewm-file|Exec=$(PREFIX)/bin/corewm-file|; s|^TryExec=corewm-file|TryExec=$(PREFIX)/bin/corewm-file|' \
+	    desktop/corewm-file-archive.desktop > $(PREFIX)/share/applications/corewm-file-archive.desktop
 
 # Core:Cal da solo (calendario, attività e promemoria), senza la shell di
 # Core:WM: servono Quickshell e corewm-cal; corewmctl, se c'è, dà il tema
@@ -303,7 +306,7 @@ uninstall:
 	-$(PREFIX)/bin/corewm-cal service remove >/dev/null 2>&1
 	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-index $(PREFIX)/bin/corewm-cal $(PREFIX)/bin/corewm-calendar $(PREFIX)/share/applications/corewm-calendar.desktop $(PREFIX)/bin/corewm-zk $(PREFIX)/bin/corewm-zettel $(PREFIX)/share/applications/corewm-zettel.desktop $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
 	rm -f $(PREFIX)/bin/core-open $(PREFIX)/share/corewm/bin/xdg-open
-	rm -f $(PREFIX)/share/applications/corewm-settings.desktop $(PREFIX)/share/applications/corewm-file.desktop
+	rm -f $(PREFIX)/share/applications/corewm-settings.desktop $(PREFIX)/share/applications/corewm-file.desktop $(PREFIX)/share/applications/corewm-file-archive.desktop
 	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
 	rm -f $(PREFIX)/bin/corewm-monarch $(PREFIX)/share/applications/corewm-monarch.desktop
 	rm -f $(PREFIX)/bin/corewm-inti $(PREFIX)/share/applications/corewm-inti.desktop

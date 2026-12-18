@@ -9,6 +9,13 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 ## Novità della 2026.12.14
 
 - **Numerazione per data**: dopo la 0.13.0 le versioni sono `ANNO.MESE.NUMERO` (tag `v2026.12.14`), come Morrigan.
+- **Archivi da altre app e da xdg (Core:File)**: comprimere ed estrarre si richiama dal terminale o da un altro programma, con la procedura di Core:File in una finestra piccola (non il file manager), l'avanzamento e, alla fine, «Apri la cartella» (la cartella estratta, o quella dell'archivio con l'archivio scelto):
+  - `corewm-file --extract FILE…`: la procedura di estrazione (contenuto, cartella di arrivo, cartella col nome dell'archivio, file già presenti, password);
+  - `corewm-file --extract-here FILE…`: subito, accanto all'archivio (in una cartella col suo nome, se non ne ha già una sola); se l'archivio è cifrato si apre la procedura per la password;
+  - `corewm-file --extract-to CARTELLA FILE…`: la procedura con la cartella di arrivo già scritta;
+  - `corewm-file --compress FILE…`: la procedura di creazione (nome, formato, livello, volumi, password).
+  Accettano anche gli URI `file://`. Con Core:File già aperto la finestra nasce nello stesso processo (`qs ipc call file archive MODO PERCORSI CARTELLA`, i percorsi uno per riga).
+  **Core:File Archivi** (`corewm-file-archive.desktop`) è il programma xdg per gli archivi: zip, 7z, rar, tar con ogni compressione, gz, bz2, xz, zst, lz, lzma, cab, iso. Compare fra le app dei tipi di archivio (Apri con, Impostazioni → App predefinite → Archivi, `xdg-mime`): aprire un archivio mostra la procedura di estrazione; l'azione «Estrai qui» estrae subito.
 - **Correzioni (Core:File)**:
   - **Estrazione** rifatta: ogni archivio si estrae prima in una cartella provvisoria nella destinazione, poi si sposta, così i file già presenti si trattano allo stesso modo con ogni formato. «Rinomina i nuovi» dà `nome (2)` (prima 7-Zip scriveva `nome_1` e con i tar i file nuovi non arrivavano affatto); «Salta» e «Sostituisci» uniscono le cartelle. Un'estrazione annullata o fallita non lascia mezzi file. Si estraggono anche i file compressi da soli (`.gz`, `.bz2`, `.xz`, `.zst`, `.lz`, `.lzma`).
   - **Elenchi che sparivano**: dopo che una cartella cambiava, l'elenco poteva restare vuoto pur avendo i file, perché la vista si spostava fuori dal contenuto (non teneva conto dell'origine della lista). Le letture della cartella in parallelo non si sovrascrivono più con una risposta vecchia; un errore passato se ne va da solo; se il motore dei file cade e riparte, le cartelle aperte si rileggono; un errore in un lavoro non fa più cadere il motore.

@@ -74,7 +74,9 @@ type Job struct {
 	State       string `json:"state"` // running, done, error, cancelled
 	Error       string `json:"error,omitempty"`
 	// Message: l'esito di un lavoro finito bene (es. chi ha firmato)
-	Message  string   `json:"message,omitempty"`
+	Message string `json:"message,omitempty"`
+	// Result: dove è finito il lavoro (archivio creato, cartella estratta)
+	Result   string   `json:"result,omitempty"`
 	Progress Progress `json:"progress"`
 	cancel   context.CancelFunc
 }
@@ -813,7 +815,12 @@ func (s *Server) op(r Request) (any, error) {
 			descr = fmt.Sprintf("%s: %d → %s", i18n.Msg("compress"), len(paths), dir)
 		}
 		id := s.job("archive", descr, func(ctx context.Context, l *Job, advance func(Progress)) error {
-			_, err := CreateArchives(ctx, spec, paths, dir, advance)
+			creati, err := CreateArchives(ctx, spec, paths, dir, advance)
+			if len(creati) > 0 {
+				s.mu.Lock()
+				l.Result = creati[0]
+				s.mu.Unlock()
+			}
 			s.changed("", dir)
 			return err
 		})
@@ -860,6 +867,11 @@ func (s *Server) op(r Request) (any, error) {
 					sp.Folder = filepath.Dir(p)
 				}
 				dest, err := ExtractArchive(ctx, p, sp, advance)
+				if err == nil {
+					s.mu.Lock()
+					l.Result = dest
+					s.mu.Unlock()
+				}
 				s.changed("", filepath.Dir(dest))
 				s.changed("", dest)
 				if err != nil {

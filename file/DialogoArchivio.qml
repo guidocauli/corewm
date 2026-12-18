@@ -47,6 +47,10 @@ Item {
     property var elenco: null            // { entries, count, size, encrypted }
     property bool propriaCartella: true
     property string sovrascrivi: "rename"
+    // il lavoro partito (per chi aspetta la fine: la finestra degli archivi)
+    signal lavoroAvviato(int id)
+    // la cartella scritta nella procedura (dove si crea o si estrae)
+    readonly property string arrivo: cartella.testo
     visible: aperto
     z: 58
 
@@ -88,16 +92,17 @@ Item {
         Core.richiesta("size", { place: "", paths: percorsi }, x => d.misura = x)
         Qt.callLater(() => { nome.input.forceActiveFocus(); nome.input.selectAll() })
     }
-    function estrai(p, voci) {
+    // dest: la cartella di arrivo proposta (vuota: quella del pannello)
+    function estrai(p, voci, dest) {
         pan = p; modo = "estrai"; percorsi = voci.map(v => v.path); errore = ""
         elenco = null; propriaCartella = true; sovrascrivi = "rename"
-        cartella.testo = p.percorso
+        cartella.testo = dest || p.percorso
         passwordEstrai.testo = ""
         aperto = true
         if (percorsi.length === 1)
             Core.richiesta("archive_list", { place: "", path: percorsi[0] }, x => d.elenco = x, e => d.errore = e)
     }
-    function chiudi() { aperto = false; password.testo = ""; conferma.testo = ""; passwordEstrai.testo = ""; if (pan) pan.forceActiveFocus() }
+    function chiudi() { aperto = false; password.testo = ""; conferma.testo = ""; passwordEstrai.testo = ""; if (pan && pan.forceActiveFocus) pan.forceActiveFocus() }
     onApertoChanged: Core.risincronizza()
     onModoChanged: Core.risincronizza()
 
@@ -111,11 +116,12 @@ Item {
                            password: fmt.password ? password.testo : "", encrypt_names: formato === "7z" && nomiCifrati,
                            separate: separati && percorsi.length > 1 }
             Core.richiesta("archive_create", { place: "", paths: percorsi, folder: cartella.testo.trim(), archive: spec },
-                           () => d.chiudi(), e => d.errore = e)
+                           x => { if (x && x.job) d.lavoroAvviato(x.job); d.chiudi() }, e => d.errore = e)
         } else {
             const spec = { folder: cartella.testo.trim(), own_folder: propriaCartella, overwrite: sovrascrivi, password: passwordEstrai.testo }
             Core.richiesta("archive_extract", { place: "", paths: percorsi, extract: spec }, x => {
                 if (x && x.password) { d.errore = Core.tr("ui.fm_arc_serve_password"); passwordEstrai.input.forceActiveFocus(); return }
+                if (x && x.job) d.lavoroAvviato(x.job)
                 d.chiudi()
             }, e => d.errore = e)
         }

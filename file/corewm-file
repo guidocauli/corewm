@@ -2,11 +2,58 @@
 # corewm-file — Core:File, il file manager di Core:WM
 # Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 #   corewm-file [CARTELLA | HOST:/CARTELLA | file:///…]
+#   corewm-file --extract FILE…            procedura di estrazione (contenuto, cartella, opzioni)
+#   corewm-file --extract-here FILE…       estrae accanto all'archivio, subito
+#   corewm-file --extract-to DIR FILE…     procedura con DIR come cartella di arrivo
+#   corewm-file --compress FILE…           procedura di creazione di un archivio
+# Le procedure degli archivi aprono una finestra piccola di Core:File (con
+# l'avanzamento), non il file manager: le usano le altre app e xdg
+# (corewm-file-archive.desktop, il programma per gli archivi).
+uso() {
+    echo "corewm-file @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"
+    echo "usage: corewm-file [FOLDER | HOST:/FOLDER | file:///…]"
+    echo "       corewm-file --extract FILE…          extraction dialog (contents, folder, options)"
+    echo "       corewm-file --extract-here FILE…     extract next to the archive, at once"
+    echo "       corewm-file --extract-to DIR FILE…   extraction dialog with DIR as destination"
+    echo "       corewm-file --compress FILE…         create-archive dialog"
+}
+MODO="" DEST=""
 case "$1" in
-    -h|--help) echo "corewm-file — Guido Cauli <guido.cauli@gmail.com>"
-               echo "usage: corewm-file [FOLDER | HOST:/FOLDER | file:///…]"; exit 0 ;;
+    -h|--help) uso; exit 0 ;;
     -v|--version) echo "corewm-file @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+    --extract|--extract-here|--compress) MODO="${1#--}"; shift ;;
+    --extract-to) MODO="extract-to"; DEST="$2"; shift 2 || { uso >&2; exit 2; } ;;
+    --extract-to=*) MODO="extract-to"; DEST="${1#--extract-to=}"; shift ;;
+    --*) uso >&2; exit 2 ;;
 esac
+# un percorso o un URI file:// (anche con %20…) diventa assoluto
+assoluto() {
+    p="$1"
+    case "$p" in
+        file://*) p="$(printf '%s\n' "${p#file://}" | LC_ALL=C awk '{
+            s = $0; o = ""; h = "0123456789abcdef"
+            while (match(s, /%[0-9A-Fa-f][0-9A-Fa-f]/)) {
+                o = o substr(s, 1, RSTART - 1) sprintf("%c", (index(h, tolower(substr(s, RSTART + 1, 1))) - 1) * 16 + index(h, tolower(substr(s, RSTART + 2, 1))) - 1)
+                s = substr(s, RSTART + 3)
+            }
+            printf "%s", o s }')" ;;
+    esac
+    case "$p" in
+        /*) printf '%s' "$p" ;;
+        *) printf '%s/%s' "$(pwd)" "$p" ;;
+    esac
+}
+if [ -n "$MODO" ]; then
+    [ $# -gt 0 ] || { uso >&2; exit 2; }
+    P=""
+    for f in "$@"; do
+        a="$(assoluto "$f")"
+        [ -e "$a" ] || { echo "corewm-file: $f: not found" >&2; exit 1; }
+        P="$P$a
+"
+    done
+    [ -n "$DEST" ] && DEST="$(assoluto "$DEST")"
+fi
 QML="${COREWM_FILE_QML:-@QML@}"
 : "${COREWM_CTL:=@CTL@}"
 # l'indice dei documenti (facoltativo: senza, niente tag e ricerca per contenuto)
@@ -38,8 +85,12 @@ fi
 export COREWM_FILE_DIR="$D" COREWM_CTL COREWM_INDEX
 # di serie una finestra nuova nel Core:File già avviato (meno memoria);
 # file.separate_process = true per un processo per finestra
-if [ "$("$COREWM_CTL" config-get file.separate_process 2>/dev/null)" != "true" ] &&
-   qs ipc -p "$QML/shell.qml" call file open "$D" >/dev/null 2>&1; then
+UNICO=1
+[ "$("$COREWM_CTL" config-get file.separate_process 2>/dev/null)" = "true" ] && UNICO=0
+if [ -n "$MODO" ]; then
+    [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file archive "$MODO" "$P" "$DEST" >/dev/null 2>&1 && exit 0
+    export COREWM_FILE_ARCHIVE_MODE="$MODO" COREWM_FILE_ARCHIVE_PATHS="$P" COREWM_FILE_ARCHIVE_DIR="$DEST"
+elif [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file open "$D" >/dev/null 2>&1; then
     exit 0
 fi
 exec qs -p "$QML/shell.qml"
