@@ -214,6 +214,25 @@ Item {
                                        pw => fin.estrai(pan, percorsi, Object.assign({}, spec, { password: pw })), Core.tr("ui.fm_estrai"))
         }, e => fin.avviso(e))
     }
+    // azione personalizzata: conferma (se chiesta), password di sudo in una
+    // finestra (se serve), poi l'uscita del comando in una finestra
+    function azione(pan, a, percorsi, password, giaConfermata) {
+        const nomi = percorsi.map(p => p.replace(/^.*\//, ""))
+        if (a.confirm && !giaConfermata) {
+            dialogo.conferma(a.name, Core.tr(a.root ? "ui.fm_azione_conferma_root" : "ui.fm_azione_conferma", nomi.join(", ")),
+                             a.name, false, () => fin.azione(pan, a, percorsi, password, true))
+            return
+        }
+        Core.richiesta("action_run", { place: "", name: a.id, paths: percorsi, folder: pan.percorso, text: password || "" }, d => {
+            if (d && d.password) {
+                dialogo.chiediPassword(Core.tr("ui.fm_azione_password_titolo"),
+                                       (d.wrong ? Core.tr("ui.fm_azione_password_sbagliata") + "\n" : "") + Core.tr("ui.fm_azione_password_testo", a.name),
+                                       pw => fin.azione(pan, a, percorsi, pw, true), Core.tr("ui.fm_azione_esegui"))
+                return
+            }
+            if (d && d.job && a.output) uscita.apri(d.job, a.name)
+        }, e => fin.avviso(e))
+    }
     // OpenPGP: procedura (cifra, decifra, chiavi), decifratura diretta, importazione
     function pgp(pan, sezione, voci) { dialogoPgp.apri(pan, sezione, voci) }
     function decifra(pan, percorsi) {
@@ -604,6 +623,7 @@ Item {
     Avvisi { id: avvisi; anchors { horizontalCenter: parent.horizontalCenter; bottom: stato.top; bottomMargin: coda.height + 14 } }
     MenuFile { id: menuFile; anchors.fill: parent; finestra: fin; onChiuso: fin.attivo.forceActiveFocus() }
     Dialogo { id: dialogo; anchors.fill: parent; onChiuso: fin.attivo.forceActiveFocus() }
+    DialogoUscita { id: uscita; anchors.fill: parent; onChiuso: fin.attivo.forceActiveFocus() }
     Proprieta { id: proprieta_; anchors.fill: parent; finestra: fin; onChiuso: fin.attivo.forceActiveFocus() }
     DialogoMount { id: dialogoMount; anchors.fill: parent; finestra: fin }
     DialogoApp { id: dialogoApp; anchors.fill: parent; finestra: fin }

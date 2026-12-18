@@ -14,7 +14,17 @@ Item {
     visible: aperto
     z: 55
     function chiudi() { aperto = false }
-    onApertoChanged: if (aperto) { tasti.forceActiveFocus(); Core.risincronizza(); Core.aggiornaIndice(); servizioStato() }
+    onApertoChanged: if (aperto) { tasti.forceActiveFocus(); Core.risincronizza(); Core.aggiornaIndice(); servizioStato(); caricaAzioni() }
+    // azioni personalizzate: tutte, anche spente e senza il loro programma
+    property var tutteAzioni: []
+    function caricaAzioni() { Core.richiesta("actions", { recursive: true }, d => { if (d) o.tutteAzioni = d }) }
+    function salvaAzione(a) {
+        Core.richiesta("action_save", { action: a }, () => { o.caricaAzioni(); Core.caricaAzioni() }, e => o.erroreAzioni = e)
+    }
+    function togliAzione(id) {
+        Core.richiesta("action_remove", { name: id }, () => { o.caricaAzioni(); Core.caricaAzioni() }, e => o.erroreAzioni = e)
+    }
+    property string erroreAzioni: ""
     // indice dei documenti: servizio, aggiornamento, cartelle
     property var servizio: null             // { installed, running }
     property bool aggiorno: false
@@ -389,6 +399,77 @@ Item {
                     font.family: Core.fontMono; font.pixelSize: 11
                 }
 
+                // --- azioni personalizzate ---
+                Titoletto { width: col.width; testo: "ui.fm_azioni_titolo" }
+                Text {
+                    width: col.width
+                    leftPadding: 10; bottomPadding: 4
+                    wrapMode: Text.Wrap
+                    text: Core.tr("ui.fm_azioni_aiuto")
+                    color: Core.c.dim_text
+                    font.family: Core.fontMono; font.pixelSize: 11
+                }
+                Repeater {
+                    model: o.tutteAzioni
+                    Item {
+                        required property var modelData
+                        readonly property var a: modelData
+                        width: col.width
+                        height: 46
+                        opacity: a.disabled || !a.available ? 0.55 : 1
+                        Rectangle { anchors.fill: parent; color: zonaAz.hovered ? Core.alfa(Core.c.accent, 0.04) : "transparent" }
+                        HoverHandler { id: zonaAz }
+                        Column {
+                            x: 10; anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - comandiAz.width - 30
+                            spacing: 2
+                            Text {
+                                width: parent.width; elide: Text.ElideRight
+                                text: a.name + (a.root ? "  · sudo" : "") + (a.builtin ? "  · " + Core.tr(a.customized ? "ui.fm_azione_di_serie_cambiata" : "ui.fm_azione_di_serie") : "")
+                                      + (!a.available ? "  · " + Core.tr("ui.fm_azione_manca_programma") : "")
+                                color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: 13
+                            }
+                            Text {
+                                width: parent.width; elide: Text.ElideRight
+                                text: (a.patterns || []).concat(a.mime || []).join(" ") + "  →  " + a.command
+                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                            }
+                        }
+                        Row {
+                            id: comandiAz
+                            anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                            spacing: 6
+                            Pulsante {
+                                testo: Core.tr(a.disabled ? "ui.fm_azione_attiva" : "ui.fm_azione_spegni"); dimensione: 10; implicitHeight: 26
+                                onPremuto: o.salvaAzione(Object.assign({}, a, { disabled: !a.disabled }))
+                            }
+                            Pulsante {
+                                testo: Core.tr("ui.fm_azione_modifica"); dimensione: 10; implicitHeight: 26
+                                onPremuto: dialogoAzione.apri(a)
+                            }
+                            Pulsante {
+                                visible: !a.builtin || a.customized
+                                testo: Core.tr(a.builtin ? "ui.fm_azione_ripristina" : "ui.fm_azione_togli"); dimensione: 10; implicitHeight: 26
+                                colore: a.builtin ? Core.c.accent : Core.c.critical; contorno: true
+                                onPremuto: o.togliAzione(a.id)
+                            }
+                        }
+                    }
+                }
+                Item {
+                    width: col.width; height: 42
+                    Pulsante {
+                        x: 10; anchors.verticalCenter: parent.verticalCenter
+                        testo: "+ " + Core.tr("ui.fm_azione_nuova"); dimensione: 11; implicitHeight: 28
+                        onPremuto: dialogoAzione.apri(null)
+                    }
+                    Text {
+                        anchors { left: parent.left; leftMargin: 170; right: parent.right; verticalCenter: parent.verticalCenter }
+                        text: o.erroreAzioni; elide: Text.ElideRight
+                        color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: 11
+                    }
+                }
+
                 // --- tasti ---
                 Titoletto { width: col.width; testo: "ui.fm_opz_tasti" }
                 Grid {
@@ -426,4 +507,5 @@ Item {
             }
         }
     }
+    DialogoAzione { id: dialogoAzione; anchors.fill: parent; onSalva: a => o.salvaAzione(a) }
 }

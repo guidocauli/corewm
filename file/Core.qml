@@ -372,6 +372,7 @@ Singleton {
         stderr: SplitParser { onRead: riga => console.warn("corewm-fm:", riga) }
         onStarted: {
             root.motoreVivo = true
+            root.caricaAzioni()
             if (++root.avviiMotore > 1) Qt.callLater(root.motoreRiavviato)
             root.richiesta("ciao", {}, d => root.cartellaMiniature = d.thumbs || "")
             root.richiesta("archive_formats", {}, d => root.formatiArchivio = d)
@@ -391,6 +392,26 @@ Singleton {
         }
     }
     Timer { id: riavvio; interval: 1500; onTriggered: motore.running = true }
+
+    // --- azioni personalizzate (file-actions.toml e quelle di serie) -------------
+    property var azioni: []
+    function caricaAzioni() { richiesta("actions", {}, d => { if (d) azioni = d }) }
+    function _glob(m) {
+        return new RegExp("^" + m.toLowerCase().replace(/[.+^${}()|\\[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$")
+    }
+    // le azioni che valgono per queste voci (file locali)
+    function azioniPer(vs) {
+        if (!vs.length) return []
+        return azioni.filter(a => {
+            if (vs.length > 1 && !a.multiple) return false
+            return vs.every(v => {
+                if (v.dir && !a.folders) return false
+                const n = v.name.toLowerCase()
+                return (a.patterns || []).some(m => _glob(m).test(n))
+                    || (a.mime || []).some(m => m === v.mime || (m.endsWith("/*") && (v.mime || "").indexOf(m.slice(0, -1)) === 0))
+            })
+        })
+    }
     property int avviiMotore: 0
     signal motoreRiavviato()
     // i lavori finiti spariscono dopo un po' (gli errori restano)

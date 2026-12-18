@@ -19,6 +19,12 @@ Il file manager.
 - procedure di compressione ed estrazione
 - da altre app e da xdg: corewm-file --extract, --extract-here, --compress
 
+## Azioni personalizzate
+
+- le azioni di serie per distribuzione (installare pacchetti, Flatpak, AppImage)
+- crearne una: nomi o tipi di file, comando e segnaposto, con sudo, uscita, conferma
+- file-actions.toml
+
 ## Cifratura OpenPGP
 
 

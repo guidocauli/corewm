@@ -637,6 +637,14 @@ FocusScope {
         // applicazione per tipo: uno o più file dello stesso tipo
         if (vs.length > 0 && vs.every(v => !v.dir && v.mime && v.mime === vs[0].mime))
             voci.push({ text: Core.tr("ui.fm_app_per_tipo"), azione: () => finestra.appPerTipo(pan, vs) })
+        // azioni personalizzate per questi tipi di file (su questa macchina)
+        if (luogo === "" && !nelCestino) {
+            const az = Core.azioniPer(vs)
+            if (az.length) voci.push({ separatore: true, title: Core.tr("ui.fm_azioni") })
+            for (const a of az)
+                voci.push({ text: a.name + (a.confirm || a.root ? "…" : ""), azione: () => finestra.azione(pan, a, vs.map(v => v.path)) })
+            if (az.length) voci.push({ separatore: true })
+        }
         // tag (indice dei documenti, file locali)
         if (Core.indiceAttivo && luogo === "" && vs.every(v => !v.dir))
             voci.push({ text: Core.tr("ui.fm_tag") + "…", azione: () => finestra.proprieta(pan, vs, "tag") })

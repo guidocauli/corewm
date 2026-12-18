@@ -64,6 +64,7 @@ type Request struct {
 	Archive    *ArchiveSpec `json:"archive"`
 	Extract    *ExtractSpec `json:"extract"`
 	Pgp        *PgpEncrypt  `json:"pgp"`
+	Action     *Azione      `json:"action"`
 }
 
 // Lavoro è un'operazione lunga (copia, spostamento, eliminazione, ricerca…).
@@ -77,6 +78,8 @@ type Job struct {
 	Message string `json:"message,omitempty"`
 	// Result: dove è finito il lavoro (archivio creato, cartella estratta)
 	Result   string   `json:"result,omitempty"`
+	// Output: l'uscita di un comando (azioni personalizzate), le ultime righe
+	Output   string   `json:"output,omitempty"`
 	Progress Progress `json:"progress"`
 	cancel   context.CancelFunc
 }
@@ -788,6 +791,17 @@ func (s *Server) op(r Request) (any, error) {
 			return nil
 		})
 		return map[string]int{"job": id}, nil
+	case "actions":
+		return Azioni(i18n.Activate(), r.Recursive)
+	case "action_save":
+		if r.Action == nil {
+			return nil, i18n.Errorf("invalid request")
+		}
+		return nil, SalvaAzione(*r.Action)
+	case "action_remove":
+		return nil, TogliAzione(r.Name)
+	case "action_run":
+		return s.eseguiAzione(r)
 	case "archive_formats":
 		return ArchiveFormats(), nil
 	case "archive_list":
@@ -1494,4 +1508,99 @@ func freeSpace(f FS, p string) (any, error) {
 		return map[string]uint64{"free": v.FreeSpace(), "total": v.TotalSpace()}, nil
 	}
 	return nil, i18n.Errorf("free space not available")
+}
+
+// eseguiAzione: un'azione personalizzata sui file scelti (solo su questa
+// macchina). Con root la password di sudo arriva in r.Text: se manca o è
+// sbagliata si risponde {"password": true} e Core:File la chiede.
+func (s *Server) eseguiAzione(r Request) (any, error) {
+	if r.Place != "" {
+		return nil, i18n.Errorf("actions only on this machine")
+	}
+	l, err := Azioni(i18n.Activate(), false)
+	if err != nil {
+		return nil, err
+	}
+	var a *Azione
+	for i := range l {
+		if l[i].ID == r.Name {
+			a = &l[i]
+		}
+	}
+	if a == nil {
+		return nil, i18n.Errorf("action not found: %s", r.Name)
+	}
+	paths := make([]string, len(r.Paths))
+	nomi := make([]string, len(r.Paths))
+	cartelle := make([]bool, len(r.Paths))
+	mime := make([]string, len(r.Paths))
+	for i, p := range r.Paths {
+		paths[i] = Clean(Local{}, p)
+		nomi[i] = filepath.Base(paths[i])
+		if st, err := os.Stat(paths[i]); err == nil {
+			cartelle[i] = st.IsDir()
+		}
+		mime[i] = mimeDi(paths[i])
+	}
+	if !a.Vale(nomi, mime, cartelle) {
+		return nil, i18n.Errorf("the action does not apply to these files")
+	}
+	dir := Clean(Local{}, r.Folder)
+	if r.Folder == "" && len(paths) > 0 {
+		dir = filepath.Dir(paths[0])
+	}
+	password := r.Text
+	if a.Root {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		serve, err := ControllaSudo(ctx, password)
+		cancel()
+		if errors.Is(err, ErrSudo) {
+			return map[string]bool{"password": true, "wrong": true}, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if serve && password == "" {
+			return map[string]bool{"password": true}, nil
+		}
+	}
+	descr := a.Nome + ": " + nomi[0]
+	if len(nomi) > 1 {
+		descr = fmt.Sprintf("%s: %d", a.Nome, len(nomi))
+	}
+	azione := *a
+	id := s.job("action", descr, func(ctx context.Context, l *Job, advance func(Progress)) error {
+		var ultimo time.Time
+		scrivi := func(t string) {
+			s.mu.Lock()
+			o := l.Output + t
+			if len(o) > 64*1024 {
+				o = o[len(o)-64*1024:]
+				if i := strings.IndexByte(o, '\n'); i >= 0 {
+					o = o[i+1:]
+				}
+			}
+			l.Output = o
+			pr := l.Progress
+			s.mu.Unlock()
+			// al più cinque aggiornamenti al secondo
+			if time.Since(ultimo) > 200*time.Millisecond {
+				ultimo = time.Now()
+				advance(pr)
+			}
+		}
+		err := EseguiAzione(ctx, azione, paths, dir, password, scrivi)
+		s.changed("", dir)
+		return err
+	})
+	return map[string]int{"job": id}, nil
+}
+
+func mimeDi(p string) string {
+	st, err := os.Stat(p)
+	if err != nil {
+		return ""
+	}
+	m, _ := Kind(filepath.Base(p), st.IsDir(), st.Mode().Perm()&0o111 != 0, st.Mode())
+	return m
 }
