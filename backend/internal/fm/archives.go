@@ -115,6 +115,8 @@ func ArchiveKind(name string) string {
 		{".tar.lz", "tar.lz"}, {".tar.lzma", "tar.lzma"}, {".tar", "tar"},
 		{".zip", "zip"}, {".jar", "zip"}, {".7z", "7z"}, {".rar", "7z"}, {".iso", "7z"}, {".cab", "7z"},
 		{".7z.001", "7z"}, {".zip.001", "7z"},
+		// un file solo, compresso (non un tar): si estrae il file
+		{".gz", "gz"}, {".bz2", "bz2"}, {".xz", "xz"}, {".zst", "zst"}, {".lz", "lz"}, {".lzma", "lzma"},
 	} {
 		if strings.HasSuffix(n, x.suf) {
 			return x.kind
@@ -127,7 +129,8 @@ func ArchiveKind(name string) string {
 func baseName(name string) string {
 	n := strings.ToLower(name)
 	for _, suf := range []string{".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tar.lzma", ".tar.lz", ".7z.001", ".zip.001",
-		".tgz", ".tbz2", ".tbz", ".txz", ".tzst", ".tar", ".zip", ".jar", ".7z", ".rar", ".iso", ".cab"} {
+		".tgz", ".tbz2", ".tbz", ".txz", ".tzst", ".tar", ".zip", ".jar", ".7z", ".rar", ".iso", ".cab",
+		".gz", ".bz2", ".xz", ".zst", ".lzma", ".lz"} {
 		if strings.HasSuffix(n, suf) {
 			return name[:len(name)-len(suf)]
 		}
@@ -623,6 +626,13 @@ func ListArchive(ctx context.Context, p string) (ArchiveListing, error) {
 	switch {
 	case kind == "":
 		return l, i18n.Errorf("not an archive: %s", filepath.Base(p))
+	case singolo(kind):
+		// un file compresso: dentro c'è il file col nome senza estensione
+		st, err := os.Stat(p)
+		if err != nil {
+			return l, err
+		}
+		add(ArchiveEntry{Name: baseName(filepath.Base(p)), Size: st.Size()})
 	case strings.HasPrefix(kind, "tar"):
 		r, closeIt, err := tarReader(ctx, p, kind)
 		if err != nil {
@@ -716,29 +726,51 @@ func safeJoin(dest, name string) (string, error) {
 	return p, nil
 }
 
-// ExtractArchive estrae un archivio e restituisce la cartella di arrivo.
+// singolo: un file compresso da solo (gz, bz2, xz, zst, lz, lzma)
+func singolo(kind string) bool {
+	switch kind {
+	case "gz", "bz2", "xz", "zst", "lz", "lzma":
+		return true
+	}
+	return false
+}
+
+// ExtractArchive estrae un archivio e restituisce dove è finito (la
+// cartella creata, o la cartella di arrivo).
+//
+// Tutto si estrae prima in una cartella provvisoria nascosta dentro la
+// destinazione (stesso file system: poi si sposta e basta), così i
+// conflitti si risolvono allo stesso modo per ogni formato:
+//   - rename: una voce che c'è già arriva col nome libero ("dati (2)");
+//   - skip: restano i file che ci sono (nelle cartelle si aggiunge il resto);
+//   - replace: i file dell'archivio prendono il posto di quelli che ci sono.
+//
+// Con OwnFolder l'archivio va in una cartella col suo nome; se dentro c'è
+// già una sola cartella, resta quella (niente "dati/dati/…").
 func ExtractArchive(ctx context.Context, p string, spec ExtractSpec, advance func(Progress)) (string, error) {
 	kind := ArchiveKind(filepath.Base(p))
 	if kind == "" {
 		return "", i18n.Errorf("not an archive: %s", filepath.Base(p))
 	}
 	dest := filepath.Clean(spec.Folder)
-	if dest == "" || dest == "." {
+	if spec.Folder == "" || dest == "." {
 		dest = filepath.Dir(p)
 	}
 	if st, err := os.Stat(dest); err != nil || !st.IsDir() {
 		return "", i18n.Errorf("%s is not a folder", dest)
 	}
-	if spec.OwnFolder {
-		dest = filepath.Join(dest, FreeName(Local{}, dest, baseName(filepath.Base(p))))
-		if err := os.Mkdir(dest, 0o755); err != nil {
-			return "", err
-		}
+	if singolo(kind) {
+		spec.OwnFolder = false // un file solo: niente cartella intorno
 	}
 	st, err := os.Stat(p)
 	if err != nil {
 		return "", err
 	}
+	tmp, err := os.MkdirTemp(dest, ".corewm-estrazione-")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(tmp)
 	total := st.Size()
 	if kind == "zip" && sevenZip() == "" {
 		// estrazione in Go: l'avanzamento conta i byte estratti
@@ -753,62 +785,186 @@ func ExtractArchive(ctx context.Context, p string, spec ExtractSpec, advance fun
 	var done int64
 	tick := throttled(func() { advance(Progress{BytesDone: done, BytesTotal: total, Current: filepath.Base(p)}) })
 	switch {
+	case singolo(kind):
+		err = extractSingle(ctx, p, kind, tmp, &done, tick)
 	case strings.HasPrefix(kind, "tar") && has("tar"):
-		err = extractTar(ctx, p, kind, dest, spec.Overwrite, total, &done, tick)
+		err = extractTar(ctx, p, kind, tmp, total, &done, tick)
 	case sevenZip() != "":
-		ow := map[string]string{"skip": "-aos", "replace": "-aoa"}[spec.Overwrite]
-		if ow == "" {
-			ow = "-aou"
-		}
-		err = run7z(ctx, dest, []string{"x", "-bsp1", "-bso0", "-bse2", "-y", ow, "-p" + spec.Password, "-o" + dest, "--", p}, total, &done, tick)
+		err = run7z(ctx, tmp, []string{"x", "-bsp1", "-bso0", "-bse2", "-y", "-aoa", "-p" + spec.Password, "-o" + tmp, "--", p}, total, &done, tick)
 	case kind == "zip":
-		err = extractZip(ctx, p, dest, spec.Overwrite, &done, tick)
+		err = extractZip(ctx, p, tmp, &done, tick)
 	default:
 		err = i18n.Errorf("%s is not installed", "7zip")
 	}
-	if err != nil && spec.OwnFolder {
-		// la cartella creata vuota se ne va (con un errore a metà resta)
-		_ = os.Remove(dest)
+	if err != nil {
+		return dest, err
 	}
-	if err == nil && spec.OwnFolder {
-		dest = flatten(dest)
+	// le cartelle dell'archivio devono potersi attraversare e svuotare
+	// (archivi con cartelle senza permesso di scrittura)
+	_ = filepath.WalkDir(tmp, func(q string, d fs.DirEntry, e error) error {
+		if e == nil && d.IsDir() {
+			if i, err := d.Info(); err == nil && i.Mode().Perm()&0o700 != 0o700 {
+				_ = os.Chmod(q, i.Mode().Perm()|0o700)
+			}
+		}
+		return nil
+	})
+	voci, err := os.ReadDir(tmp)
+	if err != nil {
+		return dest, err
 	}
-	return dest, err
+	if spec.OwnFolder {
+		// una sola cartella in cima: è lei la cartella dell'archivio
+		if len(voci) == 1 && voci[0].IsDir() {
+			arrivo := filepath.Join(dest, FreeName(Local{}, dest, voci[0].Name()))
+			return arrivo, os.Rename(filepath.Join(tmp, voci[0].Name()), arrivo)
+		}
+		arrivo := filepath.Join(dest, FreeName(Local{}, dest, baseName(filepath.Base(p))))
+		if err := os.Mkdir(arrivo, 0o755); err != nil {
+			return dest, err
+		}
+		for _, v := range voci {
+			if err := os.Rename(filepath.Join(tmp, v.Name()), filepath.Join(arrivo, v.Name())); err != nil {
+				return arrivo, err
+			}
+		}
+		return arrivo, nil
+	}
+	for _, v := range voci {
+		if ctx.Err() != nil {
+			return dest, ctx.Err()
+		}
+		if err := sposta(filepath.Join(tmp, v.Name()), dest, v.Name(), spec.Overwrite); err != nil {
+			return dest, err
+		}
+	}
+	return dest, nil
 }
 
-// flatten: se la cartella creata contiene solo una cartella (l'archivio
-// aveva già la sua cartella in cima), resta quella, col suo nome, al posto
-// della cartella creata: niente "dati/dati/…".
-func flatten(dest string) string {
-	l, err := os.ReadDir(dest)
-	if err != nil || len(l) != 1 || !l[0].IsDir() || l[0].Type()&fs.ModeSymlink != 0 {
-		return dest
+// sposta porta src in dir/nome secondo la scelta per i conflitti: rename
+// dà alla voce un nome libero; con skip e replace le cartelle si uniscono,
+// voce per voce.
+func sposta(src, dir, nome, conflitto string) error {
+	dst := filepath.Join(dir, nome)
+	di, err := os.Lstat(dst)
+	if err != nil {
+		return os.Rename(src, dst)
 	}
-	parent, name := filepath.Dir(dest), l[0].Name()
-	tmp := filepath.Join(parent, FreeName(Local{}, parent, "."+name+".corewm"))
-	if os.Rename(filepath.Join(dest, name), tmp) != nil {
-		return dest
+	si, err := os.Lstat(src)
+	if err != nil {
+		return err
 	}
-	if os.Remove(dest) != nil {
-		_ = os.Rename(tmp, filepath.Join(dest, name))
-		return dest
+	switch conflitto {
+	case "skip", "replace":
+		if si.IsDir() && di.IsDir() {
+			voci, err := os.ReadDir(src)
+			if err != nil {
+				return err
+			}
+			for _, v := range voci {
+				if err := sposta(filepath.Join(src, v.Name()), dst, v.Name(), conflitto); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		if conflitto == "skip" {
+			return nil
+		}
+		// replace: via quello che c'è (mai attraverso un collegamento)
+		if err := os.RemoveAll(dst); err != nil {
+			return err
+		}
+		return os.Rename(src, dst)
+	default:
+		return os.Rename(src, filepath.Join(dir, FreeName(Local{}, dir, nome)))
 	}
-	target := filepath.Join(parent, FreeName(Local{}, parent, name))
-	if os.Rename(tmp, target) != nil {
-		return tmp
-	}
-	return target
 }
 
-func extractTar(ctx context.Context, p, kind, dest, overwrite string, total int64, done *int64, tick func()) error {
+// extractSingle: un file compresso da solo, col nome senza estensione
+func extractSingle(ctx context.Context, p, kind, dest string, done *int64, tick func()) error {
+	f, err := os.Open(p)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	in := io.Reader(&counter{r: f, done: done, tick: tick})
+	var chiudi func() error
+	switch kind {
+	case "gz":
+		g, err := gzip.NewReader(bufio.NewReader(in))
+		if err != nil {
+			return err
+		}
+		defer g.Close()
+		in = g
+	case "bz2":
+		in = bzip2.NewReader(bufio.NewReader(in))
+	default:
+		prog := map[string]string{"xz": "xz", "lzma": "xz", "zst": "zstd", "lz": "lzip"}[kind]
+		if !has(prog) {
+			return i18n.Errorf("%s is not installed", prog)
+		}
+		c := exec.CommandContext(ctx, prog, "-dc")
+		c.Stdin = in
+		var stderr strings.Builder
+		c.Stderr = &stderr
+		out, err := c.StdoutPipe()
+		if err != nil {
+			return err
+		}
+		if err := c.Start(); err != nil {
+			return err
+		}
+		chiudi = func() error {
+			if e := c.Wait(); e != nil {
+				if m := strings.TrimSpace(stderr.String()); m != "" {
+					return errors.New(m)
+				}
+				return e
+			}
+			return nil
+		}
+		in = out
+	}
+	nome := baseName(filepath.Base(p))
+	if nome == filepath.Base(p) || nome == "" {
+		nome += ".out"
+	}
+	o, err := os.OpenFile(filepath.Join(dest, nome), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(o, in)
+	if chiudi != nil {
+		if e := chiudi(); err == nil {
+			err = e
+		}
+	}
+	if cerr := o.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil && ctx.Err() != nil {
+		err = ctx.Err()
+	}
+	if err == nil {
+		_ = os.Chtimes(filepath.Join(dest, nome), time.Now(), statMtime(p))
+	}
+	return err
+}
+
+func statMtime(p string) time.Time {
+	if st, err := os.Stat(p); err == nil {
+		return st.ModTime()
+	}
+	return time.Now()
+}
+
+func extractTar(ctx context.Context, p, kind, dest string, total int64, done *int64, tick func()) error {
 	flag := map[string]string{"tar": "", "tar.gz": "-z", "tar.bz2": "-j", "tar.xz": "-J", "tar.zst": "--zstd", "tar.lz": "--lzip", "tar.lzma": "--lzma"}[kind]
 	args := []string{"-x", "-f", "-", "-C", dest, "--no-same-owner"}
 	if flag != "" {
 		args = append(args, flag)
-	}
-	if overwrite == "skip" || overwrite == "rename" {
-		// tar non rinomina: si tengono i file che ci sono già
-		args = append(args, "--skip-old-files")
 	}
 	f, err := os.Open(p)
 	if err != nil {
@@ -827,7 +983,7 @@ func extractTar(ctx context.Context, p, kind, dest, overwrite string, total int6
 	return nil
 }
 
-func extractZip(ctx context.Context, p, dest, overwrite string, done *int64, tick func()) error {
+func extractZip(ctx context.Context, p, dest string, done *int64, tick func()) error {
 	z, err := zip.OpenReader(p)
 	if err != nil {
 		return err
@@ -853,17 +1009,10 @@ func extractZip(ctx context.Context, p, dest, overwrite string, done *int64, tic
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 			return err
 		}
+		// la cartella provvisoria è vuota: un doppione nell'archivio vince l'ultimo
 		if _, err := os.Lstat(target); err == nil {
-			switch overwrite {
-			case "skip":
-				continue
-			case "replace":
-				// mai attraverso un collegamento che c'era già: lo si toglie
-				if err := os.Remove(target); err != nil {
-					return err
-				}
-			default:
-				target = filepath.Join(filepath.Dir(target), FreeName(Local{}, filepath.Dir(target), filepath.Base(target)))
+			if err := os.Remove(target); err != nil {
+				return err
 			}
 		}
 		in, err := f.Open()

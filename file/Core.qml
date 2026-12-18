@@ -230,15 +230,20 @@ Singleton {
         const l = [[".tar.gz", "tar.gz"], [".tgz", "tar.gz"], [".tar.bz2", "tar.bz2"], [".tbz2", "tar.bz2"], [".tbz", "tar.bz2"],
                    [".tar.xz", "tar.xz"], [".txz", "tar.xz"], [".tar.zst", "tar.zst"], [".tzst", "tar.zst"], [".tar.lz", "tar.lz"],
                    [".tar.lzma", "tar.lzma"], [".tar", "tar"], [".zip", "zip"], [".jar", "zip"], [".7z", "7z"], [".rar", "7z"],
-                   [".iso", "7z"], [".cab", "7z"], [".7z.001", "7z"], [".zip.001", "7z"]]
+                   [".iso", "7z"], [".cab", "7z"], [".7z.001", "7z"], [".zip.001", "7z"],
+                   // un file solo, compresso: si estrae il file
+                   [".gz", "gz"], [".bz2", "bz2"], [".xz", "xz"], [".zst", "zst"], [".lz", "lz"], [".lzma", "lzma"]]
         for (const [s, k] of l) if (n.endsWith(s)) return k
         return ""
     }
+    // un file compresso da solo (non un archivio con più voci)
+    function fileCompresso(nome) { return ["gz", "bz2", "xz", "zst", "lz", "lzma"].indexOf(tipoArchivio(nome)) >= 0 }
     // il nome senza estensione d'archivio ("dati.tar.gz" → "dati")
     function senzaArchivio(nome) {
         const n = String(nome).toLowerCase()
         for (const s of [".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tar.lzma", ".tar.lz", ".7z.001", ".zip.001", ".tgz", ".tbz2",
-                         ".tbz", ".txz", ".tzst", ".tar", ".zip", ".jar", ".7z", ".rar", ".iso", ".cab"])
+                         ".tbz", ".txz", ".tzst", ".tar", ".zip", ".jar", ".7z", ".rar", ".iso", ".cab",
+                         ".gz", ".bz2", ".xz", ".zst", ".lzma", ".lz"])
             if (n.endsWith(s)) return nome.slice(0, nome.length - s.length)
         return nome
     }
@@ -367,6 +372,7 @@ Singleton {
         stderr: SplitParser { onRead: riga => console.warn("corewm-fm:", riga) }
         onStarted: {
             root.motoreVivo = true
+            if (++root.avviiMotore > 1) Qt.callLater(root.motoreRiavviato)
             root.richiesta("ciao", {}, d => root.cartellaMiniature = d.thumbs || "")
             root.richiesta("archive_formats", {}, d => root.formatiArchivio = d)
             root.richiesta("pgp_keys", {}, () => root.pgp = true, () => root.pgp = false)
@@ -385,6 +391,8 @@ Singleton {
         }
     }
     Timer { id: riavvio; interval: 1500; onTriggered: motore.running = true }
+    property int avviiMotore: 0
+    signal motoreRiavviato()
     // i lavori finiti spariscono dopo un po' (gli errori restano)
     Timer {
         id: pulisci

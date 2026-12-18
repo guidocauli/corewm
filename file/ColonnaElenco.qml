@@ -21,8 +21,9 @@ Item {
     readonly property int altezzaRiga: Math.max(26, lato + 8, Core.corpo + 14)
 
     function scorri(d) {
+        // dalla cima del contenuto (originY), non da 0: vedi Pannello.portaA
         const max = Math.max(0, l.contentHeight - l.height)
-        l.contentY = Math.max(0, Math.min(max, l.contentY - d * 0.6))
+        l.contentY = l.originY + Math.max(0, Math.min(max, l.contentY - l.originY - d * 0.6))
     }
     function posiziona() {
         const i = voci.findIndex(v => v.path === evidenziato)

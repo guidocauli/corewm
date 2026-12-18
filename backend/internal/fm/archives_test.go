@@ -6,6 +6,7 @@ import (
 	"archive/zip"
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -208,5 +209,75 @@ func TestExtractFlatten(t *testing.T) {
 	// una sola cartella in cima: resta lei (dati/, che c'è già: «dati (2)»), niente solo/dati/…
 	if _, err := os.Stat(filepath.Join(out, "a.txt")); err != nil || filepath.Base(out) == "solo" {
 		t.Fatalf("appiattimento: %s %v", out, err)
+	}
+}
+
+// Estrazione di ogni formato con le tre scelte per i conflitti: lo stesso
+// risultato per tutti (prima si estrae in una cartella provvisoria).
+func TestEstrazioneConflitti(t *testing.T) {
+	base := t.TempDir()
+	src := filepath.Join(base, "src")
+	os.MkdirAll(filepath.Join(src, "progetto", "sub"), 0o755)
+	os.WriteFile(filepath.Join(src, "progetto", "a.txt"), []byte("nuovo"), 0o644)
+	os.WriteFile(filepath.Join(src, "progetto", "sub", "b.txt"), []byte("b"), 0o644)
+	os.WriteFile(filepath.Join(src, "sciolto.txt"), []byte("nuovo"), 0o644)
+	arch := filepath.Join(base, "arch")
+	os.MkdirAll(arch, 0o755)
+	crea := func(args ...string) {
+		c := exec.Command(args[0], args[1:]...)
+		c.Dir = src
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v %s", args, err, out)
+		}
+	}
+	nomi := []string{"a.tar.gz", "a.tar.xz"}
+	crea("tar", "-czf", filepath.Join(arch, "a.tar.gz"), "progetto", "sciolto.txt")
+	crea("tar", "-cJf", filepath.Join(arch, "a.tar.xz"), "progetto", "sciolto.txt")
+	if sevenZip() != "" {
+		crea(sevenZip(), "a", "-tzip", filepath.Join(arch, "a.zip"), "progetto", "sciolto.txt")
+		crea(sevenZip(), "a", filepath.Join(arch, "a.7z"), "progetto", "sciolto.txt")
+		nomi = append(nomi, "a.zip", "a.7z")
+	}
+	leggi := func(p string) string { b, _ := os.ReadFile(p); return string(b) }
+	for _, n := range nomi {
+		for _, scelta := range []string{"rename", "skip", "replace"} {
+			dest := filepath.Join(base, "out", n, scelta)
+			os.MkdirAll(filepath.Join(dest, "progetto"), 0o755)
+			os.WriteFile(filepath.Join(dest, "progetto", "a.txt"), []byte("vecchio"), 0o644)
+			os.WriteFile(filepath.Join(dest, "sciolto.txt"), []byte("vecchio"), 0o644)
+			if _, err := ExtractArchive(context.Background(), filepath.Join(arch, n), ExtractSpec{Folder: dest, Overwrite: scelta}, func(Progress) {}); err != nil {
+				t.Fatalf("%s %s: %v", n, scelta, err)
+			}
+			a, sc := leggi(filepath.Join(dest, "progetto", "a.txt")), leggi(filepath.Join(dest, "sciolto.txt"))
+			b := leggi(filepath.Join(dest, "progetto", "sub", "b.txt"))
+			switch scelta {
+			case "rename":
+				if a != "vecchio" || sc != "vecchio" || leggi(filepath.Join(dest, "progetto (2)", "a.txt")) != "nuovo" || leggi(filepath.Join(dest, "sciolto (2).txt")) != "nuovo" {
+					t.Errorf("%s rename: a=%q sciolto=%q", n, a, sc)
+				}
+			case "skip":
+				if a != "vecchio" || sc != "vecchio" || b != "b" {
+					t.Errorf("%s skip: a=%q sciolto=%q b=%q", n, a, sc, b)
+				}
+			case "replace":
+				if a != "nuovo" || sc != "nuovo" || b != "b" {
+					t.Errorf("%s replace: a=%q sciolto=%q b=%q", n, a, sc, b)
+				}
+			}
+			// la cartella provvisoria non resta
+			if l, _ := filepath.Glob(filepath.Join(dest, ".corewm-estrazione-*")); len(l) > 0 {
+				t.Errorf("%s: cartella provvisoria rimasta", n)
+			}
+		}
+	}
+	// un file compresso da solo
+	gz := filepath.Join(arch, "nota.txt.gz")
+	crea("sh", "-c", "gzip -c sciolto.txt > "+gz)
+	d, err := ExtractArchive(context.Background(), gz, ExtractSpec{Folder: base, OwnFolder: true}, func(Progress) {})
+	if err != nil || leggi(filepath.Join(base, "nota.txt")) != "nuovo" || d != base {
+		t.Errorf("gz: %q %v", d, err)
+	}
+	if l, err := ListArchive(context.Background(), gz); err != nil || len(l.Entries) != 1 || l.Entries[0].Name != "nota.txt" {
+		t.Errorf("elenco gz: %+v %v", l, err)
 	}
 }

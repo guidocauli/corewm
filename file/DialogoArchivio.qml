@@ -341,7 +341,8 @@ Item {
 
                 // ------------------------------------------------ estrai
                 Riga {
-                    visible: d.modo === "estrai"
+                    // i file compressi da soli (.gz, .xz…) si estraggono sempre lì
+                    visible: d.modo === "estrai" && !d.percorsi.every(p => Core.fileCompresso(p))
                     etichetta: Core.tr("ui.fm_arc_propria")
                     Interruttore2 { acceso: d.propriaCartella; onCambiato: d.propriaCartella = !d.propriaCartella }
                 }

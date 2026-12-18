@@ -6,7 +6,12 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
-## Novità della 0.14.0
+## Novità della 2026.12.14
+
+- **Numerazione per data**: dopo la 0.13.0 le versioni sono `ANNO.MESE.NUMERO` (tag `v2026.12.14`), come Morrigan.
+- **Correzioni (Core:File)**:
+  - **Estrazione** rifatta: ogni archivio si estrae prima in una cartella provvisoria nella destinazione, poi si sposta, così i file già presenti si trattano allo stesso modo con ogni formato. «Rinomina i nuovi» dà `nome (2)` (prima 7-Zip scriveva `nome_1` e con i tar i file nuovi non arrivavano affatto); «Salta» e «Sostituisci» uniscono le cartelle. Un'estrazione annullata o fallita non lascia mezzi file. Si estraggono anche i file compressi da soli (`.gz`, `.bz2`, `.xz`, `.zst`, `.lz`, `.lzma`).
+  - **Elenchi che sparivano**: dopo che una cartella cambiava, l'elenco poteva restare vuoto pur avendo i file, perché la vista si spostava fuori dal contenuto (non teneva conto dell'origine della lista). Le letture della cartella in parallelo non si sovrascrivono più con una risposta vecchia; un errore passato se ne va da solo; se il motore dei file cade e riparte, le cartelle aperte si rileggono; un errore in un lavoro non fa più cadere il motore.
 
 - **Pacchetti con i binari per linux-amd64 e linux-arm64**: le release su GitHub si compilano da sole (GitHub Actions, a ogni tag) e hanno i pacchetti con corewmctl, corewm-index, corewm-cal, corewm-zk e ION già compilati; l'installatore li riconosce e non chiede né Go né Rust. `make dist-bin` fa lo stesso pacchetto per la macchina su cui si è. Vedi «Installazione».
 - **«Sfoglia…» per tutti i percorsi**: in Core:WM e nelle sue app ogni percorso si sceglie con il selettore comune, oltre che scrivendolo. Il selettore ora sceglie anche le cartelle e dove salvare un file (resta il nome scritto); il nuovo campo comune `CampoPercorso` lo porta con sé. Dove: cartella delle note della linguetta Note, cartelle dell'indice dei documenti, destinazione di archivi e cifratura PGP e file della chiave SSH dei montaggi (Core:File), file da importare ed esportare (Core:Cal), cartella delle note e sottocartelle (Core:Zettel), cartella degli sfondi a rotazione e destinazione dei temi esportati (Inti); chiavi SSH, sfondi, suoni e temi da importare l'avevano già.

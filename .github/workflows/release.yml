@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag da compilare e pubblicare (es. v0.14.0)"
+        description: "Tag da compilare e pubblicare (es. v2026.12.14)"
         required: true
 
 permissions:

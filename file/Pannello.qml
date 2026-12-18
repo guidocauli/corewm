@@ -105,8 +105,10 @@ FocusScope {
         const vecchio = percorso
         percorso = p
         const n = ++giroVai
+        const k = ++giroElenco
         Core.richiesta("list", { place: nuovoLuogo, path: p, hidden: nascosti }, d => {
             if (n !== pan.giroVai) return     // nel frattempo si è andati altrove
+            pan.elencoApplicato = k
             pan.percorso = d.path
             pan.voci = d.entries
             pan.scrivibile = d.writable
@@ -131,19 +133,25 @@ FocusScope {
         }, () => pan.vai(l, p, true))
     }
     function ricarica() {
-        const n = giroVai
+        const n = giroVai, k = ++giroElenco
         Core.richiesta("list", { place: luogo, path: percorso, hidden: nascosti }, d => {
-            if (n !== pan.giroVai || d.place !== pan.luogo || d.path !== pan.percorso) return
+            if (n !== pan.giroVai || d.place !== pan.luogo || d.path !== pan.percorso || k < pan.elencoApplicato) return
+            pan.elencoApplicato = k
             pan.applicaElenco(d)
-        }, e => pan.erroreCartella = e)
+        }, e => { if (n === pan.giroVai && k >= pan.elencoApplicato) pan.erroreCartella = e })
     }
+    // le letture della stessa cartella possono rispondere in un ordine
+    // diverso da quello delle richieste (il motore le serve in parallelo):
+    // vale la più recente, una risposta più vecchia non la sovrascrive
+    property int giroElenco: 0
+    property int elencoApplicato: 0
     // un elenco nuovo della cartella attuale: restano scorrimento, scelta e cursore
     function applicaElenco(d) {
         const sel = selezione, cur = cursore >= 0 && cursore < elenco.length ? elenco[cursore].path : ""
         // il nuovo elenco riparte dall'alto: si torna dove si era
-        const vista = icone ? griglia : lista, y = vista.contentY
+        const vista = icone ? griglia : lista, y = posizione(vista)
         voci = d.entries
-        Qt.callLater(() => vista.contentY = Math.max(0, Math.min(y, vista.contentHeight - vista.height)))
+        Qt.callLater(() => portaA(vista, y))
         scrivibile = d.writable
         erroreCartella = ""
         const nuova = {}
@@ -175,12 +183,14 @@ FocusScope {
         // non durante un caricamento, un trascinamento o un rettangolo di selezione
         if (ricontrollando || caricamento || inTrascinamento || inRicerca || percorso === "") return
         ricontrollando = true
-        const n = giroVai, t0 = Date.now()
+        const n = giroVai, t0 = Date.now(), k = ++giroElenco
         Core.richiesta("list", { place: luogo, path: percorso, hidden: nascosti }, d => {
             pan.ricontrollando = false
             pan.durataLettura = Date.now() - t0
-            if (n !== pan.giroVai || d.place !== pan.luogo || d.path !== pan.percorso || pan.inRicerca) return
-            if (JSON.stringify(d.entries) === pan.firmaVoci && d.writable === pan.scrivibile) return
+            if (n !== pan.giroVai || d.place !== pan.luogo || d.path !== pan.percorso || pan.inRicerca || k < pan.elencoApplicato) return
+            pan.elencoApplicato = k
+            // un errore di prima (motore riavviato, cartella sparita e tornata) se ne va
+            if (JSON.stringify(d.entries) === pan.firmaVoci && d.writable === pan.scrivibile) { pan.erroreCartella = ""; return }
             pan.applicaElenco(d)
         }, () => pan.ricontrollando = false)
         // le colonne degli antenati: ciascuna si riscrive solo se è cambiata
@@ -207,6 +217,8 @@ FocusScope {
     }
     Connections {
         target: Core
+        // il motore è ripartito (era caduto): la cartella si rilegge
+        function onMotoreRiavviato() { if (pan.percorso !== "" && !pan.inRicerca) pan.vai(pan.luogo, pan.percorso, true) }
         function onCambiato(l, p) {
             if (l === pan.luogo && p === pan.percorso && !pan.inRicerca) pan.ricarica()
             if (l === pan.luogo && pan.aColonne && pan.cacheColonne[l + "\n" + p]) pan.caricaColonna(p, true)
@@ -353,10 +365,10 @@ FocusScope {
         id: versa
         interval: 150
         onTriggered: {
-            const vista = pan.icone ? griglia : lista, y = vista.contentY
+            const vista = pan.icone ? griglia : lista, y = pan.posizione(vista)
             pan.risultati = pan.risultati.concat(pan.arrivati)
             pan.arrivati = []
-            Qt.callLater(() => vista.contentY = Math.max(0, Math.min(y, vista.contentHeight - vista.height)))
+            Qt.callLater(() => pan.portaA(vista, y))
         }
     }
     function esciRicerca() {
@@ -635,8 +647,10 @@ FocusScope {
             if (archivi.length === vs.length) {
                 const ap = archivi.map(v => v.path)
                 voci.push({ text: Core.tr("ui.fm_estrai_qui"), azione: () => finestra.estrai(pan, ap, { folder: pan.percorso, own_folder: false, overwrite: "rename" }) })
-                voci.push({ text: uno ? Core.tr("ui.fm_estrai_in", Core.senzaArchivio(uno.name) + "/") : Core.tr("ui.fm_estrai_cartelle"),
-                            azione: () => finestra.estrai(pan, ap, { folder: pan.percorso, own_folder: true, overwrite: "rename" }) })
+                // i file compressi da soli (.gz, .xz…) non hanno una cartella loro
+                if (!archivi.every(v => Core.fileCompresso(v.name)))
+                    voci.push({ text: uno ? Core.tr("ui.fm_estrai_in", Core.senzaArchivio(uno.name) + "/") : Core.tr("ui.fm_estrai_cartelle"),
+                                azione: () => finestra.estrai(pan, ap, { folder: pan.percorso, own_folder: true, overwrite: "rename" }) })
                 voci.push({ text: Core.tr("ui.fm_estrai") + "…", azione: () => finestra.procedura(pan, "estrai", archivi) })
             }
             voci.push({ text: Core.tr("ui.fm_comprimi") + "…", azione: () => finestra.procedura(pan, "comprimi", vs) })
@@ -1395,8 +1409,7 @@ FocusScope {
                 hoverEnabled: true
                 function porta(y) {
                     const v = barraScorri.v
-                    const max = Math.max(0, v.contentHeight - v.height)
-                    v.contentY = Math.max(0, Math.min(max, (y / height) * v.contentHeight - v.height / 2))
+                    pan.portaA(v, (y / height) * v.contentHeight - v.height / 2)
                 }
                 onPressed: m => porta(m.y)
                 onPositionChanged: m => { if (pressed) porta(m.y) }
@@ -1579,8 +1592,16 @@ FocusScope {
 
     function scorri(d) {
         const v = icone ? griglia : lista
+        portaA(v, posizione(v) - d * 0.6)
+    }
+    // Scorrimento di ListView e GridView: la cima del contenuto è originY,
+    // non 0 (cambia quando si tolgono o si aggiungono righe sopra quelle
+    // viste). Dimenticarlo lasciava la vista vuota: righe sopra o sotto la
+    // finestra con l'elenco pieno. Le posizioni qui sono dalla cima.
+    function posizione(v) { return v.contentY - v.originY }
+    function portaA(v, y) {
         const max = Math.max(0, v.contentHeight - v.height)
-        v.contentY = Math.max(0, Math.min(max, v.contentY - d * 0.6))
+        v.contentY = v.originY + Math.max(0, Math.min(max, y))
     }
     // rettangolo di selezione: gli elementi che tocca
     function selezionaRettangolo(r, mods) {
@@ -1588,7 +1609,7 @@ FocusScope {
         if (icone) {
             const col = Math.max(1, Math.floor(griglia.width / griglia.cellWidth))
             for (let i = 0; i < elenco.length; i++) {
-                const x = (i % col) * griglia.cellWidth, y = Math.floor(i / col) * griglia.cellHeight - griglia.contentY
+                const x = (i % col) * griglia.cellWidth, y = Math.floor(i / col) * griglia.cellHeight - pan.posizione(griglia)
                 if (x < r.x + r.width && x + griglia.cellWidth > r.x && y < r.y + r.height && y + griglia.cellHeight > r.y)
                     s[elenco[i].path] = true
             }
@@ -1596,7 +1617,7 @@ FocusScope {
             if (aColonne && (r.x > lista.x + lista.width || r.x + r.width < lista.x)) { selezione = s; return }
             const h = pan.compatta ? Math.max(22, Core.corpo + 10) : Math.max(26, pan.latoIcona + 8, Core.corpo + 14)
             for (let i = 0; i < elenco.length; i++) {
-                const y = i * h - lista.contentY
+                const y = i * h - pan.posizione(lista)
                 if (y < r.y + r.height && y + h > r.y) s[elenco[i].path] = true
             }
         }

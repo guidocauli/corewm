@@ -237,7 +237,20 @@ func (s *Server) job(kind, description string, f func(ctx context.Context, l *Jo
 	}
 	dispatch()
 	go func() {
-		err := f(ctx, l, func(a Progress) {
+		// un errore di programma in un lavoro non deve far cadere tutto il
+		// motore (con lui le liste delle cartelle aperte): il lavoro finisce in errore
+		var err error
+		defer func() {
+			if e := recover(); e != nil {
+				s.mu.Lock()
+				l.State, l.Error = "error", i18n.Sprintf("internal error: %v", e)
+				delete(s.jobs, l.ID)
+				s.mu.Unlock()
+				cancel()
+				dispatch()
+			}
+		}()
+		err = f(ctx, l, func(a Progress) {
 			s.mu.Lock()
 			l.Progress = a
 			s.mu.Unlock()
