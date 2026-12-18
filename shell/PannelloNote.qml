@@ -5,6 +5,7 @@
 // "Modifica" la apre da scrivere, salvata da sola mentre si scrive. Le note
 // nuove si aprono già da scrivere.
 import QtQuick
+import QtQuick.Window
 import Quickshell
 import Quickshell.Io
 
@@ -65,6 +66,22 @@ Item {
         const q = filtro.trim().toLowerCase()
         if (!q) return note
         return note.filter(n => (n.title + " " + n.excerpt + " " + n.file).toLowerCase().indexOf(q) >= 0)
+    }
+
+    // cambio della cartella delle note: salvata in corewm.toml (notes_dir),
+    // poi l'elenco si rilegge quando la configurazione è cambiata
+    property var _sf: null
+    property bool _cartellaNuova: false
+    Component { id: cSf; SceltaFile { z: 1000 } }
+    function sfogliaCartella() {
+        const radice = pannello.Window.contentItem
+        if (!radice) return
+        if (!_sf) _sf = cSf.createObject(radice)
+        _sf.apriCartella(pannello.cartella || "~", "", p => { pannello._cartellaNuova = true; Core.salvaConfig("notes_dir", p) })
+    }
+    Connections {
+        target: Core
+        function onConfigChanged() { if (pannello._cartellaNuova) { pannello._cartellaNuova = false; pannello.ricarica() } }
     }
 
     component Json: Process {
@@ -219,9 +236,17 @@ Item {
             color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 12
         }
+        // la cartella delle note (notes_dir), dal selettore comune
+        Pulsante {
+            id: cambiaCartella
+            anchors { right: parent.right; bottom: parent.bottom; bottomMargin: -4 }
+            implicitHeight: 22; dimensione: 10
+            testo: Core.tr("ui.sfoglia")
+            onPremuto: pannello.sfogliaCartella()
+        }
         Text {
             id: piede
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            anchors { left: parent.left; right: cambiaCartella.left; rightMargin: 8; bottom: parent.bottom }
             elide: Text.ElideMiddle
             text: Core.tr("ui.note_cartella", pannello.cartella, pannello.note.length)
             color: Core.c.dim_text

@@ -9,6 +9,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 ## Novità della 0.14.0
 
 - **Pacchetti con i binari per linux-amd64 e linux-arm64**: le release su GitHub si compilano da sole (GitHub Actions, a ogni tag) e hanno i pacchetti con corewmctl, corewm-index, corewm-cal, corewm-zk e ION già compilati; l'installatore li riconosce e non chiede né Go né Rust. `make dist-bin` fa lo stesso pacchetto per la macchina su cui si è. Vedi «Installazione».
+- **«Sfoglia…» per tutti i percorsi**: in Core:WM e nelle sue app ogni percorso si sceglie con il selettore comune, oltre che scrivendolo. Il selettore ora sceglie anche le cartelle e dove salvare un file (resta il nome scritto); il nuovo campo comune `CampoPercorso` lo porta con sé. Dove: cartella delle note della linguetta Note, cartelle dell'indice dei documenti, destinazione di archivi e cifratura PGP e file della chiave SSH dei montaggi (Core:File), file da importare ed esportare (Core:Cal), cartella delle note e sottocartelle (Core:Zettel), cartella degli sfondi a rotazione e destinazione dei temi esportati (Inti); chiavi SSH, sfondi, suoni e temi da importare l'avevano già.
 - **Correzione**: il suggerimento degli spazi nella barra e il riepilogo dei tasti dell'installatore indicavano ancora `Super+Q W E A S D`; ora `Super+1…7`, `Super+Esc` e `Super+Q`.
 
 - **Scorciatoie degli spazi riviste**:

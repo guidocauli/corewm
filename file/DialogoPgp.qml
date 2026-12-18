@@ -339,7 +339,7 @@ Item {
                 Riga {
                     visible: d.sezione !== "chiavi"
                     etichetta: d.sezione === "cifra" ? Core.tr("ui.fm_arc_cartella") : Core.tr("ui.fm_arc_estrai_in")
-                    CampoTesto { id: cartella; width: parent.width }
+                    CampoPercorso { id: cartella; width: parent.width; modo: "cartella"; tilde: false }
                 }
                 Text {
                     visible: d.sezione !== "chiavi"

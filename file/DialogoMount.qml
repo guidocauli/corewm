@@ -200,8 +200,11 @@ Item {
                             onScelto: v => d.scegliChiave(v)
                         }
                     }
-                    CampoTesto {
+                    CampoPercorso {
                         id: fileChiave
+                        modo: "file"; inizio: "~/.ssh"
+                        titolo: Core.tr("ui.ssh_scegli_chiave")
+                        filtro: n => !/\.pub$/.test(n) && !/^(known_hosts|config|authorized_keys)/.test(n)
                         visible: d.chiaveAltra
                         width: (parent.width - 12) / 2
                         etichetta: Core.tr("ui.fm_mount_chiave_file").toUpperCase()

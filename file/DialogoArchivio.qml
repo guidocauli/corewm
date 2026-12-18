@@ -222,7 +222,7 @@ Item {
                 }
                 Riga {
                     etichetta: d.modo === "comprimi" ? Core.tr("ui.fm_arc_cartella") : Core.tr("ui.fm_arc_estrai_in")
-                    CampoTesto { id: cartella; width: parent.width }
+                    CampoPercorso { id: cartella; width: parent.width; modo: "cartella"; tilde: false }
                 }
                 Text {
                     visible: d.modo === "comprimi" && d.cifra

@@ -37,9 +37,11 @@ Item {
         Row {
             visible: pag.daEsportare !== ""
             spacing: 8
-            CampoTesto {
+            CampoPercorso {
                 id: percorso
-                width: Math.min(pag.width - 220, 520)
+                width: Math.min(pag.width - 220, 620)
+                modo: "destinazione"
+                nomeDefault: pag.daEsportare + ".toml"
                 etichetta: Core.tr("ui.in_esporta_in", Core.nomeTema(pag.daEsportare))
                 onInvio: esporta.premuto()
             }

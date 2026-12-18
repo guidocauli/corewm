@@ -90,7 +90,7 @@ Item {
                     anchors.right: parent.right
                     y: campoCartella.children[0].visible ? campoCartella.children[0].height + campoCartella.spacing : 0
                     height: 34
-                    testo: Core.tr("ui.zk_sfoglia"); dimensione: 12
+                    testo: Core.tr("ui.sfoglia"); dimensione: 12
                     visible: !!d.scelta
                     onPremuto: d.sfoglia()
                 }

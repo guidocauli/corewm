@@ -1,0 +1,83 @@
+// Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+//
+// Campo per un percorso con «Sfoglia…»: il selettore comune (SceltaFile)
+// per scegliere un file, una cartella o dove salvare un file. È il modo
+// comune di scegliere un percorso in Core:WM e nelle sue app: il percorso
+// si può anche scrivere a mano.
+//   modo: "file"         un file esistente (filtro: quali evidenziare)
+//         "cartella"     una cartella
+//         "destinazione" la cartella dove salvare: il nome del file resta
+//                        quello scritto (o nomeDefault)
+//   tilde: true lascia "~/…" per i percorsi nella home; false li vuole assoluti
+// Il selettore si apre sopra tutta la finestra (non serve metterne uno a mano).
+import QtQuick
+import QtQuick.Window
+import Quickshell
+
+Item {
+    id: cp
+    property alias etichetta: campo.etichetta
+    property alias aiuto: campo.aiuto
+    property alias testo: campo.testo
+    property alias input: campo.input
+    property alias errore: campo.errore
+    property alias mono: campo.mono
+    property string modo: "file"
+    property string titolo: ""              // del selettore (vuoto: quello di serie)
+    property var filtro: null               // per modo "file": function (nome) → bool
+    property string inizio: "~"             // dove apre il selettore se il campo è vuoto
+    property string nomeDefault: ""         // per modo "destinazione"
+    property bool tilde: true
+    signal invio()
+    signal modificato()
+    signal scelto(string percorso)
+    implicitHeight: campo.implicitHeight
+    implicitWidth: 300
+
+    readonly property string home: Quickshell.env("HOME") || "/"
+    function espandi(p) { p = String(p || "").trim(); return p === "~" ? home : p.indexOf("~/") === 0 ? home + p.slice(1) : p }
+    function abbrevia(p) { return tilde && p.indexOf(home + "/") === 0 ? "~" + p.slice(home.length) : p }
+    function cartellaDi(p) { const i = p.replace(/\/+$/, "").lastIndexOf("/"); return i <= 0 ? "/" : p.slice(0, i) }
+
+    // il selettore: uno per finestra, creato quando serve, sopra a tutto
+    property var _sf: null
+    Component { id: cSf; SceltaFile { z: 1000 } }
+    function sfoglia() {
+        const radice = cp.Window.contentItem
+        if (!radice) return
+        if (!_sf) _sf = cSf.createObject(radice)
+        const t = espandi(campo.testo)
+        let da = t ? (modo === "cartella" ? t : cartellaDi(t)) : espandi(inizio)
+        const fatto = p => {
+            const a = espandi(p).replace(/(.)\/+$/, "$1")
+            let r = a
+            if (modo === "destinazione") {
+                const nome = t && !t.endsWith("/") ? t.replace(/.*\//, "") : nomeDefault
+                r = nome ? a.replace(/\/$/, "") + "/" + nome : a
+            }
+            campo.testo = abbrevia(r)
+            campo.input.forceActiveFocus()
+            cp.scelto(campo.testo)
+        }
+        if (modo === "file") _sf.apri(da, titolo, fatto, filtro || (n => true))
+        else _sf.apriCartella(da, titolo, fatto)
+    }
+    Component.onDestruction: if (_sf) _sf.destroy()
+
+    CampoTesto {
+        id: campo
+        width: cp.width - sfogliaBtn.width - 8
+        onInvio: cp.invio()
+        onModificato: cp.modificato()
+    }
+    // allineato al campo (sotto l'etichetta, se c'è)
+    Pulsante {
+        id: sfogliaBtn
+        anchors.right: parent.right
+        y: campo.etichetta ? campo.children[0].height + campo.spacing : 0
+        height: 34
+        dimensione: 12
+        testo: Core.tr("ui.sfoglia")
+        onPremuto: cp.sfoglia()
+    }
+}

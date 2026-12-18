@@ -69,7 +69,7 @@ Item {
                     anchors.right: parent.right
                     y: campo.children[0].visible ? campo.children[0].height + campo.spacing : 0
                     height: 34
-                    testo: Core.tr("ui.zk_sfoglia"); dimensione: 12
+                    testo: Core.tr("ui.sfoglia"); dimensione: 12
                     visible: !!d.scelta
                     onPremuto: d.scelta.apriCartella(campo.testo.trim() || Core.info.dir || "~", "", p => { campo.testo = p; d.usa(p) })
                 }

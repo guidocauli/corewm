@@ -76,9 +76,13 @@ Item {
                 color: Core.c.accent
                 font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1
             }
-            CampoTesto {
+            CampoPercorso {
                 id: percorso
                 width: parent.width
+                // importa: un file; esporta: la cartella dove salvarlo (il nome resta)
+                modo: d.modo === "import" ? "file" : "destinazione"
+                nomeDefault: Core.tr("ui.cal_file_esportato") + (d.estensioni[d.formato || "ics"] || ".ics")
+                filtro: n => /\.(ics|ical|ifb|txt|csv|md|markdown|org)$/i.test(n)
                 etichetta: Core.tr("ui.cal_file")
                 aiuto: d.modo === "import" ? Core.tr("ui.cal_import_aiuto") : ""
                 onInvio: d.esegui()

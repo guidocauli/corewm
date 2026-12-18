@@ -264,8 +264,11 @@ Item {
                         anchors.bottom: parent.bottom
                         implicitHeight: 34; dimensione: 11
                         testo: Core.tr("ui.in_sf_sfoglia")
-                        // si sceglie un'immagine qualsiasi: conta la sua cartella
-                        onPremuto: scelta.apri(cartella.testo || "~", Core.tr("ui.in_sf_scegli"),
+                        // cartella a rotazione: si sceglie la cartella; immagine:
+                        // un'immagine qualsiasi (conta anche la sua cartella)
+                        onPremuto: pag.bozza.tipo === "cartella"
+                            ? scelta.apriCartella(cartella.testo || "~", "", p => { cartella.testo = p; vista.folder = "file://" + pag.espandi(p) })
+                            : scelta.apri(cartella.testo || "~", Core.tr("ui.in_sf_scegli"),
                             p => { cartella.testo = pag.cartellaDi(p); if (pag.bozza.tipo === "immagine") { pag.metti("percorso", p); pag.applica() } },
                             n => /\.(png|jpe?g|webp|bmp)$/i.test(n))
                     }

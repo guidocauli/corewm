@@ -5,6 +5,7 @@
 // Ogni voce è una riga: etichetta a sinistra, controllo a destra
 // (interruttore, elenco a tendina, cursore a gradini, elenco di colonne).
 import QtQuick
+import QtQuick.Window
 
 Item {
     id: o
@@ -35,6 +36,16 @@ Item {
                 : Core.tr("ui.fm_ix_esito", d.seen, d.indexed, d.removed, Number(d.seconds).toFixed(1))
             Core.aggiornaIndice()
         }, e => { o.aggiorno = false; o.esitoIndice = e })
+    }
+    // il selettore comune delle cartelle (sopra a tutta la finestra)
+    property var _sf: null
+    Component { id: cSf; SceltaFile { z: 1000 } }
+    function sfogliaCartella() {
+        const radice = o.Window.contentItem
+        if (!radice) return
+        if (!_sf) _sf = cSf.createObject(radice)
+        _sf.apriCartella(o.finestra && o.finestra.attivo.luogo === "" ? o.finestra.attivo.percorso : "~", "",
+            p => o.cartella("folder-add", p.indexOf("~") === 0 ? Core.home + p.slice(1) : p))
     }
     function cartella(azione, d) {
         Core.indiceEsegui([azione, d], () => { Core.aggiornaIndice(); if (azione === "folder-add" && !(o.servizio && o.servizio.running)) o.aggiornaOra() },
@@ -330,6 +341,12 @@ Item {
                                  && !(Core.statoIndice.folders || []).some(f => o.finestra.attivo.percorso === f || o.finestra.attivo.percorso.indexOf(f + "/") === 0)
                         testo: Core.tr("ui.fm_ix_aggiungi_cartella", o.finestra ? (o.finestra.attivo.percorso.replace(/^.*\//, "") || "/") : "")
                         onPremuto: o.cartella("folder-add", o.finestra.attivo.percorso)
+                    }
+                    // una cartella qualsiasi, dal selettore comune
+                    Pulsante {
+                        implicitHeight: 28; dimensione: 11
+                        testo: Core.tr("ui.fm_ix_aggiungi_altra")
+                        onPremuto: o.sfogliaCartella()
                     }
                     Pulsante {
                         implicitHeight: 28; dimensione: 11
