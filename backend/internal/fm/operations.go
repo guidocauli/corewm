@@ -204,6 +204,10 @@ func (t *Transfer) Run(ctx context.Context) ([]string, error) {
 				t.state.BytesDone += b
 				continue
 			case Replace:
+				// ciò che si sostituisce non può contenere ciò che si copia
+				if same && strings.HasPrefix(p, dest+"/") {
+					return created, i18n.Errorf("%s: cannot replace a folder with something it contains", name)
+				}
 				if err := Delete(ctx, t.A, dest, nil); err != nil {
 					return created, err
 				}

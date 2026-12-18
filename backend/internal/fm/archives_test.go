@@ -244,7 +244,13 @@ func TestEstrazioneConflitti(t *testing.T) {
 			dest := filepath.Join(base, "out", n, scelta)
 			os.MkdirAll(filepath.Join(dest, "progetto"), 0o755)
 			os.WriteFile(filepath.Join(dest, "progetto", "a.txt"), []byte("vecchio"), 0o644)
+			os.WriteFile(filepath.Join(dest, "progetto", "solo-vecchio.txt"), []byte("x"), 0o644)
 			os.WriteFile(filepath.Join(dest, "sciolto.txt"), []byte("vecchio"), 0o644)
+			if scelta == "replace" {
+				if l, err := Sostituite(context.Background(), filepath.Join(arch, n), ExtractSpec{Folder: dest}); err != nil || strings.Join(l, ",") != "progetto,sciolto.txt" && strings.Join(l, ",") != "sciolto.txt,progetto" {
+					t.Errorf("%s sostituite: %v %v", n, l, err)
+				}
+			}
 			if _, err := ExtractArchive(context.Background(), filepath.Join(arch, n), ExtractSpec{Folder: dest, Overwrite: scelta}, func(Progress) {}); err != nil {
 				t.Fatalf("%s %s: %v", n, scelta, err)
 			}
@@ -260,8 +266,9 @@ func TestEstrazioneConflitti(t *testing.T) {
 					t.Errorf("%s skip: a=%q sciolto=%q b=%q", n, a, sc, b)
 				}
 			case "replace":
-				if a != "nuovo" || sc != "nuovo" || b != "b" {
-					t.Errorf("%s replace: a=%q sciolto=%q b=%q", n, a, sc, b)
+				// la cartella che c'era lascia il posto, intera, a quella dell'archivio
+				if _, err := os.Stat(filepath.Join(dest, "progetto", "solo-vecchio.txt")); a != "nuovo" || sc != "nuovo" || b != "b" || err == nil {
+					t.Errorf("%s replace: a=%q sciolto=%q b=%q vecchio rimasto=%v", n, a, sc, b, err == nil)
 				}
 			}
 			// la cartella provvisoria non resta
@@ -269,6 +276,54 @@ func TestEstrazioneConflitti(t *testing.T) {
 				t.Errorf("%s: cartella provvisoria rimasta", n)
 			}
 		}
+	}
+	// con la cartella dell'archivio (una sola cartella in cima: "progetto")
+	crea("tar", "-czf", filepath.Join(arch, "p.tar.gz"), "progetto")
+	for _, scelta := range []string{"rename", "skip", "replace"} {
+		dest := filepath.Join(base, "own", scelta)
+		os.MkdirAll(filepath.Join(dest, "progetto"), 0o755)
+		os.WriteFile(filepath.Join(dest, "progetto", "a.txt"), []byte("vecchio"), 0o644)
+		os.WriteFile(filepath.Join(dest, "progetto", "solo-vecchio.txt"), []byte("x"), 0o644)
+		spec := ExtractSpec{Folder: dest, OwnFolder: true, Overwrite: scelta}
+		if l, _ := Sostituite(context.Background(), filepath.Join(arch, "p.tar.gz"), spec); len(l) != 1 || l[0] != "progetto" {
+			t.Errorf("own sostituite: %v", l)
+		}
+		arrivo, err := ExtractArchive(context.Background(), filepath.Join(arch, "p.tar.gz"), spec, func(Progress) {})
+		if err != nil {
+			t.Fatal(scelta, err)
+		}
+		a := leggi(filepath.Join(dest, "progetto", "a.txt"))
+		_, vecchio := os.Stat(filepath.Join(dest, "progetto", "solo-vecchio.txt"))
+		switch scelta {
+		case "rename":
+			if arrivo != filepath.Join(dest, "progetto (2)") || a != "vecchio" || leggi(filepath.Join(arrivo, "a.txt")) != "nuovo" {
+				t.Errorf("own rename: %s %q", arrivo, a)
+			}
+		case "skip":
+			if a != "vecchio" || vecchio != nil || leggi(filepath.Join(dest, "progetto", "sub", "b.txt")) != "b" {
+				t.Errorf("own skip: %q", a)
+			}
+		case "replace":
+			if arrivo != filepath.Join(dest, "progetto") || a != "nuovo" || vecchio == nil {
+				t.Errorf("own replace: %s %q vecchio=%v", arrivo, a, vecchio == nil)
+			}
+		}
+	}
+	// un file dove c'è una cartella (e viceversa) con replace
+	dest := filepath.Join(base, "tipi")
+	os.MkdirAll(filepath.Join(dest, "sciolto.txt", "dentro"), 0o755)
+	os.WriteFile(filepath.Join(dest, "progetto"), []byte("file"), 0o644)
+	if _, err := ExtractArchive(context.Background(), filepath.Join(arch, "a.tar.gz"), ExtractSpec{Folder: dest, Overwrite: "replace"}, func(Progress) {}); err != nil {
+		t.Fatal(err)
+	}
+	if leggi(filepath.Join(dest, "sciolto.txt")) != "nuovo" || leggi(filepath.Join(dest, "progetto", "a.txt")) != "nuovo" {
+		t.Error("replace tra file e cartelle")
+	}
+	// una cartella vuota con lo stesso nome non chiede conferma
+	vuota := filepath.Join(base, "vuota")
+	os.MkdirAll(filepath.Join(vuota, "progetto"), 0o755)
+	if l, _ := Sostituite(context.Background(), filepath.Join(arch, "p.tar.gz"), ExtractSpec{Folder: vuota, OwnFolder: true}); len(l) != 0 {
+		t.Errorf("cartella vuota: %v", l)
 	}
 	// un file compresso da solo
 	gz := filepath.Join(arch, "nota.txt.gz")
@@ -279,5 +334,40 @@ func TestEstrazioneConflitti(t *testing.T) {
 	}
 	if l, err := ListArchive(context.Background(), gz); err != nil || len(l.Entries) != 1 || l.Entries[0].Name != "nota.txt" {
 		t.Errorf("elenco gz: %+v %v", l, err)
+	}
+}
+
+// copia con replace: una cartella che c'è già lascia il posto a quella che
+// arriva, anche al posto di un file; mai se contiene ciò che si copia
+func TestTrasferimentoSostituisce(t *testing.T) {
+	base := t.TempDir()
+	os.MkdirAll(filepath.Join(base, "da", "dir", "sub"), 0o755)
+	os.WriteFile(filepath.Join(base, "da", "dir", "sub", "n.txt"), []byte("nuovo"), 0o644)
+	os.WriteFile(filepath.Join(base, "da", "f"), []byte("file"), 0o644)
+	os.MkdirAll(filepath.Join(base, "a", "dir"), 0o755)
+	os.WriteFile(filepath.Join(base, "a", "dir", "vecchio.txt"), []byte("x"), 0o644)
+	os.MkdirAll(filepath.Join(base, "a", "f", "dentro"), 0o755)
+	tr := &Transfer{From: Local{}, A: Local{}, Paths: []string{filepath.Join(base, "da", "dir"), filepath.Join(base, "da", "f")}, Folder: filepath.Join(base, "a"), Conflict: Replace}
+	if _, err := tr.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(base, "a", "dir", "vecchio.txt")); err == nil {
+		t.Error("la cartella vecchia è rimasta")
+	}
+	if b, _ := os.ReadFile(filepath.Join(base, "a", "dir", "sub", "n.txt")); string(b) != "nuovo" {
+		t.Error("cartella non copiata")
+	}
+	if b, _ := os.ReadFile(filepath.Join(base, "a", "f")); string(b) != "file" {
+		t.Error("file al posto della cartella non copiato")
+	}
+	// /x/x copiata in / con replace: si perderebbe la sorgente
+	os.MkdirAll(filepath.Join(base, "x", "x"), 0o755)
+	os.WriteFile(filepath.Join(base, "x", "x", "k"), []byte("k"), 0o644)
+	tr = &Transfer{From: Local{}, A: Local{}, Paths: []string{filepath.Join(base, "x", "x")}, Folder: base, Conflict: Replace}
+	if _, err := tr.Run(context.Background()); err == nil {
+		t.Error("sostituita una cartella che contiene la sorgente")
+	}
+	if _, err := os.Stat(filepath.Join(base, "x", "x", "k")); err != nil {
+		t.Error("sorgente persa")
 	}
 }

@@ -77,7 +77,7 @@ type Job struct {
 	// Message: l'esito di un lavoro finito bene (es. chi ha firmato)
 	Message string `json:"message,omitempty"`
 	// Result: dove è finito il lavoro (archivio creato, cartella estratta)
-	Result   string   `json:"result,omitempty"`
+	Result string `json:"result,omitempty"`
 	// Output: l'uscita di un comando (azioni personalizzate), le ultime righe
 	Output   string   `json:"output,omitempty"`
 	Progress Progress `json:"progress"`
@@ -868,6 +868,26 @@ func (s *Server) op(r Request) (any, error) {
 					// Core:File chiede la password e riprova
 					return map[string]bool{"password": true}, nil
 				}
+			}
+		}
+		// sostituire ciò che c'è già: prima un avviso, con i nomi
+		if spec.Overwrite == "replace" && !spec.Confirmed {
+			nomi := []string{}
+			for _, p := range paths {
+				sp := spec
+				if sp.Folder == "" {
+					sp.Folder = filepath.Dir(p)
+				}
+				ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+				l, err := Sostituite(ctx, p, sp)
+				cancel()
+				if err != nil {
+					return nil, err
+				}
+				nomi = append(nomi, l...)
+			}
+			if len(nomi) > 0 {
+				return map[string]any{"confirm_replace": true, "names": nomi}, nil
 			}
 		}
 		descr := i18n.Msg("extract") + ": " + path.Base(paths[0])

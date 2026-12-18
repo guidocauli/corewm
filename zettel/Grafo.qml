@@ -4,7 +4,10 @@
 // corewm-zk: qui si disegna soltanto, e solo quando serve (dati nuovi,
 // puntatore su un altro nodo, fine di uno spostamento o di uno zoom).
 // Trascinando si sposta l'immagine già disegnata (nessun ridisegno a ogni
-// movimento); la rotella ingrandisce attorno al puntatore. Clic su un nodo:
+// movimento); la rotella ingrandisce attorno al puntatore con un'animazione
+// breve dell'immagine (solo trasformazioni, niente ridisegni) e il disegno
+// vero arriva quando la rotella si ferma: l'immagine torna al suo posto solo
+// dopo che il disegno nuovo è pronto, così non salta. Clic su un nodo:
 // apre la nota; doppio clic sullo sfondo: rimette tutto in vista.
 //   centro: "" = tutto il vault; un ID = le note attorno (profondità)
 import QtQuick
@@ -18,6 +21,7 @@ Item {
     property bool compatto: false              // grafo locale nel pannello
     property var dati: ({ nodes: [], edges: [] })
     property real scala: 1
+    property real scalaTutto: 1                // la scala con tutto in vista
     property real ox: 0                        // traslazione (pixel)
     property real oy: 0
     property int sopra: -1                     // nodo sotto il puntatore
@@ -67,9 +71,24 @@ Item {
         const m = compatto ? 24 : 60
         const s = Math.min((width - 2 * m) / Math.max(1, x1 - x0), (height - 2 * m) / Math.max(1, y1 - y0))
         scala = Math.max(0.05, Math.min(compatto ? 1.4 : 2, s))
+        scalaTutto = scala
         ox = width / 2 - (x0 + x1) / 2 * scala
         oy = height / 2 - (y0 + y1) / 2 * scala
-        tela.x = 0; tela.y = 0; tela.scale = 1
+        azzeraVista()
+    }
+    // scala e traslazione dell'ultimo disegno: la vista mostra quel disegno
+    // come apparirebbe con scala e traslazione di adesso (nessun accumulo)
+    property real sD: 1
+    property real oxD: 0
+    property real oyD: 0
+    property var _inDisegno: [1, 0, 0]
+    function aggiornaVista(animata) {
+        const ts = scala / sD
+        vista.metti(ox - oxD * ts, oy - oyD * ts, ts, animata)
+    }
+    // il disegno vero; la vista torna all'identità quando è pronto
+    function azzeraVista() {
+        tZoom.stop()
         tela.requestPaint()
     }
     function raggio(n) { return (compatto ? 3 : 3.5) + Math.min(9, Math.sqrt(n.degree) * 1.6) }
@@ -86,13 +105,31 @@ Item {
         return migliore
     }
 
-    Canvas {
-        id: tela
+    // l'immagine disegnata, che si sposta e si ingrandisce senza ridisegni
+    Item {
+        id: vista
         width: g.width; height: g.height
         transformOrigin: Item.TopLeft
+        property bool anima: false
+        // x, y e scala con la stessa curva: il punto sotto il puntatore resta fermo
+        Behavior on x { enabled: vista.anima; NumberAnimation { duration: 110; easing.type: Easing.OutQuad } }
+        Behavior on y { enabled: vista.anima; NumberAnimation { duration: 110; easing.type: Easing.OutQuad } }
+        Behavior on scale { enabled: vista.anima; NumberAnimation { duration: 110; easing.type: Easing.OutQuad } }
+        function metti(nx, ny, ns, animata) {
+            anima = animata
+            x = nx; y = ny; scale = ns
+        }
+    Canvas {
+        id: tela
+        anchors.fill: parent
         renderTarget: Canvas.Image
-        renderStrategy: Canvas.Immediate
+        renderStrategy: Canvas.Cooperative
+        onPainted: {
+            g.sD = g._inDisegno[0]; g.oxD = g._inDisegno[1]; g.oyD = g._inDisegno[2]
+            g.aggiornaVista(false)
+        }
         onPaint: {
+            g._inDisegno = [g.scala, g.ox, g.oy]
             const ctx = getContext("2d")
             ctx.reset()
             ctx.clearRect(0, 0, width, height)
@@ -196,6 +233,7 @@ Item {
             }
         }
     }
+    }
     Connections { target: Core; function onCorrenteChanged() { if (g.visible) tela.requestPaint() } }
 
     MouseArea {
@@ -206,30 +244,29 @@ Item {
         cursorShape: g.sopra >= 0 ? Qt.PointingHandCursor : (pressed ? Qt.ClosedHandCursor : Qt.ArrowCursor)
         property real px: 0
         property real py: 0
+        property real ox0: 0
+        property real oy0: 0
         property bool mosso: false
         onPressed: m => {
             // uno zoom ancora da ridisegnare: prima si chiude quello
-            if (tZoom.running) { tZoom.stop(); tela.scale = 1; tela.x = 0; tela.y = 0; tela.requestPaint() }
-            px = m.x; py = m.y; mosso = false
+            if (tZoom.running) g.azzeraVista()
+            px = m.x; py = m.y; ox0 = g.ox; oy0 = g.oy; mosso = false
         }
         onPositionChanged: m => {
             if (pressed) {
                 if (!mosso && Math.abs(m.x - px) + Math.abs(m.y - py) < 4) return
                 mosso = true
                 // si sposta l'immagine; il ridisegno alla fine
-                tela.x = m.x - px
-                tela.y = m.y - py
+                g.ox = ox0 + m.x - px
+                g.oy = oy0 + m.y - py
+                g.aggiornaVista(false)
                 return
             }
             const i = g.nodoA(m.x, m.y)
             if (i !== g.sopra) { g.sopra = i; tela.requestPaint() }
         }
         onReleased: m => {
-            if (mosso) {
-                g.ox += tela.x; g.oy += tela.y
-                tela.x = 0; tela.y = 0
-                tela.requestPaint()
-            }
+            if (mosso) g.azzeraVista()
         }
         onClicked: m => {
             if (mosso) return
@@ -239,25 +276,32 @@ Item {
         onDoubleClicked: m => { if (g.nodoA(m.x, m.y) < 0) g.adatta() }
         onExited: if (g.sopra >= 0) { g.sopra = -1; tela.requestPaint() }
         onWheel: w => {
-            const f = Math.pow(1.0018, w.angleDelta.y || w.pixelDelta.y * 4)
-            const ns = Math.max(0.03, Math.min(6, g.scala * f))
+            if (pressed) return
+            // un passo della rotella (120) = ×1.24; i touchpad a piccoli passi
+            const d = w.angleDelta.y || w.pixelDelta.y * 2
+            if (!d) return
+            const f = Math.pow(1.0018, Math.max(-360, Math.min(360, d)))
+            // non più piccolo di un quarto della vista con tutto il grafo
+            const ns = Math.max(Math.min(g.scala, Math.max(0.03, g.scalaTutto / 4)), Math.min(6, g.scala * f))
             const k = ns / g.scala
-            // ingrandimento attorno al puntatore: subito sull'immagine, il
-            // ridisegno vero quando la rotella si ferma
+            if (Math.abs(k - 1) < 1e-4) return
+            // ingrandimento attorno al puntatore: le coordinate del disegno
+            // subito, l'immagine con un'animazione breve
             g.ox = w.x - (w.x - g.ox) * k
             g.oy = w.y - (w.y - g.oy) * k
             g.scala = ns
-            const tot = tela.scale * k
-            tela.x = w.x - (w.x - tela.x) * k
-            tela.y = w.y - (w.y - tela.y) * k
-            tela.scale = tot
-            tZoom.restart()
+            g.aggiornaVista(true)
+            // l'immagine non si ingrandisce troppo (sgranata) né rimpicciolisce
+            // troppo (bordi vuoti): oltre, un disegno intermedio
+            const ts = ns / g.sD
+            if (ts > 3 || ts < 0.35) g.azzeraVista()
+            else tZoom.restart()
         }
     }
     Timer {
         id: tZoom
-        interval: 140
-        onTriggered: { tela.scale = 1; tela.x = 0; tela.y = 0; tela.requestPaint() }
+        interval: 160
+        onTriggered: g.azzeraVista()
     }
     Text {
         anchors.centerIn: parent

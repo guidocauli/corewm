@@ -59,6 +59,8 @@ type ExtractSpec struct {
 	OwnFolder bool   `json:"own_folder"` // una cartella col nome dell'archivio
 	Overwrite string `json:"overwrite"`  // rename, skip, replace
 	Password  string `json:"password"`
+	// Confirmed: la sostituzione di ciò che c'è già è stata confermata
+	Confirmed bool `json:"confirmed"`
 }
 
 // ErrPassword: l'archivio è cifrato e la password manca o è sbagliata.
@@ -814,21 +816,28 @@ func ExtractArchive(ctx context.Context, p string, spec ExtractSpec, advance fun
 		return dest, err
 	}
 	if spec.OwnFolder {
-		// una sola cartella in cima: è lei la cartella dell'archivio
+		// una sola cartella in cima: è lei la cartella dell'archivio;
+		// altrimenti se ne fa una col nome dell'archivio
+		src, nome := tmp, baseName(filepath.Base(p))
 		if len(voci) == 1 && voci[0].IsDir() {
-			arrivo := filepath.Join(dest, FreeName(Local{}, dest, voci[0].Name()))
-			return arrivo, os.Rename(filepath.Join(tmp, voci[0].Name()), arrivo)
-		}
-		arrivo := filepath.Join(dest, FreeName(Local{}, dest, baseName(filepath.Base(p))))
-		if err := os.Mkdir(arrivo, 0o755); err != nil {
-			return dest, err
-		}
-		for _, v := range voci {
-			if err := os.Rename(filepath.Join(tmp, v.Name()), filepath.Join(arrivo, v.Name())); err != nil {
-				return arrivo, err
+			src, nome = filepath.Join(tmp, voci[0].Name()), voci[0].Name()
+		} else {
+			src = filepath.Join(tmp, ".corewm-cartella")
+			if err := os.Mkdir(src, 0o755); err != nil {
+				return dest, err
+			}
+			for _, v := range voci {
+				if err := os.Rename(filepath.Join(tmp, v.Name()), filepath.Join(src, v.Name())); err != nil {
+					return dest, err
+				}
 			}
 		}
-		return arrivo, nil
+		// rename: un nome libero; replace: la cartella che c'è lascia il
+		// posto a quella dell'archivio; skip: si aggiunge solo ciò che manca
+		if spec.Overwrite != "replace" && spec.Overwrite != "skip" {
+			nome = FreeName(Local{}, dest, nome)
+		}
+		return filepath.Join(dest, nome), sposta(src, dest, nome, spec.Overwrite)
 	}
 	for _, v := range voci {
 		if ctx.Err() != nil {
@@ -842,8 +851,9 @@ func ExtractArchive(ctx context.Context, p string, spec ExtractSpec, advance fun
 }
 
 // sposta porta src in dir/nome secondo la scelta per i conflitti: rename
-// dà alla voce un nome libero; con skip e replace le cartelle si uniscono,
-// voce per voce.
+// dà alla voce un nome libero; skip unisce le cartelle tenendo ciò che c'è;
+// replace sostituisce file e cartelle (una cartella che c'è già lascia il
+// posto, intera, a quella che arriva).
 func sposta(src, dir, nome, conflitto string) error {
 	dst := filepath.Join(dir, nome)
 	di, err := os.Lstat(dst)
@@ -856,7 +866,7 @@ func sposta(src, dir, nome, conflitto string) error {
 	}
 	switch conflitto {
 	case "skip", "replace":
-		if si.IsDir() && di.IsDir() {
+		if conflitto == "skip" && si.IsDir() && di.IsDir() {
 			voci, err := os.ReadDir(src)
 			if err != nil {
 				return err
@@ -879,6 +889,57 @@ func sposta(src, dir, nome, conflitto string) error {
 	default:
 		return os.Rename(src, filepath.Join(dir, FreeName(Local{}, dir, nome)))
 	}
+}
+
+// Sostituite: i nomi che un'estrazione con replace sostituirebbe in dest
+// (per chiedere conferma prima). Con OwnFolder la cartella dell'archivio,
+// se c'è già e non è vuota; senza, le voci in cima all'archivio che ci sono
+// già. L'elenco degli archivi grandi è parziale: vale come avviso.
+func Sostituite(ctx context.Context, p string, spec ExtractSpec) ([]string, error) {
+	dest := filepath.Clean(spec.Folder)
+	if spec.Folder == "" || dest == "." {
+		dest = filepath.Dir(p)
+	}
+	l, err := ListArchive(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	cima := []string{}
+	visti := map[string]bool{}
+	for _, e := range l.Entries {
+		n := strings.Trim(filepath.ToSlash(e.Name), "/")
+		n, _, _ = strings.Cut(n, "/")
+		if n != "" && n != "." && n != ".." && !visti[n] {
+			visti[n] = true
+			cima = append(cima, n)
+		}
+	}
+	if spec.OwnFolder && !singolo(l.Kind) {
+		nome := baseName(filepath.Base(p))
+		if len(cima) == 1 {
+			for _, e := range l.Entries {
+				if strings.Contains(strings.Trim(e.Name, "/"), "/") || e.Dir {
+					nome = cima[0]
+					break
+				}
+			}
+		}
+		voci, err := os.ReadDir(filepath.Join(dest, nome))
+		if err == nil && len(voci) > 0 {
+			return []string{nome}, nil
+		}
+		if st, err := os.Lstat(filepath.Join(dest, nome)); err == nil && !st.IsDir() {
+			return []string{nome}, nil
+		}
+		return nil, nil
+	}
+	out := []string{}
+	for _, n := range cima {
+		if _, err := os.Lstat(filepath.Join(dest, n)); err == nil {
+			out = append(out, n)
+		}
+	}
+	return out, nil
 }
 
 // extractSingle: un file compresso da solo, col nome senza estensione

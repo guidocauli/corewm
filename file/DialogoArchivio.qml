@@ -102,11 +102,13 @@ Item {
         if (percorsi.length === 1)
             Core.richiesta("archive_list", { place: "", path: percorsi[0] }, x => d.elenco = x, e => d.errore = e)
     }
-    function chiudi() { aperto = false; password.testo = ""; conferma.testo = ""; passwordEstrai.testo = ""; if (pan && pan.forceActiveFocus) pan.forceActiveFocus() }
+    function chiudi() { daSostituire = []; aperto = false; password.testo = ""; conferma.testo = ""; passwordEstrai.testo = ""; if (pan && pan.forceActiveFocus) pan.forceActiveFocus() }
     onApertoChanged: Core.risincronizza()
     onModoChanged: Core.risincronizza()
 
-    function conferma_() {
+    // sostituzione da confermare: i nomi che l'estrazione sostituirebbe
+    property var daSostituire: []
+    function conferma_(sostituzioneConfermata) {
         errore = ""
         if (modo === "comprimi") {
             if (cifra && password.testo === "") { errore = Core.tr("ui.fm_arc_serve_password_nuova"); password.input.forceActiveFocus(); return }
@@ -118,8 +120,10 @@ Item {
             Core.richiesta("archive_create", { place: "", paths: percorsi, folder: cartella.testo.trim(), archive: spec },
                            x => { if (x && x.job) d.lavoroAvviato(x.job); d.chiudi() }, e => d.errore = e)
         } else {
-            const spec = { folder: cartella.testo.trim(), own_folder: propriaCartella, overwrite: sovrascrivi, password: passwordEstrai.testo }
+            const spec = { folder: cartella.testo.trim(), own_folder: propriaCartella, overwrite: sovrascrivi, password: passwordEstrai.testo,
+                           confirmed: sostituzioneConfermata === true }
             Core.richiesta("archive_extract", { place: "", paths: percorsi, extract: spec }, x => {
+                if (x && x.confirm_replace) { d.daSostituire = x.names || []; return }
                 if (x && x.password) { d.errore = Core.tr("ui.fm_arc_serve_password"); passwordEstrai.input.forceActiveFocus(); return }
                 if (x && x.job) d.lavoroAvviato(x.job)
                 d.chiudi()
@@ -433,6 +437,58 @@ Item {
                 implicitHeight: 32; dimensione: 12; accento: true
                 testo: d.modo === "estrai" ? Core.tr("ui.fm_estrai") : d.cifra ? Core.tr("ui.fm_cifra") : Core.tr("ui.fm_comprimi")
                 onPremuto: d.conferma_()
+            }
+        }
+    }
+    // avviso prima di sostituire: elenco di ciò che c'è già, Annulla o Sostituisci
+    Item {
+        anchors.fill: parent
+        visible: d.daSostituire.length > 0
+        z: 10
+        onVisibleChanged: if (visible) { tastiSost.forceActiveFocus(); Core.risincronizza() }
+        Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.background, 0.7) }
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: w => w.accepted = true }
+        Item {
+            id: tastiSost
+            Keys.onEscapePressed: d.daSostituire = []
+            Keys.onReturnPressed: { d.daSostituire = []; d.conferma_(true) }
+        }
+        Smussato {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 40, 520)
+            height: colSost.implicitHeight + 36
+            riempimento: Core.c.surface
+            linea: Core.c.critical
+            Column {
+                id: colSost
+                x: 18; y: 18
+                width: parent.width - 36
+                spacing: 10
+                Text {
+                    text: Core.tr("ui.fm_arc_sostituire_titolo").toUpperCase()
+                    color: Core.c.critical
+                    font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
+                }
+                Text {
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: Core.tr("ui.fm_arc_sostituire_testo", cartella.testo.trim() || (d.percorsi.length ? d.percorsi[0].replace(/\/[^\/]*$/, "") : ""))
+                    color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: 13
+                }
+                Text {
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: d.daSostituire.slice(0, 12).join("\n") + (d.daSostituire.length > 12 ? "\n" + Core.tr("ui.fm_arc_e_altri", d.daSostituire.length - 12) : "")
+                    color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 12
+                }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 8
+                    Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.daSostituire = [] }
+                    Pulsante {
+                        implicitHeight: 32; dimensione: 12; colore: Core.c.critical; accento: true
+                        testo: Core.tr("ui.fm_arc_sostituisci")
+                        onPremuto: { d.daSostituire = []; d.conferma_(true) }
+                    }
+                }
             }
         }
     }

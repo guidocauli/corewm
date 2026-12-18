@@ -6,6 +6,11 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## Novità della prossima versione
+
+- **Sostituire in Core:File (estrazione e copia)**: con «Sostituisci» le cartelle che hanno lo stesso nome vengono sostituite per intero da quelle che arrivano, come i file, anche quando l'archivio ha una cartella sua (prima finiva in «nome (2)») e anche tra un file e una cartella con lo stesso nome. Se nella cartella di arrivo ci sono già file o cartelle che verrebbero sostituiti, un avviso li elenca e chiede conferma. Una copia non sostituisce mai la cartella che contiene ciò che si copia.
+- **Grafo di Core:Zettel**: zoom fluido, con una breve animazione dell'immagine già disegnata e un solo ridisegno a rotella ferma; niente più accumulo di trasformazioni sull'immagine, e lo zoom indietro si ferma a un quarto della vista d'insieme.
+
 ## Novità della 2026.12.15
 
 - **Core:Project, progetti e attività** (`corewm-project`, motore `corewm-proj`): un'app a sé, come Core:Cal e Core:Zettel, per organizzare in locale il lavoro di una o poche persone; funziona anche senza Core:WM (`make install-project`). Prima fase:
