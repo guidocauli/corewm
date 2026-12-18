@@ -1,0 +1,50 @@
+# Core:WM — il manuale su GitHub Pages
+# Guido Cauli — Licenza GPL-3.0
+#
+# A ogni modifica di manuale/ su main (o a mano da Actions → "Manuale")
+# il sito si ricompila con MkDocs Material e si pubblica su GitHub Pages:
+# https://guidocauli.github.io/corewm/
+# Serve, una volta: Settings → Pages → Source: "GitHub Actions".
+
+name: Manuale
+
+on:
+  push:
+    branches: [main]
+    paths: ["manuale/**", ".github/workflows/manuale.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  sito:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: MkDocs
+        run: pip install "mkdocs>=1.6,<2" "mkdocs-material>=9.6,<10"
+      - name: Compilazione
+        run: mkdocs build --strict -f manuale/mkdocs.yml
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: manuale/sito
+
+  pubblicazione:
+    needs: sito
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.pagine.outputs.page_url }}
+    steps:
+      - id: pagine
+        uses: actions/deploy-pages@v4

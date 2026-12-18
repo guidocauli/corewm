@@ -6,3 +6,4 @@ backend/cmd/corewmctl/corewmctl
 __pycache__/
 *.test
 oauth.env
+manuale/sito/

@@ -1,0 +1,87 @@
+# manuale/mkdocs.yml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# Il manuale di Core:WM: sito (GitHub Pages) e PDF dagli stessi file Markdown.
+#   mkdocs serve -f manuale/mkdocs.yml      anteprima su http://127.0.0.1:8000
+#   mkdocs build -f manuale/mkdocs.yml      sito in manuale/sito/
+site_name: Manuale di Core:WM
+site_description: Desktop tiling per tecnici e sistemisti, con le sue app
+site_author: Guido Cauli
+site_url: https://guidocauli.github.io/corewm/
+repo_url: https://github.com/guidocauli/corewm
+repo_name: guidocauli/corewm
+edit_uri: edit/main/manuale/it/
+copyright: Core:WM — Guido Cauli — GPL-3.0; manuale CC BY-SA 4.0
+docs_dir: it
+site_dir: sito
+theme:
+  name: material
+  language: it
+  font: false
+  palette:
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-sunny, name: Tema chiaro }
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-night, name: Tema scuro }
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.footer
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+extra_css:
+  - assets/next.css
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.keys
+  - pymdownx.tabbed: { alternate_style: true }
+  - pymdownx.tasklist: { custom_checkbox: true }
+plugins:
+  - search: { lang: [it, en] }
+nav:
+  - Inizio: index.md
+  - Tutorial:
+      - tutorial/index.md
+      - 1. Installare: tutorial/01-installare.md
+      - 2. Il primo avvio: tutorial/02-primo-avvio.md
+      - 3. Finestre e spazi: tutorial/03-finestre-spazi.md
+      - 4. Anello, app e ricerca: tutorial/04-anello.md
+      - 5. Gli host: tutorial/05-host.md
+      - 6. File e archivi: tutorial/06-file.md
+      - 7. Calendario, note e progetti: tutorial/07-organizzarsi.md
+      - 8. Il tuo aspetto: tutorial/08-aspetto.md
+  - Guida:
+      - guida/concetti.md
+      - guida/installazione.md
+      - guida/sessione.md
+      - guida/finestre.md
+      - guida/anello.md
+      - guida/linguette.md
+      - guida/host.md
+      - guida/scenari.md
+      - guida/impostazioni.md
+  - App:
+      - app/file.md
+      - app/cal.md
+      - app/zettel.md
+      - app/project.md
+      - app/monarch.md
+      - app/inti.md
+      - app/seraph.md
+  - Riferimento:
+      - riferimento/tasti.md
+      - riferimento/configurazione.md
+      - riferimento/riga-di-comando.md
+      - riferimento/file-e-cartelle.md
+      - riferimento/problemi.md
