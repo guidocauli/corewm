@@ -6,7 +6,7 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
-## In sviluppo (dopo la 0.13.0)
+## Novità della 0.14.0
 
 - **Scorciatoie degli spazi riviste**:
   - **`Super+Q` chiude la finestra attiva** (resta anche `Super+Shift+X`).
