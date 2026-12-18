@@ -1,0 +1,169 @@
+# Core:WM — release per Linux amd64 e arm64
+# Guido Cauli — Licenza GPL-3.0
+#
+# Un tag vX.Y.Z (git push origin vX.Y.Z) compila e pubblica la release:
+#   - corewm-X.Y.Z.tar.gz                  sorgenti
+#   - corewm-X.Y.Z-linux-amd64.tar.gz      sorgenti + bin/ compilati (x86_64)
+#   - corewm-X.Y.Z-linux-arm64.tar.gz      sorgenti + bin/ compilati (aarch64)
+#   - i loro .sha256
+# Le note sono la sezione "Novità della X.Y.Z" del README.
+# Ogni architettura si compila sulla sua macchina (runner arm64 nativi):
+# niente cross-compilazione per ION, che usa libseat, libinput, gbm…
+# Da Actions → "Release" → "Run workflow" si rifà la release di un tag
+# già esistente (per esempio dopo una correzione di questo file).
+# I client OAuth di Core:Cal, se ci sono, vengono dai secret del repository
+# (COREWM_GOOGLE_CLIENT_ID, COREWM_GOOGLE_CLIENT_SECRET,
+# COREWM_MICROSOFT_CLIENT_ID); senza, Core:Cal chiede i propri.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da compilare e pubblicare (es. v0.14.0)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  binari:
+    name: linux-${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      # il tag deve dire la stessa versione del Makefile
+      - name: Versione
+        id: versione
+        run: |
+          v="$(sed -n 's/^VERSIONE *:= *//p' Makefile)"
+          echo "versione=$v" >> "$GITHUB_OUTPUT"
+          if [ "v$v" != "$TAG" ]; then
+            echo "::error::il tag $TAG non corrisponde a VERSIONE $v nel Makefile"
+            exit 1
+          fi
+
+      - name: Librerie per ION
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config \
+            libseat-dev libinput-dev libgbm-dev libegl-dev libdrm-dev libpixman-1-dev \
+            libxkbcommon-dev libudev-dev libwayland-dev
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: compositor
+          key: ${{ matrix.arch }}
+
+      - name: Test
+        run: |
+          sh tests/comuni.sh
+          bash tests/morrigan.sh
+          cd backend && go vet ./... && go test ./...
+          cd ../compositor && cargo test --release --locked
+
+      - name: Compilazione e pacchetto
+        env:
+          CGO_ENABLED: "0"
+          COREWM_GOOGLE_CLIENT_ID: ${{ secrets.COREWM_GOOGLE_CLIENT_ID }}
+          COREWM_GOOGLE_CLIENT_SECRET: ${{ secrets.COREWM_GOOGLE_CLIENT_SECRET }}
+          COREWM_MICROSOFT_CLIENT_ID: ${{ secrets.COREWM_MICROSOFT_CLIENT_ID }}
+        run: make dist-bin ARCH=${{ matrix.arch }}
+
+      # i binari partono davvero su questa architettura
+      - name: Prova dei binari
+        run: |
+          d="dist/prova"
+          mkdir -p "$d"
+          tar -xzf dist/corewm-*-linux-${{ matrix.arch }}.tar.gz -C "$d"
+          b="$(echo "$d"/corewm-*/bin)"
+          cat "$b/.precompilato"
+          for p in corewmctl corewm-index corewm-cal corewm-zk corewm-ion; do
+            "$b/$p" --version
+          done
+          rm -rf "$d"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corewm-linux-${{ matrix.arch }}
+          path: |
+            dist/corewm-*-linux-${{ matrix.arch }}.tar.gz
+            dist/corewm-*-linux-${{ matrix.arch }}.tar.gz.sha256
+          if-no-files-found: error
+
+  release:
+    needs: binari
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Sorgenti e note
+        run: |
+          v="${TAG#v}"
+          mkdir -p dist
+          git archive --prefix="corewm-$v/" -o "dist/corewm-$v.tar.gz" HEAD
+          (cd dist && sha256sum "corewm-$v.tar.gz" > "corewm-$v.tar.gz.sha256")
+          # la sezione "Novità della X.Y.Z" del README, fino alla successiva
+          awk -v t="## Novità della $v" '$0 == t {f=1; next} /^## / && f {exit} f' README.md > dist/note.md
+          if [ ! -s dist/note.md ]; then
+            echo "Core:WM $v" > dist/note.md
+          fi
+          {
+            echo
+            echo "### Pacchetti"
+            echo
+            echo "- \`corewm-$v.tar.gz\`: sorgenti (si compilano con l'installatore)."
+            echo "- \`corewm-$v-linux-amd64.tar.gz\`, \`corewm-$v-linux-arm64.tar.gz\`: sorgenti con i binari già compilati (corewmctl, corewm-index, corewm-cal, corewm-zk e ION); l'installatore li riconosce e non serve né Go né Rust. Servono glibc 2.39 o più recente (Ubuntu 24.04, Debian 13, Fedora 40, Arch)."
+          } >> dist/note.md
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: corewm-linux-*
+          merge-multiple: true
+
+      - name: Pubblicazione
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${TAG#v}"
+          ls -la dist
+          file_release=(dist/corewm-*.tar.gz dist/corewm-*.tar.gz.sha256)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # release già creata (a mano o da un giro precedente): si aggiornano i file
+            gh release upload "$TAG" "${file_release[@]}" --clobber
+            gh release edit "$TAG" --notes-file dist/note.md
+          else
+            gh release create "$TAG" "${file_release[@]}" --title "Core:WM $v" --notes-file dist/note.md --verify-tag
+          fi

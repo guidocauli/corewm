@@ -193,10 +193,28 @@ if [ -r /etc/os-release ]; then
 fi
 if [ -n "$FAMIGLIA" ]; then info distro "$NOME_DISTRO" "$FAMIGLIA"; else avviso distro_sconosciuta "$NOME_DISTRO"; fi
 
+# pacchetto con i binari già compilati (make dist-bin, release di GitHub):
+# niente Go, Rust e librerie di sviluppo; servono solo quelle di esecuzione
+PRECOMPILATO=0
+if [ -r "$QUI/bin/.precompilato" ]; then
+    read -r PRE_ARCH _ < "$QUI/bin/.precompilato"
+    case "$(uname -m)" in x86_64) QUI_ARCH=amd64 ;; aarch64|arm64) QUI_ARCH=arm64 ;; *) QUI_ARCH="$(uname -m)" ;; esac
+    # glibc: quella con cui sono stati compilati, o più recente
+    PRE_GLIBC="$(sed -n 's/.*glibc-\([0-9.]*\).*/\1/p' "$QUI/bin/.precompilato")"
+    QUI_GLIBC="$(ldd --version 2>/dev/null | head -1 | grep -o '[0-9.]*$')"
+    if [ "$PRE_ARCH" != "linux-$QUI_ARCH" ]; then
+        errore precompilato_arch "$PRE_ARCH" "linux-$QUI_ARCH"; exit 1
+    elif [ -n "$PRE_GLIBC" ] && [ -n "$QUI_GLIBC" ] && ! printf '%s\n%s\n' "$PRE_GLIBC" "$QUI_GLIBC" | sort -V -C; then
+        errore precompilato_glibc "$PRE_GLIBC" "$QUI_GLIBC"; exit 1
+    else
+        PRECOMPILATO=1
+        info precompilato "$(cat "$QUI/bin/.precompilato")"
+    fi
+fi
+
 # --- dipendenze ----------------------------------------------------------------
 # comando | arch | debian | fedora | obbligatorio
 DIPENDENZE="
-go|go|golang-go|golang|1
 make|make|make|make|1
 curl|curl|curl|curl|0
 foot|foot|foot|foot|0
@@ -234,8 +252,23 @@ pactl|libpulse|pulseaudio-utils|pulseaudio-utils|0
 amixer|alsa-utils|alsa-utils|alsa-utils|0
 pkexec|polkit|pkexec|polkit|0
 "
-# ION si compila da sorgente ("pc:" = libreria controllata con pkg-config)
+if [ "$PRECOMPILATO" = 1 ]; then
+# binari già pronti: le librerie di ION per l'esecuzione ("lib:" = ldconfig)
 DIPENDENZE+="
+lib:libseat.so.1|seatd|libseat1|libseat|1
+lib:libinput.so.10|libinput|libinput10|libinput|1
+lib:libgbm.so.1|mesa|libgbm1|mesa-libgbm|1
+lib:libEGL.so.1|libglvnd|libegl1|libglvnd-egl|1
+lib:libdrm.so.2|libdrm|libdrm2|libdrm|1
+lib:libpixman-1.so.0|pixman|libpixman-1-0|pixman|1
+lib:libxkbcommon.so.0|libxkbcommon|libxkbcommon0|libxkbcommon|1
+lib:libudev.so.1|systemd-libs|libudev1|systemd-libs|1
+lib:libwayland-server.so.0|wayland|libwayland-server0|libwayland-server|1
+"
+else
+# corewmctl e ION si compilano da sorgente ("pc:" = libreria controllata con pkg-config)
+DIPENDENZE+="
+go|go|golang-go|golang|1
 cargo|rust|cargo|cargo|1
 pkg-config|pkgconf|pkg-config|pkgconf-pkg-config|1
 pc:libseat|seatd|libseat-dev|libseat-devel|1
@@ -247,6 +280,9 @@ pc:pixman-1|pixman|libpixman-1-dev|pixman-devel|1
 pc:xkbcommon|libxkbcommon|libxkbcommon-dev|libxkbcommon-devel|1
 pc:libudev|systemd-libs|libudev-dev|systemd-devel|1
 pc:wayland-server|wayland|libwayland-dev|wayland-devel|1
+"
+fi
+DIPENDENZE+="
 dbus-daemon|dbus|dbus-daemon|dbus-daemon|0
 xwayland-satellite|xwayland-satellite|xwayland-satellite|xwayland-satellite|0
 swayidle|swayidle|swayidle|swayidle|0
@@ -271,6 +307,10 @@ while IFS='|' read -r cmd p_arch p_deb p_fed obbl; do
     if [[ "$cmd" == pc:* ]]; then
         nome="${cmd#pc:}"
         presente=0; command -v pkg-config >/dev/null && pkg-config --exists "$nome" && presente=1
+    elif [[ "$cmd" == lib:* ]]; then
+        # libreria condivisa (binari precompilati): nella cache del linker
+        nome="${cmd#lib:}"
+        presente=0; ldconfig -p 2>/dev/null | grep -qF "$nome " && presente=1
     elif [[ "$cmd" == libexec:* ]]; then
         # servizi D-Bus fuori dal PATH (Arch: /usr/lib, Debian e Fedora: /usr/libexec)
         nome="${cmd#libexec:}"
@@ -670,9 +710,9 @@ go_recente() {
     done
     return 0
 }
-[ "$PROVA" = 0 ] && go_recente
+[ "$PROVA" = 0 ] && [ "$PRECOMPILATO" = 0 ] && go_recente
 passo passo_build
-if [ "$PROVA" = 0 ] && { ! command -v go >/dev/null || ! command -v make >/dev/null; }; then
+if [ "$PROVA" = 0 ] && { { [ "$PRECOMPILATO" = 0 ] && ! command -v go >/dev/null; } || ! command -v make >/dev/null; }; then
     errore build_fallita; exit 1
 fi
 LOG="${TMPDIR:-/tmp}/corewm-install-$$.log"
@@ -680,7 +720,7 @@ if [ "$PROVA" = 1 ]; then
     esegui make -C "$QUI" install PREFIX="$PREFIX" CONFIG="$CONFIG"
     ok build_ok "$PREFIX/bin/corewmctl"
 elif make -C "$QUI" install PREFIX="$PREFIX" CONFIG="$CONFIG" > "$LOG" 2>&1; then
-    ok build_ok "$PREFIX/bin/corewmctl"
+    if [ "$PRECOMPILATO" = 1 ]; then ok build_ok_precompilato "$PREFIX/bin"; else ok build_ok "$PREFIX/bin/corewmctl"; fi
     rm -f "$LOG"
 else
     errore build_fallita
@@ -705,7 +745,8 @@ rust_ok() {
     [ -n "$v" ] && printf '%s\n%s\n' "$RUST_MIN" "${v%%-*}" | sort -V -C
 }
 [ -x "$HOME/.cargo/bin/cargo" ] && ! rust_ok && export PATH="$HOME/.cargo/bin:$PATH"
-if [ "$PROVA" = 0 ] && ! rust_ok; then
+# con i binari precompilati Rust non serve
+if [ "$PROVA" = 0 ] && [ "$PRECOMPILATO" = 0 ] && ! rust_ok; then
     if command -v rustc >/dev/null; then avviso rust_vecchio "$(rustc --version | awk '{print $2}')" "$RUST_MIN"; fi
     if command -v curl >/dev/null && chiedi chiedi_rustup; then
         # accanto alla Rust di sistema (che resta): rustup in ~/.cargo, prima nel PATH
@@ -714,11 +755,11 @@ if [ "$PROVA" = 0 ] && ! rust_ok; then
             && export PATH="$HOME/.cargo/bin:$PATH"
     fi
 fi
-if [ "$PROVA" = 0 ] && ! rust_ok; then
+if [ "$PROVA" = 0 ] && [ "$PRECOMPILATO" = 0 ] && ! rust_ok; then
     errore sessione_cargo; exit 1
 fi
 LOG="${TMPDIR:-/tmp}/corewm-ion-$$.log"
-info sessione_compilo
+[ "$PRECOMPILATO" = 0 ] && info sessione_compilo
 if [ "$PROVA" = 1 ]; then
     esegui make -C "$QUI" install-comp PREFIX="$PREFIX"
 elif ! make -C "$QUI" install-comp PREFIX="$PREFIX" > "$LOG" 2>&1; then
@@ -727,7 +768,7 @@ elif ! make -C "$QUI" install-comp PREFIX="$PREFIX" > "$LOG" 2>&1; then
     exit 1
 fi
 rm -f "$LOG"
-ok sessione_compilato "$PREFIX/bin/corewm-ion"
+if [ "$PRECOMPILATO" = 1 ]; then ok sessione_installato "$PREFIX/bin/corewm-ion"; else ok sessione_compilato "$PREFIX/bin/corewm-ion"; fi
 ION_CAMBIATO=0
 if [ "$AGGIORNA" = 1 ]; then
     # aggiornamento: la sessione si reinstalla solo se c'è già e se è cambiata

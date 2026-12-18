@@ -8,6 +8,9 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## Novità della 0.14.0
 
+- **Pacchetti con i binari per linux-amd64 e linux-arm64**: le release su GitHub si compilano da sole (GitHub Actions, a ogni tag) e hanno i pacchetti con corewmctl, corewm-index, corewm-cal, corewm-zk e ION già compilati; l'installatore li riconosce e non chiede né Go né Rust. `make dist-bin` fa lo stesso pacchetto per la macchina su cui si è. Vedi «Installazione».
+- **Correzione**: il suggerimento degli spazi nella barra e il riepilogo dei tasti dell'installatore indicavano ancora `Super+Q W E A S D`; ora `Super+1…7`, `Super+Esc` e `Super+Q`.
+
 - **Scorciatoie degli spazi riviste**:
   - **`Super+Q` chiude la finestra attiva** (resta anche `Super+Shift+X`).
   - **`Super+Esc` apre il nido degli spazi** (stabile: clic, 1…7 o frecce e Invio). Con la tastiera catturata da una VM, un RDP o un VNC, o con il puntatore bloccato o preso dalla condivisione, `Super+Esc` li rilascia come prima; la tastiera si ricattura con un clic nella finestra.
@@ -481,6 +484,10 @@ Il carattere predefinito è **CoreHack Mono**, incluso nel pacchetto: `make inst
 ```
 
 Distribuzioni minime: Ubuntu 24.04, Linux Mint 22, Debian 12, Fedora 40, RHEL/AlmaLinux/Rocky 9, Arch. Provate da zero in container: Ubuntu 24.04 (Quickshell con il Qt privato, Go 1.26 dai repository, Rust con rustup, greetd e Seraph) e AlmaLinux 9 (EPEL e CRB, Quickshell con il Qt di EPEL e gcc-toolset, wayland-protocols compilati a parte, greetd compilato da sorgente con servizio, utente `greeter` e file PAM). Su RHEL 9 mancano dai repository foot, cliphist, swayidle, grim, wlr-randr, wf-recorder, xwayland-satellite e xdg-desktop-portal-wlr: Core:WM funziona, ma senza le funzioni che li usano (il terminale va scelto nelle impostazioni).
+
+**Pacchetti con i binari già compilati**: ogni release su GitHub ha, oltre ai sorgenti, `corewm-X.Y.Z-linux-amd64.tar.gz` e `corewm-X.Y.Z-linux-arm64.tar.gz` (con i `.sha256`). Sono i sorgenti con `bin/` già pronto: corewmctl, corewm-index, corewm-cal, corewm-zk e ION. Si scompatta il pacchetto e si avvia l'installatore che contiene, come sopra. L'installatore li riconosce (`bin/.precompilato`) e non compila: non servono Go, Rust e le librerie di sviluppo, solo quelle di esecuzione di ION (libseat, libinput, gbm, EGL, pixman, xkbcommon, udev, wayland). Servono glibc 2.39 o più recente: Ubuntu 24.04, Debian 13, Fedora 40, Arch; sulle distribuzioni più vecchie (Debian 12, RHEL 9) si usano i sorgenti. L'installatore controlla architettura e glibc prima di cominciare. Un pacchetto così si fa anche a mano, per la macchina su cui si è: `make dist-bin` (in `dist/`).
+
+Le release le compila GitHub Actions (`.github/workflows/release.yml`): un tag `vX.Y.Z` uguale alla `VERSIONE` del Makefile fa partire i test e la compilazione su runner amd64 e arm64 nativi, poi pubblica la release con i tre pacchetti e, come note, la sezione «Novità della X.Y.Z» di questo README. Da Actions → Release → «Run workflow» si rifà la release di un tag già esistente. I client OAuth di Core:Cal vengono, se ci sono, dai secret del repository `COREWM_GOOGLE_CLIENT_ID`, `COREWM_GOOGLE_CLIENT_SECRET` e `COREWM_MICROSOFT_CLIENT_ID`.
 
 L'installatore riconosce la distribuzione (Arch, Debian/Ubuntu/Mint, Fedora/RHEL) e poi:
 

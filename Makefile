@@ -28,15 +28,24 @@ CAL_LDFLAGS := -X corewm/internal/cal.GoogleClientID=$(COREWM_GOOGLE_CLIENT_ID) 
 # mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
 export GOTOOLCHAIN ?= auto
 
-.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files dist clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
+.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files dist dist-bin clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
 
 all: build
 
+# pacchetti di release con i binari già compilati (bin/.precompilato, scritto
+# da "make dist-bin"): build e comp non compilano, si installa ciò che c'è
+PRECOMPILATO := $(wildcard bin/.precompilato)
+
+ifeq ($(PRECOMPILATO),)
 build:
 	cd backend && go build -trimpath -ldflags "-s -w" -o ../bin/corewmctl ./cmd/corewmctl
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-index ./cmd/corewm-index
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE) $(CAL_LDFLAGS)" -o ../bin/corewm-cal ./cmd/corewm-cal
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-zk ./cmd/corewm-zk
+else
+build:
+	@echo "binari precompilati in bin/ ($$(cat bin/.precompilato)): niente da compilare"
+endif
 
 test:
 	sh tests/comuni.sh
@@ -50,9 +59,14 @@ test-shell:
 	sh tests/shell.sh shell
 
 # ION, il compositore di Core:WM (corewm-ion)
+ifeq ($(PRECOMPILATO),)
 comp ion:
 	cd compositor && cargo build --release
 	install -Dm755 compositor/target/release/corewm-ion bin/corewm-ion
+else
+comp ion:
+	@test -x bin/corewm-ion || { echo "manca bin/corewm-ion nel pacchetto"; exit 1; }
+endif
 
 install-comp: comp
 	install -Dm755 bin/corewm-ion $(PREFIX)/bin/corewm-ion
@@ -234,8 +248,7 @@ file-files:
 
 # Core:Cal da solo (calendario, attività e promemoria), senza la shell di
 # Core:WM: servono Quickshell e corewm-cal; corewmctl, se c'è, dà il tema
-install-cal:
-	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE) $(CAL_LDFLAGS)" -o ../bin/corewm-cal ./cmd/corewm-cal
+install-cal: build
 	install -Dm755 bin/corewm-cal $(PREFIX)/bin/corewm-cal
 	@$(MAKE) --no-print-directory cal-files
 	-update-desktop-database -q $(PREFIX)/share/applications >/dev/null 2>&1
@@ -263,8 +276,7 @@ cal-files:
 
 # Core:Zettel da solo (note Zettelkasten), senza la shell di Core:WM:
 # servono Quickshell e corewm-zk; corewmctl, se c'è, dà il tema
-install-zettel:
-	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-zk ./cmd/corewm-zk
+install-zettel: build
 	install -Dm755 bin/corewm-zk $(PREFIX)/bin/corewm-zk
 	@$(MAKE) --no-print-directory zettel-files
 	-update-desktop-database -q $(PREFIX)/share/applications >/dev/null 2>&1
@@ -306,6 +318,26 @@ uninstall:
 dist:
 	mkdir -p dist
 	tar --exclude=./dist --exclude=./bin --exclude=./compositor/target --transform 's,^\.,corewm-$(VERSIONE),' -czf dist/corewm-$(VERSIONE).tar.gz .
+
+# pacchetto con i binari per questa macchina (linux-amd64, linux-arm64):
+# i sorgenti e i file da installare, più bin/ già compilato; l'installatore
+# e "make install" lo riconoscono da bin/.precompilato e non compilano.
+# (Le release di GitHub li fanno con .github/workflows/release.yml.)
+ARCH ?= $(subst aarch64,arm64,$(subst x86_64,amd64,$(shell uname -m)))
+PACCHETTO := corewm-$(VERSIONE)-linux-$(ARCH)
+dist-bin: build comp
+	@test -z "$(PRECOMPILATO)" || { echo "dist-bin: serve un albero di sorgenti, non un pacchetto"; exit 1; }
+	rm -rf dist/$(PACCHETTO)
+	mkdir -p dist/$(PACCHETTO)
+	tar --exclude=./dist --exclude=./bin --exclude=./compositor/target --exclude=./.git --exclude=./.github \
+	    --exclude=./oauth.env -cf - . | tar -xf - -C dist/$(PACCHETTO)
+	install -d dist/$(PACCHETTO)/bin
+	install -m755 bin/corewmctl bin/corewm-index bin/corewm-cal bin/corewm-zk bin/corewm-ion dist/$(PACCHETTO)/bin/
+	printf 'linux-%s %s glibc-%s\n' "$(ARCH)" "$(VERSIONE)" "$$(ldd --version 2>/dev/null | head -1 | grep -o '[0-9.]*$$')" > dist/$(PACCHETTO)/bin/.precompilato
+	tar -C dist -czf dist/$(PACCHETTO).tar.gz $(PACCHETTO)
+	rm -rf dist/$(PACCHETTO)
+	cd dist && sha256sum $(PACCHETTO).tar.gz > $(PACCHETTO).tar.gz.sha256
+	@echo "dist/$(PACCHETTO).tar.gz"
 
 clean:
 	rm -rf bin dist compositor/target

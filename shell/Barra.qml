@@ -234,7 +234,7 @@ PanelWindow {
                         hoverEnabled: true
                         onClicked: Core.vaiA(parent.numero)
                         onContainsMouseChanged: containsMouse
-                            ? barra.suggerisci(parent, Core.tr("ui.spazio", parent.numero) + " · " + "QWEASD".charAt(parent.numero - 1)
+                            ? barra.suggerisci(parent, Core.tr("ui.spazio", parent.numero) + " · Super+" + parent.numero
                                 + (parent.info && parent.info.focused ? " · " + Core.tr("ui.sugg_attivo") : ""))
                             : barra.nascondi(parent)
                     }
