@@ -1,0 +1,8 @@
+#!/bin/sh
+# app di Core:WM — dopo l'installazione (Guido Cauli <guido.cauli@gmail.com>)
+command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications >/dev/null 2>&1
+if ! command -v qs >/dev/null 2>&1 && ! command -v quickshell >/dev/null 2>&1; then
+    echo "Core:WM: Quickshell is missing (qs): the app needs it."
+    echo "Core:WM: manca Quickshell (qs): l'app ne ha bisogno."
+fi
+exit 0

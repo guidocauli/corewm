@@ -1,0 +1,41 @@
+# pacchetti/corewm-zettel.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/componi.sh
+name: corewm-zettel
+arch: ${ARCH}
+platform: linux
+version: ${VERSIONE}
+release: 1
+section: text
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/corewm
+license: GPL-3.0-only
+description: |
+  Core:Zettel, Zettelkasten notes of Core:WM: Markdown notes compatible
+  with zettelnote and Obsidian, editor with preview, link graph, backlinks,
+  safe rename. Also works without the Core:WM desktop.
+contents:
+  - src: dist/stage/corewm-zettel
+    dst: /
+    type: tree
+scripts:
+  postinstall: pacchetti/file/app.postinst
+overrides:
+  deb:
+    depends:
+      - fontconfig
+    recommends:
+      - quickshell
+      - corewm-common
+  rpm:
+    depends:
+      - fontconfig
+    recommends:
+      - quickshell
+      - corewm-common
+  archlinux:
+    depends:
+      - quickshell
+    recommends:
+      - "corewm-common: Core:WM theme"

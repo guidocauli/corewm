@@ -6,6 +6,9 @@
 #   - corewm-X.Y.Z-linux-amd64.tar.gz      sorgenti + bin/ compilati (x86_64)
 #   - corewm-X.Y.Z-linux-arm64.tar.gz      sorgenti + bin/ compilati (aarch64)
 #   - i loro .sha256
+#   - i pacchetti delle distribuzioni, divisi per componente (pacchetti/):
+#     .deb (Debian, Ubuntu), .rpm (Fedora, RHEL), .pkg.tar.zst (Arch),
+#     con SHA256SUMS-linux-ARCH
 # Le note sono la sezione "Novità della X.Y.Z" del README.
 # Ogni architettura si compila sulla sua macchina (runner arm64 nativi):
 # niente cross-compilazione per ION, che usa libseat, libinput, gbm…
@@ -99,6 +102,13 @@ jobs:
           COREWM_MICROSOFT_CLIENT_ID: ${{ secrets.COREWM_MICROSOFT_CLIENT_ID }}
         run: make dist-bin ARCH=${{ matrix.arch }}
 
+      - name: Pacchetti deb, rpm e Arch
+        run: |
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+          NFPM="$(go env GOPATH)/bin/nfpm" bash pacchetti/componi.sh ${{ matrix.arch }}
+          # le dipendenze dei .deb si risolvono su Ubuntu 24.04
+          sudo apt-get install -s --no-install-recommends ./dist/pacchetti/*.deb
+
       # i binari partono davvero su questa architettura
       - name: Prova dei binari
         run: |
@@ -118,6 +128,10 @@ jobs:
           path: |
             dist/corewm-*-linux-${{ matrix.arch }}.tar.gz
             dist/corewm-*-linux-${{ matrix.arch }}.tar.gz.sha256
+            dist/pacchetti/*.deb
+            dist/pacchetti/*.rpm
+            dist/pacchetti/*.pkg.tar.zst
+            dist/pacchetti/SHA256SUMS-linux-${{ matrix.arch }}
           if-no-files-found: error
 
   release:
@@ -145,6 +159,7 @@ jobs:
             echo
             echo "- \`corewm-$v.tar.gz\`: sorgenti (si compilano con l'installatore)."
             echo "- \`corewm-$v-linux-amd64.tar.gz\`, \`corewm-$v-linux-arm64.tar.gz\`: sorgenti con i binari già compilati (corewmctl, corewm-index, corewm-cal, corewm-zk, corewm-proj e ION); l'installatore li riconosce e non serve né Go né Rust. Servono glibc 2.39 o più recente (Ubuntu 24.04, Debian 13, Fedora 40, Arch)."
+            echo "- Pacchetti delle distribuzioni, uno per componente: \`corewm-common\` (corewmctl, corewm-index, carattere), \`corewm\` (ION, sessione, shell, Monarch, Inti), \`corewm-file\`, \`corewm-cal\`, \`corewm-zettel\`, \`corewm-project\`, \`corewm-seraph\` (greeter); \`.deb\` per Debian e Ubuntu, \`.rpm\` per Fedora e RHEL, \`.pkg.tar.zst\` per Arch. Quickshell va installato a parte dove la distribuzione non lo ha (Debian, Ubuntu, RHEL). Vedi «Installazione» nel README."
           } >> dist/note.md
 
       - uses: actions/download-artifact@v4
@@ -159,7 +174,7 @@ jobs:
         run: |
           v="${TAG#v}"
           ls -la dist
-          file_release=(dist/corewm-*.tar.gz dist/corewm-*.tar.gz.sha256)
+          file_release=(dist/corewm-*.tar.gz dist/corewm-*.tar.gz.sha256 dist/*.deb dist/*.rpm dist/*.pkg.tar.zst dist/SHA256SUMS-linux-*)
           if gh release view "$TAG" >/dev/null 2>&1; then
             # release già creata (a mano o da un giro precedente): si aggiornano i file
             gh release upload "$TAG" "${file_release[@]}" --clobber

@@ -1,0 +1,206 @@
+# pacchetti/corewm.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/componi.sh
+name: corewm
+arch: ${ARCH}
+platform: linux
+version: ${VERSIONE}
+release: 1
+section: x11
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/corewm
+license: GPL-3.0-only
+description: |
+  Core:WM, tiling desktop for Linux technicians and sysadmins: ION (the
+  Wayland compositor), the session for TTY and greeters, the Quickshell
+  shell, Monarch, Inti and core-open.
+contents:
+  - src: dist/stage/corewm
+    dst: /
+    type: tree
+  - src: pacchetti/file/pam.deb
+    dst: /etc/pam.d/corewm
+    type: config|noreplace
+    packager: deb
+  - src: sessione/corewm-apps.apt
+    dst: /etc/apt/apt.conf.d/90corewm-apps
+    type: config
+    packager: deb
+  - src: pacchetti/file/pam.altri
+    dst: /etc/pam.d/corewm
+    type: config|noreplace
+    packager: rpm
+  - src: sessione/corewm-apps.action
+    dst: /etc/dnf/plugins/post-transaction-actions.d/corewm-apps.action
+    type: config
+    packager: rpm
+  - src: pacchetti/file/pam.altri
+    dst: /etc/pam.d/corewm
+    type: config|noreplace
+    packager: archlinux
+  - src: sessione/corewm-apps.hook
+    dst: /usr/share/libalpm/hooks/corewm-apps.hook
+    packager: archlinux
+scripts:
+  postinstall: pacchetti/file/corewm.postinst
+overrides:
+  deb:
+    depends:
+      - corewm-common (= ${VERSIONE}-1)
+      - libc6 (>= 2.39)
+      - libgcc-s1
+      - libseat1
+      - libinput10
+      - libgbm1
+      - libegl1
+      - libgl1-mesa-dri
+      - libdrm2
+      - libpixman-1-0
+      - libxkbcommon0
+      - libudev1
+      - libwayland-server0
+      - fontconfig
+      - dbus
+    recommends:
+      - quickshell
+      - corewm-file
+      - foot
+      - wl-clipboard
+      - cliphist
+      - swayidle
+      - grim
+      - xdg-utils
+      - xdg-user-dirs
+      - btop
+      - xdg-desktop-portal-wlr
+      - xdg-desktop-portal-gtk
+      - libglib2.0-bin
+      - dconf-cli
+      - openssh-client
+      - iputils-ping
+      - libnotify-bin
+      - pipewire
+      - pipewire-pulse
+      - wireplumber
+      - pulseaudio-utils
+      - wlr-randr
+      - udisks2
+      - pkexec
+    suggests:
+      - corewm-cal
+      - corewm-zettel
+      - corewm-project
+      - corewm-seraph
+      - xwayland-satellite
+      - wf-recorder
+      - zbar-tools
+      - qrencode
+      - nmap
+      - arp-scan
+      - alsa-utils
+  rpm:
+    depends:
+      - corewm-common = ${VERSIONE}-1
+      - glibc >= 2.39
+      - libseat
+      - libinput
+      - mesa-libgbm
+      - mesa-libEGL
+      - mesa-dri-drivers
+      - libdrm
+      - pixman
+      - libxkbcommon
+      - systemd-libs
+      - libwayland-server
+      - fontconfig
+      - dbus
+    recommends:
+      - quickshell
+      - corewm-file
+      - foot
+      - wl-clipboard
+      - cliphist
+      - swayidle
+      - grim
+      - xdg-utils
+      - xdg-user-dirs
+      - btop
+      - xdg-desktop-portal-wlr
+      - xdg-desktop-portal-gtk
+      - glib2
+      - dconf
+      - openssh-clients
+      - iputils
+      - libnotify
+      - pipewire
+      - pipewire-pulseaudio
+      - wireplumber
+      - pulseaudio-utils
+      - wlr-randr
+      - udisks2
+      - polkit
+      - python3-dnf-plugin-post-transaction-actions
+    suggests:
+      - corewm-cal
+      - corewm-zettel
+      - corewm-project
+      - corewm-seraph
+      - xwayland-satellite
+      - wf-recorder
+      - zbar
+      - qrencode
+      - nmap
+      - arp-scan
+      - alsa-utils
+  archlinux:
+    depends:
+      - corewm-common
+      - glibc
+      - gcc-libs
+      - seatd
+      - libinput
+      - mesa
+      - libdrm
+      - pixman
+      - libxkbcommon
+      - systemd-libs
+      - wayland
+      - fontconfig
+      - dbus
+      - quickshell
+    recommends:
+      - "corewm-file: file manager"
+      - "foot: default terminal and Terminal tab"
+      - "wl-clipboard: clipboard"
+      - "cliphist: clipboard history"
+      - "swayidle: lock before suspend"
+      - "grim: screenshots, thumbnails, color picker"
+      - "xdg-utils: open files and web hosts with the default app"
+      - "xdg-user-dirs: Documents, Videos folders"
+      - "btop: resource monitor"
+      - "xdg-desktop-portal-wlr: screen sharing"
+      - "xdg-desktop-portal-gtk: file choosers, light/dark scheme"
+      - "glib2: trash and settings (gio, gsettings)"
+      - "dconf: GTK/GNOME settings"
+      - "openssh: ssh/sftp hosts, agent, keys"
+      - "iputils: host status"
+      - "libnotify: notifications from corewmctl"
+      - "pipewire-pulse: audio"
+      - "wireplumber: audio"
+      - "libpulse: volume and devices (pactl)"
+      - "wlr-randr: monitor configuration"
+      - "udisks2: mount without root"
+      - "polkit: privileged actions"
+    suggests:
+      - "corewm-cal: calendar"
+      - "corewm-zettel: Zettelkasten notes"
+      - "corewm-project: projects and tasks"
+      - "corewm-seraph: greeter for greetd"
+      - "xwayland-satellite: X11 apps"
+      - "wf-recorder: screen recording"
+      - "zbar: QR codes"
+      - "qrencode: QR codes"
+      - "nmap: network discovery"
+      - "arp-scan: network discovery"
+      - "alsa-utils: audio without a sound server"

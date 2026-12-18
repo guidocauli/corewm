@@ -1,0 +1,44 @@
+# pacchetti/corewm-cal.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/componi.sh
+name: corewm-cal
+arch: ${ARCH}
+platform: linux
+version: ${VERSIONE}
+release: 1
+section: misc
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/corewm
+license: GPL-3.0-only
+description: |
+  Core:Cal, calendar, tasks and reminders of Core:WM: local .ics archive,
+  CalDAV, Google, Microsoft 365, subscriptions; todo.txt, CSV, Markdown,
+  Org-mode. Also works without the Core:WM desktop.
+contents:
+  - src: dist/stage/corewm-cal
+    dst: /
+    type: tree
+scripts:
+  postinstall: pacchetti/file/app.postinst
+overrides:
+  deb:
+    depends:
+      - fontconfig
+    recommends:
+      - quickshell
+      - corewm-common
+      - "libnotify-bin"
+  rpm:
+    depends:
+      - fontconfig
+    recommends:
+      - quickshell
+      - corewm-common
+      - "libnotify"
+  archlinux:
+    depends:
+      - quickshell
+    recommends:
+      - "corewm-common: Core:WM theme"
+      - "libnotify: reminders"

@@ -88,6 +88,16 @@ fi
 
 # variabili scelte dall'utente
 config="${XDG_CONFIG_HOME:-$HOME/.config}/corewm"
+# installato da un pacchetto della distribuzione: al primo avvio la
+# configurazione di partenza (non tocca file già presenti)
+for d in /usr/share/corewm/config /usr/local/share/corewm/config; do
+    [ -d "$d" ] || continue
+    mkdir -p "$config" "$config/temi" "$config/lang" "$config/icone"
+    for f in corewm.toml hosts.toml scenarios.toml; do
+        [ -e "$config/$f" ] || { [ "$f" = scenarios.toml ] && [ -e "$config/scenari.toml" ]; } || cp "$d/$f" "$config/$f" 2>/dev/null
+    done
+    break
+done
 [ ! -e "$config/environment" ] && [ -e "$config/ambiente" ] && mv "$config/ambiente" "$config/environment"
 [ ! -e "$config/startup" ] && [ -e "$config/avvio" ] && mv "$config/avvio" "$config/startup"
 if [ -r "$config/environment" ]; then

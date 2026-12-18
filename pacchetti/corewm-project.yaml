@@ -1,0 +1,44 @@
+# pacchetti/corewm-project.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/componi.sh
+name: corewm-project
+arch: ${ARCH}
+platform: linux
+version: ${VERSIONE}
+release: 1
+section: misc
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/corewm
+license: GPL-3.0-only
+description: |
+  Core:Project, local projects and tasks of Core:WM: inbox, today, WBS
+  tree, board, dependencies, hours, recurrences, due dates in Core:Cal,
+  JSON and CSV. Also works without the Core:WM desktop.
+contents:
+  - src: dist/stage/corewm-project
+    dst: /
+    type: tree
+scripts:
+  postinstall: pacchetti/file/app.postinst
+overrides:
+  deb:
+    depends:
+      - fontconfig
+    recommends:
+      - quickshell
+      - corewm-common
+      - "corewm-cal"
+  rpm:
+    depends:
+      - fontconfig
+    recommends:
+      - quickshell
+      - corewm-common
+      - "corewm-cal"
+  archlinux:
+    depends:
+      - quickshell
+    recommends:
+      - "corewm-common: Core:WM theme"
+      - "corewm-cal: due dates in the calendar"

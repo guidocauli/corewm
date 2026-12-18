@@ -1,0 +1,3 @@
+#%PAM-1.0
+# Core:WM: blocco dello schermo integrato (solo autenticazione)
+auth include login

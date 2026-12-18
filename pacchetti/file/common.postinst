@@ -1,0 +1,4 @@
+#!/bin/sh
+# corewm-common — dopo l'installazione (Guido Cauli <guido.cauli@gmail.com>)
+command -v fc-cache >/dev/null 2>&1 && fc-cache -f /usr/share/fonts/corewm >/dev/null 2>&1
+exit 0

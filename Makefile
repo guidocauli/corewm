@@ -27,7 +27,7 @@ CAL_LDFLAGS := -X corewm/internal/cal.GoogleClientID=$(COREWM_GOOGLE_CLIENT_ID) 
 # mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
 export GOTOOLCHAIN ?= auto
 
-.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files dist dist-bin clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
+.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files monarch-files inti-files dist dist-bin pacchetti clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
 
 all: build
 
@@ -192,24 +192,8 @@ install: build
 	# Morrigan ora è un programma a sé (github.com/guidocauli/morrigan): via
 	# la vecchia copia dentro Core:WM
 	rm -rf $(MORRIGANDIR) $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
-	# Monarch: risorse, processi, servizi, inventario e scenari (app a sé)
-	rm -rf $(MONARCHDIR)
-	install -d $(MONARCHDIR)
-	install -m644 monarch/*.qml $(MONARCHDIR)/
-	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(MONARCHDIR)/; done
-	sed 's|@QML@|$(MONARCHDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' monarch/corewm-monarch > $(PREFIX)/bin/corewm-monarch
-	chmod 755 $(PREFIX)/bin/corewm-monarch
-	sed 's|^Exec=corewm-monarch|Exec=$(PREFIX)/bin/corewm-monarch|; s|^TryExec=corewm-monarch|TryExec=$(PREFIX)/bin/corewm-monarch|' \
-	    desktop/corewm-monarch.desktop > $(PREFIX)/share/applications/corewm-monarch.desktop
-	# Inti: il centro di controllo dell'aspetto (app a sé)
-	rm -rf $(INTIDIR)
-	install -d $(INTIDIR)
-	install -m644 inti/*.qml $(INTIDIR)/
-	@for c in $(COMUNI) $(COMUNI_INTI); do install -m644 shell/$$c.qml $(INTIDIR)/; done
-	sed 's|@QML@|$(INTIDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' inti/corewm-inti > $(PREFIX)/bin/corewm-inti
-	chmod 755 $(PREFIX)/bin/corewm-inti
-	sed 's|^Exec=corewm-inti|Exec=$(PREFIX)/bin/corewm-inti|; s|^TryExec=corewm-inti|TryExec=$(PREFIX)/bin/corewm-inti|' \
-	    desktop/corewm-inti.desktop > $(PREFIX)/share/applications/corewm-inti.desktop
+	# Monarch e Inti (app a sé)
+	@$(MAKE) --no-print-directory monarch-files inti-files
 	-update-desktop-database -q $(PREFIX)/share/applications >/dev/null 2>&1
 	@for f in corewm.toml hosts.toml; do \
 		if [ -e $(CONFIG)/corewm/$$f ]; then echo "  $$f: già presente, non lo tocco"; \
@@ -219,6 +203,30 @@ install: build
 	else sed 's|corewmctl |$(PREFIX)/bin/corewmctl |g' config/corewm/scenarios.toml > $(CONFIG)/corewm/scenarios.toml; fi
 	@echo
 	@echo "Core:WM installato. Per ION e la sessione: make install-comp && sudo make install-session"
+
+# Monarch (risorse, processi, servizi, inventario e scenari) e Inti (il
+# centro di controllo dell'aspetto): app a sé, con i componenti della shell
+monarch-files:
+	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
+	rm -rf $(DESTDIR)$(MONARCHDIR)
+	install -d $(DESTDIR)$(MONARCHDIR)
+	install -m644 monarch/*.qml $(DESTDIR)$(MONARCHDIR)/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(MONARCHDIR)/; done
+	sed 's|@QML@|$(MONARCHDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' monarch/corewm-monarch > $(DESTDIR)$(PREFIX)/bin/corewm-monarch
+	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-monarch
+	sed 's|^Exec=corewm-monarch|Exec=$(PREFIX)/bin/corewm-monarch|; s|^TryExec=corewm-monarch|TryExec=$(PREFIX)/bin/corewm-monarch|' \
+	    desktop/corewm-monarch.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-monarch.desktop
+
+inti-files:
+	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
+	rm -rf $(DESTDIR)$(INTIDIR)
+	install -d $(DESTDIR)$(INTIDIR)
+	install -m644 inti/*.qml $(DESTDIR)$(INTIDIR)/
+	@for c in $(COMUNI) $(COMUNI_INTI); do install -m644 shell/$$c.qml $(DESTDIR)$(INTIDIR)/; done
+	sed 's|@QML@|$(INTIDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' inti/corewm-inti > $(DESTDIR)$(PREFIX)/bin/corewm-inti
+	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-inti
+	sed 's|^Exec=corewm-inti|Exec=$(PREFIX)/bin/corewm-inti|; s|^TryExec=corewm-inti|TryExec=$(PREFIX)/bin/corewm-inti|' \
+	    desktop/corewm-inti.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-inti.desktop
 
 # Core:File da solo, senza la shell, ION e la sessione di Core:WM: serve
 # solo corewmctl (motore dei file, tema e testi di default incorporati)
@@ -238,19 +246,19 @@ uninstall-file:
 
 # i file di Core:File: QML, componenti comuni, icone, carattere, avvio e .desktop
 file-files:
-	rm -rf $(FILEDIR)
-	install -d $(FILEDIR) $(FILEDIR)/icone $(PREFIX)/bin $(PREFIX)/share/applications
-	install -m644 file/*.qml $(FILEDIR)/
-	install -m644 file/icone/*.svg $(FILEDIR)/icone/
-	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(FILEDIR)/; done
-	install -m644 fonts/CoreHackMono.ttf $(FILEDIR)/
-	sed 's|@QML@|$(FILEDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@INDEX@|$(PREFIX)/bin/corewm-index|; s|@VERSIONE@|$(VERSIONE)|' file/corewm-file > $(PREFIX)/bin/corewm-file
-	chmod 755 $(PREFIX)/bin/corewm-file
+	rm -rf $(DESTDIR)$(FILEDIR)
+	install -d $(DESTDIR)$(FILEDIR) $(DESTDIR)$(FILEDIR)/icone $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
+	install -m644 file/*.qml $(DESTDIR)$(FILEDIR)/
+	install -m644 file/icone/*.svg $(DESTDIR)$(FILEDIR)/icone/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(FILEDIR)/; done
+	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(FILEDIR)/
+	sed 's|@QML@|$(FILEDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@INDEX@|$(PREFIX)/bin/corewm-index|; s|@VERSIONE@|$(VERSIONE)|' file/corewm-file > $(DESTDIR)$(PREFIX)/bin/corewm-file
+	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-file
 	sed 's|^Exec=corewm-file|Exec=$(PREFIX)/bin/corewm-file|; s|^TryExec=corewm-file|TryExec=$(PREFIX)/bin/corewm-file|' \
-	    desktop/corewm-file.desktop > $(PREFIX)/share/applications/corewm-file.desktop
+	    desktop/corewm-file.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-file.desktop
 	# il programma per gli archivi (xdg): la procedura di estrazione di Core:File
 	sed 's|^Exec=corewm-file|Exec=$(PREFIX)/bin/corewm-file|; s|^TryExec=corewm-file|TryExec=$(PREFIX)/bin/corewm-file|' \
-	    desktop/corewm-file-archive.desktop > $(PREFIX)/share/applications/corewm-file-archive.desktop
+	    desktop/corewm-file-archive.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-file-archive.desktop
 
 # Core:Cal da solo (calendario, attività e promemoria), senza la shell di
 # Core:WM: servono Quickshell e corewm-cal; corewmctl, se c'è, dà il tema
@@ -270,15 +278,15 @@ uninstall-cal:
 
 # i file di Core:Cal: QML, componenti comuni, carattere, avvio e .desktop
 cal-files:
-	rm -rf $(CALDIR)
-	install -d $(CALDIR) $(PREFIX)/bin $(PREFIX)/share/applications
-	install -m644 cal/*.qml $(CALDIR)/
-	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(CALDIR)/; done
-	install -m644 fonts/CoreHackMono.ttf $(CALDIR)/
-	sed 's|@QML@|$(CALDIR)|; s|@CAL@|$(PREFIX)/bin/corewm-cal|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' cal/corewm-calendar > $(PREFIX)/bin/corewm-calendar
-	chmod 755 $(PREFIX)/bin/corewm-calendar
+	rm -rf $(DESTDIR)$(CALDIR)
+	install -d $(DESTDIR)$(CALDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
+	install -m644 cal/*.qml $(DESTDIR)$(CALDIR)/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(CALDIR)/; done
+	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(CALDIR)/
+	sed 's|@QML@|$(CALDIR)|; s|@CAL@|$(PREFIX)/bin/corewm-cal|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' cal/corewm-calendar > $(DESTDIR)$(PREFIX)/bin/corewm-calendar
+	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-calendar
 	sed 's|^Exec=corewm-calendar|Exec=$(PREFIX)/bin/corewm-calendar|; s|^TryExec=corewm-calendar|TryExec=$(PREFIX)/bin/corewm-calendar|' \
-	    desktop/corewm-calendar.desktop > $(PREFIX)/share/applications/corewm-calendar.desktop
+	    desktop/corewm-calendar.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-calendar.desktop
 
 # Core:Zettel da solo (note Zettelkasten), senza la shell di Core:WM:
 # servono Quickshell e corewm-zk; corewmctl, se c'è, dà il tema
@@ -296,15 +304,15 @@ uninstall-zettel:
 
 # i file di Core:Zettel: QML, componenti comuni, carattere, avvio e .desktop
 zettel-files:
-	rm -rf $(ZKDIR)
-	install -d $(ZKDIR) $(PREFIX)/bin $(PREFIX)/share/applications
-	install -m644 zettel/*.qml $(ZKDIR)/
-	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(ZKDIR)/; done
-	install -m644 fonts/CoreHackMono.ttf $(ZKDIR)/
-	sed 's|@QML@|$(ZKDIR)|; s|@ZK@|$(PREFIX)/bin/corewm-zk|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' zettel/corewm-zettel > $(PREFIX)/bin/corewm-zettel
-	chmod 755 $(PREFIX)/bin/corewm-zettel
+	rm -rf $(DESTDIR)$(ZKDIR)
+	install -d $(DESTDIR)$(ZKDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
+	install -m644 zettel/*.qml $(DESTDIR)$(ZKDIR)/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(ZKDIR)/; done
+	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(ZKDIR)/
+	sed 's|@QML@|$(ZKDIR)|; s|@ZK@|$(PREFIX)/bin/corewm-zk|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' zettel/corewm-zettel > $(DESTDIR)$(PREFIX)/bin/corewm-zettel
+	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-zettel
 	sed 's|^Exec=corewm-zettel|Exec=$(PREFIX)/bin/corewm-zettel|; s|^TryExec=corewm-zettel|TryExec=$(PREFIX)/bin/corewm-zettel|' \
-	    desktop/corewm-zettel.desktop > $(PREFIX)/share/applications/corewm-zettel.desktop
+	    desktop/corewm-zettel.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-zettel.desktop
 
 # Core:Project da solo (progetti e attività), senza la shell di Core:WM:
 # servono Quickshell e corewm-proj; corewmctl, se c'è, dà il tema
@@ -322,15 +330,15 @@ uninstall-project:
 
 # i file di Core:Project: QML, componenti comuni, carattere, avvio e .desktop
 project-files:
-	rm -rf $(PROJDIR)
-	install -d $(PROJDIR) $(PREFIX)/bin $(PREFIX)/share/applications
-	install -m644 project/*.qml $(PROJDIR)/
-	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(PROJDIR)/; done
-	install -m644 fonts/CoreHackMono.ttf $(PROJDIR)/
-	sed 's|@QML@|$(PROJDIR)|; s|@PROJ@|$(PREFIX)/bin/corewm-proj|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' project/corewm-project > $(PREFIX)/bin/corewm-project
-	chmod 755 $(PREFIX)/bin/corewm-project
+	rm -rf $(DESTDIR)$(PROJDIR)
+	install -d $(DESTDIR)$(PROJDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
+	install -m644 project/*.qml $(DESTDIR)$(PROJDIR)/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(PROJDIR)/; done
+	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(PROJDIR)/
+	sed 's|@QML@|$(PROJDIR)|; s|@PROJ@|$(PREFIX)/bin/corewm-proj|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' project/corewm-project > $(DESTDIR)$(PREFIX)/bin/corewm-project
+	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-project
 	sed 's|^Exec=corewm-project|Exec=$(PREFIX)/bin/corewm-project|; s|^TryExec=corewm-project|TryExec=$(PREFIX)/bin/corewm-project|' \
-	    desktop/corewm-project.desktop > $(PREFIX)/share/applications/corewm-project.desktop
+	    desktop/corewm-project.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-project.desktop
 
 uninstall:
 	-$(PREFIX)/bin/corewm-index service remove >/dev/null 2>&1
@@ -370,6 +378,11 @@ dist-bin: build comp
 	rm -rf dist/$(PACCHETTO)
 	cd dist && sha256sum $(PACCHETTO).tar.gz > $(PACCHETTO).tar.gz.sha256
 	@echo "dist/$(PACCHETTO).tar.gz"
+
+# i pacchetti delle distribuzioni (.deb, .rpm, Arch), uno per componente,
+# in dist/pacchetti/ (serve nfpm; vedi pacchetti/componi.sh)
+pacchetti: build comp
+	bash pacchetti/componi.sh $(ARCH)
 
 clean:
 	rm -rf bin dist compositor/target

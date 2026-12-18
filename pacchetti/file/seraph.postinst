@@ -1,0 +1,11 @@
+#!/bin/sh
+# corewm-seraph — dopo l'installazione (Guido Cauli <guido.cauli@gmail.com>)
+# l'ultima scelta (utente e sessione) la scrive solo l'utente del greeter
+install -d -m755 /var/cache/corewm-seraph
+if id -u greeter >/dev/null 2>&1; then
+    chown greeter /var/cache/corewm-seraph
+else
+    echo "corewm-seraph: after installing greetd: chown greeter /var/cache/corewm-seraph"
+fi
+echo "corewm-seraph: in /etc/greetd/config.toml → [default_session] command = \"/usr/bin/corewm-seraph\", user = \"greeter\""
+exit 0

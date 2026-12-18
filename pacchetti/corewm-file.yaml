@@ -1,0 +1,86 @@
+# pacchetti/corewm-file.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/componi.sh
+name: corewm-file
+arch: ${ARCH}
+platform: linux
+version: ${VERSIONE}
+release: 1
+section: utils
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/corewm
+license: GPL-3.0-only
+description: |
+  Core:File, the file manager of Core:WM: one or two panes, SFTP/sshfs
+  hosts, copy queue, trash, preview, search, permissions, ACL, archives,
+  OpenPGP, disks and mounts. Also works without the Core:WM desktop.
+contents:
+  - src: dist/stage/corewm-file
+    dst: /
+    type: tree
+scripts:
+  postinstall: pacchetti/file/app.postinst
+overrides:
+  deb:
+    depends:
+      - corewm-common (= ${VERSIONE}-1)
+      - fontconfig
+    recommends:
+      - quickshell
+      - "sshfs"
+      - "acl"
+      - "libglib2.0-bin"
+      - "poppler-utils"
+      - "gnupg"
+      - "pinentry-qt"
+      - "7zip"
+      - "xz-utils"
+      - "zstd"
+      - "bzip2"
+      - "gvfs-backends"
+      - "gvfs-fuse"
+      - "udisks2"
+      - "util-linux"
+      - "openssh-client"
+  rpm:
+    depends:
+      - corewm-common = ${VERSIONE}-1
+      - fontconfig
+    recommends:
+      - quickshell
+      - "fuse-sshfs"
+      - "acl"
+      - "glib2"
+      - "poppler-utils"
+      - "gnupg2"
+      - "pinentry-qt"
+      - "p7zip-plugins"
+      - "xz"
+      - "zstd"
+      - "bzip2"
+      - "gvfs-smb"
+      - "gvfs-nfs"
+      - "gvfs-fuse"
+      - "udisks2"
+      - "util-linux"
+      - "openssh-clients"
+  archlinux:
+    depends:
+      - corewm-common
+      - quickshell
+    recommends:
+      - "sshfs: hosts via sshfs"
+      - "acl: ACL"
+      - "glib2: trash (gio)"
+      - "poppler: PDF preview"
+      - "gnupg: OpenPGP"
+      - "pinentry: OpenPGP passphrases"
+      - "7zip: 7z and encrypted zip archives"
+      - "xz: tar.xz"
+      - "zstd: tar.zst"
+      - "bzip2: tar.bz2"
+      - "gvfs-smb: SMB mounts"
+      - "gvfs-nfs: NFS mounts"
+      - "udisks2: disks without root"
+      - "openssh: SFTP hosts"

@@ -17,6 +17,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
   - **scadenze in Core:Cal**: le attività con una scadenza compaiono come attività nel calendario di sola lettura «Core:Project», aggiornato da sé;
   - **importazione ed esportazione**: JSON di tutto l'archivio (reimportato si unisce senza doppioni: vince la modifica più recente) e CSV delle attività (anche da un foglio di calcolo, colonne in inglese o in italiano, separate da virgole o punti e virgola);
   - i dati stanno in un database SQLite locale (`~/.local/share/corewm/project/progetti.db`), con un registro delle modifiche e ID univoci, pronti per la sincronia tra poche persone delle fasi successive (dossier di documenti, report, grafici, schemi, cartelle e servizi remoti).
+- **Pacchetti delle distribuzioni, uno per componente**: `.deb`, `.rpm` e Arch `.pkg.tar.zst` per amd64 e arm64 (`corewm-common`, `corewm`, `corewm-file`, `corewm-cal`, `corewm-zettel`, `corewm-project`, `corewm-seraph`), con le dipendenze di esecuzione di ogni famiglia di distribuzioni; li compila la release su GitHub, a mano `make pacchetti`. Vedi «Installazione».
 - **Archivi da altre app e da xdg (Core:File)**: comprimere ed estrarre si richiama dal terminale o da un altro programma, con la procedura di Core:File in una finestra piccola (non il file manager), l'avanzamento e, alla fine, «Apri la cartella» (la cartella estratta, o quella dell'archivio con l'archivio scelto):
   - `corewm-file --extract FILE…`: la procedura di estrazione (contenuto, cartella di arrivo, cartella col nome dell'archivio, file già presenti, password);
   - `corewm-file --extract-here FILE…`: subito, accanto all'archivio (in una cartella col suo nome, se non ne ha già una sola); se l'archivio è cifrato si apre la procedura per la password;
@@ -512,6 +513,26 @@ Il carattere predefinito è **CoreHack Mono**, incluso nel pacchetto: `make inst
 Distribuzioni minime: Ubuntu 24.04, Linux Mint 22, Debian 12, Fedora 40, RHEL/AlmaLinux/Rocky 9, Arch. Provate da zero in container: Ubuntu 24.04 (Quickshell con il Qt privato, Go 1.26 dai repository, Rust con rustup, greetd e Seraph) e AlmaLinux 9 (EPEL e CRB, Quickshell con il Qt di EPEL e gcc-toolset, wayland-protocols compilati a parte, greetd compilato da sorgente con servizio, utente `greeter` e file PAM). Su RHEL 9 mancano dai repository foot, cliphist, swayidle, grim, wlr-randr, wf-recorder, xwayland-satellite e xdg-desktop-portal-wlr: Core:WM funziona, ma senza le funzioni che li usano (il terminale va scelto nelle impostazioni).
 
 **Pacchetti con i binari già compilati**: ogni release su GitHub ha, oltre ai sorgenti, `corewm-X.Y.Z-linux-amd64.tar.gz` e `corewm-X.Y.Z-linux-arm64.tar.gz` (con i `.sha256`). Sono i sorgenti con `bin/` già pronto: corewmctl, corewm-index, corewm-cal, corewm-zk e ION. Si scompatta il pacchetto e si avvia l'installatore che contiene, come sopra. L'installatore li riconosce (`bin/.precompilato`) e non compila: non servono Go, Rust e le librerie di sviluppo, solo quelle di esecuzione di ION (libseat, libinput, gbm, EGL, pixman, xkbcommon, udev, wayland). Servono glibc 2.39 o più recente: Ubuntu 24.04, Debian 13, Fedora 40, Arch; sulle distribuzioni più vecchie (Debian 12, RHEL 9) si usano i sorgenti. L'installatore controlla architettura e glibc prima di cominciare. Un pacchetto così si fa anche a mano, per la macchina su cui si è: `make dist-bin` (in `dist/`).
+
+**Pacchetti delle distribuzioni** (dalla prossima versione): ogni release ha anche i `.deb` (Debian 13, Ubuntu 24.04 e successive), gli `.rpm` (Fedora 40 e successive) e i `.pkg.tar.zst` (Arch), per amd64 e arm64, uno per componente; si installano con il gestore dei pacchetti, che porta le dipendenze:
+
+| Pacchetto | Contenuto | Dipende da |
+| --- | --- | --- |
+| `corewm-common` | corewmctl, corewm-index, il carattere CoreHack Mono | — |
+| `corewm` | ION, la sessione (greeter e TTY), la shell in `/etc/xdg/quickshell/corewm`, Monarch, Inti, core-open, PAM del blocco schermo, menu delle app in pari dopo gli aggiornamenti | `corewm-common`, le librerie di ION (libseat, libinput, gbm, EGL e i driver Mesa, drm, pixman, xkbcommon, udev, wayland-server), fontconfig, D-Bus; Quickshell (su Arch obbligatorio; su Debian, Ubuntu e Fedora consigliato, perché lì va installato a parte) |
+| `corewm-file` | Core:File | `corewm-common`; consigliati sshfs, acl, gio, poppler, gnupg, 7-Zip, xz, zstd, bzip2, gvfs, udisks2 |
+| `corewm-cal` | Core:Cal e `corewm-cal` | consigliati `corewm-common` (tema) e libnotify |
+| `corewm-zettel` | Core:Zettel e `corewm-zk` | consigliato `corewm-common` |
+| `corewm-project` | Core:Project e `corewm-proj` | consigliati `corewm-common` e `corewm-cal` |
+| `corewm-seraph` | Seraph, il greeter | `corewm`, greetd |
+
+```
+sudo apt install ./corewm-common_*_amd64.deb ./corewm_*_amd64.deb ./corewm-file_*_amd64.deb   # Debian, Ubuntu
+sudo dnf install ./corewm-common-*.x86_64.rpm ./corewm-*.x86_64.rpm                            # Fedora
+sudo pacman -U corewm-common-*.pkg.tar.zst corewm-*.pkg.tar.zst                                  # Arch
+```
+
+Le app (Core:File, Core:Cal, Core:Zettel, Core:Project) si installano anche da sole, in qualsiasi desktop. Le dipendenze facoltative dei pacchetti sono le stesse della tabella in «Dipendenze» (`Recommends` su Debian e Fedora, `optdepends` su Arch). Al primo avvio della sessione la configurazione di partenza viene copiata da `/usr/share/corewm/config` in `~/.config/corewm`, senza toccare i file già presenti. Un'installazione utente (`make install`, in `~/.config/quickshell/corewm`) ha la precedenza sulla shell del pacchetto. I pacchetti si fanno anche a mano con `make pacchetti` (serve [nfpm](https://nfpm.goreleaser.com); in `dist/pacchetti/`); le dipendenze di ogni pacchetto, per famiglia, stanno nei file `pacchetti/*.yaml`.
 
 Le release le compila GitHub Actions (`.github/workflows/release.yml`): un tag `vX.Y.Z` uguale alla `VERSIONE` del Makefile fa partire i test e la compilazione su runner amd64 e arm64 nativi, poi pubblica la release con i tre pacchetti e, come note, la sezione «Novità della X.Y.Z» di questo README. Da Actions → Release → «Run workflow» si rifà la release di un tag già esistente. I client OAuth di Core:Cal vengono, se ci sono, dai secret del repository `COREWM_GOOGLE_CLIENT_ID`, `COREWM_GOOGLE_CLIENT_SECRET` e `COREWM_MICROSOFT_CLIENT_ID`.
 

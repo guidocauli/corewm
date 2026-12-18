@@ -1,0 +1,22 @@
+# pacchetti/corewm-common.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/componi.sh
+name: corewm-common
+arch: ${ARCH}
+platform: linux
+version: ${VERSIONE}
+release: 1
+section: x11
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/corewm
+license: GPL-3.0-only
+description: |
+  Core:WM common tools: corewmctl (configuration, themes, file engine),
+  corewm-index (document index) and the CoreHack Mono font.
+contents:
+  - src: dist/stage/corewm-common
+    dst: /
+    type: tree
+scripts:
+  postinstall: pacchetti/file/common.postinst

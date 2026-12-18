@@ -1,0 +1,42 @@
+# pacchetti/corewm-seraph.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/componi.sh
+name: corewm-seraph
+arch: ${ARCH}
+platform: linux
+version: ${VERSIONE}
+release: 1
+section: x11
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/corewm
+license: GPL-3.0-only
+description: |
+  Seraph, the graphical greeter of Core:WM for greetd (runs on ION).
+contents:
+  - src: dist/stage/corewm-seraph
+    dst: /
+    type: tree
+  - src: seraph/seraph.toml
+    dst: /etc/corewm/seraph.toml
+    type: config|noreplace
+scripts:
+  postinstall: pacchetti/file/seraph.postinst
+overrides:
+  deb:
+    depends:
+      - corewm (= ${VERSIONE}-1)
+      - greetd
+    recommends:
+      - quickshell
+  rpm:
+    depends:
+      - corewm = ${VERSIONE}-1
+      - greetd
+    recommends:
+      - quickshell
+  archlinux:
+    depends:
+      - corewm
+      - greetd
+      - quickshell
