@@ -3,6 +3,9 @@
 // dell'host): percorso modificabile, cartella superiore, cartelle e file
 // (anche nascosti), doppio clic o Scegli. apri(cartella, filtro) lo mostra;
 // scelto(percorso) dice quale file.
+// apriCartella(cartella, titolo, fatto) sceglie invece una cartella: si
+// mostrano solo le cartelle, si entra con un clic e «Usa questa cartella»
+// sceglie quella aperta (o il percorso scritto, anche se non esiste ancora).
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
@@ -16,13 +19,19 @@ Item {
     // file da evidenziare (es. le chiavi private: senza .pub)
     property var filtro: function (nome) { return true }
     property string selezionato: ""
+    // true: si sceglie una cartella, non un file
+    property bool soloCartelle: false
     signal scelto(string percorso)
     // chi apre il selettore dice cosa fare con il file scelto
     property var alScelto: null
 
     readonly property string home: Quickshell.env("HOME") || "/"
     // filtro facoltativo: quali file evidenziare (se manca resta quello di prima)
-    function apri(cartella, titolo, fatto, filtroNomi) {
+    function apriCartella(cartella, titolo, fatto) {
+        apri(cartella, titolo || Core.tr("ui.file_scegli_cartella"), fatto, null, true)
+    }
+    function apri(cartella, titolo, fatto, filtroNomi, cartelle_) {
+        soloCartelle = !!cartelle_
         alScelto = fatto || null
         if (filtroNomi) filtro = filtroNomi
         sf.titolo = titolo || ""
@@ -47,7 +56,13 @@ Item {
         const p = c.replace(/\/[^\/]+\/?$/, "")
         vai(p === "" ? "/" : p)
     }
+    // la cartella aperta (senza file://)
+    readonly property string aperta: String(cartelle.folder).replace(/^file:\/\//, "")
     function conferma() {
+        if (soloCartelle) {
+            const t = percorso.text.trim().replace(/(.)\/+$/, "$1")
+            selezionato = t ? (t.indexOf("~") === 0 ? home + t.slice(1) : t) : aperta
+        }
         if (!selezionato) return
         const p = selezionato.indexOf(home + "/") === 0 ? "~" + selezionato.slice(home.length) : selezionato
         chiudi()
@@ -64,6 +79,7 @@ Item {
         showHidden: true
         showDirsFirst: true
         showDotAndDotDot: false
+        showFiles: !sf.soloCartelle
         sortCaseSensitive: false
     }
 
@@ -75,7 +91,7 @@ Item {
         linea: Core.c.accent
         MouseArea { anchors.fill: parent }
 
-        Etichetta { x: 1; y: 1; taglio: Core.forme.bevel; testo: sf.titolo || Core.tr("ui.file_scegli") }
+        Etichetta { x: 1; y: 1; taglio: Core.forme.bevel; testo: sf.titolo || Core.tr(sf.soloCartelle ? "ui.file_scegli_cartella" : "ui.file_scegli") }
         Column {
             x: 16; y: 40
             width: parent.width - 32
@@ -99,9 +115,11 @@ Item {
                         clip: true
                         selectByMouse: true
                         // un percorso di file: lo si sceglie; di cartella: ci si va
+                        // (scegliendo una cartella, Invio la sceglie)
                         Keys.onReturnPressed: {
                             const t = text.trim()
-                            if (/\/$/.test(t)) sf.vai(t.replace(/\/$/, ""))
+                            if (sf.soloCartelle) sf.conferma()
+                            else if (/\/$/.test(t)) sf.vai(t.replace(/\/$/, ""))
                             else { sf.selezionato = t.indexOf("~") === 0 ? sf.home + t.slice(1) : t; sf.conferma() }
                         }
                     }
@@ -163,8 +181,8 @@ Item {
             Row {
                 spacing: 8
                 Pulsante {
-                    accento: sf.selezionato !== ""
-                    testo: Core.tr("ui.file_scegli_questo")
+                    accento: sf.soloCartelle || sf.selezionato !== ""
+                    testo: Core.tr(sf.soloCartelle ? "ui.file_usa_cartella" : "ui.file_scegli_questo")
                     onPremuto: sf.conferma()
                 }
                 Pulsante { testo: Core.tr("ui.annulla"); onPremuto: sf.chiudi() }

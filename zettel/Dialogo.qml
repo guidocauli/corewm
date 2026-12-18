@@ -4,11 +4,13 @@
 // nuova nota, rinomina. apri({ titolo, etichetta, valore, cartella,
 // aiuto, bottone, azione(valore, cartella) }). Invio conferma, Esc annulla.
 import QtQuick
+import Quickshell
 
 Item {
     id: d
     property bool aperto: false
     property var opz: ({})
+    property var scelta: null               // il selettore comune (SceltaFile)
     signal chiuso()
     visible: aperto
     z: 75
@@ -24,6 +26,19 @@ Item {
         Core.risincronizza()
     }
     function chiudi() { aperto = false; chiuso() }
+    function riprendiFuoco() { campoCartella.input.forceActiveFocus() }
+    // la cartella scelta torna relativa al vault (fuori dal vault non vale)
+    function sfoglia() {
+        const casa = Quickshell.env("HOME") || "/"
+        const base = Core.info.dir
+        const rel = campoCartella.testo.trim().replace(/^\/+|\/+$/g, "")
+        d.scelta.apriCartella(rel ? base + "/" + rel : base, "", p => {
+            const ass = (p.indexOf("~") === 0 ? casa + p.slice(1) : p).replace(/\/+$/, "")
+            if (ass === base) { campoCartella.testo = ""; return }
+            if (ass.indexOf(base + "/") !== 0) { Core.errore = Core.tr("ui.zk_fuori_cartella"); campoCartella.errore = true; return }
+            campoCartella.testo = ass.slice(base.length + 1)
+        })
+    }
     function conferma() {
         const v = campo.testo.trim()
         if (!v) { campo.errore = true; return }
@@ -57,14 +72,28 @@ Item {
                 onInvio: d.conferma()
                 Keys.onEscapePressed: d.chiudi()
             }
-            CampoTesto {
-                id: campoCartella
+            Item {
                 visible: d.opz.cartella !== undefined
                 width: parent.width
-                etichetta: Core.tr("ui.zk_cartella")
-                aiuto: Core.tr("ui.zk_cartella_aiuto")
-                onInvio: d.conferma()
-                Keys.onEscapePressed: d.chiudi()
+                height: campoCartella.height
+                CampoTesto {
+                    id: campoCartella
+                    width: parent.width - sfoglia.width - 8
+                    etichetta: Core.tr("ui.zk_cartella")
+                    aiuto: Core.tr("ui.zk_cartella_aiuto")
+                    onInvio: d.conferma()
+                    Keys.onEscapePressed: d.chiudi()
+                }
+                // una sottocartella del vault, scelta col selettore comune
+                Pulsante {
+                    id: sfoglia
+                    anchors.right: parent.right
+                    y: campoCartella.children[0].visible ? campoCartella.children[0].height + campoCartella.spacing : 0
+                    height: 34
+                    testo: Core.tr("ui.zk_sfoglia"); dimensione: 12
+                    visible: !!d.scelta
+                    onPremuto: d.sfoglia()
+                }
             }
             Row {
                 anchors.right: parent.right

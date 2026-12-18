@@ -2,13 +2,14 @@
 //
 // La cartella delle note (il vault): un percorso (anche ~/…; si crea se
 // manca), quelle aperte di recente, quella di zettelnote e quella di
-// default. Qui si sceglie anche come nominare i file delle note nuove:
+// default; «Sfoglia…» apre il selettore comune delle cartelle. Qui si sceglie anche come nominare i file delle note nuove:
 // come il titolo (Obsidian) o in minuscolo con i trattini (zettelnote).
 import QtQuick
 
 Item {
     id: d
     property bool aperto: false
+    property var scelta: null               // il selettore comune (SceltaFile)
     signal chiuso()
     visible: aperto
     z: 75
@@ -21,6 +22,7 @@ Item {
         Core.risincronizza()
     }
     function chiudi() { aperto = false; chiuso() }
+    function riprendiFuoco() { campo.input.forceActiveFocus() }
     function usa(dir) {
         if (!dir.trim()) { campo.errore = true; return }
         Core.apriCartella(dir.trim(), ok => { if (ok) d.chiudi() })
@@ -50,13 +52,27 @@ Item {
                 text: Core.tr("ui.zk_cartella_note"); color: Core.c.accent
                 font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1
             }
-            CampoTesto {
-                id: campo
+            Item {
                 width: parent.width
-                etichetta: Core.tr("ui.zk_percorso")
-                aiuto: Core.tr("ui.zk_percorso_aiuto")
-                onInvio: d.usa(testo)
-                Keys.onEscapePressed: d.chiudi()
+                height: campo.height
+                CampoTesto {
+                    id: campo
+                    width: parent.width - sfoglia.width - 8
+                    etichetta: Core.tr("ui.zk_percorso")
+                    aiuto: Core.tr("ui.zk_percorso_aiuto")
+                    onInvio: d.usa(testo)
+                    Keys.onEscapePressed: d.chiudi()
+                }
+                // allineato al campo (sotto l'etichetta)
+                Pulsante {
+                    id: sfoglia
+                    anchors.right: parent.right
+                    y: campo.children[0].visible ? campo.children[0].height + campo.spacing : 0
+                    height: 34
+                    testo: Core.tr("ui.zk_sfoglia"); dimensione: 12
+                    visible: !!d.scelta
+                    onPremuto: d.scelta.apriCartella(campo.testo.trim() || Core.info.dir || "~", "", p => { campo.testo = p; d.usa(p) })
+                }
             }
             Repeater {
                 model: d.proposte

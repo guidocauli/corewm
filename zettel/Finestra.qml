@@ -44,7 +44,7 @@ Item {
         function onTestoCaricato() { Qt.callLater(f.applicaRiga) }
         // nota aperta: si scrive subito (se non c'è un dialogo davanti)
         function onNotaAperta() {
-            if (!dialogo.aperto && !cartella.aperto && !salto.aperto && !conferma.aperto && f.modo !== "preview") editor.prendiFuoco()
+            if (!sceltaCartella.visible && !dialogo.aperto && !cartella.aperto && !salto.aperto && !conferma.aperto && f.modo !== "preview") editor.prendiFuoco()
         }
     }
 
@@ -418,8 +418,14 @@ Item {
     }
 
     // --- dialoghi ------------------------------------------------------------------------
-    Dialogo { id: dialogo; anchors.fill: parent; onChiuso: f.fuocoEditor() }
-    DialogoCartella { id: cartella; anchors.fill: parent; onChiuso: f.fuocoEditor() }
+    Dialogo { id: dialogo; anchors.fill: parent; scelta: sceltaCartella; onChiuso: f.fuocoEditor() }
+    DialogoCartella { id: cartella; anchors.fill: parent; scelta: sceltaCartella; onChiuso: f.fuocoEditor() }
+    // il selettore comune di Core:WM (sopra i dialoghi)
+    SceltaFile {
+        id: sceltaCartella
+        // chiuso il selettore, il fuoco torna al dialogo che l'ha aperto
+        onVisibleChanged: if (!visible) { if (cartella.aperto) cartella.riprendiFuoco(); else if (dialogo.aperto) dialogo.riprendiFuoco() }
+    }
     Salto { id: salto; anchors.fill: parent; onChiuso: f.fuocoEditor() }
     Conferma { id: conferma; anchors.fill: parent; onChiuso: f.fuocoEditor() }
     Component.onCompleted: forceActiveFocus()

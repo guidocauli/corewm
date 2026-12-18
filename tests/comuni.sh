@@ -26,5 +26,14 @@ for c in $(sed -n 's/^COMUNI_INTI *:= *//p' Makefile); do
         fi
     done
 done
+# Core:Zettel usa anche il selettore dei file
+for c in $(sed -n 's/^COMUNI_ZETTEL *:= *//p' Makefile); do
+    for nome in $(grep -o 'Core\.[A-Za-z_][A-Za-z0-9_]*' "shell/$c.qml" | sort -u | sed 's/^Core\.//'); do
+        if ! grep -Eq "(property [a-z ]*\b$nome\b|function $nome\b|id: $nome\b)" zettel/Core.qml; then
+            echo "comuni: shell/$c.qml usa Core.$nome, che manca in zettel/Core.qml" >&2
+            errori=1
+        fi
+    done
+done
 [ $errori -eq 0 ] && echo "comuni: i componenti comuni trovano tutto in Core:File, Core:Cal, Core:Zettel, Monarch, Seraph e Inti"
 exit $errori
