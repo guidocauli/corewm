@@ -1,0 +1,77 @@
+// Core:Zettel — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+//
+// Dialogo con un campo (e, se serve, un secondo campo per la cartella):
+// nuova nota, rinomina. apri({ titolo, etichetta, valore, cartella,
+// aiuto, bottone, azione(valore, cartella) }). Invio conferma, Esc annulla.
+import QtQuick
+
+Item {
+    id: d
+    property bool aperto: false
+    property var opz: ({})
+    signal chiuso()
+    visible: aperto
+    z: 75
+
+    function apri(o) {
+        opz = o
+        campo.testo = o.valore || ""
+        campoCartella.testo = o.cartella || ""
+        campo.errore = false
+        aperto = true
+        campo.input.forceActiveFocus()
+        campo.input.selectAll()
+        Core.risincronizza()
+    }
+    function chiudi() { aperto = false; chiuso() }
+    function conferma() {
+        const v = campo.testo.trim()
+        if (!v) { campo.errore = true; return }
+        const a = opz.azione, c = campoCartella.testo.trim()
+        chiudi()
+        if (a) a(v, c)
+    }
+
+    Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.background, 0.7) }
+    MouseArea { anchors.fill: parent; onClicked: d.chiudi() }
+    Smussato {
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 40, 520); height: colonna.implicitHeight + 40
+        riempimento: Core.c.panel; linea: Core.c.accent
+        onHeightChanged: Core.risincronizza()
+        MouseArea { anchors.fill: parent }
+        Column {
+            id: colonna
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
+            spacing: 14
+            Text {
+                text: d.opz.titolo || ""; color: Core.c.accent
+                font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1
+            }
+            CampoTesto {
+                id: campo
+                width: parent.width
+                etichetta: d.opz.etichetta || ""
+                aiuto: d.opz.aiuto || ""
+                mono: false
+                onInvio: d.conferma()
+                Keys.onEscapePressed: d.chiudi()
+            }
+            CampoTesto {
+                id: campoCartella
+                visible: d.opz.cartella !== undefined
+                width: parent.width
+                etichetta: Core.tr("ui.zk_cartella")
+                aiuto: Core.tr("ui.zk_cartella_aiuto")
+                onInvio: d.conferma()
+                Keys.onEscapePressed: d.chiudi()
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                Pulsante { testo: Core.tr("ui.annulla"); dimensione: 13; onPremuto: d.chiudi() }
+                Pulsante { testo: d.opz.bottone || "OK"; dimensione: 13; accento: true; onPremuto: d.conferma() }
+            }
+        }
+    }
+}

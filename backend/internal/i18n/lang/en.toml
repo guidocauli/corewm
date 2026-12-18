@@ -6,6 +6,22 @@
 name = "English"
 
 [cli]
+zk_usage = """
+usage: corewm-zk [--json] [--dir DIR] COMMAND
+  serve                          engine for the Core:Zettel app (JSON lines on stdin/stdout)
+  dir                            the notes folder in use
+  list [--tag TAG]               notes (ID and title)
+  show NOTE | path NOTE          text or file of a note (by ID, file name, title or alias)
+  new TITLE [--folder DIR]       new note (text from stdin, if any)
+  rename NOTE TITLE [--folder DIR]  new title and file name; links in all notes follow
+  delete NOTE                    move the note to the .trash folder of the vault
+  search TEXT [--limit N]        full text (#tag filters by tag)
+  tags                           tags with their note count
+  links | backlinks | mentions NOTE  outgoing links, incoming links, unlinked mentions
+  check                          broken links and orphan notes
+  graph [NOTE] [--depth N]       link graph (Graphviz DOT; --json: with positions)
+Folder: --dir, COREWM_ZK_DIR, ~/.config/corewm/zettel.toml, zettelnote's folder, Documents/Zettelkasten
+"""
 cal_usage = """
 usage: corewm-cal [--json] COMMAND
   events [FROM] [TO] [--calendar ID] events (dates: YYYY-MM-DD [HH:MM], today, tomorrow, +3d, +2w)
@@ -2108,3 +2124,82 @@ in_ed_salva_nuovo = "Save as new theme"
 in_ed_salva_applica = "Save and apply"
 in_ed_salva_nuovo_applica = "Save as new and apply"
 in_ed_ripristina = "Revert"
+# Core:Zettel
+zk_aiuto_tasti = "Ctrl+N new note · Ctrl+O jump · Ctrl+E mode · Ctrl+G graph · F2 rename · [[ link · #tag"
+zk_anteprima = "Preview"
+zk_apri = "Open"
+zk_apri_cartella = "Notes folder…"
+zk_cartella = "FOLDER"
+zk_cartella_aiuto = "Inside the notes folder; empty: the main folder"
+zk_cartella_note = "Notes folder"
+zk_cerca = "Search notes…"
+zk_collega = "Link"
+zk_conflitto = "The note was changed by another program while you were editing it."
+zk_copia_conflitto = "conflict copy"
+zk_copia_link = "Copy [[link]]"
+zk_copiato = "Link copied"
+zk_crea = "Create"
+zk_creata = "Note created: %s"
+zk_default = "Default"
+zk_diviso = "Split"
+zk_elimina = "Delete"
+zk_elimina_testo = "\"%s\" goes to the .trash folder of the notes folder. Links to it from %d notes will be broken."
+zk_eliminata = "Note moved to .trash"
+zk_grafo = "Graph"
+zk_grafo_locale = "Local graph"
+zk_grafo_nessun_link = "No links"
+zk_grafo_orfane = "Orphan notes in the graph"
+zk_grafo_vuoto = "No linked notes yet: write [[Title]] in a note to link another one."
+zk_in_entrata = "Backlinks"
+zk_in_uscita = "Outgoing links"
+zk_menzioni = "Unlinked mentions"
+zk_modifica = "Edit"
+zk_mostra_file = "Open containing folder"
+zk_motore_fermo = "corewm-zk stopped: restarting"
+zk_n_note = "%d notes"
+zk_n_note_1 = "%d note"
+zk_n_parole = "%d words"
+zk_n_parole_1 = "%d word"
+zk_nel_testo = "In the text"
+zk_nessun_backlink = "No note links here"
+zk_nessun_link = "No links"
+zk_nessun_risultato = "Nothing found. Enter creates a note with this title."
+zk_nessun_tag = "No tags: write #tag in a note or tags: in its frontmatter."
+zk_nessuna_menzione = "No unlinked mentions"
+zk_nessuna_nota = "No notes in this folder yet."
+zk_nomi_aiuto = "Title: \"Graph theory.md\", as in Obsidian. Slug: \"graph-theory.md\", as in zettelnote. Links work with both."
+zk_nomi_file = "FILE NAMES OF NEW NOTES"
+zk_nomi_slug = "Slug"
+zk_nomi_titolo = "Title"
+zk_nota = "Note"
+zk_note = "Notes"
+zk_nuova_nota = "New note"
+zk_orfane = "Orphans"
+zk_orfane_aiuto = "Notes without links and backlinks"
+zk_per_data = "by date"
+zk_per_titolo = "by title"
+zk_percorso = "PATH"
+zk_percorso_aiuto = "Also ~/…; created if missing. Obsidian vaults and zettelnote folders work as they are."
+zk_ricarica = "Reload"
+zk_rinomina = "Rename"
+zk_rinomina_aiuto = "The file name follows the title; links in %d notes are updated."
+zk_rinominata = "Note renamed"
+zk_rinominata_link = "Note renamed: %d links updated in %d notes"
+zk_rotti = "Broken links"
+zk_rotti_aiuto = "Links to notes that do not exist; a click opens the note that contains them"
+zk_salto = "Jump to note"
+zk_salto_crea = "Enter: new note \"%s\""
+zk_salto_crea_maiusc = "Shift+Enter: new note \"%s\""
+zk_scopri = "Discover"
+zk_senza_tag = "Untagged"
+zk_senza_tag_aiuto = "Notes without tags"
+zk_sovrascrivi = "Overwrite"
+zk_stato_conflitto = "conflict"
+zk_stato_modifiche = "unsaved"
+zk_stato_salvato = "saved"
+zk_tag = "Tags"
+zk_titolo = "TITLE"
+zk_vuoto_nuovo = "Write your first note: [[links]] connect notes, #tags group them."
+zk_vuoto_scegli = "%d notes: choose one on the left or jump with Ctrl+O."
+zk_vuoto_scegli_1 = "%d note: choose it on the left or jump with Ctrl+O."
+

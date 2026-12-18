@@ -1,0 +1,112 @@
+// Core:Zettel — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+//
+// La cartella delle note (il vault): un percorso (anche ~/…; si crea se
+// manca), quelle aperte di recente, quella di zettelnote e quella di
+// default. Qui si sceglie anche come nominare i file delle note nuove:
+// come il titolo (Obsidian) o in minuscolo con i trattini (zettelnote).
+import QtQuick
+
+Item {
+    id: d
+    property bool aperto: false
+    signal chiuso()
+    visible: aperto
+    z: 75
+
+    function apri() {
+        campo.testo = Core.info.dir || ""
+        aperto = true
+        campo.input.forceActiveFocus()
+        campo.input.selectAll()
+        Core.risincronizza()
+    }
+    function chiudi() { aperto = false; chiuso() }
+    function usa(dir) {
+        if (!dir.trim()) { campo.errore = true; return }
+        Core.apriCartella(dir.trim(), ok => { if (ok) d.chiudi() })
+    }
+    readonly property var proposte: {
+        const out = [], visti = {}
+        const add = (p, nota) => { if (p && !visti[p]) { visti[p] = true; out.push({ dir: p, nota: nota }) } }
+        for (const r of Core.info.recent || []) add(r, "")
+        add(Core.info.zettelnote_dir, "zettelnote")
+        add(Core.info.default_dir, Core.tr("ui.zk_default"))
+        return out
+    }
+
+    Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.background, 0.7) }
+    MouseArea { anchors.fill: parent; onClicked: d.chiudi() }
+    Smussato {
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 40, 600); height: colonna.implicitHeight + 40
+        riempimento: Core.c.panel; linea: Core.c.accent
+        onHeightChanged: Core.risincronizza()
+        MouseArea { anchors.fill: parent }
+        Column {
+            id: colonna
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
+            spacing: 12
+            Text {
+                text: Core.tr("ui.zk_cartella_note"); color: Core.c.accent
+                font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1
+            }
+            CampoTesto {
+                id: campo
+                width: parent.width
+                etichetta: Core.tr("ui.zk_percorso")
+                aiuto: Core.tr("ui.zk_percorso_aiuto")
+                onInvio: d.usa(testo)
+                Keys.onEscapePressed: d.chiudi()
+            }
+            Repeater {
+                model: d.proposte
+                Rectangle {
+                    required property var modelData
+                    width: colonna.width; height: 30
+                    color: pm.containsMouse ? Core.alfa(Core.c.accent, 0.12) : Core.alfa(Core.c.surface, 0.6)
+                    border.width: modelData.dir === Core.info.dir ? 1 : 0; border.color: Core.c.accent
+                    Text {
+                        anchors { left: parent.left; leftMargin: 10; right: nt.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                        text: parent.modelData.dir; elide: Text.ElideMiddle
+                        color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12
+                    }
+                    Text {
+                        id: nt
+                        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        text: parent.modelData.nota; color: Core.c.dim_text
+                        font.family: Core.fontTitoli; font.pixelSize: 11
+                    }
+                    MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: d.usa(parent.modelData.dir) }
+                }
+            }
+            Text {
+                text: Core.tr("ui.zk_nomi_file"); color: Core.c.dim_text
+                font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                topPadding: 6
+            }
+            Row {
+                spacing: 8
+                Repeater {
+                    model: [["title", "ui.zk_nomi_titolo"], ["slug", "ui.zk_nomi_slug"]]
+                    Pulsante {
+                        required property var modelData
+                        testo: Core.tr(modelData[1]); dimensione: 12; height: 30
+                        accento: Core.info.filenames === modelData[0]
+                        onPremuto: Core.impostaNomi(modelData[0])
+                    }
+                }
+            }
+            Text {
+                width: parent.width; wrapMode: Text.Wrap
+                text: Core.tr("ui.zk_nomi_aiuto")
+                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 11
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                Pulsante { testo: Core.tr("ui.annulla"); dimensione: 13; onPremuto: d.chiudi() }
+                Pulsante { testo: Core.tr("ui.zk_apri"); dimensione: 13; accento: true; onPremuto: d.usa(campo.testo) }
+            }
+        }
+    }
+}

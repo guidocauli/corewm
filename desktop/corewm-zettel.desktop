@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Core:Zettel
+GenericName=Zettelkasten notes
+GenericName[it]=Note Zettelkasten
+Comment=Linked Markdown notes of Core:WM: editor, preview, link graph, backlinks; compatible with zettelnote and Obsidian
+Comment[it]=Note Markdown collegate di Core:WM: editor, anteprima, grafo dei collegamenti, backlink; compatibile con zettelnote e Obsidian
+Exec=corewm-zettel %f
+TryExec=corewm-zettel
+Icon=accessories-text-editor
+Terminal=false
+Categories=Office;Utility;TextEditor;Core;
+MimeType=text/markdown;
+Keywords=zettelkasten;notes;note;markdown;wiki;backlinks;obsidian;grafo;graph;
+StartupNotify=false
+Actions=new-note;
+
+[Desktop Action new-note]
+Name=New note
+Name[it]=Nuova nota
+Exec=corewm-zettel --new ""

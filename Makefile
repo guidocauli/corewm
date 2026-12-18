@@ -7,6 +7,7 @@ FONTDIR   ?= $(PREFIX)/share/fonts/corewm
 ICONDIR   ?= $(PREFIX)/share/icons
 FILEDIR   := $(PREFIX)/share/corewm/file
 CALDIR    := $(PREFIX)/share/corewm/cal
+ZKDIR     := $(PREFIX)/share/corewm/zettel
 # la vecchia Morrigan dentro Core:WM (si toglie all'installazione)
 MORRIGANDIR := $(PREFIX)/share/corewm/morrigan
 MONARCHDIR  := $(PREFIX)/share/corewm/monarch
@@ -25,7 +26,7 @@ CAL_LDFLAGS := -X corewm/internal/cal.GoogleClientID=$(COREWM_GOOGLE_CLIENT_ID) 
 # mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
 export GOTOOLCHAIN ?= auto
 
-.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files dist clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
+.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files dist clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
 
 all: build
 
@@ -33,6 +34,7 @@ build:
 	cd backend && go build -trimpath -ldflags "-s -w" -o ../bin/corewmctl ./cmd/corewmctl
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-index ./cmd/corewm-index
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE) $(CAL_LDFLAGS)" -o ../bin/corewm-cal ./cmd/corewm-cal
+	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-zk ./cmd/corewm-zk
 
 test:
 	sh tests/comuni.sh
@@ -133,6 +135,7 @@ install: build
 	install -Dm755 bin/corewmctl $(PREFIX)/bin/corewmctl
 	install -Dm755 bin/corewm-index $(PREFIX)/bin/corewm-index
 	install -Dm755 bin/corewm-cal $(PREFIX)/bin/corewm-cal
+	install -Dm755 bin/corewm-zk $(PREFIX)/bin/corewm-zk
 	# core-open, l'xdg-open di Core:WM, e l'xdg-open che lo richiama
 	# (corewm-session mette share/corewm/bin in testa al PATH)
 	sed 's|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' apri/core-open > $(PREFIX)/bin/core-open
@@ -165,6 +168,8 @@ install: build
 	@$(MAKE) --no-print-directory file-files
 	# Core:Cal, il calendario (app a sé, con i componenti della shell)
 	@$(MAKE) --no-print-directory cal-files
+	# Core:Zettel, le note Zettelkasten (app a sé, con i componenti della shell)
+	@$(MAKE) --no-print-directory zettel-files
 	# Morrigan ora è un programma a sé (github.com/guidocauli/morrigan): via
 	# la vecchia copia dentro Core:WM
 	rm -rf $(MORRIGANDIR) $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
@@ -254,16 +259,43 @@ cal-files:
 	sed 's|^Exec=corewm-calendar|Exec=$(PREFIX)/bin/corewm-calendar|; s|^TryExec=corewm-calendar|TryExec=$(PREFIX)/bin/corewm-calendar|' \
 	    desktop/corewm-calendar.desktop > $(PREFIX)/share/applications/corewm-calendar.desktop
 
+# Core:Zettel da solo (note Zettelkasten), senza la shell di Core:WM:
+# servono Quickshell e corewm-zk; corewmctl, se c'è, dà il tema
+install-zettel:
+	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-zk ./cmd/corewm-zk
+	install -Dm755 bin/corewm-zk $(PREFIX)/bin/corewm-zk
+	@$(MAKE) --no-print-directory zettel-files
+	-update-desktop-database -q $(PREFIX)/share/applications >/dev/null 2>&1
+	@echo
+	@echo "Core:Zettel installato: corewm-zettel (serve Quickshell)"
+
+uninstall-zettel:
+	rm -rf $(ZKDIR)
+	rm -f $(PREFIX)/bin/corewm-zk $(PREFIX)/bin/corewm-zettel $(PREFIX)/share/applications/corewm-zettel.desktop
+	@echo "Le note restano nella loro cartella; le impostazioni in ~/.config/corewm/zettel.toml"
+
+# i file di Core:Zettel: QML, componenti comuni, carattere, avvio e .desktop
+zettel-files:
+	rm -rf $(ZKDIR)
+	install -d $(ZKDIR) $(PREFIX)/bin $(PREFIX)/share/applications
+	install -m644 zettel/*.qml $(ZKDIR)/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(ZKDIR)/; done
+	install -m644 fonts/CoreHackMono.ttf $(ZKDIR)/
+	sed 's|@QML@|$(ZKDIR)|; s|@ZK@|$(PREFIX)/bin/corewm-zk|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' zettel/corewm-zettel > $(PREFIX)/bin/corewm-zettel
+	chmod 755 $(PREFIX)/bin/corewm-zettel
+	sed 's|^Exec=corewm-zettel|Exec=$(PREFIX)/bin/corewm-zettel|; s|^TryExec=corewm-zettel|TryExec=$(PREFIX)/bin/corewm-zettel|' \
+	    desktop/corewm-zettel.desktop > $(PREFIX)/share/applications/corewm-zettel.desktop
+
 uninstall:
 	-$(PREFIX)/bin/corewm-index service remove >/dev/null 2>&1
 	-$(PREFIX)/bin/corewm-cal service remove >/dev/null 2>&1
-	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-index $(PREFIX)/bin/corewm-cal $(PREFIX)/bin/corewm-calendar $(PREFIX)/share/applications/corewm-calendar.desktop $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
+	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-index $(PREFIX)/bin/corewm-cal $(PREFIX)/bin/corewm-calendar $(PREFIX)/share/applications/corewm-calendar.desktop $(PREFIX)/bin/corewm-zk $(PREFIX)/bin/corewm-zettel $(PREFIX)/share/applications/corewm-zettel.desktop $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
 	rm -f $(PREFIX)/bin/core-open $(PREFIX)/share/corewm/bin/xdg-open
 	rm -f $(PREFIX)/share/applications/corewm-settings.desktop $(PREFIX)/share/applications/corewm-file.desktop
 	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
 	rm -f $(PREFIX)/bin/corewm-monarch $(PREFIX)/share/applications/corewm-monarch.desktop
 	rm -f $(PREFIX)/bin/corewm-inti $(PREFIX)/share/applications/corewm-inti.desktop
-	rm -rf $(FILEDIR) $(CALDIR) $(MORRIGANDIR) $(MONARCHDIR) $(INTIDIR)
+	rm -rf $(FILEDIR) $(CALDIR) $(ZKDIR) $(MORRIGANDIR) $(MONARCHDIR) $(INTIDIR)
 	rm -rf $(FONTDIR) $(ICONDIR)/CoreHack-Neon
 	-fc-cache -f >/dev/null 2>&1
 	rm -rf $(SHELLDIR)

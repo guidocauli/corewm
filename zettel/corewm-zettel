@@ -1,0 +1,67 @@
+#!/bin/sh
+# corewm-zettel — Core:Zettel, le note Zettelkasten di Core:WM
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+#   corewm-zettel [--dir CARTELLA] [--new TITOLO] [NOTA | FILE.md]
+# (--new "": il dialogo della nuova nota, col titolo vuoto)
+# Una sola finestra: se Core:Zettel è già avviato, gli si chiede di aprire
+# la nota. Un file .md fuori da ogni vault apre la sua cartella.
+DIR="" NOTA="" NUOVA="" NUOVO=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help) echo "corewm-zettel @VERSIONE@ — Core:Zettel — Guido Cauli <guido.cauli@gmail.com>"
+                   echo "usage: corewm-zettel [--dir DIR] [--new TITLE] [NOTE | FILE.md]"; exit 0 ;;
+        -v|--version) echo "corewm-zettel @VERSIONE@ — Core:Zettel — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+        --dir) DIR="$2"; shift ;;
+        --dir=*) DIR="${1#--dir=}" ;;
+        --new) NUOVO=1; NUOVA="$2"; shift ;;
+        --new=*) NUOVO=1; NUOVA="${1#--new=}" ;;
+        *) NOTA="$1" ;;
+    esac
+    shift
+done
+QML="${COREWM_ZK_QML:-@QML@}"
+: "${COREWM_ZK:=@ZK@}"
+: "${COREWM_CTL:=@CTL@}"
+command -v "$COREWM_ZK" >/dev/null 2>&1 || COREWM_ZK=corewm-zk
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
+# senza Core:WM: tema di default
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=""
+case "$NOTA" in
+    file://*) NOTA="$(printf %s "${NOTA#file://}" | sed 's/%20/ /g')" ;;
+esac
+# un file: la nota dentro il vault in uso, o la sua cartella come vault
+if [ -n "$NOTA" ] && [ -f "$NOTA" ]; then
+    F="$(realpath "$NOTA")"
+    V="$(realpath "$( [ -n "$DIR" ] && printf %s "$DIR" || "$COREWM_ZK" dir 2>/dev/null)" 2>/dev/null)"
+    case "$F" in
+        "$V"/*) NOTA="${F#"$V"/}" ;;
+        *) DIR="$(dirname "$F")"; NOTA="$(basename "$F")" ;;
+    esac
+    NOTA="${NOTA%.md}"
+fi
+# tema di icone: quello di Core:WM se c'è, altrimenti quello di GTK
+esiste_tema() {
+    [ -n "$1" ] || return 1
+    for d in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons" \
+             $(printf %s "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" | tr ':' ' ' | sed 's|\([^ ]*\)|\1/icons|g'); do
+        [ -f "$d/$1/index.theme" ] && return 0
+    done
+    return 1
+}
+if [ -z "$QS_ICON_THEME" ]; then
+    T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
+    esiste_tema "$T" || T="$(sed -n 's/^gtk-icon-theme-name *= *//p' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" 2>/dev/null | head -1)"
+    esiste_tema "$T" && export QS_ICON_THEME="$T"
+fi
+export COREWM_ZK COREWM_CTL
+# già avviato (e nella stessa cartella): apre la nota in quella finestra
+if [ -z "$DIR" ]; then
+    if [ -n "$NUOVO" ]; then
+        qs ipc -p "$QML/shell.qml" call zettel create "$NUOVA" >/dev/null 2>&1 && exit 0
+    elif qs ipc -p "$QML/shell.qml" call zettel open "$NOTA" >/dev/null 2>&1; then
+        exit 0
+    fi
+fi
+export COREWM_ZK_START_DIR="$DIR" COREWM_ZK_OPEN="$NOTA"
+[ -n "$NUOVO" ] && export COREWM_ZK_NEW="+$NUOVA"
+exec qs -p "$QML/shell.qml"
