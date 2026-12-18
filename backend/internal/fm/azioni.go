@@ -477,7 +477,7 @@ func ControllaSudo(ctx context.Context, password string) (serve bool, err error)
 func EseguiAzione(ctx context.Context, a Azione, paths []string, dir, password string, scrivi func(string)) error {
 	cmd := ComponiComando(a.Comando, paths, dir)
 	var c *exec.Cmd
-	if a.Root {
+	if a.Root && os.Geteuid() != 0 {
 		c = exec.CommandContext(ctx, "sudo", "-S", "-k", "-p", "", "--", "sh", "-c", cmd)
 		c.Stdin = strings.NewReader(password + "\n")
 	} else {

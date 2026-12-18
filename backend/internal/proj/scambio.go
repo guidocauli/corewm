@@ -334,6 +334,14 @@ const IDCalendario = "corewm-project"
 // Riscrive solo i file cambiati; toglie quelli delle attività sparite.
 func (a *Archivio) PubblicaCal() (int, error) {
 	dir := filepath.Join(cal.Base(), IDCalendario)
+	// il calendario nasce con la prima scadenza, non prima
+	if _, err := os.Stat(dir); err != nil {
+		var n int
+		a.DB.QueryRow(`SELECT COUNT(*) FROM tasks WHERE due != '' AND status NOT IN ('done','cancelled')`).Scan(&n)
+		if n == 0 {
+			return 0, nil
+		}
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return 0, err
 	}

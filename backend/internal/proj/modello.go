@@ -826,6 +826,25 @@ func (a *Archivio) AggiungiDipendenza(id, da, tipo string, lag int) error {
 		if n != 2 {
 			return i18n.Errorf("task not found: %s", fmt.Sprint(id, ", ", da))
 		}
+		// una sotto-attività e la sua madre (a qualunque livello) non dipendono
+		// l'una dall'altra: la madre finisce con le sue sotto-attività
+		antenati := func(x string) map[string]bool {
+			m := map[string]bool{}
+			for i := 0; x != "" && i < 1000; i++ {
+				var p string
+				if tx.QueryRow(`SELECT parent_id FROM tasks WHERE id = ?`, x).Scan(&p) != nil {
+					break
+				}
+				if p != "" {
+					m[p] = true
+				}
+				x = p
+			}
+			return m
+		}
+		if antenati(id)[da] || antenati(da)[id] {
+			return i18n.Errorf("a task cannot depend on its parent or subtasks")
+		}
 		// da dipende già (anche di riflesso) da id? allora sarebbe un ciclo
 		visti := map[string]bool{}
 		coda := []string{da}

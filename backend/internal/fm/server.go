@@ -1550,7 +1550,8 @@ func (s *Server) eseguiAzione(r Request) (any, error) {
 		dir = filepath.Dir(paths[0])
 	}
 	password := r.Text
-	if a.Root {
+	// già root: niente sudo né password
+	if a.Root && os.Geteuid() != 0 {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		serve, err := ControllaSudo(ctx, password)
 		cancel()

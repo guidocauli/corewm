@@ -109,27 +109,38 @@ func TestValidazioneCicli(t *testing.T) {
 			t.Fatalf("accettata: %+v", c)
 		}
 	}
-	nessuno(a.AggiungiDipendenza(y.ID, x.ID, "FS", 0))
-	nessuno(a.AggiungiDipendenza(z.ID, y.ID, "", 0))
-	if err := a.AggiungiDipendenza(x.ID, z.ID, "FS", 0); err == nil {
+	w := deve(a.SalvaAttivita(Attivita{Progetto: p.ID, Titolo: "w"}))
+	v := deve(a.SalvaAttivita(Attivita{Progetto: p.ID, Titolo: "v"}))
+	nessuno(a.AggiungiDipendenza(w.ID, x.ID, "FS", 0))
+	nessuno(a.AggiungiDipendenza(v.ID, w.ID, "", 0))
+	if err := a.AggiungiDipendenza(x.ID, v.ID, "FS", 0); err == nil {
 		t.Fatal("ciclo di dipendenze accettato")
+	}
+	if err := a.AggiungiDipendenza(z.ID, x.ID, "FS", 0); err == nil {
+		t.Fatal("dipendenza dalla madre accettata")
+	}
+	if err := a.AggiungiDipendenza(x.ID, z.ID, "SS", 0); err == nil {
+		t.Fatal("dipendenza da una sotto-attività accettata")
 	}
 	if err := a.AggiungiDipendenza(x.ID, x.ID, "FS", 0); err == nil {
 		t.Fatal("dipendenza da sé accettata")
 	}
+	// ordine dell'albero: x, y, z, w, v
 	l := deve(a.Albero(p.ID, false))
-	if l[0].Bloccata || !l[1].Bloccata || !l[2].Bloccata {
-		t.Fatal("bloccate", l[0].Bloccata, l[1].Bloccata, l[2].Bloccata)
+	if l[0].Bloccata || !l[3].Bloccata || !l[4].Bloccata {
+		t.Fatal("bloccate", l[0].Bloccata, l[3].Bloccata, l[4].Bloccata)
 	}
 	x.Stato = "done"
 	deve(a.SalvaAttivita(x))
 	l = deve(a.Albero(p.ID, true))
-	if l[1].Bloccata {
-		t.Fatal("y ancora bloccata")
+	if l[3].Bloccata || !l[4].Bloccata {
+		t.Fatal("w ancora bloccata o v sbloccata")
 	}
+	nessuno(a.TogliDipendenza(w.ID, x.ID))
+	nessuno(a.TogliDipendenza(v.ID, w.ID))
 	// spostando x in Q le sotto-attività lo seguono
 	m := deve(a.Patch(x.ID, map[string]json.RawMessage{"project": json.RawMessage(`"` + q.ID + `"`)}))
-	if m.Progetto != q.ID || len(deve(a.Albero(q.ID, true))) != 3 || len(deve(a.Albero(p.ID, true))) != 0 {
+	if m.Progetto != q.ID || len(deve(a.Albero(q.ID, true))) != 3 || len(deve(a.Albero(p.ID, true))) != 2 {
 		t.Fatal("spostamento tra progetti")
 	}
 	if _, err := a.Patch(x.ID, map[string]json.RawMessage{"id": json.RawMessage(`"x"`)}); err == nil {
@@ -222,23 +233,24 @@ func TestScambio(t *testing.T) {
 	p := deve(a.SalvaProgetto(Progetto{Nome: "Doc, \"citato\""}))
 	x := deve(a.SalvaAttivita(Attivita{Progetto: p.ID, Titolo: "x", Tag: []string{"a"}, Note: "riga1\nriga2"}))
 	y := deve(a.SalvaAttivita(Attivita{Progetto: p.ID, Padre: x.ID, Titolo: "y; con, virgole", Scadenza: "2026-12-20"}))
-	nessuno(a.AggiungiDipendenza(y.ID, x.ID, "SS", 1))
+	k := deve(a.SalvaAttivita(Attivita{Progetto: p.ID, Titolo: "k"}))
+	nessuno(a.AggiungiDipendenza(k.ID, x.ID, "SS", 1))
 	deve(a.AggiungiOre(Ore{TaskID: y.ID, Ore: 1.25, Nota: "n"}))
 
 	var js bytes.Buffer
 	nessuno(a.EsportaJSON(&js))
 	b := nuovo(t)
 	e := deve(b.ImportaJSON(bytes.NewReader(js.Bytes())))
-	if e.Nuovi != 3 || e.Dipendenze != 1 || e.OreImportat != 1 {
+	if e.Nuovi != 4 || e.Dipendenze != 1 || e.OreImportat != 1 {
 		t.Fatalf("%+v", e)
 	}
 	// reimportare non duplica
 	e = deve(b.ImportaJSON(bytes.NewReader(js.Bytes())))
-	if e.Nuovi != 0 || e.Invariati != 3 {
+	if e.Nuovi != 0 || e.Invariati != 4 {
 		t.Fatalf("%+v", e)
 	}
 	l := deve(b.Albero(p.ID, true))
-	if len(l) != 2 || l[1].WBS != "1.1" || l[1].Ore != 1.25 || l[0].Note != "riga1\nriga2" {
+	if len(l) != 3 || l[1].WBS != "1.1" || l[1].Ore != 1.25 || l[0].Note != "riga1\nriga2" {
 		t.Fatalf("%+v", l)
 	}
 
@@ -246,12 +258,12 @@ func TestScambio(t *testing.T) {
 	nessuno(a.EsportaCSV(&cs, p.ID))
 	c := nuovo(t)
 	e = deve(c.ImportaCSV(bytes.NewReader(cs.Bytes())))
-	if e.Nuovi != 2 {
+	if e.Nuovi != 3 {
 		t.Fatalf("%+v\n%s", e, cs.String())
 	}
 	pc := deve(c.TrovaProgetto(p.Nome))
 	l = deve(c.Albero(pc.ID, true))
-	if len(l) != 2 || l[1].WBS != "1.1" || l[1].Titolo != "y; con, virgole" || l[1].Scadenza != "2026-12-20" {
+	if len(l) != 3 || l[1].WBS != "1.1" || l[1].Titolo != "y; con, virgole" || l[1].Scadenza != "2026-12-20" {
 		t.Fatalf("%+v", l)
 	}
 	// CSV con intestazione italiana e date strane
@@ -272,6 +284,12 @@ func TestScambio(t *testing.T) {
 
 func TestCal(t *testing.T) {
 	a := nuovo(t)
+	if n := deve(a.PubblicaCal()); n != 0 {
+		t.Fatal(n)
+	}
+	if _, err := os.Stat(filepath.Join(os.Getenv("COREWM_CAL_DIR"), IDCalendario)); err == nil {
+		t.Fatal("calendario creato senza scadenze")
+	}
 	lungo := strings.Repeat("àèìòù ", 30)
 	x := deve(a.SalvaAttivita(Attivita{Titolo: lungo, Scadenza: "2026-12-20", Tag: []string{"a,b"}}))
 	deve(a.SalvaAttivita(Attivita{Titolo: "senza data"}))
