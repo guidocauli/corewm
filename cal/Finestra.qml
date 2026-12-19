@@ -4,7 +4,8 @@
 // a sinistra il mese piccolo e i calendari, al centro la vista (mese,
 // settimana, giorno, agenda), a destra le attività, in basso lo stato.
 // Tasti: ←/→ periodo, T oggi, M/S/G/A viste (anche W/D), N nuovo evento,
-// Ctrl+F cerca, Ctrl+R sincronizza, Esc chiude ricerca e dialoghi.
+// Ctrl+F cerca, Ctrl+R sincronizza, Ctrl+K vai a…, Alt+←/→ cronologia
+// (viste e periodi visti), Esc chiude ricerca e dialoghi.
 import QtQuick
 
 Item {
@@ -69,6 +70,46 @@ Item {
     function periodo() { Core.periodo(inizio, Core.piuGiorni(inizio, giorni)) }
     Component.onCompleted: { if (iniziale) vai(iniziale); periodo(); forceActiveFocus() }
 
+    // --- cronologia (vista e giorno) e Vai a… -----------------------------------------
+    Cronologia {
+        id: cron
+        onVai: l => { f.vista = l.v; f.giorno = new Date(l.g) }
+    }
+    // si segna a navigazione ferma (le frecce scorrono più periodi di seguito)
+    Timer { id: tSegna; interval: 600; onTriggered: cron.segna({ v: f.vista, g: f.giorno.getTime() }) }
+    onVistaChanged: if (!cron.ripristino) tSegna.restart()
+    onGiornoChanged: if (!cron.ripristino) tSegna.restart()
+    function mete() {
+        const r = []
+        const nv = { month: "ui.cal_mese", week: "ui.cal_settimana", day: "ui.cal_giorno", agenda: "ui.cal_agenda" }
+        for (const k in nv) r.push({ tipo: Core.tr("ui.cal_meta_vista"), testo: Core.tr(nv[k]), azione: () => f.vista = k })
+        r.push({ tipo: Core.tr("ui.cal_meta_vista"), testo: Core.tr("ui.cal_oggi"), azione: () => f.vai("") })
+        r.push({ tipo: Core.tr("ui.cal_meta_azione"), testo: Core.tr("ui.cal_nuovo_evento"), azione: () => f.nuovo("event") })
+        r.push({ tipo: Core.tr("ui.cal_meta_azione"), testo: Core.tr("ui.cal_nuova_attivita"), azione: () => f.nuovo("todo") })
+        r.push({ tipo: Core.tr("ui.cal_meta_azione"), testo: Core.tr("ui.cal_sincronizza"), azione: () => Core.sincronizza("") })
+        r.push({ tipo: Core.tr("ui.cal_meta_azione"), testo: Core.tr("ui.cal_account") + "…", azione: () => account.apri() })
+        r.push({ tipo: Core.tr("ui.cal_meta_azione"), testo: Core.tr("ui.cal_importa") + "…", azione: () => file.apri("import") })
+        r.push({ tipo: Core.tr("ui.cal_meta_azione"), testo: Core.tr("ui.cal_esporta") + "…", azione: () => file.apri("export") })
+        r.push({ tipo: Core.tr("ui.cal_meta_azione"), testo: Core.tr("ui.cal_attivita"), azione: () => f.alternaAttivita() })
+        // i mesi dell'anno visto: si va al primo del mese
+        for (let m = 0; m < 12; m++) {
+            const d = new Date(f.giorno.getFullYear(), m, 1)
+            r.push({ tipo: Core.tr("ui.cal_mese"), testo: Core.cap(Core.nomeMese(m)) + " " + d.getFullYear(), azione: () => { f.vista = "month"; f.giorno = d } })
+        }
+        // gli elementi del periodo visto e le attività: si aprono
+        const visti = {}
+        for (const e of Core.elementi.concat(Core.attivita)) {
+            const k = (e.uid || e.id || "") + (e.start || "")
+            if (visti[k] || !e.summary) continue
+            visti[k] = true
+            const q = Core.inizioDi(e)
+            r.push({ tipo: Core.tr(e.type === "todo" ? "ui.cal_attivita" : "ui.cal_meta_evento"),
+                     testo: e.summary + (q ? "  ·  " + q.getDate() + " " + Core.nomeMese(q.getMonth()).slice(0, 3) : ""),
+                     azione: () => { if (q) f.giorno = Core.mezzanotte(q); f.apri(e) } })
+        }
+        return r
+    }
+
     function sposta(n) {
         if (vista === "month") giorno = new Date(giorno.getFullYear(), giorno.getMonth() + n, 1)
         else giorno = Core.piuGiorni(giorno, n * (vista === "week" ? 7 : vista === "day" ? 1 : 30))
@@ -97,13 +138,19 @@ Item {
 
     focus: true
     Keys.onPressed: ev => {
-        if (dialogo.aperto || account.aperto || file.aperto || conferma.aperto) return
+        if (dialogo.aperto || account.aperto || file.aperto || conferma.aperto || vaiA.visible) return
         const ctrl = ev.modifiers & Qt.ControlModifier
         if (ctrl && ev.key === Qt.Key_F) { apriRicerca(); ev.accepted = true; return }
         if (ctrl && ev.key === Qt.Key_R) { Core.sincronizza(""); ev.accepted = true; return }
         if (ctrl && ev.key === Qt.Key_T) { alternaAttivita(); ev.accepted = true; return }
         if (ctrl && ev.key === Qt.Key_B) { Core.salvaUi("sidebar", !Core.ui.sidebar); ev.accepted = true; return }
+        if (ctrl && ev.key === Qt.Key_K) { vaiA.apri(mete()); ev.accepted = true; return }
         if (ctrl) return
+        if (ev.modifiers & Qt.AltModifier) {
+            if (ev.key === Qt.Key_Left) { cron.indietro(); ev.accepted = true }
+            else if (ev.key === Qt.Key_Right) { cron.avanti(); ev.accepted = true }
+            return
+        }
         switch (ev.key) {
         case Qt.Key_Left: case Qt.Key_PageUp: sposta(-1); break
         case Qt.Key_Right: case Qt.Key_PageDown: sposta(1); break
@@ -363,6 +410,14 @@ Item {
     DialogoAccount { id: account; anchors.fill: parent; onChiuso: f.forceActiveFocus() }
     DialogoFile { id: file; anchors.fill: parent; onChiuso: f.forceActiveFocus() }
     Conferma { id: conferma; anchors.fill: parent; onChiuso: f.forceActiveFocus() }
+    VaiA { id: vaiA; onChiuso: f.forceActiveFocus() }
+    // tasti indietro e avanti del mouse: la cronologia
+    MouseArea {
+        anchors.fill: parent
+        z: -1
+        acceptedButtons: Qt.BackButton | Qt.ForwardButton
+        onPressed: m => { if (m.button === Qt.BackButton) cron.indietro(); else cron.avanti() }
+    }
     // per i componenti: chiedere conferma o se cambiare una sola occorrenza
     function chiedi(titolo, testo, bottoni) { conferma.chiedi(titolo, testo, bottoni) }
 }

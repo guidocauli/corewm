@@ -79,7 +79,7 @@ Item {
             CampoPercorso {
                 id: percorso
                 width: parent.width
-                // importa: un file; esporta: la cartella dove salvarlo (il nome resta)
+                // importa: un file; esporta: «Salva come» (cartella e nome)
                 modo: d.modo === "import" ? "file" : "destinazione"
                 nomeDefault: Core.tr("ui.cal_file_esportato") + (d.estensioni[d.formato || "ics"] || ".ics")
                 filtro: n => /\.(ics|ical|ifb|txt|csv|md|markdown|org)$/i.test(n)
