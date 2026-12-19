@@ -43,7 +43,8 @@ Flickable {
         Scelta { width: col.width; chiave: "input.touchpad_natural"; etichetta: "ui.input_naturale"; predefinito: "false"; valori: imp.siNo }
         Cursore { width: col.width; chiave: "input.touchpad_speed"; etichetta: "ui.input_velocita"; predefinito: "0"; minimo: -1; massimo: 1; passo: 0.05; decimali: 2 }
         Scelta { width: col.width; chiave: "input.touchpad_profile"; etichetta: "ui.input_profilo"; predefinito: "adaptive"; valori: imp.profili }
-        Scelta { width: col.width; chiave: "input.touchpad_dwt"; etichetta: "ui.input_dwt"; predefinito: "true"; valori: imp.siNo }
+        Scelta { width: col.width; chiave: "input.touchpad_dwt"; etichetta: "ui.input_dwt"; aiuto: "ui.input_dwt_aiuto"; predefinito: "true"; valori: imp.siNo }
+        Scelta { width: col.width; chiave: "input.touchpad_off_with_mouse"; etichetta: "ui.input_mouse_esterno"; aiuto: "ui.input_mouse_esterno_aiuto"; predefinito: "false"; valori: imp.siNo }
         Scelta {
             width: col.width
             chiave: "input.touchpad_click"; etichetta: "ui.input_clic"; aiuto: "ui.input_clic_aiuto"; predefinito: "areas"

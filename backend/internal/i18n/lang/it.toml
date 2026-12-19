@@ -2470,6 +2470,9 @@ imp_link_inti_notifiche = "Regole e storico in Inti"
 imp_link_monarch_inventario = "Inventario in Monarch"
 imp_link_monarch_scenari = "Scenari in Monarch"
 imp_link_monarch_sistema = "Risorse in Monarch"
+input_dwt_aiuto = "Il touchpad ignora i tocchi mentre si scrive sulla tastiera, e per un attimo dopo."
+input_mouse_esterno = "SPENTO CON UN MOUSE ESTERNO"
+input_mouse_esterno_aiuto = "Il touchpad si spegne quando è collegato un altro mouse (USB o Bluetooth) e si riaccende quando lo si scollega."
 
 [msg]
 "key: an absolute path or ~/…" = "chiave: un percorso assoluto o ~/…"

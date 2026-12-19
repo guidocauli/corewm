@@ -6,7 +6,7 @@
 // personali di [scorciatoie] stanno qui accanto.
 
 use smithay::input::keyboard::{Keysym, Layout, XkbConfig};
-use smithay::reexports::input::{AccelProfile, ClickMethod, Device, DeviceCapability, ScrollMethod};
+use smithay::reexports::input::{AccelProfile, ClickMethod, Device, DeviceCapability, ScrollMethod, SendEventsMode};
 
 use crate::state::CoreWm;
 use crate::tasti::{analizza, Combinazione, Mods};
@@ -65,7 +65,19 @@ pub fn configura(d: &mut Device, imp: &Input) {
     if tp {
         // di serie: tocco = clic e niente touchpad mentre si scrive
         let _ = d.config_tap_set_enabled(imp.vero("touchpad_tap").unwrap_or(true));
-        let _ = d.config_dwt_set_enabled(imp.vero("touchpad_dwt").unwrap_or(true));
+        if d.config_dwt_is_available() {
+            let _ = d.config_dwt_set_enabled(imp.vero("touchpad_dwt").unwrap_or(true));
+        }
+        // spento quando c'è un mouse esterno: libinput lo spegne e lo
+        // riaccende da sé quando il mouse si collega o si scollega
+        if d.config_send_events_modes().contains(SendEventsMode::DISABLED_ON_EXTERNAL_MOUSE) {
+            let modo = if imp.vero("touchpad_off_with_mouse").unwrap_or(false) {
+                SendEventsMode::DISABLED_ON_EXTERNAL_MOUSE
+            } else {
+                SendEventsMode::ENABLED
+            };
+            let _ = d.config_send_events_set_mode(modo);
+        }
         if let Some(t) = imp.vero("touchpad_drag") {
             let _ = d.config_tap_set_drag_enabled(t);
         }
@@ -89,9 +101,9 @@ pub fn configura(d: &mut Device, imp: &Input) {
         }
     }
     if d.config_accel_is_available() {
-        let v = imp.numero(&format!("{p}velocita")).unwrap_or(0.0).clamp(-1.0, 1.0);
+        let v = imp.numero(&format!("{p}speed")).unwrap_or(0.0).clamp(-1.0, 1.0);
         let _ = d.config_accel_set_speed(v);
-        match imp.testo(&format!("{p}profilo")) {
+        match imp.testo(&format!("{p}profile")) {
             Some("flat") => {
                 let _ = d.config_accel_set_profile(AccelProfile::Flat);
             }
@@ -102,10 +114,10 @@ pub fn configura(d: &mut Device, imp: &Input) {
         }
     }
     if d.config_scroll_has_natural_scroll() {
-        let _ = d.config_scroll_set_natural_scroll_enabled(imp.vero(&format!("{p}naturale")).unwrap_or(false));
+        let _ = d.config_scroll_set_natural_scroll_enabled(imp.vero(&format!("{p}natural")).unwrap_or(false));
     }
     if d.config_left_handed_is_available() {
-        let _ = d.config_left_handed_set(imp.vero(&format!("{p}mancino")).unwrap_or(false));
+        let _ = d.config_left_handed_set(imp.vero(&format!("{p}left_handed")).unwrap_or(false));
     }
 }
 
@@ -291,5 +303,21 @@ mod test {
         assert!(!i.gesti());
         assert_eq!(i.numero("mouse_speed"), Some(0.3));
         assert!(Input::default().gesti());
+    }
+
+    /// Le chiavi che ION legge sono quelle di [input] in corewm.toml.
+    #[test]
+    fn chiavi_input_della_configurazione() {
+        let tabelle = include_str!("../../backend/internal/config/tables.go");
+        let sorgente = include_str!("impostazioni_input.rs");
+        for p in ["mouse_", "touchpad_"] {
+            for k in ["speed", "profile", "natural", "left_handed"] {
+                assert!(tabelle.contains(&format!("\"{p}{k}\"")), "{p}{k} manca in tables.go");
+            }
+        }
+        for k in ["{p}speed", "{p}profile", "{p}natural", "{p}left_handed", "touchpad_dwt", "touchpad_off_with_mouse", "touchpad_tap"] {
+            assert!(sorgente.contains(k), "{k}");
+        }
+        assert!(tabelle.contains("\"touchpad_off_with_mouse\""));
     }
 }

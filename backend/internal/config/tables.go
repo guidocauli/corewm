@@ -55,27 +55,28 @@ var FileKeys = map[string][]string{
 
 // ChiaviInput sono le voci di [input] con il loro tipo.
 var InputKeys = map[string]string{
-	"keyboard_layout":      "text",     // it, us, "it,us"
-	"keyboard_variant":     "text",     // nodeadkeys…
-	"keyboard_options":     "text",     // caps:escape,grp:alt_shift_toggle
-	"keyboard_model":       "text",     // pc105
-	"keyboard_delay":       "100-1000", // ms prima della ripetizione
-	"keyboard_rate":        "5-100",    // ripetizioni al secondo
-	"num_lock":             "bool",     // tastierino numerico acceso all'avvio
-	"mouse_speed":          "speed",    // -1…1
-	"mouse_profile":        "profile",  // adattivo | piatto
-	"mouse_left_handed":    "bool",
-	"mouse_natural":        "bool",
-	"touchpad_speed":       "speed",
-	"touchpad_profile":     "profile",
-	"touchpad_tap":         "bool",
-	"touchpad_natural":     "bool",
-	"touchpad_dwt":         "bool",  // disattivo mentre si scrive
-	"touchpad_click":       "click", // aree | dita
-	"touchpad_drag":        "bool",  // tocca e trascina
-	"touchpad_gestures":    "bool",  // gesture a tre e quattro dita
-	"touchpad_left_handed": "bool",
-	"touchpad_scroll":      "scroll", // dita | bordo
+	"keyboard_layout":         "text",     // it, us, "it,us"
+	"keyboard_variant":        "text",     // nodeadkeys…
+	"keyboard_options":        "text",     // caps:escape,grp:alt_shift_toggle
+	"keyboard_model":          "text",     // pc105
+	"keyboard_delay":          "100-1000", // ms prima della ripetizione
+	"keyboard_rate":           "5-100",    // ripetizioni al secondo
+	"num_lock":                "bool",     // tastierino numerico acceso all'avvio
+	"mouse_speed":             "speed",    // -1…1
+	"mouse_profile":           "profile",  // adattivo | piatto
+	"mouse_left_handed":       "bool",
+	"mouse_natural":           "bool",
+	"touchpad_speed":          "speed",
+	"touchpad_profile":        "profile",
+	"touchpad_tap":            "bool",
+	"touchpad_natural":        "bool",
+	"touchpad_dwt":            "bool",  // disattivo mentre si scrive
+	"touchpad_off_with_mouse": "bool",  // spento con un mouse esterno collegato
+	"touchpad_click":          "click", // aree | dita
+	"touchpad_drag":           "bool",  // tocca e trascina
+	"touchpad_gestures":       "bool",  // gesture a tre e quattro dita
+	"touchpad_left_handed":    "bool",
+	"touchpad_scroll":         "scroll", // dita | bordo
 }
 
 // AzioniScorciatoie: le azioni di ION a cui si può legare una combinazione
