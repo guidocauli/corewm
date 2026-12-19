@@ -30,6 +30,9 @@ type duRequest struct {
 }
 
 func duServe() error {
+	// l'analisi legge tutto il disco: priorità bassa per CPU e I/O, così il
+	// resto della sessione resta fluido mentre scansiona
+	monarch.LowPriority()
 	var du monarch.DU
 	var muOut sync.Mutex
 	enc := json.NewEncoder(os.Stdout)

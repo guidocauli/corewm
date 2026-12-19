@@ -33,7 +33,8 @@ Item {
             width: parent.width * Math.max(0, Math.min(100, b.valore)) / 100
             height: parent.height
             color: b.colore
-            Behavior on width { NumberAnimation { duration: 300 } }
+            // niente animazione: il valore cambia ogni secondo e ogni
+            // animazione costerebbe una ventina di ridisegni al secondo
         }
     }
 }

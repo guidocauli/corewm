@@ -18,6 +18,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -128,7 +129,7 @@ func (d *DU) Scan(ctx context.Context, base string, progress func(DUProgress)) e
 
 	// collegamenti fisici: un inode una volta sola
 	var visti sync.Map
-	lavoratori := runtime.GOMAXPROCS(0) * 3
+	lavoratori := runtime.GOMAXPROCS(0) * 2
 	if lavoratori < 4 {
 		lavoratori = 4
 	}
@@ -194,7 +195,7 @@ func (d *DU) Scan(ctx context.Context, base string, progress func(DUProgress)) e
 	}
 	fine := make(chan struct{})
 	go func() {
-		t := time.NewTicker(250 * time.Millisecond)
+		t := time.NewTicker(400 * time.Millisecond)
 		defer t.Stop()
 		for {
 			select {
@@ -409,6 +410,26 @@ func (d *DU) Base() string {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	return d.base
+}
+
+// LowPriority abbassa la priorità di CPU (nice 10) e di I/O (classe idle)
+// di tutti i thread del processo; i thread creati dopo la ereditano.
+func LowPriority() {
+	tasks, err := os.ReadDir("/proc/self/task")
+	if err != nil {
+		return
+	}
+	for _, t := range tasks {
+		tid, err := strconv.Atoi(t.Name())
+		if err != nil {
+			continue
+		}
+		_ = syscall.Setpriority(syscall.PRIO_PROCESS, tid, 10)
+		// ioprio_set(IOPRIO_WHO_PROCESS, tid, IOPRIO_CLASS_IDLE << 13)
+		if sysIoprioSet != ^uintptr(0) {
+			_, _, _ = syscall.Syscall(sysIoprioSet, 1, uintptr(tid), 3<<13)
+		}
+	}
 }
 
 // IsCancelled: la scansione è stata fermata.
