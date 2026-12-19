@@ -135,6 +135,9 @@ def avviso(cfg, testo):
                       "-h", "int:transient:1", "Core:handy", testo], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+# letture della webcam non riuscite e riaperture, per l'interfaccia
+CAMERA = {"letture_fallite": 0, "riaperture": 0}
+
 # l'esito dell'ultima azione, per l'interfaccia: "" se è andata bene
 ESITO = {"azione": "", "errore": ""}
 
@@ -457,6 +460,7 @@ class Stato:
         d = {"on": True, "pid": os.getpid(), "gesture": gesto or "", "score": round(punteggio, 2),
              "listening": m.in_ascolto(t), "last_action": g, "last_action_ago": round(t - ta, 1) if g else -1,
              "ms": round(ms, 1), "fps": fps, "time": time.time(),
+             "read_failures": CAMERA["letture_fallite"], "reopens": CAMERA["riaperture"],
              "action_error": ESITO["errore"], "action_failed": ESITO["azione"] if ESITO["errore"] else ""}
         tmp = self.file + ".tmp"
         with open(tmp, "w") as f:
@@ -571,9 +575,15 @@ def run(args):
                 if file_video:
                     break
                 # webcam scollegata o dopo una sospensione: si riapre ogni 2 s
+                # (e si scrive nel registro: ogni riapertura riaccende la luce)
+                CAMERA["letture_fallite"] += 1
+                if persi == 0:
+                    print(f"{NOME}: camera read failed", file=sys.stderr, flush=True)
                 time.sleep(0.5)
                 persi += 1
                 if persi % 4 == 0:
+                    CAMERA["riaperture"] += 1
+                    print(f"{NOME}: camera reopened ({CAMERA['riaperture']})", file=sys.stderr, flush=True)
                     cam.release()
                     cam = cv2.VideoCapture(int(sorgente), cv2.CAP_V4L2)
                     cam.set(cv2.CAP_PROP_FRAME_WIDTH, 640)

@@ -99,6 +99,7 @@ Flickable {
         Text {
             visible: pag.fresco
             text: Core.tr("ui.hd_carico", pag.v.ms, pag.v.fps)
+                  + (pag.v.read_failures ? "  ·  " + Core.tr("ui.hd_letture_fallite", pag.v.read_failures, pag.v.reopens) : "")
             color: Core.c.dim_text
             font.family: Core.fontMono; font.pixelSize: 11
         }
