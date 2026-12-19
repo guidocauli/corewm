@@ -1060,7 +1060,7 @@ def run(args):
 class Registro:
     """La registrazione per la diagnosi: per ogni fotogramma le mani viste
     (gesto, sicurezza, 21 punti), senza immagini. La chiede corewm-handy
-    record scrivendo $XDG_RUNTIME_DIR/corewm-handy.record (JSON: path, until);
+    record scrivendo $XDG_RUNTIME_DIR/corewm-handy.record (JSON: path, seconds o until);
     alla fine il file di richiesta sparisce."""
 
     def __init__(self):
@@ -1073,13 +1073,17 @@ class Registro:
 
     def attivo(self, cfg, aspetto):
         ora = time.monotonic()
-        if self.f is None and ora - self.controllo > 0.5:
+        # controllo frequente (basta uno stat): la durata parte da qui, non
+        # da quando è stata scritta la richiesta
+        if self.f is None and ora - self.controllo > 0.1:
             self.controllo = ora
+            if not os.path.exists(self.richiesta):
+                return False
             try:
                 with open(self.richiesta) as f:
                     d = json.load(f)
                 self.f = open(d["path"], "w")
-                self.fino = float(d["until"])
+                self.fino = time.time() + float(d["seconds"]) if "seconds" in d else float(d["until"])
                 self.pausa = bool(d.get("pause"))
                 self.f.write(json.dumps({"corewm_handy": VERSIONE, "aspect": round(aspetto, 4), "config": cfg,
                                          "label": d.get("label", "")}) + "\n")

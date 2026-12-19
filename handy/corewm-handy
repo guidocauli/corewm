@@ -261,10 +261,11 @@ case "$1" in
             out="$dir/corewm-handy-$(date +%Y%m%d-%H%M%S).jsonl"
         fi
         req="${XDG_RUNTIME_DIR:-/tmp}/corewm-handy.record"
-        fino=$(( $(date +%s) + sec ))
+        fino=$(( $(date +%s) + sec + 1 ))
         js() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
         # con --pause i gesti non fanno azioni (la taratura)
-        printf '{"path":"%s","until":%s,"label":"%s","pause":%s}\n' "$(js "$out")" "$fino" "$(js "$label")" "$pausa" >"$req"
+        # "seconds" conta dall'avvio vero nel motore; "until" resta per i motori vecchi
+        printf '{"path":"%s","seconds":%s,"until":%s,"label":"%s","pause":%s}\n' "$(js "$out")" "$sec" "$fino" "$(js "$label")" "$pausa" >"$req"
         echo "corewm-handy: recording $sec s: make the gestures in front of the webcam…" >&2
         i=0; while [ -e "$req" ] && [ $i -lt $((sec * 10 + 50)) ]; do sleep 0.1; i=$((i + 1)); done
         if [ -e "$req" ]; then rm -f "$req"; echo "corewm-handy: the engine did not record (restart it)" >&2; exit 1; fi

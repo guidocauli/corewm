@@ -390,5 +390,28 @@ class Prova(unittest.TestCase):
         self.assertEqual(gesti.attivo([]), 1)
 
 
+    def test_registrazione_dura_dall_avvio(self):
+        # la durata parte quando il motore apre il file, non dalla richiesta
+        import json, tempfile, time
+        d = tempfile.mkdtemp()
+        vecchio = os.environ.get("XDG_RUNTIME_DIR")
+        os.environ["XDG_RUNTIME_DIR"] = d
+        try:
+            r = gesti.Registro()
+            self.assertFalse(r.attivo({}, 1.33))
+            with open(os.path.join(d, "corewm-handy.record"), "w") as f:
+                json.dump({"path": os.path.join(d, "r.jsonl"), "seconds": 15, "until": time.time() - 5}, f)
+            r.controllo = 0.0
+            self.assertTrue(r.attivo({}, 1.33))
+            self.assertGreater(r.fino - time.time(), 14.5)
+            r.fino = 0
+            self.assertFalse(r.attivo({}, 1.33))
+            self.assertFalse(os.path.exists(os.path.join(d, "corewm-handy.record")))
+        finally:
+            if vecchio is None:
+                os.environ.pop("XDG_RUNTIME_DIR", None)
+            else:
+                os.environ["XDG_RUNTIME_DIR"] = vecchio
+
 if __name__ == "__main__":
     unittest.main()
