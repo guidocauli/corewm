@@ -153,7 +153,7 @@ Singleton {
 
     // --- configurazione (gli stessi valori di serie del motore) ----------------
     readonly property var predefinita: ({
-        gesti: { camera: "0", fps: 20, fps_riposo: 6, attivazione: 0.4, ascolto: 3.0, tenuta: 0.2, passo: 0.15, mano_vicina: true, ripeti: 0.45,
+        gesti: { camera: "0", fps: 20, fps_riposo: 6, attivazione: 0.4, ascolto: 3.0, tenuta: 0.2, passo: 0.15, mano_vicina: true, movimenti_liberi: true, ripeti: 0.45,
                  soglia: 0.5, sempre_in_ascolto: false, accendi_webcam: true, avvisi: true, anteprima: true, ripetibili: ["Thumb_Up", "Thumb_Down", "point_left", "point_right", "point_up", "point_down"] },
         azioni: { Thumb_Up: "action:volume-up", Thumb_Down: "action:volume-down", Victory: "action:play-pause",
                   Closed_Fist: "action:mute", ILoveYou: "action:expose",

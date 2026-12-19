@@ -59,6 +59,7 @@ PREDEFINITI = {
         "tenuta": 0.2,           # secondi di gesto tenuto per l'azione
         "passo": 0.15,           # movimento (frazione dell'immagine) per un passo
         "mano_vicina": True,     # con due mani vale la più vicina (più CPU)
+        "movimenti_liberi": True,  # sfogliare e trascinare anche senza attivazione
         "ripeti": 0.45,          # le azioni ripetibili tornano ogni tot secondi
         "soglia": 0.5,           # sicurezza minima del riconoscimento
         "sempre_in_ascolto": False,  # senza attivazione (più comodo, più falsi allarmi)
@@ -233,6 +234,8 @@ TOLLERANZA = 0.3   # secondi di buco tollerati dentro un gesto
 # principale deve prevalere sull'altro (niente diagonali ambigue).
 PREVALENZA = 1.5
 V_LENTA = 0.35         # sotto questa la mano ha finito il colpo (almeno)
+RITORNO = 1.2          # secondi dopo un colpo in cui il verso opposto è il ritorno
+FINESTRA_COLPO = 0.5   # un colpo dura al più tanto (anche con la mano persa a metà)
 QUIETE = 0.25          # secondi da ferma per poter cambiare verso
 # due forme che si spostano: la mano aperta (swipe_*) e indice e medio
 # alzati (victory_*); i nomi finiscono con la direzione
@@ -269,7 +272,12 @@ class Macchina:
         # finito il colpo: tra la quiete e il colpo
         self.v_lenta = min(max(V_LENTA, 1.4 * self.v_quiete), 0.7 * self.v_sfoglia)
         self.forma = ""            # la forma che si sposta: swipe o victory
-        self.pronto, self.t_colpo = True, -10.0   # per sfogliare
+        self.pronto, self.t_colpo, self.verso_colpo = True, -10.0, ""   # per sfogliare
+        self.storia = []           # (t, x, y) della mano nell'ultimo secondo
+        self.candidata, self.forma_t, self.altro = ("", 0), -10.0, 0
+        # spostamenti anche senza attivazione (un colpo di mano aperta è già
+        # un gesto voluto)
+        self.liberi = bool(g.get("movimenti_liberi", True))
         self.ripetizioni = 0
         self.gesto_pos = (0.0, 0.0)
         self.ultima = ("", 0.0)    # ultima azione fatta (gesto, t), per l'interfaccia
@@ -315,6 +323,31 @@ class Macchina:
         self.verso = d
         return d
 
+    def aggiorna_forma(self, t, gesto):
+        """La forma che si muove ("swipe", "victory" o "")."""
+        if gesto in FORME:
+            f = FORME[gesto]
+            self.altro = 0
+            if f != self.forma:
+                # una forma nuova vale subito se non ce n'era una, altrimenti
+                # dopo due fotogrammi (un fotogramma sbagliato nel movimento no)
+                self.candidata = (f, self.candidata[1] + 1 if self.candidata[0] == f else 1)
+                if not self.forma or self.candidata[1] >= 2:
+                    self.azzera_movimento()
+                    self.storia = self.storia[-1:]
+                    self.forma = f
+            self.forma_t = t
+        elif gesto is None:
+            if self.forma and t - self.forma_t > FINESTRA_COLPO:
+                self.forma = ""
+        elif gesto != "None":
+            # un altro gesto riconosciuto per qualche fotogramma: la forma finisce
+            self.altro += 1
+            if self.altro >= 3 and self.forma:
+                self.forma = ""
+                self.azzera_movimento()
+        return self.forma
+
     def velocita(self, t, x, y):
         """Aggiorna la traccia e la quiete; la velocità sugli ultimi 0,15 s."""
         self.traccia = [p for p in self.traccia if t - p[0] <= 0.3] + [(t, x, y)]
@@ -332,53 +365,71 @@ class Macchina:
         return v
 
     def sfoglia(self, t, x, y):
-        """Un colpo rapido della mano aperta: la direzione o ""."""
+        """Un colpo rapido della mano aperta: la direzione o "".
+        Si confronta la mano di ora con dove era fino a mezzo secondo fa:
+        nel colpo la webcam sfoca e il modello la perde per qualche
+        fotogramma, ma prima e dopo la vede; basta quello."""
         v = self.velocita(t, x, y)
         if v is not None and v < self.v_lenta:
             # lenta o ferma: il colpo si conta da qui (quello finito non vale)
+            if not self.pronto:
+                self.storia = self.storia[-2:]
             self.pronto = True
-            self.traccia = self.traccia[-2:]
-        t0, x0, y0 = self.traccia[0]
-        if not self.pronto or t - t0 < 0.05:
+        if not self.pronto:
             return ""
-        dx, dy = x - x0, y - y0
-        dist = max(abs(dx), abs(dy))
-        if dist < self.d_sfoglia or dist / (t - t0) < self.v_sfoglia:
+        migliore = None
+        for ta, xa, ya in self.storia[:-1]:
+            dt = t - ta
+            if dt < 0.06 or dt > FINESTRA_COLPO:
+                continue
+            dx, dy = x - xa, y - ya
+            dist = max(abs(dx), abs(dy))
+            if dist < self.d_sfoglia or dist / dt < self.v_sfoglia:
+                continue
+            if abs(dx) >= abs(dy) * PREVALENZA or abs(dy) >= abs(dx) * PREVALENZA:
+                if migliore is None or dist > migliore[0]:
+                    migliore = (dist, dx, dy)
+        if migliore is None:
             return ""
+        _, dx, dy = migliore
         if abs(dx) >= abs(dy) * PREVALENZA:
             d = "right" if dx > 0 else "left"
-        elif abs(dy) >= abs(dx) * PREVALENZA:
-            d = "down" if dy > 0 else "up"
         else:
-            return ""
+            d = "down" if dy > 0 else "up"
         # un colpo solo: il prossimo dopo che la mano ha rallentato
-        self.traccia, self.pronto = [(t, x, y)], False
-        if d == OPPOSTA.get(self.verso) and t - self.t_colpo < 1.0:
-            return ""                     # la mano che torna indietro
-        self.verso, self.t_colpo = d, t
+        self.storia, self.traccia, self.pronto = [(t, x, y)], [(t, x, y)], False
+        # la mano che torna indietro: il verso opposto non vale per un po'
+        # dopo un colpo, anche se la mano si è fermata in fondo
+        if d == OPPOSTA.get(self.verso_colpo) and t - self.t_colpo < RITORNO:
+            return ""
+        self.verso_colpo, self.t_colpo = d, t
         return d
 
     def passo(self, t, gesto, punteggio, x, y=0.5):
         """gesto: nome o None; x, y: posizione del polso 0…1 (x specchiata)."""
         if gesto is not None and punteggio < self.soglia:
             gesto = "None"
-        # in ascolto, una mano che si sposta: aperta o con indice e medio
-        # alzati; un fotogramma non riconosciuto in mezzo (il modello la
-        # confonde nel movimento) continua la traccia della forma di prima
-        forma = FORME.get(gesto, self.forma if gesto in (None, "None") else "")
-        if forma != self.forma:
-            self.azzera_movimento()
-            self.forma = forma
-        if gesto is not None and self.in_ascolto(t) and forma and any(self.abilitato(f"{forma}_{d}") for d in DIREZIONI):
+        # la mano che si muove: dove è stata nell'ultimo secondo e con quale
+        # forma è partita (aperta o con indice e medio alzati). Nel movimento
+        # il modello la sfoca e sbaglia il gesto: la forma resta quella di
+        # partenza finché un'altra non si vede per qualche fotogramma
+        if gesto is not None:
+            self.storia = [p for p in self.storia if t - p[0] <= 1.0] + [(t, x, y)]
+        forma = self.aggiorna_forma(t, gesto)
+        libero = self.in_ascolto(t) or self.liberi
+        if gesto is not None and libero and forma and any(self.abilitato(f"{forma}_{d}") for d in DIREZIONI):
             d = self.sfoglia(t, x, y) if forma == "swipe" else self.spostamento(t, x, y)
             if d:
+                prima = self.ascolto_fino
+                in_ascolto = self.in_ascolto(t)
                 self.azione(t, f"{forma}_{d}", fine=False)
-                # resta in ascolto (più spostamenti di fila) e il gesto fermo
-                # (vittoria) riparte da capo
-                self.ascolto_fino = max(self.ascolto_fino, t + self.t_ascolto)
+                # in ascolto si resta in ascolto (più spostamenti di fila);
+                # uno spostamento libero non mette in ascolto gli altri gesti
+                self.ascolto_fino = max(prima, t + self.t_ascolto) if in_ascolto else prima
+                # il gesto fermo (vittoria) riparte da capo
                 self.gesto = None
                 return
-        elif gesto is None and self.traccia and t - self.traccia[-1][0] > TOLLERANZA:
+        elif gesto is None and self.traccia and t - self.traccia[-1][0] > FINESTRA_COLPO:
             # la mano persa nel movimento per un attimo non azzera il conto;
             # persa più a lungo sì (il verso resta: se rientra tornando
             # indietro, non scatta)
@@ -706,6 +757,9 @@ def run(args):
         cam.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
         cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
         cam.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        # 30 fotogrammi al secondo dalla webcam: meno mosso nei colpi (si
+        # leggono poi al ritmo del motore)
+        cam.set(cv2.CAP_PROP_FPS, 30)
     pidfile = None if args.dry_run else blocca()
     fermo = {"si": False}
     signal.signal(signal.SIGTERM, lambda *_: fermo.update(si=True))
@@ -772,6 +826,7 @@ def run(args):
                     cam.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
                     cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
                     cam.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+                    cam.set(cv2.CAP_PROP_FPS, 30)
                 continue
             persi = 0
             # tempo: reale con la webcam, dei fotogrammi con un file

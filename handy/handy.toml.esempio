@@ -17,6 +17,7 @@ tenuta = 0.2          # secondi di gesto tenuto per l'azione
 passo = 0.15          # movimento per un passo (frazione dell'immagine): un
                       # movimento lungo ne fa più di uno
 mano_vicina = true    # con due mani in vista vale la più vicina (più CPU)
+movimenti_liberi = true   # sfogliare e trascinare anche senza attivazione
 ripeti = 0.45         # le ripetibili (volume) tornano ogni tot secondi
 soglia = 0.5          # sicurezza minima del riconoscimento (0…1)
 sempre_in_ascolto = false   # true: senza attivazione (più comodo, più falsi allarmi)

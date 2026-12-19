@@ -44,9 +44,32 @@ class Prova(unittest.TestCase):
         self.assertGreaterEqual(self.fatte.count("action:volume-up"), 3)
 
     def test_mano_che_si_muove_non_attiva(self):
+        # sfogliare vale anche senza attivazione, ma non mette in ascolto
+        self.per(1.0, "Open_Palm", x=0.1, dx=0.6)
+        self.per(0.9, "Victory")
+        self.assertEqual(self.fatte, ["action:focus-right"])
+        # senza movimenti liberi: niente
+        self.fatte.clear()
+        self.cfg["gesti"]["movimenti_liberi"] = False
+        self.m = gesti.Macchina(self.cfg)
         self.per(1.0, "Open_Palm", x=0.1, dx=0.6)
         self.per(0.9, "Victory")
         self.assertEqual(self.fatte, [])
+
+    def test_colpo_con_mano_persa(self):
+        # la webcam sfoca il colpo: la mano c'è prima e dopo, in mezzo no
+        self.per(0.5, "Open_Palm", x=0.3)
+        self.per(0.25, None)
+        self.per(0.3, "Open_Palm", x=0.6)
+        self.assertEqual(self.fatte, ["action:focus-right"])
+
+    def test_colpo_con_gesto_sbagliato_a_meta(self):
+        # nel movimento il modello scambia la mano aperta per un pugno
+        self.per(0.5, "Open_Palm", x=0.3)
+        self.per(0.07, "Open_Palm", x=0.35)
+        self.per(0.07, "Closed_Fist", x=0.42)
+        self.per(0.14, "Open_Palm", x=0.5, dx=0.1)
+        self.assertEqual(self.fatte, ["action:focus-right"])
 
     def test_spostamento(self):
         self.per(0.8, "Open_Palm", x=0.4)
@@ -141,7 +164,7 @@ class Prova(unittest.TestCase):
         self.per(0.3, "Open_Palm", x=0.5, dx=-0.2)      # ritorno: niente
         self.per(0.3, "Open_Palm", x=0.3, dx=0.2)       # di nuovo a destra
         self.assertEqual(self.fatte, ["action:focus-right"] * 2)
-        self.per(0.5, "Open_Palm", x=0.5)               # ferma: si può cambiare verso
+        self.per(1.3, "Open_Palm", x=0.5)               # dopo un po' si può cambiare verso
         self.per(0.3, "Open_Palm", x=0.5, dx=-0.2)
         self.assertEqual(self.fatte, ["action:focus-right"] * 2 + ["action:focus-left"])
 

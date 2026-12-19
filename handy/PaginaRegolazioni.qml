@@ -17,6 +17,17 @@ Flickable {
 
         Titoletto { width: col.width; testo: "ui.hd_reg_tempi" }
         Interruttore {
+            testo: Core.tr("ui.hd_reg_liberi")
+            acceso: !!pag.g.movimenti_liberi
+            onCambiato: v => Core.imposta("gesti", "movimenti_liberi", v)
+        }
+        Text {
+            width: col.width; wrapMode: Text.WordWrap
+            text: Core.tr("ui.hd_reg_liberi_aiuto")
+            color: Core.c.dim_text
+            font.family: Core.fontMono; font.pixelSize: 11
+        }
+        Interruttore {
             testo: Core.tr("ui.hd_reg_sempre")
             acceso: !!pag.g.sempre_in_ascolto
             onCambiato: v => Core.imposta("gesti", "sempre_in_ascolto", v)
