@@ -711,6 +711,7 @@ def run(args):
     fps_vivo, fps_riposo = float(g["fps"]), float(g["fps_riposo"])
     if file_video:
         fps_vivo = fps_riposo = cam.get(cv2.CAP_PROP_FPS) or 15.0
+    registro = None if args.dry_run else Registro()
     t0 = time.monotonic()
     ultima_mano = -100.0
     prec = None
@@ -755,6 +756,8 @@ def run(args):
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
             res = ric.recognize_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int(t * 1000))
             gesto, punteggio, x, y, punti = leggi_risultato(res, prec, img.shape[1] / img.shape[0])
+            if registro and registro.attivo(cfg, img.shape[1] / img.shape[0]):
+                registro.scrivi(t, res, gesto)
             prec = (x, y) if gesto is not None else None
             if gesto is not None:
                 ultima_mano = t
@@ -811,6 +814,8 @@ def run(args):
     finally:
         cam.release()
         chiudi(ric)
+        if registro:
+            registro.chiudi()
         if accesa_qui and not riavvia:
             webcam_integrata("off")
         if stato:
@@ -826,6 +831,84 @@ def run(args):
         if accesa_qui:
             os.environ["COREWM_HANDY_ACCESA"] = "1"
         os.execv(sys.executable, [sys.executable, "-I", codice] + sys.argv[1:])
+
+
+class Registro:
+    """La registrazione per la diagnosi: per ogni fotogramma le mani viste
+    (gesto, sicurezza, 21 punti), senza immagini. La chiede corewm-handy
+    record scrivendo $XDG_RUNTIME_DIR/corewm-handy.record (JSON: path, until);
+    alla fine il file di richiesta sparisce."""
+
+    def __init__(self):
+        self.richiesta = runtime("corewm-handy.record")
+        self.f = None
+        self.fino = 0.0
+        self.controllo = 0.0
+
+    def attivo(self, cfg, aspetto):
+        ora = time.monotonic()
+        if self.f is None and ora - self.controllo > 0.5:
+            self.controllo = ora
+            try:
+                with open(self.richiesta) as f:
+                    d = json.load(f)
+                self.f = open(d["path"], "w")
+                self.fino = float(d["until"])
+                self.f.write(json.dumps({"corewm_handy": VERSIONE, "aspect": round(aspetto, 4), "config": cfg}) + "\n")
+            except (OSError, ValueError, KeyError):
+                self.f = None
+        if self.f is not None and time.time() > self.fino:
+            self.f.close()
+            self.f = None
+            try:
+                os.remove(self.richiesta)
+            except OSError:
+                pass
+        return self.f is not None
+
+    def scrivi(self, t, res, scelto):
+        mani = []
+        for i in range(min(len(res.gestures), len(res.hand_landmarks))):
+            c = res.gestures[i][0]
+            mani.append({"g": c.category_name, "s": round(c.score, 3),
+                         "p": [[round(p.x, 4), round(p.y, 4)] for p in res.hand_landmarks[i]]})
+        self.f.write(json.dumps({"t": round(t, 3), "hands": mani, "chosen": scelto}) + "\n")
+
+    def chiudi(self):
+        if self.f is not None:
+            self.f.close()
+            self.f = None
+            try:
+                os.remove(self.richiesta)
+            except OSError:
+                pass
+
+
+def replay(args):
+    """Ripassa una registrazione nella macchina dei gesti, senza webcam né
+    MediaPipe: che cosa vede e che cosa farebbe, fotogramma per fotogramma."""
+    from types import SimpleNamespace as N
+    with open(args.file) as f:
+        righe = [json.loads(x) for x in f if x.strip()]
+    testa = righe[0]
+    cfg = leggi_config(args.config) if args.config else json.loads(json.dumps(testa.get("config") or PREDEFINITI))
+    cfg["gesti"]["avvisi"] = False
+    m = Macchina(cfg, prova=True)
+    os.environ["COREWM_GESTI_DEBUG"] = "1"
+    prec = None
+    for r in righe[1:]:
+        res = N(gestures=[[N(category_name=h["g"], score=h["s"])] for h in r["hands"]],
+                hand_landmarks=[[N(x=p[0], y=p[1]) for p in h["p"]] for h in r["hands"]])
+        gesto, s, x, y, punti = leggi_risultato(res, prec, testa.get("aspect", 4 / 3))
+        prec = (x, y) if gesto is not None else None
+        if args.verbose:
+            extra = ""
+            if punti:
+                extra = f" punta={punta(punti, testa.get('aspect', 4 / 3)) or '-'} " + " ".join(
+                    f"{h['g']}:{h['s']:.2f}" for h in r["hands"])
+            print(f"{r['t']:8.2f} {gesto or '-':<12} {s:.2f} x={x:.2f} y={y:.2f}"
+                  f"{' ASCOLTO' if m.in_ascolto(r['t']) else ''}{extra}", flush=True)
+        m.passo(r["t"], gesto, s, x, y)
 
 
 def test(args):
@@ -847,6 +930,10 @@ def main():
     r.add_argument("--config", help="configuration file (default ~/.config/corewm/handy.toml)")
     r.add_argument("--debug", action="store_true", help="print every recognized frame")
     r.add_argument("--dry-run", action="store_true", help="print the actions instead of running them")
+    rp = sub.add_parser("replay", help="replay a diagnostic recording (corewm-handy record)")
+    rp.add_argument("file")
+    rp.add_argument("--config", help="configuration to use instead of the recorded one")
+    rp.add_argument("-v", "--verbose", action="store_true", help="print every frame")
     t = sub.add_parser("test", help="recognize the gesture in images")
     t.add_argument("immagini", nargs="+")
     args = ap.parse_args()
@@ -854,6 +941,8 @@ def main():
         if args.cmd is None:
             args = ap.parse_args(["run"] + sys.argv[1:])
         run(args)
+    elif args.cmd == "replay":
+        replay(args)
     elif args.cmd == "test":
         test(args)
 

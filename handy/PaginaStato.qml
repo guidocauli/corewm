@@ -104,6 +104,23 @@ Flickable {
             color: Core.c.maintenance
             font.family: Core.fontMono; font.pixelSize: 11
         }
+        // registrazione per la diagnosi: i punti delle mani, non le immagini
+        Row {
+            visible: Core.acceso
+            spacing: 10
+            Pulsante {
+                implicitHeight: 28; dimensione: 11
+                enabled: !Core.registrando
+                testo: Core.tr(Core.registrando ? "ui.hd_registrando" : "ui.hd_registra")
+                onPremuto: Core.registra(15)
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Core.fileRegistrazione ? Core.tr("ui.hd_registrato", Core.fileRegistrazione) : Core.tr("ui.hd_registra_aiuto")
+                color: Core.c.dim_text
+                font.family: Core.fontMono; font.pixelSize: 11
+            }
+        }
         Text {
             visible: pag.fresco
             text: Core.tr("ui.hd_carico", pag.v.ms, pag.v.fps)

@@ -339,6 +339,30 @@ Singleton {
     }
     function cercaWebcam() { procWebcam.avvia(); procPotenza.avvia() }
 
+    // --- registrazione per la diagnosi (corewm-handy record) --------------------
+    property bool registrando: false
+    property string fileRegistrazione: ""
+    Process {
+        id: procRegistra
+        property string out: ""
+        property string err: ""
+        stdout: SplitParser { onRead: r => procRegistra.out = r }
+        stderr: SplitParser { onRead: r => procRegistra.err = r }
+        onExited: (codice) => {
+            root.registrando = false
+            root.fileRegistrazione = codice === 0 ? procRegistra.out : ""
+            if (codice !== 0) root.erroreWebcam = procRegistra.err
+        }
+    }
+    function registra(sec) {
+        if (registrando) return
+        procRegistra.out = ""; procRegistra.err = ""
+        fileRegistrazione = ""
+        registrando = true
+        procRegistra.command = [root.bin, "record", String(sec)]
+        procRegistra.running = true
+    }
+
     // --- webcam integrata accesa o spenta dal firmware (MSI, Lenovo IdeaPad) ---
     property var potenza: ({})       // { backend, model, on, writable, module }
     property string erroreWebcam: ""
