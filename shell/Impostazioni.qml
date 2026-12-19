@@ -19,7 +19,7 @@ FloatingWindow {
     implicitHeight: 740
     minimumSize: Qt.size(720, 480)
     color: Core.c.background
-    onApertoChanged: { visible = aperto; if (aperto) Core.risincronizza() }
+    onApertoChanged: { visible = aperto; if (aperto) { Core.risincronizza(); cron.segna(Core.sezione) } }
     // chiusa da ION (pulsante della barra, Mod+Q): le Impostazioni sono chiuse
     onVisibleChanged: if (!visible && aperto) Core.impostazioniAperte = false
     Component.onCompleted: visible = aperto
@@ -32,9 +32,37 @@ FloatingWindow {
 
     function chiudi() { Core.impostazioniAperte = false }
 
+    // --- navigazione: briciole, cronologia delle sezioni, Vai a… e collegamenti ----------
+    readonly property string nomeSezione: { const x = sezioni.find(v => v.id === Core.sezione); return x ? Core.tr(x.key) : "" }
+    Cronologia { id: cron; onVai: l => Core.sezione = l }
+    Connections {
+        target: Core
+        function onSezioneChanged() { if (finestra.aperto) cron.segna(Core.sezione) }
+        function onVaiAChiesto() { if (finestra.aperto && !vaiA.visible) vaiA.apri(finestra.mete()) }
+    }
+    Shortcut { sequence: "Ctrl+K"; enabled: finestra.aperto; onActivated: vaiA.apri(finestra.mete()) }
+    Shortcut { sequence: "Alt+Left"; enabled: finestra.aperto; onActivated: cron.indietro() }
+    Shortcut { sequence: "Alt+Right"; enabled: finestra.aperto; onActivated: cron.avanti() }
+    // le stesse cose, più in dettaglio, nelle app della suite
+    readonly property var collegamenti: ({
+        appearance: [["ui.imp_link_inti_temi", () => Core.apriInti("themes")], ["ui.imp_link_inti_sfondi", () => Core.apriInti("wallpapers")]],
+        notifications: [["ui.imp_link_inti_notifiche", () => Core.apriInti("notifications")]],
+        host: [["ui.imp_link_monarch_inventario", () => Core.apriMonarch("inventory")]],
+        scenarios: [["ui.imp_link_monarch_scenari", () => Core.apriMonarch("scenarios")]],
+        power: [["ui.imp_link_monarch_sistema", () => Core.apriMonarch("system")]]
+    })
+    function mete() {
+        const r = []
+        for (const x of sezioni) r.push({ tipo: Core.tr("ui.imp_meta_sezione"), testo: Core.tr(x.key), azione: () => Core.sezione = x.id })
+        for (const k in collegamenti)
+            for (const c of collegamenti[k]) r.push({ tipo: Core.tr("ui.imp_meta_app"), testo: Core.tr(c[0]), azione: c[1] })
+        for (const h of (Core.hosts || [])) r.push({ tipo: Core.tr("ui.imp_meta_host"), testo: h.name || "", azione: () => { Core.sezione = "host" } })
+        return r.filter(x => x.testo)
+    }
+
     Shortcut {
         sequence: "Escape"
-        enabled: finestra.aperto && !Core.opzioniAperte && !sceltaFile.visible
+        enabled: finestra.aperto && !Core.opzioniAperte && !sceltaFile.visible && !vaiA.visible
         onActivated: finestra.chiudi()
     }
 
@@ -88,10 +116,36 @@ FloatingWindow {
             font.family: Core.fontMono; font.pixelSize: 10
         }
 
+        // --- briciole e collegamenti ---
+        Briciole {
+            id: briciole
+            anchors { left: menu.right; leftMargin: 24; right: link.left; rightMargin: 12; top: parent.top; topMargin: 14 }
+            height: 26
+            cronologia: cron
+            voci: [Core.tr("ui.impostazioni"), finestra.nomeSezione]
+            onScelto: i => { if (i === 0) Core.sezione = "generale" }
+        }
+        Row {
+            id: link
+            anchors { right: parent.right; rightMargin: 24; verticalCenter: briciole.verticalCenter }
+            spacing: 14
+            Repeater {
+                model: finestra.collegamenti[Core.sezione] || []
+                Text {
+                    required property var modelData
+                    text: Core.tr(modelData[0]) + " ›"
+                    color: Core.c.accent
+                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.underline: am.containsMouse
+                    MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.modelData[1]() }
+                }
+            }
+        }
+
         // --- contenuto ---
         Item {
             id: contenuto
-            anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: parent.top; topMargin: 18; bottom: stato.top; bottomMargin: 8 }
+            anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: briciole.bottom; topMargin: 8; bottom: stato.top; bottomMargin: 8 }
             Loader {
                 anchors.fill: parent
                 active: !!finestra.fileSezioni[Core.sezione]
@@ -120,6 +174,7 @@ FloatingWindow {
 
     // selettore di file (chiavi SSH…), sopra tutta la finestra
     SceltaFile { id: sceltaFile }
+    VaiA { id: vaiA; z: 150 }
 
     // ============================================================ GENERALE
     Component {

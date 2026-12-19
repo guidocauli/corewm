@@ -1,7 +1,8 @@
 // Inti — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
-// La finestra di Inti: sezioni a sinistra, la pagina a destra, in basso
-// avvisi ed errori.
+// La finestra di Inti: sezioni a sinistra, la pagina a destra con le
+// briciole in testa, in basso avvisi ed errori. Ctrl+K: vai a… (sezioni e
+// temi); Alt+←/→: le sezioni viste.
 import QtQuick
 
 Item {
@@ -78,9 +79,40 @@ Item {
         }
     }
 
+    // --- navigazione: briciole, cronologia delle sezioni, Vai a… --------------------------
+    readonly property string nomeSezione: { const x = sezioni.find(v => v.id === Core.sezione); return x ? Core.tr(x.key) : "" }
+    Cronologia { id: cron; onVai: l => Core.sezione = l }
+    Connections {
+        target: Core
+        function onSezioneChanged() { cron.segna(Core.sezione) }
+        function onVaiAChiesto() { if (!vaiA.visible) vaiA.apri(fin.mete()) }
+    }
+    Component.onCompleted: cron.segna(Core.sezione)
+    Shortcut { sequence: "Ctrl+K"; onActivated: vaiA.apri(fin.mete()) }
+    Shortcut { sequence: "Alt+Left"; onActivated: cron.indietro() }
+    Shortcut { sequence: "Alt+Right"; onActivated: cron.avanti() }
+    function mete() {
+        const r = []
+        for (const x of sezioni) r.push({ tipo: Core.tr("ui.in_meta_sezione"), testo: Core.tr(x.key), azione: () => Core.sezione = x.id })
+        for (const t of Core.temi) {
+            r.push({ tipo: Core.tr("ui.in_meta_applica"), testo: t.title || t.name, azione: () => Core.applicaTema(t.name) })
+            r.push({ tipo: Core.tr("ui.in_meta_modifica"), testo: t.title || t.name, azione: () => { Core.apriNellEditor(t.name); Core.sezione = "editor" } })
+        }
+        return r
+    }
+    Briciole {
+        id: briciole
+        anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: parent.top; topMargin: 14 }
+        height: 26
+        cronologia: cron
+        voci: ["Inti", fin.nomeSezione]
+        onScelto: i => { if (i === 0) Core.sezione = "themes" }
+    }
+    VaiA { id: vaiA; z: 50 }
+
     Item {
         id: contenuto
-        anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: parent.top; topMargin: 18; bottom: stato.top; bottomMargin: 8 }
+        anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: briciole.bottom; topMargin: 8; bottom: stato.top; bottomMargin: 8 }
         Loader {
             anchors.fill: parent
             source: fin.file[Core.sezione] || fin.file.themes
