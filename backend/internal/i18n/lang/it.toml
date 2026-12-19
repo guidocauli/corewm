@@ -2450,6 +2450,13 @@ zk_meta_azione = "Azione"
 zk_meta_nuova = "nuova"
 zk_meta_cartella = "Cartella"
 zk_meta_tag = "Tag"
+pj_meta_vista = "Vista"
+pj_meta_tag = "Tag"
+pj_meta_attivita = "Attività"
+pj_meta_azione = "Azione"
+pj_meta_cattura = "Cattura un'attività"
+pj_meta_nuovo = "nuovo"
+pj_apri_cal = "Core:Cal ›"
 
 [msg]
 "key: an absolute path or ~/…" = "chiave: un percorso assoluto o ~/…"

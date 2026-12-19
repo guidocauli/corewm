@@ -71,6 +71,14 @@ Singleton {
     // Ctrl+K anche dai campi di testo (che per sé lo userebbero per cancellare
     // fino a fine riga): la finestra dell'app apre Vai a…
     signal vaiAChiesto()
+    // Core:Cal (se installato): la scadenza di un'attività nel calendario
+    property string calendario: ""
+    Process {
+        running: true
+        command: ["sh", "-c", "command -v corewm-calendar"]
+        stdout: StdioCollector { onStreamFinished: root.calendario = text.trim().split("\n")[0] }
+    }
+    function apriCal(data) { if (calendario) Quickshell.execDetached([calendario, "--date", String(data).slice(0, 10)]) }
     function apriVaiA() { vaiAChiesto() }
     function tr(chiave) {
         let s = testi[chiave]

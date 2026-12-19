@@ -66,18 +66,37 @@ Item {
                 onInvio: { d.salva("title", testo.trim()); input.focus = false }
                 input.onActiveFocusChanged: if (!input.activeFocus && d.t && testo.trim() && testo.trim() !== d.t.title) d.salva("title", testo.trim())
             }
-            Text {
-                width: parent.width
-                text: {
-                    if (!d.t) return ""
-                    const p = []
-                    if (d.t.project_name) p.push(d.t.project_name + (d.t.wbs ? " · " + d.t.wbs : ""))
-                    else p.push(Core.tr("ui.pj_vista_inbox"))
-                    if (d.t.parent && Core.perId[d.t.parent]) p.push("↑ " + Core.perId[d.t.parent].title)
-                    return p.join("   ")
+            // dove sta: progetto › attività superiori › questa (un clic ci va)
+            Item {
+                width: parent.width; height: 22
+                Briciole {
+                    id: dove
+                    anchors { left: parent.left; right: vaiCal.visible ? vaiCal.left : parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    height: 22
+                    dimensione: 11
+                    readonly property var catena: {
+                        if (!d.t) return []
+                        const r = []
+                        let x = d.t.parent ? Core.perId[d.t.parent] : null
+                        while (x && r.length < 20) { r.unshift(x); x = x.parent ? Core.perId[x.parent] : null }
+                        return r
+                    }
+                    voci: d.t ? [d.t.project_name ? d.t.project_name + (d.t.wbs ? " · " + d.t.wbs : "") : Core.tr("ui.pj_vista_inbox")]
+                                .concat(catena.map(x => x.title)).concat([d.t.title]) : []
+                    onScelto: i => {
+                        if (i === 0) { if (d.t.project) Core.mostra("project", d.t.project); else Core.mostra("inbox") }
+                        else if (i <= catena.length) Core.seleziona(catena[i - 1].id)
+                    }
                 }
-                elide: Text.ElideRight
-                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                // la scadenza in Core:Cal
+                Pulsante {
+                    id: vaiCal
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    visible: !!d.t && !!d.t.due && Core.calendario !== ""
+                    height: 22; dimensione: 10
+                    testo: Core.tr("ui.pj_apri_cal")
+                    onPremuto: Core.apriCal(d.t.due)
+                }
             }
 
             Etich { testo: Core.tr("ui.pj_stato") }

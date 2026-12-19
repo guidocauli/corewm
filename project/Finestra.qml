@@ -7,7 +7,8 @@
 // Tasti: Ctrl+N cattura, Ctrl+Shift+N nuovo progetto, Ctrl+F cerca,
 // Ctrl+1…5 viste, Ctrl+B barra laterale, Ctrl+I dettaglio, Ctrl+T albero/
 // bacheca; nell'elenco ↑↓ scelta, Spazio chiusa, Invio dettaglio, Canc
-// elimina, Tab/Maiusc+Tab sotto/fuori, Alt+↑↓ sposta.
+// elimina, Tab/Maiusc+Tab sotto/fuori, Alt+↑↓ sposta; Ctrl+K vai a…,
+// Alt+←/→ cronologia (viste, progetti, attività aperte).
 import QtQuick
 import Quickshell
 
@@ -62,6 +63,53 @@ Item {
     Shortcut { sequence: "Ctrl+3"; onActivated: Core.mostra("week") }
     Shortcut { sequence: "Ctrl+4"; onActivated: Core.mostra("overdue") }
     Shortcut { sequence: "Ctrl+5"; onActivated: Core.mostra("all") }
+    Shortcut { sequence: "Ctrl+K"; onActivated: vaiA.apri(f.mete()) }
+    Shortcut { sequence: "Alt+Left"; onActivated: cron.indietro() }
+    Shortcut { sequence: "Alt+Right"; onActivated: cron.avanti() }
+
+    // --- cronologia: vista, progetto e attività aperta ---------------------------------
+    Cronologia {
+        id: cron
+        onVai: l => {
+            if (l.v !== Core.vista || (l.p || "") !== Core.progettoVista) Core.mostra(l.v, l.p)
+            Core.seleziona(l.s || "")
+        }
+    }
+    Timer { id: tSegna; interval: 400; onTriggered: cron.segna({ v: Core.vista, p: Core.progettoVista, s: Core.selezionata }) }
+    Connections {
+        target: Core
+        function onVistaChanged() { if (!cron.ripristino) tSegna.restart() }
+        function onProgettoVistaChanged() { if (!cron.ripristino) tSegna.restart() }
+        function onSelezionataChanged() { if (!cron.ripristino) tSegna.restart() }
+        function onVaiAChiesto() { if (!vaiA.visible) vaiA.apri(f.mete()) }
+    }
+    // tasti indietro e avanti del mouse
+    MouseArea {
+        anchors.fill: parent
+        z: -1
+        acceptedButtons: Qt.BackButton | Qt.ForwardButton
+        onPressed: m => { if (m.button === Qt.BackButton) cron.indietro(); else cron.avanti() }
+    }
+
+    // Vai a… (Ctrl+K): viste, progetti, tag, attività della vista e comandi
+    function mete() {
+        const r = []
+        for (const v of ["inbox", "today", "week", "overdue", "all"])
+            r.push({ tipo: Core.tr("ui.pj_meta_vista"), testo: Core.tr("ui.pj_vista_" + v), azione: () => Core.mostra(v) })
+        for (const p of Core.progetti)
+            r.push({ tipo: Core.tr("ui.pj_progetto"), testo: p.name + "  ·  " + p.progress + "%", azione: () => Core.mostra("project", p.id) })
+        for (const t of Core.tags)
+            r.push({ tipo: Core.tr("ui.pj_meta_tag"), testo: "#" + t.name, azione: () => { if (!Core.ui.sidebar) Core.salvaUi("sidebar", true); Core.filtroTag = t.name } })
+        for (const t of Core.attivita)
+            r.push({ tipo: Core.tr("ui.pj_meta_attivita"), testo: t.title + (t.project_name ? "  ·  " + t.project_name : ""), azione: () => { Core.seleziona(t.id); if (!Core.ui.detail) Core.salvaUi("detail", true) } })
+        const az = Core.tr("ui.pj_meta_azione")
+        r.push({ tipo: az, testo: Core.tr("ui.pj_meta_cattura"), azione: () => f.cattura() })
+        r.push({ tipo: az, testo: Core.tr("ui.pj_progetto") + " (" + Core.tr("ui.pj_meta_nuovo") + ")", azione: () => f.nuovoProgetto() })
+        if (Core.vista === "project") r.push({ tipo: az, testo: Core.tr("ui.pj_modifica_progetto"), azione: () => f.modificaProgetto() })
+        r.push({ tipo: az, testo: Core.tr("ui.pj_esporta"), azione: () => scambio.apri("export") })
+        r.push({ tipo: az, testo: Core.tr("ui.pj_importa"), azione: () => scambio.apri("import") })
+        return r
+    }
 
     // --- barra in alto ------------------------------------------------------------
     Rectangle {
@@ -342,6 +390,7 @@ Item {
     DialogoScambio { id: scambio; anchors.fill: parent; onChiuso: f.fuocoElenco() }
     SceltaAttivita { id: sceltaAttivita; anchors.fill: parent; onChiuso: f.fuocoElenco() }
     Conferma { id: conferma; anchors.fill: parent; onChiuso: f.fuocoElenco() }
+    VaiA { id: vaiA; onChiuso: f.fuocoElenco() }
     readonly property alias sceltaAttivita: sceltaAttivita
-    Component.onCompleted: elenco.forceActiveFocus()
+    Component.onCompleted: { elenco.forceActiveFocus(); tSegna.start() }
 }
