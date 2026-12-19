@@ -1,0 +1,365 @@
+#!/usr/bin/env python3
+# corewm-gesti — gesti della mano con la webcam per Core:WM (prototipo)
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+#
+# Riconosce la mano nei fotogrammi della webcam (MediaPipe Gesture
+# Recognizer, tutto in locale) e trasforma pochi gesti in azioni di Core:WM.
+# Per non scattare mentre si parla o si gesticola ci vuole l'attivazione:
+# la mano aperta tenuta ferma per un attimo; poi, per qualche secondo, un
+# gesto tenuto (o la mano aperta spostata di lato) fa l'azione.
+#
+# Gesti e azioni in ~/.config/corewm/gesti.toml (vedi gesti.toml.esempio).
+
+import argparse
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import tomllib
+
+NOME = "corewm-gesti"
+CREDITI = "Guido Cauli <guido.cauli@gmail.com>"
+VERSIONE = "@VERSIONE@"
+
+MODELLO_URL = "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
+MODELLO_SHA256 = "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482"
+
+# gesti del modello: None, Closed_Fist, Open_Palm, Pointing_Up, Thumb_Down,
+# Thumb_Up, Victory, ILoveYou; in più quelli di movimento swipe_left e
+# swipe_right (mano aperta spostata di lato, già specchiata: come la vedi tu)
+PREDEFINITI = {
+    "gesti": {
+        "camera": "0",           # numero di /dev/videoN, oppure un file video (prove)
+        "fps": 15,               # fotogrammi al secondo con una mano in vista
+        "fps_riposo": 4,         # senza mani da qualche secondo
+        "attivazione": 0.6,      # secondi di mano aperta per mettersi in ascolto
+        "ascolto": 3.0,          # secondi di ascolto dopo l'attivazione
+        "tenuta": 0.35,          # secondi di gesto tenuto per l'azione
+        "ripeti": 0.45,          # le azioni ripetibili tornano ogni tot secondi
+        "soglia": 0.6,           # sicurezza minima del riconoscimento
+        "avvisi": True,          # notifica breve su attivazione e azioni
+        # le azioni che si ripetono tenendo il gesto (il volume)
+        "ripetibili": ["Thumb_Up", "Thumb_Down"],
+    },
+    "azioni": {
+        "Thumb_Up": "action:volume-up",
+        "Thumb_Down": "action:volume-down",
+        "Victory": "action:play-pause",
+        "Closed_Fist": "action:mute",
+        "Pointing_Up": "action:expose",
+        "ILoveYou": "",
+        "swipe_left": "workspace:-1",
+        "swipe_right": "workspace:+1",
+    },
+}
+
+NOMI = {
+    "Thumb_Up": "pollice in su", "Thumb_Down": "pollice in giù", "Victory": "vittoria",
+    "Closed_Fist": "pugno", "Pointing_Up": "indice in su", "ILoveYou": "corna",
+    "Open_Palm": "mano aperta", "swipe_left": "mano a sinistra", "swipe_right": "mano a destra",
+}
+
+
+def cartella_dati():
+    base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    return os.path.join(base, "corewm", "gesti")
+
+
+def file_config():
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    return os.path.join(base, "corewm", "gesti.toml")
+
+
+def leggi_config(percorso=None):
+    c = json.loads(json.dumps(PREDEFINITI))
+    p = percorso or file_config()
+    if os.path.exists(p):
+        with open(p, "rb") as f:
+            u = tomllib.load(f)
+        c["gesti"].update(u.get("gesti", {}))
+        c["azioni"].update(u.get("azioni", {}))
+    return c
+
+
+def modello():
+    p = os.path.join(cartella_dati(), "gesture_recognizer.task")
+    if not os.path.exists(p):
+        sys.exit(f"{NOME}: model missing, run: {NOME} setup")
+    return p
+
+
+def ctl():
+    return os.environ.get("COREWM_CTL") or shutil.which("corewmctl") or "corewmctl"
+
+
+def avviso(cfg, testo):
+    if not cfg["gesti"]["avvisi"] or not shutil.which("notify-send"):
+        return
+    subprocess.Popen(["notify-send", "-a", "Gesti", "-t", "1200", "-h", "string:x-canonical-private-synchronous:corewm-gesti",
+                      "-h", "int:transient:1", "Gesti", testo], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def esegui(azione, prova=False):
+    """action:NOME (azione di ION), workspace:+1/-1/N, altrimenti un comando."""
+    if not azione:
+        return
+    if prova:
+        print(f"AZIONE {azione}", flush=True)
+        return
+    try:
+        if azione.startswith("action:"):
+            subprocess.Popen([ctl(), "action", azione[7:]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif azione.startswith("workspace:"):
+            v = azione[10:]
+            if v[:1] in "+-":
+                stato = json.loads(subprocess.run([ctl(), "--json", "workspaces"], capture_output=True, text=True, timeout=2).stdout or "{}")
+                ora = attivo(stato)
+                n = min(7, max(1, ora + int(v)))
+            else:
+                n = int(v)
+            subprocess.Popen([ctl(), "go", str(n)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            subprocess.Popen(["sh", "-c", azione], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception as e:
+        print(f"{NOME}: {azione}: {e}", file=sys.stderr)
+
+
+def attivo(stato):
+    """Lo spazio attivo dal JSON di corewmctl workspaces (forme diverse tollerate)."""
+    if isinstance(stato, dict):
+        for k in ("active", "current", "workspace"):
+            if isinstance(stato.get(k), int):
+                return stato[k]
+        ws = stato.get("workspaces") or stato.get("spazi") or []
+    else:
+        ws = stato
+    for w in ws:
+        if isinstance(w, dict) and (w.get("active") or w.get("focused")):
+            return int(w.get("number") or w.get("index") or w.get("n") or 1)
+    return 1
+
+
+class Macchina:
+    """Attivazione, ascolto, gesti tenuti e spostamenti laterali."""
+
+    def __init__(self, cfg, prova=False):
+        self.cfg, self.prova = cfg, prova
+        g = cfg["gesti"]
+        self.t_att, self.t_ascolto, self.t_tenuta = float(g["attivazione"]), float(g["ascolto"]), float(g["tenuta"])
+        self.t_ripeti, self.soglia = float(g["ripeti"]), float(g["soglia"])
+        self.ascolto_fino = 0.0
+        self.palmo_da = None       # da quando la mano aperta è ferma
+        self.gesto, self.gesto_da = None, 0.0
+        self.ultima_azione = 0.0
+        self.traccia = []          # (t, x del polso) con la mano aperta in ascolto
+
+    def in_ascolto(self, t):
+        return t < self.ascolto_fino
+
+    def passo(self, t, gesto, punteggio, x):
+        """gesto: nome o None; x: posizione orizzontale del polso 0…1 (specchiata)."""
+        if gesto is not None and punteggio < self.soglia:
+            gesto = "None"
+        # in ascolto, una mano che si sposta di lato (aperta, o non
+        # riconosciuta mentre si muove: il modello la perde nel movimento)
+        if self.in_ascolto(t) and gesto in ("Open_Palm", "None"):
+            self.traccia = [(tt, xx) for tt, xx in self.traccia if t - tt <= 0.6] + [(t, x)]
+            xs = [xx for _, xx in self.traccia]
+            if max(xs) - min(xs) > 0.22:
+                primo, ultimo = self.traccia[0][1], self.traccia[-1][1]
+                self.traccia = []
+                self.azione(t, "swipe_right" if ultimo > primo else "swipe_left")
+                return
+        elif gesto is None:
+            self.traccia = []
+        # mano aperta: attivazione (ferma) o resta in ascolto
+        if gesto == "Open_Palm":
+            if self.in_ascolto(t):
+                self.ascolto_fino = max(self.ascolto_fino, t + 1.0)
+            else:
+                if self.palmo_da is None or abs(x - self.palmo_da[1]) > 0.08:
+                    self.palmo_da = (t, x)   # appena comparsa o si muove: non ancora
+                elif t - self.palmo_da[0] >= self.t_att:
+                    self.palmo_da = None
+                    self.ascolto_fino = t + self.t_ascolto
+                    self.traccia = []
+                    self.log(t, "in ascolto")
+                    avviso(self.cfg, "In ascolto")
+            self.gesto = None
+            return
+        self.palmo_da = None
+        if not self.in_ascolto(t) or gesto in (None, "None"):
+            self.gesto = None
+            return
+        if gesto != self.gesto:
+            self.gesto, self.gesto_da = gesto, t
+            return
+        tenuto = t - self.gesto_da
+        if tenuto >= self.t_tenuta:
+            ripetibile = gesto in self.cfg["gesti"]["ripetibili"]
+            if self.ultima_azione < self.gesto_da or (ripetibile and t - self.ultima_azione >= self.t_ripeti):
+                self.azione(t, gesto, fine=not ripetibile)
+
+    def azione(self, t, gesto, fine=True):
+        a = self.cfg["azioni"].get(gesto, "")
+        self.log(t, f"{NOMI.get(gesto, gesto)} → {a or '(niente)'}")
+        if a:
+            esegui(a, self.prova)
+            if not self.prova and not gesto.startswith("Thumb"):
+                avviso(self.cfg, NOMI.get(gesto, gesto))
+        self.ultima_azione = t
+        # un'azione chiude l'ascolto (le ripetibili lo tengono finché il gesto resta)
+        self.ascolto_fino = t + 1.0 if not fine else t
+
+    def log(self, t, testo):
+        if self.prova or os.environ.get("COREWM_GESTI_DEBUG"):
+            print(f"{t:8.2f} {testo}", flush=True)
+
+
+def apri_riconoscitore(video):
+    import mediapipe as mp
+    from mediapipe.tasks.python import BaseOptions, vision
+    modo = vision.RunningMode.VIDEO if video else vision.RunningMode.IMAGE
+    opz = vision.GestureRecognizerOptions(base_options=BaseOptions(model_asset_path=modello()),
+                                          running_mode=modo, num_hands=1,
+                                          min_hand_detection_confidence=0.6, min_tracking_confidence=0.5)
+    return mp, vision.GestureRecognizer.create_from_options(opz)
+
+
+def leggi_risultato(res):
+    """(gesto, punteggio, x del polso) o (None, 0, 0) senza mani."""
+    if not res.gestures:
+        return None, 0.0, 0.0
+    c = res.gestures[0][0]
+    x = res.hand_landmarks[0][0].x if res.hand_landmarks else 0.5
+    return c.category_name, c.score, x
+
+
+def blocca():
+    """Una sola istanza: il PID in $XDG_RUNTIME_DIR/corewm-gesti.pid."""
+    p = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "corewm-gesti.pid")
+    vivo = pid_vivo(p)
+    if vivo:
+        sys.exit(f"{NOME}: already running (pid {vivo})")
+    with open(p, "w") as f:
+        f.write(str(os.getpid()))
+    return p
+
+
+def pid_vivo(p):
+    try:
+        pid = int(open(p).read().strip())
+        os.kill(pid, 0)
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            if b"gesti" not in f.read():
+                return 0
+        return pid
+    except Exception:
+        return 0
+
+
+def run(args):
+    cfg = leggi_config(args.config)
+    g = cfg["gesti"]
+    sorgente = args.camera if args.camera is not None else str(g["camera"])
+    import cv2
+    file_video = not sorgente.isdigit()
+    cam = cv2.VideoCapture(sorgente if file_video else int(sorgente), cv2.CAP_ANY if file_video else cv2.CAP_V4L2)
+    if not cam.isOpened():
+        sys.exit(f"{NOME}: cannot open camera {sorgente}")
+    if not file_video:
+        cam.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+        cam.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+    pidfile = None if args.dry_run else blocca()
+    fermo = {"si": False}
+    signal.signal(signal.SIGTERM, lambda *_: fermo.update(si=True))
+    signal.signal(signal.SIGINT, lambda *_: fermo.update(si=True))
+    mp, ric = apri_riconoscitore(True)
+    m = Macchina(cfg, prova=args.dry_run)
+    fps_vivo, fps_riposo = float(g["fps"]), float(g["fps_riposo"])
+    if file_video:
+        fps_vivo = fps_riposo = cam.get(cv2.CAP_PROP_FPS) or 15.0
+    t0 = time.monotonic()
+    ultima_mano = -100.0
+    n = 0
+    lavoro = 0.0
+    if not args.dry_run:
+        avviso(cfg, "Webcam accesa: mano aperta ferma per mettersi in ascolto")
+    try:
+        while not fermo["si"]:
+            inizio = time.monotonic()
+            ok, img = cam.read()
+            if not ok:
+                if file_video:
+                    break
+                time.sleep(0.5)
+                continue
+            # tempo: reale con la webcam, dei fotogrammi con un file
+            t = n / fps_vivo if file_video else inizio - t0
+            img = cv2.flip(img, 1)   # specchio: destra è la tua destra
+            if img.shape[1] > 640:
+                img = cv2.resize(img, (640, int(img.shape[0] * 640 / img.shape[1])))
+            rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+            res = ric.recognize_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int(t * 1000))
+            gesto, punteggio, x = leggi_risultato(res)
+            if gesto is not None:
+                ultima_mano = t
+            if args.debug:
+                print(f"{t:8.2f} {gesto} {punteggio:.2f} x={x:.2f}", flush=True)
+            m.passo(t, gesto, punteggio, x)
+            n += 1
+            lavoro += time.monotonic() - inizio
+            if not file_video:
+                # senza mani da 3 s si va piano (meno CPU e batteria)
+                fps = fps_vivo if t - ultima_mano < 3 or m.in_ascolto(t) else fps_riposo
+                attesa = 1.0 / fps - (time.monotonic() - inizio)
+                if attesa > 0:
+                    time.sleep(attesa)
+    finally:
+        cam.release()
+        ric.close()
+        if pidfile:
+            try:
+                os.remove(pidfile)
+            except OSError:
+                pass
+        if args.debug or args.dry_run:
+            print(f"{n} fotogrammi, {1000 * lavoro / max(n, 1):.0f} ms per fotogramma", flush=True)
+
+
+def test(args):
+    mp, ric = apri_riconoscitore(False)
+    for f in args.immagini:
+        t = time.monotonic()
+        res = ric.recognize(mp.Image.create_from_file(f))
+        g, s, x = leggi_risultato(res)
+        print(f"{f}: {g or '(nessuna mano)'} {s:.2f} ({1000 * (time.monotonic() - t):.0f} ms)")
+    ric.close()
+
+
+def main():
+    ap = argparse.ArgumentParser(prog=NOME, description=f"{NOME} — {CREDITI}: hand gestures from the webcam for Core:WM")
+    ap.add_argument("--version", action="version", version=f"{NOME} {VERSIONE} — {CREDITI}")
+    sub = ap.add_subparsers(dest="cmd")
+    r = sub.add_parser("run", help="watch the webcam and run actions (default)")
+    r.add_argument("--camera", help="camera number (/dev/videoN) or a video file")
+    r.add_argument("--config", help="configuration file (default ~/.config/corewm/gesti.toml)")
+    r.add_argument("--debug", action="store_true", help="print every recognized frame")
+    r.add_argument("--dry-run", action="store_true", help="print the actions instead of running them")
+    t = sub.add_parser("test", help="recognize the gesture in images")
+    t.add_argument("immagini", nargs="+")
+    args = ap.parse_args()
+    if args.cmd in (None, "run"):
+        if args.cmd is None:
+            args = ap.parse_args(["run"] + sys.argv[1:])
+        run(args)
+    elif args.cmd == "test":
+        test(args)
+
+
+if __name__ == "__main__":
+    main()

@@ -45,7 +45,7 @@ R=$(radice corewm)
 m install-session DESTDIR="$R" SISTEMA=/usr
 # PAM e aggiornamento dei menu: diversi per famiglia (nei .yaml)
 rm -rf "$R/etc/pam.d" "$R/var" "$R/etc/pacman.d" "$R/etc/apt" "$R/etc/dnf"
-m monarch-files inti-files scegli-files DESTDIR="$R"
+m monarch-files inti-files scegli-files gesti-files DESTDIR="$R"
 install -d "$R/etc/xdg/quickshell/corewm/icone" "$R/etc/xdg/quickshell/corewm/sfondi"
 install -m644 shell/*.qml shell/*.js "$R/etc/xdg/quickshell/corewm/"
 install -m644 shell/icone/LEGGIMI.md "$R/etc/xdg/quickshell/corewm/icone/"
