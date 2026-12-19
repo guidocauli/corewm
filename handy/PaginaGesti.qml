@@ -16,6 +16,13 @@ Flickable {
 
         Titoletto { width: col.width; testo: "ui.hd_sez_gesti" }
         Text {
+            visible: Core.testiVecchi
+            width: col.width; wrapMode: Text.WordWrap
+            text: Core.avvisoTesti
+            color: Core.c.maintenance
+            font.family: Core.fontMono; font.pixelSize: 12
+        }
+        Text {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_gesti_aiuto")
             color: Core.c.dim_text

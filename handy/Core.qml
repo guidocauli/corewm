@@ -33,6 +33,12 @@ Singleton {
     readonly property string fontMono: tema.fonts.mono
     readonly property int anim: forme.animation_ms
     property var testi: ({})
+    // corewmctl più vecchio di Core:handy: i testi nuovi mancano (si vedrebbero
+    // le chiavi); l'avviso non può stare tra i testi, quindi è qui
+    readonly property bool testiVecchi: Object.keys(testi).length > 0 && testi["ui.hd_g_due_su"] === undefined
+    readonly property string avvisoTesti: lingua === "it"
+        ? "corewmctl è più vecchio di Core:handy: mancano i testi dei gesti nuovi. Ricompila e reinstalla anche corewmctl (make build, poi make install)."
+        : "corewmctl is older than Core:handy: the texts of the new gestures are missing. Rebuild and reinstall corewmctl too (make build, then make install)."
     property string lingua: "it"
     property var config: ({})
     property string errore: ""

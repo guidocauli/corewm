@@ -479,7 +479,8 @@ def blocca():
     """Una sola istanza: il PID in $XDG_RUNTIME_DIR/corewm-handy.pid."""
     p = runtime("corewm-handy.pid")
     vivo = pid_vivo(p)
-    if vivo:
+    # lo stesso PID dopo il riavvio da sé (execv): il file resta suo
+    if vivo and vivo != os.getpid():
         sys.exit(f"{NOME}: already running (pid {vivo})")
     with open(p, "w") as f:
         f.write(str(os.getpid()))
@@ -523,6 +524,8 @@ def run(args):
     accesa_qui = False
     if not file_video and not args.dry_run and g.get("accendi_webcam", True):
         accesa_qui = webcam_integrata("on")
+    # riavviato da sé dopo un aggiornamento: la webcam l'aveva accesa lui
+    accesa_qui = accesa_qui or os.environ.pop("COREWM_HANDY_ACCESA", "") == "1"
     cam = cv2.VideoCapture(sorgente if file_video else int(sorgente), cv2.CAP_ANY if file_video else cv2.CAP_V4L2)
     if not cam.isOpened():
         if accesa_qui:
@@ -551,6 +554,16 @@ def run(args):
         except OSError:
             return 0.0
     data = data_cfg()
+    # il motore aggiornato (make install) mentre gira: si riavvia da sé,
+    # altrimenti resterebbe la versione vecchia finché non lo si spegne
+    codice = os.path.abspath(sys.argv[0])
+    def data_codice():
+        try:
+            return os.path.getmtime(codice)
+        except OSError:
+            return 0.0
+    data_avvio = data_codice()
+    riavvia = False
     errore_cfg = ""
     controllo_cfg = time.monotonic()
     fps_vivo, fps_riposo = float(g["fps"]), float(g["fps_riposo"])
@@ -612,6 +625,12 @@ def run(args):
             # la configurazione cambiata (dall'interfaccia): si rilegge
             if time.monotonic() - controllo_cfg > 1.0:
                 controllo_cfg = time.monotonic()
+                dc = data_codice()
+                if not file_video and dc != data_avvio and dc and time.time() - dc > 1.5:
+                    # cambiato da più di un attimo (non a metà scrittura)
+                    print(f"{NOME}: engine updated, restarting", file=sys.stderr, flush=True)
+                    riavvia = True
+                    break
                 d = data_cfg()
                 if d != data:
                     try:
@@ -643,17 +662,21 @@ def run(args):
     finally:
         cam.release()
         chiudi(ric)
-        if accesa_qui:
+        if accesa_qui and not riavvia:
             webcam_integrata("off")
         if stato:
             stato.chiudi()
-        if pidfile:
+        if pidfile and not riavvia:
             try:
                 os.remove(pidfile)
             except OSError:
                 pass
         if args.debug or args.dry_run:
             print(f"{n} fotogrammi, {1000 * lavoro / max(n, 1):.0f} ms per fotogramma", flush=True)
+    if riavvia:
+        if accesa_qui:
+            os.environ["COREWM_HANDY_ACCESA"] = "1"
+        os.execv(sys.executable, [sys.executable, "-I", codice] + sys.argv[1:])
 
 
 def test(args):

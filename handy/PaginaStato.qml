@@ -18,6 +18,14 @@ Flickable {
         width: pag.width
         spacing: 12
 
+        Text {
+            visible: Core.testiVecchi
+            width: col.width; wrapMode: Text.WordWrap
+            text: Core.avvisoTesti
+            color: Core.c.maintenance
+            font.family: Core.fontMono; font.pixelSize: 12
+        }
+
         // --- preparazione -------------------------------------------------------
         Titoletto { visible: !Core.pronto || Core.inPreparazione || Core.registroPreparazione !== ""; width: col.width; testo: "ui.hd_preparazione" }
         Text {
