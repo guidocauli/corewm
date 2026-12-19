@@ -14,10 +14,8 @@ fps_riposo = 6        # senza mani da qualche secondo: meno CPU e batteria
 attivazione = 0.4     # secondi di mano aperta ferma
 ascolto = 3.0         # secondi di ascolto dopo l'attivazione
 tenuta = 0.2          # secondi di gesto tenuto per l'azione
-passo = 0.15          # movimento per un passo (frazione dell'immagine): un
-                      # movimento lungo ne fa più di uno
 mano_vicina = true    # con due mani in vista vale la più vicina (più CPU)
-movimenti_liberi = true   # sfogliare e trascinare anche senza attivazione
+movimenti_liberi = true   # i colpi anche senza attivazione
 ripeti = 0.45         # le ripetibili (volume) tornano ogni tot secondi
 soglia = 0.5          # sicurezza minima del riconoscimento (0…1)
 sempre_in_ascolto = false   # true: senza attivazione (più comodo, più falsi allarmi)

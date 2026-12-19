@@ -7,7 +7,7 @@
 # Per non scattare mentre si parla o si gesticola ci vuole l'attivazione:
 # la mano aperta tenuta ferma per un attimo; poi, per qualche secondo, un
 # gesto tenuto (anche l'indice che punta in una direzione), un colpo della
-# mano aperta (sfogliare) o indice e medio trascinati fanno l'azione.
+# mano aperta (sfogliare) o con indice e medio alzati fanno l'azione.
 #
 # Gesti e azioni in ~/.config/corewm/handy.toml (l'interfaccia grafica lo
 # scrive; vedi handy.toml.esempio): si rilegge da solo quando cambia.
@@ -57,9 +57,8 @@ PREDEFINITI = {
         "attivazione": 0.4,      # secondi di mano aperta per mettersi in ascolto
         "ascolto": 3.0,          # secondi di ascolto dopo l'attivazione
         "tenuta": 0.2,           # secondi di gesto tenuto per l'azione
-        "passo": 0.15,           # movimento (frazione dell'immagine) per un passo
         "mano_vicina": True,     # con due mani vale la più vicina (più CPU)
-        "movimenti_liberi": True,  # sfogliare e trascinare anche senza attivazione
+        "movimenti_liberi": True,  # i colpi anche senza attivazione
         "ripeti": 0.45,          # le azioni ripetibili tornano ogni tot secondi
         "soglia": 0.5,           # sicurezza minima del riconoscimento
         "sempre_in_ascolto": False,  # senza attivazione (più comodo, più falsi allarmi)
@@ -225,13 +224,11 @@ def attivo(stato):
 
 
 TOLLERANZA = 0.3   # secondi di buco tollerati dentro un gesto
-# Due modi di spostarsi, sempre dal movimento e non dalla posizione:
-# - sfogliare (mano aperta, swipe_*): un colpo rapido di lato, come per
-#   girare pagina, fa un'azione sola; il ritorno della mano si ignora
-# - trascinare (indice e medio, victory_*): a ogni "passo" percorso scatta
-#   un'azione, così un movimento lungo ne fa più di una
-# Il verso opposto si ignora finché la mano non si ferma un attimo; l'asse
-# principale deve prevalere sull'altro (niente diagonali ambigue).
+# Gli spostamenti sono colpi, dal movimento e non dalla posizione: un colpo
+# rapido, come per girare pagina, fa un'azione sola e il ritorno della mano
+# si ignora. Con la mano aperta (swipe_*) conta il palmo, con indice e medio
+# alzati (victory_*) le loro punte. L'asse principale deve prevalere
+# sull'altro (niente diagonali ambigue).
 PREVALENZA = 1.5
 RITORNO = 1.0          # secondi dopo un colpo in cui il verso opposto è il ritorno
 REFRATTARIO = 0.3      # secondi dopo un colpo in cui non ne scatta un altro
@@ -265,7 +262,6 @@ class Macchina:
         self.ancora = None         # da dove si conta il passo
         self.verso = ""            # il verso del movimento in corso (dopo un passo)
         self.quieto_da = None      # da quando la mano è ferma
-        self.t_passo = float(g.get("passo", 0.15))
         tara = cfg.get("taratura", TARATURA)
         self.v_quiete = float(tara.get("v_quiete", TARATURA["v_quiete"]))
         self.fermo = float(tara.get("fermo", TARATURA["fermo"]))
@@ -304,33 +300,6 @@ class Macchina:
         self.traccia, self.ancora, self.verso, self.quieto_da = [], None, "", None
         self.armato = self.armato_y = None
         self.picco = [0.0, 0.0]
-
-    def spostamento(self, t, x, y):
-        """La mano che si muove: la direzione di un passo (left, right, up,
-        down) o "". Si chiama a ogni fotogramma con la mano in vista."""
-        self.velocita(t, x, y)
-        if self.quieto_da is not None and t - self.quieto_da >= QUIETE:
-            # ferma: il lento scivolare della mano non conta
-            self.ancora = (x, y)
-        if self.ancora is None:
-            self.ancora = (x, y)
-            return ""
-        dx, dy = x - self.ancora[0], y - self.ancora[1]
-        if max(abs(dx), abs(dy)) < self.t_passo:
-            return ""
-        if abs(dx) >= abs(dy) * PREVALENZA:
-            d = "right" if dx > 0 else "left"
-        elif abs(dy) >= abs(dx) * PREVALENZA:
-            d = "down" if dy > 0 else "up"
-        else:
-            if max(abs(dx), abs(dy)) > 2 * self.t_passo:
-                self.ancora = (x, y)      # diagonale: si ricomincia a contare
-            return ""
-        self.ancora = (x, y)
-        if d == OPPOSTA.get(self.verso):
-            return ""                     # la mano che torna indietro
-        self.verso = d
-        return d
 
     def aggiorna_forma(self, t, gesto, dalle_dita=False):
         """La forma che si muove ("swipe", "victory" o ""); dalle_dita: letta
@@ -526,12 +495,20 @@ class Macchina:
         d = ""
         # il colpo che la webcam non vede: la mano sparisce mentre scatta
         # (mossa, il modello la perde) o ricompare lontana dopo un attimo
-        if libero and "swipe" in (forma, forma_prima) and any(self.abilitato(f"swipe_{v}") for v in DIREZIONI):
-            d = self.colpo_nascosto(t, gesto, x, y)
+        # dove si guarda il movimento: il palmo per la mano aperta, le punte
+        # di indice e medio per le due dita (il colpo con due dita si fa
+        # col polso: le punte si spostano molto più del palmo). Entrambi sono
+        # colpi: uno per azione, il ritorno della mano non conta
+        quale = forma or forma_prima
+        mx, my = x, y
+        if quale == "victory" and punti and len(punti) > 12:
+            mx, my = (punti[8][0] + punti[12][0]) / 2, (punti[8][1] + punti[12][1]) / 2
+        if libero and quale and any(self.abilitato(f"{quale}_{v}") for v in DIREZIONI):
+            d = self.colpo_nascosto(t, gesto, mx, my)
             if d:
-                forma = "swipe"
+                forma = quale
         if not d and gesto is not None and libero and forma and any(self.abilitato(f"{forma}_{v}") for v in DIREZIONI):
-            d = self.sfoglia(t, x, y) if forma == "swipe" else self.spostamento(t, x, y)
+            d = self.sfoglia(t, mx, my)
         if d:
             if True:
                 prima = self.ascolto_fino

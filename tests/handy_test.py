@@ -179,7 +179,9 @@ class Prova(unittest.TestCase):
 
     def test_due_dita(self):
         # indice e medio che si spostano: la finestra, non play-pausa
+        # un colpo, come la mano aperta: parte da un attimo di mano ferma
         self.per(0.8, "Open_Palm", x=0.3)
+        self.per(0.3, "Victory", x=0.3)
         self.per(0.3, "Victory", x=0.3, dx=0.3)
         self.assertEqual(self.fatte, ["action:move-right"])
         self.per(1.0, "Victory", x=0.6)                 # ferma: la vittoria
@@ -187,16 +189,36 @@ class Prova(unittest.TestCase):
 
     def test_due_dita_in_basso_con_buchi(self):
         self.per(0.8, "Open_Palm", y=0.3)
+        self.per(0.3, "Victory", y=0.3)
         self.per(0.15, "Victory", y=0.3, dy=0.1)
-        self.per(0.1, "None", y=0.42)
-        self.per(0.15, "Victory", y=0.45, dy=0.1)
+        self.per(0.1, "None", y=0.46)
+        self.per(0.15, "Victory", y=0.52, dy=0.1)
         self.assertEqual(self.fatte, ["action:move-down"])
 
-    def test_movimento_lungo_piu_passi(self):
-        # trascinare con indice e medio: un movimento lungo, più passi
-        self.per(0.8, "Open_Palm", y=0.15)
-        self.per(1.0, "Victory", y=0.15, dy=0.7)
-        self.assertEqual(self.fatte, ["action:move-down"] * 4)
+    def test_due_dita_colpi_col_ritorno(self):
+        # con due dita si fanno colpi col ritorno, come con la mano aperta:
+        # un'azione per colpo, il ritorno non conta
+        self.per(0.8, "Open_Palm", y=0.3)
+        for _ in range(3):
+            self.per(0.3, "Victory", y=0.3)
+            self.per(0.2, "Victory", y=0.3, dy=0.2)
+            self.per(0.3, "Victory", y=0.5, dy=-0.2)
+        self.assertEqual(self.fatte, ["action:move-down"] * 3)
+
+    def test_due_dita_guarda_le_punte(self):
+        # il colpo col polso: il palmo quasi fermo, le punte si spostano
+        def mano(px, tx):
+            p = [(px, 0.7)] * 21
+            p[8] = p[12] = (tx, 0.4)
+            return p
+        self.per(0.8, "Open_Palm", x=0.5)
+        for i in range(5):
+            self.m.passo(self.t, "Victory", 0.9, 0.5, 0.6, mano(0.5, 0.5))
+            self.t += 1 / 15
+        for tx in (0.56, 0.64, 0.72):
+            self.m.passo(self.t, "Victory", 0.9, 0.52, 0.6, mano(0.52, tx))
+            self.t += 1 / 15
+        self.assertEqual(self.fatte, ["action:move-right"])
 
     def test_sfogliare_un_colpo_solo(self):
         # un colpo lungo della mano aperta fa un'azione sola

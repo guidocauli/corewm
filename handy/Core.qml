@@ -35,7 +35,7 @@ Singleton {
     property var testi: ({})
     // corewmctl più vecchio di Core:handy: i testi nuovi mancano (si vedrebbero
     // le chiavi); l'avviso non può stare tra i testi, quindi è qui
-    readonly property bool testiVecchi: Object.keys(testi).length > 0 && testi["ui.hd_g_due_su"] === undefined
+    readonly property bool testiVecchi: Object.keys(testi).length > 0 && (testi["ui.hd_g_due_su"] === undefined || testi["ui.hd_reg_passo"] !== undefined)
     readonly property string avvisoTesti: lingua === "it"
         ? "corewmctl è più vecchio di Core:handy: mancano i testi dei gesti nuovi. Ricompila e reinstalla anche corewmctl (make build, poi make install)."
         : "corewmctl is older than Core:handy: the texts of the new gestures are missing. Rebuild and reinstall corewmctl too (make build, then make install)."
@@ -153,7 +153,7 @@ Singleton {
 
     // --- configurazione (gli stessi valori di serie del motore) ----------------
     readonly property var predefinita: ({
-        gesti: { camera: "0", fps: 20, fps_riposo: 6, attivazione: 0.4, ascolto: 3.0, tenuta: 0.2, passo: 0.15, mano_vicina: true, movimenti_liberi: true, ripeti: 0.45,
+        gesti: { camera: "0", fps: 20, fps_riposo: 6, attivazione: 0.4, ascolto: 3.0, tenuta: 0.2, mano_vicina: true, movimenti_liberi: true, ripeti: 0.45,
                  soglia: 0.5, sempre_in_ascolto: false, accendi_webcam: true, avvisi: true, anteprima: true, ripetibili: ["Thumb_Up", "Thumb_Down", "point_left", "point_right", "point_up", "point_down"] },
         azioni: { Thumb_Up: "action:volume-up", Thumb_Down: "action:volume-down", Victory: "action:play-pause",
                   Closed_Fist: "action:mute", ILoveYou: "action:expose",
