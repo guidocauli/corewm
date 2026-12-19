@@ -7,6 +7,7 @@
 #   corewm-handy toggle | start | stop   accende o spegne il motore
 #   corewm-handy status [--json]  acceso o spento, pronto o no
 #   corewm-handy test IMMAGINI    riconosce il gesto in immagini
+#   corewm-handy cameras [--json] le webcam trovate, con permessi e consigli
 QML="${COREWM_HANDY_QML:-@QML@}"
 PY_HANDY="${COREWM_HANDY_PY:-@QML@/handy.py}"
 : "${COREWM_CTL:=@CTL@}"
@@ -33,7 +34,7 @@ avvia() {
 case "$1" in
     -h|--help)
         echo "corewm-handy (Core:handy) — Guido Cauli <guido.cauli@gmail.com>"
-        echo "usage: corewm-handy [setup | run [--camera N|FILE] [--debug] [--dry-run] | toggle | start | stop | status [--json] | test IMAGES]"
+        echo "usage: corewm-handy [setup | run [--camera N|FILE] [--debug] [--dry-run] | toggle | start | stop | status [--json] | cameras [--json] | test IMAGES]"
         exit 0 ;;
     -v|--version) echo "corewm-handy @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
     setup)
@@ -63,6 +64,48 @@ case "$1" in
             printf '{"on":%s,"pid":%s,"ready":%s,"data":"%s"}\n' "$on" "$p" "$r" "$DATI"
         elif vivo; then echo "on (pid $(cat "$PID"))"
         else echo "off"; fi
+        exit 0 ;;
+    cameras)
+        # le webcam: un nodo V4L2 di cattura per webcam (index 0); i nodi
+        # grezzi delle telecamere MIPI (Intel IPU6/IPU7) non si leggono così
+        json=0; [ "$2" = "--json" ] && json=1
+        voci=""; consigli=""; n=0; ipu=0; tutti=0
+        R="${COREWM_HANDY_ROOT:-}"   # radice finta per le prove
+        for d in "$R"/sys/class/video4linux/video*; do
+            [ -e "$d" ] || continue
+            tutti=$((tutti + 1))
+            num="${d##*video}"; nome="$(cat "$d/name" 2>/dev/null)"; idx="$(cat "$d/index" 2>/dev/null || echo 0)"
+            case "$nome" in *IPU*|*ipu*|*"Intel IPU"*) ipu=1; continue ;; esac
+            [ "$idx" = 0 ] || continue
+            stato=ok
+            if [ ! -r "$R/dev/video$num" ] || [ ! -w "$R/dev/video$num" ]; then stato=noperm
+            elif command -v v4l2-ctl >/dev/null 2>&1 && ! v4l2-ctl -d "$R/dev/video$num" --info 2>/dev/null | grep -q "Video Capture$\|Video Capture "; then stato=nocapture
+            fi
+            n=$((n + 1))
+            if [ $json = 1 ]; then
+                nome_j="$(printf '%s' "$nome" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+                voci="$voci${voci:+,}{\"id\":\"$num\",\"name\":\"$nome_j\",\"status\":\"$stato\"}"
+            else
+                printf '%s\t%s\t%s\n' "$num" "$nome" "$stato"
+            fi
+            [ $stato = noperm ] && consigli="$consigli perm"
+        done
+        [ $ipu = 1 ] && consigli="$consigli ipu"
+        [ $tutti = 0 ] && consigli="$consigli nodev"
+        if [ $n = 0 ] && [ $tutti -gt 0 ] && [ $ipu = 0 ]; then consigli="$consigli nocapture"; fi
+        if [ $json = 1 ]; then
+            c=""; for x in $consigli; do c="$c${c:+,}\"$x\""; done
+            printf '{"cameras":[%s],"hints":[%s]}\n' "$voci" "$c"
+        else
+            for x in $consigli; do
+                case $x in
+                    perm) echo "hint: no permission on a /dev/video node: log in from a seat session (logind) or add yourself to the video group" ;;
+                    ipu) echo "hint: MIPI camera (Intel IPU6/IPU7): it is read through libcamera/PipeWire, not directly; install the IPU6 camera stack (e.g. v4l2loopback + icamerasrc relay) to get a /dev/video node" ;;
+                    nodev) echo "hint: no /dev/video nodes: is the webcam enabled (BIOS, privacy switch, function key) and is the uvcvideo module loaded?" ;;
+                    nocapture) echo "hint: /dev/video nodes without video capture (metadata only)" ;;
+                esac
+            done
+        fi
         exit 0 ;;
     stop) vivo && kill "$(cat "$PID")"; exit 0 ;;
     start) shift; vivo || avvia "$@"; exit 0 ;;

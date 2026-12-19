@@ -98,12 +98,16 @@ Flickable {
             }
             Pulsante { implicitHeight: 32; dimensione: 11; testo: Core.tr("ui.hd_cerca_webcam"); onPremuto: Core.cercaWebcam() }
         }
-        Text {
-            visible: Core.webcam.length === 0
-            width: col.width; wrapMode: Text.WordWrap
-            text: Core.tr("ui.hd_nessuna_webcam_aiuto")
-            color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+        // perché manca o non si legge: permessi, telecamere MIPI, nessun nodo
+        Repeater {
+            model: Core.consigliWebcam
+            Text {
+                required property string modelData
+                width: col.width; wrapMode: Text.WordWrap
+                text: Core.tr("ui.hd_consiglio_" + modelData)
+                color: modelData === "perm" || Core.webcam.length === 0 ? Core.c.maintenance : Core.c.dim_text
+                font.family: Core.fontMono; font.pixelSize: 11
+            }
         }
         Interruttore {
             testo: Core.tr("ui.hd_anteprima")

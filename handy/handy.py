@@ -344,7 +344,12 @@ def run(args):
     file_video = not sorgente.isdigit()
     cam = cv2.VideoCapture(sorgente if file_video else int(sorgente), cv2.CAP_ANY if file_video else cv2.CAP_V4L2)
     if not cam.isOpened():
-        sys.exit(f"{NOME}: cannot open camera {sorgente}")
+        dev = f"/dev/video{sorgente}"
+        if not file_video and not os.path.exists(dev):
+            sys.exit(f"{NOME}: camera {dev} not found (see: {NOME} cameras)")
+        if not file_video and not os.access(dev, os.R_OK | os.W_OK):
+            sys.exit(f"{NOME}: no permission on {dev} (see: {NOME} cameras)")
+        sys.exit(f"{NOME}: cannot open camera {sorgente} (busy, or not a capture device; see: {NOME} cameras)")
     if not file_video:
         cam.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
         cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)

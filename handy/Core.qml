@@ -286,15 +286,19 @@ Singleton {
     }
 
     // --- webcam --------------------------------------------------------------
-    property var webcam: []          // [{ id: "0", text: "0 · Integrated Camera" }]
-    Process {
+    property var webcam: []          // [{ id: "0", text: "0 · Integrated Camera", status }]
+    property var consigliWebcam: []   // perm, ipu, nodev, nocapture (corewm-handy cameras)
+    Chiamata {
         id: procWebcam
-        command: ["sh", "-c", 'for d in /sys/class/video4linux/video*; do [ -e "$d" ] || continue; [ "$(cat "$d/index" 2>/dev/null)" = 0 ] || continue; printf "%s\t%s\n" "${d##*video}" "$(cat "$d/name" 2>/dev/null)"; done']
-        stdout: StdioCollector {
-            onStreamFinished: root.webcam = text.split("\n").filter(x => x).map(x => { const p = x.split("\t"); return { id: p[0], text: p[0] + " · " + (p[1] || "") } })
+        command: [root.bin, "cameras", "--json"]
+        fatto: d => {
+            if (!d) return
+            root.webcam = (d.cameras || []).map(w => ({ id: w.id, status: w.status,
+                text: w.id + " · " + (w.name || "") + (w.status === "ok" ? "" : "  (" + root.tr("ui.hd_cam_" + w.status) + ")") }))
+            root.consigliWebcam = d.hints || []
         }
     }
-    function cercaWebcam() { procWebcam.running = true }
+    function cercaWebcam() { procWebcam.avvia() }
 
     // --- preparazione (corewm-handy setup) -------------------------------------
     property bool inPreparazione: false
