@@ -500,8 +500,11 @@ class Macchina:
             if not self.prova and not gesto.startswith("Thumb"):
                 avviso(self.cfg, NOMI.get(gesto, gesto))
         self.ultima_azione = t
-        # un'azione chiude l'ascolto (le ripetibili lo tengono finché il gesto resta)
-        self.ascolto_fino = t + 1.0 if not fine else t
+        # dopo un'azione si resta in ascolto per il tempo pieno: un gesto
+        # dopo l'altro senza riattivare (prima l'ascolto si chiudeva e i
+        # gesti seguenti sembravano non letti); lo stesso gesto tenuto non
+        # si ripete se non è ripetibile
+        self.ascolto_fino = max(self.ascolto_fino, t + self.t_ascolto)
 
     def log(self, t, testo):
         if self.prova or os.environ.get("COREWM_GESTI_DEBUG"):
@@ -515,7 +518,7 @@ def apri_riconoscitore(video, mani=2):
     opz = vision.GestureRecognizerOptions(base_options=BaseOptions(model_asset_path=modello()),
                                           running_mode=modo, num_hands=mani,
                                           min_hand_detection_confidence=0.5, min_hand_presence_confidence=0.5,
-                                          min_tracking_confidence=0.5)
+                                          min_tracking_confidence=0.6)
     return mp, vision.GestureRecognizer.create_from_options(opz)
 
 
@@ -678,6 +681,7 @@ class Stato:
              "listening": m.in_ascolto(t), "last_action": g, "last_action_ago": round(t - ta, 1) if g else -1,
              "ms": round(ms, 1), "fps": fps, "time": time.time(),
              "read_failures": CAMERA["letture_fallite"], "reopens": CAMERA["riaperture"],
+             "tracking_resets": CAMERA.get("reset", 0),
              "action_error": ESITO["errore"], "action_failed": ESITO["azione"] if ESITO["errore"] else ""}
         tmp = self.file + ".tmp"
         with open(tmp, "w") as f:
@@ -794,6 +798,7 @@ def run(args):
     registro = None if args.dry_run else Registro()
     t0 = time.monotonic()
     ultima_mano = -100.0
+    qualita, ultimo_reset = [], -100.0
     prec = None
 
     def veloce(t):
@@ -837,6 +842,21 @@ def run(args):
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
             res = ric.recognize_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int(t * 1000))
             gesto, punteggio, x, y, punti = leggi_risultato(res, prec, img.shape[1] / img.shape[0], cfg.get("taratura"))
+            # il tracciamento di MediaPipe a volte resta agganciato a una
+            # mano letta male (punti storti, gesto mai riconosciuto) e non la
+            # cerca più da capo: se per 2 s la mano c'è ma quasi mai un gesto
+            # sicuro, il riconoscitore si riapre
+            qualita.append((t, gesto is not None, gesto not in (None, "None") and punteggio >= float(cfg["gesti"]["soglia"])))
+            qualita = [q for q in qualita if t - q[0] <= 2.0]
+            if not file_video and len(qualita) >= 10 and t - ultimo_reset > 5 and qualita[-1][0] - qualita[0][0] > 1.8:
+                viste = sum(1 for q in qualita if q[1])
+                buone = sum(1 for q in qualita if q[2])
+                if viste >= 0.9 * len(qualita) and buone <= 0.15 * viste:
+                    chiudi(ric)
+                    mp, ric = apri_riconoscitore(True, mani)
+                    ultimo_reset, qualita = t, []
+                    CAMERA["reset"] = CAMERA.get("reset", 0) + 1
+                    print(f"{NOME}: hand tracking reset ({CAMERA['reset']})", file=sys.stderr, flush=True)
             if registro and registro.attivo(cfg, img.shape[1] / img.shape[0]):
                 registro.scrivi(t, res, gesto)
             prec = (x, y) if gesto is not None else None

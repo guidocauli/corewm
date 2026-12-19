@@ -34,9 +34,13 @@ class Prova(unittest.TestCase):
         self.per(0.8, "Open_Palm")
         self.per(0.9, "Victory")
         self.assertEqual(self.fatte, ["action:play-pause"])
-        # dopo l'azione l'ascolto è chiuso: un altro gesto non fa nulla
+        # dopo un'azione si resta in ascolto: un gesto dopo l'altro
         self.per(1.0, "Closed_Fist")
-        self.assertEqual(self.fatte, ["action:play-pause"])
+        self.assertEqual(self.fatte, ["action:play-pause", "action:mute"])
+        # finito l'ascolto (3 s senza gesti), di nuovo niente
+        self.per(3.5, None)
+        self.per(1.0, "Thumb_Up")
+        self.assertEqual(self.fatte, ["action:play-pause", "action:mute"])
 
     def test_ripetibile(self):
         self.per(0.8, "Open_Palm")
