@@ -348,7 +348,8 @@ Singleton {
         { id: "punta_left", key: "ui.hd_tara_punta_sinistra", sec: 3 },
         { id: "punta_up", key: "ui.hd_tara_punta_su", sec: 3 },
         { id: "punta_down", key: "ui.hd_tara_punta_giu", sec: 3 },
-        { id: "sfoglia", key: "ui.hd_tara_sfoglia", sec: 6 },
+        { id: "sfoglia_right", key: "ui.hd_tara_sfoglia_destra", sec: 7 },
+        { id: "sfoglia_left", key: "ui.hd_tara_sfoglia_sinistra", sec: 7 },
         { id: "pugno", key: "ui.hd_tara_pugno", sec: 2 },
         { id: "pollice", key: "ui.hd_tara_pollice", sec: 2 },
         { id: "vittoria", key: "ui.hd_tara_vittoria", sec: 2 }

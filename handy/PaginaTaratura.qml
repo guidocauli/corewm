@@ -154,9 +154,12 @@ Flickable {
             Text {
                 required property string modelData
                 width: col.width; wrapMode: Text.WordWrap
-                text: modelData.indexOf("nohand:") === 0
-                      ? Core.tr("ui.hd_tara_avviso_nomano", Core.tr(Core.passiTaratura.find(p => p.id === modelData.slice(7)).key + "_breve"))
-                      : Core.tr("ui.hd_tara_avviso_" + modelData)
+                // nohand:PASSO, returns:PASSO:N, noflick
+                readonly property var parti: modelData.split(":")
+                readonly property var passo: Core.passiTaratura.find(p => p.id === parti[1])
+                text: parti[0] === "nohand" && passo ? Core.tr("ui.hd_tara_avviso_nomano", Core.tr(passo.key + "_breve"))
+                      : parti[0] === "returns" && passo ? Core.tr("ui.hd_tara_avviso_ritorni", Core.tr(passo.key + "_breve"), parti[2])
+                      : Core.tr("ui.hd_tara_avviso_" + parti[0])
                 color: Core.c.maintenance
                 font.family: Core.fontMono; font.pixelSize: 11
             }

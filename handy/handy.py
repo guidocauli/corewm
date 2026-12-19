@@ -1157,7 +1157,8 @@ def replay(args):
 # aspetta di vedere.
 PASSI_TARATURA = {
     "ferma": "Open_Palm", "punta_right": "point_right", "punta_left": "point_left",
-    "punta_up": "point_up", "punta_down": "point_down", "sfoglia": "",
+    "punta_up": "point_up", "punta_down": "point_down",
+    "sfoglia_right": "swipe_right", "sfoglia_left": "swipe_left",
     "pugno": "Closed_Fist", "pollice": "Thumb_Up", "vittoria": "Victory",
 }
 
@@ -1190,6 +1191,61 @@ def _carica_passo(percorso):
     return out, aspetto
 
 
+def _carica_grezzo(percorso):
+    """[(t, mani)] di ogni fotogramma, anche senza mani (per i colpi che la
+    webcam non vede)."""
+    try:
+        with open(percorso) as f:
+            righe = [json.loads(x) for x in f if x.strip()]
+    except OSError:
+        return []
+    return [(r["t"], r.get("hands") or []) for r in righe[1:]]
+
+
+def _colpi(grezzo, segno):
+    """I colpi verso segno (+1 a destra, -1 a sinistra): (lunghezza, velocità).
+    Un colpo è un tratto in cui la mano va da quel lato, anche sparendo per
+    un attimo nel mezzo (la mossa)."""
+    pos = [(t, misura(max(m, key=lambda h: misura(h["p"])[2])["p"])[0]) for t, m in grezzo if m]
+    colpi, inizio = [], None
+    for (ta, xa), (tb, xb) in list(zip(pos, pos[1:])) + [((1e9, 0), (1e9 + 1, 0))]:
+        dt = tb - ta
+        avanti = 0 < dt <= FINESTRA_COLPO and (xb - xa) * segno > 0 and abs(xb - xa) / dt > 0.3
+        if avanti:
+            if inizio is None:
+                inizio = (ta, xa)
+            fine = (tb, xb)
+            continue
+        if inizio is not None:
+            d, durata = abs(fine[1] - inizio[1]), fine[0] - inizio[0]
+            if d >= 0.06 and durata > 0:
+                colpi.append((d, d / durata))
+        inizio = None
+    return colpi
+
+
+def _conta_colpi(grezzo, aspetto, tara, soglia, atteso):
+    """Quanti colpi la macchina dei gesti riconosce in un passo, con le soglie
+    nuove: (giusti, sbagliati). Così si contano anche i ritorni scambiati
+    per colpi."""
+    from types import SimpleNamespace as N
+    cfg = json.loads(json.dumps(PREDEFINITI))
+    cfg["taratura"], cfg["gesti"]["soglia"] = dict(tara), soglia
+    cfg["gesti"].update(avvisi=False, movimenti_liberi=True, sempre_in_ascolto=False)
+    m = Macchina(cfg)          # non prova: niente righe di registro su stdout
+    fatti = []
+    m.azione = lambda t, g, fine=True: fatti.append(g)
+    prec = None
+    for t, mani in grezzo:
+        res = N(gestures=[[N(category_name=h["g"], score=h["s"])] for h in mani],
+                hand_landmarks=[[N(x=p[0], y=p[1]) for p in h["p"]] for h in mani])
+        g, sc, x, y, punti = leggi_risultato(res, prec, aspetto, tara)
+        prec = (x, y) if g is not None else None
+        m.passo(t, g, sc, x, y, punti, aspetto)
+    giusti = sum(1 for f in fatti if f == atteso)
+    return giusti, sum(1 for f in fatti if f.startswith("swipe_") and f != atteso)
+
+
 def _velocita(fotogrammi, finestra=0.1):
     """[(t, x, y, v)]: la velocità del centro del palmo su circa 0,1 s."""
     pos = [(t, *misura(p)[:2]) for t, _, _, p in fotogrammi]
@@ -1215,7 +1271,7 @@ def calibra(cartella):
         # i primi e gli ultimi fotogrammi di un passo fermo: la mano che
         # arriva in posizione o se ne va (non per sfogliare, tutto movimento)
         f = passi[nome]
-        if nome != "sfoglia" and len(f) >= 10:
+        if not nome.startswith("sfoglia") and len(f) >= 10:
             k = len(f) // 10
             passi[nome] = f[k:len(f) - k]
     tara, gesti, esiti, avvisi = dict(TARATURA), {}, {}, []
@@ -1243,32 +1299,30 @@ def calibra(cartella):
         pie_p = _quantile([m[2] for m in pos], 0.9)
         pie_n = _quantile([m[2] for m in aperte], 0.1) if aperte else None
         tara["punta_piega"] = round(_limita((pie_p + pie_n) / 2 if pie_n is not None and pie_n > pie_p else pie_p * 1.03, 0.85, 1.4), 3)
-    # sfogliare: i colpi, tratti in cui la mano va veloce sempre dallo stesso
-    # lato (nel movimento rapido il modello perde la mano per qualche
-    # fotogramma: i buchi fino a 0,35 s non spezzano il colpo)
-    sf = passi["sfoglia"]
-    colpi = []
-    if len(sf) >= 5:
-        pos = [(t, misura(p)[0]) for t, _, _, p in sf]
-        tratto = None     # (t inizio, x inizio, t fine, x fine, segno)
-        for (ta, xa), (tb, xb) in list(zip(pos, pos[1:])) + [((1e9, 0), (1e9 + 1, 0))]:
-            dt = tb - ta
-            segno = 1 if xb > xa else -1
-            veloce = 0 < dt <= 0.35 and abs(xb - xa) / dt > 0.3
-            if veloce and tratto and tratto[4] == segno and abs(ta - tratto[2]) < 1e-6:
-                tratto = (tratto[0], tratto[1], tb, xb, segno)
-                continue
-            if tratto:
-                d, durata = abs(tratto[3] - tratto[1]), tratto[2] - tratto[0]
-                if d >= 0.06 and durata > 0:
-                    colpi.append((d, d / durata))
-            tratto = (ta, xa, tb, xb, segno) if veloce else None
-    if len(sf) >= 5:
-        if len(colpi) >= 2:
-            tara["v_sfoglia"] = round(_limita(0.6 * sorted(c[1] for c in colpi)[len(colpi) // 2], 0.6, 1.5), 3)
-            tara["d_sfoglia"] = round(_limita(0.6 * sorted(c[0] for c in colpi)[len(colpi) // 2], 0.12, 0.3), 3)
-        else:
-            avvisi.append("noflick")
+    # sfogliare: a destra e a sinistra in due passi; dei colpi conta solo il
+    # verso chiesto (i ritorni vanno dall'altra parte)
+    grezzi = {n: _carica_grezzo(os.path.join(cartella, f"tara-{n}.jsonl")) for n in ("sfoglia_right", "sfoglia_left")}
+    colpi = _colpi(grezzi["sfoglia_right"], 1) + _colpi(grezzi["sfoglia_left"], -1)
+    if len(colpi) >= 3:
+        tara["v_sfoglia"] = round(_limita(0.6 * sorted(c[1] for c in colpi)[len(colpi) // 2], 0.6, 1.5), 3)
+        tara["d_sfoglia"] = round(_limita(0.6 * sorted(c[0] for c in colpi)[len(colpi) // 2], 0.12, 0.3), 3)
+        # poi le soglie che riconoscono più colpi giusti senza ritorni, provate
+        # sulla registrazione stessa (a parità, le più alte: meno falsi allarmi)
+        migliore = None
+        for d in (0.12, 0.15, tara["d_sfoglia"], 0.2, 0.25):
+            for v in (0.6, 0.8, tara["v_sfoglia"], 1.0, 1.2):
+                prova = dict(tara, d_sfoglia=d, v_sfoglia=v)
+                punti_ = 0
+                for n, atteso in (("sfoglia_right", "swipe_right"), ("sfoglia_left", "swipe_left")):
+                    if grezzi[n]:
+                        giusti, sbagliati = _conta_colpi(grezzi[n], aspetto, prova, PREDEFINITI["gesti"]["soglia"], atteso)
+                        punti_ += min(giusti, 5) - 2 * sbagliati
+                chiave = (punti_, d, v)
+                if migliore is None or chiave > migliore:
+                    migliore = chiave
+        tara["d_sfoglia"], tara["v_sfoglia"] = round(migliore[1], 3), round(migliore[2], 3)
+    elif any(grezzi.values()):
+        avvisi.append("noflick")
     tara["v_sfoglia"] = max(tara["v_sfoglia"], round(1.6 * tara["v_quiete"], 3))
     # sicurezza minima: dai gesti fermi riconosciuti dal modello
     punteggi = [s for n, atteso in PASSI_TARATURA.items() if atteso and not atteso.startswith("point_")
@@ -1276,21 +1330,26 @@ def calibra(cartella):
     if len(punteggi) >= 10:
         gesti["soglia"] = round(_limita((_quantile(punteggi, 0.25) or 0.5) - 0.05, 0.3, 0.7), 2)
     soglia = gesti.get("soglia", PREDEFINITI["gesti"]["soglia"])
+    conteggi = {}
     # quanto si riconosce ora, passo per passo
     for nome, atteso in PASSI_TARATURA.items():
         f = passi[nome]
         if not f:
             esiti[nome] = 0.0
-        elif nome == "sfoglia":
-            buoni = sum(1 for d, v in colpi if d >= tara["d_sfoglia"] and v >= tara["v_sfoglia"])
-            esiti[nome] = round(buoni / len(colpi), 2) if colpi else 0.0
+        elif nome.startswith("sfoglia"):
+            # cinque colpi chiesti; i ritorni contati come colpi tolgono
+            giusti, sbagliati = _conta_colpi(grezzi[nome], aspetto, tara, soglia, atteso)
+            conteggi[nome] = [giusti, sbagliati]
+            esiti[nome] = round(max(0, min(giusti, 5) - sbagliati) / 5, 2)
+            if sbagliati:
+                avvisi.append(f"returns:{nome}:{sbagliati}")
         elif atteso.startswith("point_"):
             ok = sum(1 for *_, p in f if punta(p, aspetto, tara["punta_estensione"], tara["punta_piega"]) == atteso[6:])
             esiti[nome] = round(ok / len(f), 2)
         else:
             ok = sum(1 for _, g, s, p in f if g == atteso and s >= soglia)
             esiti[nome] = round(ok / len(f), 2)
-    return {"taratura": tara, "gesti": gesti, "esiti": esiti, "colpi": len(colpi), "avvisi": avvisi}
+    return {"taratura": tara, "gesti": gesti, "esiti": esiti, "colpi": len(colpi), "conteggi": conteggi, "avvisi": avvisi}
 
 
 def calibrate(args):

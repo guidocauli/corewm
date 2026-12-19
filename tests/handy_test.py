@@ -263,18 +263,22 @@ class Prova(unittest.TestCase):
             scrivi(d, "ferma", [(i / 20, "Open_Palm", 0.8, punti_indice()) for i in range(60)])
             scrivi(d, "punta_right", [(i / 20, "None", 0.6, punti_indice()) for i in range(60)])
             scrivi(d, "pugno", [(i / 20, "Closed_Fist", 0.9, pugno()) for i in range(40)])
-            colpi = []
-            for k in range(6):
-                for i in range(20):
-                    t = k + i / 20
-                    x = (0.3 * min(i, 5) / 5) * (1 if k % 2 == 0 else -1) + (0.0 if k % 2 == 0 else 0.3)
-                    colpi.append((t, "Open_Palm", 0.8, punti_indice(x)))
-            scrivi(d, "sfoglia", colpi)
+            # cinque colpi per lato: fermo, colpo rapido, sosta, ritorno lento
+            for nome, segno in (("sfoglia_right", 1), ("sfoglia_left", -1)):
+                f, t = [], 0.0
+                for _ in range(5):
+                    for i in range(6):
+                        f.append((t, "Open_Palm", 0.8, punti_indice(0))); t += 1 / 20
+                    for i in range(1, 6):
+                        f.append((t, "Open_Palm", 0.8, punti_indice(segno * 0.3 * i / 5))); t += 1 / 20
+                    for i in range(1, 21):
+                        f.append((t, "Open_Palm", 0.8, punti_indice(segno * 0.3 * (1 - i / 20)))); t += 1 / 20
+                scrivi(d, nome, f)
             r = gesti.calibra(d)
         self.assertGreaterEqual(r["esiti"]["punta_right"], 0.9)
         self.assertGreaterEqual(r["esiti"]["pugno"], 0.9)
-        self.assertGreaterEqual(r["colpi"], 5)
-        self.assertGreaterEqual(r["esiti"]["sfoglia"], 0.8)
+        self.assertGreaterEqual(r["colpi"], 8)
+        self.assertEqual(r["conteggi"], {"sfoglia_right": [5, 0], "sfoglia_left": [5, 0]})
         t = r["taratura"]
         self.assertTrue(0.12 <= t["v_quiete"] <= 0.4 and 0.03 <= t["fermo"] <= 0.12)
         self.assertLess(t["v_quiete"] * 1.5, t["v_sfoglia"])
