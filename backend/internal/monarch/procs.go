@@ -31,6 +31,48 @@ type Proc struct {
 	Nice    int     `json:"nice"`
 	Threads int     `json:"threads"`
 	Start   float64 `json:"start"` // secondi dall'avvio della macchina
+	// Unit: l'unità systemd del processo (servizio o scope), UserUnit se è
+	// del gestore dell'utente
+	Unit     string `json:"unit,omitempty"`
+	UserUnit bool   `json:"user_unit,omitempty"`
+}
+
+type unitInfo struct {
+	start float64
+	unit  string
+	user  bool
+}
+
+// UnitOf: l'unità systemd dal contenuto di /proc/PID/cgroup (cgroup v2, o la
+// gerarchia name=systemd della v1): l'ultimo componente .service o .scope;
+// user: sotto user@UID.service.
+func UnitOf(cgroup string) (unit string, user bool) {
+	for _, l := range strings.Split(cgroup, "\n") {
+		f := strings.SplitN(l, ":", 3)
+		if len(f) < 3 || (f[0] != "0" && f[1] != "name=systemd") {
+			continue
+		}
+		parti := strings.Split(f[2], "/")
+		for i := len(parti) - 1; i >= 0; i-- {
+			x := parti[i]
+			if strings.HasSuffix(x, ".service") || strings.HasSuffix(x, ".scope") {
+				if strings.HasPrefix(x, "user@") && strings.HasSuffix(x, ".service") {
+					break // il gestore dell'utente, non un suo servizio
+				}
+				unit = x
+				for _, y := range parti[:i] {
+					if strings.HasPrefix(y, "user@") {
+						user = true
+					}
+				}
+				return unit, user
+			}
+		}
+		if f[0] == "0" {
+			break
+		}
+	}
+	return "", false
 }
 
 var (
@@ -54,6 +96,8 @@ func userName(uid string) string {
 func (r *Reader) readProcs(dt float64, first bool) []Proc {
 	prev := r.procs
 	r.procs = map[int]uint64{}
+	units := r.units
+	r.units = map[int]unitInfo{}
 	dirs, _ := os.ReadDir(r.path("proc"))
 	out := make([]Proc, 0, len(dirs))
 	for _, d := range dirs {
@@ -102,6 +146,13 @@ func (r *Reader) readProcs(dt float64, first bool) []Proc {
 				break
 			}
 		}
+		// l'unità non cambia per tutta la vita del processo: si legge una volta
+		if u, ok := units[pid]; ok && u.start == p.Start {
+			p.Unit, p.UserUnit = u.unit, u.user
+		} else {
+			p.Unit, p.UserUnit = UnitOf(string(r.read(base + "cgroup")))
+		}
+		r.units[pid] = unitInfo{p.Start, p.Unit, p.UserUnit}
 		out = append(out, p)
 	}
 	return out

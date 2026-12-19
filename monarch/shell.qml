@@ -4,6 +4,7 @@
 // Core:WM in un'app a sé (una finestra normale), con il motore in
 // corewmctl monarch.
 //   corewm-monarch [system|processes|services|sensors|inventory|scenarios]
+//   corewm-monarch space [CARTELLA]     analisi dello spazio occupato
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -21,11 +22,14 @@ ShellRoot {
             id: contenuto
             anchors.fill: parent
             sezione: Quickshell.env("MONARCH_SEZIONE") || "system"
+            Component.onCompleted: { const p = Quickshell.env("MONARCH_SPAZIO"); if (p !== null && p !== undefined && sezione === "space") vai("system", { spazio: p }) }
         }
     }
     IpcHandler {
         target: "monarch"
         // corewm-monarch con Monarch già aperto: la sezione chiesta
-        function open(section: string): void { if (section) contenuto.sezione = section }
+        function open(section: string): void { if (section) contenuto.vai(section, null) }
+        // l'analisi dello spazio di una cartella (vuoto: da scegliere)
+        function space(path: string): void { contenuto.vai("system", { spazio: path }) }
     }
 }

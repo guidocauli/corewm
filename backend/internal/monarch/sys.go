@@ -122,6 +122,7 @@ type Reader struct {
 	net   map[string][2]uint64
 	disk  map[string][3]uint64
 	procs map[int]uint64
+	units map[int]unitInfo // unità systemd per processo (pid e avvio)
 	last  time.Time
 	nvsmi string
 }

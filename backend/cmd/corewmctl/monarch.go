@@ -35,12 +35,15 @@ func flagValue(args []string, f string, def string) string {
 }
 
 func cmdMonarch(args []string) error {
-	if err := atLeast(args, 1, "monarch sys|signal|renice|services|service|journal"); err != nil {
+	if err := atLeast(args, 1, "monarch sys|signal|renice|services|service|journal|du-serve"); err != nil {
 		return err
 	}
 	ctx := context.Background()
 	rest := args[1:]
 	switch args[0] {
+	case "du-serve":
+		return duServe()
+
 	case "sys":
 		// sys [--follow] [--interval S] [--procs]: una riga JSON per lettura
 		r := monarch.NewReader("")

@@ -6,8 +6,8 @@
 // si può anche scrivere a mano.
 //   modo: "file"         un file esistente (filtro: quali evidenziare)
 //         "cartella"     una cartella
-//         "destinazione" la cartella dove salvare: il nome del file resta
-//                        quello scritto (o nomeDefault)
+//         "destinazione" dove salvare un file: «Salva come» con la cartella e
+//                        il nome (proposto: quello scritto o nomeDefault)
 //   tilde: true lascia "~/…" per i percorsi nella home; false li vuole assoluti
 // Il selettore si apre sopra tutta la finestra (non serve metterne uno a mano).
 import QtQuick
@@ -50,16 +50,20 @@ Item {
         let da = t ? (modo === "cartella" ? t : cartellaDi(t)) : espandi(inizio)
         const fatto = p => {
             const a = espandi(p).replace(/(.)\/+$/, "$1")
-            let r = a
-            if (modo === "destinazione") {
-                const nome = t && !t.endsWith("/") ? t.replace(/.*\//, "") : nomeDefault
-                r = nome ? a.replace(/\/$/, "") + "/" + nome : a
-            }
-            campo.testo = abbrevia(r)
+            campo.testo = abbrevia(a)
             campo.input.forceActiveFocus()
             cp.scelto(campo.testo)
         }
         if (modo === "file") _sf.apri(da, titolo, fatto, filtro || (n => true))
+        else if (modo === "destinazione") {
+            // il «Salva come» del selettore: cartella e nome insieme
+            const nome = t && !t.endsWith("/") ? t.replace(/.*\//, "") : nomeDefault
+            _sf.apriSalva(t && !t.endsWith("/") ? cartellaDi(t) : (t || espandi(inizio)), nome, titolo, p => {
+                campo.testo = abbrevia(espandi(p))
+                campo.input.forceActiveFocus()
+                cp.scelto(campo.testo)
+            })
+        }
         else _sf.apriCartella(da, titolo, fatto)
     }
     Component.onDestruction: if (_sf) _sf.destroy()

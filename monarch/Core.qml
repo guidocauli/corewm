@@ -117,6 +117,8 @@ Singleton {
     }
 
     // --- formati ---------------------------------------------------------------
+    // collegamenti tra le sezioni: Core.naviga("processes", null, { filtro: "sshd" })
+    signal naviga(string sezione, var dettaglio, var opzioni)
     function misura(n) {
         n = Number(n) || 0
         const u = ["B", "KiB", "MiB", "GiB", "TiB"]

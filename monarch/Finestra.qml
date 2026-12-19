@@ -1,13 +1,82 @@
 // Monarch — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // La finestra di Monarch: sezioni a sinistra con un riassunto dal vivo,
-// la pagina a destra, in basso gli errori.
+// la pagina a destra con le briciole in testa, in basso gli errori.
+// Navigazione: Alt+← Alt+→ (cronologia), Esc (dal dettaglio alla sezione),
+// Ctrl+K (vai a…); i collegamenti tra le sezioni passano da Core.naviga.
 import QtQuick
 
 Item {
     id: fin
     property string sezione: "system"
+    // il dettaglio aperto nella sezione: { spazio: "/home" } (analisi dello spazio)
+    property var dettaglio: null
     focus: true
+
+    // --- navigazione ---------------------------------------------------------------------
+    function vai(s, d, opzioni) {
+        sezione = s
+        dettaglio = d || null
+        if (opzioni) Qt.callLater(() => { const it = pagina.item; if (it && it.apriCon) it.apriCon(opzioni) })
+        segna()
+    }
+    readonly property var paginaAttiva: dettaglio && dettaglio.spazio !== undefined ? spazio.item : pagina.item
+    function segna() {
+        const it = paginaAttiva
+        cron.segna({ s: sezione, d: dettaglio, st: it && it.stato !== undefined ? it.stato : null })
+    }
+    onSezioneChanged: if (!cron.ripristino) Qt.callLater(segna)
+    Cronologia {
+        id: cron
+        onVai: l => {
+            fin.sezione = l.s
+            fin.dettaglio = l.d
+            // la pagina è già caricata (il Loader carica subito): si ripristina
+            // ora, mentre la cronologia non segna
+            const it = fin.paginaAttiva
+            if (it && it.ripristina && l.st) it.ripristina(l.st)
+        }
+    }
+    Connections {
+        target: Core
+        function onNaviga(s, d, opzioni) { fin.vai(s, d, opzioni) }
+    }
+    Shortcut { sequence: "Alt+Left"; onActivated: cron.indietro() }
+    Shortcut { sequence: "Alt+Right"; onActivated: cron.avanti() }
+    Shortcut { sequence: "Ctrl+K"; onActivated: vaiA.apri(fin.mete()) }
+
+    // le briciole: la sezione, poi quelle della pagina (o del dettaglio)
+    readonly property string nomeSezione: { const x = sezioni.find(v => v.id === sezione); return x ? Core.tr(x.key) : "" }
+    readonly property var briciole: {
+        const it = paginaAttiva
+        const dopo = it && it.briciole ? it.briciole : []
+        if (dettaglio && dettaglio.spazio !== undefined) return [nomeSezione, Core.tr("ui.mo_filesystem")].concat(dopo)
+        return [nomeSezione].concat(dopo)
+    }
+    function vaiBriciola(i) {
+        const conDett = dettaglio && dettaglio.spazio !== undefined
+        if (i === 0 || (conDett && i === 1)) { if (dettaglio) vai(sezione, null); else if (pagina.item && pagina.item.vaiBriciola) pagina.item.vaiBriciola(-1); return }
+        const it = paginaAttiva
+        if (it && it.vaiBriciola) it.vaiBriciola(i - (conDett ? 2 : 1))
+    }
+
+    // vai a…: sezioni, file system da analizzare, processi, host, scenari
+    function mete() {
+        const r = []
+        for (const x of sezioni) r.push({ tipo: Core.tr("ui.mo_meta_sezione"), testo: Core.tr(x.key), azione: () => fin.vai(x.id, null) })
+        for (const f of (Core.sys ? Core.sys.filesystems : []))
+            r.push({ tipo: Core.tr("ui.mo_meta_spazio"), testo: f.mount, azione: () => fin.vai("system", { spazio: f.mount }) })
+        const visti = {}
+        for (const p of (Core.sys && Core.sys.processes ? Core.sys.processes : []).slice().sort((a, b) => b.cpu - a.cpu)) {
+            if (visti[p.name]) continue
+            visti[p.name] = true
+            r.push({ tipo: Core.tr("ui.mo_meta_processo"), testo: p.name, azione: () => fin.vai("processes", null, { filtro: p.name }) })
+            if (Object.keys(visti).length >= 60) break
+        }
+        for (const h of Core.hosts) r.push({ tipo: Core.tr("ui.mo_meta_host"), testo: h.name || h.alias || h.host || "", azione: () => fin.vai("inventory", null, { host: h.name }) })
+        for (const s of Core.scenari) r.push({ tipo: Core.tr("ui.mo_meta_scenario"), testo: s.name || s.title || "", azione: () => fin.vai("scenarios", null, { scenario: s.name }) })
+        return r.filter(x => x.testo)
+    }
 
     readonly property var sezioni: [
         { id: "system", key: "ui.mo_sez_sistema" },
@@ -83,20 +152,48 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: fin.sezione = voce.modelData.id
+                    onClicked: fin.vai(voce.modelData.id, null)
                 }
             }
         }
     }
 
+    Briciole {
+        id: briciole
+        anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: parent.top; topMargin: 14 }
+        height: 28
+        cronologia: cron
+        voci: fin.briciole
+        onScelto: i => fin.vaiBriciola(i)
+    }
     Item {
         id: contenuto
-        anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: parent.top; topMargin: 18; bottom: stato.top; bottomMargin: 8 }
+        anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: briciole.bottom; topMargin: 10; bottom: stato.top; bottomMargin: 8 }
         Loader {
+            id: pagina
             anchors.fill: parent
+            visible: !(fin.dettaglio && fin.dettaglio.spazio !== undefined)
             source: fin.file[fin.sezione] || fin.file.system
+            onLoaded: if (item.spostato) item.spostato.connect(fin.segna)
+        }
+        // l'analisi dello spazio resta viva (con l'albero in memoria) tornando indietro
+        Loader {
+            id: spazio
+            anchors.fill: parent
+            active: false
+            visible: !!fin.dettaglio && fin.dettaglio.spazio !== undefined
+            source: "PaginaSpazio.qml"
+            onLoaded: item.spostato.connect(fin.segna)
         }
     }
+    onDettaglioChanged: {
+        if (!dettaglio || dettaglio.spazio === undefined) return
+        spazio.active = true
+        if (!spazio.item) return
+        if (dettaglio.spazio && spazio.item.radice !== dettaglio.spazio && spazio.item.analizzata !== dettaglio.spazio) spazio.item.radice = dettaglio.spazio
+        spazio.item.forceActiveFocus()
+    }
+    VaiA { id: vaiA; z: 50 }
 
     Item {
         id: stato

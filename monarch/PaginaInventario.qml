@@ -11,6 +11,9 @@ Item {
     property real ultimaPressione: 0
     property string scelto: ""
     readonly property var host: Core.hosts.find(h => h.name === scelto) || null
+    function apriCon(o) { if (o.host) scelto = o.host }
+    readonly property var briciole: scelto ? [scelto] : []
+    function vaiBriciola(i) { if (i < 0) scelto = "" }
     Component.onCompleted: { Core.caricaHost(); Core.controllaHost() }
     Timer { interval: 30000; running: true; repeat: true; onTriggered: Core.controllaHost() }
 

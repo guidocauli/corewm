@@ -31,7 +31,20 @@ Item {
         if (!scelto) return
         Core.esegui(["monarch", "service", a, scelto].concat(utente ? ["--user"] : []), () => { carica(); caricaLog() })
     }
-    onUtenteChanged: { scelto = ""; log = ""; carica() }
+    onUtenteChanged: { if (!_daNavigazione) scelto = ""; log = ""; carica() }
+    // navigazione: un servizio da un'altra sezione (dai processi)
+    property bool _daNavigazione: false
+    function apriCon(o) {
+        if (!o.servizio) return
+        _daNavigazione = true
+        utente = !!o.utente
+        _daNavigazione = false
+        campo.text = ""
+        stato = ""
+        scelto = o.servizio
+    }
+    readonly property var briciole: scelto ? [scelto] : []
+    function vaiBriciola(i) { if (i < 0) scelto = "" }
     onSceltoChanged: caricaLog()
     Component.onCompleted: carica()
     Process {
@@ -163,6 +176,12 @@ Item {
                 onPremuto: pag.azione(abilitato ? "disable" : "enable")
             }
             Pulsante { implicitHeight: 28; dimensione: 11; contorno: true; testo: Core.tr("ui.mo_aggiorna_log"); onPremuto: pag.caricaLog() }
+            // i processi del servizio
+            Collegamento {
+                height: 28; verticalAlignment: Text.AlignVCenter
+                testo: Core.tr("ui.mo_link_processi_servizio")
+                onPremuto: Core.naviga("processes", null, { filtro: pag.scelto })
+            }
         }
     }
     Smussato {

@@ -2,9 +2,11 @@
 # corewm-monarch — Monarch, risorse, processi, servizi, inventario e scenari di Core:WM
 # Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 #   corewm-monarch [system|processes|services|sensors|inventory|scenarios]
+#   corewm-monarch space [DIR]          analisi dello spazio occupato
 case "$1" in
     -h|--help) echo "corewm-monarch — Guido Cauli <guido.cauli@gmail.com>"
-               echo "usage: corewm-monarch [system|processes|services|sensors|inventory|scenarios]"; exit 0 ;;
+               echo "usage: corewm-monarch [system|processes|services|sensors|inventory|scenarios]"
+               echo "       corewm-monarch space [DIR]"; exit 0 ;;
     -v|--version) echo "corewm-monarch @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
 esac
 QML="${COREWM_MONARCH_QML:-@QML@}"
@@ -14,10 +16,20 @@ if [ -z "$QS_ICON_THEME" ]; then
     T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
     [ -n "$T" ] && export QS_ICON_THEME="$T"
 fi
+# lo spazio di una cartella: percorso assoluto
+SPAZIO=""
+if [ "$1" = space ]; then
+    SPAZIO="${2:-}"
+    [ -n "$SPAZIO" ] && SPAZIO="$(cd "$SPAZIO" 2>/dev/null && pwd || echo "$SPAZIO")"
+fi
 # già aperto: si porta davanti, sulla sezione chiesta
-if qs ipc -p "$QML/shell.qml" call monarch open "${1:-}" >/dev/null 2>&1; then
+if [ "$1" = space ] && qs ipc -p "$QML/shell.qml" call monarch space "$SPAZIO" >/dev/null 2>&1; then
     "$COREWM_CTL" window-focus --app corewm-monarch >/dev/null 2>&1
     exit 0
 fi
-export COREWM_CTL MONARCH_SEZIONE="${1:-}"
+if [ "$1" != space ] && qs ipc -p "$QML/shell.qml" call monarch open "${1:-}" >/dev/null 2>&1; then
+    "$COREWM_CTL" window-focus --app corewm-monarch >/dev/null 2>&1
+    exit 0
+fi
+export COREWM_CTL MONARCH_SEZIONE="${1:-}" MONARCH_SPAZIO="$SPAZIO"
 exec qs -p "$QML/shell.qml"

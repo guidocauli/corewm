@@ -21,7 +21,8 @@ Item {
         if (!s || !s.processes) return []
         const q = filtro.trim().toLowerCase()
         let l = s.processes.filter(p => (!soloMiei || p.user === io)
-            && (!q || p.name.toLowerCase().indexOf(q) >= 0 || p.cmd.toLowerCase().indexOf(q) >= 0 || String(p.pid) === q || p.user === q))
+            && (!q || p.name.toLowerCase().indexOf(q) >= 0 || p.cmd.toLowerCase().indexOf(q) >= 0 || String(p.pid) === q || p.user === q
+                || (p.unit || "").toLowerCase() === q))
         const k = ordine, d = giu ? -1 : 1
         const cmp = (a, b) => {
             const x = k === "name" || k === "user" ? String(a[k]).localeCompare(String(b[k])) : (a[k] - b[k])
@@ -40,6 +41,14 @@ Item {
         return out
     }
     readonly property var proc: elenco.find(p => p.pid === scelto) || null
+    // navigazione: da altre sezioni (filtro, ordine, processo) e briciole
+    function apriCon(o) {
+        if (o.filtro !== undefined) campo.text = o.filtro
+        if (o.ordine) { ordine = o.ordine; giu = true }
+        if (o.pid) scelto = o.pid
+    }
+    readonly property var briciole: proc ? [proc.pid + " · " + proc.name] : []
+    function vaiBriciola(i) { if (i < 0) scelto = 0 }
     function segnale(sig) {
         if (!proc) return
         Core.esegui(["monarch", "signal", String(proc.pid), sig].concat(comeRoot ? ["--root"] : []))
@@ -196,6 +205,13 @@ Item {
             testo: Core.tr("ui.mo_come_root")
             acceso: pag.comeRoot
             onCambiato: v => pag.comeRoot = v
+        }
+        // il servizio systemd del processo
+        Collegamento {
+            visible: !!pag.proc && !!pag.proc.unit && /\.service$/.test(pag.proc.unit)
+            height: 30; verticalAlignment: Text.AlignVCenter
+            testo: pag.proc ? Core.tr("ui.mo_link_servizio", pag.proc.unit) : ""
+            onPremuto: Core.naviga("services", null, { servizio: pag.proc.unit, utente: !!pag.proc.user_unit })
         }
     }
 }

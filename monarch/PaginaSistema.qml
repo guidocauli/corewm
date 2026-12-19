@@ -29,7 +29,11 @@ Flickable {
             Column {
                 width: pag.largo
                 spacing: 6
-                Titoletto { width: parent.width; testo: "ui.mo_cpu" }
+                Item {
+                    width: parent.width; height: tCpu.height
+                    Titoletto { id: tCpu; width: parent.width; testo: "ui.mo_cpu" }
+                    Collegamento { anchors { right: parent.right; top: parent.top; topMargin: 8 } testo: Core.tr("ui.mo_link_processi_cpu"); onPremuto: Core.naviga("processes", null, { ordine: "cpu" }) }
+                }
                 Testo {
                     width: parent.width; elide: Text.ElideRight
                     text: pag.s ? Core.percento(pag.s.cpu.total) + " · " + pag.s.cpu.model + " · " + Core.tr("ui.mo_carico", pag.s.load.map(x => x.toFixed(2)).join("  ")) : ""
@@ -62,7 +66,11 @@ Flickable {
             Column {
                 width: pag.largo
                 spacing: 6
-                Titoletto { width: parent.width; testo: "ui.mo_memoria" }
+                Item {
+                    width: parent.width; height: tMem.height
+                    Titoletto { id: tMem; width: parent.width; testo: "ui.mo_memoria" }
+                    Collegamento { anchors { right: parent.right; top: parent.top; topMargin: 8 } testo: Core.tr("ui.mo_link_processi_mem"); onPremuto: Core.naviga("processes", null, { ordine: "rss" }) }
+                }
                 Testo {
                     width: parent.width; elide: Text.ElideRight
                     text: pag.s ? Core.tr("ui.mo_memoria_uso", Core.misura(pag.s.memory.used), Core.misura(pag.s.memory.total), Core.misura(pag.s.memory.cached)) : ""
@@ -146,19 +154,33 @@ Flickable {
             }
         }
         // --- file system ---
-        Titoletto { visible: !!pag.s; width: parent.width; testo: "ui.mo_filesystem" }
+        Item {
+            visible: !!pag.s
+            width: parent.width; height: tFs.height
+            Titoletto { id: tFs; width: parent.width; testo: "ui.mo_filesystem" }
+            Collegamento { anchors { right: parent.right; top: parent.top; topMargin: 8 } testo: Core.tr("ui.mo_link_spazio"); onPremuto: Core.naviga("system", { spazio: "" }, null) }
+        }
         Flow {
             visible: !!pag.s
             width: parent.width
             spacing: 16
             Repeater {
                 model: pag.s ? pag.s.filesystems : []
+                // un clic analizza lo spazio occupato del file system
                 BarraUso {
+                    id: fs
                     required property var modelData
                     width: pag.largo
                     etichetta: modelData.mount + "  ·  " + modelData.device + "  ·  " + modelData.type
                     valore: modelData.total ? 100 * modelData.used / modelData.total : 0
-                    testo: Core.misura(modelData.used) + " / " + Core.misura(modelData.total)
+                    testo: (areaFs.containsMouse ? Core.tr("ui.mo_du_analizza") + " ›  " : "") + Core.misura(modelData.used) + " / " + Core.misura(modelData.total)
+                    MouseArea {
+                        id: areaFs
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Core.naviga("system", { spazio: fs.modelData.mount }, null)
+                    }
                 }
             }
         }

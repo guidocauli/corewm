@@ -127,6 +127,10 @@ func processoLegato(rest []string) bool {
 	switch rest[0] {
 	case "fm-serve", "notify-sources", "notif-store":
 		return true
+	case "monarch":
+		if len(rest) > 1 && rest[1] == "du-serve" {
+			return true
+		}
 	}
 	for _, a := range rest[1:] {
 		switch a {

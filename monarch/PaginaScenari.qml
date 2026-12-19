@@ -12,6 +12,9 @@ import Quickshell
 Item {
     id: pag
     property string scelto: ""
+    function apriCon(o) { if (o.scenario) apri(o.scenario) }
+    readonly property var briciole: scelto ? [scelto] : []
+    function vaiBriciola(i) { }
     // bozza: lo scenario in modifica (copia), con i passi già scomposti
     property var bozza: null
     property string nomeOriginale: ""

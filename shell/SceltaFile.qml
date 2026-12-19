@@ -411,8 +411,6 @@ Item {
                         id: nomeFile
                         selectionColor: Core.alfa(Core.c.accent, 0.4)
                         selectedTextColor: Core.c.text
-                    selectionColor: Core.alfa(Core.c.accent, 0.4)
-                    selectedTextColor: Core.c.text
                         anchors { left: etNome.right; leftMargin: 8; right: parent.right; rightMargin: 10; top: parent.top; bottom: parent.bottom }
                         verticalAlignment: TextInput.AlignVCenter
                         color: Core.c.text
