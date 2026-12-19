@@ -49,6 +49,8 @@ class Prova(unittest.TestCase):
 
     def test_mano_che_si_muove_non_attiva(self):
         # sfogliare vale anche senza attivazione, ma non mette in ascolto
+        # (un colpo parte da un attimo di mano ferma)
+        self.per(0.2, "Open_Palm", x=0.1)
         self.per(1.0, "Open_Palm", x=0.1, dx=0.6)
         self.per(0.9, "Victory")
         self.assertEqual(self.fatte, ["action:focus-right"])
@@ -56,9 +58,34 @@ class Prova(unittest.TestCase):
         self.fatte.clear()
         self.cfg["gesti"]["movimenti_liberi"] = False
         self.m = gesti.Macchina(self.cfg)
+        self.per(0.2, "Open_Palm", x=0.1)
         self.per(1.0, "Open_Palm", x=0.1, dx=0.6)
         self.per(0.9, "Victory")
         self.assertEqual(self.fatte, [])
+
+    def test_ritorno_senza_sosta(self):
+        # il colpo parte da ferma; il ritorno dal giro in fondo, senza fermarsi
+        self.per(0.3, "Open_Palm", x=0.3)
+        self.per(0.3, "Open_Palm", x=0.3, dx=0.4)
+        self.per(0.3, "Open_Palm", x=0.7, dx=-0.4)
+        self.assertEqual(self.fatte, ["action:focus-right"])
+
+    def test_colpo_senza_sosta_non_vale(self):
+        # la mano che entra già in movimento non sfoglia
+        self.per(0.6, "Open_Palm", x=0.1, dx=0.5)
+        self.assertEqual(self.fatte, [])
+
+    def test_forma_dalle_dita(self):
+        # mano aperta in movimento: il modello dice None, le dita "aperta"
+        P = [[0.5, 0.8]] * 21
+        P = [list(p) for p in P]
+        for k, (pip, tip) in enumerate(((6, 8), (10, 12), (14, 16), (18, 20))):
+            P[pip] = [0.44 + 0.04 * k, 0.6]
+            P[tip] = [0.44 + 0.04 * k, 0.45]
+        self.assertEqual(gesti.forma_dita(P), "Open_Palm")
+        for pip, tip in ((14, 16), (18, 20)):
+            P[tip] = [P[pip][0], 0.72]
+        self.assertEqual(gesti.forma_dita(P), "Victory")
 
     def test_colpo_con_mano_persa(self):
         # la webcam sfoca il colpo: la mano c'è prima e dopo, in mezzo no

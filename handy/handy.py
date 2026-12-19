@@ -233,8 +233,8 @@ TOLLERANZA = 0.3   # secondi di buco tollerati dentro un gesto
 # Il verso opposto si ignora finché la mano non si ferma un attimo; l'asse
 # principale deve prevalere sull'altro (niente diagonali ambigue).
 PREVALENZA = 1.5
-V_LENTA = 0.35         # sotto questa la mano ha finito il colpo (almeno)
-RITORNO = 1.2          # secondi dopo un colpo in cui il verso opposto è il ritorno
+RITORNO = 1.0          # secondi dopo un colpo in cui il verso opposto è il ritorno
+DURATA_COLPO = 0.7     # un colpo dura al più tanto dalla partenza
 FINESTRA_COLPO = 0.5   # un colpo dura al più tanto (anche con la mano persa a metà)
 QUIETE = 0.25          # secondi da ferma per poter cambiare verso
 # due forme che si spostano: la mano aperta (swipe_*) e indice e medio
@@ -267,12 +267,15 @@ class Macchina:
         tara = cfg.get("taratura", TARATURA)
         self.v_quiete = float(tara.get("v_quiete", TARATURA["v_quiete"]))
         self.fermo = float(tara.get("fermo", TARATURA["fermo"]))
-        self.v_sfoglia = float(tara.get("v_sfoglia", TARATURA["v_sfoglia"]))
-        self.d_sfoglia = float(tara.get("d_sfoglia", TARATURA["d_sfoglia"]))
-        # finito il colpo: tra la quiete e il colpo
-        self.v_lenta = min(max(V_LENTA, 1.4 * self.v_quiete), 0.7 * self.v_sfoglia)
+        self.v_sfoglia = max(0.6, float(tara.get("v_sfoglia", TARATURA["v_sfoglia"])))
+        # con un minimo: sotto, anche abbassare il braccio sembra un colpo
+        self.d_sfoglia = max(0.12, float(tara.get("d_sfoglia", TARATURA["d_sfoglia"])))
+        # la mano a riposo prima di un colpo (velocità da un fotogramma
+        # all'altro): poco più della quiete
+        self.v_riposo = min(max(0.25, 2 * self.v_quiete), 0.35)
         self.forma = ""            # la forma che si sposta: swipe o victory
-        self.pronto, self.t_colpo, self.verso_colpo = True, -10.0, ""   # per sfogliare
+        self.t_colpo, self.verso_colpo = -10.0, ""   # per sfogliare
+        self.armato = self.armato_y = None
         self.storia = []           # (t, x, y) della mano nell'ultimo secondo
         self.candidata, self.forma_t, self.altro = ("", 0), -10.0, 0
         # spostamenti anche senza attivazione (un colpo di mano aperta è già
@@ -295,6 +298,7 @@ class Macchina:
 
     def azzera_movimento(self):
         self.traccia, self.ancora, self.verso, self.quieto_da = [], None, "", None
+        self.armato = self.armato_y = None
 
     def spostamento(self, t, x, y):
         """La mano che si muove: la direzione di un passo (left, right, up,
@@ -323,16 +327,18 @@ class Macchina:
         self.verso = d
         return d
 
-    def aggiorna_forma(self, t, gesto):
-        """La forma che si muove ("swipe", "victory" o "")."""
+    def aggiorna_forma(self, t, gesto, dalle_dita=False):
+        """La forma che si muove ("swipe", "victory" o ""); dalle_dita: letta
+        dalla geometria delle dita (il modello era incerto), meno sicura."""
         if gesto in FORME:
             f = FORME[gesto]
             self.altro = 0
             if f != self.forma:
                 # una forma nuova vale subito se non ce n'era una, altrimenti
-                # dopo due fotogrammi (un fotogramma sbagliato nel movimento no)
+                # dopo tre fotogrammi (qualche fotogramma sbagliato nel
+                # movimento no)
                 self.candidata = (f, self.candidata[1] + 1 if self.candidata[0] == f else 1)
-                if not self.forma or self.candidata[1] >= 2:
+                if not self.forma or self.candidata[1] >= (3 if dalle_dita else 2):
                     self.azzera_movimento()
                     self.storia = self.storia[-1:]
                     self.forma = f
@@ -365,57 +371,73 @@ class Macchina:
         return v
 
     def sfoglia(self, t, x, y):
-        """Un colpo rapido della mano aperta: la direzione o "".
-        Si confronta la mano di ora con dove era fino a mezzo secondo fa:
-        nel colpo la webcam sfoca e il modello la perde per qualche
-        fotogramma, ma prima e dopo la vede; basta quello."""
-        v = self.velocita(t, x, y)
-        if v is not None and v < self.v_lenta:
-            # lenta o ferma: il colpo si conta da qui (quello finito non vale)
-            if not self.pronto:
-                self.storia = self.storia[-2:]
-            self.pronto = True
-        if not self.pronto:
-            return ""
-        migliore = None
-        for ta, xa, ya in self.storia[:-1]:
-            dt = t - ta
-            if dt < 0.06 or dt > FINESTRA_COLPO:
+        """Un colpo della mano aperta: la direzione o "".
+        Un colpo vero parte da ferma: la mano sta un attimo sotto
+        la velocità di riposo, poi scatta. Il ritorno invece parte dal fondo
+        del colpo senza fermarsi (la mano gira e torna): così si distinguono
+        anche quando sono veloci uguali. Nel colpo la webcam sfoca e il
+        modello perde la mano per qualche fotogramma: conta dove era a riposo
+        e dove è ora."""
+        self.velocita(t, x, y)
+        # la velocità da un fotogramma all'altro, per asse: un attimo di mano
+        # quasi ferma lungo l'asse del colpo (anche un solo fotogramma a
+        # 15 fps) prima di partire; nel giro in fondo al colpo la mano non si
+        # ferma mai del tutto. Per asse perché la mano, ferma di lato, spesso
+        # scende o sale un po' mentre si prepara
+        if len(self.traccia) >= 2:
+            (ta, xa, ya), (tb, xb, yb) = self.traccia[-2], self.traccia[-1]
+            if 0 < tb - ta <= 0.2:
+                if abs(xb - xa) / (tb - ta) < self.v_riposo:
+                    self.armato = (t, x, y)
+                if abs(yb - ya) / (tb - ta) < self.v_riposo:
+                    self.armato_y = (t, x, y)
+        candidati = []
+        for asse, origine in ((0, self.armato), (1, self.armato_y)):
+            if origine is None:
                 continue
-            dx, dy = x - xa, y - ya
-            dist = max(abs(dx), abs(dy))
-            if dist < self.d_sfoglia or dist / dt < self.v_sfoglia:
+            t0, x0, y0 = origine
+            dt = t - t0
+            if dt > DURATA_COLPO:
+                if asse == 0:
+                    self.armato = None    # troppo lento per un colpo
+                else:
+                    self.armato_y = None
                 continue
-            if abs(dx) >= abs(dy) * PREVALENZA or abs(dy) >= abs(dx) * PREVALENZA:
-                if migliore is None or dist > migliore[0]:
-                    migliore = (dist, dx, dy)
-        if migliore is None:
+            dx, dy = x - x0, y - y0
+            lungo, largo = (dx, dy) if asse == 0 else (dy, dx)
+            if dt <= 0 or abs(lungo) < self.d_sfoglia or abs(lungo) / dt < self.v_sfoglia:
+                continue
+            if abs(lungo) < abs(largo) * PREVALENZA:
+                continue
+            d = ("right" if lungo > 0 else "left") if asse == 0 else ("down" if lungo > 0 else "up")
+            candidati.append((abs(lungo), d))
+        if not candidati:
             return ""
-        _, dx, dy = migliore
-        if abs(dx) >= abs(dy) * PREVALENZA:
-            d = "right" if dx > 0 else "left"
-        else:
-            d = "down" if dy > 0 else "up"
-        # un colpo solo: il prossimo dopo che la mano ha rallentato
-        self.storia, self.traccia, self.pronto = [(t, x, y)], [(t, x, y)], False
-        # la mano che torna indietro: il verso opposto non vale per un po'
-        # dopo un colpo, anche se la mano si è fermata in fondo
+        d = max(candidati)[1]
+        self.armato = self.armato_y = None
+        # il ritorno subito dopo un colpo (anche con una piccola sosta in fondo)
         if d == OPPOSTA.get(self.verso_colpo) and t - self.t_colpo < RITORNO:
             return ""
         self.verso_colpo, self.t_colpo = d, t
         return d
 
-    def passo(self, t, gesto, punteggio, x, y=0.5):
-        """gesto: nome o None; x, y: posizione del polso 0…1 (x specchiata)."""
+    def passo(self, t, gesto, punteggio, x, y=0.5, punti=None, aspetto=4 / 3):
+        """gesto: nome o None; x, y: posizione del polso 0…1 (x specchiata);
+        punti: i 21 punti della mano, per la forma che si muove."""
         if gesto is not None and punteggio < self.soglia:
             gesto = "None"
+        # la forma per i movimenti: quella del modello se sicura, altrimenti
+        # quella delle dita (nel movimento il modello sbaglia spesso)
+        gesto_forma = gesto
+        if gesto == "None" and punti:
+            gesto_forma = forma_dita(punti, aspetto) or "None"
         # la mano che si muove: dove è stata nell'ultimo secondo e con quale
         # forma è partita (aperta o con indice e medio alzati). Nel movimento
         # il modello la sfoca e sbaglia il gesto: la forma resta quella di
         # partenza finché un'altra non si vede per qualche fotogramma
         if gesto is not None:
             self.storia = [p for p in self.storia if t - p[0] <= 1.0] + [(t, x, y)]
-        forma = self.aggiorna_forma(t, gesto)
+        forma = self.aggiorna_forma(t, gesto_forma, gesto_forma != gesto)
         libero = self.in_ascolto(t) or self.liberi
         if gesto is not None and libero and forma and any(self.abilitato(f"{forma}_{d}") for d in DIREZIONI):
             d = self.sfoglia(t, x, y) if forma == "swipe" else self.spostamento(t, x, y)
@@ -455,7 +477,6 @@ class Macchina:
                 elif t - self.palmo_da[0] >= self.t_att:
                     self.palmo_da = None
                     self.ascolto_fino = t + self.t_ascolto
-                    self.azzera_movimento()
                     self.log(t, "in ascolto")
                     avviso(self.cfg, "In ascolto")
             self.gesto = None
@@ -580,6 +601,25 @@ def metriche_dita(punti, aspetto=4 / 3):
     piega = max(d(0, t) / (d(0, p) or 1e-6) for p, t in ((10, 12), (14, 16), (18, 20)))
     vx, vy = (punti[8][0] - punti[5][0]) * aspetto, punti[8][1] - punti[5][1]
     return d(5, 8) / palmo, d(0, 8) >= d(0, 6), piega, vx, vy
+
+
+def forma_dita(punti, aspetto=4 / 3):
+    """La forma della mano dalle dita, senza il modello: "Open_Palm" (indice,
+    medio e almeno un'altra tesa), "Victory" (indice e medio tesi, anulare e
+    mignolo piegati) o "". Nel movimento il modello dà spesso "None" o una
+    sicurezza bassa anche con la mano aperta: le dita invece si leggono bene."""
+    if len(punti) < 21:
+        return ""
+    d = lambda a, b: (((punti[a][0] - punti[b][0]) * aspetto) ** 2 + (punti[a][1] - punti[b][1]) ** 2) ** 0.5
+    r = [d(0, t) / (d(0, p) or 1e-6) for p, t in ((6, 8), (10, 12), (14, 16), (18, 20))]
+    tese = [x >= 1.12 for x in r]
+    if tese[0] and tese[1] and (tese[2] or tese[3]):
+        return "Open_Palm"
+    # vittoria: anulare e mignolo chiaramente piegati (con la mano girata nel
+    # movimento sembrano piegati a metà anche se la mano è aperta)
+    if r[0] >= 1.15 and r[1] >= 1.15 and r[2] <= 0.92 and r[3] <= 0.92:
+        return "Victory"
+    return ""
 
 
 def punta(punti, aspetto=4 / 3, estensione=0.55, piega_max=1.05):
@@ -798,7 +838,7 @@ def run(args):
     registro = None if args.dry_run else Registro()
     t0 = time.monotonic()
     ultima_mano = -100.0
-    qualita, ultimo_reset = [], -100.0
+    qualita, ultimo_reset, prec_q = [], -100.0, None
     prec = None
 
     def veloce(t):
@@ -846,9 +886,18 @@ def run(args):
             # mano letta male (punti storti, gesto mai riconosciuto) e non la
             # cerca più da capo: se per 2 s la mano c'è ma quasi mai un gesto
             # sicuro, il riconoscitore si riapre
-            qualita.append((t, gesto is not None, gesto not in (None, "None") and punteggio >= float(cfg["gesti"]["soglia"])))
-            qualita = [q for q in qualita if t - q[0] <= 2.0]
-            if not file_video and len(qualita) >= 10 and t - ultimo_reset > 5 and qualita[-1][0] - qualita[0][0] > 1.8:
+            # buona: un gesto sicuro, una forma leggibile dalle dita (anche con
+            # il modello incerto) o la mano che si muove (nel movimento il
+            # modello sbaglia, ma il tracciamento va bene: riaprirlo lì
+            # interrompeva i colpi)
+            mossa = bool(prec_q and punti and abs(x - prec_q[0]) + abs(y - prec_q[1]) > 0.02)
+            prec_q = (x, y) if punti else None
+            leggibile = bool(punti) and (forma_dita(punti, img.shape[1] / img.shape[0]) != "" or
+                                         punta(punti, img.shape[1] / img.shape[0]) != "")
+            qualita.append((t, gesto is not None, mossa or leggibile or
+                            (gesto not in (None, "None") and punteggio >= float(cfg["gesti"]["soglia"]))))
+            qualita = [q for q in qualita if t - q[0] <= 3.0]
+            if not file_video and len(qualita) >= 15 and t - ultimo_reset > 8 and qualita[-1][0] - qualita[0][0] > 2.7:
                 viste = sum(1 for q in qualita if q[1])
                 buone = sum(1 for q in qualita if q[2])
                 if viste >= 0.9 * len(qualita) and buone <= 0.15 * viste:
@@ -867,7 +916,7 @@ def run(args):
             # durante la taratura i gesti non fanno azioni (anche tra un
             # passo e l'altro: l'interfaccia tocca corewm-handy.pause)
             if not (registro and registro.in_pausa()):
-                m.passo(t, gesto, punteggio, x, y)
+                m.passo(t, gesto, punteggio, x, y, punti, img.shape[1] / img.shape[0])
             n += 1
             lavoro += time.monotonic() - inizio
             if stato:
@@ -1028,7 +1077,7 @@ def replay(args):
                     f"{h['g']}:{h['s']:.2f}" for h in r["hands"])
             print(f"{r['t']:8.2f} {gesto or '-':<12} {s:.2f} x={x:.2f} y={y:.2f}"
                   f"{' ASCOLTO' if m.in_ascolto(r['t']) else ''}{extra}", flush=True)
-        m.passo(r["t"], gesto, s, x, y)
+        m.passo(r["t"], gesto, s, x, y, punti, testa.get("aspect", 4 / 3))
 
 
 # --- taratura ---------------------------------------------------------------
@@ -1145,8 +1194,8 @@ def calibra(cartella):
             tratto = (ta, xa, tb, xb, segno) if veloce else None
     if len(sf) >= 5:
         if len(colpi) >= 2:
-            tara["v_sfoglia"] = round(_limita(0.6 * sorted(c[1] for c in colpi)[len(colpi) // 2], 0.3, 1.2), 3)
-            tara["d_sfoglia"] = round(_limita(0.6 * sorted(c[0] for c in colpi)[len(colpi) // 2], 0.08, 0.3), 3)
+            tara["v_sfoglia"] = round(_limita(0.6 * sorted(c[1] for c in colpi)[len(colpi) // 2], 0.6, 1.5), 3)
+            tara["d_sfoglia"] = round(_limita(0.6 * sorted(c[0] for c in colpi)[len(colpi) // 2], 0.12, 0.3), 3)
         else:
             avvisi.append("noflick")
     tara["v_sfoglia"] = max(tara["v_sfoglia"], round(1.6 * tara["v_quiete"], 3))
