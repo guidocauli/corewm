@@ -292,7 +292,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for c in &comandi {
         dati.esegui(c);
     }
+    // COREWM_DEBUG_PAUSE=1: un orologio ogni 100 ms misura quanto arriva in
+    // ritardo; un ritardo grande è un giro del ciclo fermo (con «lento:» nel
+    // registro si vede dove; senza, la pausa viene da fuori: kernel, GPU)
+    if std::env::var_os("COREWM_DEBUG_PAUSE").is_some() {
+        let mut atteso = std::time::Instant::now() + std::time::Duration::from_millis(100);
+        let _ = event_loop.handle().insert_source(
+            smithay::reexports::calloop::timer::Timer::from_duration(std::time::Duration::from_millis(100)),
+            move |_, _, _| {
+                let ora = std::time::Instant::now();
+                let ritardo = ora.saturating_duration_since(atteso);
+                if ritardo >= std::time::Duration::from_millis(50) {
+                    tracing::warn!("pausa del ciclo: {:.0} ms", ritardo.as_secs_f64() * 1000.0);
+                }
+                atteso = ora + std::time::Duration::from_millis(100);
+                smithay::reexports::calloop::timer::TimeoutAction::ToDuration(std::time::Duration::from_millis(100))
+            },
+        );
+    }
     event_loop.run(None, &mut dati, |dati| {
+        let _l = state::Lento::nuovo("fine giro (animazioni, elenchi, invio ai client)");
         let t0 = std::time::Instant::now();
         dati.elenchi_e_notifiche();
         dati.passo_animazioni();

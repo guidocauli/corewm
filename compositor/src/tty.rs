@@ -333,6 +333,7 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
     }));
 
     ciclo.insert_source(LibinputInputBackend::new(libinput), |mut ev, _, dati| {
+        let _l = crate::state::Lento::nuovo("input");
         match &mut ev {
             InputEvent::DeviceAdded { device } => {
                 // impostazioni di [input] (velocità, tocco, mancini…), anche dopo
@@ -390,6 +391,7 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
 
     ciclo.insert_source(avvisi_drm, |ev, _, dati| match ev {
         DrmEvent::VBlank(crtc) => {
+            let _l = crate::state::Lento::nuovo("vblank e disegno");
             if let Some(s) = dati.tty.as_mut().and_then(|t| t.schermi.get_mut(&crtc)) {
                 if let Err(e) = s.drm.frame_submitted() {
                     tracing::warn!("vblank: {e}");
@@ -410,6 +412,7 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
     //   fotogrammi pieni, e i client ridisegnano.
     let mut scarto = scarto_sonno();
     ciclo.insert_source(Timer::from_duration(Duration::from_millis(500)), move |_, _, dati| {
+        let _l = crate::state::Lento::nuovo("sorveglianza del disegno");
         let ora = scarto_sonno();
         if ora - scarto > 2.0 {
             tracing::info!("ritorno dalla sospensione ({:.0} s): ridisegno tutto", ora - scarto);
@@ -449,12 +452,22 @@ pub fn avvia(event_loop: &mut EventLoop<'static, Dati>, dati: &mut Dati) -> Resu
         TimeoutAction::ToDuration(Duration::from_millis(500))
     })?;
 
-    // monitor collegati o scollegati a caldo
+    // monitor collegati o scollegati a caldo. Alcuni driver mandano eventi
+    // «change» anche senza che cambi nulla (sondaggi periodici delle porte,
+    // risparmio energetico della GPU): prima si guarda lo stato già noto al
+    // kernel, senza sondare le porte (che può fermare tutto per decine di ms
+    // per porta); la scansione completa solo se un connettore è cambiato.
+    let mut noti = stato_connettori(dati);
     let udev = UdevBackend::new(&seat)?;
     ciclo.insert_source(udev, move |ev, _, dati| {
         if let UdevEvent::Changed { device_id } = ev {
             if device_id == nodo.dev_id() {
-                scansiona(dati);
+                let _l = crate::state::Lento::nuovo("evento udev della GPU");
+                let ora = stato_connettori(dati);
+                if ora != noti || ora.is_empty() {
+                    scansiona(dati);
+                    noti = stato_connettori(dati);
+                }
             }
         }
     })?;
@@ -517,8 +530,26 @@ fn riprendi(dati: &mut Dati) {
     }
 }
 
+/// Lo stato dei connettori come lo sa già il kernel (senza sondare le porte):
+/// connettore, collegato, numero di modi.
+fn stato_connettori(dati: &Dati) -> Vec<(u32, bool, usize)> {
+    let Some(t) = dati.tty.as_ref() else { return Vec::new() };
+    let drm = t.gestore.device();
+    let mut v: Vec<(u32, bool, usize)> = drm
+        .resource_handles()
+        .map(|r| r.connectors().to_vec())
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|c| drm.get_connector(c, false).ok())
+        .map(|i| (u32::from(i.handle()), i.state() == connector::State::Connected, i.modes().len()))
+        .collect();
+    v.sort();
+    v
+}
+
 /// Allinea le uscite ai connettori collegati.
 fn scansiona(dati: &mut Dati) {
+    let _l = crate::state::Lento::nuovo("monitor: controllo dei connettori");
     let st = &mut *dati;
     let Some(mut t) = st.tty.take() else { return };
     let dh = st.display_handle.clone();

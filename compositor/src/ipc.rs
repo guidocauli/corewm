@@ -138,6 +138,7 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm) -> std::io::Res
                             continue;
                         }
                         let t0 = std::time::Instant::now();
+                        let _l = crate::state::Lento::con("comando IPC", richiesta["cmd"].as_str().unwrap_or("?").to_string());
                         let risposta = esegui(dati, &richiesta);
                         let _ = (&**flusso).write_all(format!("{risposta}\n").as_bytes());
                         crate::state::misura_ipc(richiesta["cmd"].as_str().unwrap_or("?"), t0.elapsed());
@@ -643,6 +644,7 @@ pub fn notifica(st: &mut CoreWm) {
         return;
     }
     let t0 = std::time::Instant::now();
+    let _l = crate::state::Lento::nuovo("notifica agli iscritti IPC");
     notifica_ora(st);
     crate::state::misura_ipc("(notifica agli iscritti)", t0.elapsed());
 }

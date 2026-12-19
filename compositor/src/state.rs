@@ -706,6 +706,7 @@ impl CoreWm {
         .expect("sorgente del socket");
         lh.insert_source(Generic::new(display, Interest::READ, Mode::Level), |_, display, dati| {
             // Sicurezza: il display non viene mai distrutto mentre il ciclo gira
+            let _l = crate::state::Lento::nuovo("client Wayland");
             unsafe {
                 display.get_mut().dispatch_clients(dati).unwrap();
             }
@@ -4034,4 +4035,33 @@ pub fn misura_ipc(cmd: &str, d: std::time::Duration) {
             c.0 = Some(Instant::now());
         }
     });
+}
+
+/// Sezioni lente del ciclo di ION: sopra la soglia finiscono nel registro
+/// (sempre, costa due letture dell'orologio). Servono a trovare gli scatti:
+/// un giro del ciclo che dura troppo ferma anche il puntatore.
+pub const SOGLIA_LENTO: std::time::Duration = std::time::Duration::from_millis(40);
+
+pub struct Lento {
+    cosa: &'static str,
+    dettaglio: String,
+    t0: Instant,
+}
+
+impl Lento {
+    pub fn nuovo(cosa: &'static str) -> Lento {
+        Lento { cosa, dettaglio: String::new(), t0: Instant::now() }
+    }
+    pub fn con(cosa: &'static str, dettaglio: impl Into<String>) -> Lento {
+        Lento { cosa, dettaglio: dettaglio.into(), t0: Instant::now() }
+    }
+}
+
+impl Drop for Lento {
+    fn drop(&mut self) {
+        let d = self.t0.elapsed();
+        if d >= SOGLIA_LENTO {
+            tracing::warn!("lento: {} {} {:.0} ms", self.cosa, self.dettaglio, d.as_secs_f64() * 1000.0);
+        }
+    }
 }
