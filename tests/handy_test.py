@@ -56,10 +56,10 @@ class Prova(unittest.TestCase):
     def test_spostamenti_verticali(self):
         self.per(0.8, "Open_Palm", y=0.6)
         self.per(0.4, "Open_Palm", y=0.6, dy=-0.3)
-        self.assertEqual(self.fatte, ["action:focus-up"])
+        self.assertEqual(self.fatte, ["workspace:-1"])
         self.per(1.0, "Open_Palm", y=0.3)              # ferma (resta in ascolto)
         self.per(0.4, "Open_Palm", y=0.3, dy=0.3)
-        self.assertEqual(self.fatte, ["action:focus-up", "action:focus-down"])
+        self.assertEqual(self.fatte, ["workspace:-1", "workspace:+1"])
 
     def test_ritorno_e_diagonale(self):
         self.per(0.8, "Open_Palm", x=0.3)
@@ -93,10 +93,47 @@ class Prova(unittest.TestCase):
         self.assertEqual(self.fatte, ["action:move-down"])
 
     def test_movimento_lungo_piu_passi(self):
-        # scorrere una colonna: un movimento lungo, più passi, senza tornare
+        # trascinare con indice e medio: un movimento lungo, più passi
         self.per(0.8, "Open_Palm", y=0.15)
-        self.per(1.0, "Open_Palm", y=0.15, dy=0.7)
-        self.assertEqual(self.fatte, ["action:focus-down"] * 4)
+        self.per(1.0, "Victory", y=0.15, dy=0.7)
+        self.assertEqual(self.fatte, ["action:move-down"] * 4)
+
+    def test_sfogliare_un_colpo_solo(self):
+        # un colpo lungo della mano aperta fa un'azione sola
+        self.per(0.8, "Open_Palm", x=0.2)
+        self.per(0.5, "Open_Palm", x=0.2, dx=0.6)
+        self.assertEqual(self.fatte, ["action:focus-right"])
+        # lento: non è un colpo
+        self.per(0.6, "Open_Palm", x=0.8)
+        self.per(2.0, "Open_Palm", x=0.8, dx=-0.5)
+        self.assertEqual(self.fatte, ["action:focus-right"])
+
+    def test_puntare(self):
+        # l'indice che punta a destra, tenuto: il fuoco, poi si ripete
+        self.per(0.8, "Open_Palm")
+        self.per(0.4, "point_right")
+        self.assertEqual(self.fatte, ["action:focus-right"])
+        self.per(0.4, "point_right")                    # prima ripetizione dopo 0,6 s
+        self.assertEqual(len(self.fatte), 1)
+        self.per(1.0, "point_right")
+        self.assertGreaterEqual(len(self.fatte), 3)
+
+    def test_geometria_indice(self):
+        # 21 punti: polso, pollice, indice teso verso destra, altre dita piegate
+        P = [(0.5, 0.6)] * 21
+        P = list(P)
+        P[0] = (0.40, 0.60)
+        for i, p in zip((5, 6, 7, 8), ((0.48, 0.52), (0.53, 0.52), (0.57, 0.52), (0.61, 0.52))):
+            P[i] = p
+        for mcp, pip, dip, tip in ((9, 10, 11, 12), (13, 14, 15, 16), (17, 18, 19, 20)):
+            P[mcp], P[pip], P[dip], P[tip] = (0.48, 0.56), (0.52, 0.57), (0.50, 0.60), (0.47, 0.60)
+        self.assertEqual(gesti.punta(P), "right")
+        su = [(0.5 + (y - 0.6), 0.6 - (x - 0.4)) for x, y in P]   # ruotata: verso l'alto
+        su = [(0.4 + (p[0] - 0.4) * 0.75, p[1]) for p in su]          # coordinate 4:3
+        self.assertEqual(gesti.punta(su), "up")
+        aperta = list(P)
+        aperta[12] = (0.62, 0.56)                               # medio teso: non punta
+        self.assertEqual(gesti.punta(aperta), "")
 
     def test_ritorno_poi_cambio_verso(self):
         self.per(0.8, "Open_Palm", x=0.3)
@@ -129,7 +166,8 @@ class Prova(unittest.TestCase):
             f.write('[azioni]\nswipe_left = "workspace:-1"\nswipe_right = "workspace:+1"\n')
         c = gesti.leggi_config(f.name)
         os.unlink(f.name)
-        self.assertEqual((c["azioni"]["swipe_left"], c["azioni"]["swipe_up"]), ("action:focus-left", "action:focus-up"))
+        self.assertEqual((c["azioni"]["swipe_left"], c["azioni"]["swipe_up"]), ("action:focus-left", "workspace:-1"))
+        self.assertIn("point_down", c["gesti"]["ripetibili"])
 
     def test_soglia(self):
         self.per(0.8, "Open_Palm", punteggio=0.3)

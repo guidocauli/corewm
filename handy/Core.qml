@@ -111,8 +111,11 @@ Singleton {
         { id: "Thumb_Down", key: "ui.hd_g_pollice_giu", ripetibile: true },
         { id: "Victory", key: "ui.hd_g_vittoria", ripetibile: true },
         { id: "Closed_Fist", key: "ui.hd_g_pugno", ripetibile: true },
-        { id: "Pointing_Up", key: "ui.hd_g_indice", ripetibile: true },
         { id: "ILoveYou", key: "ui.hd_g_corna", ripetibile: true },
+        { id: "point_left", key: "ui.hd_g_punta_sinistra", ripetibile: true },
+        { id: "point_right", key: "ui.hd_g_punta_destra", ripetibile: true },
+        { id: "point_up", key: "ui.hd_g_punta_su", ripetibile: true },
+        { id: "point_down", key: "ui.hd_g_punta_giu", ripetibile: true },
         { id: "swipe_left", key: "ui.hd_g_sinistra", ripetibile: false },
         { id: "swipe_right", key: "ui.hd_g_destra", ripetibile: false },
         { id: "swipe_up", key: "ui.hd_g_su", ripetibile: false },
@@ -151,15 +154,17 @@ Singleton {
     // --- configurazione (gli stessi valori di serie del motore) ----------------
     readonly property var predefinita: ({
         gesti: { camera: "0", fps: 20, fps_riposo: 6, attivazione: 0.4, ascolto: 3.0, tenuta: 0.2, passo: 0.15, mano_vicina: true, ripeti: 0.45,
-                 soglia: 0.5, sempre_in_ascolto: false, accendi_webcam: true, avvisi: true, anteprima: true, ripetibili: ["Thumb_Up", "Thumb_Down"] },
+                 soglia: 0.5, sempre_in_ascolto: false, accendi_webcam: true, avvisi: true, anteprima: true, ripetibili: ["Thumb_Up", "Thumb_Down", "point_left", "point_right", "point_up", "point_down"] },
         azioni: { Thumb_Up: "action:volume-up", Thumb_Down: "action:volume-down", Victory: "action:play-pause",
-                  Closed_Fist: "action:mute", Pointing_Up: "action:expose", ILoveYou: "",
+                  Closed_Fist: "action:mute", ILoveYou: "action:expose",
+                  point_left: "action:focus-left", point_right: "action:focus-right",
+                  point_up: "action:focus-up", point_down: "action:focus-down",
                   swipe_left: "action:focus-left", swipe_right: "action:focus-right",
-                  swipe_up: "action:focus-up", swipe_down: "action:focus-down",
+                  swipe_up: "workspace:-1", swipe_down: "workspace:+1",
                   victory_left: "action:move-left", victory_right: "action:move-right",
                   victory_up: "action:move-up", victory_down: "action:move-down" },
-        abilitati: { Thumb_Up: true, Thumb_Down: true, Victory: true, Closed_Fist: true, Pointing_Up: true,
-                     ILoveYou: false, swipe_left: true, swipe_right: true, swipe_up: true, swipe_down: true,
+        abilitati: { Thumb_Up: true, Thumb_Down: true, Victory: true, Closed_Fist: true, ILoveYou: true,
+                     point_left: true, point_right: true, point_up: true, point_down: true, swipe_left: true, swipe_right: true, swipe_up: true, swipe_down: true,
                      victory_left: true, victory_right: true, victory_up: true, victory_down: true }
     })
     property var conf: JSON.parse(JSON.stringify(predefinita))
@@ -215,6 +220,10 @@ Singleton {
             if (u.azioni && u.azioni.swipe_up === undefined && u.azioni.swipe_left === "workspace:-1" && u.azioni.swipe_right === "workspace:+1") {
                 c.azioni.swipe_left = "action:focus-left"; c.azioni.swipe_right = "action:focus-right"
             }
+            // da una versione senza l'indice che punta: si ripete tenendolo
+            if (u.azioni && u.azioni.point_left === undefined)
+                c.gesti.ripetibili = (c.gesti.ripetibili || []).concat(
+                    ["point_left", "point_right", "point_up", "point_down"].filter(x => (c.gesti.ripetibili || []).indexOf(x) < 0))
             root.conf = c
             root.confLetta = true
         }
