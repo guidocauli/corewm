@@ -15,6 +15,7 @@ Item {
     property var tutte: []
     property var vista: []
     property int scelta: 0
+    signal chiuso()
 
     function apri(voci) {
         tutte = (voci || []).map(v => Object.assign({ cerca: (String(v.tipo || "") + " " + String(v.testo || "")).toLowerCase() }, v))
@@ -23,7 +24,7 @@ Item {
         visible = true
         Qt.callLater(() => casella.forceActiveFocus())
     }
-    function chiudi() { visible = false }
+    function chiudi() { if (!visible) return; visible = false; chiuso() }
     function filtra() {
         const parole = casella.text.toLowerCase().split(/\s+/).filter(p => p)
         vista = parole.length === 0 ? tutte : tutte.filter(v => parole.every(p => v.cerca.indexOf(p) >= 0))

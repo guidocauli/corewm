@@ -74,7 +74,7 @@ Singleton {
         if (s === undefined) s = chiave
         let i = 1
         const args = arguments
-        return s.replace(/%[sdq]/g, function () { return i < args.length ? String(args[i++]) : "" })
+        return s.replace(/%[sdq%]/g, function (m) { return m === "%%" ? "%" : i < args.length ? String(args[i++]) : "" })
     }
     function trN(chiave, n) {
         const k = n === 1 && testi[chiave + "_1"] !== undefined ? chiave + "_1" : chiave

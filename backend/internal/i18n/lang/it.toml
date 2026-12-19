@@ -2440,6 +2440,9 @@ mo_meta_processo = "Processo"
 mo_meta_scenario = "Scenario"
 mo_meta_sezione = "Sezione"
 mo_meta_spazio = "Spazio occupato"
+fm_analizza_spazio = "Analizza lo spazio occupato (Monarch)"
+fm_recenti_vai = "Visitata di recente"
+fm_spazio_monarch = "Spazio occupato"
 
 [msg]
 "key: an absolute path or ~/…" = "chiave: un percorso assoluto o ~/…"

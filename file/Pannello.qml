@@ -628,6 +628,7 @@ FocusScope {
         if (uno && uno.dir) {
             voci.push({ text: Core.tr("ui.fm_apri_altro_pannello"), azione: () => finestra.apriNellAltro(pan, pan.luogo, uno.path) })
             voci.push({ text: Core.tr("ui.fm_terminale_qui"), azione: () => pan.terminaleQui(uno.path) })
+            if (pan.luogo === "" && Core.monarch) voci.push({ text: Core.tr("ui.fm_analizza_spazio"), azione: () => Core.analizzaSpazio(uno.path) })
         }
         if (uno && eseguibile(uno)) {
             voci.push({ text: Core.tr("ui.fm_esegui"), azione: () => pan.esegui(uno, false) })
@@ -721,6 +722,7 @@ FocusScope {
             { text: Core.tr("ui.fm_copia_percorso"), azione: () => Core.copiaTesto(pan.luogo === "" ? pan.percorso : pan.luogo + ":" + pan.percorso) }
         ]
         if (luogo === "") voci.push({ text: Core.tr("ui.fm_segnalibro"), azione: () => finestra.segnalibro(pan.percorso) })
+        if (luogo === "" && Core.monarch && !nelCestino) voci.push({ text: Core.tr("ui.fm_analizza_spazio"), azione: () => Core.analizzaSpazio(pan.percorso) })
         if (Core.pgp) voci.push({ text: Core.tr("ui.fm_pgp_chiavi") + "…", azione: () => finestra.pgp(pan, "chiavi", []) })
         if (nelCestino) voci.push({ separatore: true }, { text: Core.tr("ui.fm_svuota_cestino"), pericolo: true, azione: () => finestra.svuotaCestino() })
         voci.push({ separatore: true }, { text: Core.tr("ui.fm_proprieta"), azione: () => finestra.proprieta(pan, [{ name: pan.percorso.replace(/^.*\//, "") || "/", path: pan.percorso, dir: true, type: "dir" }]) })

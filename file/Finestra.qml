@@ -302,6 +302,7 @@ Item {
         const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier
         if (e.key === Qt.Key_Tab && doppio) { altro.attivato(); altro.forceActiveFocus(); return true }
         if (ctrl && e.key === Qt.Key_L) { attivo.modificaPercorso(); return true }
+        if (ctrl && e.key === Qt.Key_K) { vaiA.apri(mete()); return true }
         if (ctrl && e.key === Qt.Key_F) { campoCerca.forceActiveFocus(); campoCerca.selectAll(); return true }
         if (ctrl && e.key === Qt.Key_Q) { Qt.quit(); return true }
         if (ctrl && e.key === Qt.Key_W) { Qt.quit(); return true }
@@ -322,6 +323,25 @@ Item {
         if (e.key === Qt.Key_F5 && doppio) { versoAltro(attivo, false); return true }
         if (e.key === Qt.Key_F6 && doppio) { versoAltro(attivo, true); return true }
         return false
+    }
+    // Vai a… (Ctrl+K): luoghi, segnalibri, volumi, dischi, host, montaggi e le
+    // cartelle visitate di recente
+    function mete() {
+        const r = []
+        const g = laterale.gruppi
+        const tipi = { place: "ui.fm_luoghi", bookmark: "ui.fm_segnalibri", volume: "ui.fm_volumi", disks: "ui.fm_dispositivi", net: "ui.fm_host" }
+        for (const gr of g)
+            for (const v of gr.entries)
+                r.push({ tipo: Core.tr(tipi[gr.type] || gr.title), testo: laterale.nome(v, gr.type) + (v.path && gr.type !== "place" ? "  " + v.path : ""),
+                         azione: () => laterale.apri(v, gr.type, false) })
+        const visti = {}
+        for (const t of attivo.indietro.slice().reverse()) {
+            const k = t.place + ":" + t.path
+            if (visti[k] || !t.path) continue
+            visti[k] = true
+            r.push({ tipo: Core.tr("ui.fm_recenti_vai"), testo: (t.place ? t.place + ":" : "") + t.path, azione: () => { fin.mostraDischi = false; attivo.vai(t.place, t.path) } })
+        }
+        return r
     }
     function zoom(d) {
         const misure = [16, 24, 32, 48, 64, 96, 128]
@@ -630,6 +650,7 @@ Item {
     DialogoArchivio { id: dialogoArchivio; anchors.fill: parent; finestra: fin }
     DialogoPgp { id: dialogoPgp; anchors.fill: parent; finestra: fin }
     OpzioniVista { id: opzioni; anchors.fill: parent; finestra: fin; onApertoChanged: if (!aperto) fin.attivo.forceActiveFocus() }
+    VaiA { id: vaiA; onChiuso: fin.attivo.forceActiveFocus() }
 
     // il fumetto dei suggerimenti, sopra tutto
     Rectangle {

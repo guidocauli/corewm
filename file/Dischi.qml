@@ -132,6 +132,12 @@ Smussato {
                                         testo: Core.tr("ui.fm_apri")
                                         onPremuto: vista.apri(parte.punto)
                                     }
+                                    // lo spazio occupato del file system, in Monarch
+                                    Tastino {
+                                        visible: parte.montata && !!Core.monarch
+                                        testo: Core.tr("ui.fm_spazio_monarch")
+                                        onPremuto: Core.analizzaSpazio(parte.punto)
+                                    }
                                     Tastino {
                                         visible: !parte.montata && vista.montabile(parte.modelData) && vista.dati.udisks
                                         testo: Core.tr("ui.fm_monta")
@@ -382,7 +388,7 @@ Smussato {
                         source: Quickshell.iconPath(vista.iconaCategoria(mont.modelData.category), true) || Quickshell.iconPath("folder", true)
                     }
                     Column {
-                        x: 36; width: parent.width - 36 - 230
+                        x: 36; width: parent.width - 36 - 230 - (Core.monarch ? 120 : 0)
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 2
                         Text {
@@ -416,7 +422,15 @@ Smussato {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: vista.apri(mont.modelData.point)
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                        // clic: apre; clic centrale: lo spazio occupato in Monarch
+                        onClicked: m => { if (m.button === Qt.MiddleButton) Core.analizzaSpazio(mont.modelData.point); else vista.apri(mont.modelData.point) }
+                    }
+                    Tastino {
+                        anchors { right: parent.right; rightMargin: 222; verticalCenter: parent.verticalCenter }
+                        visible: !!Core.monarch && (mont.modelData.category === "disk" || mont.modelData.category === "removable" || mont.modelData.category === "network")
+                        testo: Core.tr("ui.fm_spazio_monarch")
+                        onPremuto: Core.analizzaSpazio(mont.modelData.point)
                     }
                 }
             }

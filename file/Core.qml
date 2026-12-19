@@ -72,7 +72,7 @@ Singleton {
         if (s === undefined) s = chiave
         let i = 1
         const args = arguments
-        return s.replace(/%[sdq]/g, function () { return i < args.length ? String(args[i++]) : "" })
+        return s.replace(/%[sdq%]/g, function (m) { return m === "%%" ? "%" : i < args.length ? String(args[i++]) : "" })
     }
     // come tr, ma con la forma singolare (chiave_1) quando n è 1
     function trN(chiave, n) {
@@ -133,6 +133,15 @@ Singleton {
         onTriggered: { procTema.avvia(); procConfig.avvia() }
     }
     Component.onCompleted: { procTesti.avvia(); procTema.avvia(); procConfig.avvia(); aggiornaIndice() }
+
+    // Monarch (se installato): l'analisi dello spazio occupato di una cartella
+    property string monarch: ""
+    Process {
+        running: true
+        command: ["sh", "-c", "command -v corewm-monarch"]
+        stdout: StdioCollector { onStreamFinished: root.monarch = text.trim().split("\n")[0] }
+    }
+    function analizzaSpazio(p) { if (monarch) Quickshell.execDetached([monarch, "space", p]) }
 
     // --- indice dei documenti (Core:Index, corewm-index) ---------------------
     // facoltativo: senza il programma le sue funzioni non compaiono

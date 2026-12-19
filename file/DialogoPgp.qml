@@ -365,7 +365,14 @@ Item {
                     Row {
                         width: parent.width
                         spacing: 8
-                        CampoTesto { id: daImportare; width: parent.width - 110; aiuto: Core.tr("ui.fm_pgp_importa_aiuto") }
+                        // il file della chiave: scritto o scelto con il selettore comune
+                        CampoPercorso {
+                            id: daImportare; width: parent.width - 110; aiuto: Core.tr("ui.fm_pgp_importa_aiuto")
+                            modo: "file"; tilde: false
+                            inizio: pan && pan.percorso ? pan.percorso : "~"
+                            filtro: n => /\.(asc|key|pub|gpg|pgp)$/i.test(n)
+                            onInvio: d.importa(daImportare.testo.trim())
+                        }
                         Pulsante { implicitHeight: 32; dimensione: 11; testo: Core.tr("ui.fm_pgp_importa_bottone"); onPremuto: d.importa(daImportare.testo.trim()) }
                     }
                 }

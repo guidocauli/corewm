@@ -66,7 +66,7 @@ Singleton {
         if (s === undefined) s = chiave
         let i = 1
         const args = arguments
-        return s.replace(/%[sdq]/g, function () { return i < args.length ? String(args[i++]) : "" })
+        return s.replace(/%[sdq%]/g, function (m) { return m === "%%" ? "%" : i < args.length ? String(args[i++]) : "" })
     }
     function valoreConfig(chiave) {
         const i = chiave.indexOf(".")
