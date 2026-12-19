@@ -34,6 +34,7 @@ import (
 	"corewm/internal/fm"
 	"corewm/internal/hosts"
 	"corewm/internal/i18n"
+	"corewm/internal/portal"
 	"corewm/internal/recent"
 	"corewm/internal/scenarios"
 	"corewm/internal/search"
@@ -534,6 +535,30 @@ func run(cmd string, args []string) error {
 
 	case "dbus-bridge":
 		return dbusBridge(args)
+
+	case "choose":
+		return choose(args)
+
+	case "places":
+		// i luoghi del selettore di file (home, cartelle, segnalibri, dischi)
+		p := portal.Places("")
+		if jsonOut {
+			return json.NewEncoder(os.Stdout).Encode(p)
+		}
+		for _, x := range p {
+			fmt.Printf("%s\t%s\n", x.Name, x.Path)
+		}
+		return nil
+
+	case "portal":
+		// portal [--idle SEC]: senza richieste per SEC secondi esce (0: mai)
+		idle := 300
+		if len(args) == 2 && args[0] == "--idle" {
+			if n, err := strconv.Atoi(args[1]); err == nil && n >= 0 {
+				idle = n
+			}
+		}
+		return portal.Serve(time.Duration(idle) * time.Second)
 
 	case "window":
 		// window AZIONE ID: close, float, minimize, restore, maximize,

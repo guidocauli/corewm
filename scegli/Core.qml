@@ -1,0 +1,90 @@
+// Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+//
+// Stato del selettore di file a sé (corewm-scegli, il portale dei file):
+// tema, opzioni e testi da corewmctl. Offre ai componenti comuni della
+// shell (SceltaFile, Pulsante…) gli stessi nomi del Core della shell.
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: root
+
+    readonly property string ctl: Quickshell.env("COREWM_CTL") || "corewmctl"
+
+    // --- tema e testi (come la shell) ---------------------------------------
+    property var tema: ({
+        name: "next",
+        colors: {
+            background: "#06080e", surface: "#0a1018", panel: "#0f2a36",
+            inactive_line: "#1f3242", text: "#d8f6ff", dim_text: "#7f97ab",
+            accent: "#19f0ff", critical: "#ff2bd6", maintenance: "#ffb020",
+            production: "#ff2bd6", test: "#19f0ff"
+        },
+        shapes: { gap: 8, line: 1, bevel: 9, animation_ms: 120, transparency: 0, particles: true },
+        fonts: { titles: "CoreHack Mono", mono: "CoreHack Mono" }
+    })
+    readonly property var c: tema.colors
+    readonly property var forme: tema.shapes
+    readonly property string fontTitoli: tema.fonts.titles
+    readonly property string fontMono: tema.fonts.mono
+    readonly property int anim: forme.animation_ms
+    property var testi: ({})
+    property string lingua: "it"
+    property var config: ({})
+    property string errore: ""
+
+    function alfa(colore, a) { const q = Qt.color(colore); return Qt.rgba(q.r, q.g, q.b, a) }
+    // icona del tema per nome (Tendina della shell; le icone originali dei
+    // programmi le conosce solo la shell)
+    function iconaPerNome(n) { return n ? Quickshell.iconPath(n, true) : "" }
+    readonly property real gradiente: (config.gradient === undefined || config.gradient === null ? 100 : Number(config.gradient)) / 100
+    // gradiente dei pulsanti: in proporzione al generale (-1 o assente = uguale)
+    readonly property real gradientePulsanti: (config.button_gradient === undefined || config.button_gradient === null
+        || Number(config.button_gradient) < 0) ? gradiente : Math.min(2, gradiente * Number(config.button_gradient) / 100)
+    function piuChiaro(c, k) { return Qt.lighter(c, 1 + 0.14 * (k === undefined ? gradiente : k)) }
+    function piuScuro(c, k) { return Qt.darker(c, 1 + 0.25 * (k === undefined ? gradiente : k)) }
+    property int giroForme: 0
+    function forza(colore) {
+        const q = Qt.color(colore)
+        return Qt.rgba(q.r, q.g, q.b, Math.max(0, q.a - (giroForme % 2) * 0.002))
+    }
+    function risincronizza() { giri.volte = 0; giri.restart() }
+    Timer {
+        id: giri
+        interval: 90; repeat: true; running: true
+        property int volte: 0
+        onTriggered: { root.giroForme++; if (++volte >= 4) stop() }
+    }
+    function tr(chiave) {
+        let s = testi[chiave]
+        if (s === undefined) s = chiave
+        let i = 1
+        const args = arguments
+        return s.replace(/%[sdq]/g, function () { return i < args.length ? String(args[i++]) : "" })
+    }
+    function valoreConfig(chiave) { return config[chiave] }
+    function salvaConfig(chiave, valore) {}
+    function paginaInScorrimento() { return false }
+    function segnaScorrimento() {}
+
+    // --- chiamate a corewmctl ------------------------------------------------
+    component Chiamata: Process {
+        id: p
+        property var fatto: function (d) {}
+        function avvia() { running = false; running = true }
+        stdout: StdioCollector {
+            onStreamFinished: { if (!text) return; try { p.fatto(JSON.parse(text)) } catch (e) { p.fatto(null) } }
+        }
+    }
+    Chiamata { id: procTema; command: [root.ctl, "--json", "theme"]; fatto: d => { if (d && d.colors) root.tema = d } }
+    Chiamata { id: procConfig; command: [root.ctl, "--json", "config"]; fatto: d => { if (d) root.config = d } }
+    Chiamata { id: procTesti; command: [root.ctl, "--json", "texts"]; fatto: d => { if (d) { root.testi = d.texts; root.lingua = d.language } } }
+
+    // il carattere di Core:WM dalla cartella del selettore
+    FontLoader { source: Qt.resolvedUrl("CoreHackMono.ttf") }
+
+    Component.onCompleted: { procTesti.avvia(); procTema.avvia(); procConfig.avvia() }
+}

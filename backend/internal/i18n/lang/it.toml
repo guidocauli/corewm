@@ -213,6 +213,10 @@ Scenari, temi e lingue
                                 riposo dei monitor (DPMS); l'attività li riaccende
   power                         stato di alimentazione: inattività, batteria, coperchio
   dbus-bridge [NOME…]           inoltra i portachiavi dal bus dell'utente al bus della console
+  choose [--folder|--save NOME] [--multiple] [--title T] [--dir D] [--filter "NOME:*.a,*.b"]…
+                                sceglie file o una cartella con il selettore di Core:WM (un percorso per riga)
+  portal [--idle SEC]           backend dei file di xdg-desktop-portal (attivazione D-Bus)
+  places                        luoghi del selettore di file (home, cartelle, segnalibri, dischi)
   langs                         elenca le lingue disponibili
   lang-set CODICE               sceglie la lingua
   texts [LINGUA]                testi dell'interfaccia (per la shell)
@@ -2390,6 +2394,18 @@ fm_azione_salva = "Salva"
 fm_arc_sostituire_titolo = "Sostituire il contenuto"
 fm_arc_sostituire_testo = "In %s ci sono già questi file e cartelle: saranno sostituiti da quelli dell'archivio (le cartelle per intero, con il loro contenuto)."
 fm_arc_e_altri = "… e altri %d"
+file_salva = "SALVA COME"
+file_luogo_home = "Home"
+file_luogo_segnalibri = "SEGNALIBRI"
+file_luogo_dischi = "DISCHI"
+file_luogo_radice = "/ (radice)"
+file_luogo_sistema = "SISTEMA"
+file_cartella_vuota = "Cartella vuota"
+file_nome = "Nome"
+file_scelti_n = "%d file scelti"
+vai_a_ph = "Vai a… (vista, elemento, azione)"
+vai_a_niente = "Nessuna destinazione"
+vai_a_aiuto = "↑ ↓ per scegliere · Invio per andare · Esc per chiudere"
 
 [msg]
 "key: an absolute path or ~/…" = "chiave: un percorso assoluto o ~/…"
@@ -2560,6 +2576,13 @@ fm_arc_e_altri = "… e altri %d"
 "scenario %q: %d windows\n" = "scenario %q: %d finestre\n"
 "%s does not support a separate profile" = "%s non permette un profilo separato"
 "%s: %s is not installed" = "%s: %s non è installato"
+"choice cancelled" = "scelta annullata"
+"file chooser not installed (share/corewm/scegli)" = "selettore dei file non installato (share/corewm/scegli)"
+"quickshell (qs) not found" = "quickshell (qs) non trovato"
+"file chooser: %v: %s" = "selettore dei file: %v: %s"
+"%s is already served by another process" = "%s è già servito da un altro processo"
+"choose: unknown option %s" = "choose: opzione sconosciuta %s"
+"choose: %s needs a value" = "choose: %s vuole un valore"
 "dbus-bridge: DBUS_SESSION_BUS_ADDRESS and the user bus are required" = "dbus-bridge: servono DBUS_SESSION_BUS_ADDRESS e il bus dell'utente"
 "corewmctl dbus-bridge: %s forwarded from the user bus\n" = "corewmctl dbus-bridge: %s inoltrato dal bus dell'utente\n"
 "invalid mode: %s (e.g. 2560x1440@60)" = "modo non valido: %s (es. 2560x1440@60)"

@@ -1,0 +1,6 @@
+# Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# Il selettore dei file di Core:WM per xdg-desktop-portal (corewmctl portal).
+[portal]
+DBusName=org.freedesktop.impl.portal.desktop.corewm
+Interfaces=org.freedesktop.impl.portal.FileChooser
+UseIn=corewm

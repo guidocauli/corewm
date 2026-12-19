@@ -1,0 +1,9 @@
+#!/bin/sh
+# corewm-portal — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# Avvia il selettore dei file di Core:WM per xdg-desktop-portal (attivazione
+# D-Bus): corewmctl portal, dall'installazione dell'utente o del sistema.
+for c in "${COREWM_CTL:-}" "$HOME/.local/bin/corewmctl" "$(command -v corewmctl 2>/dev/null)" @SISTEMA@/bin/corewmctl; do
+    [ -n "$c" ] && [ -x "$c" ] && exec "$c" portal
+done
+echo "corewm-portal: corewmctl not found" >&2
+exit 1

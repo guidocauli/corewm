@@ -213,6 +213,10 @@ Scenarios, themes and languages
                                 monitor power saving (DPMS); activity turns them back on
   power                         power status: idle time, battery, lid
   dbus-bridge [NAME…]           forward keyrings from the user bus to the console bus
+  choose [--folder|--save NAME] [--multiple] [--title T] [--dir D] [--filter "NAME:*.a,*.b"]…
+                                choose files or a folder with the Core:WM chooser (one path per line)
+  portal [--idle SEC]           xdg-desktop-portal file chooser backend (D-Bus activation)
+  places                        places of the file chooser (home, folders, bookmarks, drives)
   langs                         list available languages
   lang-set CODE                 choose the language
   texts [LANG]                  interface strings (for the shell)
@@ -2385,3 +2389,15 @@ fm_azione_salva = "Save"
 fm_arc_sostituire_titolo = "Replace the contents"
 fm_arc_sostituire_testo = "In %s these files and folders already exist: they will be replaced by the ones in the archive (folders entirely, with their contents)."
 fm_arc_e_altri = "… and %d more"
+file_salva = "SAVE AS"
+file_luogo_home = "Home"
+file_luogo_segnalibri = "BOOKMARKS"
+file_luogo_dischi = "DRIVES"
+file_luogo_radice = "/ (root)"
+file_luogo_sistema = "SYSTEM"
+file_cartella_vuota = "Empty folder"
+file_nome = "Name"
+file_scelti_n = "%d files selected"
+vai_a_ph = "Go to… (view, item, action)"
+vai_a_niente = "No destination"
+vai_a_aiuto = "↑ ↓ to choose · Enter to go · Esc to close"

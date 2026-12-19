@@ -12,11 +12,13 @@ PROJDIR   := $(PREFIX)/share/corewm/project
 # la vecchia Morrigan dentro Core:WM (si toglie all'installazione)
 MORRIGANDIR := $(PREFIX)/share/corewm/morrigan
 MONARCHDIR  := $(PREFIX)/share/corewm/monarch
+# il selettore dei file a sé (corewmctl choose, il portale dei file)
+SCEGLIDIR   := $(PREFIX)/share/corewm/scegli
 INTIDIR     := $(PREFIX)/share/corewm/inti
 # componenti della shell usati anche da Inti, oltre ai COMUNI
 COMUNI_INTI := Titoletto SelettoreColore
 # componenti della shell usati anche da Core:File
-COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina SceltaFile CampoPercorso
+COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina SceltaFile CampoPercorso Briciole Cronologia VaiA
 # client OAuth di Core:Cal per gli account normali di Google e Microsoft:
 # da oauth.env (fuori dal repository, vedi oauth.env.example) o dall'ambiente
 -include oauth.env
@@ -27,7 +29,7 @@ CAL_LDFLAGS := -X corewm/internal/cal.GoogleClientID=$(COREWM_GOOGLE_CLIENT_ID) 
 # mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
 export GOTOOLCHAIN ?= auto
 
-.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files monarch-files inti-files dist dist-bin pacchetti clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
+.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files monarch-files inti-files scegli-files dist dist-bin pacchetti clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
 
 all: build
 
@@ -76,6 +78,7 @@ install-comp: comp
 SISTEMA   ?= /usr/local
 SESSIONI  ?= /usr/share/wayland-sessions
 PORTALI   ?= /usr/share/xdg-desktop-portal
+SERVIZIDBUS ?= /usr/share/dbus-1/services
 
 # install-sessione e uninstall-sessione: nomi delle versioni precedenti
 install-sessione: install-session
@@ -90,6 +93,15 @@ install-session:
 	    sessione/corewm.desktop > $(DESTDIR)$(SESSIONI)/corewm.desktop
 	chmod 644 $(DESTDIR)$(SESSIONI)/corewm.desktop
 	install -Dm644 sessione/corewm-portals.conf $(DESTDIR)$(PORTALI)/corewm-portals.conf
+	# il selettore dei file di Core:WM come backend del portale (corewmctl portal)
+	install -Dm644 sessione/corewm.portal $(DESTDIR)$(PORTALI)/portals/corewm.portal
+	install -d $(DESTDIR)$(SISTEMA)/lib
+	sed 's|@SISTEMA@|$(SISTEMA)|' sessione/corewm-portal > $(DESTDIR)$(SISTEMA)/lib/corewm-portal
+	chmod 755 $(DESTDIR)$(SISTEMA)/lib/corewm-portal
+	install -d $(DESTDIR)$(SERVIZIDBUS)
+	sed 's|@PORTALE@|$(SISTEMA)/lib/corewm-portal|' sessione/org.freedesktop.impl.portal.desktop.corewm.service \
+	    > $(DESTDIR)$(SERVIZIDBUS)/org.freedesktop.impl.portal.desktop.corewm.service
+	chmod 644 $(DESTDIR)$(SERVIZIDBUS)/org.freedesktop.impl.portal.desktop.corewm.service
 	rm -f $(DESTDIR)$(PORTALI)/CoreWM-portals.conf
 	# PAM per il blocco dello schermo integrato (solo autenticazione, come swaylock)
 	install -d $(DESTDIR)/etc/pam.d
@@ -108,6 +120,7 @@ install-session:
 uninstall-session:
 	rm -f $(DESTDIR)$(SISTEMA)/bin/corewm-ion $(DESTDIR)$(SISTEMA)/bin/corewm-comp $(DESTDIR)$(SISTEMA)/bin/corewm-session
 	rm -f $(DESTDIR)$(SESSIONI)/corewm.desktop $(DESTDIR)$(PORTALI)/corewm-portals.conf $(DESTDIR)$(PORTALI)/CoreWM-portals.conf $(DESTDIR)/etc/pam.d/corewm
+	rm -f $(DESTDIR)$(PORTALI)/portals/corewm.portal $(DESTDIR)$(SISTEMA)/lib/corewm-portal $(DESTDIR)$(SERVIZIDBUS)/org.freedesktop.impl.portal.desktop.corewm.service
 	rm -f $(DESTDIR)/etc/pacman.d/hooks/corewm-apps.hook $(DESTDIR)/etc/apt/apt.conf.d/90corewm-apps $(DESTDIR)/etc/dnf/plugins/post-transaction-actions.d/corewm-apps.action
 	rm -rf $(DESTDIR)/var/lib/corewm
 
@@ -192,8 +205,8 @@ install: build
 	# Morrigan ora è un programma a sé (github.com/guidocauli/morrigan): via
 	# la vecchia copia dentro Core:WM
 	rm -rf $(MORRIGANDIR) $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
-	# Monarch e Inti (app a sé)
-	@$(MAKE) --no-print-directory monarch-files inti-files
+	# Monarch e Inti (app a sé) e il selettore dei file a sé
+	@$(MAKE) --no-print-directory monarch-files inti-files scegli-files
 	-update-desktop-database -q $(PREFIX)/share/applications >/dev/null 2>&1
 	@for f in corewm.toml hosts.toml; do \
 		if [ -e $(CONFIG)/corewm/$$f ]; then echo "  $$f: già presente, non lo tocco"; \
@@ -216,6 +229,14 @@ monarch-files:
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-monarch
 	sed 's|^Exec=corewm-monarch|Exec=$(PREFIX)/bin/corewm-monarch|; s|^TryExec=corewm-monarch|TryExec=$(PREFIX)/bin/corewm-monarch|' \
 	    desktop/corewm-monarch.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-monarch.desktop
+
+# il selettore dei file in una finestra sua: corewmctl choose e il portale
+scegli-files:
+	rm -rf $(DESTDIR)$(SCEGLIDIR)
+	install -d $(DESTDIR)$(SCEGLIDIR)
+	install -m644 scegli/*.qml $(DESTDIR)$(SCEGLIDIR)/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(SCEGLIDIR)/; done
+	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(SCEGLIDIR)/
 
 inti-files:
 	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
@@ -349,7 +370,7 @@ uninstall:
 	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
 	rm -f $(PREFIX)/bin/corewm-monarch $(PREFIX)/share/applications/corewm-monarch.desktop
 	rm -f $(PREFIX)/bin/corewm-inti $(PREFIX)/share/applications/corewm-inti.desktop
-	rm -rf $(FILEDIR) $(CALDIR) $(ZKDIR) $(PROJDIR) $(MORRIGANDIR) $(MONARCHDIR) $(INTIDIR)
+	rm -rf $(FILEDIR) $(CALDIR) $(ZKDIR) $(PROJDIR) $(MORRIGANDIR) $(MONARCHDIR) $(INTIDIR) $(SCEGLIDIR)
 	rm -rf $(FONTDIR) $(ICONDIR)/CoreHack-Neon
 	-fc-cache -f >/dev/null 2>&1
 	rm -rf $(SHELLDIR)

@@ -9,7 +9,7 @@ comuni=$(sed -n 's/^COMUNI *:= *//p' Makefile)
 errori=0
 for c in $comuni; do
     for nome in $(grep -o 'Core\.[A-Za-z_][A-Za-z0-9_]*' "shell/$c.qml" | sort -u | sed 's/^Core\.//'); do
-        for core in file/Core.qml cal/Core.qml zettel/Core.qml project/Core.qml monarch/Core.qml seraph/Core.qml inti/Core.qml; do
+        for core in file/Core.qml cal/Core.qml zettel/Core.qml project/Core.qml monarch/Core.qml seraph/Core.qml inti/Core.qml scegli/Core.qml; do
             if ! grep -Eq "(property [a-z ]*\b$nome\b|function $nome\b|id: $nome\b)" "$core"; then
                 echo "comuni: shell/$c.qml usa Core.$nome, che manca in $core" >&2
                 errori=1
