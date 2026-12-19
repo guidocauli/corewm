@@ -71,3 +71,13 @@ victory_left = true
 victory_right = true
 victory_up = true
 victory_down = true
+
+# la taratura (pagina Taratura, o corewm-handy calibrate): soglie misurate
+# sulla mano e sulla webcam; di solito non si cambiano a mano
+[taratura]
+v_quiete = 0.25           # sotto questa velocità la mano è ferma (immagini al secondo)
+fermo = 0.06              # quanto può muoversi un gesto tenuto
+v_sfoglia = 0.6           # velocità minima di un colpo per sfogliare
+d_sfoglia = 0.15          # lunghezza minima di un colpo (frazione dell'immagine)
+punta_estensione = 0.55   # indice teso: punta-nocca rispetto al palmo
+punta_piega = 1.05        # dita piegate: punta-polso rispetto alla falange

@@ -160,6 +160,49 @@ class Prova(unittest.TestCase):
         res.hand_landmarks[1] = mano(0.7, 0.5, 0.055)
         self.assertEqual(gesti.leggi_risultato(res, (0.3, 0.5))[0], "Victory")   # resta quella seguita
 
+    def test_taratura(self):
+        # passi sintetici: mano ferma, indice che punta a destra, pugno, colpi
+        import tempfile, json, random
+        random.seed(3)
+        def punti_indice(dx=0.0):
+            P = [(0.5, 0.6)] * 21
+            P = list(P)
+            P[0] = (0.40, 0.60)
+            for i, q in zip((5, 6, 7, 8), ((0.48, 0.52), (0.53, 0.52), (0.57, 0.52), (0.61, 0.52))):
+                P[i] = q
+            for mcp, pip, dip, tip in ((9, 10, 11, 12), (13, 14, 15, 16), (17, 18, 19, 20)):
+                P[mcp], P[pip], P[dip], P[tip] = (0.48, 0.56), (0.52, 0.57), (0.50, 0.60), (0.47, 0.60)
+            return [[x + dx + random.gauss(0, 0.001), y + random.gauss(0, 0.001)] for x, y in P]
+        def pugno():
+            P = punti_indice()
+            P[6], P[7], P[8] = [0.52, 0.53], [0.50, 0.56], [0.47, 0.56]
+            return P
+        def scrivi(cartella, nome, fotogrammi):
+            with open(os.path.join(cartella, f"tara-{nome}.jsonl"), "w") as f:
+                f.write(json.dumps({"aspect": 4 / 3, "label": nome}) + "\n")
+                for t, g, sc, p in fotogrammi:
+                    f.write(json.dumps({"t": t, "hands": [{"g": g, "s": sc, "p": p}]}) + "\n")
+        with tempfile.TemporaryDirectory() as d:
+            scrivi(d, "ferma", [(i / 20, "Open_Palm", 0.8, punti_indice()) for i in range(60)])
+            scrivi(d, "punta_right", [(i / 20, "None", 0.6, punti_indice()) for i in range(60)])
+            scrivi(d, "pugno", [(i / 20, "Closed_Fist", 0.9, pugno()) for i in range(40)])
+            colpi = []
+            for k in range(6):
+                for i in range(20):
+                    t = k + i / 20
+                    x = (0.3 * min(i, 5) / 5) * (1 if k % 2 == 0 else -1) + (0.0 if k % 2 == 0 else 0.3)
+                    colpi.append((t, "Open_Palm", 0.8, punti_indice(x)))
+            scrivi(d, "sfoglia", colpi)
+            r = gesti.calibra(d)
+        self.assertGreaterEqual(r["esiti"]["punta_right"], 0.9)
+        self.assertGreaterEqual(r["esiti"]["pugno"], 0.9)
+        self.assertGreaterEqual(r["colpi"], 5)
+        self.assertGreaterEqual(r["esiti"]["sfoglia"], 0.8)
+        t = r["taratura"]
+        self.assertTrue(0.12 <= t["v_quiete"] <= 0.4 and 0.03 <= t["fermo"] <= 0.12)
+        self.assertLess(t["v_quiete"] * 1.5, t["v_sfoglia"])
+        self.assertIn("nohand:vittoria", r["avvisi"])
+
     def test_migrazione(self):
         import tempfile
         with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as f:

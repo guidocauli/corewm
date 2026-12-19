@@ -11,6 +11,7 @@
 #   corewm-handy record [SECONDI]  registra per la diagnosi le mani viste
 #                                 dal motore acceso (punti, non immagini)
 #   corewm-handy replay FILE [-v] ripassa una registrazione nella logica dei gesti
+#   corewm-handy calibrate DIR [--json]  le soglie dai passi della taratura
 #   corewm-handy power [on|off|rule] [--json]  la webcam integrata accesa o spenta
 #                                 dal firmware del portatile (MSI, Lenovo IdeaPad)
 QML="${COREWM_HANDY_QML:-@QML@}"
@@ -82,7 +83,7 @@ REGOLA=/etc/udev/rules.d/70-corewm-handy.rules
 case "$1" in
     -h|--help)
         echo "corewm-handy (Core:handy) — Guido Cauli <guido.cauli@gmail.com>"
-        echo "usage: corewm-handy [setup | run [--camera N|FILE] [--debug] [--dry-run] | toggle | start | stop | status [--json] | cameras [--json] | record [SECONDS] | replay FILE [-v] | power [on [--wait] | off | rule [--remove]] [--json] | test IMAGES]"
+        echo "usage: corewm-handy [setup | run [--camera N|FILE] [--debug] [--dry-run] | toggle | start | stop | status [--json] | cameras [--json] | record [SECONDS] [--out FILE] [--label NAME] [--pause] | replay FILE [-v] | calibrate DIR [--json] | power [on [--wait] | off | rule [--remove]] [--json] | test IMAGES]"
         exit 0 ;;
     -v|--version) echo "corewm-handy @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
     setup)
@@ -244,20 +245,33 @@ case "$1" in
     record)
         # la registrazione la scrive il motore acceso (ha lui la webcam)
         vivo || { echo "corewm-handy: the engine is off: corewm-handy start" >&2; exit 1; }
-        sec="${2:-15}"
-        case "$sec" in ''|*[!0-9]*) echo "corewm-handy: record SECONDS" >&2; exit 2 ;; esac
-        dir="$(xdg-user-dir DOWNLOAD 2>/dev/null)"; [ -d "$dir" ] || dir="$HOME"
-        out="$dir/corewm-handy-$(date +%Y%m%d-%H%M%S).jsonl"
+        shift; sec=15; out=""; label=""; pausa=false
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --out) out="$2"; shift ;;
+                --label) label="$2"; shift ;;
+                --pause) pausa=true ;;
+                *[!0-9]*|"") echo "corewm-handy: record [SECONDS] [--out FILE] [--label NAME] [--pause]" >&2; exit 2 ;;
+                *) sec="$1" ;;
+            esac
+            shift
+        done
+        if [ -z "$out" ]; then
+            dir="$(xdg-user-dir DOWNLOAD 2>/dev/null)"; [ -d "$dir" ] || dir="$HOME"
+            out="$dir/corewm-handy-$(date +%Y%m%d-%H%M%S).jsonl"
+        fi
         req="${XDG_RUNTIME_DIR:-/tmp}/corewm-handy.record"
         fino=$(( $(date +%s) + sec ))
-        printf '{"path":"%s","until":%s}\n' "$(printf '%s' "$out" | sed 's/\\/\\\\/g; s/"/\\"/g')" "$fino" >"$req"
+        js() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+        # con --pause i gesti non fanno azioni (la taratura)
+        printf '{"path":"%s","until":%s,"label":"%s","pause":%s}\n' "$(js "$out")" "$fino" "$(js "$label")" "$pausa" >"$req"
         echo "corewm-handy: recording $sec s: make the gestures in front of the webcam…" >&2
         i=0; while [ -e "$req" ] && [ $i -lt $((sec * 10 + 50)) ]; do sleep 0.1; i=$((i + 1)); done
         if [ -e "$req" ]; then rm -f "$req"; echo "corewm-handy: the engine did not record (restart it)" >&2; exit 1; fi
         echo "$out"; exit 0 ;;
-    run|test|replay)
-        # replay non usa MediaPipe: basta python3 di sistema
-        if [ "$1" = replay ] && [ ! -x "$VENV/bin/python" ]; then exec python3 -I "$PY_HANDY" "$@"; fi
+    run|test|replay|calibrate)
+        # replay e calibrate non usano MediaPipe: basta python3 di sistema
+        if { [ "$1" = replay ] || [ "$1" = calibrate ]; } && [ ! -x "$VENV/bin/python" ]; then exec python3 -I "$PY_HANDY" "$@"; fi
         [ -x "$VENV/bin/python" ] || { echo "corewm-handy: run 'corewm-handy setup' first" >&2; exit 1; }
         # il motore usa lo stesso corewmctl (anche fuori dal PATH, con PREFIX=~/.local)
         export COREWM_HANDY_BIN="$SE" COREWM_CTL

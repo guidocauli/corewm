@@ -33,6 +33,17 @@ VERSIONE = "@VERSIONE@"
 MODELLO_URL = "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
 MODELLO_SHA256 = "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482"
 
+# la taratura (corewm-handy calibrate, pagina Taratura): soglie misurate
+# sulla mano e sulla webcam di chi la usa
+TARATURA = {
+    "v_quiete": 0.25,          # sotto questa velocità la mano è ferma (immagini/s)
+    "fermo": 0.06,             # quanto può muoversi un gesto tenuto
+    "v_sfoglia": 0.6,          # velocità minima di un colpo per sfogliare
+    "d_sfoglia": 0.15,         # lunghezza minima di un colpo (frazione dell'immagine)
+    "punta_estensione": 0.55,  # indice teso: punta-nocca rispetto al palmo
+    "punta_piega": 1.05,       # dita piegate: punta-polso rispetto alla falange
+}
+
 # gesti del modello: None, Closed_Fist, Open_Palm, Pointing_Up (qui
 # point_up: l'indice che punta si riconosce in quattro direzioni, point_*), Thumb_Down,
 # Thumb_Up, Victory, ILoveYou; in più quelli di movimento swipe_left,
@@ -80,6 +91,7 @@ PREDEFINITI = {
         "victory_down": "action:move-down",
     },
     # i gesti usati (gli altri si ignorano, con l'azione che resta salvata)
+    "taratura": dict(TARATURA),
     "abilitati": {
         "Thumb_Up": True, "Thumb_Down": True, "Victory": True, "Closed_Fist": True,
         "ILoveYou": True, "swipe_left": True, "swipe_right": True,
@@ -120,6 +132,7 @@ def leggi_config(percorso=None):
         c["gesti"].update(u.get("gesti", {}))
         c["azioni"].update(u.get("azioni", {}))
         c["abilitati"].update({k: bool(v) for k, v in u.get("abilitati", {}).items()})
+        c["taratura"].update({k: float(v) for k, v in u.get("taratura", {}).items() if k in TARATURA})
         # da una versione senza gli spostamenti in alto e in basso: di lato si
         # cambiava spazio di lavoro, ora si cambia colonna (come l'interfaccia)
         a = u.get("azioni", {})
@@ -219,9 +232,7 @@ TOLLERANZA = 0.3   # secondi di buco tollerati dentro un gesto
 # Il verso opposto si ignora finché la mano non si ferma un attimo; l'asse
 # principale deve prevalere sull'altro (niente diagonali ambigue).
 PREVALENZA = 1.5
-V_SFOGLIA = 0.6        # velocità minima di un colpo (immagini al secondo)
-V_LENTA = 0.35         # sotto questa la mano ha finito il colpo
-V_QUIETE = 0.25        # sotto questa velocità (immagini al secondo) la mano è ferma
+V_LENTA = 0.35         # sotto questa la mano ha finito il colpo (almeno)
 QUIETE = 0.25          # secondi da ferma per poter cambiare verso
 # due forme che si spostano: la mano aperta (swipe_*) e indice e medio
 # alzati (victory_*); i nomi finiscono con la direzione
@@ -231,7 +242,6 @@ DIREZIONI = ("left", "right", "up", "down")
 SPOSTAMENTI = tuple(f"{f}_{d}" for f in ("swipe", "victory") for d in DIREZIONI)
 OPPOSTA = {"left": "right", "right": "left", "up": "down", "down": "up"}
 TENUTA_FORMA = 0.6   # secondi da fermo per la vittoria, che si può anche spostare
-FERMO = 0.06   # un gesto tenuto deve stare fermo (se si sposta è uno spostamento)
 
 
 class Macchina:
@@ -251,6 +261,13 @@ class Macchina:
         self.verso = ""            # il verso del movimento in corso (dopo un passo)
         self.quieto_da = None      # da quando la mano è ferma
         self.t_passo = float(g.get("passo", 0.15))
+        tara = cfg.get("taratura", TARATURA)
+        self.v_quiete = float(tara.get("v_quiete", TARATURA["v_quiete"]))
+        self.fermo = float(tara.get("fermo", TARATURA["fermo"]))
+        self.v_sfoglia = float(tara.get("v_sfoglia", TARATURA["v_sfoglia"]))
+        self.d_sfoglia = float(tara.get("d_sfoglia", TARATURA["d_sfoglia"]))
+        # finito il colpo: tra la quiete e il colpo
+        self.v_lenta = min(max(V_LENTA, 1.4 * self.v_quiete), 0.7 * self.v_sfoglia)
         self.forma = ""            # la forma che si sposta: swipe o victory
         self.pronto, self.t_colpo = True, -10.0   # per sfogliare
         self.ripetizioni = 0
@@ -305,7 +322,7 @@ class Macchina:
         if t - t0 < 0.03:
             return None        # un punto solo (traccia appena azzerata): non si sa
         v = ((x - x0) ** 2 + (y - y0) ** 2) ** 0.5 / (t - t0)
-        if v < V_QUIETE:
+        if v < self.v_quiete:
             if self.quieto_da is None:
                 self.quieto_da = t
             if t - self.quieto_da >= QUIETE:
@@ -317,7 +334,7 @@ class Macchina:
     def sfoglia(self, t, x, y):
         """Un colpo rapido della mano aperta: la direzione o ""."""
         v = self.velocita(t, x, y)
-        if v is not None and v < V_LENTA:
+        if v is not None and v < self.v_lenta:
             # lenta o ferma: il colpo si conta da qui (quello finito non vale)
             self.pronto = True
             self.traccia = self.traccia[-2:]
@@ -326,7 +343,7 @@ class Macchina:
             return ""
         dx, dy = x - x0, y - y0
         dist = max(abs(dx), abs(dy))
-        if dist < self.t_passo or dist / (t - t0) < V_SFOGLIA:
+        if dist < self.d_sfoglia or dist / (t - t0) < self.v_sfoglia:
             return ""
         if abs(dx) >= abs(dy) * PREVALENZA:
             d = "right" if dx > 0 else "left"
@@ -398,7 +415,7 @@ class Macchina:
             return
         # un gesto tenuto sta fermo: se si sposta, il conto riparte (così
         # indice e medio che si spostano non fanno anche l'azione della vittoria)
-        if gesto != self.gesto or abs(x - self.gesto_pos[0]) > FERMO or abs(y - self.gesto_pos[1]) > FERMO:
+        if gesto != self.gesto or abs(x - self.gesto_pos[0]) > self.fermo or abs(y - self.gesto_pos[1]) > self.fermo:
             self.gesto, self.gesto_da, self.gesto_pos = gesto, t, (x, y)
             return
         tenuto = t - self.gesto_da
@@ -468,7 +485,7 @@ def misura(punti):
     return x, y, d(0, 9) + d(5, 17)
 
 
-def leggi_risultato(res, prec=None, aspetto=4 / 3):
+def leggi_risultato(res, prec=None, aspetto=4 / 3, tara=None):
     """(gesto, punteggio, x e y del centro del palmo, punti della mano) o
     (None, 0, 0, 0, []) senza mani. Con due mani vale la più vicina (la più
     grande); quella seguita finora resta finché l'altra non è chiaramente
@@ -491,29 +508,38 @@ def leggi_risultato(res, prec=None, aspetto=4 / 3):
     nome, sicurezza = c.category_name, c.score
     # l'indice che punta in una direzione (il modello conosce solo in su)
     if nome in ("Pointing_Up", "None") or sicurezza < 0.5:
-        d = punta(punti, aspetto) or ("up" if nome == "Pointing_Up" else "")
+        t_ = tara or TARATURA
+        d = punta(punti, aspetto, t_.get("punta_estensione", 0.55), t_.get("punta_piega", 1.05)) \
+            or ("up" if nome == "Pointing_Up" else "")
         if d:
             nome, sicurezza = f"point_{d}", max(sicurezza, 0.8)
     return nome, sicurezza, x, y, punti
 
 
-def punta(punti, aspetto=4 / 3):
+def metriche_dita(punti, aspetto=4 / 3):
+    """Le misure su cui si decide se l'indice punta: estensione dell'indice
+    (punta-nocca / palmo), se la punta è oltre la falange, la piega più
+    aperta fra medio, anulare e mignolo (punta-polso / falange-polso) e il
+    vettore dell'indice."""
+    d = lambda a, b: (((punti[a][0] - punti[b][0]) * aspetto) ** 2 + (punti[a][1] - punti[b][1]) ** 2) ** 0.5
+    palmo = d(0, 9) or 1e-6
+    piega = max(d(0, t) / (d(0, p) or 1e-6) for p, t in ((10, 12), (14, 16), (18, 20)))
+    vx, vy = (punti[8][0] - punti[5][0]) * aspetto, punti[8][1] - punti[5][1]
+    return d(5, 8) / palmo, d(0, 8) >= d(0, 6), piega, vx, vy
+
+
+def punta(punti, aspetto=4 / 3, estensione=0.55, piega_max=1.05):
     """La direzione dell'indice teso con medio, anulare e mignolo piegati
     ("left", "right", "up", "down") o "". Le coordinate sono normalizzate
     sull'immagine: x si moltiplica per larghezza/altezza per gli angoli."""
     if len(punti) < 21:
         return ""
-    d = lambda a, b: (((punti[a][0] - punti[b][0]) * aspetto) ** 2 + (punti[a][1] - punti[b][1]) ** 2) ** 0.5
-    palmo = d(0, 9) or 1e-6
+    est, oltre, piega, vx, vy = metriche_dita(punti, aspetto)
     # l'indice teso: la punta lontana dalla nocca e più lontana dal polso
-    # della sua seconda falange
-    if d(5, 8) < 0.55 * palmo or d(0, 8) < d(0, 6):
+    # della sua seconda falange; le altre dita piegate: la punta non più
+    # lontana dal polso della falange
+    if est < estensione or not oltre or piega > piega_max:
         return ""
-    # le altre dita piegate: la punta non più lontana dal polso della falange
-    for pip, punta_ in ((10, 12), (14, 16), (18, 20)):
-        if d(0, punta_) > d(0, pip) * 1.05:
-            return ""
-    vx, vy = (punti[8][0] - punti[5][0]) * aspetto, punti[8][1] - punti[5][1]
     if abs(vx) >= abs(vy) * 1.2:
         return "right" if vx > 0 else "left"
     if abs(vy) >= abs(vx) * 1.2:
@@ -717,7 +743,7 @@ def run(args):
     prec = None
 
     def veloce(t):
-        return t - ultima_mano < 3 or (m.in_ascolto(t) and not m.sempre) or bool(
+        return (registro is not None and registro.f is not None) or t - ultima_mano < 3 or (m.in_ascolto(t) and not m.sempre) or bool(
             stato and cfg["gesti"]["anteprima"] and stato.guardato())
     persi = 0
     n = 0
@@ -755,7 +781,7 @@ def run(args):
                 img = cv2.resize(img, (640, int(img.shape[0] * 640 / img.shape[1])))
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
             res = ric.recognize_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int(t * 1000))
-            gesto, punteggio, x, y, punti = leggi_risultato(res, prec, img.shape[1] / img.shape[0])
+            gesto, punteggio, x, y, punti = leggi_risultato(res, prec, img.shape[1] / img.shape[0], cfg.get("taratura"))
             if registro and registro.attivo(cfg, img.shape[1] / img.shape[0]):
                 registro.scrivi(t, res, gesto)
             prec = (x, y) if gesto is not None else None
@@ -763,7 +789,10 @@ def run(args):
                 ultima_mano = t
             if args.debug:
                 print(f"{t:8.2f} {gesto} {punteggio:.2f} x={x:.2f} y={y:.2f}", flush=True)
-            m.passo(t, gesto, punteggio, x, y)
+            # durante la taratura i gesti non fanno azioni (anche tra un
+            # passo e l'altro: l'interfaccia tocca corewm-handy.pause)
+            if not (registro and registro.in_pausa()):
+                m.passo(t, gesto, punteggio, x, y)
             n += 1
             lavoro += time.monotonic() - inizio
             if stato:
@@ -844,6 +873,8 @@ class Registro:
         self.f = None
         self.fino = 0.0
         self.controllo = 0.0
+        self.pausa = False
+        self._quando_pausa, self._pausa_file = -10.0, False
 
     def attivo(self, cfg, aspetto):
         ora = time.monotonic()
@@ -854,7 +885,9 @@ class Registro:
                     d = json.load(f)
                 self.f = open(d["path"], "w")
                 self.fino = float(d["until"])
-                self.f.write(json.dumps({"corewm_handy": VERSIONE, "aspect": round(aspetto, 4), "config": cfg}) + "\n")
+                self.pausa = bool(d.get("pause"))
+                self.f.write(json.dumps({"corewm_handy": VERSIONE, "aspect": round(aspetto, 4), "config": cfg,
+                                         "label": d.get("label", "")}) + "\n")
             except (OSError, ValueError, KeyError):
                 self.f = None
         if self.f is not None and time.time() > self.fino:
@@ -865,6 +898,18 @@ class Registro:
             except OSError:
                 pass
         return self.f is not None
+
+    def in_pausa(self):
+        if self.pausa and self.f is not None:
+            return True
+        ora = time.monotonic()
+        if ora - self._quando_pausa > 0.5:
+            self._quando_pausa = ora
+            try:
+                self._pausa_file = time.time() - os.path.getmtime(runtime("corewm-handy.pause")) < 4
+            except OSError:
+                self._pausa_file = False
+        return self._pausa_file
 
     def scrivi(self, t, res, scelto):
         mani = []
@@ -899,7 +944,7 @@ def replay(args):
     for r in righe[1:]:
         res = N(gestures=[[N(category_name=h["g"], score=h["s"])] for h in r["hands"]],
                 hand_landmarks=[[N(x=p[0], y=p[1]) for p in h["p"]] for h in r["hands"]])
-        gesto, s, x, y, punti = leggi_risultato(res, prec, testa.get("aspect", 4 / 3))
+        gesto, s, x, y, punti = leggi_risultato(res, prec, testa.get("aspect", 4 / 3), cfg.get("taratura"))
         prec = (x, y) if gesto is not None else None
         if args.verbose:
             extra = ""
@@ -909,6 +954,163 @@ def replay(args):
             print(f"{r['t']:8.2f} {gesto or '-':<12} {s:.2f} x={x:.2f} y={y:.2f}"
                   f"{' ASCOLTO' if m.in_ascolto(r['t']) else ''}{extra}", flush=True)
         m.passo(r["t"], gesto, s, x, y)
+
+
+# --- taratura ---------------------------------------------------------------
+# I passi della taratura (la pagina Taratura li registra uno per uno con
+# corewm-handy record --label): che cosa si chiede di fare e che cosa ci si
+# aspetta di vedere.
+PASSI_TARATURA = {
+    "ferma": "Open_Palm", "punta_right": "point_right", "punta_left": "point_left",
+    "punta_up": "point_up", "punta_down": "point_down", "sfoglia": "",
+    "pugno": "Closed_Fist", "pollice": "Thumb_Up", "vittoria": "Victory",
+}
+
+
+def _quantile(v, q):
+    if not v:
+        return None
+    v = sorted(v)
+    return v[min(len(v) - 1, max(0, int(round(q * (len(v) - 1)))))]
+
+
+def _limita(v, a, b):
+    return max(a, min(b, v))
+
+
+def _carica_passo(percorso):
+    """[(t, gesto del modello, sicurezza, punti)] della mano più vicina."""
+    out, aspetto = [], 4 / 3
+    try:
+        with open(percorso) as f:
+            righe = [json.loads(x) for x in f if x.strip()]
+    except OSError:
+        return out, aspetto
+    if righe:
+        aspetto = righe[0].get("aspect", aspetto)
+    for r in righe[1:]:
+        if r.get("hands"):
+            h = max(r["hands"], key=lambda h: misura(h["p"])[2])
+            out.append((r["t"], h["g"], h["s"], [tuple(p) for p in h["p"]]))
+    return out, aspetto
+
+
+def _velocita(fotogrammi, finestra=0.1):
+    """[(t, x, y, v)]: la velocità del centro del palmo su circa 0,1 s."""
+    pos = [(t, *misura(p)[:2]) for t, _, _, p in fotogrammi]
+    out, j = [], 0
+    for i, (t, x, y) in enumerate(pos):
+        while j < i and t - pos[j][0] > finestra:
+            j += 1
+        t0, x0, y0 = pos[j]
+        v = ((x - x0) ** 2 + (y - y0) ** 2) ** 0.5 / (t - t0) if t > t0 else 0.0
+        out.append((t, x, y, v))
+    return out
+
+
+def calibra(cartella):
+    """Le soglie dalla registrazione dei passi (file tara-PASSO.jsonl nella
+    cartella): ciò che si misura, ciò che si imposta e quanto si riconosce
+    con le soglie nuove."""
+    passi, aspetto = {}, 4 / 3
+    for nome in PASSI_TARATURA:
+        passi[nome], a = _carica_passo(os.path.join(cartella, f"tara-{nome}.jsonl"))
+        if passi[nome]:
+            aspetto = a
+        # i primi e gli ultimi fotogrammi di un passo fermo: la mano che
+        # arriva in posizione o se ne va (non per sfogliare, tutto movimento)
+        f = passi[nome]
+        if nome != "sfoglia" and len(f) >= 10:
+            k = len(f) // 10
+            passi[nome] = f[k:len(f) - k]
+    tara, gesti, esiti, avvisi = dict(TARATURA), {}, {}, []
+    for nome, f in passi.items():
+        if len(f) < 5:
+            avvisi.append(f"nohand:{nome}")
+    # mano ferma: il tremolio e lo scivolare (velocità e distanza dal centro)
+    ferma = passi["ferma"]
+    if len(ferma) >= 5:
+        vel = _velocita(ferma)
+        tremolio = _quantile([v for *_, v in vel[2:]], 0.9) or 0.05
+        tara["v_quiete"] = round(_limita(1.8 * tremolio, 0.12, 0.4), 3)
+        mx = sorted(x for _, x, _, _ in vel)[len(vel) // 2]
+        my = sorted(y for _, _, y, _ in vel)[len(vel) // 2]
+        scarto = _quantile([max(abs(x - mx), abs(y - my)) for _, x, y, _ in vel], 0.8) or 0.01
+        tara["fermo"] = round(_limita(3 * scarto, 0.03, 0.12), 3)
+    # indice che punta: le misure delle dita, contro mano aperta, vittoria e pugno
+    pos = [metriche_dita(p, aspetto) for n in ("punta_right", "punta_left", "punta_up", "punta_down") for *_, p in passi[n]]
+    aperte = [metriche_dita(p, aspetto) for n in ("ferma", "vittoria") for *_, p in passi[n]]
+    pugni = [metriche_dita(p, aspetto) for *_, p in passi["pugno"]]
+    if len(pos) >= 10:
+        est_p = _quantile([m[0] for m in pos], 0.1)
+        est_n = _quantile([m[0] for m in pugni], 0.9) if pugni else None
+        tara["punta_estensione"] = round(_limita((est_p + est_n) / 2 if est_n is not None and est_n < est_p else est_p * 0.95, 0.3, 0.9), 3)
+        pie_p = _quantile([m[2] for m in pos], 0.9)
+        pie_n = _quantile([m[2] for m in aperte], 0.1) if aperte else None
+        tara["punta_piega"] = round(_limita((pie_p + pie_n) / 2 if pie_n is not None and pie_n > pie_p else pie_p * 1.03, 0.85, 1.4), 3)
+    # sfogliare: i colpi, tratti in cui la mano va veloce sempre dallo stesso
+    # lato (nel movimento rapido il modello perde la mano per qualche
+    # fotogramma: i buchi fino a 0,35 s non spezzano il colpo)
+    sf = passi["sfoglia"]
+    colpi = []
+    if len(sf) >= 5:
+        pos = [(t, misura(p)[0]) for t, _, _, p in sf]
+        tratto = None     # (t inizio, x inizio, t fine, x fine, segno)
+        for (ta, xa), (tb, xb) in list(zip(pos, pos[1:])) + [((1e9, 0), (1e9 + 1, 0))]:
+            dt = tb - ta
+            segno = 1 if xb > xa else -1
+            veloce = 0 < dt <= 0.35 and abs(xb - xa) / dt > 0.3
+            if veloce and tratto and tratto[4] == segno and abs(ta - tratto[2]) < 1e-6:
+                tratto = (tratto[0], tratto[1], tb, xb, segno)
+                continue
+            if tratto:
+                d, durata = abs(tratto[3] - tratto[1]), tratto[2] - tratto[0]
+                if d >= 0.06 and durata > 0:
+                    colpi.append((d, d / durata))
+            tratto = (ta, xa, tb, xb, segno) if veloce else None
+    if len(sf) >= 5:
+        if len(colpi) >= 2:
+            tara["v_sfoglia"] = round(_limita(0.6 * sorted(c[1] for c in colpi)[len(colpi) // 2], 0.3, 1.2), 3)
+            tara["d_sfoglia"] = round(_limita(0.6 * sorted(c[0] for c in colpi)[len(colpi) // 2], 0.08, 0.3), 3)
+        else:
+            avvisi.append("noflick")
+    tara["v_sfoglia"] = max(tara["v_sfoglia"], round(1.6 * tara["v_quiete"], 3))
+    # sicurezza minima: dai gesti fermi riconosciuti dal modello
+    punteggi = [s for n, atteso in PASSI_TARATURA.items() if atteso and not atteso.startswith("point_")
+                for _, g, s, _ in passi[n] if g == atteso]
+    if len(punteggi) >= 10:
+        gesti["soglia"] = round(_limita((_quantile(punteggi, 0.25) or 0.5) - 0.05, 0.3, 0.7), 2)
+    soglia = gesti.get("soglia", PREDEFINITI["gesti"]["soglia"])
+    # quanto si riconosce ora, passo per passo
+    for nome, atteso in PASSI_TARATURA.items():
+        f = passi[nome]
+        if not f:
+            esiti[nome] = 0.0
+        elif nome == "sfoglia":
+            buoni = sum(1 for d, v in colpi if d >= tara["d_sfoglia"] and v >= tara["v_sfoglia"])
+            esiti[nome] = round(buoni / len(colpi), 2) if colpi else 0.0
+        elif atteso.startswith("point_"):
+            ok = sum(1 for *_, p in f if punta(p, aspetto, tara["punta_estensione"], tara["punta_piega"]) == atteso[6:])
+            esiti[nome] = round(ok / len(f), 2)
+        else:
+            ok = sum(1 for _, g, s, p in f if g == atteso and s >= soglia)
+            esiti[nome] = round(ok / len(f), 2)
+    return {"taratura": tara, "gesti": gesti, "esiti": esiti, "colpi": len(colpi), "avvisi": avvisi}
+
+
+def calibrate(args):
+    d = calibra(args.cartella)
+    if args.json:
+        print(json.dumps(d))
+        return
+    for k, v in d["taratura"].items():
+        print(f"{k} = {v}")
+    for k, v in d["gesti"].items():
+        print(f"{k} = {v}")
+    for k, v in d["esiti"].items():
+        print(f"{k}: {int(v * 100)}%")
+    for a in d["avvisi"]:
+        print(f"warning: {a}")
 
 
 def test(args):
@@ -930,6 +1132,9 @@ def main():
     r.add_argument("--config", help="configuration file (default ~/.config/corewm/handy.toml)")
     r.add_argument("--debug", action="store_true", help="print every recognized frame")
     r.add_argument("--dry-run", action="store_true", help="print the actions instead of running them")
+    ca = sub.add_parser("calibrate", help="thresholds from the calibration steps (tara-STEP.jsonl in DIR)")
+    ca.add_argument("cartella")
+    ca.add_argument("--json", action="store_true")
     rp = sub.add_parser("replay", help="replay a diagnostic recording (corewm-handy record)")
     rp.add_argument("file")
     rp.add_argument("--config", help="configuration to use instead of the recorded one")
@@ -941,6 +1146,8 @@ def main():
         if args.cmd is None:
             args = ap.parse_args(["run"] + sys.argv[1:])
         run(args)
+    elif args.cmd == "calibrate":
+        calibrate(args)
     elif args.cmd == "replay":
         replay(args)
     elif args.cmd == "test":

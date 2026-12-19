@@ -163,6 +163,7 @@ Singleton {
                   swipe_up: "workspace:-1", swipe_down: "workspace:+1",
                   victory_left: "action:move-left", victory_right: "action:move-right",
                   victory_up: "action:move-up", victory_down: "action:move-down" },
+        taratura: { v_quiete: 0.25, fermo: 0.06, v_sfoglia: 0.6, d_sfoglia: 0.15, punta_estensione: 0.55, punta_piega: 1.05 },
         abilitati: { Thumb_Up: true, Thumb_Down: true, Victory: true, Closed_Fist: true, ILoveYou: true,
                      point_left: true, point_right: true, point_up: true, point_down: true, swipe_left: true, swipe_right: true, swipe_up: true, swipe_down: true,
                      victory_left: true, victory_right: true, victory_up: true, victory_down: true }
@@ -197,7 +198,7 @@ Singleton {
     }
     function scriviToml(c) {
         let s = "# Core:handy — Guido Cauli <guido.cauli@gmail.com>\n# scritto da Core:handy; si può modificare anche a mano\n"
-        for (const sez of ["gesti", "azioni", "abilitati"]) {
+        for (const sez of ["gesti", "azioni", "abilitati", "taratura"]) {
             s += "\n[" + sez + "]\n"
             for (const k in c[sez]) s += k + " = " + JSON.stringify(c[sez][k]) + "\n"
         }
@@ -213,7 +214,7 @@ Singleton {
         onLoaded: {
             const u = root.leggiToml(text())
             const c = JSON.parse(JSON.stringify(root.predefinita))
-            for (const sez of ["gesti", "azioni", "abilitati"])
+            for (const sez of ["gesti", "azioni", "abilitati", "taratura"])
                 if (u[sez]) for (const k in u[sez]) c[sez][k] = u[sez][k]
             // da una versione senza gli spostamenti in alto e in basso: di
             // lato si cambiava spazio di lavoro, ora si cambia colonna
@@ -338,6 +339,104 @@ Singleton {
         }
     }
     function cercaWebcam() { procWebcam.avvia(); procPotenza.avvia() }
+
+    // --- taratura: i passi registrati uno per uno, poi le soglie ---------------
+    // (corewm-handy record --pause: i gesti intanto non fanno azioni)
+    readonly property var passiTaratura: [
+        { id: "ferma", key: "ui.hd_tara_ferma", sec: 3 },
+        { id: "punta_right", key: "ui.hd_tara_punta_destra", sec: 3 },
+        { id: "punta_left", key: "ui.hd_tara_punta_sinistra", sec: 3 },
+        { id: "punta_up", key: "ui.hd_tara_punta_su", sec: 3 },
+        { id: "punta_down", key: "ui.hd_tara_punta_giu", sec: 3 },
+        { id: "sfoglia", key: "ui.hd_tara_sfoglia", sec: 6 },
+        { id: "pugno", key: "ui.hd_tara_pugno", sec: 2 },
+        { id: "pollice", key: "ui.hd_tara_pollice", sec: 2 },
+        { id: "vittoria", key: "ui.hd_tara_vittoria", sec: 2 }
+    ]
+    readonly property string cartellaTaratura: root.runtime + "/corewm-handy-tara"
+    // per tutta la taratura i gesti non fanno azioni: il motore guarda questo file
+    FileView { id: filePausa; path: root.runtime + "/corewm-handy.pause"; printErrors: false }
+    Timer {
+        interval: 1500; repeat: true; triggeredOnStart: true
+        running: root.faseTaratura === "prepara" || root.faseTaratura === "registra"
+        onTriggered: filePausa.setText(String(Date.now()))
+    }
+    property int passoTaratura: -1      // -1: ferma
+    property string faseTaratura: ""    // "", prepara, registra, calcola, fatto, errore
+    property int contoTaratura: 0
+    property var esitoTaratura: null
+    function iniziaTaratura() {
+        if (faseTaratura === "prepara" || faseTaratura === "registra" || faseTaratura === "calcola") return
+        esitoTaratura = null
+        passoTaratura = 0
+        prepara_(0)
+    }
+    function annullaTaratura() {
+        timerTaratura.stop()
+        procTara.running = false
+        passoTaratura = -1
+        faseTaratura = ""
+    }
+    function prepara_(i) {
+        passoTaratura = i
+        faseTaratura = "prepara"
+        contoTaratura = 3
+        timerTaratura.restart()
+    }
+    // il conto alla rovescia: 3 s per prepararsi, poi la registrazione
+    Timer {
+        id: timerTaratura
+        interval: 1000; repeat: true
+        onTriggered: {
+            if (--root.contoTaratura > 0) return
+            stop()
+            if (root.faseTaratura === "prepara") {
+                const p = root.passiTaratura[root.passoTaratura]
+                root.faseTaratura = "registra"
+                root.contoTaratura = p.sec
+                procTara.command = ["sh", "-c", 'mkdir -p "$1" && exec "$0" record "$2" --out "$1/tara-$3.jsonl" --label "$3" --pause',
+                                    root.bin, root.cartellaTaratura, String(p.sec), p.id]
+                procTara.running = true
+                restart()
+            }
+        }
+    }
+    Process {
+        id: procTara
+        onExited: (codice) => {
+            if (root.faseTaratura !== "registra") return
+            if (codice !== 0) { root.faseTaratura = "errore"; return }
+            if (root.passoTaratura + 1 < root.passiTaratura.length) root.prepara_(root.passoTaratura + 1)
+            else { root.faseTaratura = "calcola"; procCalibra.avvia() }
+        }
+    }
+    Chiamata {
+        id: procCalibra
+        command: [root.bin, "calibrate", root.cartellaTaratura, "--json"]
+        fatto: d => {
+            if (!d) { root.faseTaratura = "errore"; return }
+            root.esitoTaratura = d
+            root.faseTaratura = "fatto"
+        }
+    }
+    // le soglie misurate nella configurazione (il motore la rilegge da sé)
+    function applicaTaratura() {
+        if (!esitoTaratura) return
+        const c = JSON.parse(JSON.stringify(conf))
+        c.taratura = esitoTaratura.taratura
+        for (const k in esitoTaratura.gesti) c.gesti[k] = esitoTaratura.gesti[k]
+        conf = c
+        salva.restart()
+        faseTaratura = ""
+        passoTaratura = -1
+    }
+    function ripristinaTaratura() {
+        const c = JSON.parse(JSON.stringify(conf))
+        c.taratura = JSON.parse(JSON.stringify(predefinita.taratura))
+        c.gesti.soglia = predefinita.gesti.soglia
+        conf = c
+        salva.restart()
+    }
 
     // --- registrazione per la diagnosi (corewm-handy record) --------------------
     property bool registrando: false

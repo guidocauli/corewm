@@ -12,9 +12,10 @@ Item {
     readonly property var sezioni: [
         { id: "status", key: "ui.hd_sez_stato" },
         { id: "gestures", key: "ui.hd_sez_gesti" },
-        { id: "tuning", key: "ui.hd_sez_regolazioni" }
+        { id: "tuning", key: "ui.hd_sez_regolazioni" },
+        { id: "calibration", key: "ui.hd_sez_taratura" }
     ]
-    readonly property var file: ({ status: "PaginaStato.qml", gestures: "PaginaGesti.qml", tuning: "PaginaRegolazioni.qml" })
+    readonly property var file: ({ status: "PaginaStato.qml", gestures: "PaginaGesti.qml", tuning: "PaginaRegolazioni.qml", calibration: "PaginaTaratura.qml" })
     function riassunto(id) {
         switch (id) {
         case "status": return Core.acceso ? Core.tr("ui.hd_acceso_breve") : ""
