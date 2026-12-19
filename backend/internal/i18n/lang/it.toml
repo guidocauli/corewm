@@ -2446,6 +2446,10 @@ fm_spazio_monarch = "Spazio occupato"
 cal_meta_vista = "Vista"
 cal_meta_azione = "Azione"
 cal_meta_evento = "Evento"
+zk_meta_azione = "Azione"
+zk_meta_nuova = "nuova"
+zk_meta_cartella = "Cartella"
+zk_meta_tag = "Tag"
 
 [msg]
 "key: an absolute path or ~/…" = "chiave: un percorso assoluto o ~/…"

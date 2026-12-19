@@ -95,6 +95,31 @@ Item {
     Shortcut { sequences: ["Ctrl++", "Ctrl+="]; onActivated: f.grandezza(1) }
     Shortcut { sequence: "Ctrl+-"; onActivated: f.grandezza(-1) }
     Shortcut { sequence: "Ctrl+Shift+O"; onActivated: cartella.apri() }
+    Shortcut { sequence: "Ctrl+K"; onActivated: vaiA.apri(f.mete()) }
+
+    // Vai a… (Ctrl+K): comandi, viste, tag, cartelle e note
+    function mete() {
+        const r = []
+        const az = Core.tr("ui.zk_meta_azione")
+        r.push({ tipo: az, testo: Core.tr("ui.zk_nota") + " (" + Core.tr("ui.zk_meta_nuova") + ")", azione: () => f.nuova("") })
+        r.push({ tipo: az, testo: Core.tr("ui.zk_grafo"), azione: () => f.vistaGrafo = !f.vistaGrafo })
+        for (const m of [["edit", "ui.zk_modifica"], ["split", "ui.zk_diviso"], ["preview", "ui.zk_anteprima"]])
+            r.push({ tipo: az, testo: Core.tr(m[1]), azione: () => { f.vistaGrafo = false; Core.salvaUi("mode", m[0]) } })
+        r.push({ tipo: az, testo: Core.tr("ui.zk_apri_cartella"), azione: () => cartella.apri() })
+        if (Core.notaCorrente) r.push({ tipo: az, testo: Core.tr("ui.zk_rinomina"), azione: () => f.rinomina() })
+        const cartelle = {}
+        for (const n of Core.note) {
+            const parti = n.id.split("/").slice(0, -1)
+            for (let i = 1; i <= parti.length; i++) cartelle[parti.slice(0, i).join("/")] = true
+        }
+        for (const c of Object.keys(cartelle).sort())
+            r.push({ tipo: Core.tr("ui.zk_meta_cartella"), testo: c + "/", azione: () => { if (!Core.ui.sidebar) Core.salvaUi("sidebar", true); laterale.mostraCartella(c) } })
+        for (const t of Core.tags)
+            r.push({ tipo: Core.tr("ui.zk_meta_tag"), testo: "#" + t.name, azione: () => { if (!Core.ui.sidebar) Core.salvaUi("sidebar", true); laterale.mostraTag(t.name) } })
+        for (const n of Core.note)
+            r.push({ tipo: Core.tr("ui.zk_nota"), testo: n.title + (n.id.indexOf("/") > 0 ? "  ·  " + n.id.replace(/\/[^\/]*$/, "") : ""), azione: () => { f.vistaGrafo = false; Core.apri(n.id) } })
+        return r
+    }
 
     // --- barra in alto ----------------------------------------------------------
     Rectangle {
@@ -133,13 +158,30 @@ Item {
                     onClicked: f.rinomina()
                 }
             }
+            // dove sta la nota: vault › cartelle › file (un clic mostra le note
+            // della cartella nella barra laterale)
             Text {
                 id: sottotitolo
+                visible: f.vistaGrafo || !Core.corrente
                 anchors { left: parent.left; right: parent.right; top: titolo.bottom }
                 elide: Text.ElideMiddle
-                text: f.vistaGrafo ? Core.info.dir : Core.corrente ? Core.corrente + ".md" + (Core.sporco ? "  •" : "") : ""
+                text: f.vistaGrafo ? Core.info.dir : ""
                 color: Core.c.dim_text
                 font.family: Core.fontMono; font.pixelSize: 11
+            }
+            Briciole {
+                visible: !f.vistaGrafo && !!Core.corrente
+                anchors { left: parent.left; right: parent.right; top: titolo.bottom; topMargin: -2 }
+                height: 18
+                dimensione: 11
+                readonly property var cartelle: Core.corrente.indexOf("/") > 0 ? Core.corrente.split("/").slice(0, -1) : []
+                voci: [Core.info.dir.replace(/\/+$/, "").replace(/.*\//, "") || "vault"].concat(cartelle)
+                      .concat([Core.corrente.replace(/.*\//, "") + ".md" + (Core.sporco ? "  •" : "")])
+                onScelto: i => {
+                    if (i === voci.length - 1) return
+                    if (!Core.ui.sidebar) Core.salvaUi("sidebar", true)
+                    laterale.mostraCartella(i === 0 ? "" : cartelle.slice(0, i).join("/"))
+                }
             }
         }
         Row {
@@ -427,6 +469,8 @@ Item {
         onVisibleChanged: if (!visible) { if (cartella.aperto) cartella.riprendiFuoco(); else if (dialogo.aperto) dialogo.riprendiFuoco() }
     }
     Salto { id: salto; anchors.fill: parent; onChiuso: f.fuocoEditor() }
+    VaiA { id: vaiA; onChiuso: f.fuocoEditor() }
+    Connections { target: Core; function onVaiAChiesto() { if (!vaiA.visible) vaiA.apri(f.mete()) } }
     Conferma { id: conferma; anchors.fill: parent; onChiuso: f.fuocoEditor() }
     Component.onCompleted: forceActiveFocus()
 }

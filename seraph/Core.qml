@@ -59,6 +59,10 @@ Singleton {
         property int volte: 0
         onTriggered: { root.giroForme++; if (++volte >= 4) stop() }
     }
+    // Ctrl+K anche dai campi di testo (che per sé lo userebbero per cancellare
+    // fino a fine riga): la finestra dell'app apre Vai a…
+    signal vaiAChiesto()
+    function apriVaiA() { vaiAChiesto() }
     function tr(chiave) {
         let s = testi[chiave]
         if (s === undefined) s = chiave

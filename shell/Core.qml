@@ -244,6 +244,10 @@ Singleton {
     // tr("ui.spazio", 3) -> "Spazio 3". Chiave mancante = la chiave stessa.
     // «1 finestra» / «N finestre»
     function nFinestre(n) { return n === 1 ? tr("ui.sugg_finestra") : tr("ui.sugg_finestre", n) }
+    // Ctrl+K anche dai campi di testo (che per sé lo userebbero per cancellare
+    // fino a fine riga): la finestra dell'app apre Vai a…
+    signal vaiAChiesto()
+    function apriVaiA() { vaiAChiesto() }
     function tr(chiave) {
         let s = testi[chiave]
         if (s === undefined) s = chiave

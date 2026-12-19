@@ -38,6 +38,7 @@ Column {
             onTextChanged: { campo.errore = false; campo.modificato() }
             Keys.onReturnPressed: campo.invio()
             Keys.onEnterPressed: campo.invio()
+            Keys.onPressed: e => { if (e.key === Qt.Key_K && (e.modifiers & Qt.ControlModifier)) { Core.apriVaiA(); e.accepted = true } }
         }
     }
     Text {

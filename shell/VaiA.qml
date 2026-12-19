@@ -71,6 +71,7 @@ Item {
                     Keys.onReturnPressed: va.vai(va.scelta)
                     Keys.onEnterPressed: va.vai(va.scelta)
                     Keys.onEscapePressed: va.chiudi()
+                    Keys.onPressed: e => { if (e.key === Qt.Key_K && (e.modifiers & Qt.ControlModifier)) e.accepted = true }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !casella.text

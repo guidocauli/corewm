@@ -411,6 +411,7 @@ Item {
     DialogoFile { id: file; anchors.fill: parent; onChiuso: f.forceActiveFocus() }
     Conferma { id: conferma; anchors.fill: parent; onChiuso: f.forceActiveFocus() }
     VaiA { id: vaiA; onChiuso: f.forceActiveFocus() }
+    Connections { target: Core; function onVaiAChiesto() { if (!vaiA.visible) vaiA.apri(f.mete()) } }
     // tasti indietro e avanti del mouse: la cronologia
     MouseArea {
         anchors.fill: parent

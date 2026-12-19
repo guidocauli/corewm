@@ -462,6 +462,7 @@ Item {
                 linea: campoCerca.activeFocus ? Core.c.accent : Core.c.inactive_line
                 TextInput {
                     id: campoCerca
+                    Keys.onPressed: e => { if (e.key === Qt.Key_K && (e.modifiers & Qt.ControlModifier)) { Core.apriVaiA(); e.accepted = true } }
                     anchors { fill: parent; leftMargin: 10; rightMargin: 26 }
                     verticalAlignment: TextInput.AlignVCenter
                     color: Core.c.text
@@ -651,6 +652,7 @@ Item {
     DialogoPgp { id: dialogoPgp; anchors.fill: parent; finestra: fin }
     OpzioniVista { id: opzioni; anchors.fill: parent; finestra: fin; onApertoChanged: if (!aperto) fin.attivo.forceActiveFocus() }
     VaiA { id: vaiA; onChiuso: fin.attivo.forceActiveFocus() }
+    Connections { target: Core; function onVaiAChiesto() { if (!vaiA.visible) vaiA.apri(fin.mete()) } }
 
     // il fumetto dei suggerimenti, sopra tutto
     Rectangle {

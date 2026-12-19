@@ -273,6 +273,8 @@ Item {
             }
         }
         if (ctrl && (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter)) { seguiA(te.cursorPosition); ev.accepted = true; return }
+        // Ctrl+K: per il testo sarebbe «cancella fino a fine riga»; qui è Vai a…
+        if (ctrl && ev.key === Qt.Key_K) { Core.apriVaiA(); ev.accepted = true; return }
         if (ctrl && ev.key === Qt.Key_Space) { sugg.forza(); ev.accepted = true; return }
         if ((ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) && !(ev.modifiers & Qt.ShiftModifier)) {
             if (continuaElenco()) ev.accepted = true

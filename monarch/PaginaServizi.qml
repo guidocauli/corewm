@@ -78,6 +78,7 @@ Item {
             linea: campo.activeFocus ? Core.c.accent : Core.c.inactive_line
             TextInput {
                 id: campo
+                Keys.onPressed: e => { if (e.key === Qt.Key_K && (e.modifiers & Qt.ControlModifier)) { Core.apriVaiA(); e.accepted = true } }
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text

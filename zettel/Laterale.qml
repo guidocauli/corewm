@@ -14,17 +14,20 @@ Item {
     property string scheda: "notes"
     property string cerca: ""
     property string filtroTag: ""
+    property string filtroCartella: ""      // le note di una cartella del vault (dalle briciole)
     property var risultati: []
     property var scoperta: ({ orphans: [], broken: [], untagged: [] })
 
     function apriRicerca() { scheda = "notes"; campo.input.forceActiveFocus(); campo.input.selectAll() }
     function mostraTag(t) { filtroTag = t; scheda = "notes" }
+    function mostraCartella(c) { filtroCartella = c; scheda = "notes" }
 
     // elenco filtrato
     readonly property var elenco: {
         const q = cerca.trim().toLowerCase()
         let l2 = Core.note
         if (filtroTag) l2 = l2.filter(n => (n.tags || []).some(t => t === filtroTag || t.startsWith(filtroTag + "/")))
+        if (filtroCartella) l2 = l2.filter(n => n.id.startsWith(filtroCartella + "/"))
         if (q && !q.startsWith("#")) l2 = l2.filter(n => n.title.toLowerCase().indexOf(q) >= 0 || n.id.toLowerCase().indexOf(q) >= 0
                                              || (n.aliases || []).some(a => a.toLowerCase().indexOf(q) >= 0))
         if (Core.ui.sort === "mtime") l2 = l2.slice().sort((a, b) => b.mtime - a.mtime)
@@ -101,25 +104,27 @@ Item {
             }
         }
     }
-    // filtro per tag attivo
+    // filtro attivo: cartella e/o tag (✕ li toglie)
     Rectangle {
         id: filtro
-        visible: l.filtroTag !== "" && l.scheda === "notes"
+        visible: (l.filtroTag !== "" || l.filtroCartella !== "") && l.scheda === "notes"
+        readonly property color colore: l.filtroTag ? Core.coloreTag(l.filtroTag) : Core.c.accent
         x: 10; y: schede.y + schede.height + 6
         width: l.width - 20; height: visible ? 26 : 0
-        color: Core.alfa(Core.coloreTag(l.filtroTag), 0.12)
-        border.width: 1; border.color: Core.alfa(Core.coloreTag(l.filtroTag), 0.5)
+        color: Core.alfa(colore, 0.12)
+        border.width: 1; border.color: Core.alfa(colore, 0.5)
         Text {
             anchors { left: parent.left; leftMargin: 8; right: xf.left; verticalCenter: parent.verticalCenter }
-            text: "#" + l.filtroTag; elide: Text.ElideRight
-            color: Core.coloreTag(l.filtroTag); font.family: Core.fontMono; font.pixelSize: 12
+            text: (l.filtroCartella ? "▸ " + l.filtroCartella + "/" : "") + (l.filtroTag && l.filtroCartella ? "  " : "") + (l.filtroTag ? "#" + l.filtroTag : "")
+            elide: Text.ElideMiddle
+            color: filtro.colore; font.family: Core.fontMono; font.pixelSize: 12
         }
         Text {
             id: xf
             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
             text: "✕"; color: Core.c.text; font.pixelSize: 12
         }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: l.filtroTag = "" }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { l.filtroTag = ""; l.filtroCartella = "" } }
     }
     // ordine
     Row {

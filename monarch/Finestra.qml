@@ -194,6 +194,7 @@ Item {
         spazio.item.forceActiveFocus()
     }
     VaiA { id: vaiA; z: 50 }
+    Connections { target: Core; function onVaiAChiesto() { if (!vaiA.visible) vaiA.apri(fin.mete()) } }
 
     Item {
         id: stato
