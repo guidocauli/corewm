@@ -235,7 +235,8 @@ TOLLERANZA = 0.3   # secondi di buco tollerati dentro un gesto
 PREVALENZA = 1.5
 RITORNO = 1.0          # secondi dopo un colpo in cui il verso opposto è il ritorno
 DURATA_COLPO = 0.7     # un colpo dura al più tanto dalla partenza
-FINESTRA_COLPO = 0.5   # un colpo dura al più tanto (anche con la mano persa a metà)
+FINESTRA_COLPO = 0.8   # la mano persa fino a tanto non perde la sua forma né il colpo
+SALTO = 0.2            # la mano ricompare tanto lontano: il colpo era nascosto
 QUIETE = 0.25          # secondi da ferma per poter cambiare verso
 # due forme che si spostano: la mano aperta (swipe_*) e indice e medio
 # alzati (victory_*); i nomi finiscono con la direzione
@@ -275,6 +276,7 @@ class Macchina:
         self.v_riposo = min(max(0.25, 2 * self.v_quiete), 0.35)
         self.forma = ""            # la forma che si sposta: swipe o victory
         self.t_colpo, self.verso_colpo = -10.0, ""   # per sfogliare
+        self.uscita_vista = False
         self.armato = self.armato_y = None
         self.storia = []           # (t, x, y) della mano nell'ultimo secondo
         self.candidata, self.forma_t, self.altro = ("", 0), -10.0, 0
@@ -391,6 +393,21 @@ class Macchina:
                     self.armato = (t, x, y)
                 if abs(yb - ya) / (tb - ta) < self.v_riposo:
                     self.armato_y = (t, x, y)
+                # colpi ripetuti nello stesso verso: dopo il ritorno la mano
+                # riparte subito, senza fermarsi; l'inversione vale come
+                # partenza se il colpo nuovo va come quello di prima
+                if len(self.traccia) >= 3 and t - self.t_colpo < 2.5:
+                    t0, x0, y0 = self.traccia[-3]
+                    if 0 < ta - t0 <= 0.2:
+                        for asse, (p0, p1, p2) in enumerate(((x0, xa, xb), (y0, ya, yb))):
+                            nuovo = p2 - p1
+                            if (p1 - p0) * nuovo < 0 and abs(nuovo) > 0.005:
+                                d = ("right" if nuovo > 0 else "left") if asse == 0 else ("down" if nuovo > 0 else "up")
+                                if d == self.verso_colpo:
+                                    if asse == 0:
+                                        self.armato = (ta, xa, ya)
+                                    else:
+                                        self.armato_y = (ta, xa, ya)
         candidati = []
         for asse, origine in ((0, self.armato), (1, self.armato_y)):
             if origine is None:
@@ -413,9 +430,54 @@ class Macchina:
             candidati.append((abs(lungo), d))
         if not candidati:
             return ""
-        d = max(candidati)[1]
-        self.armato = self.armato_y = None
         # il ritorno subito dopo un colpo (anche con una piccola sosta in fondo)
+        return self.conta_colpo(t, max(candidati)[1])
+
+    def colpo_nascosto(self, t, gesto, x, y):
+        """La direzione di un colpo che la webcam non ha visto intero, o "".
+        - la mano sparisce mentre scatta da ferma: vale la sua velocità
+          nell'ultimo fotogramma visto e quanto si era già spostata
+        - la mano ricompare lontana (SALTO) dopo un attimo: il colpo è
+          avvenuto mentre non si vedeva"""
+        if gesto is None:
+            if self.uscita_vista or len(self.traccia) < 2:
+                return ""
+            self.uscita_vista = True
+            (ta, xa, ya), (tb, xb, yb) = self.traccia[-2], self.traccia[-1]
+            if t - tb > 0.15 or not 0 < tb - ta <= 0.2:
+                return ""
+            vx, vy = (xb - xa) / (tb - ta), (yb - ya) / (tb - ta)
+            for asse, origine in ((0, self.armato), (1, self.armato_y)):
+                if origine is None or tb - origine[0] > DURATA_COLPO:
+                    continue
+                v_lungo, v_largo = (vx, vy) if asse == 0 else (vy, vx)
+                fatto = (xb - origine[1]) if asse == 0 else (yb - origine[2])
+                if abs(v_lungo) >= max(self.v_sfoglia, 0.8) and abs(v_lungo) >= abs(v_largo) * PREVALENZA \
+                        and fatto * v_lungo > 0 and abs(fatto) >= 0.3 * self.d_sfoglia:
+                    d = ("right" if v_lungo > 0 else "left") if asse == 0 else ("down" if v_lungo > 0 else "up")
+                    return self.conta_colpo(t, d)
+            return ""
+        self.uscita_vista = False
+        if not self.traccia:
+            return ""
+        tb, xb, yb = self.traccia[-1]
+        if not 0.12 <= t - tb <= FINESTRA_COLPO:
+            return ""
+        dx, dy = x - xb, y - yb
+        if max(abs(dx), abs(dy)) < max(SALTO, 1.5 * self.d_sfoglia):
+            return ""
+        if abs(dx) >= abs(dy) * PREVALENZA:
+            d = "right" if dx > 0 else "left"
+        elif abs(dy) >= abs(dx) * PREVALENZA:
+            d = "down" if dy > 0 else "up"
+        else:
+            return ""
+        self.traccia = [(t, x, y)]
+        return self.conta_colpo(t, d)
+
+    def conta_colpo(self, t, d):
+        """Un colpo in direzione d, se non è il ritorno di quello prima."""
+        self.armato = self.armato_y = None
         if d == OPPOSTA.get(self.verso_colpo) and t - self.t_colpo < RITORNO:
             return ""
         self.verso_colpo, self.t_colpo = d, t
@@ -437,11 +499,20 @@ class Macchina:
         # partenza finché un'altra non si vede per qualche fotogramma
         if gesto is not None:
             self.storia = [p for p in self.storia if t - p[0] <= 1.0] + [(t, x, y)]
+        forma_prima = self.forma
         forma = self.aggiorna_forma(t, gesto_forma, gesto_forma != gesto)
         libero = self.in_ascolto(t) or self.liberi
-        if gesto is not None and libero and forma and any(self.abilitato(f"{forma}_{d}") for d in DIREZIONI):
-            d = self.sfoglia(t, x, y) if forma == "swipe" else self.spostamento(t, x, y)
+        d = ""
+        # il colpo che la webcam non vede: la mano sparisce mentre scatta
+        # (mossa, il modello la perde) o ricompare lontana dopo un attimo
+        if libero and "swipe" in (forma, forma_prima) and any(self.abilitato(f"swipe_{v}") for v in DIREZIONI):
+            d = self.colpo_nascosto(t, gesto, x, y)
             if d:
+                forma = "swipe"
+        if not d and gesto is not None and libero and forma and any(self.abilitato(f"{forma}_{v}") for v in DIREZIONI):
+            d = self.sfoglia(t, x, y) if forma == "swipe" else self.spostamento(t, x, y)
+        if d:
+            if True:
                 prima = self.ascolto_fino
                 in_ascolto = self.in_ascolto(t)
                 self.azione(t, f"{forma}_{d}", fine=False)

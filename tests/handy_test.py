@@ -75,6 +75,29 @@ class Prova(unittest.TestCase):
         self.per(0.6, "Open_Palm", x=0.1, dx=0.5)
         self.assertEqual(self.fatte, [])
 
+    def test_colpo_che_esce_dalla_vista(self):
+        # da ferma, scatta a destra e sparisce (mossa): vale la velocità
+        self.per(0.3, "Open_Palm", x=0.5)
+        self.per(0.14, "Open_Palm", x=0.52, dx=0.08)
+        self.per(0.4, None)
+        self.per(0.3, "Open_Palm", x=0.65, dx=-0.1)          # ritorna in vista
+        self.assertEqual(self.fatte, ["action:focus-right"])
+
+    def test_colpo_nascosto_ricompare_lontana(self):
+        # sparisce al centro e ricompare a sinistra: il colpo non si è visto
+        self.per(0.3, "Open_Palm", x=0.55)
+        self.per(0.3, None)
+        self.per(0.2, "Open_Palm", x=0.25)
+        self.assertEqual(self.fatte, ["action:focus-left"])
+
+    def test_colpi_ripetuti_senza_sosta(self):
+        # destra, ritorno, di nuovo destra subito dopo il ritorno
+        self.per(0.3, "Open_Palm", x=0.3)
+        self.per(0.27, "Open_Palm", x=0.3, dx=0.35)
+        self.per(0.33, "Open_Palm", x=0.65, dx=-0.35)
+        self.per(0.27, "Open_Palm", x=0.32, dx=0.35)
+        self.assertEqual(self.fatte, ["action:focus-right"] * 2)
+
     def test_forma_dalle_dita(self):
         # mano aperta in movimento: il modello dice None, le dita "aperta"
         P = [[0.5, 0.8]] * 21

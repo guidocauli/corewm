@@ -449,17 +449,38 @@ Singleton {
         stderr: SplitParser { onRead: r => procRegistra.err = r }
         onExited: (codice) => {
             root.registrando = false
+            root.faseRegistra = ""
+            timerRegistra.stop()
             root.fileRegistrazione = codice === 0 ? procRegistra.out : ""
             if (codice !== 0) root.erroreWebcam = procRegistra.err
         }
     }
+    // con il conto alla rovescia: 3 s per prepararsi, poi i secondi che restano
+    property string faseRegistra: ""     // "", prepara, registra
+    property int contoRegistra: 0
+    property int secRegistra: 15
     function registra(sec) {
         if (registrando) return
         procRegistra.out = ""; procRegistra.err = ""
         fileRegistrazione = ""
         registrando = true
-        procRegistra.command = [root.bin, "record", String(sec)]
-        procRegistra.running = true
+        secRegistra = sec
+        faseRegistra = "prepara"
+        contoRegistra = 3
+        timerRegistra.restart()
+    }
+    Timer {
+        id: timerRegistra
+        interval: 1000; repeat: true
+        onTriggered: {
+            if (--root.contoRegistra > 0) return
+            if (root.faseRegistra === "prepara") {
+                root.faseRegistra = "registra"
+                root.contoRegistra = root.secRegistra
+                procRegistra.command = [root.bin, "record", String(root.secRegistra)]
+                procRegistra.running = true
+            } else stop()
+        }
     }
 
     // --- webcam integrata accesa o spenta dal firmware (MSI, Lenovo IdeaPad) ---

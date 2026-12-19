@@ -116,9 +116,18 @@ Flickable {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: Core.faseRegistra === ""
                 text: Core.fileRegistrazione ? Core.tr("ui.hd_registrato", Core.fileRegistrazione) : Core.tr("ui.hd_registra_aiuto")
                 color: Core.c.dim_text
                 font.family: Core.fontMono; font.pixelSize: 11
+            }
+            // il conto alla rovescia, in grande
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: Core.faseRegistra !== ""
+                text: Core.tr(Core.faseRegistra === "prepara" ? "ui.hd_registra_preparati" : "ui.hd_registra_resta", Core.contoRegistra)
+                color: Core.faseRegistra === "registra" ? Core.c.accent : Core.c.text
+                font.family: Core.fontMono; font.pixelSize: 18
             }
         }
         Text {
@@ -229,6 +238,23 @@ Flickable {
             property int mostrata: 0
             readonly property string sorgente: Core.acceso && Core.guarda ? "file://" + Core.fileAnteprima + "?" + Core.giroAnteprima : ""
             onSorgenteChanged: (mostrata === 0 ? img1 : img0).source = sorgente
+            // il conto alla rovescia della registrazione anche sull'anteprima,
+            // dove si guarda mentre si fanno i gesti
+            Rectangle {
+                z: 2
+                visible: Core.faseRegistra !== ""
+                anchors { top: parent.top; right: parent.right; margins: 12 }
+                width: contoAnteprima.width + 16; height: contoAnteprima.height + 8
+                color: Qt.rgba(0, 0, 0, 0.6)
+                Text {
+                    id: contoAnteprima
+                    anchors.centerIn: parent
+                    text: Core.faseRegistra === "prepara" ? Core.tr("ui.hd_registra_preparati", Core.contoRegistra)
+                                                          : "● " + Core.contoRegistra + " s"
+                    color: Core.faseRegistra === "registra" ? Core.c.accent : Core.c.text
+                    font.family: Core.fontMono; font.pixelSize: 16
+                }
+            }
             Image {
                 id: img0
                 anchors { fill: parent; margins: 6 }
