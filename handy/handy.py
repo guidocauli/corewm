@@ -234,6 +234,7 @@ TOLLERANZA = 0.3   # secondi di buco tollerati dentro un gesto
 # principale deve prevalere sull'altro (niente diagonali ambigue).
 PREVALENZA = 1.5
 RITORNO = 1.0          # secondi dopo un colpo in cui il verso opposto è il ritorno
+REFRATTARIO = 0.3      # secondi dopo un colpo in cui non ne scatta un altro
 DURATA_COLPO = 0.7     # un colpo dura al più tanto dalla partenza
 FINESTRA_COLPO = 0.8   # la mano persa fino a tanto non perde la sua forma né il colpo
 SALTO = 0.2            # la mano ricompare tanto lontano: il colpo era nascosto
@@ -278,6 +279,7 @@ class Macchina:
         self.t_colpo, self.verso_colpo = -10.0, ""   # per sfogliare
         self.uscita_vista = False
         self.armato = self.armato_y = None
+        self.picco = [0.0, 0.0]
         self.storia = []           # (t, x, y) della mano nell'ultimo secondo
         self.candidata, self.forma_t, self.altro = ("", 0), -10.0, 0
         # spostamenti anche senza attivazione (un colpo di mano aperta è già
@@ -301,6 +303,7 @@ class Macchina:
     def azzera_movimento(self):
         self.traccia, self.ancora, self.verso, self.quieto_da = [], None, "", None
         self.armato = self.armato_y = None
+        self.picco = [0.0, 0.0]
 
     def spostamento(self, t, x, y):
         """La mano che si muove: la direzione di un passo (left, right, up,
@@ -381,33 +384,18 @@ class Macchina:
         modello perde la mano per qualche fotogramma: conta dove era a riposo
         e dove è ora."""
         self.velocita(t, x, y)
-        # la velocità da un fotogramma all'altro, per asse: un attimo di mano
-        # quasi ferma lungo l'asse del colpo (anche un solo fotogramma a
-        # 15 fps) prima di partire; nel giro in fondo al colpo la mano non si
-        # ferma mai del tutto. Per asse perché la mano, ferma di lato, spesso
-        # scende o sale un po' mentre si prepara
+        # la velocità da un fotogramma all'altro, per asse
+        va = None
         if len(self.traccia) >= 2:
             (ta, xa, ya), (tb, xb, yb) = self.traccia[-2], self.traccia[-1]
             if 0 < tb - ta <= 0.2:
-                if abs(xb - xa) / (tb - ta) < self.v_riposo:
-                    self.armato = (t, x, y)
-                if abs(yb - ya) / (tb - ta) < self.v_riposo:
-                    self.armato_y = (t, x, y)
-                # colpi ripetuti nello stesso verso: dopo il ritorno la mano
-                # riparte subito, senza fermarsi; l'inversione vale come
-                # partenza se il colpo nuovo va come quello di prima
-                if len(self.traccia) >= 3 and t - self.t_colpo < 2.5:
-                    t0, x0, y0 = self.traccia[-3]
-                    if 0 < ta - t0 <= 0.2:
-                        for asse, (p0, p1, p2) in enumerate(((x0, xa, xb), (y0, ya, yb))):
-                            nuovo = p2 - p1
-                            if (p1 - p0) * nuovo < 0 and abs(nuovo) > 0.005:
-                                d = ("right" if nuovo > 0 else "left") if asse == 0 else ("down" if nuovo > 0 else "up")
-                                if d == self.verso_colpo:
-                                    if asse == 0:
-                                        self.armato = (ta, xa, ya)
-                                    else:
-                                        self.armato_y = (ta, xa, ya)
+                va = ((xb - xa) / (tb - ta), (yb - ya) / (tb - ta))
+                # il picco dalla partenza: chi parte piano e poi scatta ha la
+                # media bassa ma il picco alto
+                for asse in (0, 1):
+                    self.picco[asse] = max(self.picco[asse], abs(va[asse]))
+        # prima il colpo con la partenza di prima: in fondo al colpo la mano
+        # rallenta, e riarmare subito lo perderebbe
         candidati = []
         for asse, origine in ((0, self.armato), (1, self.armato_y)):
             if origine is None:
@@ -422,17 +410,45 @@ class Macchina:
                 continue
             dx, dy = x - x0, y - y0
             lungo, largo = (dx, dy) if asse == 0 else (dy, dx)
-            if dt <= 0 or abs(lungo) < self.d_sfoglia or abs(lungo) / dt < self.v_sfoglia:
+            if dt <= 0 or abs(lungo) < self.d_sfoglia:
+                continue
+            if abs(lungo) / dt < self.v_sfoglia and self.picco[asse] < max(self.v_sfoglia, 0.8):
                 continue
             if abs(lungo) < abs(largo) * PREVALENZA:
                 continue
             d = ("right" if lungo > 0 else "left") if asse == 0 else ("down" if lungo > 0 else "up")
             candidati.append((abs(lungo), d))
-        if not candidati:
-            return ""
-        # il ritorno subito dopo un colpo (anche con una piccola sosta in fondo)
-        return self.conta_colpo(t, max(candidati)[1])
-
+        if candidati:
+            # il ritorno subito dopo un colpo (anche con una piccola sosta in fondo)
+            return self.conta_colpo(t, max(candidati)[1])
+        # poi la partenza: un attimo di mano quasi ferma lungo l'asse del
+        # colpo (anche un solo fotogramma a 15 fps) prima di partire; nel giro
+        # in fondo al colpo la mano non si ferma mai del tutto. Per asse
+        # perché la mano, ferma di lato, spesso scende o sale un po' mentre
+        # si prepara
+        if va is not None:
+            ta, xa, ya = self.traccia[-2]
+            if abs(va[0]) < self.v_riposo:
+                self.armato, self.picco[0] = (t, x, y), 0.0
+            if abs(va[1]) < self.v_riposo:
+                self.armato_y, self.picco[1] = (t, x, y), 0.0
+            # colpi ripetuti nello stesso verso: dopo il ritorno la mano
+            # riparte subito, senza fermarsi; l'inversione vale come
+            # partenza se il colpo nuovo va come quello di prima
+            if len(self.traccia) >= 3 and t - self.t_colpo < 2.5:
+                t0, x0, y0 = self.traccia[-3]
+                if 0 < ta - t0 <= 0.2:
+                    for asse, (p0, p1, p2) in enumerate(((x0, xa, x), (y0, ya, y))):
+                        nuovo = p2 - p1
+                        if (p1 - p0) * nuovo < 0 and abs(nuovo) > 0.005:
+                            d = ("right" if nuovo > 0 else "left") if asse == 0 else ("down" if nuovo > 0 else "up")
+                            if d == self.verso_colpo:
+                                self.picco[asse] = abs(va[asse])
+                                if asse == 0:
+                                    self.armato = (ta, xa, ya)
+                                else:
+                                    self.armato_y = (ta, xa, ya)
+        return ""
     def colpo_nascosto(self, t, gesto, x, y):
         """La direzione di un colpo che la webcam non ha visto intero, o "".
         - la mano sparisce mentre scatta da ferma: vale la sua velocità
@@ -478,6 +494,11 @@ class Macchina:
     def conta_colpo(self, t, d):
         """Un colpo in direzione d, se non è il ritorno di quello prima."""
         self.armato = self.armato_y = None
+        self.picco = [0.0, 0.0]
+        # due colpi a pochi centesimi l'uno dall'altro sono lo stesso (visto
+        # mentre spariva e quando è ricomparsa)
+        if t - self.t_colpo < REFRATTARIO:
+            return ""
         if d == OPPOSTA.get(self.verso_colpo) and t - self.t_colpo < RITORNO:
             return ""
         self.verso_colpo, self.t_colpo = d, t

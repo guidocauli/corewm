@@ -90,6 +90,29 @@ class Prova(unittest.TestCase):
         self.per(0.2, "Open_Palm", x=0.25)
         self.assertEqual(self.fatte, ["action:focus-left"])
 
+    def punti(self, xs, gesto="Open_Palm"):
+        for x in xs:
+            self.m.passo(self.t, gesto, 0.9, x, 0.5)
+            self.t += 1 / 15
+
+    def test_colpo_che_parte_piano(self):
+        # parte piano e poi scatta: la media è bassa, il picco no
+        # (dalla registrazione del 19/12: 0,50 → 0,70 in 0,35 s)
+        self.punti([0.50] * 4 + [0.505, 0.525, 0.58, 0.645, 0.698, 0.699])
+        self.assertEqual(self.fatte, ["action:focus-right"])
+
+    def test_colpo_che_rallenta_in_fondo(self):
+        # in fondo al colpo la mano rallenta: non deve ripartire da lì
+        self.punti([0.515] * 4 + [0.55, 0.6, 0.655, 0.668, 0.657, 0.611, 0.569, 0.55])
+        self.assertEqual(self.fatte, ["action:focus-right"])
+
+    def test_colpo_contato_una_volta(self):
+        # sparisce scattando e ricompare lontana: un colpo solo
+        self.punti([0.5] * 4 + [0.53, 0.6])
+        self.per(0.15, None)
+        self.punti([0.85, 0.86, 0.86])
+        self.assertEqual(self.fatte, ["action:focus-right"])
+
     def test_colpi_ripetuti_senza_sosta(self):
         # destra, ritorno, di nuovo destra subito dopo il ritorno
         self.per(0.3, "Open_Palm", x=0.3)
