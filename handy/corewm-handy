@@ -91,7 +91,18 @@ case "$1" in
             [ $stato = noperm ] && consigli="$consigli perm"
         done
         [ $ipu = 1 ] && consigli="$consigli ipu"
-        [ $tutti = 0 ] && consigli="$consigli nodev"
+        if [ $tutti = 0 ]; then
+            # nessun nodo: si guarda se il kernel vede almeno l'hardware
+            usb=0; for c in "$R"/sys/bus/usb/devices/*:*/bInterfaceClass; do
+                [ "$(cat "$c" 2>/dev/null)" = 0e ] && usb=1
+            done
+            pci=0; for d in "$R"/sys/bus/pci/devices/*; do
+                [ "$(cat "$d/vendor" 2>/dev/null)" = 0x8086 ] && [ "$(cat "$d/class" 2>/dev/null)" = 0x048000 ] && pci=1
+            done
+            if [ $usb = 1 ]; then consigli="$consigli usbnodriver"
+            elif [ $pci = 1 ]; then consigli="$consigli ipunodriver"
+            else consigli="$consigli nodev"; fi
+        fi
         if [ $n = 0 ] && [ $tutti -gt 0 ] && [ $ipu = 0 ]; then consigli="$consigli nocapture"; fi
         if [ $json = 1 ]; then
             c=""; for x in $consigli; do c="$c${c:+,}\"$x\""; done
@@ -101,7 +112,9 @@ case "$1" in
                 case $x in
                     perm) echo "hint: no permission on a /dev/video node: log in from a seat session (logind) or add yourself to the video group" ;;
                     ipu) echo "hint: MIPI camera (Intel IPU6/IPU7): it is read through libcamera/PipeWire, not directly; install the IPU6 camera stack (e.g. v4l2loopback + icamerasrc relay) to get a /dev/video node" ;;
-                    nodev) echo "hint: no /dev/video nodes: is the webcam enabled (BIOS, privacy switch, function key) and is the uvcvideo module loaded?" ;;
+                    nodev) echo "hint: the kernel sees no camera at all (no USB video device, no Intel IPU): is it enabled in the BIOS, with the privacy switch or the function key (e.g. Fn+F10)?" ;;
+                    usbnodriver) echo "hint: a USB camera is connected but has no driver: load uvcvideo (sudo modprobe uvcvideo)" ;;
+                    ipunodriver) echo "hint: an Intel IPU (MIPI camera) is present but its driver is not loaded: install the IPU6 camera stack (Arch AUR: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc, v4l2-relayd)" ;;
                     nocapture) echo "hint: /dev/video nodes without video capture (metadata only)" ;;
                 esac
             done
