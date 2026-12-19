@@ -250,7 +250,9 @@ DIREZIONI = ("left", "right", "up", "down")
 SPOSTAMENTI = tuple(f"{f}_{d}" for f in ("swipe", "victory") for d in DIREZIONI) + ("palm_near", "palm_far")
 OPPOSTA = {"left": "right", "right": "left", "up": "down", "down": "up", "near": "far", "far": "near"}
 PROFONDITA = ("palm_near", "palm_far")
-VICINANZA = 1.3        # avvicinandosi le misure della mano crescono almeno tanto
+VICINANZA = 1.3        # avvicinandosi la grandezza della mano cresce almeno tanto
+PALMO_MIN = 0.9        # e la misura più lunga del palmo non cala sotto tanto
+                       # (allontanandosi deve calare almeno fin lì)
 TENUTA_FORMA = 0.6   # secondi da fermo per la vittoria, che si può anche spostare
 
 
@@ -283,6 +285,7 @@ class Macchina:
         self.t_colpo, self.verso_colpo = -10.0, ""   # per sfogliare
         # la mano aperta che si avvicina o si allontana
         self.zeta, self.armato_z, self.t_z, self.verso_z = [], None, -10.0, ""
+        self.grandezze = []        # (t, grandezza) della mano aperta nell'ultimo secondo
         self.uscita_vista = False
         self.armato = self.armato_y = None
         self.picco = [0.0, 0.0]
@@ -395,6 +398,10 @@ class Macchina:
                 continue
             if abs(lungo) < abs(largo) * PREVALENZA:
                 continue
+            # in alto o in basso con la mano che intanto cresce o cala molto:
+            # si avvicina o si allontana (il palmo sale o scende), non sfoglia
+            if asse == 1 and self.profonda(t0):
+                continue
             d = ("right" if lungo > 0 else "left") if asse == 0 else ("down" if lungo > 0 else "up")
             candidati.append((abs(lungo), d))
         if candidati:
@@ -445,6 +452,8 @@ class Macchina:
             for asse, origine in ((0, self.armato), (1, self.armato_y)):
                 if origine is None or tb - origine[0] > DURATA_COLPO:
                     continue
+                if asse == 1 and self.profonda(origine[0]):
+                    continue
                 v_lungo, v_largo = (vx, vy) if asse == 0 else (vy, vx)
                 fatto = (xb - origine[1]) if asse == 0 else (yb - origine[2])
                 if abs(v_lungo) >= max(self.v_sfoglia, 0.8) and abs(v_lungo) >= abs(v_largo) * PREVALENZA \
@@ -470,29 +479,47 @@ class Macchina:
         self.traccia = [(t, x, y)]
         return self.conta_colpo(t, d)
 
+    def profonda(self, t0):
+        """La mano aperta è cresciuta o calata molto da t0 a ora: si sta
+        avvicinando o allontanando."""
+        if self.forma != "swipe" or not self.grandezze:
+            return False
+        g0 = min(self.grandezze, key=lambda p: abs(p[0] - t0))
+        if abs(g0[0] - t0) >= 0.1:
+            return False
+        r = self.grandezze[-1][1] / g0[1]
+        return r >= 1.25 or r <= 0.8
+
     def profondita(self, t, punti, x, y):
         """La mano aperta che si avvicina ("near") o si allontana ("far"), o "".
-        Due misure della mano: polso-nocca del medio e larghezza delle nocche.
-        Avvicinandosi crescono insieme; girandola (come nello sfogliare) ne
-        cambia una sola. Il palmo resta circa dov'è; parte da un attimo di
-        mano ferma e il ritorno non conta, come i colpi."""
+        Conta la grandezza di tutta la mano (il rettangolo che contiene i 21
+        punti): avvicinandosi cresce molto, girando la mano (come nello
+        sfogliare) cambia poco. Spingendo la mano verso la webcam il palmo si
+        inclina e scende nell'immagine: conta solo lo spostamento di lato (di
+        lato è un colpo). La misura più lunga del palmo (polso e nocche) non
+        deve calare avvicinandosi e deve calare allontanandosi: girando la mano
+        resta quella di lungo il braccio. Parte da un attimo di mano ferma e il
+        ritorno non conta, come i colpi."""
+        xs, ys = [p[0] for p in punti], [p[1] for p in punti]
+        k = ((max(xs) - min(xs)) * (max(ys) - min(ys))) ** 0.5
         d = lambda i, j: ((punti[i][0] - punti[j][0]) ** 2 + (punti[i][1] - punti[j][1]) ** 2) ** 0.5
-        a, b = d(0, 9), d(5, 17)
-        if a <= 1e-6 or b <= 1e-6:
+        m = max(d(0, 5), d(0, 17), d(5, 17), d(0, 9))
+        if k <= 1e-6 or m <= 1e-6:
             return ""
         prima = self.zeta[-1] if self.zeta else None
-        self.zeta = [(t, a, b, x, y)]
+        self.zeta = [(t, k, m, x)]
+        self.grandezze = [p for p in self.grandezze if t - p[0] <= 1.0] + [(t, k)]
         risultato = ""
         if self.armato_z is not None:
-            t0, a0, b0, x0, y0 = self.armato_z
+            t0, k0, m0, x0 = self.armato_z
             if t - t0 > DURATA_COLPO:
                 self.armato_z = None
-            elif ((x - x0) ** 2 + (y - y0) ** 2) ** 0.5 <= 0.15:
-                ra, rb = a / a0, b / b0
-                if min(ra, rb) >= VICINANZA:
-                    risultato = "near"
-                elif max(ra, rb) <= 1 / VICINANZA:
-                    risultato = "far"
+            elif abs(x - x0) > 0.1:
+                pass                       # si sposta di lato: è un colpo
+            elif k / k0 >= VICINANZA and m / m0 >= PALMO_MIN:
+                risultato = "near"
+            elif k / k0 <= 1 / VICINANZA and m / m0 <= PALMO_MIN:
+                risultato = "far"
         if risultato:
             self.armato_z = None
             if t - self.t_z < REFRATTARIO or t - self.t_colpo < 0.5:
@@ -504,8 +531,8 @@ class Macchina:
         # la partenza: misure quasi ferme da un fotogramma all'altro
         if prima is not None and 0 < t - prima[0] <= 0.2:
             dt = t - prima[0]
-            if abs(a / prima[1] - 1) / dt < 0.6 and abs(b / prima[2] - 1) / dt < 0.6:
-                self.armato_z = (t, a, b, x, y)
+            if abs(k / prima[1] - 1) / dt < 0.6 and abs(m / prima[2] - 1) / dt < 0.6:
+                self.armato_z = (t, k, m, x)
         return ""
 
     def conta_colpo(self, t, d):
@@ -551,21 +578,25 @@ class Macchina:
         mx, my = x, y
         if quale == "victory" and punti and len(punti) > 12:
             mx, my = (punti[8][0] + punti[12][0]) / 2, (punti[8][1] + punti[12][1]) / 2
-        if libero and quale and any(self.abilitato(f"{quale}_{v}") for v in DIREZIONI):
+        if libero and quale and t - self.t_z >= 0.5 and any(self.abilitato(f"{quale}_{v}") for v in DIREZIONI):
             d = self.colpo_nascosto(t, gesto, mx, my)
             if d:
                 forma = quale
-        if not d and gesto is not None and libero and forma and any(self.abilitato(f"{forma}_{v}") for v in DIREZIONI):
-            # dopo un avvicinamento la mano che si sposta un po' non sfoglia
-            if t - self.t_z >= 0.5:
-                d = self.sfoglia(t, mx, my)
         nome = f"{forma}_{d}" if d else ""
-        # la mano aperta che si avvicina o si allontana
+        # la mano aperta che si avvicina o si allontana: prima dello
+        # sfogliare, perché spingendo la mano verso la webcam il palmo scende
+        # e sembrerebbe un colpo in basso
         if not d and gesto is not None and libero and forma == "swipe" and punti and len(punti) > 17 \
                 and any(self.abilitato(p) for p in PROFONDITA):
             z = self.profondita(t, punti, x, y)
             if z and self.abilitato(f"palm_{z}"):
                 d, nome = z, f"palm_{z}"
+                self.armato = self.armato_y = None
+        if not d and gesto is not None and libero and forma and any(self.abilitato(f"{forma}_{v}") for v in DIREZIONI):
+            # dopo un avvicinamento la mano che si sposta ancora non sfoglia
+            if t - self.t_z >= 0.5:
+                d = self.sfoglia(t, mx, my)
+                nome = f"{forma}_{d}" if d else ""
         if d:
             if True:
                 prima = self.ascolto_fino

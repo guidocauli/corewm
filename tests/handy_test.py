@@ -151,6 +151,17 @@ class Prova(unittest.TestCase):
             self.t += 1 / 15
         self.assertEqual(self.fatte, [])
 
+    def test_avvicinandosi_scende_non_sfoglia(self):
+        # spingendo la mano verso la webcam il palmo scende nell'immagine:
+        # si avvicina, non sfoglia in basso (dalla registrazione del 19/12)
+        cx, cy, _ = gesti.misura(self.APERTA)
+        for k, dy in [(1.0, 0.0)] * 5 + [(1.1, 0.08), (1.3, 0.18), (1.6, 0.25), (1.7, 0.27)]:
+            p = [(cx + (px - cx) * k, cy + dy + (py - cy) * k) for px, py in self.APERTA]
+            x, y, _ = gesti.misura(p)
+            self.m.passo(self.t, "Open_Palm", 0.9, x, y, p)
+            self.t += 1 / 15
+        self.assertEqual(self.fatte, ["action:maximize"])
+
     def test_mano_lenta_non_si_avvicina(self):
         # avvicinarsi piano (sistemarsi davanti alla webcam) non conta
         self.scala([1.0] * 5 + [1.0 + 0.02 * i for i in range(30)])
