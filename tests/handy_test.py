@@ -113,6 +113,49 @@ class Prova(unittest.TestCase):
         self.punti([0.85, 0.86, 0.86])
         self.assertEqual(self.fatte, ["action:focus-right"])
 
+    # una mano aperta vera (dalla registrazione del 19/12), da ingrandire
+    APERTA = [[0.5028, 0.8133], [0.4451, 0.7661], [0.4011, 0.6992], [0.3749, 0.6401], [0.3588, 0.5743],
+              [0.4437, 0.5478], [0.425, 0.4645], [0.4075, 0.4169], [0.3921, 0.3717], [0.4829, 0.5463],
+              [0.4719, 0.4532], [0.4575, 0.4021], [0.4403, 0.3574], [0.5201, 0.5685], [0.5197, 0.4801],
+              [0.5098, 0.4332], [0.4929, 0.3923], [0.5561, 0.6107], [0.5586, 0.5401], [0.5482, 0.4982],
+              [0.5297, 0.4613]]
+
+    def mano_scalata(self, k):
+        """La mano aperta ingrandita di k attorno al palmo."""
+        cx, cy, _ = gesti.misura(self.APERTA)
+        return [(cx + (px - cx) * k, cy + (py - cy) * k) for px, py in self.APERTA]
+
+    def scala(self, ks):
+        for k in ks:
+            p = self.mano_scalata(k)
+            x, y, _ = gesti.misura(p)
+            self.m.passo(self.t, "Open_Palm", 0.9, x, y, p)
+            self.t += 1 / 15
+
+    def test_mano_che_si_avvicina_e_torna(self):
+        self.scala([1.0] * 5 + [1.1, 1.25, 1.45, 1.55])        # si avvicina
+        self.assertEqual(self.fatte, ["action:maximize"])
+        self.scala([1.4, 1.2, 1.0, 1.0])                         # torna: niente
+        self.assertEqual(self.fatte, ["action:maximize"])
+        self.scala([1.0] * 12 + [0.92, 0.8, 0.7, 0.68])         # si allontana
+        self.assertEqual(self.fatte, ["action:maximize", "action:expose"])
+
+    def test_mano_girata_non_si_avvicina(self):
+        # girando la mano si stringe solo la larghezza: niente
+        for r in [1.0] * 5 + [0.85, 0.7, 0.55, 0.5]:
+            p = self.mano_scalata(1.0)
+            cx = gesti.misura(p)[0]
+            p = [(cx + (px - cx) * r, py) for px, py in p]
+            x, y, _ = gesti.misura(p)
+            self.m.passo(self.t, "Open_Palm", 0.9, x, y, p)
+            self.t += 1 / 15
+        self.assertEqual(self.fatte, [])
+
+    def test_mano_lenta_non_si_avvicina(self):
+        # avvicinarsi piano (sistemarsi davanti alla webcam) non conta
+        self.scala([1.0] * 5 + [1.0 + 0.02 * i for i in range(30)])
+        self.assertEqual(self.fatte, [])
+
     def test_colpi_ripetuti_senza_sosta(self):
         # destra, ritorno, di nuovo destra subito dopo il ritorno
         self.per(0.3, "Open_Palm", x=0.3)

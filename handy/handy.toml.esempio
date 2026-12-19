@@ -45,11 +45,13 @@ swipe_left = "action:focus-left"
 swipe_right = "action:focus-right"
 swipe_up = "workspace:-1"
 swipe_down = "workspace:+1"
-# indice e medio trascinati: la finestra si sposta, un passo ogni tanto
+# indice e medio alzati, un colpo: la finestra si sposta
 victory_left = "action:move-left"
 victory_right = "action:move-right"
 victory_up = "action:move-up"
 victory_down = "action:move-down"
+palm_near = "action:maximize"   # mano aperta che si avvicina
+palm_far = "action:expose"       # mano aperta che si allontana
 
 # i gesti usati (true) o ignorati (false); l'azione resta salvata
 [abilitati]
@@ -70,6 +72,8 @@ victory_left = true
 victory_right = true
 victory_up = true
 victory_down = true
+palm_near = true
+palm_far = true
 
 # la taratura (pagina Taratura, o corewm-handy calibrate): soglie misurate
 # sulla mano e sulla webcam; di solito non si cambiano a mano

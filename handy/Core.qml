@@ -35,7 +35,7 @@ Singleton {
     property var testi: ({})
     // corewmctl più vecchio di Core:handy: i testi nuovi mancano (si vedrebbero
     // le chiavi); l'avviso non può stare tra i testi, quindi è qui
-    readonly property bool testiVecchi: Object.keys(testi).length > 0 && (testi["ui.hd_g_due_su"] === undefined || testi["ui.hd_reg_passo"] !== undefined)
+    readonly property bool testiVecchi: Object.keys(testi).length > 0 && (testi["ui.hd_g_avvicina"] === undefined || testi["ui.hd_reg_passo"] !== undefined)
     readonly property string avvisoTesti: lingua === "it"
         ? "corewmctl è più vecchio di Core:handy: mancano i testi dei gesti nuovi. Ricompila e reinstalla anche corewmctl (make build, poi make install)."
         : "corewmctl is older than Core:handy: the texts of the new gestures are missing. Rebuild and reinstall corewmctl too (make build, then make install)."
@@ -123,7 +123,9 @@ Singleton {
         { id: "victory_left", key: "ui.hd_g_due_sinistra", ripetibile: false },
         { id: "victory_right", key: "ui.hd_g_due_destra", ripetibile: false },
         { id: "victory_up", key: "ui.hd_g_due_su", ripetibile: false },
-        { id: "victory_down", key: "ui.hd_g_due_giu", ripetibile: false }
+        { id: "victory_down", key: "ui.hd_g_due_giu", ripetibile: false },
+        { id: "palm_near", key: "ui.hd_g_avvicina", ripetibile: false },
+        { id: "palm_far", key: "ui.hd_g_allontana", ripetibile: false }
     ]
     function nomeGesto(id) {
         if (id === "Open_Palm") return tr("ui.hd_g_palmo")
@@ -162,11 +164,13 @@ Singleton {
                   swipe_left: "action:focus-left", swipe_right: "action:focus-right",
                   swipe_up: "workspace:-1", swipe_down: "workspace:+1",
                   victory_left: "action:move-left", victory_right: "action:move-right",
-                  victory_up: "action:move-up", victory_down: "action:move-down" },
+                  victory_up: "action:move-up", victory_down: "action:move-down",
+                  palm_near: "action:maximize", palm_far: "action:expose" },
         taratura: { v_quiete: 0.25, fermo: 0.06, v_sfoglia: 0.6, d_sfoglia: 0.15, punta_estensione: 0.55, punta_piega: 1.05 },
         abilitati: { Thumb_Up: true, Thumb_Down: true, Victory: true, Closed_Fist: true, ILoveYou: true,
                      point_left: true, point_right: true, point_up: true, point_down: true, swipe_left: true, swipe_right: true, swipe_up: true, swipe_down: true,
-                     victory_left: true, victory_right: true, victory_up: true, victory_down: true }
+                     victory_left: true, victory_right: true, victory_up: true, victory_down: true,
+                     palm_near: true, palm_far: true }
     })
     property var conf: JSON.parse(JSON.stringify(predefinita))
     property bool confLetta: false

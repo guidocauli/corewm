@@ -46,9 +46,10 @@ TARATURA = {
 
 # gesti del modello: None, Closed_Fist, Open_Palm, Pointing_Up (qui
 # point_up: l'indice che punta si riconosce in quattro direzioni, point_*), Thumb_Down,
-# Thumb_Up, Victory, ILoveYou; in più quelli di movimento swipe_left,
-# swipe_right, swipe_up e swipe_down (mano aperta spostata, già specchiata:
-# come la vedi tu)
+# Thumb_Up, Victory, ILoveYou; in più quelli di movimento: swipe_* (un colpo
+# della mano aperta, già specchiato: come lo vedi tu), victory_* (un colpo con
+# indice e medio alzati), palm_near e palm_far (la mano aperta che si avvicina
+# o si allontana)
 PREDEFINITI = {
     "gesti": {
         "camera": "0",           # numero di /dev/videoN, oppure un file video (prove)
@@ -89,6 +90,9 @@ PREDEFINITI = {
         "victory_right": "action:move-right",
         "victory_up": "action:move-up",
         "victory_down": "action:move-down",
+        # la mano aperta che si avvicina o si allontana
+        "palm_near": "action:maximize",
+        "palm_far": "action:expose",
     },
     # i gesti usati (gli altri si ignorano, con l'azione che resta salvata)
     "taratura": dict(TARATURA),
@@ -98,6 +102,7 @@ PREDEFINITI = {
         "point_left": True, "point_right": True, "point_up": True, "point_down": True,
         "swipe_up": True, "swipe_down": True,
         "victory_left": True, "victory_right": True, "victory_up": True, "victory_down": True,
+        "palm_near": True, "palm_far": True,
     },
 }
 
@@ -110,6 +115,7 @@ NOMI = {
     "swipe_up": "sfoglia in alto", "swipe_down": "sfoglia in basso",
     "victory_left": "due dita a sinistra", "victory_right": "due dita a destra",
     "victory_up": "due dita in alto", "victory_down": "due dita in basso",
+    "palm_near": "mano che si avvicina", "palm_far": "mano che si allontana",
 }
 
 
@@ -230,7 +236,7 @@ TOLLERANZA = 0.3   # secondi di buco tollerati dentro un gesto
 # alzati (victory_*) le loro punte. L'asse principale deve prevalere
 # sull'altro (niente diagonali ambigue).
 PREVALENZA = 1.5
-RITORNO = 1.0          # secondi dopo un colpo in cui il verso opposto è il ritorno
+RITORNO = 0.8          # secondi dopo un colpo in cui il verso opposto è il ritorno
 REFRATTARIO = 0.3      # secondi dopo un colpo in cui non ne scatta un altro
 DURATA_COLPO = 0.7     # un colpo dura al più tanto dalla partenza
 FINESTRA_COLPO = 0.8   # la mano persa fino a tanto non perde la sua forma né il colpo
@@ -241,8 +247,10 @@ QUIETE = 0.25          # secondi da ferma per poter cambiare verso
 FORME = {"Open_Palm": "swipe", "Victory": "victory"}
 PUNTARE = ("point_left", "point_right", "point_up", "point_down")
 DIREZIONI = ("left", "right", "up", "down")
-SPOSTAMENTI = tuple(f"{f}_{d}" for f in ("swipe", "victory") for d in DIREZIONI)
-OPPOSTA = {"left": "right", "right": "left", "up": "down", "down": "up"}
+SPOSTAMENTI = tuple(f"{f}_{d}" for f in ("swipe", "victory") for d in DIREZIONI) + ("palm_near", "palm_far")
+OPPOSTA = {"left": "right", "right": "left", "up": "down", "down": "up", "near": "far", "far": "near"}
+PROFONDITA = ("palm_near", "palm_far")
+VICINANZA = 1.3        # avvicinandosi le misure della mano crescono almeno tanto
 TENUTA_FORMA = 0.6   # secondi da fermo per la vittoria, che si può anche spostare
 
 
@@ -273,6 +281,8 @@ class Macchina:
         self.v_riposo = min(max(0.25, 2 * self.v_quiete), 0.35)
         self.forma = ""            # la forma che si sposta: swipe o victory
         self.t_colpo, self.verso_colpo = -10.0, ""   # per sfogliare
+        # la mano aperta che si avvicina o si allontana
+        self.zeta, self.armato_z, self.t_z, self.verso_z = [], None, -10.0, ""
         self.uscita_vista = False
         self.armato = self.armato_y = None
         self.picco = [0.0, 0.0]
@@ -460,6 +470,44 @@ class Macchina:
         self.traccia = [(t, x, y)]
         return self.conta_colpo(t, d)
 
+    def profondita(self, t, punti, x, y):
+        """La mano aperta che si avvicina ("near") o si allontana ("far"), o "".
+        Due misure della mano: polso-nocca del medio e larghezza delle nocche.
+        Avvicinandosi crescono insieme; girandola (come nello sfogliare) ne
+        cambia una sola. Il palmo resta circa dov'è; parte da un attimo di
+        mano ferma e il ritorno non conta, come i colpi."""
+        d = lambda i, j: ((punti[i][0] - punti[j][0]) ** 2 + (punti[i][1] - punti[j][1]) ** 2) ** 0.5
+        a, b = d(0, 9), d(5, 17)
+        if a <= 1e-6 or b <= 1e-6:
+            return ""
+        prima = self.zeta[-1] if self.zeta else None
+        self.zeta = [(t, a, b, x, y)]
+        risultato = ""
+        if self.armato_z is not None:
+            t0, a0, b0, x0, y0 = self.armato_z
+            if t - t0 > DURATA_COLPO:
+                self.armato_z = None
+            elif ((x - x0) ** 2 + (y - y0) ** 2) ** 0.5 <= 0.15:
+                ra, rb = a / a0, b / b0
+                if min(ra, rb) >= VICINANZA:
+                    risultato = "near"
+                elif max(ra, rb) <= 1 / VICINANZA:
+                    risultato = "far"
+        if risultato:
+            self.armato_z = None
+            if t - self.t_z < REFRATTARIO or t - self.t_colpo < 0.5:
+                return ""
+            if risultato == OPPOSTA.get(self.verso_z) and t - self.t_z < RITORNO:
+                return ""                  # il ritorno
+            self.verso_z, self.t_z = risultato, t
+            return risultato
+        # la partenza: misure quasi ferme da un fotogramma all'altro
+        if prima is not None and 0 < t - prima[0] <= 0.2:
+            dt = t - prima[0]
+            if abs(a / prima[1] - 1) / dt < 0.6 and abs(b / prima[2] - 1) / dt < 0.6:
+                self.armato_z = (t, a, b, x, y)
+        return ""
+
     def conta_colpo(self, t, d):
         """Un colpo in direzione d, se non è il ritorno di quello prima."""
         self.armato = self.armato_y = None
@@ -508,12 +556,21 @@ class Macchina:
             if d:
                 forma = quale
         if not d and gesto is not None and libero and forma and any(self.abilitato(f"{forma}_{v}") for v in DIREZIONI):
-            d = self.sfoglia(t, mx, my)
+            # dopo un avvicinamento la mano che si sposta un po' non sfoglia
+            if t - self.t_z >= 0.5:
+                d = self.sfoglia(t, mx, my)
+        nome = f"{forma}_{d}" if d else ""
+        # la mano aperta che si avvicina o si allontana
+        if not d and gesto is not None and libero and forma == "swipe" and punti and len(punti) > 17 \
+                and any(self.abilitato(p) for p in PROFONDITA):
+            z = self.profondita(t, punti, x, y)
+            if z and self.abilitato(f"palm_{z}"):
+                d, nome = z, f"palm_{z}"
         if d:
             if True:
                 prima = self.ascolto_fino
                 in_ascolto = self.in_ascolto(t)
-                self.azione(t, f"{forma}_{d}", fine=False)
+                self.azione(t, nome, fine=False)
                 # in ascolto si resta in ascolto (più spostamenti di fila);
                 # uno spostamento libero non mette in ascolto gli altri gesti
                 self.ascolto_fino = max(prima, t + self.t_ascolto) if in_ascolto else prima
