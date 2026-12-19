@@ -92,6 +92,37 @@ class Prova(unittest.TestCase):
         self.per(0.15, "Victory", y=0.45, dy=0.1)
         self.assertEqual(self.fatte, ["action:move-down"])
 
+    def test_movimento_lungo_piu_passi(self):
+        # scorrere una colonna: un movimento lungo, più passi, senza tornare
+        self.per(0.8, "Open_Palm", y=0.15)
+        self.per(1.0, "Open_Palm", y=0.15, dy=0.7)
+        self.assertEqual(self.fatte, ["action:focus-down"] * 4)
+
+    def test_ritorno_poi_cambio_verso(self):
+        self.per(0.8, "Open_Palm", x=0.3)
+        self.per(0.3, "Open_Palm", x=0.3, dx=0.2)       # un passo a destra
+        self.per(0.3, "Open_Palm", x=0.5, dx=-0.2)      # ritorno: niente
+        self.per(0.3, "Open_Palm", x=0.3, dx=0.2)       # di nuovo a destra
+        self.assertEqual(self.fatte, ["action:focus-right"] * 2)
+        self.per(0.5, "Open_Palm", x=0.5)               # ferma: si può cambiare verso
+        self.per(0.3, "Open_Palm", x=0.5, dx=-0.2)
+        self.assertEqual(self.fatte, ["action:focus-right"] * 2 + ["action:focus-left"])
+
+    def test_mano_piu_vicina(self):
+        from types import SimpleNamespace as N
+        def mano(cx, cy, r):
+            # 21 punti: polso sotto, nocche sopra, larghezza 2r
+            pp = [N(x=cx, y=cy + r) for _ in range(21)]
+            for i, dx in zip((5, 9, 13, 17), (-r, -r / 3, r / 3, r)):
+                pp[i] = N(x=cx + dx, y=cy - r)
+            return pp
+        res = N(gestures=[[N(category_name="Victory", score=0.9)], [N(category_name="Thumb_Up", score=0.9)]],
+                hand_landmarks=[mano(0.3, 0.5, 0.05), mano(0.7, 0.5, 0.1)])
+        self.assertEqual(gesti.leggi_risultato(res)[0], "Thumb_Up")            # la più grande
+        self.assertEqual(gesti.leggi_risultato(res, (0.3, 0.5))[0], "Thumb_Up")  # chiaramente più vicina
+        res.hand_landmarks[1] = mano(0.7, 0.5, 0.055)
+        self.assertEqual(gesti.leggi_risultato(res, (0.3, 0.5))[0], "Victory")   # resta quella seguita
+
     def test_migrazione(self):
         import tempfile
         with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as f:

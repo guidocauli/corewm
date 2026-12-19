@@ -43,12 +43,34 @@ Flickable {
             onCambiato: v => Core.imposta("gesti", "tenuta", v)
         }
         Regolatore {
+            width: col.width; etichetta: Core.tr("ui.hd_reg_passo")
+            valore: pag.g.passo; minimo: 0.05; massimo: 0.4; passo: 0.01; decimali: 0; fattore: 100; unita: " %"
+            onCambiato: v => Core.imposta("gesti", "passo", v)
+        }
+        Text {
+            width: col.width; wrapMode: Text.WordWrap
+            text: Core.tr("ui.hd_reg_passo_aiuto")
+            color: Core.c.dim_text
+            font.family: Core.fontMono; font.pixelSize: 11
+        }
+        Regolatore {
             width: col.width; etichetta: Core.tr("ui.hd_reg_ripeti")
             valore: pag.g.ripeti; minimo: 0.2; massimo: 2.0; passo: 0.05; decimali: 2; unita: " s"
             onCambiato: v => Core.imposta("gesti", "ripeti", v)
         }
 
         Titoletto { width: col.width; testo: "ui.hd_reg_riconoscimento" }
+        Interruttore {
+            testo: Core.tr("ui.hd_reg_mano_vicina")
+            acceso: !!pag.g.mano_vicina
+            onCambiato: v => Core.imposta("gesti", "mano_vicina", v)
+        }
+        Text {
+            width: col.width; wrapMode: Text.WordWrap
+            text: Core.tr("ui.hd_reg_mano_vicina_aiuto")
+            color: Core.c.dim_text
+            font.family: Core.fontMono; font.pixelSize: 11
+        }
         Regolatore {
             width: col.width; etichetta: Core.tr("ui.hd_reg_soglia")
             valore: pag.g.soglia; minimo: 0.3; massimo: 0.95; passo: 0.05; decimali: 0; fattore: 100; unita: " %"
