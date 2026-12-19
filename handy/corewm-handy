@@ -1,0 +1,89 @@
+#!/bin/sh
+# corewm-handy — Core:handy, gesti della mano con la webcam
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+#   corewm-handy                  l'interfaccia grafica
+#   corewm-handy setup            ambiente Python (MediaPipe, OpenCV) e modello
+#   corewm-handy run [opzioni]    il motore: guarda la webcam e fa le azioni
+#   corewm-handy toggle | start | stop   accende o spegne il motore
+#   corewm-handy status [--json]  acceso o spento, pronto o no
+#   corewm-handy test IMMAGINI    riconosce il gesto in immagini
+QML="${COREWM_HANDY_QML:-@QML@}"
+PY_HANDY="${COREWM_HANDY_PY:-@QML@/handy.py}"
+: "${COREWM_CTL:=@CTL@}"
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
+# dati (ambiente Python e modello) fuori da share/corewm/handy, che make
+# reinstalla da capo: con PREFIX=~/.local sarebbe la stessa cartella
+DATI="${XDG_DATA_HOME:-$HOME/.local/share}/corewm-handy"
+VENV="$DATI/venv"
+PID="${XDG_RUNTIME_DIR:-/tmp}/corewm-handy.pid"
+MODELLO_URL="https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
+MODELLO_SHA="97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482"
+
+vivo() {
+    [ -f "$PID" ] || return 1
+    p="$(cat "$PID" 2>/dev/null)"
+    [ -n "$p" ] && kill -0 "$p" 2>/dev/null && grep -q handy "/proc/$p/cmdline" 2>/dev/null
+}
+pronto() { [ -x "$VENV/bin/python" ] && [ -f "$DATI/gesture_recognizer.task" ]; }
+avvia() {
+    pronto || { echo "corewm-handy: run 'corewm-handy setup' first" >&2; exit 1; }
+    nohup "$0" run "$@" >"${XDG_RUNTIME_DIR:-/tmp}/corewm-handy.log" 2>&1 &
+}
+
+case "$1" in
+    -h|--help)
+        echo "corewm-handy (Core:handy) — Guido Cauli <guido.cauli@gmail.com>"
+        echo "usage: corewm-handy [setup | run [--camera N|FILE] [--debug] [--dry-run] | toggle | start | stop | status [--json] | test IMAGES]"
+        exit 0 ;;
+    -v|--version) echo "corewm-handy @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+    setup)
+        command -v python3 >/dev/null || { echo "corewm-handy: python3 not found" >&2; exit 1; }
+        mkdir -p "$DATI"
+        if [ ! -x "$VENV/bin/python" ]; then
+            echo "corewm-handy: creating the Python environment…"
+            python3 -m venv "$VENV" || exit 1
+        fi
+        # MediaPipe porta con sé OpenCV (opencv-contrib-python): niente altro
+        echo "corewm-handy: installing MediaPipe and OpenCV (about 600 MB)…"
+        "$VENV/bin/pip" install --upgrade --progress-bar off mediapipe || exit 1
+        if [ ! -f "$DATI/gesture_recognizer.task" ]; then
+            echo "corewm-handy: downloading the hand gesture model (8 MB)…"
+            curl -fsSL --retry 2 -o "$DATI/gesture_recognizer.task.part" "$MODELLO_URL" || exit 1
+            echo "$MODELLO_SHA  $DATI/gesture_recognizer.task.part" | sha256sum -c --quiet - \
+                || { rm -f "$DATI/gesture_recognizer.task.part"; echo "corewm-handy: model checksum mismatch" >&2; exit 1; }
+            mv "$DATI/gesture_recognizer.task.part" "$DATI/gesture_recognizer.task"
+        fi
+        echo "corewm-handy: ready"
+        exit 0 ;;
+    status)
+        if [ "$2" = "--json" ]; then
+            on=false; p=0; r=false
+            vivo && { on=true; p="$(cat "$PID")"; }
+            pronto && r=true
+            printf '{"on":%s,"pid":%s,"ready":%s,"data":"%s"}\n' "$on" "$p" "$r" "$DATI"
+        elif vivo; then echo "on (pid $(cat "$PID"))"
+        else echo "off"; fi
+        exit 0 ;;
+    stop) vivo && kill "$(cat "$PID")"; exit 0 ;;
+    start) shift; vivo || avvia "$@"; exit 0 ;;
+    toggle)
+        if vivo; then kill "$(cat "$PID")"; exit 0; fi
+        shift; avvia "$@"; exit 0 ;;
+    run|test)
+        [ -x "$VENV/bin/python" ] || { echo "corewm-handy: run 'corewm-handy setup' first" >&2; exit 1; }
+        exec "$VENV/bin/python" -I "$PY_HANDY" "$@" ;;
+    "") ;;
+    *) echo "corewm-handy: unknown command $1 (see --help)" >&2; exit 2 ;;
+esac
+
+# l'interfaccia grafica: già aperta si porta davanti
+if [ -z "$QS_ICON_THEME" ]; then
+    T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
+    [ -n "$T" ] && export QS_ICON_THEME="$T"
+fi
+if qs ipc -p "$QML/shell.qml" call handy show >/dev/null 2>&1; then
+    "$COREWM_CTL" window-focus --app corewm-handy >/dev/null 2>&1
+    exit 0
+fi
+export COREWM_CTL COREWM_HANDY_BIN="$0"
+exec qs -p "$QML/shell.qml"

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Core:handy
+GenericName=Hand Gestures
+GenericName[it]=Gesti della mano
+Comment=Hand gestures from the webcam run actions: volume, media, workspaces
+Comment[it]=I gesti della mano davanti alla webcam fanno azioni: volume, musica, spazi di lavoro
+Exec=corewm-handy
+TryExec=corewm-handy
+Icon=camera-web
+Terminal=false
+Categories=Utility;Accessibility;Core;
+Keywords=gesture;hand;webcam;camera;gesti;mano;webcam;
+StartupNotify=false

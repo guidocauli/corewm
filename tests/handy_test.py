@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # Core:WM — Guido Cauli <guido.cauli@gmail.com>
-# Prova della logica dei gesti (attivazione, tenuta, ripetizione,
-# spostamenti) senza webcam né MediaPipe: python3 tests/gesti_test.py
+# Prova della logica di Core:handy (attivazione, tenuta, ripetizione,
+# spostamenti) senza webcam né MediaPipe: python3 tests/handy_test.py
 import os, sys, unittest
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "gesti"))
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "handy"))
 os.environ.setdefault("XDG_CONFIG_HOME", "/nonexistent")
-import gesti  # noqa: E402
+import handy as gesti  # noqa: E402
 
 
 class Prova(unittest.TestCase):
     def setUp(self):
-        self.cfg = gesti.leggi_config("/nonexistent/gesti.toml")
+        self.cfg = gesti.leggi_config("/nonexistent/handy.toml")
         self.cfg["gesti"]["avvisi"] = False
         self.fatte = []
         gesti.esegui = lambda a, prova=False: self.fatte.append(a)
@@ -55,6 +56,30 @@ class Prova(unittest.TestCase):
         self.per(0.8, "Open_Palm", punteggio=0.3)
         self.per(0.6, "Victory")
         self.assertEqual(self.fatte, [])
+
+    def test_gesto_disabilitato(self):
+        self.cfg["abilitati"]["Victory"] = False
+        self.per(0.8, "Open_Palm")
+        self.per(0.6, "Victory")
+        self.assertEqual(self.fatte, [])
+        self.cfg["abilitati"]["swipe_right"] = self.cfg["abilitati"]["swipe_left"] = False
+        self.per(0.8, "Open_Palm", x=0.4)
+        self.per(0.4, "Open_Palm", x=0.4, dx=0.3)
+        self.assertEqual(self.fatte, [])
+
+    def test_predefiniti_uguali_all_interfaccia(self):
+        # i valori di serie dell'interfaccia (Core.qml) e del motore coincidono
+        import json, re
+        with open(os.path.join(os.path.dirname(__file__), "..", "handy", "Core.qml")) as f:
+            qml = f.read()
+        blocco = qml[qml.index("readonly property var predefinita: ({") + 37:]
+        blocco = blocco[:blocco.index("\n    })")]
+        js = re.sub(r'([{,\s])([A-Za-z_]+):', r'\1"\2":', blocco)
+        self.assertEqual(json.loads("{" + js + "}"), gesti.PREDEFINITI)
+
+    def test_toml_esempio(self):
+        p = os.path.join(os.path.dirname(__file__), "..", "handy", "handy.toml.esempio")
+        self.assertEqual(gesti.leggi_config(p), gesti.PREDEFINITI)
 
     def test_spazio_attivo(self):
         self.assertEqual(gesti.attivo({"workspaces": [{"number": 1}, {"number": 3, "active": True}]}), 3)

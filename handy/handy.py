@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-# corewm-gesti — gesti della mano con la webcam per Core:WM (prototipo)
+# Core:handy — gesti della mano con la webcam (motore)
 # Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 #
 # Riconosce la mano nei fotogrammi della webcam (MediaPipe Gesture
-# Recognizer, tutto in locale) e trasforma pochi gesti in azioni di Core:WM.
+# Recognizer, tutto in locale) e trasforma pochi gesti in azioni.
 # Per non scattare mentre si parla o si gesticola ci vuole l'attivazione:
 # la mano aperta tenuta ferma per un attimo; poi, per qualche secondo, un
 # gesto tenuto (o la mano aperta spostata di lato) fa l'azione.
 #
-# Gesti e azioni in ~/.config/corewm/gesti.toml (vedi gesti.toml.esempio).
+# Gesti e azioni in ~/.config/corewm/handy.toml (l'interfaccia grafica lo
+# scrive; vedi handy.toml.esempio): si rilegge da solo quando cambia.
+# Per l'interfaccia: lo stato in $XDG_RUNTIME_DIR/corewm-handy.json e,
+# finché l'interfaccia lo chiede, un'anteprima della webcam.
 
 import argparse
 import json
@@ -20,7 +23,7 @@ import sys
 import time
 import tomllib
 
-NOME = "corewm-gesti"
+NOME = "corewm-handy"
 CREDITI = "Guido Cauli <guido.cauli@gmail.com>"
 VERSIONE = "@VERSIONE@"
 
@@ -41,6 +44,7 @@ PREDEFINITI = {
         "ripeti": 0.45,          # le azioni ripetibili tornano ogni tot secondi
         "soglia": 0.6,           # sicurezza minima del riconoscimento
         "avvisi": True,          # notifica breve su attivazione e azioni
+        "anteprima": True,       # immagine della webcam per l'interfaccia (se aperta)
         # le azioni che si ripetono tenendo il gesto (il volume)
         "ripetibili": ["Thumb_Up", "Thumb_Down"],
     },
@@ -54,6 +58,11 @@ PREDEFINITI = {
         "swipe_left": "workspace:-1",
         "swipe_right": "workspace:+1",
     },
+    # i gesti usati (gli altri si ignorano, con l'azione che resta salvata)
+    "abilitati": {
+        "Thumb_Up": True, "Thumb_Down": True, "Victory": True, "Closed_Fist": True,
+        "Pointing_Up": True, "ILoveYou": False, "swipe_left": True, "swipe_right": True,
+    },
 }
 
 NOMI = {
@@ -65,12 +74,12 @@ NOMI = {
 
 def cartella_dati():
     base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    return os.path.join(base, "corewm", "gesti")
+    return os.path.join(base, "corewm-handy")
 
 
 def file_config():
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    return os.path.join(base, "corewm", "gesti.toml")
+    return os.path.join(base, "corewm", "handy.toml")
 
 
 def leggi_config(percorso=None):
@@ -81,6 +90,7 @@ def leggi_config(percorso=None):
             u = tomllib.load(f)
         c["gesti"].update(u.get("gesti", {}))
         c["azioni"].update(u.get("azioni", {}))
+        c["abilitati"].update({k: bool(v) for k, v in u.get("abilitati", {}).items()})
     return c
 
 
@@ -98,8 +108,8 @@ def ctl():
 def avviso(cfg, testo):
     if not cfg["gesti"]["avvisi"] or not shutil.which("notify-send"):
         return
-    subprocess.Popen(["notify-send", "-a", "Gesti", "-t", "1200", "-h", "string:x-canonical-private-synchronous:corewm-gesti",
-                      "-h", "int:transient:1", "Gesti", testo], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.Popen(["notify-send", "-a", "Core:handy", "-t", "1200", "-h", "string:x-canonical-private-synchronous:corewm-handy",
+                      "-h", "int:transient:1", "Core:handy", testo], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def esegui(azione, prova=False):
@@ -155,6 +165,7 @@ class Macchina:
         self.gesto, self.gesto_da = None, 0.0
         self.ultima_azione = 0.0
         self.traccia = []          # (t, x del polso) con la mano aperta in ascolto
+        self.ultima = ("", 0.0)    # ultima azione fatta (gesto, t), per l'interfaccia
 
     def in_ascolto(self, t):
         return t < self.ascolto_fino
@@ -165,7 +176,7 @@ class Macchina:
             gesto = "None"
         # in ascolto, una mano che si sposta di lato (aperta, o non
         # riconosciuta mentre si muove: il modello la perde nel movimento)
-        if self.in_ascolto(t) and gesto in ("Open_Palm", "None"):
+        if self.in_ascolto(t) and gesto in ("Open_Palm", "None") and (self.abilitato("swipe_left") or self.abilitato("swipe_right")):
             self.traccia = [(tt, xx) for tt, xx in self.traccia if t - tt <= 0.6] + [(t, x)]
             xs = [xx for _, xx in self.traccia]
             if max(xs) - min(xs) > 0.22:
@@ -198,12 +209,18 @@ class Macchina:
             self.gesto, self.gesto_da = gesto, t
             return
         tenuto = t - self.gesto_da
-        if tenuto >= self.t_tenuta:
+        if tenuto >= self.t_tenuta and self.abilitato(gesto):
             ripetibile = gesto in self.cfg["gesti"]["ripetibili"]
             if self.ultima_azione < self.gesto_da or (ripetibile and t - self.ultima_azione >= self.t_ripeti):
                 self.azione(t, gesto, fine=not ripetibile)
 
+    def abilitato(self, gesto):
+        return bool(self.cfg["abilitati"].get(gesto, False)) and bool(self.cfg["azioni"].get(gesto, ""))
+
     def azione(self, t, gesto, fine=True):
+        if not self.abilitato(gesto):
+            return
+        self.ultima = (gesto, t)
         a = self.cfg["azioni"].get(gesto, "")
         self.log(t, f"{NOMI.get(gesto, gesto)} → {a or '(niente)'}")
         if a:
@@ -229,6 +246,13 @@ def apri_riconoscitore(video):
     return mp, vision.GestureRecognizer.create_from_options(opz)
 
 
+def chiudi(ric):
+    """Chiude il riconoscitore una volta sola: il suo __del__ lo richiuderebbe
+    a interprete già smontato, con un errore nel registro."""
+    ric.close()
+    ric.close = lambda: None
+
+
 def leggi_risultato(res):
     """(gesto, punteggio, x del polso) o (None, 0, 0) senza mani."""
     if not res.gestures:
@@ -238,9 +262,60 @@ def leggi_risultato(res):
     return c.category_name, c.score, x
 
 
+def runtime(nome):
+    return os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", nome)
+
+
+class Stato:
+    """Lo stato per l'interfaccia (JSON scritto in modo atomico, al più 4 volte
+    al secondo) e l'anteprima JPEG, solo mentre l'interfaccia è aperta: lo
+    dice $XDG_RUNTIME_DIR/corewm-handy.watch, toccato da lei ogni 2 s."""
+
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.file = runtime("corewm-handy.json")
+        self.anteprima = runtime("corewm-handy.jpg")
+        self.ultima_scrittura = 0.0
+
+    def guardato(self):
+        try:
+            return time.time() - os.path.getmtime(runtime("corewm-handy.watch")) < 5
+        except OSError:
+            return False
+
+    def scrivi(self, m, t, gesto, punteggio, ms, fps, img=None):
+        ora = time.monotonic()
+        if ora - self.ultima_scrittura < 0.25:
+            return
+        self.ultima_scrittura = ora
+        g, ta = m.ultima
+        d = {"on": True, "pid": os.getpid(), "gesture": gesto or "", "score": round(punteggio, 2),
+             "listening": m.in_ascolto(t), "last_action": g, "last_action_ago": round(t - ta, 1) if g else -1,
+             "ms": round(ms, 1), "fps": fps, "time": time.time()}
+        tmp = self.file + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(d, f)
+        os.replace(tmp, self.file)
+        if img is not None and self.cfg["gesti"]["anteprima"] and self.guardato():
+            import cv2
+            p = cv2.resize(img, (320, int(img.shape[0] * 320 / img.shape[1])))
+            ok, buf = cv2.imencode(".jpg", p, [cv2.IMWRITE_JPEG_QUALITY, 70])
+            if ok:
+                with open(self.anteprima + ".tmp", "wb") as f:
+                    f.write(buf.tobytes())
+                os.replace(self.anteprima + ".tmp", self.anteprima)
+
+    def chiudi(self):
+        for p in (self.file, self.anteprima):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+
+
 def blocca():
-    """Una sola istanza: il PID in $XDG_RUNTIME_DIR/corewm-gesti.pid."""
-    p = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "corewm-gesti.pid")
+    """Una sola istanza: il PID in $XDG_RUNTIME_DIR/corewm-handy.pid."""
+    p = runtime("corewm-handy.pid")
     vivo = pid_vivo(p)
     if vivo:
         sys.exit(f"{NOME}: already running (pid {vivo})")
@@ -254,7 +329,7 @@ def pid_vivo(p):
         pid = int(open(p).read().strip())
         os.kill(pid, 0)
         with open(f"/proc/{pid}/cmdline", "rb") as f:
-            if b"gesti" not in f.read():
+            if b"handy" not in f.read():
                 return 0
         return pid
     except Exception:
@@ -280,11 +355,22 @@ def run(args):
     signal.signal(signal.SIGINT, lambda *_: fermo.update(si=True))
     mp, ric = apri_riconoscitore(True)
     m = Macchina(cfg, prova=args.dry_run)
+    stato = None if args.dry_run else Stato(cfg)
+    percorso_cfg = args.config or file_config()
+    def data_cfg():
+        try:
+            return os.path.getmtime(percorso_cfg)
+        except OSError:
+            return 0.0
+    data = data_cfg()
+    errore_cfg = ""
+    controllo_cfg = time.monotonic()
     fps_vivo, fps_riposo = float(g["fps"]), float(g["fps_riposo"])
     if file_video:
         fps_vivo = fps_riposo = cam.get(cv2.CAP_PROP_FPS) or 15.0
     t0 = time.monotonic()
     ultima_mano = -100.0
+    persi = 0
     n = 0
     lavoro = 0.0
     if not args.dry_run:
@@ -296,8 +382,17 @@ def run(args):
             if not ok:
                 if file_video:
                     break
+                # webcam scollegata o dopo una sospensione: si riapre ogni 2 s
                 time.sleep(0.5)
+                persi += 1
+                if persi % 4 == 0:
+                    cam.release()
+                    cam = cv2.VideoCapture(int(sorgente), cv2.CAP_V4L2)
+                    cam.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+                    cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+                    cam.set(cv2.CAP_PROP_BUFFERSIZE, 1)
                 continue
+            persi = 0
             # tempo: reale con la webcam, dei fotogrammi con un file
             t = n / fps_vivo if file_video else inizio - t0
             img = cv2.flip(img, 1)   # specchio: destra è la tua destra
@@ -313,7 +408,34 @@ def run(args):
             m.passo(t, gesto, punteggio, x)
             n += 1
             lavoro += time.monotonic() - inizio
-            if not file_video:
+            if stato:
+                fps_ora = fps_vivo if t - ultima_mano < 3 or m.in_ascolto(t) else fps_riposo
+                stato.scrivi(m, t, gesto, punteggio, 1000 * (time.monotonic() - inizio), fps_ora, img)
+            # la configurazione cambiata (dall'interfaccia): si rilegge
+            if time.monotonic() - controllo_cfg > 1.0:
+                controllo_cfg = time.monotonic()
+                d = data_cfg()
+                if d != data:
+                    try:
+                        nuova = leggi_config(args.config)
+                        cfg.clear()
+                        cfg.update(nuova)
+                        m = Macchina(cfg, prova=args.dry_run)
+                        if not file_video:
+                            fps_vivo, fps_riposo = float(cfg["gesti"]["fps"]), float(cfg["gesti"]["fps_riposo"])
+                        data = d
+                    except Exception as e:
+                        # scritto a metà o sbagliato: si riprova al giro dopo,
+                        # intanto resta la configurazione di prima
+                        if str(e) != errore_cfg:
+                            print(f"{NOME}: {percorso_cfg}: {e}", file=sys.stderr)
+                        errore_cfg = str(e)
+            if file_video and not args.dry_run:
+                # un video come webcam (prove): alla sua velocità
+                attesa = 1.0 / fps_vivo - (time.monotonic() - inizio)
+                if attesa > 0:
+                    time.sleep(attesa)
+            elif not file_video:
                 # senza mani da 3 s si va piano (meno CPU e batteria)
                 fps = fps_vivo if t - ultima_mano < 3 or m.in_ascolto(t) else fps_riposo
                 attesa = 1.0 / fps - (time.monotonic() - inizio)
@@ -321,7 +443,9 @@ def run(args):
                     time.sleep(attesa)
     finally:
         cam.release()
-        ric.close()
+        chiudi(ric)
+        if stato:
+            stato.chiudi()
         if pidfile:
             try:
                 os.remove(pidfile)
@@ -338,16 +462,16 @@ def test(args):
         res = ric.recognize(mp.Image.create_from_file(f))
         g, s, x = leggi_risultato(res)
         print(f"{f}: {g or '(nessuna mano)'} {s:.2f} ({1000 * (time.monotonic() - t):.0f} ms)")
-    ric.close()
+    chiudi(ric)
 
 
 def main():
-    ap = argparse.ArgumentParser(prog=NOME, description=f"{NOME} — {CREDITI}: hand gestures from the webcam for Core:WM")
+    ap = argparse.ArgumentParser(prog=NOME, description=f"Core:handy — {CREDITI}: hand gestures from the webcam")
     ap.add_argument("--version", action="version", version=f"{NOME} {VERSIONE} — {CREDITI}")
     sub = ap.add_subparsers(dest="cmd")
     r = sub.add_parser("run", help="watch the webcam and run actions (default)")
     r.add_argument("--camera", help="camera number (/dev/videoN) or a video file")
-    r.add_argument("--config", help="configuration file (default ~/.config/corewm/gesti.toml)")
+    r.add_argument("--config", help="configuration file (default ~/.config/corewm/handy.toml)")
     r.add_argument("--debug", action="store_true", help="print every recognized frame")
     r.add_argument("--dry-run", action="store_true", help="print the actions instead of running them")
     t = sub.add_parser("test", help="recognize the gesture in images")

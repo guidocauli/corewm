@@ -14,8 +14,9 @@ MORRIGANDIR := $(PREFIX)/share/corewm/morrigan
 MONARCHDIR  := $(PREFIX)/share/corewm/monarch
 # il selettore dei file a sé (corewmctl choose, il portale dei file)
 SCEGLIDIR   := $(PREFIX)/share/corewm/scegli
-# i gesti della mano con la webcam (prototipo, Python; si prepara con corewm-gesti setup)
-GESTIDIR    := $(PREFIX)/share/corewm/gesti
+# Core:handy, gesti della mano con la webcam (interfaccia QML, motore Python;
+# l'ambiente Python si prepara con corewm-handy setup o dall'interfaccia)
+HANDYDIR    := $(PREFIX)/share/corewm/handy
 INTIDIR     := $(PREFIX)/share/corewm/inti
 # componenti della shell usati anche da Inti, oltre ai COMUNI
 COMUNI_INTI := Titoletto SelettoreColore
@@ -31,7 +32,7 @@ CAL_LDFLAGS := -X corewm/internal/cal.GoogleClientID=$(COREWM_GOOGLE_CLIENT_ID) 
 # mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
 export GOTOOLCHAIN ?= auto
 
-.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files monarch-files inti-files scegli-files gesti-files dist dist-bin pacchetti clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
+.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files monarch-files inti-files scegli-files handy-files dist dist-bin pacchetti clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
 
 all: build
 
@@ -53,7 +54,7 @@ endif
 
 test:
 	sh tests/comuni.sh
-	python3 tests/gesti_test.py
+	python3 tests/handy_test.py
 	bash tests/morrigan.sh
 	cd backend && go vet ./... && go test ./...
 	@if command -v cargo >/dev/null; then cd compositor && cargo test --quiet; \
@@ -209,7 +210,7 @@ install: build
 	# la vecchia copia dentro Core:WM
 	rm -rf $(MORRIGANDIR) $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
 	# Monarch e Inti (app a sé) e il selettore dei file a sé
-	@$(MAKE) --no-print-directory monarch-files inti-files scegli-files gesti-files
+	@$(MAKE) --no-print-directory monarch-files inti-files scegli-files handy-files
 	-update-desktop-database -q $(PREFIX)/share/applications >/dev/null 2>&1
 	@for f in corewm.toml hosts.toml; do \
 		if [ -e $(CONFIG)/corewm/$$f ]; then echo "  $$f: già presente, non lo tocco"; \
@@ -233,14 +234,18 @@ monarch-files:
 	sed 's|^Exec=corewm-monarch|Exec=$(PREFIX)/bin/corewm-monarch|; s|^TryExec=corewm-monarch|TryExec=$(PREFIX)/bin/corewm-monarch|' \
 	    desktop/corewm-monarch.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-monarch.desktop
 
-# gesti della mano con la webcam: lo script, il programma Python e l'esempio
-# di configurazione; l'ambiente Python e il modello li prepara corewm-gesti setup
-gesti-files:
-	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(GESTIDIR)
-	install -m644 gesti/gesti.toml.esempio $(DESTDIR)$(GESTIDIR)/
-	sed 's|@VERSIONE@|$(VERSIONE)|' gesti/gesti.py > $(DESTDIR)$(GESTIDIR)/gesti.py
-	sed 's|@SHARE@|$(GESTIDIR)|; s|@VERSIONE@|$(VERSIONE)|' gesti/corewm-gesti > $(DESTDIR)$(PREFIX)/bin/corewm-gesti
-	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-gesti
+# Core:handy: interfaccia, motore, esempio di configurazione e voce del menu
+handy-files:
+	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
+	rm -rf $(DESTDIR)$(HANDYDIR)
+	install -d $(DESTDIR)$(HANDYDIR)
+	install -m644 handy/*.qml handy/handy.toml.esempio fonts/CoreHackMono.ttf $(DESTDIR)$(HANDYDIR)/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(HANDYDIR)/; done
+	sed 's|@VERSIONE@|$(VERSIONE)|' handy/handy.py > $(DESTDIR)$(HANDYDIR)/handy.py
+	sed 's|@QML@|$(HANDYDIR)|g; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' handy/corewm-handy > $(DESTDIR)$(PREFIX)/bin/corewm-handy
+	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-handy
+	sed 's|^Exec=corewm-handy|Exec=$(PREFIX)/bin/corewm-handy|; s|^TryExec=corewm-handy|TryExec=$(PREFIX)/bin/corewm-handy|' \
+	    desktop/corewm-handy.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-handy.desktop
 
 # il selettore dei file in una finestra sua: corewmctl choose e il portale
 scegli-files:
@@ -382,8 +387,8 @@ uninstall:
 	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
 	rm -f $(PREFIX)/bin/corewm-monarch $(PREFIX)/share/applications/corewm-monarch.desktop
 	rm -f $(PREFIX)/bin/corewm-inti $(PREFIX)/share/applications/corewm-inti.desktop
-	rm -f $(PREFIX)/bin/corewm-gesti
-	rm -rf $(FILEDIR) $(CALDIR) $(ZKDIR) $(PROJDIR) $(MORRIGANDIR) $(MONARCHDIR) $(INTIDIR) $(SCEGLIDIR) $(GESTIDIR)
+	rm -f $(PREFIX)/bin/corewm-handy $(PREFIX)/share/applications/corewm-handy.desktop
+	rm -rf $(FILEDIR) $(CALDIR) $(ZKDIR) $(PROJDIR) $(MORRIGANDIR) $(MONARCHDIR) $(INTIDIR) $(SCEGLIDIR) $(HANDYDIR)
 	rm -rf $(FONTDIR) $(ICONDIR)/CoreHack-Neon
 	-fc-cache -f >/dev/null 2>&1
 	rm -rf $(SHELLDIR)

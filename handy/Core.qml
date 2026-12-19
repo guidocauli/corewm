@@ -1,0 +1,319 @@
+// Core:handy — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+//
+// Stato di Core:handy: tema e testi da corewmctl (come le altre app), la
+// configurazione dei gesti (~/.config/corewm/handy.toml, letta e scritta
+// qui), lo stato del motore (corewm-handy status e il file di stato che il
+// motore scrive), le webcam e la preparazione dell'ambiente.
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: root
+
+    readonly property string ctl: Quickshell.env("COREWM_CTL") || "corewmctl"
+
+    // --- tema e testi (come la shell) ---------------------------------------
+    property var tema: ({
+        name: "next",
+        colors: {
+            background: "#06080e", surface: "#0a1018", panel: "#0f2a36",
+            inactive_line: "#1f3242", text: "#d8f6ff", dim_text: "#7f97ab",
+            accent: "#19f0ff", critical: "#ff2bd6", maintenance: "#ffb020",
+            production: "#ff2bd6", test: "#19f0ff"
+        },
+        shapes: { gap: 8, line: 1, bevel: 9, animation_ms: 120, transparency: 0, particles: true },
+        fonts: { titles: "CoreHack Mono", mono: "CoreHack Mono" }
+    })
+    readonly property var c: tema.colors
+    readonly property var forme: tema.shapes
+    readonly property string fontTitoli: tema.fonts.titles
+    readonly property string fontMono: tema.fonts.mono
+    readonly property int anim: forme.animation_ms
+    property var testi: ({})
+    property string lingua: "it"
+    property var config: ({})
+    property string errore: ""
+
+    function alfa(colore, a) { const q = Qt.color(colore); return Qt.rgba(q.r, q.g, q.b, a) }
+    // icona del tema per nome (Tendina della shell; le icone originali dei
+    // programmi le conosce solo la shell)
+    function iconaPerNome(n) { return n ? Quickshell.iconPath(n, true) : "" }
+    readonly property real gradiente: (config.gradient === undefined || config.gradient === null ? 100 : Number(config.gradient)) / 100
+    // gradiente dei pulsanti: in proporzione al generale (-1 o assente = uguale)
+    readonly property real gradientePulsanti: (config.button_gradient === undefined || config.button_gradient === null
+        || Number(config.button_gradient) < 0) ? gradiente : Math.min(2, gradiente * Number(config.button_gradient) / 100)
+    function piuChiaro(c, k) { return Qt.lighter(c, 1 + 0.14 * (k === undefined ? gradiente : k)) }
+    function piuScuro(c, k) { return Qt.darker(c, 1 + 0.25 * (k === undefined ? gradiente : k)) }
+    property int giroForme: 0
+    function forza(colore) {
+        const q = Qt.color(colore)
+        return Qt.rgba(q.r, q.g, q.b, Math.max(0, q.a - (giroForme % 2) * 0.002))
+    }
+    function risincronizza() { giri.volte = 0; giri.restart() }
+    Timer {
+        id: giri
+        interval: 90; repeat: true; running: true
+        property int volte: 0
+        onTriggered: { root.giroForme++; if (++volte >= 4) stop() }
+    }
+    // Ctrl+K anche dai campi di testo (che per sé lo userebbero per cancellare
+    // fino a fine riga): la finestra dell'app apre Vai a…
+    signal vaiAChiesto()
+    function apriVaiA() { vaiAChiesto() }
+    function tr(chiave) {
+        let s = testi[chiave]
+        if (s === undefined) s = chiave
+        let i = 1
+        const args = arguments
+        return s.replace(/%[sdq%]/g, function (m) { return m === "%%" ? "%" : i < args.length ? String(args[i++]) : "" })
+    }
+    function valoreConfig(chiave) { return config[chiave] }
+    function salvaConfig(chiave, valore) {}
+    function paginaInScorrimento() { return false }
+    function segnaScorrimento() {}
+
+    // --- chiamate a corewmctl ------------------------------------------------
+    component Chiamata: Process {
+        id: p
+        property var fatto: function (d) {}
+        function avvia() { running = false; running = true }
+        stdout: StdioCollector {
+            onStreamFinished: { if (!text) return; try { p.fatto(JSON.parse(text)) } catch (e) { p.fatto(null) } }
+        }
+    }
+    Chiamata { id: procTema; command: [root.ctl, "--json", "theme"]; fatto: d => { if (d && d.colors) root.tema = d } }
+    Chiamata { id: procConfig; command: [root.ctl, "--json", "config"]; fatto: d => { if (d) root.config = d } }
+    Chiamata { id: procTesti; command: [root.ctl, "--json", "texts"]; fatto: d => { if (d) { root.testi = d.texts; root.lingua = d.language } } }
+
+    // il carattere di Core:WM dalla cartella dell'app
+    FontLoader { source: Qt.resolvedUrl("CoreHackMono.ttf") }
+
+    Component.onCompleted: { procTesti.avvia(); procTema.avvia(); procConfig.avvia(); aggiornaStato(); cercaWebcam() }
+
+    // --- Core:handy -----------------------------------------------------------
+    readonly property string bin: Quickshell.env("COREWM_HANDY_BIN") || "corewm-handy"
+    readonly property string runtime: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string fileConfig: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/corewm/handy.toml"
+    property string sezione: "status"
+
+    // i gesti, nell'ordine dell'interfaccia; ripetibile: si può ripetere tenendolo
+    readonly property var gesti: [
+        { id: "Thumb_Up", key: "ui.hd_g_pollice_su", ripetibile: true },
+        { id: "Thumb_Down", key: "ui.hd_g_pollice_giu", ripetibile: true },
+        { id: "Victory", key: "ui.hd_g_vittoria", ripetibile: true },
+        { id: "Closed_Fist", key: "ui.hd_g_pugno", ripetibile: true },
+        { id: "Pointing_Up", key: "ui.hd_g_indice", ripetibile: true },
+        { id: "ILoveYou", key: "ui.hd_g_corna", ripetibile: true },
+        { id: "swipe_left", key: "ui.hd_g_sinistra", ripetibile: false },
+        { id: "swipe_right", key: "ui.hd_g_destra", ripetibile: false }
+    ]
+    function nomeGesto(id) {
+        if (id === "Open_Palm") return tr("ui.hd_g_palmo")
+        const g = gesti.find(x => x.id === id)
+        return g ? tr(g.key) : id
+    }
+    // le azioni da scegliere (le azioni di ION, come nelle scorciatoie)
+    readonly property var azioni: [
+        { id: "action:volume-up", key: "ui.hd_a_volume_su" }, { id: "action:volume-down", key: "ui.hd_a_volume_giu" },
+        { id: "action:mute", key: "ui.hd_a_muto" }, { id: "action:mic-mute", key: "ui.hd_a_microfono" },
+        { id: "action:play-pause", key: "ui.hd_a_play" }, { id: "action:media-next", key: "ui.hd_a_succ" },
+        { id: "action:media-previous", key: "ui.hd_a_prec" }, { id: "action:media-stop", key: "ui.hd_a_stop" },
+        { id: "workspace:-1", key: "ui.hd_a_spazio_prec" }, { id: "workspace:+1", key: "ui.hd_a_spazio_succ" },
+        { id: "action:expose", key: "ui.hd_a_expose" }, { id: "action:nest", key: "ui.hd_a_nido" },
+        { id: "action:launcher", key: "ui.hd_a_lanciatore" }, { id: "action:notifications", key: "ui.hd_a_notifiche" },
+        { id: "action:brightness-up", key: "ui.hd_a_luce_su" }, { id: "action:brightness-down", key: "ui.hd_a_luce_giu" },
+        { id: "action:maximize", key: "ui.hd_a_massimizza" }, { id: "action:fullscreen", key: "ui.hd_a_schermo_intero" },
+        { id: "action:minimize", key: "ui.hd_a_minimizza" }, { id: "action:close", key: "ui.hd_a_chiudi" },
+        { id: "action:lock", key: "ui.hd_a_blocca" }, { id: "custom", key: "ui.hd_a_comando" }
+    ]
+    // l'azione come voce dell'elenco: vuota, una delle azioni o un comando
+    function tipoAzione(a) { return !a ? "" : azioni.some(x => x.id === a) ? a : "custom" }
+
+    // --- configurazione (gli stessi valori di serie del motore) ----------------
+    readonly property var predefinita: ({
+        gesti: { camera: "0", fps: 15, fps_riposo: 4, attivazione: 0.6, ascolto: 3.0, tenuta: 0.35, ripeti: 0.45,
+                 soglia: 0.6, avvisi: true, anteprima: true, ripetibili: ["Thumb_Up", "Thumb_Down"] },
+        azioni: { Thumb_Up: "action:volume-up", Thumb_Down: "action:volume-down", Victory: "action:play-pause",
+                  Closed_Fist: "action:mute", Pointing_Up: "action:expose", ILoveYou: "",
+                  swipe_left: "workspace:-1", swipe_right: "workspace:+1" },
+        abilitati: { Thumb_Up: true, Thumb_Down: true, Victory: true, Closed_Fist: true, Pointing_Up: true,
+                     ILoveYou: false, swipe_left: true, swipe_right: true }
+    })
+    property var conf: JSON.parse(JSON.stringify(predefinita))
+    property bool confLetta: false
+
+    // TOML semplice (quello che scriviamo noi): [sezione], chiave = valore
+    // con stringhe, numeri, true/false e liste di stringhe
+    function leggiToml(testo) {
+        const r = {}
+        let sez = r
+        for (let riga of testo.split("\n")) {
+            riga = riga.trim()
+            if (!riga || riga[0] === "#") continue
+            const m = riga.match(/^\[([A-Za-z0-9_]+)\]$/)
+            if (m) { sez = r[m[1]] = r[m[1]] || {}; continue }
+            const i = riga.indexOf("=")
+            if (i < 0) continue
+            const k = riga.slice(0, i).trim().replace(/^"|"$/g, "")
+            let v = riga.slice(i + 1).trim()
+            // commento dopo il valore (fuori dalle virgolette)
+            const c = v.match(/^("(?:[^"\\]|\\.)*"|\[[^\]]*\]|[^#]*?)\s*(#.*)?$/)
+            if (c) v = c[1].trim()
+            try {
+                if (v === "true" || v === "false") sez[k] = v === "true"
+                else if (v[0] === "\"" || v[0] === "[") sez[k] = JSON.parse(v)
+                else if (v !== "" && !isNaN(Number(v))) sez[k] = Number(v)
+            } catch (e) {}
+        }
+        return r
+    }
+    function scriviToml(c) {
+        let s = "# Core:handy — Guido Cauli <guido.cauli@gmail.com>\n# scritto da Core:handy; si può modificare anche a mano\n"
+        for (const sez of ["gesti", "azioni", "abilitati"]) {
+            s += "\n[" + sez + "]\n"
+            for (const k in c[sez]) s += k + " = " + JSON.stringify(c[sez][k]) + "\n"
+        }
+        return s
+    }
+    FileView {
+        id: fileConf
+        path: root.fileConfig
+        blockLoading: true
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            const u = root.leggiToml(text())
+            const c = JSON.parse(JSON.stringify(root.predefinita))
+            for (const sez of ["gesti", "azioni", "abilitati"])
+                if (u[sez]) for (const k in u[sez]) c[sez][k] = u[sez][k]
+            root.conf = c
+            root.confLetta = true
+        }
+        onLoadFailed: root.confLetta = true
+    }
+    // cambia un valore e salva (raccolti: un salvataggio ogni mezzo secondo)
+    function imposta(sez, k, v) {
+        const c = JSON.parse(JSON.stringify(conf))
+        c[sez][k] = v
+        conf = c
+        salva.restart()
+        // un'altra webcam: il motore acceso riparte (la apre all'avvio)
+        if (sez === "gesti" && k === "camera" && acceso) riavvio.restart()
+    }
+    Timer { id: riavvio; interval: 900; onTriggered: { procComando.command = ["sh", "-c", '"$0" stop; sleep 1; "$0" start', root.bin]; procComando.running = true } }
+    function ripetibile(id) { return (conf.gesti.ripetibili || []).indexOf(id) >= 0 }
+    function impostaRipetibile(id, si) {
+        let l = (conf.gesti.ripetibili || []).filter(x => x !== id)
+        if (si) l.push(id)
+        imposta("gesti", "ripetibili", l)
+    }
+    function ripristina() { conf = JSON.parse(JSON.stringify(predefinita)); salva.restart() }
+    Timer {
+        id: salva
+        interval: 500
+        onTriggered: {
+            const d = root.fileConfig.replace(/\/[^\/]*$/, "")
+            procCartella.command = ["mkdir", "-p", d]
+            procCartella.running = true
+        }
+    }
+    Process { id: procCartella; onExited: fileConf.setText(root.scriviToml(root.conf)) }
+
+    // --- motore -----------------------------------------------------------------
+    property bool acceso: false
+    property bool pronto: false
+    property string cartellaDati: ""
+    property var vivo: ({})          // l'ultimo stato scritto dal motore
+    // spento da solo (webcam occupata, errore): l'ultima riga del suo registro
+    property bool fermatoQui: false
+    property real avviatoAlle: 0
+    Chiamata {
+        id: procStato
+        command: [root.bin, "status", "--json"]
+        fatto: d => {
+            if (!d) return
+            // appena acceso il motore scrive il PID solo dopo aver aperto la
+            // webcam: per qualche secondo «spento» vuol dire «sta partendo»
+            if (root.acceso && !d.on && Date.now() - root.avviatoAlle < 5000) { ritardoStato.restart(); return }
+            if (root.acceso && !d.on && !root.fermatoQui && !riavvio.running) procRegistro.running = true
+            if (d.on) root.fermatoQui = false
+            root.acceso = d.on
+            root.pronto = d.ready
+            root.cartellaDati = d.data
+        }
+    }
+    Process {
+        id: procRegistro
+        command: ["sh", "-c", 'grep -v "^\\(INFO\\|W0000\\|I0000\\|WARNING\\)" "$0" 2>/dev/null | tail -n 1', root.runtime + "/corewm-handy.log"]
+        stdout: StdioCollector { onStreamFinished: if (text.trim()) root.errore = root.tr("ui.hd_fermato", text.trim()) }
+    }
+    function aggiornaStato() { procStato.avvia() }
+    Timer { interval: 2000; running: true; repeat: true; onTriggered: root.aggiornaStato() }
+    Process { id: procComando; onExited: { root.aggiornaStato(); ritardoStato.restart() } }
+    Timer { id: ritardoStato; interval: 1500; onTriggered: root.aggiornaStato() }
+    function accendi(si) {
+        fermatoQui = !si
+        if (si) { errore = ""; avviatoAlle = Date.now() }
+        procComando.command = [root.bin, si ? "start" : "stop"]
+        procComando.running = true
+        acceso = si
+    }
+    FileView {
+        id: fileVivo
+        path: root.runtime + "/corewm-handy.json"
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { try { root.vivo = JSON.parse(text()) } catch (e) {} }
+        onLoadFailed: root.vivo = ({})
+    }
+    // l'anteprima: il motore la scrive solo mentre l'interfaccia la chiede
+    property bool guarda: false
+    readonly property string fileAnteprima: root.runtime + "/corewm-handy.jpg"
+    property int giroAnteprima: 0
+    FileView { id: fileGuarda; path: root.runtime + "/corewm-handy.watch"; printErrors: false }
+    Timer {
+        interval: 2000; running: root.guarda && root.acceso; repeat: true; triggeredOnStart: true
+        onTriggered: fileGuarda.setText(String(Date.now()))
+    }
+    Timer {
+        interval: 250; running: root.guarda && root.acceso && root.conf.gesti.anteprima; repeat: true
+        onTriggered: root.giroAnteprima++
+    }
+
+    // --- webcam --------------------------------------------------------------
+    property var webcam: []          // [{ id: "0", text: "0 · Integrated Camera" }]
+    Process {
+        id: procWebcam
+        command: ["sh", "-c", 'for d in /sys/class/video4linux/video*; do [ -e "$d" ] || continue; [ "$(cat "$d/index" 2>/dev/null)" = 0 ] || continue; printf "%s\t%s\n" "${d##*video}" "$(cat "$d/name" 2>/dev/null)"; done']
+        stdout: StdioCollector {
+            onStreamFinished: root.webcam = text.split("\n").filter(x => x).map(x => { const p = x.split("\t"); return { id: p[0], text: p[0] + " · " + (p[1] || "") } })
+        }
+    }
+    function cercaWebcam() { procWebcam.running = true }
+
+    // --- preparazione (corewm-handy setup) -------------------------------------
+    property bool inPreparazione: false
+    property string registroPreparazione: ""
+    Process {
+        id: procSetup
+        command: [root.bin, "setup"]
+        stdout: SplitParser { onRead: r => root.registroPreparazione += r + "\n" }
+        stderr: SplitParser { onRead: r => root.registroPreparazione += r + "\n" }
+        onExited: (codice) => {
+            root.inPreparazione = false
+            root.registroPreparazione += codice === 0 ? "" : root.tr("ui.hd_setup_fallito", codice) + "\n"
+            root.aggiornaStato()
+        }
+    }
+    function prepara() {
+        if (inPreparazione) return
+        registroPreparazione = ""
+        inPreparazione = true
+        procSetup.running = true
+    }
+}

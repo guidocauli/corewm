@@ -1,5 +1,6 @@
-# corewm-gesti — gesti della mano con la webcam (Guido Cauli <guido.cauli@gmail.com>)
-# Copia in ~/.config/corewm/gesti.toml e cambia ciò che serve.
+# Core:handy — gesti della mano con la webcam (Guido Cauli <guido.cauli@gmail.com>)
+# Di solito lo scrive l'interfaccia (corewm-handy); a mano: copia in
+# ~/.config/corewm/handy.toml e cambia ciò che serve.
 #
 # Come si usa: mano aperta, ferma, verso la webcam per un attimo → in
 # ascolto per qualche secondo; poi un gesto tenuto fa l'azione, oppure la
@@ -15,6 +16,7 @@ tenuta = 0.35         # secondi di gesto tenuto per l'azione
 ripeti = 0.45         # le ripetibili (volume) tornano ogni tot secondi
 soglia = 0.6          # sicurezza minima del riconoscimento (0…1)
 avvisi = true         # notifica breve su attivazione e azioni
+anteprima = true      # immagine della webcam per l'interfaccia (solo se aperta)
 ripetibili = ["Thumb_Up", "Thumb_Down"]   # si ripetono tenendo il gesto
 
 # gesto = azione: "action:NOME" (un'azione di ION, come nelle scorciatoie:
@@ -29,3 +31,14 @@ Pointing_Up = "action:expose"
 ILoveYou = ""
 swipe_left = "workspace:-1"
 swipe_right = "workspace:+1"
+
+# i gesti usati (true) o ignorati (false); l'azione resta salvata
+[abilitati]
+Thumb_Up = true
+Thumb_Down = true
+Victory = true
+Closed_Fist = true
+Pointing_Up = true
+ILoveYou = false
+swipe_left = true
+swipe_right = true
