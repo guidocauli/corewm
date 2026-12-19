@@ -6,7 +6,8 @@
 # Recognizer, tutto in locale) e trasforma pochi gesti in azioni.
 # Per non scattare mentre si parla o si gesticola ci vuole l'attivazione:
 # la mano aperta tenuta ferma per un attimo; poi, per qualche secondo, un
-# gesto tenuto (o la mano aperta spostata di lato) fa l'azione.
+# gesto tenuto (o la mano aperta spostata di lato, in alto o in basso) fa
+# l'azione.
 #
 # Gesti e azioni in ~/.config/corewm/handy.toml (l'interfaccia grafica lo
 # scrive; vedi handy.toml.esempio): si rilegge da solo quando cambia.
@@ -33,16 +34,17 @@ MODELLO_URL = "https://storage.googleapis.com/mediapipe-models/gesture_recognize
 MODELLO_SHA256 = "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482"
 
 # gesti del modello: None, Closed_Fist, Open_Palm, Pointing_Up, Thumb_Down,
-# Thumb_Up, Victory, ILoveYou; in più quelli di movimento swipe_left e
-# swipe_right (mano aperta spostata di lato, già specchiata: come la vedi tu)
+# Thumb_Up, Victory, ILoveYou; in più quelli di movimento swipe_left,
+# swipe_right, swipe_up e swipe_down (mano aperta spostata, già specchiata:
+# come la vedi tu)
 PREDEFINITI = {
     "gesti": {
         "camera": "0",           # numero di /dev/videoN, oppure un file video (prove)
-        "fps": 15,               # fotogrammi al secondo con una mano in vista
-        "fps_riposo": 4,         # senza mani da qualche secondo
-        "attivazione": 0.6,      # secondi di mano aperta per mettersi in ascolto
+        "fps": 20,               # fotogrammi al secondo con una mano in vista
+        "fps_riposo": 6,         # senza mani da qualche secondo
+        "attivazione": 0.4,      # secondi di mano aperta per mettersi in ascolto
         "ascolto": 3.0,          # secondi di ascolto dopo l'attivazione
-        "tenuta": 0.35,          # secondi di gesto tenuto per l'azione
+        "tenuta": 0.2,           # secondi di gesto tenuto per l'azione
         "ripeti": 0.45,          # le azioni ripetibili tornano ogni tot secondi
         "soglia": 0.5,           # sicurezza minima del riconoscimento
         "sempre_in_ascolto": False,  # senza attivazione (più comodo, più falsi allarmi)
@@ -59,13 +61,22 @@ PREDEFINITI = {
         "Closed_Fist": "action:mute",
         "Pointing_Up": "action:expose",
         "ILoveYou": "",
-        "swipe_left": "workspace:-1",
-        "swipe_right": "workspace:+1",
+        "swipe_left": "action:focus-left",     # colonna a sinistra
+        "swipe_right": "action:focus-right",   # colonna a destra
+        "swipe_up": "action:focus-up",         # riga sopra
+        "swipe_down": "action:focus-down",     # riga sotto
+        # indice e medio alzati che si spostano: la finestra si sposta
+        "victory_left": "action:move-left",
+        "victory_right": "action:move-right",
+        "victory_up": "action:move-up",
+        "victory_down": "action:move-down",
     },
     # i gesti usati (gli altri si ignorano, con l'azione che resta salvata)
     "abilitati": {
         "Thumb_Up": True, "Thumb_Down": True, "Victory": True, "Closed_Fist": True,
         "Pointing_Up": True, "ILoveYou": False, "swipe_left": True, "swipe_right": True,
+        "swipe_up": True, "swipe_down": True,
+        "victory_left": True, "victory_right": True, "victory_up": True, "victory_down": True,
     },
 }
 
@@ -73,6 +84,9 @@ NOMI = {
     "Thumb_Up": "pollice in su", "Thumb_Down": "pollice in giù", "Victory": "vittoria",
     "Closed_Fist": "pugno", "Pointing_Up": "indice in su", "ILoveYou": "corna",
     "Open_Palm": "mano aperta", "swipe_left": "mano a sinistra", "swipe_right": "mano a destra",
+    "swipe_up": "mano in alto", "swipe_down": "mano in basso",
+    "victory_left": "due dita a sinistra", "victory_right": "due dita a destra",
+    "victory_up": "due dita in alto", "victory_down": "due dita in basso",
 }
 
 
@@ -95,6 +109,11 @@ def leggi_config(percorso=None):
         c["gesti"].update(u.get("gesti", {}))
         c["azioni"].update(u.get("azioni", {}))
         c["abilitati"].update({k: bool(v) for k, v in u.get("abilitati", {}).items()})
+        # da una versione senza gli spostamenti in alto e in basso: di lato si
+        # cambiava spazio di lavoro, ora si cambia colonna (come l'interfaccia)
+        a = u.get("azioni", {})
+        if "swipe_up" not in a and a.get("swipe_left") == "workspace:-1" and a.get("swipe_right") == "workspace:+1":
+            c["azioni"]["swipe_left"], c["azioni"]["swipe_right"] = "action:focus-left", "action:focus-right"
     return c
 
 
@@ -174,6 +193,17 @@ def attivo(stato):
 
 
 TOLLERANZA = 0.3   # secondi di buco tollerati dentro un gesto
+# spostamenti: quanto (frazione dell'immagine) entro quanto tempo; l'asse
+# principale deve prevalere sull'altro (niente diagonali ambigue)
+SPOSTAMENTO, FINESTRA, PREVALENZA = 0.16, 0.5, 1.5
+# due forme che si spostano: la mano aperta (swipe_*) e indice e medio
+# alzati (victory_*); i nomi finiscono con la direzione
+FORME = {"Open_Palm": "swipe", "Victory": "victory"}
+DIREZIONI = ("left", "right", "up", "down")
+SPOSTAMENTI = tuple(f"{f}_{d}" for f in ("swipe", "victory") for d in DIREZIONI)
+OPPOSTA = {"left": "right", "right": "left", "up": "down", "down": "up"}
+TENUTA_FORMA = 0.6   # secondi da fermo per la vittoria, che si può anche spostare
+FERMO = 0.06   # un gesto tenuto deve stare fermo (se si sposta è uno spostamento)
 
 
 class Macchina:
@@ -188,7 +218,10 @@ class Macchina:
         self.palmo_da = None       # da quando la mano aperta è ferma
         self.gesto, self.gesto_da = None, 0.0
         self.ultima_azione = -1e9
-        self.traccia = []          # (t, x del polso) con la mano aperta in ascolto
+        self.traccia = []          # (t, x, y del polso) con la mano aperta in ascolto
+        self.ultimo_spostamento = ("", -10.0)
+        self.forma = ""            # la forma della traccia: swipe o victory
+        self.gesto_pos = (0.0, 0.0)
         self.ultima = ("", 0.0)    # ultima azione fatta (gesto, t), per l'interfaccia
         self.sempre = bool(g.get("sempre_in_ascolto", False))
         self.buco_da = None        # da quando la mano manca o non è riconosciuta
@@ -202,22 +235,49 @@ class Macchina:
             return 0.0
         return min(1.0, (t - self.palmo_da[0]) / self.t_att)
 
-    def passo(self, t, gesto, punteggio, x):
-        """gesto: nome o None; x: posizione orizzontale del polso 0…1 (specchiata)."""
+    def spostamento(self, t, x, y):
+        """La mano che si sposta: la direzione (left, right, up, down) o ""."""
+        self.traccia = [p for p in self.traccia if t - p[0] <= FINESTRA] + [(t, x, y)]
+        xs, ys = [p[1] for p in self.traccia], [p[2] for p in self.traccia]
+        dx, dy = max(xs) - min(xs), max(ys) - min(ys)
+        if max(dx, dy) < SPOSTAMENTO:
+            return ""
+        if dx >= dy * PREVALENZA:
+            d = "right" if xs[-1] > xs[0] else "left"
+        elif dy >= dx * PREVALENZA:
+            d = "down" if ys[-1] > ys[0] else "up"
+        else:
+            return ""          # diagonale: si aspetta che un asse prevalga
+        self.traccia = []
+        # la mano che torna indietro dopo uno spostamento non lo annulla
+        prec, quando = self.ultimo_spostamento
+        if d == OPPOSTA.get(prec) and t - quando < 0.8:
+            return ""
+        self.ultimo_spostamento = (d, t)
+        return d
+
+    def passo(self, t, gesto, punteggio, x, y=0.5):
+        """gesto: nome o None; x, y: posizione del polso 0…1 (x specchiata)."""
         if gesto is not None and punteggio < self.soglia:
             gesto = "None"
-        # in ascolto, una mano che si sposta di lato (aperta, o non
-        # riconosciuta mentre si muove: il modello la perde nel movimento)
-        if self.in_ascolto(t) and gesto in ("Open_Palm", "None") and (self.abilitato("swipe_left") or self.abilitato("swipe_right")):
-            self.traccia = [(tt, xx) for tt, xx in self.traccia if t - tt <= 0.6] + [(t, x)]
-            xs = [xx for _, xx in self.traccia]
-            if max(xs) - min(xs) > 0.22:
-                primo, ultimo = self.traccia[0][1], self.traccia[-1][1]
-                self.traccia = []
-                self.azione(t, "swipe_right" if ultimo > primo else "swipe_left")
+        # in ascolto, una mano che si sposta: aperta o con indice e medio
+        # alzati; un fotogramma non riconosciuto in mezzo (il modello la
+        # confonde nel movimento) continua la traccia della forma di prima
+        forma = FORME.get(gesto, self.forma if gesto in (None, "None") else "")
+        if forma != self.forma:
+            self.traccia, self.forma = [], forma
+        if gesto is not None and self.in_ascolto(t) and forma and any(self.abilitato(f"{forma}_{d}") for d in DIREZIONI):
+            d = self.spostamento(t, x, y)
+            if d:
+                self.azione(t, f"{forma}_{d}", fine=False)
+                # resta in ascolto (più spostamenti di fila) e il gesto fermo
+                # (vittoria) riparte da capo
+                self.ascolto_fino = max(self.ascolto_fino, t + self.t_ascolto)
+                self.gesto = None
                 return
-        elif gesto is None:
-            self.traccia = []
+        elif gesto is None and self.traccia and t - self.traccia[-1][0] > TOLLERANZA:
+            # la mano persa nel movimento per un attimo non azzera la traccia
+            self.traccia, self.forma = [], ""
         # un fotogramma perso o non riconosciuto (succede spesso, anche con la
         # mano ferma) non interrompe un gesto tenuto né l'attivazione
         if gesto in (None, "None"):
@@ -232,8 +292,8 @@ class Macchina:
             if self.in_ascolto(t):
                 self.ascolto_fino = max(self.ascolto_fino, t + 1.0)
             else:
-                if self.palmo_da is None or abs(x - self.palmo_da[1]) > 0.08:
-                    self.palmo_da = (t, x)   # appena comparsa o si muove: non ancora
+                if self.palmo_da is None or abs(x - self.palmo_da[1]) > 0.08 or abs(y - self.palmo_da[2]) > 0.08:
+                    self.palmo_da = (t, x, y)   # appena comparsa o si muove: non ancora
                 elif t - self.palmo_da[0] >= self.t_att:
                     self.palmo_da = None
                     self.ascolto_fino = t + self.t_ascolto
@@ -246,11 +306,18 @@ class Macchina:
         if not self.in_ascolto(t) or gesto in (None, "None"):
             self.gesto = None
             return
-        if gesto != self.gesto:
-            self.gesto, self.gesto_da = gesto, t
+        # un gesto tenuto sta fermo: se si sposta, il conto riparte (così
+        # indice e medio che si spostano non fanno anche l'azione della vittoria)
+        if gesto != self.gesto or abs(x - self.gesto_pos[0]) > FERMO or abs(y - self.gesto_pos[1]) > FERMO:
+            self.gesto, self.gesto_da, self.gesto_pos = gesto, t, (x, y)
             return
         tenuto = t - self.gesto_da
-        if tenuto >= self.t_tenuta and self.abilitato(gesto):
+        # una forma che ha anche gli spostamenti (indice e medio) aspetta un
+        # po' di più ferma: prima di spostarla di solito la si alza e si esita
+        attesa = self.t_tenuta
+        if gesto in FORME and any(self.abilitato(f"{FORME[gesto]}_{d}") for d in DIREZIONI):
+            attesa = max(attesa, TENUTA_FORMA)
+        if tenuto >= attesa and self.abilitato(gesto):
             ripetibile = gesto in self.cfg["gesti"]["ripetibili"]
             if self.ultima_azione < self.gesto_da or (ripetibile and t - self.ultima_azione >= self.t_ripeti):
                 self.azione(t, gesto, fine=not ripetibile)
@@ -296,13 +363,19 @@ def chiudi(ric):
 
 
 def leggi_risultato(res):
-    """(gesto, punteggio, x del polso, punti della mano) o (None, 0, 0, []) senza mani."""
+    """(gesto, punteggio, x e y del centro del palmo, punti della mano) o
+    (None, 0, 0, 0, []) senza mani. Il centro del palmo (polso e nocche)
+    si muove con la mano senza saltare quando cambiano le dita."""
     if not res.gestures:
-        return None, 0.0, 0.0, []
+        return None, 0.0, 0.0, 0.0, []
     c = res.gestures[0][0]
     punti = [(p.x, p.y) for p in res.hand_landmarks[0]] if res.hand_landmarks else []
-    x = punti[0][0] if punti else 0.5
-    return c.category_name, c.score, x, punti
+    if punti:
+        palmo = [punti[i] for i in (0, 5, 9, 13, 17)]
+        x, y = sum(p[0] for p in palmo) / 5, sum(p[1] for p in palmo) / 5
+    else:
+        x = y = 0.5
+    return c.category_name, c.score, x, y, punti
 
 
 # le ossa della mano tra i 21 punti di MediaPipe (polso 0, pollice 1-4, …)
@@ -515,12 +588,12 @@ def run(args):
                 img = cv2.resize(img, (640, int(img.shape[0] * 640 / img.shape[1])))
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
             res = ric.recognize_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int(t * 1000))
-            gesto, punteggio, x, punti = leggi_risultato(res)
+            gesto, punteggio, x, y, punti = leggi_risultato(res)
             if gesto is not None:
                 ultima_mano = t
             if args.debug:
-                print(f"{t:8.2f} {gesto} {punteggio:.2f} x={x:.2f}", flush=True)
-            m.passo(t, gesto, punteggio, x)
+                print(f"{t:8.2f} {gesto} {punteggio:.2f} x={x:.2f} y={y:.2f}", flush=True)
+            m.passo(t, gesto, punteggio, x, y)
             n += 1
             lavoro += time.monotonic() - inizio
             if stato:
@@ -578,7 +651,7 @@ def test(args):
     for f in args.immagini:
         t = time.monotonic()
         res = ric.recognize(mp.Image.create_from_file(f))
-        g, s, x, _ = leggi_risultato(res)
+        g, s, *_ = leggi_risultato(res)
         print(f"{f}: {g or '(nessuna mano)'} {s:.2f} ({1000 * (time.monotonic() - t):.0f} ms)")
     chiudi(ric)
 

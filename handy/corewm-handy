@@ -122,10 +122,10 @@ case "$1" in
             num="${d##*video}"; nome="$(cat "$d/name" 2>/dev/null)"; idx="$(cat "$d/index" 2>/dev/null || echo 0)"
             case "$nome" in *IPU*|*ipu*|*"Intel IPU"*) ipu=1; continue ;; esac
             [ "$idx" = 0 ] || continue
+            # solo sysfs e permessi: aprire il nodo (v4l2-ctl) accende la
+            # webcam per un attimo e ne fa lampeggiare la luce
             stato=ok
-            if [ ! -r "$R/dev/video$num" ] || [ ! -w "$R/dev/video$num" ]; then stato=noperm
-            elif command -v v4l2-ctl >/dev/null 2>&1 && ! v4l2-ctl -d "$R/dev/video$num" --info 2>/dev/null | grep -q "Video Capture$\|Video Capture "; then stato=nocapture
-            fi
+            if [ ! -r "$R/dev/video$num" ] || [ ! -w "$R/dev/video$num" ]; then stato=noperm; fi
             n=$((n + 1))
             if [ $json = 1 ]; then
                 nome_j="$(printf '%s' "$nome" | sed 's/\\/\\\\/g; s/"/\\"/g')"

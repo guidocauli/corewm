@@ -4,15 +4,15 @@
 #
 # Come si usa: mano aperta, ferma, verso la webcam per un attimo → in
 # ascolto per qualche secondo; poi un gesto tenuto fa l'azione, oppure la
-# mano aperta spostata di lato cambia spazio di lavoro.
+# mano aperta spostata di lato cambia colonna, in alto o in basso cambia riga.
 
 [gesti]
 camera = "0"          # /dev/video0 (o il percorso di un video, per le prove)
-fps = 15              # con una mano in vista
-fps_riposo = 4        # senza mani da qualche secondo: meno CPU e batteria
-attivazione = 0.6     # secondi di mano aperta ferma
+fps = 20              # con una mano in vista
+fps_riposo = 6        # senza mani da qualche secondo: meno CPU e batteria
+attivazione = 0.4     # secondi di mano aperta ferma
 ascolto = 3.0         # secondi di ascolto dopo l'attivazione
-tenuta = 0.35         # secondi di gesto tenuto per l'azione
+tenuta = 0.2          # secondi di gesto tenuto per l'azione
 ripeti = 0.45         # le ripetibili (volume) tornano ogni tot secondi
 soglia = 0.5          # sicurezza minima del riconoscimento (0…1)
 sempre_in_ascolto = false   # true: senza attivazione (più comodo, più falsi allarmi)
@@ -32,8 +32,14 @@ Victory = "action:play-pause"
 Closed_Fist = "action:mute"
 Pointing_Up = "action:expose"
 ILoveYou = ""
-swipe_left = "workspace:-1"
-swipe_right = "workspace:+1"
+swipe_left = "action:focus-left"     # colonna a sinistra
+swipe_right = "action:focus-right"   # colonna a destra
+swipe_up = "action:focus-up"         # riga sopra
+swipe_down = "action:focus-down"     # riga sotto
+victory_left = "action:move-left"    # indice e medio alzati che si spostano:
+victory_right = "action:move-right"  # la finestra va nella colonna o
+victory_up = "action:move-up"        # nella riga accanto
+victory_down = "action:move-down"
 
 # i gesti usati (true) o ignorati (false); l'azione resta salvata
 [abilitati]
@@ -45,3 +51,9 @@ Pointing_Up = true
 ILoveYou = false
 swipe_left = true
 swipe_right = true
+swipe_up = true
+swipe_down = true
+victory_left = true
+victory_right = true
+victory_up = true
+victory_down = true

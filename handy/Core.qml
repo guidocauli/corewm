@@ -108,7 +108,13 @@ Singleton {
         { id: "Pointing_Up", key: "ui.hd_g_indice", ripetibile: true },
         { id: "ILoveYou", key: "ui.hd_g_corna", ripetibile: true },
         { id: "swipe_left", key: "ui.hd_g_sinistra", ripetibile: false },
-        { id: "swipe_right", key: "ui.hd_g_destra", ripetibile: false }
+        { id: "swipe_right", key: "ui.hd_g_destra", ripetibile: false },
+        { id: "swipe_up", key: "ui.hd_g_su", ripetibile: false },
+        { id: "swipe_down", key: "ui.hd_g_giu", ripetibile: false },
+        { id: "victory_left", key: "ui.hd_g_due_sinistra", ripetibile: false },
+        { id: "victory_right", key: "ui.hd_g_due_destra", ripetibile: false },
+        { id: "victory_up", key: "ui.hd_g_due_su", ripetibile: false },
+        { id: "victory_down", key: "ui.hd_g_due_giu", ripetibile: false }
     ]
     function nomeGesto(id) {
         if (id === "Open_Palm") return tr("ui.hd_g_palmo")
@@ -121,6 +127,10 @@ Singleton {
         { id: "action:mute", key: "ui.hd_a_muto" }, { id: "action:mic-mute", key: "ui.hd_a_microfono" },
         { id: "action:play-pause", key: "ui.hd_a_play" }, { id: "action:media-next", key: "ui.hd_a_succ" },
         { id: "action:media-previous", key: "ui.hd_a_prec" }, { id: "action:media-stop", key: "ui.hd_a_stop" },
+        { id: "action:focus-left", key: "ui.hd_a_colonna_sx" }, { id: "action:focus-right", key: "ui.hd_a_colonna_dx" },
+        { id: "action:focus-up", key: "ui.hd_a_riga_su" }, { id: "action:focus-down", key: "ui.hd_a_riga_giu" },
+        { id: "action:move-left", key: "ui.hd_a_sposta_sx" }, { id: "action:move-right", key: "ui.hd_a_sposta_dx" },
+        { id: "action:move-up", key: "ui.hd_a_sposta_su" }, { id: "action:move-down", key: "ui.hd_a_sposta_giu" },
         { id: "workspace:-1", key: "ui.hd_a_spazio_prec" }, { id: "workspace:+1", key: "ui.hd_a_spazio_succ" },
         { id: "action:expose", key: "ui.hd_a_expose" }, { id: "action:nest", key: "ui.hd_a_nido" },
         { id: "action:launcher", key: "ui.hd_a_lanciatore" }, { id: "action:notifications", key: "ui.hd_a_notifiche" },
@@ -134,13 +144,17 @@ Singleton {
 
     // --- configurazione (gli stessi valori di serie del motore) ----------------
     readonly property var predefinita: ({
-        gesti: { camera: "0", fps: 15, fps_riposo: 4, attivazione: 0.6, ascolto: 3.0, tenuta: 0.35, ripeti: 0.45,
+        gesti: { camera: "0", fps: 20, fps_riposo: 6, attivazione: 0.4, ascolto: 3.0, tenuta: 0.2, ripeti: 0.45,
                  soglia: 0.5, sempre_in_ascolto: false, accendi_webcam: true, avvisi: true, anteprima: true, ripetibili: ["Thumb_Up", "Thumb_Down"] },
         azioni: { Thumb_Up: "action:volume-up", Thumb_Down: "action:volume-down", Victory: "action:play-pause",
                   Closed_Fist: "action:mute", Pointing_Up: "action:expose", ILoveYou: "",
-                  swipe_left: "workspace:-1", swipe_right: "workspace:+1" },
+                  swipe_left: "action:focus-left", swipe_right: "action:focus-right",
+                  swipe_up: "action:focus-up", swipe_down: "action:focus-down",
+                  victory_left: "action:move-left", victory_right: "action:move-right",
+                  victory_up: "action:move-up", victory_down: "action:move-down" },
         abilitati: { Thumb_Up: true, Thumb_Down: true, Victory: true, Closed_Fist: true, Pointing_Up: true,
-                     ILoveYou: false, swipe_left: true, swipe_right: true }
+                     ILoveYou: false, swipe_left: true, swipe_right: true, swipe_up: true, swipe_down: true,
+                     victory_left: true, victory_right: true, victory_up: true, victory_down: true }
     })
     property var conf: JSON.parse(JSON.stringify(predefinita))
     property bool confLetta: false
@@ -190,6 +204,11 @@ Singleton {
             const c = JSON.parse(JSON.stringify(root.predefinita))
             for (const sez of ["gesti", "azioni", "abilitati"])
                 if (u[sez]) for (const k in u[sez]) c[sez][k] = u[sez][k]
+            // da una versione senza gli spostamenti in alto e in basso: di
+            // lato si cambiava spazio di lavoro, ora si cambia colonna
+            if (u.azioni && u.azioni.swipe_up === undefined && u.azioni.swipe_left === "workspace:-1" && u.azioni.swipe_right === "workspace:+1") {
+                c.azioni.swipe_left = "action:focus-left"; c.azioni.swipe_right = "action:focus-right"
+            }
             root.conf = c
             root.confLetta = true
         }

@@ -18,10 +18,11 @@ class Prova(unittest.TestCase):
         self.m = gesti.Macchina(self.cfg)
         self.t = 0.0
 
-    def per(self, sec, gesto, x=0.5, punteggio=0.9, dx=0.0):
+    def per(self, sec, gesto, x=0.5, punteggio=0.9, dx=0.0, y=0.5, dy=0.0):
         n = int(sec * 15)
         for i in range(n):
-            self.m.passo(self.t, gesto, punteggio, x + dx * i / max(n - 1, 1))
+            k = i / max(n - 1, 1)
+            self.m.passo(self.t, gesto, punteggio, x + dx * k, y + dy * k)
             self.t += 1 / 15
 
     def test_senza_attivazione_niente(self):
@@ -31,7 +32,7 @@ class Prova(unittest.TestCase):
 
     def test_attivazione_e_gesto(self):
         self.per(0.8, "Open_Palm")
-        self.per(0.6, "Victory")
+        self.per(0.9, "Victory")
         self.assertEqual(self.fatte, ["action:play-pause"])
         # dopo l'azione l'ascolto è chiuso: un altro gesto non fa nulla
         self.per(1.0, "Closed_Fist")
@@ -44,25 +45,73 @@ class Prova(unittest.TestCase):
 
     def test_mano_che_si_muove_non_attiva(self):
         self.per(1.0, "Open_Palm", x=0.1, dx=0.6)
-        self.per(0.6, "Victory")
+        self.per(0.9, "Victory")
         self.assertEqual(self.fatte, [])
 
     def test_spostamento(self):
         self.per(0.8, "Open_Palm", x=0.4)
         self.per(0.4, "Open_Palm", x=0.4, dx=0.3)
-        self.assertEqual(self.fatte, ["workspace:+1"])
+        self.assertEqual(self.fatte, ["action:focus-right"])
+
+    def test_spostamenti_verticali(self):
+        self.per(0.8, "Open_Palm", y=0.6)
+        self.per(0.4, "Open_Palm", y=0.6, dy=-0.3)
+        self.assertEqual(self.fatte, ["action:focus-up"])
+        self.per(1.0, "Open_Palm", y=0.3)              # ferma (resta in ascolto)
+        self.per(0.4, "Open_Palm", y=0.3, dy=0.3)
+        self.assertEqual(self.fatte, ["action:focus-up", "action:focus-down"])
+
+    def test_ritorno_e_diagonale(self):
+        self.per(0.8, "Open_Palm", x=0.3)
+        self.per(0.3, "Open_Palm", x=0.3, dx=0.3)       # a destra
+        self.per(0.3, "Open_Palm", x=0.6, dx=-0.3)      # la mano che torna: niente
+        self.assertEqual(self.fatte, ["action:focus-right"])
+        self.per(1.0, "Open_Palm", x=0.4)
+        self.per(0.4, "Open_Palm", x=0.4, dx=0.25, y=0.5, dy=0.25)   # diagonale: niente
+        self.assertEqual(self.fatte, ["action:focus-right"])
+
+    def test_spostamento_con_mano_persa(self):
+        self.per(0.8, "Open_Palm", x=0.3)
+        self.per(0.15, "Open_Palm", x=0.3, dx=0.1)
+        self.per(0.1, None)                              # persa nel movimento
+        self.per(0.15, "None", x=0.45, dx=0.1)
+        self.assertEqual(self.fatte, ["action:focus-right"])
+
+    def test_due_dita(self):
+        # indice e medio che si spostano: la finestra, non play-pausa
+        self.per(0.8, "Open_Palm", x=0.3)
+        self.per(0.3, "Victory", x=0.3, dx=0.3)
+        self.assertEqual(self.fatte, ["action:move-right"])
+        self.per(1.0, "Victory", x=0.6)                 # ferma: la vittoria
+        self.assertEqual(self.fatte, ["action:move-right", "action:play-pause"])
+
+    def test_due_dita_in_basso_con_buchi(self):
+        self.per(0.8, "Open_Palm", y=0.3)
+        self.per(0.15, "Victory", y=0.3, dy=0.1)
+        self.per(0.1, "None", y=0.42)
+        self.per(0.15, "Victory", y=0.45, dy=0.1)
+        self.assertEqual(self.fatte, ["action:move-down"])
+
+    def test_migrazione(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as f:
+            f.write('[azioni]\nswipe_left = "workspace:-1"\nswipe_right = "workspace:+1"\n')
+        c = gesti.leggi_config(f.name)
+        os.unlink(f.name)
+        self.assertEqual((c["azioni"]["swipe_left"], c["azioni"]["swipe_up"]), ("action:focus-left", "action:focus-up"))
 
     def test_soglia(self):
         self.per(0.8, "Open_Palm", punteggio=0.3)
-        self.per(0.6, "Victory")
+        self.per(0.9, "Victory")
         self.assertEqual(self.fatte, [])
 
     def test_gesto_disabilitato(self):
         self.cfg["abilitati"]["Victory"] = False
         self.per(0.8, "Open_Palm")
-        self.per(0.6, "Victory")
+        self.per(0.9, "Victory")
         self.assertEqual(self.fatte, [])
-        self.cfg["abilitati"]["swipe_right"] = self.cfg["abilitati"]["swipe_left"] = False
+        for g in gesti.SPOSTAMENTI:
+            self.cfg["abilitati"][g] = False
         self.per(0.8, "Open_Palm", x=0.4)
         self.per(0.4, "Open_Palm", x=0.4, dx=0.3)
         self.assertEqual(self.fatte, [])
@@ -87,7 +136,7 @@ class Prova(unittest.TestCase):
             self.per(0.2, "Open_Palm")
             self.per(0.1, None)
         for _ in range(3):
-            self.per(0.2, "Victory")
+            self.per(0.3, "Victory")
             self.per(0.1, "None")
         self.assertEqual(self.fatte, ["action:play-pause"])
 
@@ -95,13 +144,13 @@ class Prova(unittest.TestCase):
         self.per(0.4, "Open_Palm")
         self.per(0.5, None)
         self.per(0.4, "Open_Palm")
-        self.per(0.6, "Victory")
+        self.per(0.9, "Victory")
         self.assertEqual(self.fatte, [])
 
     def test_sempre_in_ascolto(self):
         self.cfg["gesti"]["sempre_in_ascolto"] = True
         self.m = gesti.Macchina(self.cfg)
-        self.per(0.6, "Victory")
+        self.per(0.9, "Victory")
         self.assertEqual(self.fatte, ["action:play-pause"])
         self.per(0.3, None)
         self.per(0.6, "Closed_Fist")
