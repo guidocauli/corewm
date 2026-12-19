@@ -14,7 +14,10 @@ attivazione = 0.6     # secondi di mano aperta ferma
 ascolto = 3.0         # secondi di ascolto dopo l'attivazione
 tenuta = 0.35         # secondi di gesto tenuto per l'azione
 ripeti = 0.45         # le ripetibili (volume) tornano ogni tot secondi
-soglia = 0.6          # sicurezza minima del riconoscimento (0…1)
+soglia = 0.5          # sicurezza minima del riconoscimento (0…1)
+sempre_in_ascolto = false   # true: senza attivazione (più comodo, più falsi allarmi)
+accendi_webcam = true # accende la webcam integrata spenta dal portatile (MSI,
+                      # Lenovo IdeaPad: corewm-handy power) e alla fine la rispegne
 avvisi = true         # notifica breve su attivazione e azioni
 anteprima = true      # immagine della webcam per l'interfaccia (solo se aperta)
 ripetibili = ["Thumb_Up", "Thumb_Down"]   # si ripetono tenendo il gesto

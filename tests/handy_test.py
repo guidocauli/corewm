@@ -81,6 +81,67 @@ class Prova(unittest.TestCase):
         p = os.path.join(os.path.dirname(__file__), "..", "handy", "handy.toml.esempio")
         self.assertEqual(gesti.leggi_config(p), gesti.PREDEFINITI)
 
+    def test_buchi_tollerati(self):
+        # un fotogramma perso ogni tanto non interrompe attivazione né gesto
+        for _ in range(4):
+            self.per(0.2, "Open_Palm")
+            self.per(0.1, None)
+        for _ in range(3):
+            self.per(0.2, "Victory")
+            self.per(0.1, "None")
+        self.assertEqual(self.fatte, ["action:play-pause"])
+
+    def test_buco_lungo_interrompe(self):
+        self.per(0.4, "Open_Palm")
+        self.per(0.5, None)
+        self.per(0.4, "Open_Palm")
+        self.per(0.6, "Victory")
+        self.assertEqual(self.fatte, [])
+
+    def test_sempre_in_ascolto(self):
+        self.cfg["gesti"]["sempre_in_ascolto"] = True
+        self.m = gesti.Macchina(self.cfg)
+        self.per(0.6, "Victory")
+        self.assertEqual(self.fatte, ["action:play-pause"])
+        self.per(0.3, None)
+        self.per(0.6, "Closed_Fist")
+        self.assertEqual(self.fatte, ["action:play-pause", "action:mute"])
+
+    def test_avanzamento(self):
+        self.per(0.3, "Open_Palm")
+        a = self.m.avanzamento(self.t)
+        self.assertTrue(0.3 < a < 1.0, a)
+        self.per(0.5, "Open_Palm")
+        self.assertEqual(self.m.avanzamento(self.t), 0.0)   # già in ascolto
+
+    def test_power(self):
+        # corewm-handy power con una radice finta: MSI spenta e bloccata
+        import subprocess, tempfile, json
+        with tempfile.TemporaryDirectory() as r:
+            ec = os.path.join(r, "sys/devices/platform/msi-ec")
+            os.makedirs(ec)
+            os.makedirs(os.path.join(r, "sys/class/dmi/id"))
+            open(os.path.join(r, "sys/class/dmi/id/sys_vendor"), "w").write("Micro-Star International Co., Ltd.\n")
+            open(os.path.join(ec, "webcam"), "w").write("off\n")
+            open(os.path.join(ec, "webcam_block"), "w").write("on\n")
+            exe = os.path.join(os.path.dirname(__file__), "..", "handy", "corewm-handy")
+            env = dict(os.environ, COREWM_HANDY_ROOT=r)
+            sh = lambda *a: subprocess.run(["sh", exe] + list(a), env=env, capture_output=True, text=True)
+            d = json.loads(sh("power", "--json").stdout)
+            self.assertEqual((d["backend"], d["on"]), ("msi", False))
+            self.assertEqual(json.loads(sh("cameras", "--json").stdout)["hints"], ["poweroff"])
+            self.assertEqual(sh("power", "on").stdout.strip(), "switched on")
+            self.assertEqual(open(os.path.join(ec, "webcam_block")).read().strip(), "off")
+            self.assertTrue(json.loads(sh("power", "--json").stdout)["on"])
+            self.assertEqual(sh("power", "on").stdout.strip(), "already on")
+            sh("power", "off")
+            self.assertEqual(open(os.path.join(ec, "webcam")).read().strip(), "off")
+            # senza il driver: si chiede msi-ec
+            import shutil
+            shutil.rmtree(ec)
+            self.assertEqual(json.loads(sh("power", "--json").stdout)["module"], "msi-ec")
+            self.assertEqual(sh("power", "on").returncode, 3)
+
     def test_spazio_attivo(self):
         self.assertEqual(gesti.attivo({"workspaces": [{"number": 1}, {"number": 3, "active": True}]}), 3)
         self.assertEqual(gesti.attivo({"active": 2}), 2)

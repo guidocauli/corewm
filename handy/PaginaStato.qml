@@ -78,6 +78,24 @@ Flickable {
             color: pag.fresco && pag.v.listening ? Core.c.accent : Core.c.text
             font.family: Core.fontMono; font.pixelSize: 12
         }
+        // perché un gesto visto non fa l'azione: non in ascolto, gesto senza
+        // azione (o spento), azione non riuscita
+        Text {
+            readonly property string g: pag.v.gesture || ""
+            readonly property bool valido: g !== "" && g !== "None" && g !== "Open_Palm" && (pag.v.score || 0) >= Core.conf.gesti.soglia
+            readonly property bool spento: !Core.conf.abilitati[g] || !Core.conf.azioni[g]
+            readonly property string motivo: !pag.fresco ? ""
+                : pag.v.action_error ? Core.tr("ui.hd_azione_errore", pag.v.action_failed, pag.v.action_error)
+                : !valido ? ""
+                : spento ? Core.tr("ui.hd_gesto_spento", Core.nomeGesto(g))
+                : !pag.v.listening ? Core.tr("ui.hd_non_in_ascolto")
+                : ""
+            visible: motivo !== ""
+            width: col.width; wrapMode: Text.WordWrap
+            text: motivo
+            color: Core.c.maintenance
+            font.family: Core.fontMono; font.pixelSize: 11
+        }
         Text {
             visible: pag.fresco
             text: Core.tr("ui.hd_carico", pag.v.ms, pag.v.fps)
@@ -109,6 +127,66 @@ Flickable {
                 font.family: Core.fontMono; font.pixelSize: 11
             }
         }
+        // la webcam integrata accesa o spenta dal firmware: dipende dal modello
+        Column {
+            visible: !!Core.potenza.backend || !!Core.potenza.module
+            width: col.width; spacing: 8
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap
+                text: Core.potenza.backend
+                      ? Core.tr("ui.hd_power_stato", Core.potenza.model || Core.potenza.backend,
+                                Core.tr(Core.potenza.on ? "ui.hd_power_on" : "ui.hd_power_off"))
+                      : Core.tr("ui.hd_power_modulo")
+                color: Core.potenza.on ? Core.c.text : Core.c.maintenance
+                font.family: Core.fontMono; font.pixelSize: 11
+            }
+            Row {
+                spacing: 10
+                visible: !!Core.potenza.backend
+                Pulsante {
+                    implicitHeight: 30; dimensione: 11
+                    enabled: !!Core.potenza.writable
+                    testo: Core.tr(Core.potenza.on ? "ui.hd_power_spegni" : "ui.hd_power_accendi")
+                    onPremuto: Core.webcamIntegrata(!Core.potenza.on)
+                }
+                Interruttore {
+                    anchors.verticalCenter: parent.verticalCenter
+                    testo: Core.tr("ui.hd_power_avvio")
+                    acceso: !!Core.conf.gesti.accendi_webcam
+                    onCambiato: x => Core.imposta("gesti", "accendi_webcam", x)
+                }
+            }
+            // senza permesso (o senza driver su MSI): la regola udev, una volta sola
+            Row {
+                spacing: 10
+                visible: (!!Core.potenza.backend && !Core.potenza.writable) || !!Core.potenza.module
+                Pulsante {
+                    implicitHeight: 30; dimensione: 11
+                    testo: Core.tr("ui.hd_power_permesso")
+                    onPremuto: Core.permessoWebcam()
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "sudo corewm-handy power rule"
+                    color: Core.c.dim_text
+                    font.family: Core.fontMono; font.pixelSize: 11
+                }
+            }
+            Text {
+                visible: (!!Core.potenza.backend && !Core.potenza.writable) || !!Core.potenza.module
+                width: parent.width; wrapMode: Text.WordWrap
+                text: Core.tr("ui.hd_power_permesso_aiuto")
+                color: Core.c.dim_text
+                font.family: Core.fontMono; font.pixelSize: 11
+            }
+            Text {
+                visible: Core.erroreWebcam !== ""
+                width: parent.width; wrapMode: Text.WordWrap
+                text: Core.tr("ui.hd_power_errore", Core.erroreWebcam)
+                color: Core.c.maintenance
+                font.family: Core.fontMono; font.pixelSize: 11
+            }
+        }
         Interruttore {
             testo: Core.tr("ui.hd_anteprima")
             acceso: !!Core.conf.gesti.anteprima
@@ -116,15 +194,29 @@ Flickable {
         }
         Smussato {
             visible: Core.acceso && !!Core.conf.gesti.anteprima
-            width: 340; height: 255
+            id: riquadro
+            width: 412; height: 312
             riempimento: Core.c.surface; linea: pag.fresco && pag.v.listening ? Core.c.accent : Core.c.inactive_line; smusso: 6
+            // due immagini alternate: si carica la nascosta e si mostra solo
+            // quando è pronta, così l'anteprima non lampeggia tra un giro e l'altro
+            property int mostrata: 0
+            readonly property string sorgente: Core.acceso && Core.guarda ? "file://" + Core.fileAnteprima + "?" + Core.giroAnteprima : ""
+            onSorgenteChanged: (mostrata === 0 ? img1 : img0).source = sorgente
             Image {
+                id: img0
                 anchors { fill: parent; margins: 6 }
                 fillMode: Image.PreserveAspectFit
-                cache: false
-                asynchronous: true
-                // ricaricata a ogni giro (il motore la riscrive)
-                source: Core.acceso && Core.guarda ? "file://" + Core.fileAnteprima + "?" + Core.giroAnteprima : ""
+                cache: false; asynchronous: true; smooth: false
+                visible: riquadro.mostrata === 0
+                onStatusChanged: if (status === Image.Ready) riquadro.mostrata = 0
+            }
+            Image {
+                id: img1
+                anchors { fill: parent; margins: 6 }
+                fillMode: Image.PreserveAspectFit
+                cache: false; asynchronous: true; smooth: false
+                visible: riquadro.mostrata === 1
+                onStatusChanged: if (status === Image.Ready) riquadro.mostrata = 1
             }
         }
 

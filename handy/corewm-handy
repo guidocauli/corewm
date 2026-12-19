@@ -8,6 +8,8 @@
 #   corewm-handy status [--json]  acceso o spento, pronto o no
 #   corewm-handy test IMMAGINI    riconosce il gesto in immagini
 #   corewm-handy cameras [--json] le webcam trovate, con permessi e consigli
+#   corewm-handy power [on|off|rule] [--json]  la webcam integrata accesa o spenta
+#                                 dal firmware del portatile (MSI, Lenovo IdeaPad)
 QML="${COREWM_HANDY_QML:-@QML@}"
 PY_HANDY="${COREWM_HANDY_PY:-@QML@/handy.py}"
 : "${COREWM_CTL:=@CTL@}"
@@ -20,6 +22,10 @@ PID="${XDG_RUNTIME_DIR:-/tmp}/corewm-handy.pid"
 MODELLO_URL="https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
 MODELLO_SHA="97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482"
 
+# il percorso assoluto di questo script (per pkexec e per il motore)
+SE="$0"
+case "$SE" in /*) ;; */*) SE="$PWD/$SE" ;; *) SE="$(command -v -- "$SE" || echo "$SE")" ;; esac
+
 vivo() {
     [ -f "$PID" ] || return 1
     p="$(cat "$PID" 2>/dev/null)"
@@ -31,10 +37,49 @@ avvia() {
     nohup "$0" run "$@" >"${XDG_RUNTIME_DIR:-/tmp}/corewm-handy.log" 2>&1 &
 }
 
+# --- la webcam integrata accesa o spenta dal firmware -----------------------
+# Dipende dal modello: un tasto funzione la stacca dal bus USB e su Linux
+# solo il driver della piattaforma sa riattaccarla.
+#   MSI:            msi-ec           /sys/devices/platform/msi-ec/webcam, webcam_block
+#   Lenovo IdeaPad: ideapad_laptop   /sys/bus/platform/devices/VPC2004:*/camera_power
+rileva_power() {
+    R="${COREWM_HANDY_ROOT:-}"
+    P_MODO=""; P_ON=""; P_BLOCCO=""; P_MODULO=""
+    P_MARCA="$(cat "$R/sys/class/dmi/id/sys_vendor" 2>/dev/null)"
+    P_MODELLO="$(cat "$R/sys/class/dmi/id/product_name" 2>/dev/null)"
+    if [ -e "$R/sys/devices/platform/msi-ec/webcam" ]; then
+        P_MODO=msi; P_ON="$R/sys/devices/platform/msi-ec/webcam"; P_BLOCCO="$R/sys/devices/platform/msi-ec/webcam_block"
+        [ -e "$P_BLOCCO" ] || P_BLOCCO=""
+        return
+    fi
+    for f in "$R"/sys/bus/platform/devices/VPC2004:*/camera_power; do
+        [ -e "$f" ] && { P_MODO=ideapad; P_ON="$f"; return; }
+    done
+    # un MSI senza il driver caricato
+    case "$P_MARCA" in *Micro-Star*) P_MODULO=msi-ec ;; esac
+}
+power_acceso() {
+    case "$P_MODO" in
+        msi) [ "$(cat "$P_ON" 2>/dev/null)" = on ] && [ "$(cat "$P_BLOCCO" 2>/dev/null)" != on ] ;;
+        ideapad) [ "$(cat "$P_ON" 2>/dev/null)" = 1 ] ;;
+        *) return 1 ;;
+    esac
+}
+power_scrivibile() { [ -w "$P_ON" ] && { [ -z "$P_BLOCCO" ] || [ -w "$P_BLOCCO" ]; }; }
+power_metti() {
+    case "$P_MODO" in
+        msi) if [ "$1" = on ]; then
+                 { [ -z "$P_BLOCCO" ] || echo off >"$P_BLOCCO"; } && echo on >"$P_ON"
+             else echo off >"$P_ON"; fi ;;
+        ideapad) if [ "$1" = on ]; then echo 1 >"$P_ON"; else echo 0 >"$P_ON"; fi ;;
+    esac
+}
+REGOLA=/etc/udev/rules.d/70-corewm-handy.rules
+
 case "$1" in
     -h|--help)
         echo "corewm-handy (Core:handy) — Guido Cauli <guido.cauli@gmail.com>"
-        echo "usage: corewm-handy [setup | run [--camera N|FILE] [--debug] [--dry-run] | toggle | start | stop | status [--json] | cameras [--json] | test IMAGES]"
+        echo "usage: corewm-handy [setup | run [--camera N|FILE] [--debug] [--dry-run] | toggle | start | stop | status [--json] | cameras [--json] | power [on [--wait] | off | rule [--remove]] [--json] | test IMAGES]"
         exit 0 ;;
     -v|--version) echo "corewm-handy @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
     setup)
@@ -91,7 +136,13 @@ case "$1" in
             [ $stato = noperm ] && consigli="$consigli perm"
         done
         [ $ipu = 1 ] && consigli="$consigli ipu"
-        if [ $tutti = 0 ]; then
+        rileva_power
+        if [ $tutti = 0 ] && [ -n "$P_MODO" ] && ! power_acceso; then
+            # spenta dal firmware (tasto funzione, MSI Center…)
+            consigli="$consigli poweroff"
+        elif [ $tutti = 0 ] && [ -n "$P_MODULO" ]; then
+            consigli="$consigli nomodule"
+        elif [ $tutti = 0 ]; then
             # nessun nodo: si guarda se il kernel vede almeno l'hardware
             usb=0; for c in "$R"/sys/bus/usb/devices/*:*/bInterfaceClass; do
                 [ "$(cat "$c" 2>/dev/null)" = 0e ] && usb=1
@@ -116,10 +167,72 @@ case "$1" in
                     usbnodriver) echo "hint: a USB camera is connected but has no driver: load uvcvideo (sudo modprobe uvcvideo)" ;;
                     ipunodriver) echo "hint: an Intel IPU (MIPI camera) is present but its driver is not loaded: install the IPU6 camera stack (Arch AUR: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc, v4l2-relayd)" ;;
                     nocapture) echo "hint: /dev/video nodes without video capture (metadata only)" ;;
+                    poweroff) echo "hint: the integrated camera is switched off by the laptop firmware: corewm-handy power on" ;;
+                    nomodule) echo "hint: MSI laptop without the msi-ec driver: sudo modprobe msi-ec (or once: sudo corewm-handy power rule)" ;;
                 esac
             done
         fi
         exit 0 ;;
+    power)
+        rileva_power
+        case "$2" in
+            ""|--json)
+                if [ "$2" = --json ] || [ "$3" = --json ]; then
+                    on=false; w=false; power_acceso && on=true; [ -n "$P_MODO" ] && power_scrivibile && w=true
+                    marca_j="$(printf '%s %s' "$P_MARCA" "$P_MODELLO" | sed 's/\\/\\\\/g; s/"/\\"/g; s/^ *//; s/ *$//')"
+                    printf '{"backend":"%s","model":"%s","on":%s,"writable":%s,"module":"%s"}\n' "$P_MODO" "$marca_j" "$on" "$w" "$P_MODULO"
+                elif [ -z "$P_MODO" ]; then
+                    [ -n "$P_MODULO" ] && echo "$P_MODULO not loaded (sudo modprobe $P_MODULO)" || echo "no firmware camera switch on this laptop"
+                else
+                    power_acceso && st=on || st=off
+                    power_scrivibile && w="" || w=" (read-only: sudo corewm-handy power rule)"
+                    echo "$P_MODO: $st$w"
+                fi
+                exit 0 ;;
+            on|off)
+                [ -n "$P_MODO" ] || { echo "corewm-handy: no firmware camera switch on this laptop${P_MODULO:+ ($P_MODULO not loaded)}" >&2; exit 3; }
+                if [ "$2" = on ] && power_acceso; then echo "already on"; exit 0; fi
+                if [ "$2" = off ] && ! power_acceso; then echo "already off"; exit 0; fi
+                power_scrivibile || { echo "corewm-handy: no permission on $P_ON: run once 'sudo corewm-handy power rule'" >&2; exit 4; }
+                power_metti "$2" || exit 1
+                if [ "$2" = on ] && [ "$3" = --wait ]; then
+                    # il nodo /dev/video compare in un paio di secondi (USB)
+                    i=0; while [ $i -lt 50 ]; do
+                        for d in "$R"/sys/class/video4linux/video*; do [ -e "$d" ] && break 2; done
+                        sleep 0.1; i=$((i + 1))
+                    done
+                    [ $i -lt 50 ] || { echo "corewm-handy: switched on, but no /dev/video node appeared" >&2; exit 5; }
+                fi
+                echo "switched $2"; exit 0 ;;
+            rule)
+                # una volta sola, da root: la regola udev dà all'utente il
+                # permesso di accendere la webcam (e su MSI carica msi-ec)
+                [ "$(id -u)" = 0 ] || { echo "corewm-handy: run as root: sudo corewm-handy power rule (or pkexec)" >&2; exit 1; }
+                if [ "$3" = --remove ]; then
+                    rm -f "$R$REGOLA" "$R/etc/modules-load.d/corewm-handy.conf"; echo "removed"; exit 0
+                fi
+                u="${PKEXEC_UID:-$SUDO_UID}"
+                [ -n "$u" ] && [ "$u" != 0 ] || { echo "corewm-handy: use sudo or pkexec from your user (no SUDO_UID/PKEXEC_UID)" >&2; exit 1; }
+                if [ -z "$P_MODO" ] && [ "$P_MODULO" = msi-ec ]; then
+                    modprobe msi-ec 2>/dev/null || { echo "corewm-handy: modprobe msi-ec failed (unsupported EC firmware? try msi-ec-git from the AUR)" >&2; exit 1; }
+                    rileva_power
+                fi
+                [ -n "$P_MODO" ] || { echo "corewm-handy: no firmware camera switch on this laptop" >&2; exit 3; }
+                mkdir -p "$R/etc/udev/rules.d"
+                {
+                    echo "# corewm-handy (Core:handy) — Guido Cauli <guido.cauli@gmail.com>"
+                    echo "# l'utente $u può accendere la webcam integrata (corewm-handy power on)"
+                    echo "ACTION==\"add|bind\", SUBSYSTEM==\"platform\", KERNEL==\"msi-ec\", RUN+=\"/bin/sh -c 'chown $u /sys%p/webcam /sys%p/webcam_block 2>/dev/null; true'\""
+                    echo "ACTION==\"add|bind\", SUBSYSTEM==\"platform\", KERNEL==\"VPC2004:*\", RUN+=\"/bin/sh -c 'chown $u /sys%p/camera_power 2>/dev/null; true'\""
+                } >"$R$REGOLA"
+                if [ "$P_MODO" = msi ]; then
+                    mkdir -p "$R/etc/modules-load.d"; echo msi-ec >"$R/etc/modules-load.d/corewm-handy.conf"
+                fi
+                # e subito, senza aspettare il prossimo avvio
+                chown "$u" "$P_ON" ${P_BLOCCO:+"$P_BLOCCO"} || exit 1
+                echo "rule installed: $REGOLA (user $u)"; exit 0 ;;
+            *) echo "corewm-handy: power [on [--wait] | off | rule [--remove]] [--json]" >&2; exit 2 ;;
+        esac ;;
     stop) vivo && kill "$(cat "$PID")"; exit 0 ;;
     start) shift; vivo || avvia "$@"; exit 0 ;;
     toggle)
@@ -127,6 +240,8 @@ case "$1" in
         shift; avvia "$@"; exit 0 ;;
     run|test)
         [ -x "$VENV/bin/python" ] || { echo "corewm-handy: run 'corewm-handy setup' first" >&2; exit 1; }
+        # il motore usa lo stesso corewmctl (anche fuori dal PATH, con PREFIX=~/.local)
+        export COREWM_HANDY_BIN="$SE" COREWM_CTL
         exec "$VENV/bin/python" -I "$PY_HANDY" "$@" ;;
     "") ;;
     *) echo "corewm-handy: unknown command $1 (see --help)" >&2; exit 2 ;;
@@ -141,5 +256,5 @@ if qs ipc -p "$QML/shell.qml" call handy show >/dev/null 2>&1; then
     "$COREWM_CTL" window-focus --app corewm-handy >/dev/null 2>&1
     exit 0
 fi
-export COREWM_CTL COREWM_HANDY_BIN="$0"
+export COREWM_CTL COREWM_HANDY_BIN="$SE"
 exec qs -p "$QML/shell.qml"

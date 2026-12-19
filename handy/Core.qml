@@ -135,7 +135,7 @@ Singleton {
     // --- configurazione (gli stessi valori di serie del motore) ----------------
     readonly property var predefinita: ({
         gesti: { camera: "0", fps: 15, fps_riposo: 4, attivazione: 0.6, ascolto: 3.0, tenuta: 0.35, ripeti: 0.45,
-                 soglia: 0.6, avvisi: true, anteprima: true, ripetibili: ["Thumb_Up", "Thumb_Down"] },
+                 soglia: 0.5, sempre_in_ascolto: false, accendi_webcam: true, avvisi: true, anteprima: true, ripetibili: ["Thumb_Up", "Thumb_Down"] },
         azioni: { Thumb_Up: "action:volume-up", Thumb_Down: "action:volume-down", Victory: "action:play-pause",
                   Closed_Fist: "action:mute", Pointing_Up: "action:expose", ILoveYou: "",
                   swipe_left: "workspace:-1", swipe_right: "workspace:+1" },
@@ -261,7 +261,10 @@ Singleton {
         procComando.command = [root.bin, si ? "start" : "stop"]
         procComando.running = true
         acceso = si
+        // il motore può accendere (o rispegnere) la webcam integrata
+        ritardoWebcam.restart()
     }
+    Timer { id: ritardoWebcam; interval: 4000; onTriggered: root.cercaWebcam() }
     FileView {
         id: fileVivo
         path: root.runtime + "/corewm-handy.json"
@@ -280,8 +283,10 @@ Singleton {
         interval: 2000; running: root.guarda && root.acceso; repeat: true; triggeredOnStart: true
         onTriggered: fileGuarda.setText(String(Date.now()))
     }
+    // al ritmo del motore (al più 12 volte al secondo), solo con la pagina aperta
     Timer {
-        interval: 250; running: root.guarda && root.acceso && root.conf.gesti.anteprima; repeat: true
+        interval: Math.max(83, Math.round(1000 / Math.max(1, root.conf.gesti.fps)))
+        running: root.guarda && root.acceso && root.conf.gesti.anteprima; repeat: true
         onTriggered: root.giroAnteprima++
     }
 
@@ -298,7 +303,31 @@ Singleton {
             root.consigliWebcam = d.hints || []
         }
     }
-    function cercaWebcam() { procWebcam.avvia() }
+    function cercaWebcam() { procWebcam.avvia(); procPotenza.avvia() }
+
+    // --- webcam integrata accesa o spenta dal firmware (MSI, Lenovo IdeaPad) ---
+    property var potenza: ({})       // { backend, model, on, writable, module }
+    property string erroreWebcam: ""
+    Chiamata { id: procPotenza; command: [root.bin, "power", "--json"]; fatto: d => { if (d) root.potenza = d } }
+    Process {
+        id: procAccendi
+        property string err: ""
+        stderr: SplitParser { onRead: r => procAccendi.err += r + " " }
+        onExited: (codice) => { root.erroreWebcam = codice === 0 ? "" : procAccendi.err.trim(); root.cercaWebcam() }
+    }
+    function webcamIntegrata(on) {
+        if (procAccendi.running) return
+        procAccendi.err = ""
+        procAccendi.command = [root.bin, "power", on ? "on" : "off"].concat(on ? ["--wait"] : [])
+        procAccendi.running = true
+    }
+    // una volta sola: la regola udev (con pkexec, l'agente polkit della shell)
+    function permessoWebcam() {
+        if (procAccendi.running) return
+        procAccendi.err = ""
+        procAccendi.command = ["pkexec", root.bin, "power", "rule"]
+        procAccendi.running = true
+    }
 
     // --- preparazione (corewm-handy setup) -------------------------------------
     property bool inPreparazione: false

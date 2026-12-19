@@ -20,8 +20,10 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 import tomllib
+import unicodedata
 
 NOME = "corewm-handy"
 CREDITI = "Guido Cauli <guido.cauli@gmail.com>"
@@ -42,7 +44,9 @@ PREDEFINITI = {
         "ascolto": 3.0,          # secondi di ascolto dopo l'attivazione
         "tenuta": 0.35,          # secondi di gesto tenuto per l'azione
         "ripeti": 0.45,          # le azioni ripetibili tornano ogni tot secondi
-        "soglia": 0.6,           # sicurezza minima del riconoscimento
+        "soglia": 0.5,           # sicurezza minima del riconoscimento
+        "sempre_in_ascolto": False,  # senza attivazione (più comodo, più falsi allarmi)
+        "accendi_webcam": True,  # accende la webcam integrata (firmware del portatile) e la rispegne
         "avvisi": True,          # notifica breve su attivazione e azioni
         "anteprima": True,       # immagine della webcam per l'interfaccia (se aperta)
         # le azioni che si ripetono tenendo il gesto (il volume)
@@ -112,29 +116,46 @@ def avviso(cfg, testo):
                       "-h", "int:transient:1", "Core:handy", testo], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+# l'esito dell'ultima azione, per l'interfaccia: "" se è andata bene
+ESITO = {"azione": "", "errore": ""}
+
+
 def esegui(azione, prova=False):
-    """action:NOME (azione di ION), workspace:+1/-1/N, altrimenti un comando."""
+    """action:NOME (azione di ION), workspace:+1/-1/N, altrimenti un comando.
+    In un thread, per non fermare la webcam; l'errore finisce nel registro e
+    nello stato per l'interfaccia (prima si perdeva in silenzio)."""
     if not azione:
         return
     if prova:
         print(f"AZIONE {azione}", flush=True)
         return
+    threading.Thread(target=_esegui, args=(azione,), daemon=True).start()
+
+
+def _esegui(azione):
+    def lancia(cmd):
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        if r.returncode != 0:
+            righe = (r.stderr or r.stdout).strip().splitlines()
+            raise RuntimeError(righe[-1] if righe else f"exit {r.returncode}")
+        return r.stdout
     try:
         if azione.startswith("action:"):
-            subprocess.Popen([ctl(), "action", azione[7:]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            lancia([ctl(), "action", azione[7:]])
         elif azione.startswith("workspace:"):
             v = azione[10:]
             if v[:1] in "+-":
-                stato = json.loads(subprocess.run([ctl(), "--json", "workspaces"], capture_output=True, text=True, timeout=2).stdout or "{}")
-                ora = attivo(stato)
+                ora = attivo(json.loads(lancia([ctl(), "--json", "workspaces"]) or "{}"))
                 n = min(7, max(1, ora + int(v)))
             else:
                 n = int(v)
-            subprocess.Popen([ctl(), "go", str(n)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            lancia([ctl(), "go", str(n)])
         else:
-            subprocess.Popen(["sh", "-c", azione], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            lancia(["sh", "-c", azione])
+        ESITO.update(azione=azione, errore="")
     except Exception as e:
-        print(f"{NOME}: {azione}: {e}", file=sys.stderr)
+        ESITO.update(azione=azione, errore=str(e) or type(e).__name__)
+        print(f"{NOME}: {azione}: {ESITO['errore']}", file=sys.stderr, flush=True)
 
 
 def attivo(stato):
@@ -152,6 +173,9 @@ def attivo(stato):
     return 1
 
 
+TOLLERANZA = 0.3   # secondi di buco tollerati dentro un gesto
+
+
 class Macchina:
     """Attivazione, ascolto, gesti tenuti e spostamenti laterali."""
 
@@ -163,12 +187,20 @@ class Macchina:
         self.ascolto_fino = 0.0
         self.palmo_da = None       # da quando la mano aperta è ferma
         self.gesto, self.gesto_da = None, 0.0
-        self.ultima_azione = 0.0
+        self.ultima_azione = -1e9
         self.traccia = []          # (t, x del polso) con la mano aperta in ascolto
         self.ultima = ("", 0.0)    # ultima azione fatta (gesto, t), per l'interfaccia
+        self.sempre = bool(g.get("sempre_in_ascolto", False))
+        self.buco_da = None        # da quando la mano manca o non è riconosciuta
 
     def in_ascolto(self, t):
-        return t < self.ascolto_fino
+        return self.sempre or t < self.ascolto_fino
+
+    def avanzamento(self, t):
+        """0…1: quanto manca all'ascolto con la mano aperta ferma (per l'anteprima)."""
+        if self.in_ascolto(t) or self.palmo_da is None or self.t_att <= 0:
+            return 0.0
+        return min(1.0, (t - self.palmo_da[0]) / self.t_att)
 
     def passo(self, t, gesto, punteggio, x):
         """gesto: nome o None; x: posizione orizzontale del polso 0…1 (specchiata)."""
@@ -186,6 +218,15 @@ class Macchina:
                 return
         elif gesto is None:
             self.traccia = []
+        # un fotogramma perso o non riconosciuto (succede spesso, anche con la
+        # mano ferma) non interrompe un gesto tenuto né l'attivazione
+        if gesto in (None, "None"):
+            if self.buco_da is None:
+                self.buco_da = t
+            if t - self.buco_da < TOLLERANZA and (self.gesto is not None or self.palmo_da is not None):
+                return
+        else:
+            self.buco_da = None
         # mano aperta: attivazione (ferma) o resta in ascolto
         if gesto == "Open_Palm":
             if self.in_ascolto(t):
@@ -242,7 +283,8 @@ def apri_riconoscitore(video):
     modo = vision.RunningMode.VIDEO if video else vision.RunningMode.IMAGE
     opz = vision.GestureRecognizerOptions(base_options=BaseOptions(model_asset_path=modello()),
                                           running_mode=modo, num_hands=1,
-                                          min_hand_detection_confidence=0.6, min_tracking_confidence=0.5)
+                                          min_hand_detection_confidence=0.5, min_hand_presence_confidence=0.5,
+                                          min_tracking_confidence=0.5)
     return mp, vision.GestureRecognizer.create_from_options(opz)
 
 
@@ -254,12 +296,46 @@ def chiudi(ric):
 
 
 def leggi_risultato(res):
-    """(gesto, punteggio, x del polso) o (None, 0, 0) senza mani."""
+    """(gesto, punteggio, x del polso, punti della mano) o (None, 0, 0, []) senza mani."""
     if not res.gestures:
-        return None, 0.0, 0.0
+        return None, 0.0, 0.0, []
     c = res.gestures[0][0]
-    x = res.hand_landmarks[0][0].x if res.hand_landmarks else 0.5
-    return c.category_name, c.score, x
+    punti = [(p.x, p.y) for p in res.hand_landmarks[0]] if res.hand_landmarks else []
+    x = punti[0][0] if punti else 0.5
+    return c.category_name, c.score, x, punti
+
+
+# le ossa della mano tra i 21 punti di MediaPipe (polso 0, pollice 1-4, …)
+OSSA = [(0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8), (5, 9), (9, 10), (10, 11),
+        (11, 12), (9, 13), (13, 14), (14, 15), (15, 16), (13, 17), (0, 17), (17, 18), (18, 19), (19, 20)]
+
+
+def disegna(cv2, img, m, t, gesto, punteggio, punti):
+    """Sull'anteprima (già ridotta): la mano vista, il gesto con la sua
+    sicurezza, lo stato dell'ascolto e l'avanzamento dell'attivazione."""
+    h, w = img.shape[:2]
+    ascolto = m.in_ascolto(t)
+    valido = gesto not in (None, "None") and punteggio >= m.soglia
+    colore = (80, 220, 255) if ascolto else (200, 200, 200)   # BGR: ambra in ascolto
+    if punti:
+        pp = [(int(x * w), int(y * h)) for x, y in punti]
+        for a, b in OSSA:
+            cv2.line(img, pp[a], pp[b], colore, 1, cv2.LINE_AA)
+        for p in pp:
+            cv2.circle(img, p, 2, colore, -1, cv2.LINE_AA)
+    if gesto is not None:
+        # i caratteri Hershey di OpenCV sono solo ASCII: niente accenti né %
+        nome = NOMI.get(gesto, "mano") if gesto != "None" else "mano"
+        nome = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode()
+        testo = f"{nome} {punteggio:.2f}"
+        cv2.putText(img, testo, (6, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 3, cv2.LINE_AA)
+        cv2.putText(img, testo, (6, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.45,
+                    (120, 255, 120) if valido else (160, 160, 160), 1, cv2.LINE_AA)
+    if ascolto:
+        cv2.rectangle(img, (0, 0), (w - 1, h - 1), (80, 220, 255), 2)
+    a = m.avanzamento(t)
+    if a > 0:
+        cv2.rectangle(img, (0, h - 5), (int(w * a), h - 1), (80, 220, 255), -1)
 
 
 def runtime(nome):
@@ -276,34 +352,43 @@ class Stato:
         self.file = runtime("corewm-handy.json")
         self.anteprima = runtime("corewm-handy.jpg")
         self.ultima_scrittura = 0.0
+        self._quando, self._guardato = -10.0, False
 
     def guardato(self):
-        try:
-            return time.time() - os.path.getmtime(runtime("corewm-handy.watch")) < 5
-        except OSError:
-            return False
-
-    def scrivi(self, m, t, gesto, punteggio, ms, fps, img=None):
+        # controllato al più una volta al secondo (si chiede a ogni fotogramma)
         ora = time.monotonic()
+        if ora - self._quando >= 1.0:
+            self._quando = ora
+            try:
+                self._guardato = time.time() - os.path.getmtime(runtime("corewm-handy.watch")) < 5
+            except OSError:
+                self._guardato = False
+        return self._guardato
+
+    def scrivi(self, m, t, gesto, punteggio, ms, fps, img=None, punti=()):
+        ora = time.monotonic()
+        # l'anteprima a ogni fotogramma (fluida), lo stato al più 4 volte al secondo
+        if img is not None and self.cfg["gesti"]["anteprima"] and self.guardato():
+            import cv2
+            p = cv2.resize(img, (400, int(img.shape[0] * 400 / img.shape[1])), interpolation=cv2.INTER_AREA)
+            disegna(cv2, p, m, t, gesto, punteggio, punti)
+            ok, buf = cv2.imencode(".jpg", p, [cv2.IMWRITE_JPEG_QUALITY, 75])
+            if ok:
+                with open(self.anteprima + ".tmp", "wb") as f:
+                    f.write(buf.tobytes())
+                os.replace(self.anteprima + ".tmp", self.anteprima)
         if ora - self.ultima_scrittura < 0.25:
             return
         self.ultima_scrittura = ora
         g, ta = m.ultima
         d = {"on": True, "pid": os.getpid(), "gesture": gesto or "", "score": round(punteggio, 2),
              "listening": m.in_ascolto(t), "last_action": g, "last_action_ago": round(t - ta, 1) if g else -1,
-             "ms": round(ms, 1), "fps": fps, "time": time.time()}
+             "ms": round(ms, 1), "fps": fps, "time": time.time(),
+             "action_error": ESITO["errore"], "action_failed": ESITO["azione"] if ESITO["errore"] else ""}
         tmp = self.file + ".tmp"
         with open(tmp, "w") as f:
             json.dump(d, f)
         os.replace(tmp, self.file)
-        if img is not None and self.cfg["gesti"]["anteprima"] and self.guardato():
-            import cv2
-            p = cv2.resize(img, (320, int(img.shape[0] * 320 / img.shape[1])))
-            ok, buf = cv2.imencode(".jpg", p, [cv2.IMWRITE_JPEG_QUALITY, 70])
-            if ok:
-                with open(self.anteprima + ".tmp", "wb") as f:
-                    f.write(buf.tobytes())
-                os.replace(self.anteprima + ".tmp", self.anteprima)
 
     def chiudi(self):
         for p in (self.file, self.anteprima):
@@ -336,17 +421,38 @@ def pid_vivo(p):
         return 0
 
 
+def webcam_integrata(comando):
+    """Accende ("on") o rispegne ("off") la webcam integrata dal firmware del
+    portatile (corewm-handy power): dipende dal modello (MSI, Lenovo IdeaPad).
+    Vero se l'ha accesa ora (era spenta)."""
+    import subprocess
+    exe = os.environ.get("COREWM_HANDY_BIN") or "corewm-handy"
+    args = [exe, "power", comando] + (["--wait"] if comando == "on" else [])
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if r.returncode not in (0, 3) and r.stderr.strip():
+        print(r.stderr.strip(), file=sys.stderr, flush=True)
+    return comando == "on" and r.returncode == 0 and r.stdout.strip() == "switched on"
+
+
 def run(args):
     cfg = leggi_config(args.config)
     g = cfg["gesti"]
     sorgente = args.camera if args.camera is not None else str(g["camera"])
     import cv2
     file_video = not sorgente.isdigit()
+    accesa_qui = False
+    if not file_video and not args.dry_run and g.get("accendi_webcam", True):
+        accesa_qui = webcam_integrata("on")
     cam = cv2.VideoCapture(sorgente if file_video else int(sorgente), cv2.CAP_ANY if file_video else cv2.CAP_V4L2)
     if not cam.isOpened():
+        if accesa_qui:
+            webcam_integrata("off")
         dev = f"/dev/video{sorgente}"
         if not file_video and not os.path.exists(dev):
-            sys.exit(f"{NOME}: camera {dev} not found (see: {NOME} cameras)")
+            sys.exit(f"{NOME}: camera {dev} not found (switched off by the laptop? see: {NOME} cameras, {NOME} power)")
         if not file_video and not os.access(dev, os.R_OK | os.W_OK):
             sys.exit(f"{NOME}: no permission on {dev} (see: {NOME} cameras)")
         sys.exit(f"{NOME}: cannot open camera {sorgente} (busy, or not a capture device; see: {NOME} cameras)")
@@ -375,6 +481,10 @@ def run(args):
         fps_vivo = fps_riposo = cam.get(cv2.CAP_PROP_FPS) or 15.0
     t0 = time.monotonic()
     ultima_mano = -100.0
+
+    def veloce(t):
+        return t - ultima_mano < 3 or (m.in_ascolto(t) and not m.sempre) or bool(
+            stato and cfg["gesti"]["anteprima"] and stato.guardato())
     persi = 0
     n = 0
     lavoro = 0.0
@@ -405,7 +515,7 @@ def run(args):
                 img = cv2.resize(img, (640, int(img.shape[0] * 640 / img.shape[1])))
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
             res = ric.recognize_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int(t * 1000))
-            gesto, punteggio, x = leggi_risultato(res)
+            gesto, punteggio, x, punti = leggi_risultato(res)
             if gesto is not None:
                 ultima_mano = t
             if args.debug:
@@ -414,8 +524,8 @@ def run(args):
             n += 1
             lavoro += time.monotonic() - inizio
             if stato:
-                fps_ora = fps_vivo if t - ultima_mano < 3 or m.in_ascolto(t) else fps_riposo
-                stato.scrivi(m, t, gesto, punteggio, 1000 * (time.monotonic() - inizio), fps_ora, img)
+                fps_ora = fps_vivo if veloce(t) else fps_riposo
+                stato.scrivi(m, t, gesto, punteggio, 1000 * (time.monotonic() - inizio), fps_ora, img, punti)
             # la configurazione cambiata (dall'interfaccia): si rilegge
             if time.monotonic() - controllo_cfg > 1.0:
                 controllo_cfg = time.monotonic()
@@ -441,14 +551,17 @@ def run(args):
                 if attesa > 0:
                     time.sleep(attesa)
             elif not file_video:
-                # senza mani da 3 s si va piano (meno CPU e batteria)
-                fps = fps_vivo if t - ultima_mano < 3 or m.in_ascolto(t) else fps_riposo
+                # senza mani da 3 s si va piano (meno CPU e batteria), ma non
+                # mentre si guarda l'anteprima: andrebbe a scatti
+                fps = fps_vivo if veloce(t) else fps_riposo
                 attesa = 1.0 / fps - (time.monotonic() - inizio)
                 if attesa > 0:
                     time.sleep(attesa)
     finally:
         cam.release()
         chiudi(ric)
+        if accesa_qui:
+            webcam_integrata("off")
         if stato:
             stato.chiudi()
         if pidfile:
@@ -465,7 +578,7 @@ def test(args):
     for f in args.immagini:
         t = time.monotonic()
         res = ric.recognize(mp.Image.create_from_file(f))
-        g, s, x = leggi_risultato(res)
+        g, s, x, _ = leggi_risultato(res)
         print(f"{f}: {g or '(nessuna mano)'} {s:.2f} ({1000 * (time.monotonic() - t):.0f} ms)")
     chiudi(ric)
 

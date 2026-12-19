@@ -16,6 +16,17 @@ Flickable {
         spacing: 14
 
         Titoletto { width: col.width; testo: "ui.hd_reg_tempi" }
+        Interruttore {
+            testo: Core.tr("ui.hd_reg_sempre")
+            acceso: !!pag.g.sempre_in_ascolto
+            onCambiato: v => Core.imposta("gesti", "sempre_in_ascolto", v)
+        }
+        Text {
+            width: col.width; wrapMode: Text.WordWrap
+            text: Core.tr("ui.hd_reg_sempre_aiuto")
+            color: Core.c.dim_text
+            font.family: Core.fontMono; font.pixelSize: 11
+        }
         Regolatore {
             width: col.width; etichetta: Core.tr("ui.hd_reg_attivazione")
             valore: pag.g.attivazione; minimo: 0.2; massimo: 2.0; passo: 0.05; decimali: 2; unita: " s"
