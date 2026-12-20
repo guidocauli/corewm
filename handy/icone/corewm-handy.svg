@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Core:handy — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0 -->
+<!-- l'icona del programma: la mano aperta nell'esagono, stile Next -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f2a36"/>
+      <stop offset="1" stop-color="#06080e"/>
+    </linearGradient>
+    <filter id="alone" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- fondo con gli angoli smussati, come i pannelli di Core:WM -->
+  <path d="M22 6 H106 L122 22 V106 L106 122 H22 L6 106 V22 Z" fill="url(#fondo)" stroke="#1f3242" stroke-width="2"/>
+  <!-- l'esagono -->
+  <path d="M64 14 L107 39 V89 L64 114 L21 89 V39 Z" fill="none" stroke="#19f0ff" stroke-width="3" stroke-linejoin="round" opacity="0.55"/>
+  <!-- la mano -->
+  <g fill="none" stroke="#19f0ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" filter="url(#alone)">
+    <path d="M50 64 V38"/>
+    <path d="M61 60 V30"/>
+    <path d="M72 60 V33"/>
+    <path d="M83 64 V43"/>
+    <path d="M50 70 L37 55"/>
+    <path d="M44 64 C44 82 53 94 66 94 C79 94 85 84 85 72 V64"/>
+  </g>
+  <!-- l'obiettivo della webcam -->
+  <circle cx="98" cy="30" r="7" fill="#06080e" stroke="#ff2bd6" stroke-width="3"/>
+  <circle cx="98" cy="30" r="2.5" fill="#ff2bd6"/>
+</svg>

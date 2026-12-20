@@ -105,6 +105,18 @@ Flickable {
             acceso: !!pag.g.avvisi
             onCambiato: v => Core.imposta("gesti", "avvisi", v)
         }
+        Titoletto { width: col.width; testo: "ui.hd_tray_titolo" }
+        Interruttore {
+            testo: Core.tr("ui.hd_tray_icona")
+            acceso: Core.trayAvvio
+            onCambiato: v => Core.impostaTray(v)
+        }
+        Text {
+            width: col.width; wrapMode: Text.WordWrap
+            text: Core.tr("ui.hd_tray_icona_aiuto")
+            color: Core.c.dim_text
+            font.family: Core.fontMono; font.pixelSize: 11
+        }
         Item { width: 1; height: 6 }
         Pulsante { dimensione: 11; testo: Core.tr("ui.hd_ripristina"); onPremuto: Core.ripristina() }
     }

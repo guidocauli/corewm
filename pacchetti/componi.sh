@@ -24,7 +24,7 @@ NFPM="${NFPM:-$(command -v nfpm || echo "$HOME/go/bin/nfpm")}"
 STAGE="dist/stage"
 OUT="dist/pacchetti"
 
-for b in corewmctl corewm-index corewm-cal corewm-zk corewm-proj corewm-ion; do
+for b in corewmctl corewm-index corewm-cal corewm-zk corewm-proj corewm-handy-tray corewm-ion; do
     [ -x "bin/$b" ] || { echo "manca bin/$b: esegui prima make build comp" >&2; exit 1; }
 done
 [ -x "$NFPM" ] || { echo "manca nfpm (go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest)" >&2; exit 1; }
@@ -46,6 +46,7 @@ m install-session DESTDIR="$R" SISTEMA=/usr
 # PAM e aggiornamento dei menu: diversi per famiglia (nei .yaml)
 rm -rf "$R/etc/pam.d" "$R/var" "$R/etc/pacman.d" "$R/etc/apt" "$R/etc/dnf"
 m monarch-files inti-files scegli-files handy-files DESTDIR="$R"
+install -Dm755 bin/corewm-handy-tray "$R/usr/bin/corewm-handy-tray"
 install -d "$R/etc/xdg/quickshell/corewm/icone" "$R/etc/xdg/quickshell/corewm/sfondi"
 install -m644 shell/*.qml shell/*.js "$R/etc/xdg/quickshell/corewm/"
 install -m644 shell/icone/LEGGIMI.md "$R/etc/xdg/quickshell/corewm/icone/"

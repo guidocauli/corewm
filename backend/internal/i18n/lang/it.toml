@@ -45,6 +45,14 @@ uso: corewm-zk [--json] [--dir CARTELLA] COMANDO
   graph [NOTA] [--depth N]       grafo dei collegamenti (Graphviz DOT; --json: con le posizioni)
 Cartella: --dir, COREWM_ZK_DIR, ~/.config/corewm/zettel.toml, la cartella di zettelnote, Documenti/Zettelkasten
 """
+handy_tray_usage = """
+uso: corewm-handy-tray [--quit | --autostart on|off | --status]
+  (niente)               Core:handy nell'area di notifica (una per sessione):
+                         clic apre Core:handy, clic centrale accende o spegne il motore
+  --quit                 chiude l'icona
+  --autostart on|off     l'icona all'avvio della sessione (avvio automatico XDG)
+  --status               on/off: l'icona parte con la sessione
+"""
 cal_usage = """
 uso: corewm-cal [--json] COMANDO
   events [DA] [A] [--calendar ID]   eventi (date: AAAA-MM-GG [HH:MM], oggi, domani, +3d, +2w)
@@ -2559,6 +2567,22 @@ hd_cam_nocapture = "senza cattura video"
 hd_consiglio_perm = "Webcam senza permessi di lettura: la sessione deve essere quella attiva del posto (logind, accesso dal greeter o dalla console) oppure l'utente nel gruppo video (sudo usermod -aG video $USER, poi un nuovo accesso)."
 hd_consiglio_ipu = "Telecamera MIPI (Intel IPU6/IPU7): non ha un nodo /dev/video leggibile direttamente, passa da libcamera o dai driver IPU6. Serve lo stack della telecamera IPU6 della distribuzione, che crea un nodo /dev/video normale (su Arch: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc e v4l2-relayd dall'AUR)."
 hd_consiglio_nodev = "Il kernel non vede nessuna telecamera (né USB né Intel IPU): controlla che sia attiva nel BIOS, con l'interruttore della privacy o con il tasto funzione (per esempio Fn+F10), poi «Cerca di nuovo»."
+hd_tray_titolo = "Area di notifica"
+hd_tray_webcam = "Accendi la webcam integrata all'avvio del motore"
+hd_tray_icona_aiuto = "Accende, spegne e regola Core:handy dall'area di notifica, anche con questa finestra chiusa; parte con la sessione. Clic: apre Core:handy; clic centrale: accende o spegne il motore."
+hd_tray_icona = "Icona nell'area di notifica"
+hd_tray_senza_host = "nessuna area di notifica (StatusNotifierWatcher) per ora: l'icona appare quando ce n'è una"
+hd_tray_chiudi = "Chiudi l'icona"
+hd_tray_sessione = "Icona all'avvio della sessione"
+hd_tray_regolazioni = "Regolazioni rapide"
+hd_tray_gesti = "Gesti attivi"
+hd_tray_ultimo = "Ultimo gesto: %s"
+hd_tray_da_preparare = "Da preparare: apri Core:handy"
+hd_tray_errore = "Acceso · azione non riuscita: %s"
+hd_tray_ascolto = "Acceso · in ascolto"
+hd_tray_acceso = "Acceso"
+hd_tray_spento = "Spento"
+hd_tray_motore = "Motore acceso"
 hd_g_allontana = "Mano aperta che si allontana"
 hd_g_avvicina = "Mano aperta che si avvicina"
 hd_tara_avviso_ritorni = "%s: %s ritorni della mano contati come colpi nel verso opposto."

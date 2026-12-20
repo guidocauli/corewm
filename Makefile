@@ -47,6 +47,7 @@ build:
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE) $(CAL_LDFLAGS)" -o ../bin/corewm-cal ./cmd/corewm-cal
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-zk ./cmd/corewm-zk
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-proj ./cmd/corewm-proj
+	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE) -X main.handyBin=$(PREFIX)/bin/corewm-handy -X main.cartellaIcone=$(ICONDIR)" -o ../bin/corewm-handy-tray ./cmd/corewm-handy-tray
 else
 build:
 	@echo "binari precompilati in bin/ ($$(cat bin/.precompilato)): niente da compilare"
@@ -170,6 +171,7 @@ install: build
 	install -Dm755 bin/corewm-cal $(PREFIX)/bin/corewm-cal
 	install -Dm755 bin/corewm-zk $(PREFIX)/bin/corewm-zk
 	install -Dm755 bin/corewm-proj $(PREFIX)/bin/corewm-proj
+	install -Dm755 bin/corewm-handy-tray $(PREFIX)/bin/corewm-handy-tray
 	# core-open, l'xdg-open di Core:WM, e l'xdg-open che lo richiama
 	# (corewm-session mette share/corewm/bin in testa al PATH)
 	sed 's|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' apri/core-open > $(PREFIX)/bin/core-open
@@ -242,10 +244,16 @@ handy-files:
 	install -m644 handy/*.qml handy/handy.toml.esempio fonts/CoreHackMono.ttf $(DESTDIR)$(HANDYDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(HANDYDIR)/; done
 	sed 's|@VERSIONE@|$(VERSIONE)|' handy/handy.py > $(DESTDIR)$(HANDYDIR)/handy.py
-	sed 's|@QML@|$(HANDYDIR)|g; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' handy/corewm-handy > $(DESTDIR)$(PREFIX)/bin/corewm-handy
+	sed 's|@QML@|$(HANDYDIR)|g; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@TRAY@|$(PREFIX)/bin/corewm-handy-tray|; s|@VERSIONE@|$(VERSIONE)|' handy/corewm-handy > $(DESTDIR)$(PREFIX)/bin/corewm-handy
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-handy
 	sed 's|^Exec=corewm-handy|Exec=$(PREFIX)/bin/corewm-handy|; s|^TryExec=corewm-handy|TryExec=$(PREFIX)/bin/corewm-handy|' \
 	    desktop/corewm-handy.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-handy.desktop
+	# le icone: del programma e dell'area di notifica (acceso, in ascolto,
+	# spento, errore)
+	install -Dm644 handy/icone/corewm-handy.svg $(DESTDIR)$(ICONDIR)/hicolor/scalable/apps/corewm-handy.svg
+	install -d $(DESTDIR)$(ICONDIR)/hicolor/scalable/status
+	install -m644 handy/icone/corewm-handy-*.svg $(DESTDIR)$(ICONDIR)/hicolor/scalable/status/
+	-@[ -n "$(DESTDIR)" ] || gtk-update-icon-cache -q -t $(ICONDIR)/hicolor >/dev/null 2>&1
 
 # il selettore dei file in una finestra sua: corewmctl choose e il portale
 scegli-files:
@@ -387,7 +395,8 @@ uninstall:
 	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
 	rm -f $(PREFIX)/bin/corewm-monarch $(PREFIX)/share/applications/corewm-monarch.desktop
 	rm -f $(PREFIX)/bin/corewm-inti $(PREFIX)/share/applications/corewm-inti.desktop
-	rm -f $(PREFIX)/bin/corewm-handy $(PREFIX)/share/applications/corewm-handy.desktop
+	rm -f $(PREFIX)/bin/corewm-handy $(PREFIX)/bin/corewm-handy-tray $(PREFIX)/share/applications/corewm-handy.desktop
+	rm -f $(ICONDIR)/hicolor/scalable/apps/corewm-handy.svg $(ICONDIR)/hicolor/scalable/status/corewm-handy-*.svg
 	rm -rf $(FILEDIR) $(CALDIR) $(ZKDIR) $(PROJDIR) $(MORRIGANDIR) $(MONARCHDIR) $(INTIDIR) $(SCEGLIDIR) $(HANDYDIR)
 	rm -rf $(FONTDIR) $(ICONDIR)/CoreHack-Neon
 	-fc-cache -f >/dev/null 2>&1
@@ -411,7 +420,7 @@ dist-bin: build comp
 	tar --exclude=./dist --exclude=./bin --exclude=./compositor/target --exclude=./.git --exclude=./.github \
 	    --exclude=./oauth.env -cf - . | tar -xf - -C dist/$(PACCHETTO)
 	install -d dist/$(PACCHETTO)/bin
-	install -m755 bin/corewmctl bin/corewm-index bin/corewm-cal bin/corewm-zk bin/corewm-proj bin/corewm-ion dist/$(PACCHETTO)/bin/
+	install -m755 bin/corewmctl bin/corewm-index bin/corewm-cal bin/corewm-zk bin/corewm-proj bin/corewm-handy-tray bin/corewm-ion dist/$(PACCHETTO)/bin/
 	printf 'linux-%s %s glibc-%s\n' "$(ARCH)" "$(VERSIONE)" "$$(ldd --version 2>/dev/null | head -1 | grep -o '[0-9.]*$$')" > dist/$(PACCHETTO)/bin/.precompilato
 	tar -C dist -czf dist/$(PACCHETTO).tar.gz $(PACCHETTO)
 	rm -rf dist/$(PACCHETTO)

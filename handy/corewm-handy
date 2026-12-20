@@ -1,7 +1,9 @@
 #!/bin/sh
 # corewm-handy — Core:handy, gesti della mano con la webcam
 # Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
-#   corewm-handy                  l'interfaccia grafica
+#   corewm-handy [--section S]    l'interfaccia grafica (S: status, gestures,
+#                                 tuning, calibration)
+#   corewm-handy tray [opzioni]   l'icona nell'area di notifica (corewm-handy-tray)
 #   corewm-handy setup            ambiente Python (MediaPipe, OpenCV) e modello
 #   corewm-handy run [opzioni]    il motore: guarda la webcam e fa le azioni
 #   corewm-handy toggle | start | stop   accende o spegne il motore
@@ -17,6 +19,8 @@
 QML="${COREWM_HANDY_QML:-@QML@}"
 PY_HANDY="${COREWM_HANDY_PY:-@QML@/handy.py}"
 : "${COREWM_CTL:=@CTL@}"
+TRAY="${COREWM_HANDY_TRAY:-@TRAY@}"
+[ -x "$TRAY" ] || TRAY=corewm-handy-tray
 command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
 # dati (ambiente Python e modello) fuori da share/corewm/handy, che make
 # reinstalla da capo: con PREFIX=~/.local sarebbe la stessa cartella
@@ -83,7 +87,7 @@ REGOLA=/etc/udev/rules.d/70-corewm-handy.rules
 case "$1" in
     -h|--help)
         echo "corewm-handy (Core:handy) — Guido Cauli <guido.cauli@gmail.com>"
-        echo "usage: corewm-handy [setup | run [--camera N|FILE] [--debug] [--dry-run] | toggle | start | stop | status [--json] | cameras [--json] | record [SECONDS] [--out FILE] [--label NAME] [--pause] | replay FILE [-v] | calibrate DIR [--json] | power [on [--wait] | off | rule [--remove]] [--json] | test IMAGES]"
+        echo "usage: corewm-handy [--section status|gestures|tuning|calibration | tray [--quit | --autostart on|off | --status] | setup | run [--camera N|FILE] [--debug] [--dry-run] | toggle | start | stop | status [--json] | cameras [--json] | record [SECONDS] [--out FILE] [--label NAME] [--pause] | replay FILE [-v] | calibrate DIR [--json] | power [on [--wait] | off | rule [--remove]] [--json] | test IMAGES]"
         exit 0 ;;
     -v|--version) echo "corewm-handy @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
     setup)
@@ -277,6 +281,15 @@ case "$1" in
         # il motore usa lo stesso corewmctl (anche fuori dal PATH, con PREFIX=~/.local)
         export COREWM_HANDY_BIN="$SE" COREWM_CTL
         exec "$VENV/bin/python" -I "$PY_HANDY" "$@" ;;
+    tray)
+        shift
+        export COREWM_HANDY_BIN="$SE"
+        exec "$TRAY" "$@" ;;
+    --section)
+        SEZIONE="${2:-}"
+        case "$SEZIONE" in status|gestures|tuning|calibration) ;;
+            *) echo "corewm-handy: unknown section $SEZIONE (status, gestures, tuning, calibration)" >&2; exit 2 ;;
+        esac ;;
     "") ;;
     *) echo "corewm-handy: unknown command $1 (see --help)" >&2; exit 2 ;;
 esac
@@ -286,9 +299,9 @@ if [ -z "$QS_ICON_THEME" ]; then
     T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
     [ -n "$T" ] && export QS_ICON_THEME="$T"
 fi
-if qs ipc -p "$QML/shell.qml" call handy show >/dev/null 2>&1; then
+if qs ipc -p "$QML/shell.qml" call handy "${SEZIONE:-show}" >/dev/null 2>&1; then
     "$COREWM_CTL" window-focus --app corewm-handy >/dev/null 2>&1
     exit 0
 fi
-export COREWM_CTL COREWM_HANDY_BIN="$SE"
+export COREWM_CTL COREWM_HANDY_BIN="$SE" COREWM_HANDY_SEZIONE="${SEZIONE:-}"
 exec qs -p "$QML/shell.qml"

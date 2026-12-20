@@ -35,7 +35,7 @@ Singleton {
     property var testi: ({})
     // corewmctl più vecchio di Core:handy: i testi nuovi mancano (si vedrebbero
     // le chiavi); l'avviso non può stare tra i testi, quindi è qui
-    readonly property bool testiVecchi: Object.keys(testi).length > 0 && (testi["ui.hd_g_avvicina"] === undefined || testi["ui.hd_reg_passo"] !== undefined)
+    readonly property bool testiVecchi: Object.keys(testi).length > 0 && (testi["ui.hd_tray_icona"] === undefined || testi["ui.hd_reg_passo"] !== undefined)
     readonly property string avvisoTesti: lingua === "it"
         ? "corewmctl è più vecchio di Core:handy: mancano i testi dei gesti nuovi. Ricompila e reinstalla anche corewmctl (make build, poi make install)."
         : "corewmctl is older than Core:handy: the texts of the new gestures are missing. Rebuild and reinstall corewmctl too (make build, then make install)."
@@ -97,13 +97,14 @@ Singleton {
     // il carattere di Core:WM dalla cartella dell'app
     FontLoader { source: Qt.resolvedUrl("CoreHackMono.ttf") }
 
-    Component.onCompleted: { procTesti.avvia(); procTema.avvia(); procConfig.avvia(); aggiornaStato(); cercaWebcam() }
+    Component.onCompleted: { procTesti.avvia(); procTema.avvia(); procConfig.avvia(); aggiornaStato(); cercaWebcam(); procTray.running = true }
 
     // --- Core:handy -----------------------------------------------------------
     readonly property string bin: Quickshell.env("COREWM_HANDY_BIN") || "corewm-handy"
     readonly property string runtime: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     readonly property string fileConfig: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/corewm/handy.toml"
-    property string sezione: "status"
+    property string sezione: ["status", "gestures", "tuning", "calibration"].indexOf(Quickshell.env("COREWM_HANDY_SEZIONE")) >= 0
+        ? Quickshell.env("COREWM_HANDY_SEZIONE") : "status"
 
     // i gesti, nell'ordine dell'interfaccia; ripetibile: si può ripetere tenendolo
     readonly property var gesti: [
@@ -294,6 +295,23 @@ Singleton {
     Timer { interval: 2000; running: true; repeat: true; onTriggered: root.aggiornaStato() }
     Process { id: procComando; onExited: { root.aggiornaStato(); ritardoStato.restart() } }
     Timer { id: ritardoStato; interval: 1500; onTriggered: root.aggiornaStato() }
+
+    // --- l'icona nell'area di notifica (corewm-handy tray) ----------------------
+    // acceso: parte con la sessione; accenderlo la apre anche subito
+    property bool trayAvvio: false
+    Process {
+        id: procTray
+        command: [root.bin, "tray", "--status"]
+        stdout: StdioCollector { onStreamFinished: root.trayAvvio = text.trim() === "on" }
+    }
+    Process { id: procTrayImposta; onExited: { procTray.running = false; procTray.running = true } }
+    function impostaTray(si) {
+        trayAvvio = si
+        procTrayImposta.command = ["sh", "-c", si
+            ? '"$0" tray --autostart on && { setsid "$0" tray >/dev/null 2>&1 & }'
+            : '"$0" tray --autostart off; "$0" tray --quit', root.bin]
+        procTrayImposta.running = true
+    }
     function accendi(si) {
         fermatoQui = !si
         if (si) { errore = ""; avviatoAlle = Date.now() }

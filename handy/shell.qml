@@ -22,7 +22,12 @@ ShellRoot {
     }
     IpcHandler {
         target: "handy"
-        // corewm-handy con l'interfaccia già aperta
+        // corewm-handy con l'interfaccia già aperta; --section: la pagina (una
+        // funzione per pagina: qs ipc call non passa sempre gli argomenti)
         function show(): void { Core.aggiornaStato() }
+        function status(): void { Core.sezione = "status"; Core.aggiornaStato() }
+        function gestures(): void { Core.sezione = "gestures"; Core.aggiornaStato() }
+        function tuning(): void { Core.sezione = "tuning"; Core.aggiornaStato() }
+        function calibration(): void { Core.sezione = "calibration"; Core.aggiornaStato() }
     }
 }
