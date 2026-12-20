@@ -52,6 +52,8 @@ Item {
     // la cartella scritta nella procedura (dove si crea o si estrae)
     readonly property string arrivo: cartella.testo
     visible: aperto
+    // la tastiera resta nel dialogo aperto
+    Modale { attivo: d.aperto }
     z: 58
 
     readonly property var fmt: Core.formatoArchivio(formato) || { id: formato, ext: "." + formato, password: false, volumes: false }

@@ -12,6 +12,8 @@ Item {
     property bool aperto: false
     property var finestra: null
     visible: aperto
+    // la tastiera resta nel dialogo aperto
+    Modale { attivo: o.aperto; fuoco: tasti }
     z: 55
     function chiudi() { aperto = false }
     onApertoChanged: if (aperto) { tasti.forceActiveFocus(); Core.risincronizza(); Core.aggiornaIndice(); servizioStato(); caricaAzioni() }

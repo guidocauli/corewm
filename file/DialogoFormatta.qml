@@ -23,6 +23,8 @@ Item {
     readonly property var scelto: tipi.find(t => t.fs === fs) || null
     readonly property bool montato: !!disp && (disp.mounted || false)
     visible: aperto
+    // la tastiera resta nel dialogo aperto
+    Modale { attivo: d.aperto }
     z: 58
 
     // dev: percorso del dispositivo; info: { name, size, model, label,

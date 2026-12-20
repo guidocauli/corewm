@@ -294,7 +294,7 @@ uninstall-file:
 file-files:
 	rm -rf $(DESTDIR)$(FILEDIR)
 	install -d $(DESTDIR)$(FILEDIR) $(DESTDIR)$(FILEDIR)/icone $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
-	install -m644 file/*.qml $(DESTDIR)$(FILEDIR)/
+	install -m644 file/*.qml file/*.js $(DESTDIR)$(FILEDIR)/
 	install -m644 file/icone/*.svg $(DESTDIR)$(FILEDIR)/icone/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(FILEDIR)/; done
 	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(FILEDIR)/

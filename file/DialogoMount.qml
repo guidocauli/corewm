@@ -35,6 +35,8 @@ Item {
         if (servePassphrase) chiedi = true
     }
     visible: aperto
+    // la tastiera resta nel dialogo aperto
+    Modale { attivo: d.aperto }
     z: 58
 
     readonly property var tipi: [

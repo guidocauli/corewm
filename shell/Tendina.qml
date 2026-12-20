@@ -100,6 +100,8 @@ Item {
     Item {
         id: strato
         parent: t.aperta && t.Window.contentItem ? t.Window.contentItem : t
+        // per i dialoghi modali (Core:File): l'elenco appartiene alla tendina
+        readonly property Item genitoreLogico: t
         width: parent ? parent.width : 0
         height: parent ? parent.height : 0
         z: 100000

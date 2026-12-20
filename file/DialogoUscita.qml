@@ -19,6 +19,8 @@ Item {
     readonly property var mostrato: stato || ultimo
     signal chiuso()
     visible: aperto
+    // la tastiera resta nel dialogo aperto
+    Modale { attivo: d.aperto }
     z: 62
 
     function apri(id, t) {

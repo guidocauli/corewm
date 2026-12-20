@@ -29,6 +29,8 @@ Item {
     readonly property bool conTag: Core.indiceAttivo && luogo === "" && voci.length > 0 && voci.every(v => !v.dir)
     signal chiuso()
     visible: aperto
+    // la tastiera resta nel dialogo aperto
+    Modale { attivo: pr.aperto }
     z: 55
 
     function apri(l, v, sch) {

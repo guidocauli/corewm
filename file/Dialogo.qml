@@ -19,6 +19,8 @@ Item {
     property bool segreto: false
     signal chiuso()
     visible: aperto
+    // la tastiera resta nel dialogo aperto
+    Modale { attivo: d.aperto }
     z: 60
 
     function chiedi(t, et, valore, f, soloBase) {

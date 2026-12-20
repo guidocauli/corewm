@@ -24,6 +24,8 @@ Item {
     property string errore: ""
     property string filtro: ""
     visible: aperto
+    // la tastiera resta nel dialogo aperto
+    Modale { attivo: d.aperto }
     focus: aperto
     z: 58
 

@@ -18,6 +18,8 @@ Item {
     property bool conferma: false
     signal salva(var a)
     visible: aperto
+    // la tastiera resta nel dialogo aperto
+    Modale { attivo: d.aperto }
     z: 70
 
     function apri(a) {

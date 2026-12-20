@@ -26,6 +26,8 @@ Item {
     property string contenitore: "auto"
     property bool testo: false
     visible: aperto
+    // la tastiera resta nel dialogo aperto
+    Modale { attivo: d.aperto }
     z: 58
 
     readonly property var mie: chiavi.filter(k => k.secret && k.sign && k.validity !== "e" && k.validity !== "r")
