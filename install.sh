@@ -245,6 +245,13 @@ zbarimg|zbar|zbar-tools|zbar|0
 qrencode|qrencode|qrencode|qrencode|0
 udisksctl|udisks2|udisks2|udisks2|0
 lsblk|util-linux|util-linux|util-linux|0
+mkfs.vfat|dosfstools|dosfstools|dosfstools|0
+mkfs.exfat|exfatprogs|exfatprogs|exfatprogs|0
+mkfs.ntfs|ntfs-3g|ntfs-3g|ntfsprogs|0
+mkfs.ext4|e2fsprogs|e2fsprogs|e2fsprogs|0
+mkfs.btrfs|btrfs-progs|btrfs-progs|btrfs-progs|0
+mkfs.xfs|xfsprogs|xfsprogs|xfsprogs|0
+mkfs.f2fs|f2fs-tools|f2fs-tools|f2fs-tools|0
 ping|iputils|iputils-ping|iputils|0
 xdg-user-dir|xdg-user-dirs|xdg-user-dirs|xdg-user-dirs|0
 notify-send|libnotify|libnotify-bin|libnotify|0

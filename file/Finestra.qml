@@ -252,6 +252,9 @@ Item {
         else dialogoArchivio.comprimi(pan, voci)
     }
     function modificaMount(m) { dialogoMount.apri(m) }
+    // formattazione di un rimovibile (vista Dischi, barra laterale)
+    function formatta(info) { dialogoFormatta.apri(info) }
+    function aggiornaDischi() { if (mostraDischi) dischi.aggiorna() }
     function togliMount(m) {
         conferma(Core.tr("ui.fm_mount_rimuovi"), Core.tr("ui.fm_mount_rimuovi_testo", m.name), Core.tr("ui.fm_mount_rimuovi"), true,
                  () => Core.richiesta("mount_remove", { name: m.name }, () => fin.caricaLuoghi(), e => fin.avviso(e)))
@@ -647,6 +650,7 @@ Item {
     DialogoUscita { id: uscita; anchors.fill: parent; onChiuso: fin.attivo.forceActiveFocus() }
     Proprieta { id: proprieta_; anchors.fill: parent; finestra: fin; onChiuso: fin.attivo.forceActiveFocus() }
     DialogoMount { id: dialogoMount; anchors.fill: parent; finestra: fin }
+    DialogoFormatta { id: dialogoFormatta; anchors.fill: parent; finestra: fin }
     DialogoApp { id: dialogoApp; anchors.fill: parent; finestra: fin }
     DialogoArchivio { id: dialogoArchivio; anchors.fill: parent; finestra: fin }
     DialogoPgp { id: dialogoPgp; anchors.fill: parent; finestra: fin }

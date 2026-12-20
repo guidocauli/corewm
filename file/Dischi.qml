@@ -2,7 +2,7 @@
 //
 // Dischi e file system: panoramica dello spazio occupato sui file system dei
 // dischi, i dischi con partizioni e volumi (LUKS, LVM), i rimovibili con
-// monta, smonta ed espelli (udisks2), e tutti i montaggi (dischi, rete,
+// monta, smonta, espelli e formatta (udisks2), e tutti i montaggi (dischi, rete,
 // memoria, altri). Un clic su un file system montato lo apre nel pannello.
 import QtQuick
 import Quickshell
@@ -48,6 +48,18 @@ Smussato {
     // file system che si possono montare (non swap, contenitori LUKS o LVM)
     function montabile(x) {
         return x.fs && ["swap", "crypto_LUKS", "LVM2_member", "linux_raid_member", "zfs_member"].indexOf(x.fs) < 0
+    }
+    // si formatta: rimovibile, scrivibile, con i file system montati (se ce
+    // ne sono) solo dove si montano i rimovibili (il resto lo rifiuta il backend)
+    function puntoRimovibile(p) { return /^\/(run\/media|media|mnt)\//.test(p) }
+    function formattabile(x, tutti) {
+        if (!vista.dati.udisks || !x.removable || x.read_only) return false
+        return tutti.every(y => (y.mounts || []).every(m => vista.puntoRimovibile(m)))
+    }
+    function formatta(x, intero, tutti) {
+        const montati = tutti.reduce((l, y) => l.concat(y.mounts || []), [])
+        finestra.formatta({ path: x.path, size: x.size, model: x.model || "", label: intero ? "" : (x.label || ""),
+                            whole: intero, mounted: montati.length > 0, mounts: montati })
     }
     // punti di montaggio di sistema: niente "Smonta"
     function diSistema(p) { return ["/", "/boot", "/boot/efi", "/efi", "/home", "/usr", "/var", "/nix"].indexOf(p) >= 0 }
@@ -153,6 +165,11 @@ Smussato {
                                         testo: Core.tr("ui.fm_smonta_disp")
                                         onPremuto: vista.smonta(parte.modelData.path, parte.punto)
                                     }
+                                    Tastino {
+                                        visible: parte.modelData.type === "part" && vista.formattabile(parte.modelData, [parte.modelData])
+                                        testo: Core.tr("ui.fm_formatta")
+                                        onPremuto: vista.formatta(parte.modelData, false, [parte.modelData])
+                                    }
                                 }
                             }
 
@@ -240,11 +257,20 @@ Smussato {
                                     font.family: Core.fontMono; font.pixelSize: 10
                                 }
                             }
-                            Tastino {
-                                visible: disco.modelData.removable && vista.dati.udisks
+                            Row {
                                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                                testo: Core.tr("ui.fm_espelli")
-                                onPremuto: vista.espelli(disco.modelData)
+                                spacing: 4
+                                Tastino {
+                                    readonly property var tutti: [disco.modelData].concat(disco.modelData.parts)
+                                    visible: disco.modelData.type === "disk" && vista.formattabile(disco.modelData, tutti)
+                                    testo: Core.tr("ui.fm_formatta_disco")
+                                    onPremuto: vista.formatta(disco.modelData, true, tutti)
+                                }
+                                Tastino {
+                                    visible: disco.modelData.removable && vista.dati.udisks
+                                    testo: Core.tr("ui.fm_espelli")
+                                    onPremuto: vista.espelli(disco.modelData)
+                                }
                             }
                         }
                         // parti: partizioni, volumi LUKS e LVM (rientrano col livello)

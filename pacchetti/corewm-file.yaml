@@ -14,7 +14,8 @@ license: GPL-3.0-only
 description: |
   Core:File, the file manager of Core:WM: one or two panes, SFTP/sshfs
   hosts, copy queue, trash, preview, search, permissions, ACL, archives,
-  OpenPGP, disks and mounts. Also works without the Core:WM desktop.
+  OpenPGP, disks and mounts (mount, unmount, eject and format removable
+  drives). Also works without the Core:WM desktop.
 contents:
   - src: dist/stage/corewm-file
     dst: /
@@ -43,6 +44,13 @@ overrides:
       - "udisks2"
       - "util-linux"
       - "openssh-client"
+      - "dosfstools"
+      - "exfatprogs"
+      - "ntfs-3g"
+      - "e2fsprogs"
+      - "btrfs-progs"
+      - "xfsprogs"
+      - "f2fs-tools"
   rpm:
     depends:
       - corewm-common = ${VERSIONE}-1
@@ -65,6 +73,13 @@ overrides:
       - "udisks2"
       - "util-linux"
       - "openssh-clients"
+      - "dosfstools"
+      - "exfatprogs"
+      - "ntfsprogs"
+      - "e2fsprogs"
+      - "btrfs-progs"
+      - "xfsprogs"
+      - "f2fs-tools"
   archlinux:
     depends:
       - corewm-common
@@ -83,4 +98,11 @@ overrides:
       - "gvfs-smb: SMB mounts"
       - "gvfs-nfs: NFS mounts"
       - "udisks2: disks without root"
+      - "dosfstools: format FAT32"
+      - "exfatprogs: format exFAT"
+      - "ntfs-3g: format NTFS"
+      - "e2fsprogs: format ext4"
+      - "btrfs-progs: format Btrfs"
+      - "xfsprogs: format XFS"
+      - "f2fs-tools: format F2FS"
       - "openssh: SFTP hosts"

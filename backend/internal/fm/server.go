@@ -65,6 +65,7 @@ type Request struct {
 	Extract    *ExtractSpec `json:"extract"`
 	Pgp        *PgpEncrypt  `json:"pgp"`
 	Action     *Azione      `json:"action"`
+	Format     *FormatSpec  `json:"format"`
 }
 
 // Lavoro è un'operazione lunga (copia, spostamento, eliminazione, ricerca…).
@@ -949,16 +950,31 @@ func (s *Server) op(r Request) (any, error) {
 	case "disks":
 		return Disks()
 	case "mount_device":
+		defer forgetRemovables()
 		point, err := MountDevice(r.Path)
 		return map[string]string{"path": point}, err
 	case "unmount_device":
+		defer forgetRemovables()
 		return true, UnmountDevice(r.Path)
 	case "eject":
+		defer forgetRemovables()
 		p, err := Disks()
 		if err != nil {
 			return nil, err
 		}
 		return true, EjectDisk(p, r.Path)
+	case "format_types":
+		return map[string]any{"types": FormatTypes(), "family": distroFamily()}, nil
+	case "format_device":
+		defer forgetRemovables()
+		if r.Format == nil {
+			return nil, i18n.Errorf("invalid request")
+		}
+		p, err := Disks()
+		if err != nil {
+			return nil, err
+		}
+		return true, FormatDevice(p, r.Path, *r.Format)
 	case "lvm_activate":
 		return true, ActivateVG(r.Name, true)
 	case "lvm_deactivate":
@@ -1224,6 +1240,15 @@ func (s *Server) places() map[string]any {
 		}
 	}
 	// volumi montati: /run/media/UTENTE, /media, /mnt e sshfs di Core:WM
+	// file system dei dischi rimovibili, montati o no (vanno tra i
+	// dispositivi: fuori dai volumi)
+	removables := Removables()
+	fromRemovable := map[string]bool{}
+	for _, x := range removables {
+		if x.Mount != "" {
+			fromRemovable[x.Mount] = true
+		}
+	}
 	volumes := []map[string]string{}
 	if b, err := os.ReadFile("/proc/self/mounts"); err == nil {
 		for _, r := range strings.Split(string(b), "\n") {
@@ -1233,7 +1258,7 @@ func (s *Server) places() map[string]any {
 			}
 			point := decode(strings.ReplaceAll(c[1], `\040`, " "))
 			// i montaggi salvati stanno nel gruppo degli host
-			if strings.Contains(point, "/corewm/mounts/") {
+			if strings.Contains(point, "/corewm/mounts/") || fromRemovable[point] {
 				continue
 			}
 			network := networkFS(c[2])
@@ -1277,7 +1302,7 @@ func (s *Server) places() map[string]any {
 		linked = append(linked, n)
 	}
 	s.mu.Unlock()
-	return map[string]any{"places": places, "bookmarks": bookmarkList, "volumes": volumes, "host": host, "mounts": mounts, "connected": linked,
+	return map[string]any{"places": places, "bookmarks": bookmarkList, "volumes": volumes, "removables": removables, "host": host, "mounts": mounts, "connected": linked,
 		"trash": filepath.Join(TrashFolder(), "files")}
 }
 

@@ -18,6 +18,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -489,12 +490,7 @@ func Disks() (Overview, error) {
 		if out, err := os.ReadFile(f); err == nil {
 			p.Disks, p.Groups, _ = ParseLsblkLVM(out, space, nil)
 		}
-	} else if out, err := exec.Command("lsblk", "-J", "-b", "-o",
-		"NAME,PATH,TYPE,SIZE,FSTYPE,LABEL,MOUNTPOINTS,RM,HOTPLUG,MODEL,TRAN,RO").Output(); err == nil {
-		p.Disks, p.Groups, _ = ParseLsblkLVM(out, space, udevLVM)
-	} else if out, err := exec.Command("lsblk", "-J", "-b", "-o",
-		"NAME,TYPE,SIZE,FSTYPE,LABEL,MOUNTPOINT,RM,HOTPLUG,MODEL,TRAN,RO").Output(); err == nil {
-		// lsblk vecchi: senza PATH e MOUNTPOINTS
+	} else if out, err := lsblk(); err == nil {
 		p.Disks, p.Groups, _ = ParseLsblkLVM(out, space, udevLVM)
 	}
 	p.Groups = withVgs(p.Groups)
@@ -535,6 +531,118 @@ func Disks() (Overview, error) {
 		}
 	}
 	return p, nil
+}
+
+// lsblk: l'albero dei dispositivi a blocchi in JSON (i lsblk vecchi non
+// hanno PATH e MOUNTPOINTS).
+func lsblk() ([]byte, error) {
+	out, err := exec.Command("lsblk", "-J", "-b", "-o",
+		"NAME,PATH,TYPE,SIZE,FSTYPE,LABEL,MOUNTPOINTS,RM,HOTPLUG,MODEL,TRAN,RO").Output()
+	if err != nil {
+		out, err = exec.Command("lsblk", "-J", "-b", "-o",
+			"NAME,TYPE,SIZE,FSTYPE,LABEL,MOUNTPOINT,RM,HOTPLUG,MODEL,TRAN,RO").Output()
+	}
+	return out, err
+}
+
+// Removable è un file system di un disco rimovibile (barra laterale).
+type Removable struct {
+	Name  string `json:"name"`
+	Label string `json:"label"`
+	Path  string `json:"path"`  // dispositivo
+	Disk  string `json:"disk"`  // il disco che lo contiene
+	Mount string `json:"mount"` // "" se non montato
+	FS    string `json:"fs"`
+	Size  uint64 `json:"size"`
+	Kind  string `json:"type"` // part, disk (file system sull'intero disco), crypt, lvm
+	Media bool   `json:"optical"`
+}
+
+// RemovablesFrom: i file system montabili dei dischi rimovibili (le parti,
+// o il disco se il file system è sull'intero disco).
+func RemovablesFrom(disks []Disk) []Removable {
+	out := []Removable{}
+	skip := map[string]bool{"swap": true, "crypto_LUKS": true, "LVM2_member": true, "linux_raid_member": true, "zfs_member": true}
+	for _, d := range disks {
+		if !d.Removable || (d.Kind != "disk" && d.Kind != "rom") {
+			continue
+		}
+		cand := d.Parts
+		if len(cand) == 0 {
+			cand = []Device{d.Device}
+		}
+		for _, x := range cand {
+			if x.FS == "" || skip[x.FS] {
+				continue
+			}
+			r := Removable{Name: x.Label, Label: x.Label, Path: x.Path, Disk: d.Path, FS: x.FS, Size: x.Size, Kind: x.Kind, Media: d.Kind == "rom"}
+			if len(x.Mounts) > 0 {
+				r.Mount = x.Mounts[0]
+			}
+			if r.Name == "" {
+				r.Name = strings.TrimSpace(d.Model + " " + x.Name)
+			}
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// cache dei rimovibili: lsblk si rilegge solo quando cambiano le partizioni,
+// i montaggi o i collegamenti di udev (un file system nuovo, un'etichetta)
+var removablesCache struct {
+	sync.Mutex
+	key  string
+	list []Removable
+}
+
+func removablesKey() string {
+	var b strings.Builder
+	for _, f := range []string{"/proc/partitions", "/proc/self/mounts"} {
+		c, _ := os.ReadFile(f)
+		b.Write(c)
+	}
+	for _, d := range []string{"/dev/disk/by-uuid", "/dev/disk/by-label", "/dev/disk/by-id"} {
+		if st, err := os.Stat(d); err == nil {
+			b.WriteString(d + st.ModTime().String())
+		}
+	}
+	return b.String()
+}
+
+// Removables: i file system dei dischi rimovibili, dalla cache se nulla è
+// cambiato.
+func Removables() []Removable {
+	key := removablesKey()
+	c := &removablesCache
+	c.Lock()
+	defer c.Unlock()
+	if c.list != nil && c.key == key {
+		return c.list
+	}
+	var out []byte
+	var err error
+	// prove: l'uscita di lsblk da un file, come Disks
+	if f := os.Getenv("COREWM_TEST_LSBLK"); f != "" {
+		out, err = os.ReadFile(f)
+	} else {
+		out, err = lsblk()
+	}
+	if err != nil {
+		// senza lsblk: niente rimovibili, fino al prossimo cambiamento
+		c.key, c.list = key, []Removable{}
+		return c.list
+	}
+	disks, _ := ParseLsblk(out, nil)
+	c.key, c.list = key, RemovablesFrom(disks)
+	return c.list
+}
+
+// forgetRemovables svuota la cache (dopo monta, smonta, formatta).
+func forgetRemovables() {
+	removablesCache.Lock()
+	removablesCache.list = nil
+	removablesCache.Unlock()
 }
 
 // udevLVM legge gruppo, nome e strato di un LV dalle proprietà di udev
@@ -717,36 +825,8 @@ func EjectDisk(p Overview, disk string) error {
 	if d == nil {
 		return i18n.Errorf("invalid device: %s", disk)
 	}
-	all := append([]Device{d.Device}, d.Parts...)
-	// file system montati, dal più interno
-	for i := len(all) - 1; i >= 0; i-- {
-		if len(all[i].Mounts) > 0 {
-			if err := UnmountDevice(all[i].Path); err != nil {
-				return err
-			}
-		}
-	}
-	// gruppi LVM con un PV sul disco
-	vgs := map[string]bool{}
-	for _, x := range all {
-		if x.Group != "" {
-			vgs[x.Group] = true
-		}
-	}
-	for _, g := range p.Groups {
-		if vgs[g.Name] && g.Active {
-			if err := closeGroup(g); err != nil {
-				return err
-			}
-		}
-	}
-	// LUKS aperti (il volume aperto è la parte che segue, più interna)
-	for i := len(all) - 1; i >= 0; i-- {
-		if all[i].FS == "crypto_LUKS" && i+1 < len(all) && all[i+1].Level > all[i].Level {
-			if err := lockOpen(all[i].Path); err != nil {
-				return err
-			}
-		}
+	if err := release(p, append([]Device{d.Device}, d.Parts...)); err != nil {
+		return err
 	}
 	_, err := udisks("power-off", "-b", disk)
 	return err
