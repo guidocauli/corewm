@@ -865,6 +865,32 @@ compila_greetd() {
     ok seraph_greetd_ok "$GREETD_VERSIONE"
     return 0
 }
+# portachiavi sbloccato all'accesso, come con lightdm/gdm/sddm: greetd non lo
+# fa da solo e le app che leggono le credenziali (Secret Service) restano
+# bloccate sulla richiesta di sblocco. Righe "-": ignorate se il modulo manca.
+portachiavi_greetd() {
+    local pam=/etc/pam.d/greetd righe="" d m
+    [ -e "$pam" ] || return 0
+    for m in pam_gnome_keyring.so pam_kwallet5.so pam_kwallet.so; do
+        grep -qs "$m" "$pam" && continue
+        for d in /usr/lib/security /lib/security /usr/lib64/security /lib64/security \
+                 /usr/lib/x86_64-linux-gnu/security /lib/x86_64-linux-gnu/security \
+                 /usr/lib/aarch64-linux-gnu/security /lib/aarch64-linux-gnu/security; do
+            if [ -e "$d/$m" ]; then
+                righe="$righe-auth       optional     $m\n-session    optional     $m auto_start\n"
+                break
+            fi
+        done
+    done
+    [ -n "$righe" ] || return 0
+    esegui sudo cp -p "$pam" "$pam.prima-del-portachiavi" || return 0
+    if [ "$PROVA" = 1 ]; then
+        esegui sudo tee -a "$pam"
+    else
+        printf "# Core:WM: portachiavi sbloccato all'accesso\n$righe" | sudo tee -a "$pam" >/dev/null
+    fi
+    ok seraph_portachiavi "$pam"
+}
 installa_seraph() {
     if ! command -v greetd >/dev/null; then
         aggiorna_repository
@@ -891,6 +917,7 @@ installa_seraph() {
             | sudo tee "$conf" >/dev/null
     fi
     ok seraph_ok "$conf"
+    portachiavi_greetd
     if command -v systemctl >/dev/null && ! systemctl is-enabled greetd >/dev/null 2>&1; then
         info seraph_abilita
         printf '    sudo systemctl disable display-manager.service\n    sudo systemctl enable greetd.service\n'
@@ -901,6 +928,7 @@ if [ "$AGGIORNA" = 1 ]; then
     if [ -x /usr/local/bin/corewm-seraph ]; then
         esegui make -C "$QUI" build >/dev/null \
             && esegui sudo make -C "$QUI" install-seraph UTENTEGREET="$(utente_greeter)" >/dev/null && ok seraph_aggiornato
+        portachiavi_greetd
     fi
 elif [ "$SERAPH" = 1 ] || { [ "$SI" != 1 ] && chiedi seraph_chiedi; }; then
     installa_seraph || avviso seraph_saltato

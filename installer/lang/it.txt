@@ -90,6 +90,7 @@ seraph_chiedi=Installo Seraph, il greeter grafico di Core:WM per greetd (greetd,
 seraph_greetd_assente=greetd non è installabile dai repository: Seraph non installato.
 seraph_copia=Configurazione precedente di greetd salvata in %s
 seraph_ok=Seraph installato e configurato in %s
+seraph_portachiavi=Portachiavi sbloccato all'accesso con greetd (%s, copia in .prima-del-portachiavi).
 seraph_abilita=Per usarlo al posto del login manager attuale:
 seraph_aggiornato=Seraph aggiornato.
 seraph_saltato=Seraph non installato.
