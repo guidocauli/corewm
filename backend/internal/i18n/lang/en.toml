@@ -156,7 +156,9 @@ System
 Scenarios, themes and languages
   scenarios                     list scenarios
   scenario NAME                 open a scenario
-  session-save                  remember the session's windows (the shell does it by itself)
+  session-save [--restore|--no-restore]
+                                remember the session's windows (the shell does it by itself);
+                                --restore/--no-restore: reopen them or not at the next login (once)
   session-restore [--force]     reopen them at login, with [services] session = "restore"
   scenario-save NAME [DESCR]    save the open windows (workspaces, monitors, ssh sessions)
                                 as a scenario in scenarios.local.toml
@@ -806,6 +808,8 @@ polkit_errata = "Authentication failed: try again."
 polkit_autorizza = "AUTHORIZE"
 sessione_titolo = "Session"
 sessione_domanda = "Logging out, restarting or shutting down will close the open windows."
+sessione_domanda_salva = "Exiting, rebooting or shutting down, the open windows are saved and reopened at the next login."
+sessione_salva = "Save the session: reopen the windows at the next login"
 sessione_blocca = "Lock"
 sessione_cambia_utente = "Switch user"
 istanza_titolo = "ALREADY OPEN ON %s · %s"

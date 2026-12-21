@@ -156,7 +156,9 @@ Sistema
 Scenari, temi e lingue
   scenarios                     elenca gli scenari
   scenario NOME                 apre uno scenario
-  session-save                  ricorda le finestre della sessione (la shell lo fa da sé)
+  session-save [--restore|--no-restore]
+                                ricorda le finestre della sessione (la shell lo fa da sé);
+                                --restore/--no-restore: le riapre o no al prossimo login (una volta)
   session-restore [--force]     le riapre al login, con [services] session = "restore"
   scenario-save NOME [DESCR]    salva le finestre aperte (spazi, monitor, sessioni ssh)
                                 come scenario in scenarios.local.toml
@@ -807,6 +809,8 @@ polkit_errata = "Autenticazione non riuscita: riprova."
 polkit_autorizza = "AUTORIZZA"
 sessione_titolo = "Sessione"
 sessione_domanda = "Uscendo, riavviando o spegnendo, le finestre aperte verranno chiuse."
+sessione_domanda_salva = "Uscendo, riavviando o spegnendo, le finestre aperte si salvano e si riaprono al prossimo login."
+sessione_salva = "Salva la sessione: riapri le finestre al prossimo login"
 sessione_blocca = "Blocca"
 sessione_cambia_utente = "Cambia utente"
 istanza_titolo = "GIÀ APERTO SU %s · %s"
@@ -3297,3 +3301,4 @@ hd_consiglio_nocapture = "Ci sono nodi /dev/video ma nessuno cattura video (solo
 "udisks2 not reachable: %v" = "udisks2 non raggiungibile: %v"
 "not authorized: %s" = "non autorizzato: %s"
 "udisks2: %s" = "udisks2: %s"
+"unknown option: %s" = "opzione sconosciuta: %s"

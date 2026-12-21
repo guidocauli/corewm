@@ -1,6 +1,7 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 // Pulsante rettangolare con gli angoli in basso a sinistra e in alto a
-// destra smussati; "accento" lo rende pieno.
+// destra smussati; "accento" lo rende pieno. Con "icona" l'icona sta sopra
+// e il testo, piccolo, sotto (fine sessione).
 import QtQuick
 import QtQuick.Shapes
 
@@ -15,13 +16,17 @@ Item {
     readonly property real taglio: Math.max(3, Math.min(9, height / 3))
     // dimensione del testo; i pulsanti piccoli (icone) la riducono
     property int dimensione: 15
+    // icona sopra il testo (percorso; "" = solo testo) e il suo lato
+    property string icona: ""
+    property int lato: 40
+    readonly property bool conIcona: icona !== ""
     signal premuto()
     // il puntatore è sopra il pulsante (per i suggerimenti)
     readonly property bool puntato: area.containsMouse
-    implicitHeight: 34
+    implicitHeight: conIcona ? lato + t.font.pixelSize + 30 : 34
     // misura del testo alla sua dimensione vera (prima era sempre 15 px: i
     // pulsanti piccoli venivano troppo larghi e uscivano dai pannelli)
-    implicitWidth: Math.ceil(misura.advanceWidth + t.font.letterSpacing * misura.text.length) + (dimensione >= 14 ? 44 : 30)
+    implicitWidth: Math.max(conIcona ? lato + 44 : 0, Math.ceil(misura.advanceWidth + t.font.letterSpacing * misura.text.length) + (dimensione >= 14 ? 44 : 30))
 
     TextMetrics { id: misura; font.family: t.font.family; font.pixelSize: pulsante.dimensione; font.weight: Font.Bold; text: t.text }
     activeFocusOnTab: true
@@ -56,9 +61,29 @@ Item {
             }
         }
     }
+    // pieno (accento): l'icona, spesso dello stesso colore, su un fondo scuro
+    Rectangle {
+        visible: pulsante.conIcona && pulsante.accento
+        anchors.centerIn: img
+        width: pulsante.lato + 14; height: width; radius: width / 2
+        color: Core.alfa(Core.c.background, 0.85)
+    }
+    Image {
+        id: img
+        visible: pulsante.conIcona
+        source: pulsante.icona
+        width: pulsante.lato; height: pulsante.lato
+        sourceSize: Qt.size(pulsante.lato, pulsante.lato)
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.round((pulsante.height - pulsante.lato - 8 - t.font.pixelSize) / 2)
+        asynchronous: true
+        smooth: true
+    }
     Text {
         id: t
-        anchors.centerIn: parent
+        anchors.centerIn: pulsante.conIcona ? undefined : parent
+        anchors.horizontalCenter: pulsante.conIcona ? parent.horizontalCenter : undefined
+        y: pulsante.conIcona ? img.y + pulsante.lato + 8 : 0
         width: Math.max(0, pulsante.width - 24)
         horizontalAlignment: Text.AlignHCenter
         fontSizeMode: Text.HorizontalFit

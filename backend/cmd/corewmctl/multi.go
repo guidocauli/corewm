@@ -349,15 +349,59 @@ func sessionFile() string {
 	return filepath.Join(d, "corewm", "session.toml")
 }
 
-// session-save | session-restore [--force]: le finestre della sessione si
-// ricordano (la shell lo fa ogni tanto e all'uscita) e si riaprono al login
-// se [servizi] sessione = "ripristina" (--force lo fa comunque).
+// nextLoginFile: la scelta per il prossimo login fatta uscendo ("restore" o
+// "skip"); vale una volta e precede [servizi] sessione.
+func nextLoginFile() string { return filepath.Join(filepath.Dir(sessionFile()), "session-next") }
+
+// restoreDecision: si riaprono le finestre? La scelta del prossimo login (che
+// si consuma), poi [servizi] sessione; --force sempre.
+func restoreDecision(service string, force bool) bool {
+	b, err := os.ReadFile(nextLoginFile())
+	if err == nil {
+		os.Remove(nextLoginFile())
+	}
+	if force {
+		return true
+	}
+	switch strings.TrimSpace(string(b)) {
+	case "restore":
+		return true
+	case "skip":
+		return false
+	}
+	return service == "restore"
+}
+
+// session-save [--restore|--no-restore] | session-restore [--force]: le
+// finestre della sessione si ricordano (la shell lo fa ogni tanto e
+// all'uscita) e si riaprono al login se [servizi] sessione = "ripristina";
+// --restore e --no-restore lo decidono per il prossimo login (la scelta del
+// dialogo di fine sessione), --force riapre comunque.
 func cmdSession(cmd string, args []string) error {
 	if err := requireION(); err != nil {
 		return err
 	}
 	switch cmd {
 	case "session-save":
+		next := ""
+		for _, a := range args {
+			switch a {
+			case "--restore":
+				next = "restore"
+			case "--no-restore":
+				next = "skip"
+			default:
+				return i18n.Errorf("unknown option: %s", a)
+			}
+		}
+		if next != "" {
+			if err := os.MkdirAll(filepath.Dir(sessionFile()), 0o700); err != nil {
+				return err
+			}
+			if err := os.WriteFile(nextLoginFile(), []byte(next+"\n"), 0o600); err != nil {
+				return err
+			}
+		}
 		s, err := scenarioFromWindows("session", time.Now().Format(time.RFC3339))
 		if err != nil {
 			return err
@@ -376,7 +420,7 @@ func cmdSession(cmd string, args []string) error {
 			return err
 		}
 		force := len(args) > 0 && args[0] == "--force"
-		if g.Services["session"] != "restore" && !force {
+		if !restoreDecision(g.Services["session"], force) {
 			return nil
 		}
 		l, err := scenarios.Load(sessionFile())

@@ -22,7 +22,7 @@ l'icona del tema.
 | `category-<categoria>` (es. `category-WebBrowser`, `category-TerminalEmulator`, `category-FileManager`, `category-TextEditor`) | app di quella categoria `.desktop` senza un'icona `app-` |
 | `tab-terminal`, `tab-notifications`, `tab-clipboard`, `tab-host`, `tab-notes` | linguette sul bordo destro |
 | `bar-ring` | anello nella barra |
-| `session-lock`, `session-exit`, `session-suspend`, `session-reboot`, `session-poweroff` | menu di fine sessione |
+| `session-lock`, `session-switch-user`, `session-exit`, `session-suspend`, `session-reboot`, `session-poweroff` | pulsanti del menu di fine sessione |
 
 I nomi italiani delle versioni precedenti (`spicchio-app`, `sistema-cpu`, `linguetta-note`,
 `categoria-…`…) valgono ancora per i file già presenti in `~/.config/corewm/icone/`.

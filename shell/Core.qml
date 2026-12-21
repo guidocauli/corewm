@@ -149,7 +149,8 @@ Singleton {
         "bar-ring": ["start-here"],
         "session-lock": ["system-lock-screen"],
         "session-exit": ["system-log-out"],
-        "session-suspend": ["system-shutdown-panel"],
+        "session-suspend": ["system-suspend", "system-shutdown-panel"],
+        "session-switch-user": ["system-switch-user", "system-users", "preferences-system-users"],
         "session-reboot": ["system-reboot"],
         "session-poweroff": ["system-shutdown"],
         // categorie delle app (menu classico)
@@ -1766,8 +1767,11 @@ Singleton {
     // --- sessione: le finestre si ricordano ogni 5 minuti e prima di uscire;
     // al login ION le riapre se [servizi] sessione = "ripristina" ----------
     Timer { interval: 300000; running: true; repeat: true; onTriggered: Quickshell.execDetached([root.ctl, "session-save"]) }
-    function dopoSalvataggio(argv) {
+    // scelta: "--restore" o "--no-restore" (il prossimo login riapre o no
+    // le finestre, una volta); "" lascia decidere [servizi] sessione
+    function dopoSalvataggio(argv, scelta) {
         procSessione.poi = argv
+        procSessione.command = [root.ctl, "session-save"].concat(scelta ? [scelta] : [])
         procSessione.running = true
     }
     Process {
