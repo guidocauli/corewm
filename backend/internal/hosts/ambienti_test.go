@@ -116,3 +116,57 @@ func TestAmbienti(t *testing.T) {
 		t.Fatalf("lab-01: %q", e)
 	}
 }
+
+// ambiente dato da una regola di hosts.toml: rinomina e poi elimina
+func TestAmbientiDaRegola(t *testing.T) {
+	d := t.TempDir()
+	os.WriteFile(filepath.Join(d, "hosts.toml"), []byte(`[host.a]
+address = "10.0.0.1"
+environment = "staging"
+
+[host.b]
+address = "10.0.0.2"
+
+[[rule]]
+match = "b*"
+environment = "staging"
+`), 0o644)
+	inv, _ := Load(d)
+	if err := inv.DeleteEnv("staging", "staging", true); err == nil {
+		t.Fatal("spostati su sé stesso")
+	}
+	if err := inv.RenameEnv("staging", "dr"); err != nil {
+		t.Fatal(err)
+	}
+	inv, _ = Load(d)
+	for _, n := range []string{"a", "b"} {
+		if e := inv.Resolve(n).Environment; e != "dr" {
+			t.Fatalf("%s dopo la rinomina: %q", n, e)
+		}
+	}
+	if err := inv.DeleteEnv("dr", "", true); err != nil {
+		t.Fatal(err)
+	}
+	inv, _ = Load(d)
+	for _, n := range []string{"a", "b"} {
+		if e := inv.Resolve(n).Environment; e != "" {
+			t.Fatalf("%s dopo l'eliminazione: %q", n, e)
+		}
+	}
+	// maiuscole diverse: lo stesso ambiente
+	inv.SetEnv("lab", "", "")
+	inv, _ = Load(d)
+	if err := inv.SetEnv("LAB", "color", "#112233"); err != nil {
+		t.Fatal(err)
+	}
+	inv, _ = Load(d)
+	if e := inv.Env("lab"); e.Color != "#112233" || len(inv.Local.Environments) != 1 {
+		t.Fatalf("LAB: %+v %v", e, inv.Local.Environments)
+	}
+	// staging resta solo come regola di hosts.toml, senza host
+	for _, e := range inv.Environments() {
+		if e.Name == "dr" {
+			t.Fatalf("dr rimasto: %+v", e)
+		}
+	}
+}

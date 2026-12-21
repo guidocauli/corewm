@@ -159,6 +159,13 @@ func (inv *Inventory) SetEnv(name, field, value string) error {
 	if inv.Local.Environments == nil {
 		inv.Local.Environments = map[string]*EnvFields{}
 	}
+	// un ambiente già noto con maiuscole diverse è lo stesso: si usa il suo nome
+	for _, e := range inv.Environments() {
+		if strings.EqualFold(e.Name, name) {
+			name = e.Name
+			break
+		}
+	}
 	f := inv.Local.Environments[name]
 	if f == nil {
 		f = &EnvFields{}
@@ -225,28 +232,9 @@ func (inv *Inventory) usersOf(name string) []string {
 // moveHosts porta gli host da un ambiente a un altro ("" = nessuno),
 // scrivendo in hosts.local.toml (hosts.toml non si tocca).
 func (inv *Inventory) moveHosts(from, to string) {
-	for _, n := range inv.usersOf(from) {
-		c := inv.Local.Host[n]
-		if c == nil {
-			c = &Fields{}
-			inv.Local.Host[n] = c
-		}
-		if to == "" {
-			// sopra un valore di hosts.toml serve un valore vuoto esplicito
-			if e := entry(inv.Main.Host, n); e != nil && e.Environment != nil {
-				v := ""
-				c.Environment = &v
-			} else {
-				c.Environment = nil
-			}
-		} else {
-			v := to
-			c.Environment = &v
-		}
-		if *c == (Fields{}) {
-			delete(inv.Local.Host, n)
-		}
-	}
+	users := inv.usersOf(from)
+	// prima le regole locali, poi gli host: così l'host risolto senza la sua
+	// modifica locale dice se serve un valore vuoto esplicito
 	for i := range inv.Local.Rules {
 		if e := inv.Local.Rules[i].Environment; e != nil && strings.EqualFold(*e, from) {
 			if to == "" {
@@ -255,6 +243,28 @@ func (inv *Inventory) moveHosts(from, to string) {
 				v := to
 				inv.Local.Rules[i].Environment = &v
 			}
+		}
+	}
+	for _, n := range users {
+		c := inv.Local.Host[n]
+		if c == nil {
+			c = &Fields{}
+			inv.Local.Host[n] = c
+		}
+		if to == "" {
+			// un ambiente che viene da hosts.toml (host o regola) si toglie
+			// solo con un valore vuoto esplicito
+			c.Environment = nil
+			if inv.Resolve(n).Environment != "" {
+				v := ""
+				c.Environment = &v
+			}
+		} else {
+			v := to
+			c.Environment = &v
+		}
+		if *c == (Fields{}) {
+			delete(inv.Local.Host, n)
 		}
 	}
 }
@@ -302,6 +312,9 @@ func (inv *Inventory) DeleteEnv(name, move string, force bool) error {
 	}
 	if move != "" && !ValidEnvName(move) {
 		return i18n.Errorf("invalid environment name: %s (letters, digits, . _ -)", move)
+	}
+	if strings.EqualFold(move, name) {
+		return i18n.Errorf("cannot move the hosts of %s to itself", name)
 	}
 	if u := inv.usersOf(name); len(u) > 0 {
 		if !force {

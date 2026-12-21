@@ -1704,7 +1704,11 @@ Singleton {
     Chiamata {
         id: procAmbienti
         command: [root.ctl, "--json", "envs"]
-        alRisultato: function (d) { root.ambientiDef = d || [] }
+        alRisultato: function (d) {
+            // solo se cambiano: niente ridisegni e niente campi azzerati nelle Impostazioni
+            const n = d || []
+            if (JSON.stringify(n) !== JSON.stringify(root.ambientiDef)) root.ambientiDef = n
+        }
     }
     function caricaAmbienti() { procAmbienti.avvia() }
     // nome di un ambiente senza etichetta: la traduzione di quelli di serie

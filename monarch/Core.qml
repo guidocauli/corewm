@@ -200,7 +200,7 @@ Singleton {
     // --- inventario ----------------------------------------------------------------
     property var hosts: []
     property var statoHost: ({})       // nome → { state, ms }
-    Chiamata { id: procHost; command: [root.ctl, "--json", "hosts"]; fatto: d => root.hosts = d || [] }
+    Chiamata { id: procHost; command: [root.ctl, "--json", "hosts"]; fatto: d => { root.hosts = d || []; procAmbienti.avvia() } }
     Chiamata {
         id: procStatoHost
         command: [root.ctl, "--json", "hosts-status"]
@@ -210,9 +210,14 @@ Singleton {
     function controllaHost() { procStatoHost.avvia() }
     // per l'inventario condiviso con le Impostazioni (shell/InventarioHost.qml)
     property var ambientiDef: []
-    Chiamata { id: procAmbienti; command: [root.ctl, "--json", "envs"]; fatto: d => root.ambientiDef = d || [] }
+    Chiamata {
+        id: procAmbienti
+        command: [root.ctl, "--json", "envs"]
+        // solo se cambiano: niente ridisegni
+        fatto: d => { const n = d || []; if (JSON.stringify(n) !== JSON.stringify(root.ambientiDef)) root.ambientiDef = n }
+    }
     function caricaAmbienti() { procAmbienti.avvia() }
-    function invCarica() { procHost.avvia(); procAmbienti.avvia() }
+    function invCarica() { procHost.avvia() }
     function invControlla() { procStatoHost.avvia() }
     function invEsegui(argv, poi) { esegui(argv, poi) }
     readonly property var gruppi: {

@@ -812,8 +812,9 @@ Item {
         onVisibleChanged: if (visible) Qt.callLater(() => tastiConferma.forceActiveFocus())
         Item {
             id: tastiConferma
-            Keys.onEscapePressed: inv.conferma = null
+            Keys.onEscapePressed: { inv.conferma = null; lista.forceActiveFocus() }
             Keys.onReturnPressed: siConferma.premuto()
+            Keys.onEnterPressed: siConferma.premuto()
         }
         Smussato {
             anchors.centerIn: parent
@@ -848,7 +849,7 @@ Item {
                 Row {
                     anchors.right: parent.right
                     spacing: 8
-                    Pulsante { implicitHeight: 30; dimensione: 12; contorno: true; testo: Core.tr("ui.annulla"); onPremuto: inv.conferma = null }
+                    Pulsante { implicitHeight: 30; dimensione: 12; contorno: true; testo: Core.tr("ui.annulla"); onPremuto: { inv.conferma = null; lista.forceActiveFocus() } }
                     Pulsante {
                         id: siConferma
                         implicitHeight: 30; dimensione: 12
@@ -858,6 +859,7 @@ Item {
                             const a = inv.conferma ? inv.conferma.azione : null
                             inv.conferma = null
                             if (a) a()
+                            lista.forceActiveFocus()
                         }
                     }
                 }
