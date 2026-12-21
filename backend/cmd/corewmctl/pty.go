@@ -19,6 +19,13 @@
 //
 // [services] detachable_terminals: "on" (sessioni personali di ptscry, di
 // partenza), "server" (il server ptscry di sistema, con il suo audit) o "off".
+//
+// Le sessioni personali usano una configurazione di ptscry dell'utente
+// (~/.config/ptscry/local.conf, la stessa dell'interfaccia di ptscry), non
+// /etc/ptscry/ptscry.conf: quella del server ha l'audit in /var/log e il
+// gruppo di accesso, e l'host di un utente normale non partirebbe. Se la
+// sessione non parte comunque, il terminale apre la shell normale con
+// l'errore sopra, e per qualche minuto i terminali non riprovano ptscry.
 
 package main
 
@@ -27,6 +34,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"os"
 	"os/exec"
@@ -37,6 +45,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -66,21 +75,134 @@ func ptyMode(g config.General) string {
 	return "on"
 }
 
+// ptscryState: la cartella di stato di ptscry dell'utente (come la sua
+// interfaccia grafica)
+func ptscryState() string {
+	if d := os.Getenv("XDG_STATE_HOME"); filepath.IsAbs(d) {
+		return filepath.Join(d, "ptscry")
+	}
+	h, _ := os.UserHomeDir()
+	return filepath.Join(h, ".local", "state", "ptscry")
+}
+
+// ptyConf: la configurazione delle sessioni personali. PTSCRY_CONFIG, se
+// c'è, vince; se no ~/.config/ptscry/local.conf, creata come la crea
+// l'interfaccia di ptscry (così le sessioni si vedono anche lì).
+func ptyConf() string {
+	if p := os.Getenv("PTSCRY_CONFIG"); p != "" {
+		return p
+	}
+	cd, err := os.UserConfigDir()
+	if err != nil {
+		return ""
+	}
+	conf := filepath.Join(cd, "ptscry", "local.conf")
+	if _, err := os.Stat(conf); err == nil {
+		return conf
+	}
+	st := ptscryState()
+	if strings.ContainsAny(st, "\n\r") || os.MkdirAll(st, 0o700) != nil || os.MkdirAll(filepath.Dir(conf), 0o700) != nil {
+		return ""
+	}
+	body := "[global]\nsocket_dir = " + filepath.Join(st, "run") + "\naudit_log = " + filepath.Join(st, "audit.log") +
+		"\nrecord_dir = " + filepath.Join(st, "rec") + "\nsession_lifecycle = persistent_per_user\n"
+	if os.WriteFile(conf, []byte(body), 0o600) != nil {
+		return ""
+	}
+	return conf
+}
+
+// confValue: il valore di una chiave di [global] in un file di ptscry ("" se manca)
+func confValue(path, key string) string {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	sez := "global"
+	for _, l := range strings.Split(string(b), "\n") {
+		l = strings.TrimSpace(l)
+		if i := strings.Index(l, "#"); i >= 0 {
+			l = strings.TrimSpace(l[:i])
+		}
+		if strings.HasPrefix(l, "[") && strings.HasSuffix(l, "]") {
+			sez = strings.TrimSpace(l[1 : len(l)-1])
+			continue
+		}
+		if k, v, ok := strings.Cut(l, "="); ok && sez == "global" && strings.TrimSpace(k) == key {
+			return strings.Trim(strings.TrimSpace(v), `"'`)
+		}
+	}
+	return ""
+}
+
 // ptscryCmd: ptscry con l'ambiente della modalità (sessioni personali:
-// PTSCRY_STANDALONE=1, host dell'utente).
+// PTSCRY_STANDALONE=1, host dell'utente, configurazione dell'utente).
 func ptscryCmd(mode string, args ...string) *exec.Cmd {
 	c := exec.Command("ptscry", args...)
 	env := []string{}
 	for _, e := range os.Environ() {
-		if !strings.HasPrefix(e, "PTSCRY_STANDALONE=") {
+		if !strings.HasPrefix(e, "PTSCRY_STANDALONE=") && !strings.HasPrefix(e, "PTSCRY_CONFIG=") {
 			env = append(env, e)
 		}
 	}
 	if mode != "server" {
 		env = append(env, "PTSCRY_STANDALONE=1")
+		if conf := ptyConf(); conf != "" {
+			env = append(env, "PTSCRY_CONFIG="+conf)
+		}
+	} else if p := os.Getenv("PTSCRY_CONFIG"); p != "" {
+		env = append(env, "PTSCRY_CONFIG="+p)
 	}
 	c.Env = env
 	return c
+}
+
+// --- ptscry che non parte: per un po' i terminali vanno senza ---------------
+const ptyPausa = 10 * time.Minute
+
+func ptyFailFile() string { return filepath.Join(ptyStateDir(), "unavailable") }
+
+// ptyUnavailable: l'ultimo avvio di una sessione è fallito da poco
+func ptyUnavailable() bool {
+	fi, err := os.Stat(ptyFailFile())
+	return err == nil && time.Since(fi.ModTime()) < ptyPausa
+}
+
+func markPtyFailed(msg string) {
+	if os.MkdirAll(ptyStateDir(), 0o700) == nil {
+		os.WriteFile(ptyFailFile(), []byte(msg+"\n"), 0o600)
+	}
+}
+
+// ultimaRiga: tiene l'ultima riga non vuota scritta (al massimo 1 KiB)
+type ultimaRiga struct{ b []byte }
+
+func (u *ultimaRiga) Write(p []byte) (int, error) {
+	u.b = append(u.b, p...)
+	if len(u.b) > 4096 {
+		u.b = u.b[len(u.b)-4096:]
+	}
+	return len(p), nil
+}
+
+func (u *ultimaRiga) String() string {
+	r := strings.Split(strings.TrimSpace(strings.ReplaceAll(string(u.b), "\r", "")), "\n")
+	l := strings.TrimSpace(r[len(r)-1])
+	if len(l) > 1024 {
+		l = l[:1024]
+	}
+	return l
+}
+
+// plainShell: al posto di questo processo, la shell dell'utente
+func plainShell() {
+	sh := os.Getenv("SHELL")
+	if sh == "" {
+		sh = "/bin/sh"
+	}
+	syscall.Exec(sh, []string{sh}, os.Environ())
+	// Exec è fallito: almeno sh
+	syscall.Exec("/bin/sh", []string{"sh"}, os.Environ())
 }
 
 // stato dei terminali: chi mostra la sessione (pid del terminale e del
@@ -142,6 +264,9 @@ func newPtyName() string {
 // hostSocket: dove ascolta l'host delle sessioni personali (come ptscry:
 // $XDG_RUNTIME_DIR/ptscry/host.sock)
 func hostSocket() string {
+	if d := confValue(ptyConf(), "socket_dir"); d != "" {
+		return filepath.Join(strings.ReplaceAll(d, "%u", strconv.Itoa(os.Getuid())), "host.sock")
+	}
 	if os.Getuid() == 0 {
 		return "/run/ptscry/0/host.sock"
 	}
@@ -160,6 +285,10 @@ func hostUp() bool {
 	return true
 }
 
+// ptyUnit: l'unità systemd dell'host (nome nuovo: la vecchia
+// corewm-ptscry-host poteva girare con la configurazione di sistema)
+const ptyUnit = "corewm-ptscry-user"
+
 // ensurePtyHost: l'host delle sessioni personali gira come servizio systemd
 // dell'utente, fuori dalla sessione grafica (logind non lo chiude all'uscita;
 // con il linger resta anche dopo l'ultimo logout). Senza systemd lo avvia
@@ -168,9 +297,11 @@ func ensurePtyHost(mode string) {
 	if mode == "server" || hostUp() {
 		return
 	}
-	// già avviato (con un socket_dir di ptscry che qui non si vede, per
-	// esempio): non si riprova a ogni terminale
-	if exec.Command("systemctl", "--user", "is-active", "--quiet", "corewm-ptscry-host.service").Run() == nil {
+	// già avviato e non ancora in ascolto: non si riprova a ogni terminale
+	if exec.Command("systemctl", "--user", "is-active", "--quiet", ptyUnit+".service").Run() == nil {
+		for i := 0; i < 40 && !hostUp(); i++ {
+			time.Sleep(50 * time.Millisecond)
+		}
 		return
 	}
 	exe, err := exec.LookPath("ptscry")
@@ -185,10 +316,13 @@ func ensurePtyHost(mode string) {
 		return
 	}
 	// un'unità rimasta da un host terminato si toglie prima
-	exec.Command("systemctl", "--user", "reset-failed", "corewm-ptscry-host.service").Run()
-	args := []string{"--user", "--quiet", "--collect", "--unit=corewm-ptscry-host",
+	exec.Command("systemctl", "--user", "reset-failed", ptyUnit+".service").Run()
+	args := []string{"--user", "--quiet", "--collect", "--unit=" + ptyUnit,
 		"--description=ptscry host (Core:WM detachable terminals)", "--setenv=PTSCRY_STANDALONE=1"}
-	for _, k := range []string{"PTSCRY_CONFIG", "PATH", "LANG", "SSH_AUTH_SOCK"} {
+	if conf := ptyConf(); conf != "" {
+		args = append(args, "--setenv=PTSCRY_CONFIG="+conf)
+	}
+	for _, k := range []string{"PATH", "LANG", "SSH_AUTH_SOCK"} {
 		if v := os.Getenv(k); v != "" {
 			args = append(args, "--setenv="+k+"="+v)
 		}
@@ -306,7 +440,7 @@ func cmdTerm(args []string) error {
 	if err != nil {
 		return err
 	}
-	if ptyMode(g) == "off" {
+	if ptyMode(g) == "off" || ptyUnavailable() {
 		t := strings.TrimSpace(g.Terminal)
 		if t == "" {
 			t = "foot"
@@ -355,12 +489,24 @@ func cmdPty(args []string) error {
 			}
 			return nil
 		}
+		// l'ultimo avvio fallito, se recente: perché i terminali vanno senza
+		guasto := ""
+		if ptyUnavailable() {
+			b, _ := os.ReadFile(ptyFailFile())
+			guasto = strings.TrimSpace(string(b))
+			if !jsonOut {
+				os.Stderr.WriteString(i18n.Sprintf("terminals without ptscry until %s: %s", func() string {
+					fi, _ := os.Stat(ptyFailFile())
+					return fi.ModTime().Add(ptyPausa).Format("15:04")
+				}(), guasto) + "\n")
+			}
+		}
 		l, err := ptyList(mode)
 		if err != nil {
 			return err
 		}
 		if jsonOut {
-			return printJSON(map[string]any{"enabled": true, "mode": mode, "linger": lingerOn(), "sessions": l})
+			return printJSON(map[string]any{"enabled": true, "mode": mode, "linger": lingerOn(), "sessions": l, "unavailable": guasto})
 		}
 		for _, s := range l {
 			stato := "attached"
@@ -433,7 +579,9 @@ func ptyRun(mode, name string) error {
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGQUIT, syscall.SIGHUP, syscall.SIGTERM)
 	closed := make(chan struct{}, 1)
 	c := ptscryCmd(mode, "new", "-A", "-n", name)
-	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
+	// l'errore di ptscry va nel terminale e, l'ultima riga, nel motivo
+	coda := &ultimaRiga{}
+	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, io.MultiWriter(os.Stderr, coda)
 	started := make(chan struct{})
 	go func() {
 		for s := range sig {
@@ -456,10 +604,29 @@ func ptyRun(mode, name string) error {
 	if err := writePtyState(name, ptyState{Terminal: os.Getppid(), Wrapper: os.Getpid()}); err != nil {
 		return err
 	}
+	// la sessione compare? (se ptscry esce prima, non è partita)
+	var appeared atomic.Bool
+	inizio := time.Now()
 	runErr := c.Start()
 	if runErr == nil {
 		close(started)
+		fine := make(chan struct{})
+		go func() {
+			for i := 0; i < 40; i++ {
+				select {
+				case <-fine:
+					return
+				case <-time.After(200 * time.Millisecond):
+				}
+				if ptscryCmd(mode, "status", name).Run() == nil {
+					appeared.Store(true)
+					os.Remove(ptyFailFile())
+					return
+				}
+			}
+		}()
 		runErr = c.Wait()
+		close(fine)
 	}
 	// il segnale della chiusura può arrivare un attimo dopo l'uscita del client
 	windowClosed := false
@@ -505,13 +672,23 @@ func ptyRun(mode, name string) error {
 		// staccata da tastiera (prefisso + d): resta sganciata
 		writePtyState(name, ptyState{Detached: true})
 	}
-	if runErr != nil && !exists && !windowClosed {
-		// la sessione non è partita: che l'errore si veda prima di chiudere
+	if runErr != nil && !exists && !windowClosed && !appeared.Load() && time.Since(inizio) < 20*time.Second {
+		// la sessione non è partita: la shell normale nella stessa finestra,
+		// con l'errore sopra (quello di ptscry è già stato scritto), e per
+		// qualche minuto i terminali nuovi non riprovano
 		var ee *exec.ExitError
 		if !errors.As(runErr, &ee) {
 			os.Stderr.WriteString(runErr.Error() + "\n")
-			time.Sleep(3 * time.Second)
 		}
+		motivo := coda.String()
+		if motivo == "" {
+			motivo = runErr.Error()
+		}
+		markPtyFailed(motivo)
+		os.Stderr.WriteString(i18n.Sprintf("corewmctl: the detachable session did not start: plain shell (no detach); new terminals will not try for %d minutes (corewmctl pty list for details)", int(ptyPausa/time.Minute)) + "\n\n")
+		removePtyState(name)
+		signal.Reset()
+		plainShell()
 	}
 	return nil
 }

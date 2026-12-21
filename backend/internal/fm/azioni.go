@@ -441,6 +441,12 @@ func scriviFileAzioni(l []map[string]any) error {
 // ErrSudo: sudo non ha accettato la password
 var ErrSudo = errors.New("sudo password")
 
+// sudo senza password (NOPASSWD): provato una volta per processo
+var (
+	sudoProva         sync.Once
+	sudoSenzaPassword bool
+)
+
 // ControllaSudo: la password è giusta (sudo -v); senza password: sudo la
 // chiede? (false se non serve, per esempio NOPASSWD)
 func ControllaSudo(ctx context.Context, password string) (serve bool, err error) {
@@ -448,12 +454,13 @@ func ControllaSudo(ctx context.Context, password string) (serve bool, err error)
 		return false, i18n.Errorf("sudo not available")
 	}
 	if password == "" {
-		// -n: senza chiedere; va se non serve una password
-		c := exec.CommandContext(ctx, "sudo", "-n", "-k", "-v")
-		if c.Run() == nil {
-			return false, nil
-		}
-		return true, nil
+		// -n: senza chiedere; va se non serve una password. Con la password
+		// obbligatoria PAM lo annota nel journal ("auth could not identify
+		// password"): la prova si fa una volta sola per processo.
+		sudoProva.Do(func() {
+			sudoSenzaPassword = exec.CommandContext(ctx, "sudo", "-n", "-k", "-v").Run() == nil
+		})
+		return !sudoSenzaPassword, nil
 	}
 	c := exec.CommandContext(ctx, "sudo", "-S", "-k", "-v", "-p", "")
 	c.Stdin = strings.NewReader(password + "\n")

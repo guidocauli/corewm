@@ -3423,3 +3423,5 @@ hd_consiglio_nocapture = "Ci sono nodi /dev/video ma nessuno cattura video (solo
 "env-del NAME [--move OTHER|--none]" = "env-del NOME [--move ALTRO|--none]"
 "env-rename OLD NEW" = "env-rename VECCHIO NUOVO"
 "cannot move the hosts of %s to itself" = "non si spostano gli host di %s su sé stesso"
+"corewmctl: the detachable session did not start: plain shell (no detach); new terminals will not try for %d minutes (corewmctl pty list for details)" = "corewmctl: la sessione sganciabile non è partita: shell normale (non si sgancia); i terminali nuovi non riprovano per %d minuti (dettagli con corewmctl pty list)"
+"terminals without ptscry until %s: %s" = "terminali senza ptscry fino alle %s: %s"
