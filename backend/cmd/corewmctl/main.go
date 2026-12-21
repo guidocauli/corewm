@@ -257,6 +257,13 @@ func run(cmd string, args []string) error {
 		if err != nil {
 			return err
 		}
+		// --all: anche da hosts.toml (il testo dell'host, copia in hosts.toml.bak)
+		if len(args) > 1 && args[1] == "--all" {
+			if err := inv.DeleteEverywhere(args[0]); err != nil {
+				return err
+			}
+			return printJSON(map[string]any{"deleted": args[0]})
+		}
 		localOnly := len(args) > 1 && (args[1] == "--local" || args[1] == "--locale")
 		if err := inv.Delete(args[0], localOnly); err != nil {
 			if errors.Is(err, hosts.ErrMain) {
@@ -349,6 +356,8 @@ func run(cmd string, args []string) error {
 		return cmdSnippet(dir, args)
 	case "terminal":
 		return cmdTerm(args)
+	case "rexdesk":
+		return cmdRexDesk(args)
 	case "pty":
 		return cmdPty(args)
 	case "session-save", "session-restore":

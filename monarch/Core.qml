@@ -219,6 +219,24 @@ Singleton {
         return Object.keys(g).sort()
     }
 
+    // eliminazione di più host, uno dopo l'altro, da hosts.local.toml e da
+    // hosts.toml (copia in hosts.toml.bak); poi(errori) alla fine
+    function eliminaHost(nomi, poi) {
+        const l = nomi.slice()
+        let errori = 0
+        const passo = () => {
+            if (l.length === 0) { caricaHost(); if (poi) poi(errori); return }
+            esegui(["host-del", l.shift(), "--all"], c => { if (c !== 0) errori++; passo() })
+        }
+        passo()
+    }
+
+    // --- RexDesk: le sue connessioni ad albero (corewmctl rexdesk) -----------------
+    property var rexdesk: ({ installed: false, groups: [], ungrouped: [], total: 0 })
+    Chiamata { id: procRex; command: [root.ctl, "--json", "rexdesk"]; fatto: d => { if (d) root.rexdesk = d } }
+    function caricaRexDesk() { procRex.avvia() }
+    function apriRexDesk() { if (rexdesk.binary) Quickshell.execDetached([rexdesk.binary]) }
+
     // --- scenari e monitor --------------------------------------------------------
     property var scenari: []
     property var uscite: []
