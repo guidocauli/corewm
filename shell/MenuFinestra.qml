@@ -4,7 +4,7 @@
 // schermo; si apre su quello del clic, dove è stato premuto il tasto.
 // Voci: riduci, massimizza, fluttuante, schermo intero, «Invia allo
 // spazio» (sottomenu con i sette spazi), gruppo di input, opzioni
-// dell'host, chiudi.
+// dell'host, «Sgancia dalla sessione» (terminali ptscry), chiudi.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -29,6 +29,7 @@ Rectangle {
         f = null; spazi = false
         if (aperto) {
             proc.running = false; proc.running = true
+            Core.aggiornaPty()
             Qt.callLater(() => tastiera.forceActiveFocus())
             Core.risincronizza()
         }
@@ -81,6 +82,10 @@ Rectangle {
         v.push({ text: Core.tr("ui.finestra_gruppo"), spunta: f.group ? true : undefined, azione: () => fai("group") })
         const h = host()
         if (h) v.push({ text: Core.tr("ui.task_host"), azione: () => { mf.chiudi(); Core.apriOpzioniHost(h.name) } })
+        // terminale sganciabile: la sessione ptscry continua senza la finestra
+        const pid = f.pid || 0
+        if (pid > 0 && (Core.pty.sessions || []).some(s => s.terminal_pid === pid))
+            v.push({ text: Core.tr("ui.pty_sgancia"), azione: () => { mf.chiudi(); Core.ptyFai(["detach", "--pid", String(pid)]) } })
         v.push({ separatore: true })
         v.push({ text: Core.tr("ui.task_chiudi"), pericolo: true, azione: () => fai("close") })
         return v

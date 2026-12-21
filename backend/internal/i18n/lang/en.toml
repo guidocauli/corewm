@@ -160,6 +160,9 @@ Scenarios, themes and languages
                                 remember the session's windows (the shell does it by itself);
                                 --restore/--no-restore: reopen them or not at the next login (once)
   session-restore [--force]     reopen them at login, with [services] session = "restore"
+  terminal                      open the default terminal (detachable with ptscry)
+  pty list|attach|detach|kill|linger
+                                detachable terminals: sessions, reattach, detach, end, linger
   scenario-save NAME [DESCR]    save the open windows (workspaces, monitors, ssh sessions)
                                 as a scenario in scenarios.local.toml
   themes                        list themes
@@ -2566,6 +2569,14 @@ hd_cam_nocapture = "no video capture"
 hd_consiglio_perm = "Webcam without read permission: the session must be the active seat session (logind, login from the greeter or the console) or the user in the video group (sudo usermod -aG video $USER, then log in again)."
 hd_consiglio_ipu = "MIPI camera (Intel IPU6/IPU7): it has no directly readable /dev/video node, it goes through libcamera or the IPU6 drivers. The distribution's IPU6 camera stack is needed, which creates a normal /dev/video node (on Arch: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc and v4l2-relayd from the AUR)."
 hd_consiglio_nodev = "The kernel sees no camera at all (neither USB nor Intel IPU): check that it is enabled in the BIOS, with the privacy switch or the function key (for example Fn+F10), then «Search again»."
+pty_sgancia = "Detach from the session"
+pty_sganciati = "DETACHED"
+pty_linger = "Keep detached tasks after logout (linger)"
+pty_errore = "Detachable terminals"
+opt_pty = "DETACHABLE TERMINALS"
+opt_pty_aiuto = "The terminal opened by Core:WM runs in a ptscry session: «Detach from the session» (window menu, task menu) or the ptscry prefix and d close the window and leave the task running, also after logout with linger; the Terminal tab reattaches it. Closing the window closes the session. Personal: sessions of the user, without the server; Server: the system ptscry server, with its audit. Needs ptscry."
+opt_pty_personali = "Personal"
+opt_pty_server = "Server"
 fm_formatta = "Format…"
 fm_formatta_disco = "Format drive…"
 fm_monta_apri = "Mount and open"

@@ -221,6 +221,9 @@ Item {
             { text: Core.tr("ui.task_sposta") + (sposta ? " ▾" : " ▸"), resta: true, azione: () => { if (rifai) rifai(!sposta) } },
             ...spazi,
             ...(h ? [{ text: Core.tr("ui.task_host"), azione: () => Core.apriOpzioniHost(h.name) }] : []),
+            // terminale sganciabile (ptscry): la finestra la riconosce corewmctl
+            ...(Core.pty.enabled && Core.eTerminale(t.appId) && t.appId !== "corewm-scratch"
+                ? [{ text: Core.tr("ui.pty_sgancia"), azione: () => Core.ptyFai(["detach", "--app", t.appId || "", "--title", t.title || ""]) }] : []),
             ...vociCassetto([t]),
             ...vociLanciatore(t),
             { text: Core.tr("ui.task_chiudi"), pericolo: true, azione: () => t.close() }

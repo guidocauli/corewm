@@ -188,6 +188,13 @@ func run(cmd string, args []string) error {
 		// la shell vede solo quelle di corewm.toml)
 		if len(args) > 0 && args[0] == "--ion" {
 			scenarioShortcuts(&g)
+			// Mod+Invio: con i terminali sganciabili il terminale lo apre
+			// corewmctl terminal (dentro una sessione ptscry)
+			if ptyMode(g) != "off" {
+				if ctl, err := os.Executable(); err == nil {
+					g.Terminal = "'" + strings.ReplaceAll(ctl, "'", `'\''`) + "' terminal"
+				}
+			}
 		}
 		return printJSON(g)
 
@@ -340,6 +347,10 @@ func run(cmd string, args []string) error {
 		return cmdTunnel(dir, args)
 	case "snippet":
 		return cmdSnippet(dir, args)
+	case "terminal":
+		return cmdTerm(args)
+	case "pty":
+		return cmdPty(args)
 	case "session-save", "session-restore":
 		return cmdSession(cmd, args)
 	case "record":

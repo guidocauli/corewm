@@ -207,6 +207,7 @@ fn finestre(st: &CoreWm) -> Value {
                     "min": [min.w, min.h],
                     "max": [max.w, max.h],
                     "id": f.id,
+                    "pid": st.pid_di(&f.window),
                     "title": titolo,
                     "app": app,
                     "workspace": crate::state::numero(f.spazio),

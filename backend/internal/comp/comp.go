@@ -40,7 +40,9 @@ type Space struct {
 
 // Finestra del compositore.
 type Window struct {
-	ID       uint64 `json:"id"`
+	ID uint64 `json:"id"`
+	// PID: il processo del client Wayland (0 se non si sa)
+	PID      int    `json:"pid,omitempty"`
 	Title    string `json:"title"`
 	App      string `json:"app"`
 	Space    int    `json:"workspace"`

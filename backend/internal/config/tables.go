@@ -714,6 +714,8 @@ var clock = regexp.MustCompile(`^([01]?\d|2[0-3]):[0-5]\d$`)
 //   - livello_minimo: livello sotto cui le notifiche delle fonti non si mostrano
 //   - registrazioni: cartella delle registrazioni dello schermo
 //   - sessione: "ripristina" o "spento" (riapertura delle finestre al login)
+//   - detachable_terminals: "on" (sessioni personali di ptscry), "server"
+//     (il server ptscry di sistema) o "off" (terminali sganciabili)
 func ValidateService(key, value string) error {
 	switch key {
 	case "host_check":
@@ -744,8 +746,12 @@ func ValidateService(key, value string) error {
 		if value != "restore" && value != "off" {
 			return i18n.Errorf("services.session: restore or off")
 		}
+	case "detachable_terminals":
+		if value != "on" && value != "server" && value != "off" {
+			return i18n.Errorf("services.detachable_terminals: on, server or off")
+		}
 	default:
-		return i18n.Errorf("services: host_check, do_not_disturb, min_level, recordings, screenshots or session")
+		return i18n.Errorf("services: host_check, do_not_disturb, min_level, recordings, screenshots, session or detachable_terminals")
 	}
 	return nil
 }

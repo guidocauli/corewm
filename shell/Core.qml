@@ -767,7 +767,18 @@ Singleton {
     }
     // i comandi configurati possono avere argomenti: passano dalla shell
     function apriFileManager() { Quickshell.execDetached(["sh", "-c", config.file_manager]) }
-    function apriTerminale() { Quickshell.execDetached(["sh", "-c", config.terminal || "foot"]) }
+    // emulatori di terminale (linguetta Terminale, «Sgancia dalla sessione»)
+    readonly property var terminaliNoti: ["foot", "footclient", "kitty", "alacritty", "org.wezfurlong.wezterm", "xterm", "uxterm",
+        "org.gnome.terminal", "gnome-terminal", "org.gnome.console", "konsole", "org.kde.konsole", "xfce4-terminal",
+        "terminator", "tilix", "com.gexperts.tilix", "st", "urxvt", "ghostty", "com.mitchellh.ghostty", "corewm-scratch"]
+    function eTerminale(appId) {
+        const id = (appId || "").toLowerCase()
+        if (terminaliNoti.indexOf(id) >= 0) return true
+        const e = app(appId)
+        return !!(e && e.categories && e.categories.indexOf("TerminalEmulator") >= 0)
+    }
+    // il terminale predefinito: corewmctl terminal (sganciabile con ptscry)
+    function apriTerminale() { esegui(["terminal"]) }
     property bool sessioneAperta: false
 
     // Avvia un'app dal suo .desktop con corewmctl launch, che segue la
@@ -1779,6 +1790,34 @@ Singleton {
         property var poi: []
         command: [root.ctl, "session-save"]
         onExited: if (poi.length) Quickshell.execDetached(poi)
+    }
+
+    // --- terminali sganciabili (ptscry): sessioni, linger ------------------
+    // { enabled, linger, sessions: [{ name, detached, terminal_pid, cwd… }] };
+    // si rilegge quando serve (menu, linguetta), non di continuo
+    property var pty: ({ enabled: false, linger: true, sessions: [] })
+    readonly property var ptySganciati: (pty.sessions || []).filter(s => s.detached)
+    function aggiornaPty() { procPty.avvia() }
+    Chiamata {
+        id: procPty
+        command: [root.ctl, "--json", "pty", "list"]
+        alRisultato: function (d) { if (d) root.pty = d }
+    }
+    Timer { interval: 1500; running: true; onTriggered: procPty.avvia() }
+    // dopo sgancia, riaggancia, termina: la sessione cambia stato con calma
+    Timer { id: rileggiPty; interval: 900; onTriggered: procPty.avvia() }
+    function ptyFai(argv) {
+        procPtyFai.command = [root.ctl, "pty"].concat(argv)
+        procPtyFai.running = true
+    }
+    Process {
+        id: procPtyFai
+        stderr: StdioCollector { id: erroriPty }
+        onExited: (codice) => {
+            if (codice !== 0 && erroriPty.text.trim() !== "")
+                root.aggiungiEsterna({ source: "ptscry", type: "terminal", title: root.tr("ui.pty_errore"), text: erroriPty.text.trim().replace(/^corewmctl:\s*/, ""), urgency: "normal", level: "warning" })
+            rileggiPty.restart()
+        }
     }
 
     // --- registrazione dello schermo (corewmctl record, wf-recorder) ---------

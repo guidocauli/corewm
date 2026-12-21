@@ -160,6 +160,9 @@ Scenari, temi e lingue
                                 ricorda le finestre della sessione (la shell lo fa da sé);
                                 --restore/--no-restore: le riapre o no al prossimo login (una volta)
   session-restore [--force]     le riapre al login, con [services] session = "restore"
+  terminal                      apre il terminale predefinito (sganciabile con ptscry)
+  pty list|attach|detach|kill|linger
+                                terminali sganciabili: sessioni, riaggancia, sgancia, termina, linger
   scenario-save NOME [DESCR]    salva le finestre aperte (spazi, monitor, sessioni ssh)
                                 come scenario in scenarios.local.toml
   themes                        elenca i temi
@@ -2571,6 +2574,14 @@ hd_cam_nocapture = "senza cattura video"
 hd_consiglio_perm = "Webcam senza permessi di lettura: la sessione deve essere quella attiva del posto (logind, accesso dal greeter o dalla console) oppure l'utente nel gruppo video (sudo usermod -aG video $USER, poi un nuovo accesso)."
 hd_consiglio_ipu = "Telecamera MIPI (Intel IPU6/IPU7): non ha un nodo /dev/video leggibile direttamente, passa da libcamera o dai driver IPU6. Serve lo stack della telecamera IPU6 della distribuzione, che crea un nodo /dev/video normale (su Arch: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc e v4l2-relayd dall'AUR)."
 hd_consiglio_nodev = "Il kernel non vede nessuna telecamera (né USB né Intel IPU): controlla che sia attiva nel BIOS, con l'interruttore della privacy o con il tasto funzione (per esempio Fn+F10), poi «Cerca di nuovo»."
+pty_sgancia = "Sgancia dalla sessione"
+pty_sganciati = "SGANCIATI"
+pty_linger = "Tieni i task sganciati dopo il logout (linger)"
+pty_errore = "Terminali sganciabili"
+opt_pty = "TERMINALI SGANCIABILI"
+opt_pty_aiuto = "Il terminale aperto da Core:WM gira in una sessione ptscry: «Sgancia dalla sessione» (menu della finestra, menu del task) o il prefisso di ptscry seguito da d chiudono la finestra e lasciano il task in esecuzione, anche dopo il logout con il linger; la linguetta Terminale lo riaggancia. Chiudere la finestra chiude la sessione. Personali: sessioni dell'utente, senza server; Server: il server ptscry di sistema, con il suo audit. Serve ptscry."
+opt_pty_personali = "Personali"
+opt_pty_server = "Server"
 fm_formatta = "Formatta…"
 fm_formatta_disco = "Formatta disco…"
 fm_monta_apri = "Monta e apri"
@@ -3302,3 +3313,18 @@ hd_consiglio_nocapture = "Ci sono nodi /dev/video ma nessuno cattura video (solo
 "not authorized: %s" = "non autorizzato: %s"
 "udisks2: %s" = "udisks2: %s"
 "unknown option: %s" = "opzione sconosciuta: %s"
+"invalid terminal session name: %s (cw-…)" = "nome della sessione del terminale non valido: %s (cw-…)"
+"pty run|list|detach|attach|kill|linger" = "pty run|list|detach|attach|kill|linger"
+"pty %s NAME (cw-…)" = "pty %s NOME (cw-…)"
+"detachable terminals are off (ptscry missing or [services] detachable_terminals = off)" = "terminali sganciabili disattivati (manca ptscry o [services] detachable_terminals = off)"
+"no terminal session %s" = "nessuna sessione di terminale %s"
+"ptscry kill: %s" = "ptscry kill: %s"
+"pty linger on|off" = "pty linger on|off"
+"loginctl %s: %s" = "loginctl %s: %s"
+"ptscry list: %v" = "ptscry list: %v"
+"no detachable terminal in that window" = "in quella finestra non c'è un terminale sganciabile"
+"several terminal windows share process %d: detach from the keyboard (ptscry prefix, then d)" = "più finestre di terminale condividono il processo %d: sgancia da tastiera (prefisso di ptscry, poi d)"
+"no detachable terminal in process %d" = "nessun terminale sganciabile nel processo %d"
+"pty detach NAME|--pid PID|--window ID|--app APP --title TITLE" = "pty detach NOME|--pid PID|--window ID|--app APP --title TITOLO"
+"services.detachable_terminals: on, server or off" = "services.detachable_terminals: on, server o off"
+"services: host_check, do_not_disturb, min_level, recordings, screenshots, session or detachable_terminals" = "services: host_check, do_not_disturb, min_level, recordings, screenshots, session o detachable_terminals"

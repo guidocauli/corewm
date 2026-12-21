@@ -1609,6 +1609,14 @@ impl CoreWm {
         app.trim().is_empty() && self.da_xwayland(w)
     }
 
+    /// Il processo del client della finestra (SO_PEERCRED del socket Wayland):
+    /// per Core:WM i terminali sganciabili (ptscry) si riconoscono dal pid.
+    pub fn pid_di(&self, w: &Window) -> Option<i32> {
+        let t = w.toplevel()?;
+        let client = t.wl_surface().client()?;
+        client.get_credentials(&self.display_handle).ok().map(|c| c.pid)
+    }
+
     /// La finestra viene da xwayland-satellite (finestre X11)?
     pub fn da_xwayland(&self, w: &Window) -> bool {
         let Some(t) = w.toplevel() else { return false };

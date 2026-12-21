@@ -22,16 +22,22 @@ PanelWindow {
     readonly property real alta: Math.max(70, Math.min(134, (striscia.height - 40) / voci.length - 8))
 
     // terminali aperti (tutti gli spazi), per l'elenco della linguetta Terminale
-    readonly property var terminaliNoti: ["foot", "footclient", "kitty", "alacritty", "org.wezfurlong.wezterm", "xterm", "uxterm",
-        "org.gnome.terminal", "gnome-terminal", "org.gnome.console", "konsole", "org.kde.konsole", "xfce4-terminal",
-        "terminator", "tilix", "com.gexperts.tilix", "st", "urxvt", "ghostty", "com.mitchellh.ghostty", "corewm-scratch"]
+    // terminali sganciati (ptscry): riaggancia; senza linger non
+    // sopravvivono all'ultimo logout, e la voce lo propone
+    function vociSganciati() {
+        const l = Core.ptySganciati
+        if (l.length === 0) return []
+        const v = [{ separatore: true }, { text: Core.tr("ui.pty_sganciati"), titolo: true, active: false }]
+        for (const s of l) {
+            const n = s.name
+            const dove = (s.cwd || "").replace(/^\/home\/[^/]+/, "~")
+            v.push({ text: "↺ " + (dove || n) + "  ·  " + (s.cmd || "").split("/").pop(), azione: () => Core.ptyFai(["attach", n]) })
+        }
+        if (!Core.pty.linger) v.push({ text: "⚠ " + Core.tr("ui.pty_linger"), azione: () => Core.ptyFai(["linger", "on"]) })
+        return v
+    }
     function terminaliAperti() {
-        return ToplevelManager.toplevels.values.filter(t => {
-            const id = (t.appId || "").toLowerCase()
-            if (terminaliNoti.indexOf(id) >= 0) return true
-            const e = Core.app(t.appId)
-            return !!(e && e.categories && e.categories.indexOf("TerminalEmulator") >= 0)
-        })
+        return ToplevelManager.toplevels.values.filter(t => Core.eTerminale(t.appId))
     }
 
     readonly property var voci: [
@@ -139,13 +145,13 @@ PanelWindow {
                     // linguetta Terminale: fermandosi sopra compare l'elenco dei terminali aperti
                     onContainsMouseChanged: {
                         if (voce.modelData.id !== "terminal") return
-                        if (containsMouse) attesa.restart(); else attesa.stop()
+                        if (containsMouse) { Core.aggiornaPty(); attesa.restart() } else attesa.stop()
                     }
                 }
                 Timer {
                     id: attesa
                     interval: 450
-                    onTriggered: if (striscia.terminaliAperti().length > 0) terminali.apriSenzaFretta()
+                    onTriggered: if (striscia.terminaliAperti().length > 0 || Core.ptySganciati.length > 0) terminali.apriSenzaFretta()
                 }
                 MenuNext {
                     id: terminali
@@ -156,7 +162,7 @@ PanelWindow {
                     voci: voce.modelData.id !== "terminal" ? [] : striscia.terminaliAperti().map(t => ({
                         text: (t.activated ? "▸ " : "") + (t.title || t.appId) + (t.minimized ? " ·" : ""),
                         azione: () => t.activate()
-                    })).concat([{ separatore: true },
+                    })).concat(striscia.vociSganciati()).concat([{ separatore: true },
                                 { text: "+ " + Core.tr("ui.terminale_nuovo"), azione: () => Core.apriTerminale() }])
                 }
             }

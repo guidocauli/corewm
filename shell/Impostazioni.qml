@@ -323,6 +323,11 @@ FloatingWindow {
                     chiave: "services.session"; etichetta: "ui.opt_sessione"; aiuto: "ui.opt_sessione_aiuto"; predefinito: "off"
                     valori: [{ id: "restore", text: "ui.opt_sessione_ripristina" }, { id: "off", text: "ui.disattivo" }]
                 }
+                Scelta {
+                    width: colGen.width
+                    chiave: "services.detachable_terminals"; etichetta: "ui.opt_pty"; aiuto: "ui.opt_pty_aiuto"; predefinito: "on"
+                    valori: [{ id: "on", text: "ui.opt_pty_personali" }, { id: "server", text: "ui.opt_pty_server" }, { id: "off", text: "ui.disattivo" }]
+                }
                 Cursore {
                     width: colGen.width
                     chiave: "services.host_check"; etichetta: "ui.opt_host_controllo"; aiuto: "ui.opt_host_controllo_aiuto"; predefinito: "60"
