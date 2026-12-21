@@ -168,6 +168,11 @@ func ensurePtyHost(mode string) {
 	if mode == "server" || hostUp() {
 		return
 	}
+	// già avviato (con un socket_dir di ptscry che qui non si vede, per
+	// esempio): non si riprova a ogni terminale
+	if exec.Command("systemctl", "--user", "is-active", "--quiet", "corewm-ptscry-host.service").Run() == nil {
+		return
+	}
 	exe, err := exec.LookPath("ptscry")
 	if err != nil {
 		return
@@ -464,11 +469,31 @@ func ptyRun(mode, name string) error {
 	case <-time.After(150 * time.Millisecond):
 	}
 	st, _ := readPtyState(name)
+	mine := st.Wrapper == os.Getpid()
 	exists := ptscryCmd(mode, "status", name).Run() == nil
+	// altre finestre collegate alla stessa sessione: si lascia a loro
+	others := 0
+	if exists {
+		if l, err := ptyList(mode); err == nil {
+			for _, x := range l {
+				if x.Name == name {
+					others = x.Attached
+				}
+			}
+		}
+	}
 	switch {
 	case !exists:
 		// la shell è finita: niente da tenere
-		removePtyState(name)
+		if mine || st.Wrapper == 0 || !alive(st.Wrapper) {
+			removePtyState(name)
+		}
+	case others > 0:
+		// la sessione resta all'altra finestra; lo stato, se era il nostro,
+		// non dice più chi la mostra
+		if mine {
+			removePtyState(name)
+		}
 	case st.Detached:
 		// sganciata da Core:WM: la sessione resta, la finestra non c'è più
 		writePtyState(name, ptyState{Detached: true})

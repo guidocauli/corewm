@@ -39,7 +39,7 @@ Item {
     Component.onCompleted: { Core.caricaHost(); Core.controllaHost(); Core.caricaRexDesk() }
     Timer { interval: 30000; running: true; repeat: true; onTriggered: Core.controllaHost() }
     // RexDesk può cambiare mentre si guarda: si rilegge ogni tanto (file piccolo)
-    Timer { interval: 20000; running: Core.rexdesk.installed; repeat: true; onTriggered: Core.caricaRexDesk() }
+    Timer { interval: 20000; running: Core.rexdesk.installed && pag.visible; repeat: true; onTriggered: Core.caricaRexDesk() }
 
     // --- stato degli host -------------------------------------------------------
     function stato(n) {
