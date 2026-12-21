@@ -2197,6 +2197,13 @@ impl CoreWm {
     }
 
     pub fn commuta_fluttuante(&mut self, w: &Window) {
+        // una finestra che diventa fluttuante non resta massimizzata: prende
+        // la sua misura da fluttuante (a colonne torna anche fuori dalla
+        // colonna piena)
+        let diventa = self.finestra(w).map(|f| !f.fluttuante && f.massimizzata).unwrap_or(false);
+        if diventa {
+            self.imposta_massimizzata(w, false);
+        }
         let area = self.area_finestra(w);
         let Some(f) = self.finestra_mut(w) else { return };
         f.scelta = true;
