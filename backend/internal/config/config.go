@@ -589,7 +589,8 @@ func Load() (General, error) {
 			g.Margin = n
 		}
 	}
-	if g.GroupTasks != "auto" && g.GroupTasks != "always" && g.GroupTasks != "never" && g.GroupTasks != "category" {
+	if g.GroupTasks != "auto" && g.GroupTasks != "always" && g.GroupTasks != "never" && g.GroupTasks != "category" &&
+		g.GroupTasks != "host" && g.GroupTasks != "environment" {
 		g.GroupTasks = "auto"
 	}
 	if loc.Scale != nil {
@@ -781,8 +782,8 @@ func Set(key, value string, headerLine ...string) error {
 			l.WindowGradient = s
 		}
 	case "group_tasks":
-		if s != nil && *s != "auto" && *s != "always" && *s != "never" && *s != "category" {
-			return i18n.Errorf("group_tasks: auto, always, category or never, not %q", *s)
+		if s != nil && *s != "auto" && *s != "always" && *s != "never" && *s != "category" && *s != "host" && *s != "environment" {
+			return i18n.Errorf("group_tasks: auto, always, category, host, environment or never, not %q", *s)
 		}
 		l.GroupTasks = s
 	case "scale":

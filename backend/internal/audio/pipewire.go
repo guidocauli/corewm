@@ -178,7 +178,7 @@ func ParsePipewire(l []pwObject) State {
 				if icon == "" {
 					icon = strings.ToLower(pr["application.process.binary"])
 				}
-				s := Stream{ID: id, App: app, Icon: icon, Title: pr["media.name"], Volume: vol, Mute: mute}
+				s := Stream{ID: id, App: app, Icon: icon, Title: pr["media.name"], Volume: vol, Mute: mute, PID: atoiPid(pr["application.process.id"])}
 				if class == "Stream/Output/Audio" {
 					if d, ok := links[o.ID]; ok {
 						s.Device = strconv.Itoa(d)

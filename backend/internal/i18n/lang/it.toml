@@ -122,7 +122,7 @@ Host
                                 riga per evento
 
 Sistema
-  recent [N]                    documenti recenti (default 20)
+  recent [N] [--app ID]         documenti recenti (default 20; --app: aperti con quell'app)
   stats                         risorse della macchina
   open FILE|URL                 apre con l'app default (core-open, l'xdg-open
                                 di Core:WM); --takeover e --separate come per launch
@@ -142,6 +142,9 @@ Sistema
                                 legge i codici QR dello schermo (o di un'immagine) o ne fa uno
   term COMANDO...               esegue un comando nel terminale configurato
   launch ID [--action A] [FILE] lancia un'app dal suo .desktop (Exec, Terminal, azioni)
+  launch-log TAG [SINCE]        ultime righe scritte da un'app avviata da Core:WM (journal)
+  proc PID                      CPU e memoria di un processo e dei suoi figli (barra)
+  launcher-entries              avanzamento, contatori e attenzione pubblicati dalle app (segue)
                                 se è aperta in un'altra sessione: --takeover la chiude là,
                                 --separate la apre qui con un profilo a parte
   autostart [--list]            avvia le app di ~/.config/autostart e /etc/xdg/autostart
@@ -356,6 +359,8 @@ task_raggruppa_auto = "Raggruppamento: automatico"
 task_raggruppa_always = "Raggruppamento: per app"
 task_raggruppa_category = "Raggruppamento: per categoria"
 task_raggruppa_never = "Raggruppamento: mai"
+task_raggruppa_host = "Raggruppamento: per host"
+task_raggruppa_environment = "Raggruppamento: per ambiente"
 task_stile_tasselli = "Tasselli con il titolo"
 task_stile_icone = "Icone grandi"
 task_nuovo_cassetto = "Nuovo cassetto"
@@ -2579,6 +2584,15 @@ hd_cam_nocapture = "senza cattura video"
 hd_consiglio_perm = "Webcam senza permessi di lettura: la sessione deve essere quella attiva del posto (logind, accesso dal greeter o dalla console) oppure l'utente nel gruppo video (sudo usermod -aG video $USER, poi un nuovo accesso)."
 hd_consiglio_ipu = "Telecamera MIPI (Intel IPU6/IPU7): non ha un nodo /dev/video leggibile direttamente, passa da libcamera o dai driver IPU6. Serve lo stack della telecamera IPU6 della distribuzione, che crea un nodo /dev/video normale (su Arch: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc e v4l2-relayd dall'AUR)."
 hd_consiglio_nodev = "Il kernel non vede nessuna telecamera (né USB né Intel IPU): controlla che sia attiva nel BIOS, con l'interruttore della privacy o con il tasto funzione (per esempio Fn+F10), poi «Cerca di nuovo»."
+avvio_fallito = "%s non si è aperto"
+task_forza_chiusura = "Forza chiusura"
+task_forza_chiusura_bloccata = "Non risponde: forza chiusura"
+task_in_avvio = "%s: in avvio"
+task_non_risponde = "Non risponde"
+task_processi = "Processi in Monarch"
+task_recenti = "File recenti"
+task_risorse = "CPU %s%% · %s"
+task_termina = "Termina"
 file_vista_lista = "Lista"
 file_vista_icone = "Icone"
 file_vista_colonne = "Colonne"
@@ -2942,7 +2956,7 @@ hd_consiglio_nocapture = "Ci sono nodi /dev/video ma nessuno cattura video (solo
 "file.font_size: from 8 to 32 (px)" = "file.font_size: da 8 a 32 (px)"
 "file.preview_width: from 160 to 2000 (px)" = "file.preview_width: da 160 a 2000 (px)"
 "bar.tasks: tiles or icons" = "bar.tasks: tiles o icons"
-"group_tasks: auto, always, category or never, not %q" = "group_tasks: auto, always, category o never, non %q"
+"group_tasks: auto, always, category, host, environment or never, not %q" = "group_tasks: auto, always, category, host, environment o never, non %q"
 "theme-put: invalid JSON: %w" = "theme-put: JSON non valido: %w"
 "theme-put: unknown argument: %s" = "theme-put: argomento sconosciuto: %s"
 "theme-save TITLE [NAME]" = "theme-save TITOLO [NOME]"
@@ -3425,3 +3439,7 @@ hd_consiglio_nocapture = "Ci sono nodi /dev/video ma nessuno cattura video (solo
 "cannot move the hosts of %s to itself" = "non si spostano gli host di %s su sé stesso"
 "corewmctl: the detachable session did not start: plain shell (no detach); new terminals will not try for %d minutes (corewmctl pty list for details)" = "corewmctl: la sessione sganciabile non è partita: shell normale (non si sgancia); i terminali nuovi non riprovano per %d minuti (dettagli con corewmctl pty list)"
 "terminals without ptscry until %s: %s" = "terminali senza ptscry fino alle %s: %s"
+"launch-log: not a Core:WM tag: %s" = "launch-log: non è un identificativo di Core:WM: %s"
+"launch-log TAG [SINCE]" = "launch-log TAG [DA]"
+"invalid pid: %s" = "pid non valido: %s"
+"process %d not found" = "processo %d non trovato"

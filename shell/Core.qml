@@ -805,6 +805,139 @@ Singleton {
     // corewmctl lo dice (uscita 3) e si chiede cosa fare (finestra Istanza).
     // modo: "" (chiedi), "--takeover", "--separate", "--anyway"
     property var conflittoIstanza: null   // { id, azione, file, nome, conflitto }
+    // --- app in avvio: un segnaposto nella barra finché non compare la
+    // finestra (al massimo 20 s); se l'app esce prima senza finestre, le sue
+    // ultime righe (dal journal, corewmctl launch-log) in una notifica
+    // [{ id, chiave, nome, pids, since, log, dal }]
+    property var avvii: []
+    function avvioRegistrato(d) {
+        if (!d || !d.launched) return
+        // l'id senza .desktop, come lo usano DesktopEntries e le icone
+        const id = String(d.launched).replace(/\.desktop$/, "")
+        const a = app(id) || app(d.launched)
+        const nome = a && a.name ? a.name : id
+        avvii = avvii.filter(x => x.id !== id).concat([{ id: id, chiave: "a:" + id + ":" + Date.now(), nome: nome,
+            pids: d.pids || [], since: d.since || 0, log: d.log || "", dal: Date.now() }])
+    }
+    // una finestra nuova toglie il segnaposto della sua app (o del suo pid)
+    function avvioCompiuto(appId, pid) {
+        if (avvii.length === 0) return
+        const a = app(appId)
+        const id = a && a.id ? a.id : ""
+        const norma = x => String(x || "").toLowerCase().replace(/\.desktop$/, "")
+        const resto = avvii.filter(x => !(norma(x.id) === norma(appId) || (id && norma(x.id) === norma(id)) || (pid && x.pids.indexOf(pid) >= 0)))
+        if (resto.length !== avvii.length) avvii = resto
+    }
+    onTaskIonChanged: { for (const t of taskIon) avvioCompiuto(t.app, t.pid) }
+    Timer {
+        // ogni 2 s, solo con app in avvio: quali processi sono ancora vivi
+        interval: 2000; repeat: true
+        running: root.avvii.length > 0
+        onTriggered: {
+            const pids = []
+            for (const x of root.avvii) for (const p of x.pids) pids.push(String(p))
+            procVivi.command = ["sh", "-c", 'for p; do kill -0 "$p" 2>/dev/null && echo "$p"; done; true', "sh"].concat(pids)
+            procVivi.running = true
+        }
+    }
+    Process {
+        id: procVivi
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const vivi = text.split("\n").filter(x => x).map(Number)
+                const ora = Date.now()
+                const resto = []
+                for (const x of root.avvii) {
+                    const vivo = x.pids.some(p => vivi.indexOf(p) >= 0)
+                    // uscita senza finestre: forse ha passato il file a un'istanza
+                    // già aperta; se ha scritto qualcosa, lo si dice
+                    if (!vivo) { if (x.log) root.leggiAvvioFallito(x); continue }
+                    if (ora - x.dal > 20000) continue
+                    resto.push(x)
+                }
+                if (resto.length !== root.avvii.length) root.avvii = resto
+            }
+        }
+    }
+    function leggiAvvioFallito(x) {
+        const p = compLogAvvio.createObject(root, { command: [ctl, "--json", "launch-log", x.log, String(x.since)], avvio: x })
+        p.running = true
+    }
+    Component {
+        id: compLogAvvio
+        Process {
+            id: pla
+            property var avvio: null
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    try {
+                        const righe = (JSON.parse(text).lines || []).slice(-5)
+                        if (righe.length)
+                            root.aggiungiEsterna({ source: pla.avvio.nome, type: "app", title: root.tr("ui.avvio_fallito", pla.avvio.nome),
+                                                   text: righe.join("\n"), urgency: "normal", level: "warning" })
+                    } catch (e) {}
+                }
+            }
+            onExited: destroy()
+        }
+    }
+
+    // --- avanzamento, contatori e attenzione pubblicati dalle app
+    // (com.canonical.Unity.LauncherEntry): { "firefox.desktop": { count, progress, urgent } }
+    property var vociLauncher: ({})
+    Process {
+        id: procLauncher
+        command: [root.ctl, "launcher-entries"]
+        running: true
+        stdout: SplitParser {
+            onRead: riga => { try { root.vociLauncher = JSON.parse(riga) || {} } catch (e) {} }
+        }
+        onExited: riavvioLauncher.start()
+    }
+    Timer { id: riavvioLauncher; interval: 30000; onTriggered: procLauncher.running = true }
+    function launcherDi(t) {
+        if (!t) return null
+        const a = app(t.appId)
+        const k = a && a.id ? a.id : String(t.appId || "")
+        return vociLauncher[k] || vociLauncher[k + ".desktop"] || vociLauncher[k.replace(/\.desktop$/, "")] || null
+    }
+    // l'app della finestra suona (un flusso non in pausa né muto del suo
+    // processo, o con lo stesso nome)
+    function suonaTask(t, info) {
+        const pb = audio.playback || []
+        if (pb.length === 0) return false
+        const app = String(t.appId || "").toLowerCase()
+        return pb.some(s => !s.paused && !s.mute && ((info && info.pid && s.pid === info.pid)
+            || (app && (String(s.icon || "").toLowerCase() === app || String(s.app || "").toLowerCase() === app))))
+    }
+    // terminale sganciabile (sessione ptscry mostrata da quella finestra)
+    function ptyDelTask(info) {
+        if (!info || !info.pid || !pty.enabled) return null
+        return (pty.sessions || []).find(s => s.terminal_pid === info.pid) || null
+    }
+    // risorse del processo di una finestra (suggerimento): corewmctl proc
+    property var procTask: null      // { pid, name, cpu, rss, children… }
+    function leggiProc(pid) {
+        procTask = null
+        if (!pid) return
+        procInfo.command = [ctl, "--json", "proc", String(pid)]
+        procInfo.running = false
+        procInfo.running = true
+    }
+    Process {
+        id: procInfo
+        stdout: StdioCollector { onStreamFinished: { try { root.procTask = JSON.parse(text) } catch (e) { root.procTask = null } } }
+    }
+    // "CPU 4% · 410 MB" (con i processi figli)
+    function testoProc(p) {
+        if (!p) return ""
+        const mb = p.rss / 1048576
+        return tr("ui.task_risorse", Math.round(p.cpu), mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : Math.round(mb) + " MB")
+    }
+    function terminaProcesso(pid, forza) {
+        if (pid > 1) Quickshell.execDetached(["kill", forza ? "-KILL" : "-TERM", String(pid)])
+    }
+
     function lanciaId(id, azione, modo, file) {
         const argv = [ctl, "--json", "launch", id].concat(azione ? ["--action", azione] : []).concat(modo ? [modo] : []).concat(file || [])
         const p = compLancio.createObject(root, { command: argv, idApp: id, azione: azione, file: file || [] })
@@ -822,6 +955,7 @@ Singleton {
             function finito() { if (++fatti === 3) pl.destroy() }
             stdout: StdioCollector {
                 onStreamFinished: {
+                    if (text.indexOf("\"launched\"") >= 0) { try { root.avvioRegistrato(JSON.parse(text)) } catch (e) {} }
                     if (text.indexOf("conflict") >= 0) {
                         try {
                             const d = JSON.parse(text)
@@ -1017,6 +1151,22 @@ Singleton {
     }
     // --- spazi di lavoro e layout di tastiera: da corewmctl, che li chiede a ION
     property var spazi: []
+    // le finestre secondo ION, per la barra: { id, pid, app, title, workspace,
+    // monitor, urgent, captured, hung, minimized }
+    property var taskIon: []
+    // il monitor con il fuoco (quello dello spazio attivo)
+    readonly property string monitorAttivo: { const a = spazi.find(x => x.active); return a && a.output ? a.output : "" }
+    // la finestra di ION di un task della barra (wlr-foreign-toplevel non dà
+    // id né pid): stessa app e stesso titolo, o l'unica di quell'app
+    function infoTask(t) {
+        if (!t) return null
+        const app = String(t.appId || "").toLowerCase()
+        const l = taskIon.filter(x => String(x.app || "").toLowerCase() === app)
+        if (l.length === 1) return l[0]
+        return l.find(x => x.title === t.title) || null
+    }
+    // Mod+Ctrl+1…9 (ION): l'N-esimo task della barra del monitor con il fuoco
+    signal attivaTaskN(int n)
     // { layouts: [{ code, variant, name }], active }
     property var tastiera: ({ layouts: [], active: 0 })
     readonly property var layoutAttivo: tastiera.layouts[tastiera.active] || null
@@ -1029,7 +1179,11 @@ Singleton {
             onRead: riga => {
                 try {
                     const d = JSON.parse(riga) || {}
-                    root.spazi = d.workspaces || []; root.giroSpazi++
+                    // ogni parte solo se cambia (i titoli dei terminali cambiano spesso)
+                    const sp = d.workspaces || []
+                    if (JSON.stringify(sp) !== JSON.stringify(root.spazi)) { root.spazi = sp; root.giroSpazi++ }
+                    const tk = d.tasks || []
+                    if (JSON.stringify(tk) !== JSON.stringify(root.taskIon)) root.taskIon = tk
                     const t = d.keyboard || { layouts: [], active: 0 }
                     if (JSON.stringify(t) !== JSON.stringify(root.tastiera)) root.tastiera = t
                 } catch (e) { console.warn("corewm: stato di ION non valido", e) }

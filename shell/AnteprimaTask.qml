@@ -45,13 +45,16 @@ PopupWindow {
         apertura.stop()
         chiusura.restart()
     }
-    function chiudi() { apertura.stop(); chiusura.stop(); visible = false; voci = [] }
+    function chiudi() { apertura.stop(); chiusura.stop(); visible = false; voci = []; Core.procTask = null }
 
     Timer {
         id: apertura
         interval: Core.ritardoAnteprime
         onTriggered: {
             if (!ant.sulTask || !ant.finestre.length) return
+            // una finestra sola: anche CPU e memoria del suo processo
+            const info = ant.finestre.length === 1 ? Core.infoTask(ant.finestre[0]) : null
+            Core.leggiProc(info ? info.pid : 0)
             proc.command = [Core.ctl, "--json", "thumbnail", "--size", (ant.latoL * 2) + "x" + (ant.latoA * 2)]
                 .concat(ant.finestre.slice(0, 8).map(t => (t.appId || "") + "\t" + (t.title || "")))
             proc.running = false
@@ -144,6 +147,7 @@ PopupWindow {
                     text: Core.tr("ui.spazio", scheda.modelData.workspace % 100)
                           + (Quickshell.screens.length > 1 && scheda.modelData.monitor ? " · " + scheda.modelData.monitor : "")
                           + (scheda.modelData.minimized ? " · " + Core.tr("ui.sugg_ridotta") : "")
+                          + (Core.procTask && ant.voci.length === 1 ? " · " + Core.testoProc(Core.procTask) : "")
                     color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 10
                 }

@@ -1617,6 +1617,58 @@ impl CoreWm {
         client.get_credentials(&self.display_handle).ok().map(|c| c.pid)
     }
 
+    /// Ping ai client delle finestre (dal timer di un secondo): ogni
+    /// PING_OGNI un ping per client; senza risposta entro PING_ATTESA il
+    /// client non risponde (lo dice l'IPC, la barra lo mostra). Un ping in
+    /// sospeso non si ripete: smithay lo rifiuta.
+    pub fn controlla_ping(&mut self) {
+        use std::cell::RefCell;
+        let ora = std::time::Instant::now();
+        let mut visti: Vec<smithay::wayland::shell::xdg::ShellClient> = Vec::new();
+        for f in &self.finestre {
+            let Some(t) = f.window.toplevel() else { continue };
+            let c = t.client();
+            if visti.contains(&c) {
+                continue;
+            }
+            // la decisione dentro i dati del client; il ping fuori (send_ping
+            // prende lo stesso lock)
+            let manda = c
+                .with_data(|m| {
+                    m.insert_if_missing(|| RefCell::new(PingStato::default()));
+                    let mut p = m.get::<RefCell<PingStato>>().unwrap().borrow_mut();
+                    match p.inviato {
+                        Some(t0) => {
+                            if ora.duration_since(t0) > PING_ATTESA {
+                                p.muto = true;
+                            }
+                            false
+                        }
+                        None => p.risposta.is_none_or(|r| ora.duration_since(r) >= PING_OGNI),
+                    }
+                })
+                .unwrap_or(false);
+            if manda {
+                // anche se smithay ha già un ping in sospeso, si aspetta da ora
+                let _ = c.send_ping(smithay::utils::SERIAL_COUNTER.next_serial());
+                let _ = c.with_data(|m| {
+                    if let Some(p) = m.get::<RefCell<PingStato>>() {
+                        p.borrow_mut().inviato = Some(ora);
+                    }
+                });
+            }
+            visti.push(c);
+        }
+    }
+
+    /// Il client della finestra non risponde al ping?
+    pub fn non_risponde(&self, w: &Window) -> bool {
+        let Some(t) = w.toplevel() else { return false };
+        t.client()
+            .with_data(|m| m.get::<std::cell::RefCell<PingStato>>().is_some_and(|p| p.borrow().muto))
+            .unwrap_or(false)
+    }
+
     /// La finestra viene da xwayland-satellite (finestre X11)?
     pub fn da_xwayland(&self, w: &Window) -> bool {
         let Some(t) = w.toplevel() else { return false };
@@ -4072,4 +4124,31 @@ impl Drop for Lento {
             tracing::warn!("lento: {} {} {:.0} ms", self.cosa, self.dettaglio, d.as_secs_f64() * 1000.0);
         }
     }
+}
+
+// --- ping dei client (app che non rispondono) -------------------------------------
+pub const PING_OGNI: std::time::Duration = std::time::Duration::from_secs(3);
+pub const PING_ATTESA: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Stato del ping di un client xdg_wm_base (nei suoi dati utente)
+#[derive(Default)]
+pub struct PingStato {
+    /// ping in attesa di risposta, da quando
+    pub inviato: Option<std::time::Instant>,
+    /// ultima risposta
+    pub risposta: Option<std::time::Instant>,
+    /// nessuna risposta da più di PING_ATTESA
+    pub muto: bool,
+}
+
+/// Risposta al ping: il client è di nuovo vivo
+pub fn pong(c: &smithay::wayland::shell::xdg::ShellClient) {
+    let _ = c.with_data(|m| {
+        if let Some(p) = m.get::<std::cell::RefCell<PingStato>>() {
+            let mut p = p.borrow_mut();
+            p.inviato = None;
+            p.muto = false;
+            p.risposta = Some(std::time::Instant::now());
+        }
+    });
 }

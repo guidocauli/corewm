@@ -94,6 +94,9 @@ func TestPipewire(t *testing.T) {
 	if def != "cuffie" {
 		t.Errorf("uscita predefinita %q", def)
 	}
+	if st.Playback[0].PID == 0 {
+		t.Errorf("pid della riproduzione: %+v", st.Playback[0])
+	}
 	if st.Playback[0].App != "Musica" || st.Playback[0].Device == "" {
 		t.Errorf("riproduzione: %+v", st.Playback[0])
 	}

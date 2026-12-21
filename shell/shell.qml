@@ -120,6 +120,11 @@ ShellRoot {
         function move(dir: string): void { Core.sposta(dir) }
     }
     IpcHandler {
+        target: "tasks"
+        // Mod+Ctrl+1…9: l'N-esimo task della barra (del monitor con il fuoco)
+        function activate(n: int): void { Core.attivaTaskN(n) }
+    }
+    IpcHandler {
         target: "session"
         // menu di fine sessione (Super+Shift+Esc)
         function open(): void { Core.sessioneAperta = true }

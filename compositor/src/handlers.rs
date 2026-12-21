@@ -261,6 +261,11 @@ impl XdgShellHandler for CoreWm {
         self.disponi();
     }
 
+    // risposta al ping (state::controlla_ping): il client risponde di nuovo
+    fn client_pong(&mut self, client: smithay::wayland::shell::xdg::ShellClient) {
+        crate::state::pong(&client);
+    }
+
     fn toplevel_destroyed(&mut self, superficie: ToplevelSurface) {
         let Some(i) = self
             .finestre

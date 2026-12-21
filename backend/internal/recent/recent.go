@@ -21,6 +21,8 @@ type Document struct {
 	Path   string    `json:"path"`
 	Folder string    `json:"folder"`
 	Data   time.Time `json:"date"`
+	// Apps: le app che l'hanno aperto (nome e programma di Exec, in minuscolo)
+	Apps []string `json:"apps,omitempty"`
 }
 
 type xbel struct {
@@ -28,6 +30,10 @@ type xbel struct {
 		Href     string `xml:"href,attr"`
 		Modified string `xml:"modified,attr"`
 		Visited  string `xml:"visited,attr"`
+		Apps     []struct {
+			Name string `xml:"name,attr"`
+			Exec string `xml:"exec,attr"`
+		} `xml:"info>metadata>applications>application"`
 	} `xml:"bookmark"`
 }
 
@@ -72,12 +78,21 @@ func Read(path string, limit int) ([]Document, error) {
 		if m := parseDate(b.Modified); m.After(t) {
 			t = m
 		}
-		out = append(out, Document{
+		d := Document{
 			Name:   filepath.Base(u.Path),
 			Path:   u.Path,
 			Folder: filepath.Dir(u.Path),
 			Data:   t,
-		})
+		}
+		for _, a := range b.Apps {
+			if n := strings.ToLower(strings.TrimSpace(a.Name)); n != "" {
+				d.Apps = append(d.Apps, n)
+			}
+			if p := ExecProgram(a.Exec); p != "" {
+				d.Apps = append(d.Apps, p)
+			}
+		}
+		out = append(out, d)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Data.After(out[j].Data) })
 	if limit > 0 && len(out) > limit {
@@ -93,4 +108,48 @@ func parseDate(s string) time.Time {
 		}
 	}
 	return time.Time{}
+}
+
+// ExecProgram: il nome del programma di una riga Exec ("'mousepad %u'",
+// "/usr/bin/gimp-2.10 %U", "flatpak run org.gimp.GIMP" → mousepad, gimp-2.10,
+// org.gimp.gimp), in minuscolo
+func ExecProgram(exec string) string {
+	f := strings.Fields(strings.Trim(strings.TrimSpace(exec), `'"`))
+	if len(f) == 0 {
+		return ""
+	}
+	if filepath.Base(f[0]) == "flatpak" {
+		for _, x := range f[1:] {
+			if x != "run" && !strings.HasPrefix(x, "-") {
+				return strings.ToLower(x)
+			}
+		}
+	}
+	if filepath.Base(f[0]) == "env" {
+		for _, x := range f[1:] {
+			if !strings.Contains(x, "=") && !strings.HasPrefix(x, "-") {
+				return strings.ToLower(filepath.Base(x))
+			}
+		}
+	}
+	return strings.ToLower(filepath.Base(strings.Trim(f[0], `'"`)))
+}
+
+// ForApp: i documenti aperti con un'app (nome o programma, in minuscolo)
+func ForApp(docs []Document, names ...string) []Document {
+	out := []Document{}
+	for _, d := range docs {
+		trovato := false
+		for _, a := range d.Apps {
+			for _, n := range names {
+				if n != "" && a == n {
+					trovato = true
+				}
+			}
+		}
+		if trovato {
+			out = append(out, d)
+		}
+	}
+	return out
 }

@@ -122,7 +122,7 @@ Hosts
                                 line per event
 
 System
-  recent [N]                    recent documents (default 20)
+  recent [N] [--app ID]         recent documents (default 20; --app: opened with that app)
   stats                         machine resources
   open FILE|URL                 open with the default app (core-open, the Core:WM
                                 xdg-open); --takeover and --separate as for launch
@@ -142,6 +142,9 @@ System
                                 read the QR codes on screen (or in an image) or make one
   term COMMAND...               run a command in the configured terminal
   launch ID [--action A] [FILE] start an app from its .desktop (Exec, Terminal, actions)
+  launch-log TAG [SINCE]        last lines written by an app started by Core:WM (journal)
+  proc PID                      CPU and memory of a process and its children (taskbar)
+  launcher-entries              progress, counters and attention published by apps (follows)
                                 if open in another session: --takeover closes it there,
                                 --separate opens it here with a profile of its own
   autostart [--list]            start the apps in ~/.config/autostart and /etc/xdg/autostart
@@ -355,6 +358,8 @@ task_raggruppa_auto = "Grouping: automatic"
 task_raggruppa_always = "Grouping: by application"
 task_raggruppa_category = "Grouping: by category"
 task_raggruppa_never = "Grouping: never"
+task_raggruppa_host = "Grouping: by host"
+task_raggruppa_environment = "Grouping: by environment"
 task_stile_tasselli = "Tiles with title"
 task_stile_icone = "Large icons"
 task_nuovo_cassetto = "New drawer"
@@ -2574,6 +2579,15 @@ hd_cam_nocapture = "no video capture"
 hd_consiglio_perm = "Webcam without read permission: the session must be the active seat session (logind, login from the greeter or the console) or the user in the video group (sudo usermod -aG video $USER, then log in again)."
 hd_consiglio_ipu = "MIPI camera (Intel IPU6/IPU7): it has no directly readable /dev/video node, it goes through libcamera or the IPU6 drivers. The distribution's IPU6 camera stack is needed, which creates a normal /dev/video node (on Arch: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc and v4l2-relayd from the AUR)."
 hd_consiglio_nodev = "The kernel sees no camera at all (neither USB nor Intel IPU): check that it is enabled in the BIOS, with the privacy switch or the function key (for example Fn+F10), then «Search again»."
+avvio_fallito = "%s did not open"
+task_forza_chiusura = "Force close"
+task_forza_chiusura_bloccata = "Not responding: force close"
+task_in_avvio = "%s: starting"
+task_non_risponde = "Not responding"
+task_processi = "Processes in Monarch"
+task_recenti = "Recent files"
+task_risorse = "CPU %s%% · %s"
+task_termina = "Terminate"
 file_vista_lista = "List"
 file_vista_icone = "Icons"
 file_vista_colonne = "Columns"

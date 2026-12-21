@@ -57,6 +57,10 @@ type Window struct {
 	Tile     *Rect `json:"tile,omitempty"`
 	Activate bool  `json:"active"`
 	Urgent   bool  `json:"urgent"`
+	// Captured: tastiera catturata (console remote, VM); Hung: il client non
+	// risponde al ping da più di 5 s
+	Captured bool `json:"captured,omitempty"`
+	Hung     bool `json:"hung,omitempty"`
 }
 
 // Rect: rettangolo in coordinate globali.

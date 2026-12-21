@@ -61,6 +61,8 @@ type Stream struct {
 	Mute   bool   `json:"mute"`
 	Device string `json:"device"` // ID del dispositivo collegato
 	Paused bool   `json:"paused,omitempty"`
+	// PID: il processo dell'app (application.process.id), 0 se non si sa
+	PID int `json:"pid,omitempty"`
 }
 
 // Profile è un profilo di una scheda (stereo analogico, HDMI, A2DP…).

@@ -176,7 +176,7 @@ func (p *pulse) State() (State, error) {
 		if icon == "" {
 			icon = strings.ToLower(pr["application.process.binary"])
 		}
-		return Stream{ID: string(d.Index), App: app, Icon: icon, Title: pr["media.name"], Volume: d.Volume.percent(), Mute: d.Mute, Device: string(device), Paused: d.Corked}, true
+		return Stream{ID: string(d.Index), App: app, Icon: icon, Title: pr["media.name"], Volume: d.Volume.percent(), Mute: d.Mute, Device: string(device), Paused: d.Corked, PID: atoiPid(pr["application.process.id"])}, true
 	}
 	ins, err := p.list("sink-inputs")
 	if err != nil {
@@ -311,4 +311,19 @@ func (p *pulse) Watch(ctx context.Context, changed func()) error {
 		}
 	}
 	return c.Wait()
+}
+
+// atoiPid: il pid di application.process.id (0 se non è un numero)
+func atoiPid(v string) int {
+	n := 0
+	for _, c := range strings.TrimSpace(v) {
+		if c < '0' || c > '9' {
+			return 0
+		}
+		n = n*10 + int(c-'0')
+		if n > 1<<22 {
+			return 0
+		}
+	}
+	return n
 }

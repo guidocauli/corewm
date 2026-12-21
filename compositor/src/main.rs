@@ -278,6 +278,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 dati.svuota_ambienti();
             }
             dati.passo_alimentazione();
+            dati.controlla_ping();
             smithay::reexports::calloop::timer::TimeoutAction::ToDuration(std::time::Duration::from_secs(1))
         },
     )?;

@@ -373,17 +373,38 @@ func run(cmd string, args []string) error {
 		return cmdSSH(dir, cmd, args)
 
 	case "recent":
-		n := 20
-		if len(args) > 0 {
-			v, err := strconv.Atoi(args[0])
+		// recent [N] [--app ID]: con --app solo i documenti aperti con quell'app
+		n, app := 20, ""
+		for i := 0; i < len(args); i++ {
+			if args[i] == "--app" && i+1 < len(args) {
+				app = args[i+1]
+				i++
+				continue
+			}
+			v, err := strconv.Atoi(args[i])
 			if err != nil || v < 1 {
-				return i18n.E("cli.invalid_number", args[0])
+				return i18n.E("cli.invalid_number", args[i])
 			}
 			n = v
 		}
-		docs, err := recent.Read(recent.File(), n)
+		if app == "" {
+			docs, err := recent.Read(recent.File(), n)
+			if err != nil {
+				return err
+			}
+			return printJSON(docs)
+		}
+		docs, err := recent.Read(recent.File(), 0)
 		if err != nil {
 			return err
+		}
+		nomi := []string{strings.ToLower(strings.TrimSuffix(app, ".desktop"))}
+		if v, err := desktop.Find(app); err == nil {
+			nomi = append(nomi, strings.ToLower(v.Name), recent.ExecProgram(v.Exec))
+		}
+		docs = recent.ForApp(docs, nomi...)
+		if len(docs) > n {
+			docs = docs[:n]
 		}
 		return printJSON(docs)
 
@@ -893,7 +914,15 @@ func run(cmd string, args []string) error {
 			if st.Workspaces == nil {
 				st.Workspaces = []comp.Space{}
 			}
-			b, _ := json.Marshal(map[string]any{"workspaces": st.Workspaces, "keyboard": st.Keyboard})
+			// per la barra: quello che le finestre non dicono da sé (niente
+			// titoli né misure, che cambiano spesso)
+			tasks := []map[string]any{}
+			for _, w := range st.Windows {
+				tasks = append(tasks, map[string]any{"id": w.ID, "pid": w.PID, "app": w.App, "title": w.Title,
+					"workspace": w.Space, "monitor": w.Monitor, "urgent": w.Urgent, "captured": w.Captured,
+					"hung": w.Hung, "minimized": w.Minimized})
+			}
+			b, _ := json.Marshal(map[string]any{"workspaces": st.Workspaces, "keyboard": st.Keyboard, "tasks": tasks})
 			if string(b) != lastOne {
 				lastOne = string(b)
 				os.Stdout.Write(append(b, '\n'))
@@ -1029,6 +1058,15 @@ func run(cmd string, args []string) error {
 			file = append(file, args[i])
 		}
 		return launchMode(id, action, file, mode)
+
+	case "launch-log":
+		return cmdLaunchLog(args)
+
+	case "proc":
+		return cmdProc(args)
+
+	case "launcher-entries":
+		return cmdLauncherEntries(args)
 
 	case "autostart":
 		// avvio automatico XDG (~/.config/autostart, /etc/xdg/autostart);
@@ -1338,13 +1376,89 @@ func launchEntry(v *desktop.Entry, action string, file []string, extra []string)
 	if err != nil {
 		return err
 	}
+	pids := []int{}
+	tag := journalTag(v.ID)
 	for _, c := range cmds {
 		if len(extra) > 0 {
 			c = instances.Insert(c, extra)
 		}
-		if err := detachedIn(v.Path, c[0], c[1:]...); err != nil {
+		// l'uscita dell'app nel journal (systemd-cat fa exec: stesso pid),
+		// per dire perché un'app non si è aperta (launch-log)
+		if tag != "" {
+			c = append([]string{"systemd-cat", "-t", tag, "--stderr-priority=warning", "--"}, c...)
+		}
+		pid, err := startDetached(v.Path, c[0], c[1:]...)
+		if err != nil {
 			return err
 		}
+		pids = append(pids, pid)
+	}
+	if jsonOut {
+		return printJSON(map[string]any{"launched": v.ID, "pids": pids, "since": time.Now().Unix(), "log": tag})
+	}
+	return nil
+}
+
+// journalTag: l'identificativo nel journal dell'uscita di un'app ("" se
+// systemd-cat o il journal mancano: l'uscita va persa come prima)
+func journalTag(id string) string {
+	if _, err := exec.LookPath("systemd-cat"); err != nil {
+		return ""
+	}
+	if _, err := os.Stat("/run/systemd/journal/stdout"); err != nil {
+		return ""
+	}
+	t := []rune{}
+	for _, r := range strings.TrimSuffix(id, ".desktop") {
+		if r < 128 && (r == '.' || r == '-' || r == '_' || r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z') {
+			t = append(t, r)
+		} else {
+			t = append(t, '_')
+		}
+	}
+	if len(t) > 60 {
+		t = t[:60]
+	}
+	return "corewm-app-" + string(t)
+}
+
+// cmdLaunchLog: le ultime righe scritte da un'app avviata da Core:WM (dal
+// journal dell'utente, o da quello di sistema con le righe dell'utente)
+//   launch-log TAG [SINCE]   SINCE in secondi Unix
+func cmdLaunchLog(args []string) error {
+	if err := atLeast(args, 1, "launch-log TAG [SINCE]"); err != nil {
+		return err
+	}
+	tag := args[0]
+	if !strings.HasPrefix(tag, "corewm-app-") {
+		return i18n.Errorf("launch-log: not a Core:WM tag: %s", tag)
+	}
+	base := []string{"-t", tag, "-o", "cat", "-n", "8", "--no-pager", "-q"}
+	if len(args) > 1 {
+		if n, err := strconv.ParseInt(args[1], 10, 64); err == nil && n > 0 {
+			base = append(base, "--since=@"+strconv.FormatInt(n, 10))
+		}
+	}
+	righe := []string{}
+	for _, extra := range [][]string{{"--user"}, {"_UID=" + strconv.Itoa(os.Getuid())}} {
+		out, err := exec.Command("journalctl", append(extra, base...)...).Output()
+		if err != nil {
+			continue
+		}
+		for _, l := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+			if strings.TrimSpace(l) != "" {
+				righe = append(righe, l)
+			}
+		}
+		if len(righe) > 0 {
+			break
+		}
+	}
+	if jsonOut {
+		return printJSON(map[string]any{"lines": righe})
+	}
+	for _, l := range righe {
+		fmt.Println(l)
 	}
 	return nil
 }
@@ -1355,9 +1469,15 @@ func detached(name string, args ...string) error { return detachedIn("", name, a
 // staccatoIn avvia un programma in una cartella (Path delle voci .desktop),
 // in una sessione propria, senza aspettarlo.
 func detachedIn(dir, name string, args ...string) error {
+	_, err := startDetached(dir, name, args...)
+	return err
+}
+
+// startDetached: come detachedIn, con il pid del processo avviato
+func startDetached(dir, name string, args ...string) (int, error) {
 	path, err := exec.LookPath(name)
 	if err != nil {
-		return i18n.E("cli.not_in_path", filepath.Base(name))
+		return 0, i18n.E("cli.not_in_path", filepath.Base(name))
 	}
 	c := exec.Command(path, args...)
 	if dir != "" {
@@ -1368,9 +1488,10 @@ func detachedIn(dir, name string, args ...string) error {
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	c.Stdin, c.Stdout, c.Stderr = nil, nil, nil
 	if err := c.Start(); err != nil {
-		return err
+		return 0, err
 	}
-	return c.Process.Release()
+	pid := c.Process.Pid
+	return pid, c.Process.Release()
 }
 
 // Ambiente è l'aspetto dell'ambiente di un host: colore del contorno ed

@@ -111,8 +111,20 @@ pub struct Gesto {
     pub spazio: u32,
 }
 
+/// L'N-esimo task della barra (1…9), detto alla shell
+pub fn azione_task(n: u32) -> Option<Azione> {
+    const COMANDI: [&str; 9] = [
+        "tasks activate 1", "tasks activate 2", "tasks activate 3", "tasks activate 4", "tasks activate 5",
+        "tasks activate 6", "tasks activate 7", "tasks activate 8", "tasks activate 9",
+    ];
+    (1..=9).contains(&n).then(|| Azione::Shell(COMANDI[n as usize - 1]))
+}
+
 /// Le azioni che si possono legare a una scorciatoia personale ("action:NAME").
 pub fn azione_da_nome(n: &str) -> Option<Azione> {
+    if let Some(k) = n.strip_prefix("task-").and_then(|k| k.parse::<u32>().ok()) {
+        return azione_task(k);
+    }
     if let Some(k) = n.strip_prefix("workspace-").and_then(|k| k.parse::<u32>().ok()) {
         return (1..=7).contains(&k).then_some(Azione::Spazio(k));
     }
@@ -1338,6 +1350,9 @@ mod test {
         assert_eq!(azione_per(Keysym::Tab, false), Some(Azione::Esposizione(0)));
         assert_eq!(azione_per(Keysym::Tab, true), Some(Azione::Nido));
         assert_eq!(azione_da_nome("workspace-3"), Some(Azione::Spazio(3)));
+        assert_eq!(azione_da_nome("task-2"), Some(Azione::Shell("tasks activate 2")));
+        assert_eq!(azione_da_nome("task-0"), None);
+        assert_eq!(azione_task(9), Some(Azione::Shell("tasks activate 9")));
         assert_eq!(azione_da_nome("send-8"), None);
         assert_eq!(azione_da_nome("focus-down"), Some(Azione::Fuoco(0, 1)));
         assert_eq!(azione_da_nome("boh"), None);
@@ -1493,6 +1508,12 @@ impl CoreWm {
             if premuto && attivo {
                 // il simbolo del tasto al livello base (senza Shift)
                 let base = h.raw_syms().first().copied().unwrap_or(sym);
+                // Mod+Ctrl+1…9: l'N-esimo task della barra
+                if mods.ctrl && !mods.shift {
+                    if let Some(a) = base.key_char().and_then(|c| c.to_digit(10)).and_then(azione_task) {
+                        return FilterResult::Intercept(a);
+                    }
+                }
                 if let Some(a) = azione_per(base, mods.shift) {
                     return FilterResult::Intercept(a);
                 }
