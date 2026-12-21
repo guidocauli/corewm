@@ -17,6 +17,17 @@ for c in $comuni; do
         done
     done
 done
+# Monarch usa anche l'inventario della shell
+for c in $(sed -n 's/^COMUNI_MONARCH *:= *//p' Makefile); do
+    for nome in $(grep -o 'Core\.[A-Za-z_][A-Za-z0-9_]*' "shell/$c.qml" | sort -u | sed 's/^Core\.//'); do
+        for core in monarch/Core.qml shell/Core.qml; do
+            if ! grep -Eq "(property [a-z ]*\b$nome\b|function $nome\b|id: $nome\b)" "$core"; then
+                echo "comuni: shell/$c.qml usa Core.$nome, che manca in $core" >&2
+                errori=1
+            fi
+        done
+    done
+done
 # Inti usa anche altri componenti della shell
 for c in $(sed -n 's/^COMUNI_INTI *:= *//p' Makefile); do
     for nome in $(grep -o 'Core\.[A-Za-z_][A-Za-z0-9_]*' "shell/$c.qml" | sort -u | sed 's/^Core\.//'); do

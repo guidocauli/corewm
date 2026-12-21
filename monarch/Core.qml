@@ -208,6 +208,13 @@ Singleton {
     }
     function caricaHost() { procHost.avvia() }
     function controllaHost() { procStatoHost.avvia() }
+    // per l'inventario condiviso con le Impostazioni (shell/InventarioHost.qml)
+    property var ambientiDef: []
+    Chiamata { id: procAmbienti; command: [root.ctl, "--json", "envs"]; fatto: d => root.ambientiDef = d || [] }
+    function caricaAmbienti() { procAmbienti.avvia() }
+    function invCarica() { procHost.avvia(); procAmbienti.avvia() }
+    function invControlla() { procStatoHost.avvia() }
+    function invEsegui(argv, poi) { esegui(argv, poi) }
     readonly property var gruppi: {
         const g = {}
         for (const h of hosts) if (h.group) g[h.group] = true
@@ -217,18 +224,6 @@ Singleton {
         const g = {}
         for (const h of hosts) if (h.environment) g[h.environment] = true
         return Object.keys(g).sort()
-    }
-
-    // eliminazione di più host, uno dopo l'altro, da hosts.local.toml e da
-    // hosts.toml (copia in hosts.toml.bak); poi(errori) alla fine
-    function eliminaHost(nomi, poi) {
-        const l = nomi.slice()
-        let errori = 0
-        const passo = () => {
-            if (l.length === 0) { caricaHost(); if (poi) poi(errori); return }
-            esegui(["host-del", l.shift(), "--all"], c => { if (c !== 0) errori++; passo() })
-        }
-        passo()
     }
 
     // --- RexDesk: le sue connessioni ad albero (corewmctl rexdesk) -----------------

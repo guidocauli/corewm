@@ -220,14 +220,18 @@ FloatingWindow {
                 Column {
                     width: contenuto.col; spacing: 6
                     Titolo { text: Core.tr("ui.campo_ambiente") }
-                    Row {
+                    // gli ambienti delle Impostazioni → Ambienti, più "nessuno"
+                    Flow {
+                        width: parent.width
                         spacing: 6
                         Repeater {
-                            model: [["production", "ui.legenda_production"], ["test", "ui.legenda_test"], ["", "ui.ambiente_nessuno"]]
+                            model: (Core.ambientiDef || []).map(e => [e.name, e.label || Core.trAmbiente(e.name), e.color])
+                                .concat(opzioni.ambiente && !(Core.ambientiDef || []).some(e => e.name === opzioni.ambiente) ? [[opzioni.ambiente, opzioni.ambiente, ""]] : [])
+                                .concat([["", Core.tr("ui.ambiente_nessuno"), ""]])
                             Gettone {
                                 required property var modelData
-                                testo: Core.tr(modelData[1]).toUpperCase()
-                                colore: modelData[0] === "" ? Core.c.dim_text : Core.coloreHost({ state: modelData[0] })
+                                testo: String(modelData[1]).toUpperCase()
+                                colore: modelData[0] === "" ? Core.c.dim_text : (modelData[2] || Core.coloreHost({ state: modelData[0] }))
                                 accento: opzioni.ambiente === modelData[0]
                                 onPremuto: opzioni.ambiente = modelData[0]
                             }

@@ -268,6 +268,8 @@ Singleton {
     function coloreHost(h) {
         if (!h) return c.inactive_line
         if (h.color) return h.color
+        // il colore dell'ambiente (Impostazioni → Ambienti), se c'è
+        if (h.env_color && h.state !== "maintenance") return h.env_color
         if (h.state === "production") return c.production
         if (h.state === "test") return c.test
         if (h.state === "maintenance") return c.maintenance
@@ -374,6 +376,7 @@ Singleton {
         { id: "defaults", key: "ui.sez_predefinite" },
         { id: "notifications", key: "ui.sez_notifiche" },
         { id: "host",     key: "ui.sez_host" },
+        { id: "environments", key: "ui.sez_ambienti" },
         { id: "ssh",      key: "ui.sez_ssh" },
         { id: "scenarios",  key: "ui.sez_scenari" }
     ]
@@ -1690,7 +1693,46 @@ Singleton {
     Chiamata {
         id: procHosts
         command: [root.ctl, "--json", "hosts"]
-        alRisultato: function (d) { root.hosts = d || [] }
+        alRisultato: function (d) { root.hosts = d || []; procAmbienti.avvia() }
+    }
+    // --- inventario condiviso con Monarch (InventarioHost.qml) e ambienti -----
+    property var ambientiDef: []
+    // dialogo dell'inventario aperto: Esc non chiude le Impostazioni
+    property bool modaleInventario: false
+    // host da mostrare all'apertura dell'inventario (Vai a…)
+    property string hostInventario: ""
+    Chiamata {
+        id: procAmbienti
+        command: [root.ctl, "--json", "envs"]
+        alRisultato: function (d) { root.ambientiDef = d || [] }
+    }
+    function caricaAmbienti() { procAmbienti.avvia() }
+    // nome di un ambiente senza etichetta: la traduzione di quelli di serie
+    function trAmbiente(n) { const k = "ui.legenda_" + n, t = tr(k); return t !== k ? t : n }
+    function invCarica() { procHosts.avvia() }
+    // subito, senza aspettare il giro di hosts-status --watch (o se è spento)
+    function invControlla() {
+        if (procStato.running) { procStato.running = false; procStato.running = true }
+        else procStatoUnaVolta.avvia()
+    }
+    Chiamata {
+        id: procStatoUnaVolta
+        command: [root.ctl, "--json", "hosts-status"]
+        alRisultato: function (d) { const m = {}; for (const s of (d || [])) m[s.host] = s; root.statoHost = m }
+    }
+    // un comando con l'esito: poi(codice); l'errore va nella barra di stato
+    function invEsegui(argv, poi) {
+        const p = cAzioneInv.createObject(root, { command: [ctl].concat(argv), poi: function (c) { if (poi) poi(c); p.destroy() } })
+        p.running = true
+    }
+    Component {
+        id: cAzioneInv
+        Process {
+            id: az
+            property var poi: null
+            stderr: StdioCollector { onStreamFinished: if (text.trim()) root.errore = text.trim().replace(/^corewmctl:\s*/, "") }
+            onExited: (codice) => { if (codice === 0) root.errore = ""; if (az.poi) az.poi(codice) }
+        }
     }
     Chiamata {
         id: procRecenti

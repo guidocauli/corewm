@@ -356,6 +356,8 @@ func run(cmd string, args []string) error {
 		return cmdSnippet(dir, args)
 	case "terminal":
 		return cmdTerm(args)
+	case "envs", "env-set", "env-rename", "env-del":
+		return cmdEnv(cmd, args)
 	case "rexdesk":
 		return cmdRexDesk(args)
 	case "pty":
@@ -1427,6 +1429,14 @@ func environmentOf(dir string, inv *hosts.Inventory, name string) Environment {
 	g, _ := config.Load()
 	t, _ := loadTheme(g, themes.Active(dir, g.Theme))
 	a := Environment{Host: name, State: h.State, Kind: h.Kind, Color: h.Color, Background: t.Colors.Background}
+	// un ambiente senza evidenziazione non colora le barre del titolo (la
+	// manutenzione e il colore dell'host sì)
+	if a.Color == "" && h.State != "maintenance" && h.Environment != "" && !h.EnvHighlight {
+		return a
+	}
+	if a.Color == "" && h.State != "maintenance" {
+		a.Color = h.EnvColor
+	}
 	if a.Color == "" {
 		switch h.State {
 		case "production":
@@ -1443,6 +1453,9 @@ func environmentOf(dir string, inv *hosts.Inventory, name string) Environment {
 	text := h.State
 	if k := "ui.legenda_" + h.State; i18n.T(k) != k {
 		text = i18n.T(k)
+	}
+	if h.State != "maintenance" && h.EnvLabel != "" {
+		text = h.EnvLabel
 	}
 	if text == "" {
 		text = h.Name

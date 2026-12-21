@@ -104,6 +104,10 @@ Hosts
   ssh NAME                      open a terminal with ssh to the host
   focus                         host of the focused window
   host-del NAME [--local|--all] remove a host added by Core:WM (--all: also from hosts.toml, copy in hosts.toml.bak)
+  envs                          list the environments (JSON: label, color, confirmation, hosts)
+  env-set NAME [FIELD=VALUE...] create or change an environment (label, color, confirm, highlight)
+  env-rename OLD NEW            rename an environment created by Core:WM, with its hosts
+  env-del NAME [--move OTHER|--none] delete an environment; its hosts go to OTHER or without environment
   rexdesk                       RexDesk connections as a tree (JSON)
   hosts-status [--watch S]      whether hosts answer (ssh port, then ping); with
                                 --watch repeat every S seconds
@@ -2570,6 +2574,33 @@ hd_cam_nocapture = "no video capture"
 hd_consiglio_perm = "Webcam without read permission: the session must be the active seat session (logind, login from the greeter or the console) or the user in the video group (sudo usermod -aG video $USER, then log in again)."
 hd_consiglio_ipu = "MIPI camera (Intel IPU6/IPU7): it has no directly readable /dev/video node, it goes through libcamera or the IPU6 drivers. The distribution's IPU6 camera stack is needed, which creates a normal /dev/video node (on Arch: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc and v4l2-relayd from the AUR)."
 hd_consiglio_nodev = "The kernel sees no camera at all (neither USB nor Intel IPU): check that it is enabled in the BIOS, with the privacy switch or the function key (for example Fn+F10), then «Search again»."
+sez_ambienti = "ENVIRONMENTS"
+mo_inv_tutti_gruppi = "All groups"
+inv_altro = "RexDesk"
+inv_colore = "Color"
+inv_elenco = "List"
+inv_conferma_titolo = "Connect to %s?"
+inv_conferma_testo = "The host belongs to the environment %s, which asks for confirmation before connecting."
+amb_intro = "Environments classify the hosts: each one has a label, a color for the title bars of its windows and, if needed, a confirmation before connecting. production and test are always present; the others are created here (hosts.local.toml) or declared in hosts.toml as [environment.NAME]."
+amb_nuovo = "New environment"
+amb_nome_aiuto = "Letters, digits, . _ - (for example: staging, dr-site)"
+amb_nome_non_valido = "Invalid or already used name"
+amb_crea = "Create"
+amb_host = "%s hosts"
+amb_di_serie = "Default"
+amb_conferma_breve = "confirmation"
+amb_etichetta = "Label"
+amb_etichetta_aiuto = "Shown in the title bars and in the inventory. Empty: %s"
+amb_conferma = "Confirm before connecting"
+amb_conferma_aiuto = "Connecting from the inventory to a host of this environment asks for confirmation first."
+amb_evidenzia = "Highlight"
+amb_evidenzia_aiuto = "Title bars of the windows on these hosts take the environment's color and label."
+amb_rinomina = "Name"
+amb_rinomina_fai = "Rename"
+amb_in_hosts_toml = "Declared in hosts.toml: rename or delete it there. Label, color and options can be changed here."
+amb_sposta_nessuno = "Hosts without environment"
+amb_sposta_in = "Hosts to %s"
+amb_elimina_aiuto = "%s hosts use this environment: choose where to move them before deleting it."
 mo_inv_nuovo = "New host"
 mo_inv_tutti = "All"
 mo_inv_online = "Online"

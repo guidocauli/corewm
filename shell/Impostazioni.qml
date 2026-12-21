@@ -28,7 +28,8 @@ FloatingWindow {
     // sezioni in file a parte
     readonly property var fileSezioni: ({ ssh: "ImpSsh.qml", schermi: "ImpSchermi.qml", workspaces: "ImpSpazi.qml", input: "ImpInput.qml",
         shortcuts: "ImpScorciatoie.qml", defaults: "ImpPredefinite.qml", notifications: "ImpNotifiche.qml",
-        scenarios: "ImpScenari.qml", power: "ImpAlimentazione.qml", audio: "ImpAudio.qml" })
+        scenarios: "ImpScenari.qml", power: "ImpAlimentazione.qml", audio: "ImpAudio.qml",
+        host: "ImpHost.qml", environments: "ImpAmbienti.qml" })
 
     function chiudi() { Core.impostazioniAperte = false }
 
@@ -56,13 +57,13 @@ FloatingWindow {
         for (const x of sezioni) r.push({ tipo: Core.tr("ui.imp_meta_sezione"), testo: Core.tr(x.key), azione: () => Core.sezione = x.id })
         for (const k in collegamenti)
             for (const c of collegamenti[k]) r.push({ tipo: Core.tr("ui.imp_meta_app"), testo: Core.tr(c[0]), azione: c[1] })
-        for (const h of (Core.hosts || [])) r.push({ tipo: Core.tr("ui.imp_meta_host"), testo: h.name || "", azione: () => { Core.sezione = "host" } })
+        for (const h of (Core.hosts || [])) r.push({ tipo: Core.tr("ui.imp_meta_host"), testo: h.name || "", azione: () => { Core.hostInventario = h.name; Core.sezione = "host" } })
         return r.filter(x => x.testo)
     }
 
     Shortcut {
         sequence: "Escape"
-        enabled: finestra.aperto && !Core.opzioniAperte && !sceltaFile.visible && !vaiA.visible
+        enabled: finestra.aperto && !Core.opzioniAperte && !sceltaFile.visible && !vaiA.visible && !Core.modaleInventario
         onActivated: finestra.chiudi()
     }
 
@@ -156,7 +157,6 @@ FloatingWindow {
                 active: !finestra.fileSezioni[Core.sezione]
                 sourceComponent: Core.sezione === "appearance" ? sezAspetto
                                : Core.sezione === "app" ? sezApp
-                               : Core.sezione === "host" ? sezHost
                                : Core.sezione === "bar" ? sezBarra
                                : sezGenerale
             }
@@ -1309,152 +1309,6 @@ FloatingWindow {
                     Pulsante {
                         testo: Core.tr("ui.barra_ripristina")
                         onPremuto: Core.salvaConfig("bar", "")
-                    }
-                }
-            }
-        }
-    }
-
-    // ============================================================ HOST
-    Component {
-        id: sezHost
-        Item {
-            id: sh
-            property string ambiente: ""
-            property string protocollo: "ssh"
-
-            function aggiungi() {
-                const nome = nomeNuovo.testo.trim()
-                if (!nome) { nomeNuovo.errore = true; Core.errore = Core.tr("ui.nome_obbligatorio"); return }
-                if (!/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(nome)) { nomeNuovo.errore = true; Core.errore = Core.tr("ui.nome_non_valido"); return }
-                if (Core.hosts.some(h => h.name.toLowerCase() === nome.toLowerCase())) {
-                    nomeNuovo.errore = true; Core.errore = Core.tr("ui.host_esiste"); return
-                }
-                const campi = {}
-                if (indNuovo.testo.trim()) campi.address = indNuovo.testo.trim()
-                if (utNuovo.testo.trim()) campi.user = utNuovo.testo.trim()
-                if (sh.ambiente) campi.environment = sh.ambiente
-                // un indirizzo con lo schema (https://…) dà già il protocollo
-                if (sh.protocollo !== "ssh" && indNuovo.testo.indexOf("://") < 0) campi.protocol = sh.protocollo
-                if (Object.keys(campi).length === 0) campi.address = nome
-                Core.salvaHost(nome, campi)
-                nomeNuovo.testo = ""; indNuovo.testo = ""; utNuovo.testo = ""; sh.ambiente = ""; sh.protocollo = "ssh"
-            }
-
-            // nuovo host
-            Column {
-                id: nuovo
-                width: parent.width
-                spacing: 10
-                Text {
-                    text: Core.tr("ui.host_nuovo")
-                    color: Core.c.accent
-                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 2
-                }
-                Row {
-                    width: parent.width
-                    spacing: 10
-                    readonly property real terzo: (width - 20) / 3
-                    CampoTesto { id: nomeNuovo; width: parent.terzo; etichetta: Core.tr("ui.campo_nome"); onInvio: sh.aggiungi() }
-                    CampoTesto { id: indNuovo; width: parent.terzo; etichetta: Core.tr("ui.campo_indirizzo"); onInvio: sh.aggiungi() }
-                    CampoTesto { id: utNuovo; width: parent.terzo; etichetta: Core.tr("ui.campo_utente"); onInvio: sh.aggiungi() }
-                }
-                Row {
-                    spacing: 6
-                    Repeater {
-                        model: [["production", "ui.legenda_production"], ["test", "ui.legenda_test"], ["", "ui.ambiente_nessuno"]]
-                        Pulsante {
-                            required property var modelData
-                            testo: Core.tr(modelData[1])
-                            colore: modelData[0] === "" ? Core.c.dim_text : Core.coloreHost({ state: modelData[0] })
-                            accento: sh.ambiente === modelData[0]
-                            onPremuto: sh.ambiente = modelData[0]
-                        }
-                    }
-                    Item { width: 20; height: 1 }
-                    Pulsante { testo: Core.tr("ui.aggiungi"); accento: true; onPremuto: sh.aggiungi() }
-                }
-                Row {
-                    spacing: 6
-                    Repeater {
-                        model: ["ssh", "sftp", "ftp", "http", "https"]
-                        Pulsante {
-                            required property var modelData
-                            implicitHeight: 28; dimensione: 12
-                            testo: modelData.toUpperCase()
-                            accento: sh.protocollo === modelData
-                            onPremuto: sh.protocollo = modelData
-                        }
-                    }
-                }
-                Text {
-                    width: parent.width; wrapMode: Text.WordWrap
-                    text: Core.tr("ui.host_proto_aiuto")
-                    color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
-                }
-            }
-
-            Rectangle {
-                id: sep
-                anchors { top: nuovo.bottom; topMargin: 16 }
-                width: parent.width; height: 1
-                color: Core.c.inactive_line
-            }
-
-            // elenco
-            ListView {
-                anchors { top: sep.bottom; topMargin: 10; bottom: parent.bottom; left: parent.left; right: parent.right }
-                clip: true
-                spacing: 4
-                model: Core.hosts
-                delegate: Rectangle {
-                    id: rh
-                    required property var modelData
-                    width: ListView.view.width; height: 40
-                    color: Core.c.surface
-                    Hex {
-                        x: 10; anchors.verticalCenter: parent.verticalCenter
-                        width: 16; height: 14
-                        riempimento: Core.coloreHost(rh.modelData)
-                    }
-                    Icona {
-                        x: 34; anchors.verticalCenter: parent.verticalCenter
-                        lato: 18
-                        source: Core.iconaHost(rh.modelData)
-                    }
-                    Column {
-                        x: 60; anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 60 - azioni.width - 16
-                        Text {
-                            width: parent.width; elide: Text.ElideRight
-                            text: rh.modelData.name + "   " + rh.modelData.address
-                            color: Core.c.text
-                            font.family: Core.fontMono; font.pixelSize: 13
-                        }
-                        Text {
-                            text: Core.tr(rh.modelData.origin === "local" ? "ui.host_locale"
-                                        : rh.modelData.origin === "both" ? "ui.host_entrambi" : "ui.host_da_file")
-                            color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 10
-                        }
-                    }
-                    Row {
-                        id: azioni
-                        anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
-                        spacing: 4
-                        Pulsante {
-                            implicitHeight: 26
-                            testo: Core.tr("ui.modifica")
-                            onPremuto: Core.apriOpzioni(rh.modelData)
-                        }
-                        Pulsante {
-                            implicitHeight: 26
-                            visible: rh.modelData.origin !== "primary"
-                            colore: Core.c.critical
-                            testo: Core.tr(rh.modelData.origin === "both" ? "ui.ripristina" : "ui.elimina")
-                            onPremuto: Core.eliminaHost(rh.modelData.name, rh.modelData.origin === "both")
-                        }
                     }
                 }
             }

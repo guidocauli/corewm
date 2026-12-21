@@ -61,6 +61,8 @@ type Rule struct {
 type File struct {
 	Rules []Rule             `toml:"rule,omitempty"`
 	Host  map[string]*Fields `toml:"host,omitempty"`
+	// Environments: [environment.NOME] (ambienti.go)
+	Environments map[string]*EnvFields `toml:"environment,omitempty"`
 }
 
 // Host è un host risolto, pronto per la shell.
@@ -85,6 +87,12 @@ type Host struct {
 	// Stato è l'ambiente effettivo per il colore: "manutenzione" se il flag
 	// è acceso, altrimenti Ambiente.
 	State string `json:"state"`
+	// Dall'ambiente (ambienti.go): colore ("" = tema), etichetta, conferma
+	// prima di connettersi, evidenziazione delle barre del titolo.
+	EnvColor     string `json:"env_color"`
+	EnvLabel     string `json:"env_label"`
+	EnvConfirm   bool   `json:"env_confirm"`
+	EnvHighlight bool   `json:"env_highlight"`
 	// Noto è vero se l'host compare esplicitamente in uno dei file.
 	Known bool `json:"known"`
 	// Origine: "principale" (hosts.toml), "locale" (solo hosts.local.toml),
@@ -318,6 +326,10 @@ func (inv *Inventory) Resolve(name string) Host {
 	if h.Maintenance {
 		h.State = "maintenance"
 	}
+	if h.Environment != "" {
+		e := inv.Env(h.Environment)
+		h.EnvColor, h.EnvLabel, h.EnvConfirm, h.EnvHighlight = e.Color, e.Label, e.Confirm, e.Highlight
+	}
 	return h
 }
 
@@ -513,5 +525,7 @@ var Schema = func() *compat.Schema {
 	return &compat.Schema{Children: map[string]*compat.Schema{
 		"host": {Free: true, Children: map[string]*compat.Schema{"*": voce}},
 		"rule": voce,
+		// i nomi degli ambienti restano come sono scritti
+		"environment": {Free: true},
 	}}
 }()

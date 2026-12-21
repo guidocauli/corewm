@@ -18,6 +18,8 @@ SCEGLIDIR   := $(PREFIX)/share/corewm/scegli
 # l'ambiente Python si prepara con corewm-handy setup o dall'interfaccia)
 HANDYDIR    := $(PREFIX)/share/corewm/handy
 INTIDIR     := $(PREFIX)/share/corewm/inti
+# componenti della shell usati anche da Monarch, oltre ai COMUNI
+COMUNI_MONARCH := InventarioHost
 # componenti della shell usati anche da Inti, oltre ai COMUNI
 COMUNI_INTI := Titoletto SelettoreColore
 # componenti della shell usati anche da Core:File
@@ -230,7 +232,7 @@ monarch-files:
 	rm -rf $(DESTDIR)$(MONARCHDIR)
 	install -d $(DESTDIR)$(MONARCHDIR)
 	install -m644 monarch/*.qml $(DESTDIR)$(MONARCHDIR)/
-	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(MONARCHDIR)/; done
+	@for c in $(COMUNI) $(COMUNI_MONARCH); do install -m644 shell/$$c.qml $(DESTDIR)$(MONARCHDIR)/; done
 	sed 's|@QML@|$(MONARCHDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' monarch/corewm-monarch > $(DESTDIR)$(PREFIX)/bin/corewm-monarch
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-monarch
 	sed 's|^Exec=corewm-monarch|Exec=$(PREFIX)/bin/corewm-monarch|; s|^TryExec=corewm-monarch|TryExec=$(PREFIX)/bin/corewm-monarch|' \
