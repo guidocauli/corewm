@@ -610,6 +610,8 @@ func run(cmd string, args []string) error {
 		return cmdPrint(args)
 	case "keys":
 		return cmdKeys(args)
+	case "backup":
+		return cmdBackup(args)
 	case "pass":
 		return cmdPass(args)
 	case "scan":

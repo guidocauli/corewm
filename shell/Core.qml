@@ -378,6 +378,7 @@ Singleton {
         { id: "updates", key: "ui.sez_aggiornamenti" },
         { id: "printers", key: "ui.sez_stampanti" },
         { id: "keyring", key: "ui.sez_portachiavi" },
+        { id: "backup", key: "ui.sez_backup" },
         { id: "shortcuts", key: "ui.sez_scorciatoie" },
         { id: "defaults", key: "ui.sez_predefinite" },
         { id: "notifications", key: "ui.sez_notifiche" },

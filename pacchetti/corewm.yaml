@@ -97,6 +97,7 @@ overrides:
       - sane-utils
       - pass
       - gnome-keyring
+      - restic
     suggests:
       - corewm-cal
       - corewm-zettel
@@ -114,6 +115,7 @@ overrides:
       - sane-airscan
       - printer-driver-cups-pdf
       - keepassxc
+      - rclone
   rpm:
     depends:
       - corewm-common = ${VERSIONE}-1
@@ -164,6 +166,7 @@ overrides:
       - sane-backends
       - pass
       - gnome-keyring
+      - restic
       - (dnf5-plugins or dnf-plugins-core)
       - python3-dnf-plugin-post-transaction-actions
     suggests:
@@ -183,6 +186,7 @@ overrides:
       - sane-airscan
       - cups-pdf
       - keepassxc
+      - rclone
   archlinux:
     depends:
       - corewm-common
@@ -231,6 +235,7 @@ overrides:
       - "sane: scanners (scanimage)"
       - "pass: passwords in Settings → Keyring"
       - "gnome-keyring: secret service for app passwords"
+      - "restic: backups in Settings → Backup"
       - "pacman-contrib: update check without touching the pacman databases (checkupdates)"
     suggests:
       - "corewm-cal: calendar"
@@ -249,3 +254,4 @@ overrides:
       - "sane-airscan: network scanners (eSCL, WSD)"
       - "cups-pdf: print to PDF"
       - "keepassxc: password manager and secret service"
+      - "rclone: backups to cloud storage and remote services"
