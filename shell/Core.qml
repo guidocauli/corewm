@@ -375,6 +375,7 @@ Singleton {
         { id: "network", key: "ui.sez_rete" },
         { id: "bluetooth", key: "ui.sez_bluetooth" },
         { id: "system", key: "ui.sez_sistema" },
+        { id: "updates", key: "ui.sez_aggiornamenti" },
         { id: "shortcuts", key: "ui.sez_scorciatoie" },
         { id: "defaults", key: "ui.sez_predefinite" },
         { id: "notifications", key: "ui.sez_notifiche" },
@@ -1715,6 +1716,32 @@ Singleton {
     Timer { id: riavvioStato; interval: 10000; onTriggered: procStato.running = root.ogniControllo > 0 }
     // intervallo cambiato nelle Impostazioni: si riparte con quello nuovo
     onOgniControlloChanged: { procStato.running = false; if (ogniControllo > 0) riavvioStato.restart(); else statoHost = ({}) }
+    // --- aggiornamenti ([services] update_check: daily, il default, o off) ---
+    // Un controllo dieci minuti dopo l'avvio e poi ogni giorno (corewmctl pkg
+    // updates, da utente); una notifica quando gli aggiornamenti crescono.
+    // Impostazioni → Aggiornamenti aggiorna gli stessi dati.
+    readonly property bool controlloAggiornamenti: (config.services || {}).update_check !== "off"
+    property var aggiornamenti: null          // { updates, warnings, reboot }
+    property int aggiornamentiNotificati: 0
+    // daImpostazioni: la pagina è aperta, niente notifica
+    function leggiAggiornamenti(d, daImpostazioni) {
+        aggiornamenti = d
+        const n = (d.updates || []).length
+        if (n > aggiornamentiNotificati && controlloAggiornamenti && !daImpostazioni)
+            aggiungiEsterna({ source: "updates", type: "updates", title: tr("ui.agg_titolo_notifica"), text: tr("ui.agg_notifica", n), urgency: "normal", level: "notice" })
+        aggiornamentiNotificati = n
+    }
+    Process {
+        id: procAggiornamenti
+        command: [root.ctl, "--json", "pkg", "updates"]
+        stdout: StdioCollector { onStreamFinished: { try { root.leggiAggiornamenti(JSON.parse(text)) } catch (e) {} } }
+    }
+    Timer {
+        id: tAggiornamenti
+        interval: 600000; repeat: true
+        running: root.controlloAggiornamenti
+        onTriggered: { interval = 86400000; if (!procAggiornamenti.running) procAggiornamenti.running = true }
+    }
     // Clic su una notifica D-Bus (o su una sua azione): l'app riceve
     // ActionInvoked e si apre al punto giusto (il client di posta sull'email).
     // Prima ION concede il fuoco alla prossima attivazione di quell'app, anche

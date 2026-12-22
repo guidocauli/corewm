@@ -751,8 +751,12 @@ func ValidateService(key, value string) error {
 		if value != "on" && value != "server" && value != "off" {
 			return i18n.Errorf("services.detachable_terminals: on, server or off")
 		}
+	case "update_check":
+		if value != "daily" && value != "off" {
+			return i18n.Errorf("services.update_check: daily or off")
+		}
 	default:
-		return i18n.Errorf("services: host_check, do_not_disturb, min_level, recordings, screenshots, session or detachable_terminals")
+		return i18n.Errorf("services: host_check, do_not_disturb, min_level, recordings, screenshots, session, detachable_terminals or update_check")
 	}
 	return nil
 }

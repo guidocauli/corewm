@@ -604,6 +604,8 @@ func run(cmd string, args []string) error {
 
 	case "system":
 		return cmdSystem(args)
+	case "pkg":
+		return cmdPkg(args)
 
 	case "find-files":
 		return cmdFindFiles(args)

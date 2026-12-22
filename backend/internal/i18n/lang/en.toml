@@ -239,6 +239,8 @@ Scenarios, themes and languages
   portal [--idle SEC]           xdg-desktop-portal file chooser backend (D-Bus activation)
   view info|page|text|search|outline|exif|convert|file FILE …
                                 engine of Core:view: PDF pages, text, search, outline, EXIF
+  pkg info|updates|search|refresh|upgrade|install|remove|flatpak-upgrade|flatpak-install|flatpak-remove|aur-upgrade …
+                                updates and packages (pacman, apt, dnf, zypper, AUR, Flatpak)
   system time|timezones|time-set|locale|locale-set|keymap-set|users|user-add|user-del|user-admin|user-password|user-name …
                                 date and time, language, users of the system (users via pkexec)
   edit read|write|hash [--host HOST] FILE
@@ -2594,6 +2596,37 @@ hd_cam_nocapture = "no video capture"
 hd_consiglio_perm = "Webcam without read permission: the session must be the active seat session (logind, login from the greeter or the console) or the user in the video group (sudo usermod -aG video $USER, then log in again)."
 hd_consiglio_ipu = "MIPI camera (Intel IPU6/IPU7): it has no directly readable /dev/video node, it goes through libcamera or the IPU6 drivers. The distribution's IPU6 camera stack is needed, which creates a normal /dev/video node (on Arch: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc and v4l2-relayd from the AUR)."
 hd_consiglio_nodev = "The kernel sees no camera at all (neither USB nor Intel IPU): check that it is enabled in the BIOS, with the privacy switch or the function key (for example Fn+F10), then «Search again»."
+sez_aggiornamenti = "UPDATES"
+agg_titolo = "UPDATES"
+agg_nessun_gestore = "no package manager"
+agg_nessun_gestore_aiuto = "Supported managers: pacman (Arch), apt (Debian, Ubuntu), dnf (Fedora, RHEL), zypper (openSUSE)."
+agg_checkupdates = "Checking for updates without touching the pacman databases needs checkupdates (package pacman-contrib); without it, the list comes from the indexes of the last upgrade."
+agg_riavvio = "Reboot required: the kernel or core libraries were updated."
+agg_controllo = "Checking for updates…"
+agg_nessuno = "The system is up to date."
+agg_disponibili = "Updates: %d system, %d AUR, %d Flatpak"
+agg_controlla = "Check"
+agg_indici = "Refresh indexes"
+agg_aggiorna_sistema = "Upgrade the system"
+agg_aggiorna_flatpak = "Update Flatpak"
+agg_aggiorna_aur = "Upgrade AUR (terminal)"
+agg_pacman_aiuto = "Arch: the upgrade is always complete (pacman -Syu), never the indexes alone. The AUR is upgraded in the terminal, with the confirmations of paru or yay."
+agg_fallito = "Operation failed"
+agg_fatto = "Operation completed."
+agg_meno = "Show less"
+agg_tutti = "Show all (%d)"
+agg_automatico = "Automatic check"
+agg_ogni_giorno = "Daily"
+agg_spento = "Off"
+agg_pacchetti = "PACKAGES"
+agg_cerca = "Search the repositories and Flatpak"
+agg_cerca_pulsante = "Search"
+agg_nessun_risultato = "No package found."
+agg_installa = "Install"
+agg_rimuovi = "Remove"
+agg_conferma = "Confirm"
+agg_titolo_notifica = "Updates"
+agg_notifica = "%d updates available (Settings → Updates)"
 sez_sistema = "SYSTEM"
 sis_ora = "DATE AND TIME"
 sis_ntp_sincro = "Synchronized over the network (NTP)."

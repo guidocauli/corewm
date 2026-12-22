@@ -87,6 +87,10 @@ overrides:
       - wlr-randr
       - udisks2
       - pkexec
+      - network-manager
+      - bluez
+      - passwd
+      - systemd
     suggests:
       - corewm-cal
       - corewm-zettel
@@ -99,6 +103,8 @@ overrides:
       - nmap
       - arp-scan
       - alsa-utils
+      - flatpak
+      - network-manager-openvpn
   rpm:
     depends:
       - corewm-common = ${VERSIONE}-1
@@ -140,6 +146,11 @@ overrides:
       - wlr-randr
       - udisks2
       - polkit
+      - NetworkManager
+      - bluez
+      - shadow-utils
+      - systemd
+      - (dnf5-plugins or dnf-plugins-core)
       - python3-dnf-plugin-post-transaction-actions
     suggests:
       - corewm-cal
@@ -153,6 +164,8 @@ overrides:
       - nmap
       - arp-scan
       - alsa-utils
+      - flatpak
+      - NetworkManager-openvpn
   archlinux:
     depends:
       - corewm-common
@@ -192,6 +205,12 @@ overrides:
       - "wlr-randr: monitor configuration"
       - "udisks2: mount without root"
       - "polkit: privileged actions"
+      - "networkmanager: network settings (nmcli)"
+      - "bluez: Bluetooth service"
+      - "bluez-utils: Bluetooth settings (bluetoothctl)"
+      - "shadow: users (useradd, chpasswd, gpasswd)"
+      - "systemd: date, time, language (timedatectl, localectl)"
+      - "pacman-contrib: update check without touching the pacman databases (checkupdates)"
     suggests:
       - "corewm-cal: calendar"
       - "corewm-zettel: Zettelkasten notes"
@@ -204,3 +223,5 @@ overrides:
       - "nmap: network discovery"
       - "arp-scan: network discovery"
       - "alsa-utils: audio without a sound server"
+      - "flatpak: Flatpak apps in Settings → Updates"
+      - "networkmanager-openvpn: OpenVPN connections"

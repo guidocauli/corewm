@@ -258,6 +258,15 @@ notify-send|libnotify|libnotify-bin|libnotify|0
 pactl|libpulse|pulseaudio-utils|pulseaudio-utils|0
 amixer|alsa-utils|alsa-utils|alsa-utils|0
 pkexec|polkit|pkexec|polkit|0
+nmcli|networkmanager|network-manager|NetworkManager|0
+bluetoothctl|bluez-utils|bluez|bluez|0
+libexec:bluetooth/bluetoothd|bluez|bluez|bluez|0
+timedatectl|systemd|systemd|systemd|0
+useradd|shadow|passwd|shadow-utils|0
+checkupdates|pacman-contrib|||0
+qpdf|qpdf|qpdf|qpdf|0
+exiftool|perl-image-exiftool|libimage-exiftool-perl|perl-Image-ExifTool|0
+heif-dec|libheif|libheif-examples|libheif-tools|0
 "
 if [ "$PRECOMPILATO" = 1 ]; then
 # binari già pronti: le librerie di ION per l'esecuzione ("lib:" = ldconfig)
@@ -311,6 +320,12 @@ MANCA_OBBLIGATORIO=0
 declare -A PACCHETTO_OBBLIGATORIO
 while IFS='|' read -r cmd p_arch p_deb p_fed obbl; do
     [ -z "$cmd" ] && continue
+    # senza pacchetto per questa famiglia (checkupdates solo su Arch): si salta
+    case "$FAMIGLIA" in
+        arch) [ -z "$p_arch" ] && continue ;;
+        debian) [ -z "$p_deb" ] && continue ;;
+        fedora) [ -z "$p_fed" ] && continue ;;
+    esac
     if [[ "$cmd" == pc:* ]]; then
         nome="${cmd#pc:}"
         presente=0; command -v pkg-config >/dev/null && pkg-config --exists "$nome" && presente=1

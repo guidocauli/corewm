@@ -29,7 +29,7 @@ FloatingWindow {
     readonly property var fileSezioni: ({ ssh: "ImpSsh.qml", schermi: "ImpSchermi.qml", workspaces: "ImpSpazi.qml", input: "ImpInput.qml",
         shortcuts: "ImpScorciatoie.qml", defaults: "ImpPredefinite.qml", notifications: "ImpNotifiche.qml",
         scenarios: "ImpScenari.qml", power: "ImpAlimentazione.qml", audio: "ImpAudio.qml",
-        host: "ImpHost.qml", environments: "ImpAmbienti.qml", network: "ImpRete.qml", bluetooth: "ImpBluetooth.qml", system: "ImpSistema.qml" })
+        host: "ImpHost.qml", environments: "ImpAmbienti.qml", network: "ImpRete.qml", bluetooth: "ImpBluetooth.qml", system: "ImpSistema.qml", updates: "ImpAggiornamenti.qml" })
 
     function chiudi() { Core.impostazioniAperte = false }
 
@@ -78,10 +78,17 @@ FloatingWindow {
 
         // titolo e chiusura sono nella barra della finestra (ION)
 
-        // --- menu delle sezioni ---
+        // --- menu delle sezioni (scorre se le sezioni non stanno in altezza) ---
+        Flickable {
+            id: menuF
+            x: 16; y: 18
+            width: 190
+            height: notaLocale.y - y - 14
+            contentHeight: menu.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
         Column {
             id: menu
-            x: 16; y: 18
             width: 190
             spacing: 4
             Repeater {
@@ -108,8 +115,10 @@ FloatingWindow {
                 }
             }
         }
+        }
         Text {
-            anchors { left: menu.left; bottom: parent.bottom; bottomMargin: 18 }
+            id: notaLocale
+            anchors { left: menuF.left; bottom: parent.bottom; bottomMargin: 18 }
             width: menu.width
             wrapMode: Text.WordWrap
             text: Core.tr("ui.impostazioni_aiuto")
@@ -120,7 +129,7 @@ FloatingWindow {
         // --- briciole e collegamenti ---
         Briciole {
             id: briciole
-            anchors { left: menu.right; leftMargin: 24; right: link.left; rightMargin: 12; top: parent.top; topMargin: 14 }
+            anchors { left: menuF.right; leftMargin: 24; right: link.left; rightMargin: 12; top: parent.top; topMargin: 14 }
             height: 26
             cronologia: cron
             voci: [Core.tr("ui.impostazioni"), finestra.nomeSezione]
@@ -146,7 +155,7 @@ FloatingWindow {
         // --- contenuto ---
         Item {
             id: contenuto
-            anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: briciole.bottom; topMargin: 8; bottom: stato.top; bottomMargin: 8 }
+            anchors { left: menuF.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: briciole.bottom; topMargin: 8; bottom: stato.top; bottomMargin: 8 }
             Loader {
                 anchors.fill: parent
                 active: !!finestra.fileSezioni[Core.sezione]

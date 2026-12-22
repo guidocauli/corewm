@@ -102,7 +102,7 @@ func cmdSystem(args []string) error {
 		return printJSON(map[string]any{"users": u, "admin_group": sistema.GruppoAdmin("/etc/group")})
 	case "user-add", "user-del", "user-admin", "user-password", "user-name":
 		if os.Geteuid() != 0 {
-			return comeRoot(args)
+			return comeRoot("system", args)
 		}
 		chi := chiHaChiesto()
 		nome := arg(1)
@@ -161,8 +161,8 @@ func chiHaChiesto() string {
 	return "root"
 }
 
-// comeRoot: la stessa riga con pkexec (stdin compreso); esce con il suo codice
-func comeRoot(args []string) error {
+// comeRoot: la stessa riga (corewmctl SOTTO ARGS) con pkexec (stdin compreso); esce con il suo codice
+func comeRoot(sotto string, args []string) error {
 	self, err := os.Executable()
 	if err != nil {
 		return err
@@ -174,7 +174,7 @@ func comeRoot(args []string) error {
 	if jsonOut {
 		a = append(a, "--json")
 	}
-	c := exec.Command("pkexec", append(append(a, "system"), args...)...)
+	c := exec.Command("pkexec", append(append(a, sotto), args...)...)
 	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
 	err = c.Run()
 	var ee *exec.ExitError
