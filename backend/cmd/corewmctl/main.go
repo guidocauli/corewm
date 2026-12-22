@@ -9,6 +9,7 @@ package main
 
 import (
 	"context"
+	"corewm/internal/proxy"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -587,6 +588,9 @@ func run(cmd string, args []string) error {
 		return choose(args)
 
 	case "net":
+		if len(args) > 0 && (args[0] == "proxy" || args[0] == "proxy-set") {
+			return cmdProxy(args)
+		}
 		return cmdNet(args)
 
 	case "bt":
@@ -1502,6 +1506,9 @@ func startDetached(dir, name string, args ...string) (int, error) {
 		}
 	}
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	// il proxy di sistema scelto in Impostazioni → Rete, anche se la
+	// sessione è partita prima
+	c.Env = proxy.Ambiente(os.Environ())
 	c.Stdin, c.Stdout, c.Stderr = nil, nil, nil
 	if err := c.Start(); err != nil {
 		return 0, err

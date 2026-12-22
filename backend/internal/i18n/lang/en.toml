@@ -243,7 +243,7 @@ Scenarios, themes and languages
                                 read and write text files for Core:Edit, locally or on a host via ssh
   bt [status|scan|pair|connect|disconnect|remove|trust|power|audio] …
                                 Bluetooth on BlueZ: search, pairing, devices, audio output
-  net [status|wifi|connect|connections|up|down|forget|autoconnect|device|radio|ipv4|ipv4-set|vpn-import] …
+  net [status|wifi|connect|connections|up|down|forget|autoconnect|device|radio|ipv4|ipv4-set|vpn-import|proxy|proxy-set] …
                                 network on NetworkManager: Wi-Fi, saved connections, IPv4 and DNS, VPN
   find-files [--root DIR] [--recursive] [--depth N] [--hidden] [--dirs|--files] [--type GLOB]… [--limit N] QUERY…
                                 find by name with globs (* ? [..] {a,b} **, !exclude), one JSON line per result
@@ -2592,6 +2592,16 @@ hd_cam_nocapture = "no video capture"
 hd_consiglio_perm = "Webcam without read permission: the session must be the active seat session (logind, login from the greeter or the console) or the user in the video group (sudo usermod -aG video $USER, then log in again)."
 hd_consiglio_ipu = "MIPI camera (Intel IPU6/IPU7): it has no directly readable /dev/video node, it goes through libcamera or the IPU6 drivers. The distribution's IPU6 camera stack is needed, which creates a normal /dev/video node (on Arch: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc and v4l2-relayd from the AUR)."
 hd_consiglio_nodev = "The kernel sees no camera at all (neither USB nor Intel IPU): check that it is enabled in the BIOS, with the privacy switch or the function key (for example Fn+F10), then «Search again»."
+rete_proxy = "SYSTEM PROXY"
+rete_proxy_aiuto = "Applies to apps started by Core:WM, to new sessions and to GNOME apps, Firefox and Chromium (gsettings). Apps already open must be restarted."
+rete_proxy_none = "None"
+rete_proxy_manual = "Manual"
+rete_proxy_auto = "Automatic (PAC)"
+rete_proxy_come_http = "empty: same as HTTP"
+rete_proxy_pac = "PAC file address"
+rete_proxy_esclusi = "No proxy for (hosts, domains, networks)"
+rete_proxy_applica = "Apply"
+rete_proxy_salvato = "Proxy applied."
 vw_adatta_larghezza = "Width"
 vw_adatta_pagina = "Whole page"
 vw_apri = "Open"

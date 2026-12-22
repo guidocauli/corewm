@@ -98,6 +98,7 @@ Flickable {
             if (codice === 0 && procAzione.di === "nascosta") imp.nascostaAperta = false
             // IPv4 e DNS salvati: l'editor si chiude
             if (codice === 0 && procAzione.di === imp.ipAperto && procAzione.command.indexOf("ipv4-set") >= 0) imp.ipAperto = ""
+            if (procAzione.di === "proxy") imp.proxySalvato = codice === 0
             imp.inCorso = ""
             imp.aggiorna()
             if (imp.stato && imp.stato.wifi) imp.cercaReti(false)
@@ -498,7 +499,70 @@ Flickable {
                                        n => /\.(conf|ovpn)$/i.test(n))
         }
         Errore { width: col.width; visible: imp.erroreDi === "vpn" && imp.errore !== ""; text: imp.errore }
+
+        // --- proxy di sistema (anche senza NetworkManager) ---
+        Titoletto { width: col.width; testo: "ui.rete_proxy" }
+        Nota { width: col.width; text: Core.tr("ui.rete_proxy_aiuto") }
+        Row {
+            spacing: 8
+            Repeater {
+                model: ["none", "manual", "auto"]
+                Pulsante {
+                    required property string modelData
+                    implicitHeight: 28; dimensione: 11
+                    accento: imp.proxyModo === modelData; contorno: !accento
+                    testo: Core.tr("ui.rete_proxy_" + modelData)
+                    onPremuto: imp.proxyModo = modelData
+                }
+            }
+        }
+        Column {
+            spacing: 8
+            visible: imp.proxyModo === "manual"
+            CampoTesto { id: pxHttp; width: Math.min(col.width, 420); etichetta: "HTTP"; aiuto: "proxy.example.lan:3128" }
+            CampoTesto { id: pxHttps; width: Math.min(col.width, 420); etichetta: "HTTPS"; aiuto: Core.tr("ui.rete_proxy_come_http") }
+            CampoTesto { id: pxFtp; width: Math.min(col.width, 420); etichetta: "FTP" }
+            CampoTesto { id: pxSocks; width: Math.min(col.width, 420); etichetta: "SOCKS"; aiuto: "socks5://host:1080" }
+        }
+        CampoTesto { id: pxPac; visible: imp.proxyModo === "auto"; width: Math.min(col.width, 420); etichetta: Core.tr("ui.rete_proxy_pac"); aiuto: "http://wpad.example.lan/wpad.dat" }
+        CampoTesto { id: pxNo; visible: imp.proxyModo !== "none"; width: Math.min(col.width, 420); etichetta: Core.tr("ui.rete_proxy_esclusi"); aiuto: "localhost, 127.0.0.1, .example.lan" }
+        Pulsante {
+            implicitHeight: 30; dimensione: 12; accento: true
+            testo: imp.inCorso === "proxy" ? "…" : Core.tr("ui.rete_proxy_applica")
+            onPremuto: {
+                let a = ["proxy-set", imp.proxyModo]
+                if (imp.proxyModo === "manual") {
+                    const https = pxHttps.testo.trim() || pxHttp.testo.trim()
+                    for (const x of [["--http", pxHttp.testo], ["--https", https], ["--ftp", pxFtp.testo], ["--socks", pxSocks.testo]])
+                        if (x[1].trim()) a = a.concat([x[0], x[1].trim()])
+                }
+                if (imp.proxyModo === "auto") a = a.concat(["--pac", pxPac.testo.trim()])
+                if (imp.proxyModo !== "none") a = a.concat(["--no-proxy", pxNo.testo.trim()])
+                imp.esegui("proxy", a)
+            }
+        }
+        Nota { width: col.width; visible: imp.inCorso === "" && imp.erroreDi !== "proxy" && imp.proxySalvato; text: Core.tr("ui.rete_proxy_salvato") }
+        Errore { width: col.width; visible: imp.erroreDi === "proxy" && imp.errore !== ""; text: imp.errore }
         Item { width: 1; height: 10 }
+    }
+
+    // il proxy salvato (si legge all'apertura della pagina)
+    property string proxyModo: "none"
+    property bool proxySalvato: false
+    Process {
+        id: procProxy
+        running: true
+        command: [Core.ctl, "--json", "net", "proxy"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const p = JSON.parse(text)
+                    imp.proxyModo = p.mode || "none"
+                    pxHttp.testo = p.http || ""; pxHttps.testo = p.https && p.https !== p.http ? p.https : ""
+                    pxFtp.testo = p.ftp || ""; pxSocks.testo = p.socks || ""; pxPac.testo = p.pac || ""; pxNo.testo = (p.no_proxy || "").replace(/,/g, ", ")
+                } catch (e) {}
+            }
+        }
     }
 
     Component {
