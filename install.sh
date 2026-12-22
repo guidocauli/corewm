@@ -271,6 +271,8 @@ lpstat|cups|cups-client|cups-client|0
 cupsd|cups|cups|cups|0
 lpq|cups|cups-bsd|cups-client|0
 scanimage|sane|sane-utils|sane-backends|0
+pass|pass|pass|pass|0
+gnome-keyring-daemon|gnome-keyring|gnome-keyring|gnome-keyring|0
 "
 if [ "$PRECOMPILATO" = 1 ]; then
 # binari già pronti: le librerie di ION per l'esecuzione ("lib:" = ldconfig)

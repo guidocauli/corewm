@@ -95,6 +95,8 @@ overrides:
       - cups-client
       - cups-bsd
       - sane-utils
+      - pass
+      - gnome-keyring
     suggests:
       - corewm-cal
       - corewm-zettel
@@ -111,6 +113,7 @@ overrides:
       - network-manager-openvpn
       - sane-airscan
       - printer-driver-cups-pdf
+      - keepassxc
   rpm:
     depends:
       - corewm-common = ${VERSIONE}-1
@@ -159,6 +162,8 @@ overrides:
       - cups
       - cups-client
       - sane-backends
+      - pass
+      - gnome-keyring
       - (dnf5-plugins or dnf-plugins-core)
       - python3-dnf-plugin-post-transaction-actions
     suggests:
@@ -177,6 +182,7 @@ overrides:
       - NetworkManager-openvpn
       - sane-airscan
       - cups-pdf
+      - keepassxc
   archlinux:
     depends:
       - corewm-common
@@ -223,6 +229,8 @@ overrides:
       - "systemd: date, time, language (timedatectl, localectl)"
       - "cups: printers and print queue (CUPS)"
       - "sane: scanners (scanimage)"
+      - "pass: passwords in Settings → Keyring"
+      - "gnome-keyring: secret service for app passwords"
       - "pacman-contrib: update check without touching the pacman databases (checkupdates)"
     suggests:
       - "corewm-cal: calendar"
@@ -240,3 +248,4 @@ overrides:
       - "networkmanager-openvpn: OpenVPN connections"
       - "sane-airscan: network scanners (eSCL, WSD)"
       - "cups-pdf: print to PDF"
+      - "keepassxc: password manager and secret service"

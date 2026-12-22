@@ -554,3 +554,12 @@ func PgpGenerate(name, email string) (string, error) {
 	}
 	return "", nil
 }
+
+// GpgPath e GpgError per gli altri pacchetti (Impostazioni → Portachiavi).
+func GpgPath() string { return gpgPath() }
+
+// GpgError: un messaggio leggibile dall'uscita di gpg.
+func GpgError(stderr string, err error) error { return gpgError(stderr, err) }
+
+// FingerprintValido: un'impronta (o un id lungo) in esadecimale maiuscolo.
+func FingerprintValido(s string) bool { return fingerprint.MatchString(s) }
