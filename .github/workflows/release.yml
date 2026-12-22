@@ -177,7 +177,8 @@ jobs:
         run: |
           v="${TAG#v}"
           ls -la dist
-          file_release=(dist/corewm-*.tar.gz dist/corewm-*.tar.gz.sha256 dist/*.deb dist/*.rpm dist/*.pkg.tar.zst dist/SHA256SUMS-linux-*)
+          # gli artefatti tengono la cartella pacchetti/ (radice comune: dist)
+          file_release=(dist/corewm-*.tar.gz dist/corewm-*.tar.gz.sha256 dist/pacchetti/*.deb dist/pacchetti/*.rpm dist/pacchetti/*.pkg.tar.zst dist/pacchetti/SHA256SUMS-linux-*)
           if gh release view "$TAG" >/dev/null 2>&1; then
             # release già creata (a mano o da un giro precedente): si aggiornano i file
             gh release upload "$TAG" "${file_release[@]}" --clobber
