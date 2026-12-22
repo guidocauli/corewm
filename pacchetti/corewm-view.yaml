@@ -1,0 +1,53 @@
+# pacchetti/corewm-view.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/componi.sh
+name: corewm-view
+arch: ${ARCH}
+platform: linux
+version: ${VERSIONE}
+release: 1
+section: graphics
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/corewm
+license: GPL-3.0-only
+description: |
+  Core:view, the viewer of Core:WM: images (also HEIC, AVIF, JPEG XL and
+  RAW through external converters), PDF with search, text selection,
+  outline and links, thumbnails, inspector with EXIF, slideshow.
+contents:
+  - src: dist/stage/corewm-view
+    dst: /
+    type: tree
+scripts:
+  postinstall: pacchetti/file/app.postinst
+overrides:
+  deb:
+    depends:
+      - fontconfig
+      - corewm-common
+    recommends:
+      - quickshell
+      - poppler-utils
+      - qpdf
+      - libimage-exiftool-perl
+      - libheif-examples
+  rpm:
+    depends:
+      - fontconfig
+      - corewm-common
+    recommends:
+      - quickshell
+      - poppler-utils
+      - qpdf
+      - perl-Image-ExifTool
+      - libheif-tools
+  archlinux:
+    depends:
+      - quickshell
+      - corewm-common
+    recommends:
+      - "poppler: PDF pages and text"
+      - "qpdf: PDF outline and links"
+      - "perl-image-exiftool: all EXIF data"
+      - "libheif: HEIC photos"

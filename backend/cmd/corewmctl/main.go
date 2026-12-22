@@ -595,6 +595,9 @@ func run(cmd string, args []string) error {
 	case "edit":
 		return cmdEdit(dir, args)
 
+	case "view":
+		return cmdView(args)
+
 	case "find-files":
 		return cmdFindFiles(args)
 

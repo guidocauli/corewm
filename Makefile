@@ -10,6 +10,7 @@ CALDIR    := $(PREFIX)/share/corewm/cal
 ZKDIR     := $(PREFIX)/share/corewm/zettel
 PROJDIR   := $(PREFIX)/share/corewm/project
 EDITDIR   := $(PREFIX)/share/corewm/edit
+VIEWDIR   := $(PREFIX)/share/corewm/view
 # la vecchia Morrigan dentro Core:WM (si toglie all'installazione)
 MORRIGANDIR := $(PREFIX)/share/corewm/morrigan
 MONARCHDIR  := $(PREFIX)/share/corewm/monarch
@@ -35,7 +36,7 @@ CAL_LDFLAGS := -X corewm/internal/cal.GoogleClientID=$(COREWM_GOOGLE_CLIENT_ID) 
 # mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
 export GOTOOLCHAIN ?= auto
 
-.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files edit-files monarch-files inti-files scegli-files handy-files dist dist-bin pacchetti clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
+.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files edit-files view-files monarch-files inti-files scegli-files handy-files dist dist-bin pacchetti clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
 
 all: build
 
@@ -214,6 +215,8 @@ install: build
 	@$(MAKE) --no-print-directory project-files
 	# Core:Edit, l'editor di testo (app a sé, con i componenti della shell)
 	@$(MAKE) --no-print-directory edit-files
+	# Core:view, il visualizzatore di immagini e PDF (app a sé)
+	@$(MAKE) --no-print-directory view-files
 	# Morrigan ora è un programma a sé (github.com/guidocauli/morrigan): via
 	# la vecchia copia dentro Core:WM
 	rm -rf $(MORRIGANDIR) $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
@@ -405,12 +408,27 @@ edit-files:
 	sed 's|^Exec=corewm-edit|Exec=$(PREFIX)/bin/corewm-edit|; s|^TryExec=corewm-edit|TryExec=$(PREFIX)/bin/corewm-edit|' \
 	    desktop/corewm-edit.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-edit.desktop
 
+# i file di Core:view: QML, componenti comuni, carattere, avvio e .desktop
+# (le pagine e il testo dei PDF con corewmctl view)
+view-files:
+	rm -rf $(DESTDIR)$(VIEWDIR)
+	install -d $(DESTDIR)$(VIEWDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
+	install -m644 view/*.qml $(DESTDIR)$(VIEWDIR)/
+	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(VIEWDIR)/; done
+	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(VIEWDIR)/
+	sed 's|@QML@|$(VIEWDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' view/corewm-view > $(DESTDIR)$(PREFIX)/bin/corewm-view
+	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-view
+	sed 's|^Exec=corewm-view|Exec=$(PREFIX)/bin/corewm-view|; s|^TryExec=corewm-view|TryExec=$(PREFIX)/bin/corewm-view|' \
+	    desktop/corewm-view.desktop > $(DESTDIR)$(PREFIX)/share/applications/corewm-view.desktop
+
 uninstall:
 	-$(PREFIX)/bin/corewm-index service remove >/dev/null 2>&1
 	-$(PREFIX)/bin/corewm-cal service remove >/dev/null 2>&1
 	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-index $(PREFIX)/bin/corewm-cal $(PREFIX)/bin/corewm-calendar $(PREFIX)/share/applications/corewm-calendar.desktop $(PREFIX)/bin/corewm-zk $(PREFIX)/bin/corewm-zettel $(PREFIX)/share/applications/corewm-zettel.desktop $(PREFIX)/bin/corewm-proj $(PREFIX)/bin/corewm-project $(PREFIX)/share/applications/corewm-project.desktop $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
 	rm -rf $(EDITDIR)
 	rm -f $(PREFIX)/bin/corewm-edit $(PREFIX)/share/applications/corewm-edit.desktop
+	rm -rf $(VIEWDIR)
+	rm -f $(PREFIX)/bin/corewm-view $(PREFIX)/share/applications/corewm-view.desktop
 	rm -f $(PREFIX)/bin/core-open $(PREFIX)/share/corewm/bin/xdg-open
 	rm -f $(PREFIX)/share/applications/corewm-settings.desktop $(PREFIX)/share/applications/corewm-file.desktop $(PREFIX)/share/applications/corewm-file-archive.desktop
 	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop

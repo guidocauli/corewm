@@ -10,6 +10,7 @@
 #   corewm-zettel   Core:Zettel (note)
 #   corewm-project  Core:Project (progetti e attività)
 #   corewm-edit     Core:Edit (editor di testo)
+#   corewm-view     Core:view (immagini e PDF)
 #   corewm-seraph   Seraph, il greeter per greetd
 # Le dipendenze di ogni pacchetto, per ogni famiglia, stanno nei .yaml.
 #   pacchetti/componi.sh [ARCH] [FORMATI]     (ARCH: amd64, arm64; FORMATI: deb,rpm,archlinux)
@@ -72,6 +73,7 @@ R=$(radice corewm-cal);     m cal-files DESTDIR="$R";     install -Dm755 bin/cor
 R=$(radice corewm-zettel);  m zettel-files DESTDIR="$R";  install -Dm755 bin/corewm-zk "$R/usr/bin/corewm-zk"
 R=$(radice corewm-project); m project-files DESTDIR="$R"; install -Dm755 bin/corewm-proj "$R/usr/bin/corewm-proj"
 R=$(radice corewm-edit);    m edit-files DESTDIR="$R"
+R=$(radice corewm-view);    m view-files DESTDIR="$R"
 
 # Seraph: il greeter (configurazione in /etc/corewm/seraph.toml)
 R=$(radice corewm-seraph)
@@ -81,7 +83,7 @@ rm -rf "$R/var"
 
 # i pacchetti
 export VERSIONE ARCH   # (i .yaml prendono i file da dist/stage)
-for p in corewm-common corewm corewm-file corewm-cal corewm-zettel corewm-project corewm-edit corewm-seraph; do
+for p in corewm-common corewm corewm-file corewm-cal corewm-zettel corewm-project corewm-edit corewm-view corewm-seraph; do
     for f in ${FORMATI//,/ }; do
         "$NFPM" package --config "pacchetti/$p.yaml" --packager "$f" --target "$OUT/" >/dev/null
     done

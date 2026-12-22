@@ -1,0 +1,41 @@
+#!/bin/sh
+# corewm-view — Core:view, il visualizzatore di Core:WM
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+#   corewm-view [FILE]
+# Una sola finestra: se Core:view è già avviato, gli si chiede di aprire il
+# file. FILE anche come file:///….
+VERSIONE="corewm-view @VERSIONE@ — Core:view — Guido Cauli <guido.cauli@gmail.com>"
+FILE=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help) echo "$VERSIONE"; echo "usage: corewm-view [FILE]"; exit 0 ;;
+        -v|--version) echo "$VERSIONE"; exit 0 ;;
+        file://*) FILE="$(printf %s "${1#file://}" | sed 's/%20/ /g')" ;;
+        --) shift; [ $# -gt 0 ] && FILE="$1"; break ;;
+        *) FILE="$1" ;;
+    esac
+    shift
+done
+[ -n "$FILE" ] && FILE="$(realpath -m -- "$FILE")"
+QML="${COREWM_VIEW_QML:-@QML@}"
+: "${COREWM_CTL:=@CTL@}"
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
+command -v "$COREWM_CTL" >/dev/null 2>&1 || { echo "corewm-view: corewmctl not found (Core:WM)" >&2; exit 1; }
+COREWM_CTL="$(command -v "$COREWM_CTL")"
+esiste_tema() {
+    [ -n "$1" ] || return 1
+    for d in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons" \
+             $(printf %s "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" | tr ':' ' ' | sed 's|\([^ ]*\)|\1/icons|g'); do
+        [ -f "$d/$1/index.theme" ] && return 0
+    done
+    return 1
+}
+if [ -z "$QS_ICON_THEME" ]; then
+    T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
+    esiste_tema "$T" || T="$(sed -n 's/^gtk-icon-theme-name *= *//p' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" 2>/dev/null | head -1)"
+    esiste_tema "$T" && export QS_ICON_THEME="$T"
+fi
+export COREWM_CTL
+qs ipc -p "$QML/shell.qml" call view open "$FILE" >/dev/null 2>&1 && exit 0
+export COREWM_VIEW_OPEN="$FILE"
+exec qs -p "$QML/shell.qml"

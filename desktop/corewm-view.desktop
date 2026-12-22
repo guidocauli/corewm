@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Core:view
+GenericName=Image and PDF viewer
+GenericName[it]=Visualizzatore di immagini e PDF
+Comment=Viewer of Core:WM: images (also HEIC, AVIF, RAW), PDF with search, text selection, outline and links, thumbnails, inspector, slideshow
+Comment[it]=Visualizzatore di Core:WM: immagini (anche HEIC, AVIF, RAW), PDF con ricerca, selezione del testo, indice e collegamenti, miniature, ispettore, presentazione
+Exec=corewm-view %f
+TryExec=corewm-view
+Icon=image-viewer
+Terminal=false
+Categories=Graphics;Viewer;Office;Core;
+MimeType=application/pdf;image/png;image/jpeg;image/webp;image/gif;image/bmp;image/tiff;image/svg+xml;image/x-icon;image/vnd.microsoft.icon;image/x-tga;image/x-portable-pixmap;image/x-portable-graymap;image/x-portable-bitmap;image/heic;image/heif;image/avif;image/jxl;image/x-canon-cr2;image/x-canon-cr3;image/x-nikon-nef;image/x-sony-arw;image/x-adobe-dng;image/x-olympus-orf;image/x-panasonic-rw2;image/x-fuji-raf;image/x-pentax-pef;
+Keywords=image;photo;picture;pdf;viewer;preview;immagine;foto;anteprima;
+StartupNotify=false
