@@ -16,7 +16,7 @@ Anteprima in locale: `pip install "mkdocs<2" "mkdocs-material<10"`, poi `mkdocs 
 
 1. **Tutorial**: otto lezioni da fare in ordine, dall'installazione a un desktop personalizzato. Ogni lezione ha **obiettivo**, **prima di cominciare**, **passi** numerati (uno per azione, con una schermata dove serve), **verifica** (caselle da spuntare) e **dopo**. Durata: 10-15 minuti l'una.
 2. **Guida**: un capitolo per ogni parte del desktop (concetti, installazione, sessione, finestre, anello, linguette, host, scenari, impostazioni). Spiega come funziona e perché.
-3. **App**: una pagina per Core:File, Core:Cal, Core:Zettel, Core:Project, Monarch, Inti, Seraph.
+3. **App**: una pagina per Core:File, Core:Cal, Core:Zettel, Core:Project, Core:Edit, Core:view, Core:handy, Monarch, Inti, Seraph.
 4. **Riferimento**: tasti, configurazione chiave per chiave, riga di comando, file e cartelle, problemi frequenti. Dove possibile generato dal codice (vedi sotto), così non resta indietro.
 
 ## Regole di scrittura

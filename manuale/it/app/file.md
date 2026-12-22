@@ -1,34 +1,125 @@
 # Core:File
 
-Il file manager.
+Il file manager di Core:WM: uno o due pannelli, questa macchina e gli host remoti, archivi, cifratura e dischi. Si apre dall'anello (spicchio *File recenti*, o il pulsante dello spicchio), dalle app o da terminale:
 
-!!! note "In preparazione"
-    Questa pagina è lo schema del capitolo: i punti elencati sono quelli che conterrà.
+```
+corewm-file [CARTELLA | HOST:/CARTELLA]
+```
+
+È anche il gestore delle cartelle (`inode/directory`): le altre app aprono le cartelle qui. Funziona anche senza Core:WM (`make install-file`, oppure il pacchetto `corewm-file`): in quel caso usa il tema Next e il carattere CoreHack Mono che porta con sé.
 
 ## Pannelli e viste
 
+- **Uno o due pannelli**: ++ctrl+u++ (o *Opzioni*). Ogni pannello ha il suo luogo e la sua cartella, anche due host diversi. ++tab++ passa all'altro pannello, ++f5++ e ++f6++ copiano o spostano verso l'altro, il clic centrale su una cartella la apre nell'altro.
+- **Viste**: icone, lista, compatta e **colonne** (++ctrl+4++, come Yazi o il Finder): a sinistra le cartelle antenate, al centro la cartella, a destra il contenuto della cartella scelta o l'anteprima del file. ++arrow-left++ e ++arrow-right++ salgono e scendono, ++shift++ con la rotella scorre le colonne.
+- **Barra dei percorsi**: ++ctrl+l++, un clic sul vuoto della barra o `/` e `~` scritti nell'elenco la aprono in modifica. Mentre scrivi compaiono le cartelle: ++tab++ completa, ++arrow-up++ e ++arrow-down++ scelgono, ++enter++ va. Ogni pezzo del percorso è un pulsante, anche per lasciarci sopra dei file trascinati.
+- **Ordinamento** (pulsante ⇅): nome, dimensione, data di modifica, data di creazione (dove il file system la registra), tipo; crescente o decrescente, cartelle prima dei file.
+- **Anteprima** (++f3++): testo, immagini, esadecimale, PDF pagina per pagina (frecce o rotella, anche sugli host; serve `pdftoppm` di poppler o `mutool`) e contenuto degli archivi. Il pannello si allarga trascinandone il bordo sinistro; un doppio clic sul bordo torna al Default.
+- **Aggiornamento**: la cartella si rilegge da sola (ogni 3 s in locale, 10 s sui luoghi remoti, di più per le cartelle grandi) e cambia solo se l'elenco è diverso.
+- **Più finestre**: `corewm-file` con Core:File già aperto apre una finestra nuova nello stesso processo. *Opzioni → Finestra in un processo separato* torna a un processo per finestra.
 
-## Host remoti (SFTP, sshfs) e montaggi (SMB, NFS, WebDAV)
+Le *Opzioni* (stile Thunar) scelgono vista, misura delle icone, colonne visibili, formato di date e dimensioni, file nascosti, miniature, clic singolo o doppio, cestino e conferme, carattere e corpo di elenchi e percorsi. Restano nella tabella `[file]` di `corewm.toml`.
 
+## Selezione, trascinamento e copie
 
-## Copie e coda
+- Selezione con clic, ++ctrl++, ++shift++, rettangolo e tastiera; copia, taglia e incolla, anche con gli appunti di sistema.
+- **Trascinamento**, anche da e verso le altre app: ++ctrl++ copia, ++shift++ sposta, ++alt++ (o ++ctrl+shift++) collega; senza tasti si sposta nello stesso luogo e si copia tra luoghi diversi. L'icona trascinata mostra l'azione: niente per sposta, `+` per copia, due anelli per collega. Sul bordo del monitor la striscia delle colonne scorre; tenendo i file sopra un task della barra quella finestra viene in primo piano, sopra un esagono degli spazi si va a quello spazio.
+- **Coda delle operazioni** con avanzamento, velocità, tempo stimato e annullamento. Nei conflitti di nomi si sceglie *Salta*, *Tieni entrambi* o *Sostituisci*: con *Sostituisci* una cartella con lo stesso nome viene sostituita per intero, dopo un avviso con l'elenco di ciò che si perde. Una copia non sostituisce mai la cartella che contiene ciò che si copia.
+- **Cestino** XDG, lo stesso degli altri file manager, con ripristino e svuotamento.
+- **Eseguire**: i file eseguibili e gli script `.sh` si eseguono direttamente o nel terminale (che resta aperto con il codice di uscita): il menu ha *Esegui* ed *Esegui nel terminale*. Solo sui file di questa macchina.
 
+## Proprietà e «Apri con»
+
+- **Proprietà**: dimensione totale, data di creazione, permessi con griglia e ottale (anche ricorsivi), **ACL** (`getfacl`/`setfacl`, anche sugli host), **checksum** MD5, SHA1, SHA256 e SHA512 con confronto, e la scheda **Tag** dell'indice dei documenti.
+- **Apri con** elenca le app compatibili secondo xdg: quelle che dichiarano il tipo, quelle associate, quelle con un jolly (`image/*`) e quelle di un tipo padre (`text/x-python` → `text/plain`).
+- **Altra applicazione…** sceglie l'app di Default per un tipo MIME: mostra il tipo, la scelta attuale e perché ogni app è compatibile; *Tutte le applicazioni* elenca anche le altre. Un'**applicazione custom** (nome, comando con `%f`, `%F` o `%u`, terminale) diventa un `.desktop` dell'utente associato al tipo; la ✕ la toglie con le sue associazioni. Da terminale: `corewmctl default-get TIPO --all`, `corewmctl app-custom`, `corewmctl app-custom-remove`.
+
+## Host remoti e montaggi
+
+Nella barra laterale il gruppo *Host* ha gli host SFTP dell'inventario di Core:WM e i montaggi salvati.
+
+- **Host SFTP**: le stesse chiavi, porta, host di passaggio e opzioni SSH del terminale. Dal menu dell'host: montaggio **sshfs** e terminale sull'host.
+- **Montaggi** (pulsante `+` del gruppo *Host*): SMB/CIFS, NFS, SFTP (sshfs), FTP, WebDAV e comandi FUSE (rclone, s3fs…). Il menu li monta, li smonta, li modifica e li toglie dalla lista. SMB, NFS, FTP e WebDAV passano da GVfs (`gio mount`), senza privilegi. Le password non si salvano: si possono chiedere a ogni montaggio.
+- **Chiave SSH per un montaggio SFTP**: si sceglie tra quelle di `~/.ssh` (con tipo, protezione e presenza nell'agente) o un altro file, e si usa solo quella. Se è protetta, la passphrase si chiede al montaggio e non finisce né in un file né sulla riga di comando. Un host sconosciuto non viene accettato.
+
+I montaggi stanno in `~/.config/corewm/mounts.toml`.
 
 ## Archivi
 
-- procedure di compressione ed estrazione
-- da altre app e da xdg: corewm-file --extract, --extract-here, --compress
+Dal menu contestuale, come in 7-Zip:
+
+- *Aggiungi a nome.zip*, *.tar.gz*, *.7z*: subito, accanto ai file.
+- *Comprimi…*: nome, cartella, formato (zip, 7z, tar, tar.gz, tar.bz2, tar.xz, tar.zst), livello, volumi, password con i nomi cifrati, un archivio per ogni elemento.
+- *Estrai qui*, *Estrai in nome/*, *Estrai…* (contenuto, cartella di arrivo, file già presenti, password).
+
+Ogni archivio si estrae prima in una cartella provvisoria nella destinazione e poi si sposta: un'estrazione annullata o fallita non lascia mezzi file, e un archivio con una sola cartella in cima non crea cartelle doppie. *Rinomina i nuovi* dà `nome (2)`; *Salta* e *Sostituisci* uniscono le cartelle. Si estraggono anche i file compressi da soli (`.gz`, `.bz2`, `.xz`, `.zst`, `.lz`, `.lzma`). zip, tar e tar.gz non chiedono altri programmi; gli altri formati usano 7-Zip, xz, zstd e bzip2. Gli archivi si trattano solo su questa macchina.
+
+**Da altre app e da xdg**: le stesse procedure si aprono in una finestra piccola, senza il file manager, con *Apri la cartella* alla fine.
+
+```
+corewm-file --extract FILE…              # la procedura di estrazione
+corewm-file --extract-here FILE…         # subito, accanto all'archivio
+corewm-file --extract-to CARTELLA FILE…  # con la cartella di arrivo già scritta
+corewm-file --compress FILE…             # la procedura di creazione
+```
+
+**Core:File Archivi** è il programma xdg per zip, 7z, rar, tar con ogni compressione, gz, bz2, xz, zst, lz, lzma, cab e iso: si sceglie in *Apri con* o in *Impostazioni → App predefinite → Archivi*. Aprire un archivio mostra la procedura di estrazione; l'azione *Estrai qui* estrae subito.
+
+## Cifratura
+
+- **Cifra…**: un 7z AES-256 con i nomi cifrati e l'indicazione della robustezza della password. Si apre con 7-Zip, Keka, The Unarchiver e ZArchiver.
+- **OpenPGP** (GnuPG), in tre sezioni:
+    - *Cifra*: destinatari dal portachiavi, firma, un file così com'è o più elementi in zip o tar, uscita `.gpg` o `.asc`;
+    - *Decifra*: zip e tar si estraggono; dice chi ha firmato e se la chiave è verificata; una firma non valida scarta il file;
+    - *Chiavi*: esportazione della chiave pubblica, importazione, nuova coppia Ed25519/Cv25519.
+
+  Dal menu contestuale: *Cifra per…*, *Decifra*, *Importa la chiave OpenPGP*; *Chiavi OpenPGP…* dal fondo della cartella. Le passphrase le chiede GnuPG. I file si aprono con Gpg4win, GPG Suite, gpg e OpenKeychain.
 
 ## Azioni personalizzate
 
-- le azioni di serie per distribuzione (installare pacchetti, Flatpak, AppImage)
-- crearne una: nomi o tipi di file, comando e segnaposto, con sudo, uscita, conferma
-- file-actions.toml
+Voci del menu dei file per certi tipi: nomi con `*` e `?`, o tipi MIME. Ogni azione ha un comando con i segnaposto `{file}`, `{files}`, `{dir}` e `{name}`.
 
-## Cifratura OpenPGP
+- **Con sudo**: la password si chiede in una finestra di Core:File e va solo a sudo.
+- L'**uscita** del comando si segue in una finestra, con *Annulla*; a richiesta si chiede conferma prima di partire.
+- **Di serie**, secondo la distribuzione: installare o aggiornare un pacchetto `.pkg.tar.zst` (Arch), `.deb` (Debian e Ubuntu), `.rpm` (Fedora e RHEL; openSUSE), un `.flatpakref` (per l'utente), e rendere eseguibile un AppImage.
 
+Si aggiungono, cambiano, disattivano e ripristinano da *Opzioni → Azioni personalizzate*, oppure in `~/.config/corewm/file-actions.toml`.
 
 ## Dischi
 
+La vista *Dischi* (udisks2) mostra:
+
+- lo spazio usato sui file system dei dischi;
+- i dischi con partizioni e volumi, compresi **LUKS** e **LVM**: gruppi di volumi con i loro PV (anche su più dischi), spazio assegnato e libero, volumi logici da attivare e disattivare;
+- tutti i montaggi (dischi, rete, memoria, altri) con lo spazio occupato.
+
+Le **unità rimovibili** (chiavette, dischi USB, dischi ottici) compaiono anche tra i *Dispositivi* della barra laterale, montate o no: un clic monta e apre, il menu ha *Monta*, *Smonta*, *Espelli* e *Formatta…*. *Espelli* chiude volumi logici, gruppi e LUKS prima di spegnere il disco.
+
+**Formatta…** crea FAT32, exFAT, NTFS, ext4, Btrfs, XFS o F2FS con un'etichetta, su una partizione o sul disco intero (tabella GPT, MBR o nessuna). Passa da udisks2 senza root, con l'autorizzazione chiesta da polkit, solo su dischi rimovibili e scrivibili. Il dialogo dice quali file system si possono creare e, per gli altri, il pacchetto `mkfs` da installare. Con ext4, Btrfs, XFS e F2FS la radice del nuovo file system diventa dell'utente.
+
+Da una cartella o da un disco si apre anche lo **spazio occupato** in [Monarch](monarch.md#spazio-occupato).
 
 ## Indice dei documenti
+
+L'indice (`corewm-index`) legge il testo dei documenti nelle cartelle scelte (di Default *Documenti* e *Scrivania*) e li rende cercabili per contenuto: testo e sorgenti, Markdown, HTML, PDF, OpenDocument, Office, EPUB e RTF. Per ogni file tiene tipo, lingua, parole più usate, **tag** e **argomenti** estratti in automatico, in locale, e i tag che aggiungi tu.
+
+In Core:File:
+
+- la **ricerca** trova anche per contenuto e tag, con la colonna *Contenuto* (tag ed estratto con le parole trovate);
+- la scheda **Tag** delle Proprietà (anche *Tag…* dal menu, per più file) mostra tag tuoi, automatici, argomenti e nascosti, e aggiunge tag con i suggerimenti;
+- la barra laterale elenca i tag più usati: un clic li cerca in tutto l'indice;
+- *Opzioni → Indice dei documenti*: stato, cartelle, *Aggiorna ora* e aggiornamento automatico.
+
+Nella ricerca: `#tag` o `tag:nome`, `type:pdf`, `type:code`, `in:CARTELLA`. L'aggiornamento automatico è il servizio `corewm-index serve` (inotify, a priorità bassa), che si attiva con `corewm-index service install`. I documenti trovati compaiono anche nella ricerca dell'anello.
+
+## Da riga di comando
+
+| Comando | Cosa fa |
+| --- | --- |
+| `corewm-file [CARTELLA \| HOST:/CARTELLA]` | apre Core:File lì |
+| `corewm-file --extract …`, `--extract-here …`, `--extract-to …`, `--compress …` | le procedure degli archivi in una finestra piccola |
+| `corewm-index status`, `update [--full]`, `search`, `tags`, `folder-add`, `service` | l'indice dei documenti |
+
+## Pacchetti
+
+`corewm-file`. Consigliati: `sshfs`, `acl`, `glib2` (gio, cestino), `poppler` (anteprima dei PDF), `gnupg` e `pinentry` (OpenPGP), `7zip`, `xz`, `zstd`, `bzip2` (archivi), `gvfs` con `gvfs-smb`, `gvfs-nfs` e `gvfs-fuse` (montaggi), `udisks2` (Dischi) e gli strumenti `mkfs` (`dosfstools`, `exfatprogs`, `ntfs-3g`, `e2fsprogs`, `btrfs-progs`, `xfsprogs`, `f2fs-tools`).

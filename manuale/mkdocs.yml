@@ -76,6 +76,9 @@ nav:
       - app/cal.md
       - app/zettel.md
       - app/project.md
+      - app/edit.md
+      - app/view.md
+      - app/handy.md
       - app/monarch.md
       - app/inti.md
       - app/seraph.md
