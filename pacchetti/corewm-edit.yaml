@@ -1,0 +1,47 @@
+# pacchetti/corewm-edit.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/componi.sh
+name: corewm-edit
+arch: ${ARCH}
+platform: linux
+version: ${VERSIONE}
+release: 1
+section: editors
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/corewm
+license: GPL-3.0-only
+description: |
+  Core:Edit, the text editor of Core:WM: tabs, syntax colours, find and
+  replace, local files and files on hosts via ssh with external change
+  checks, saving as administrator (pkexec).
+contents:
+  - src: dist/stage/corewm-edit
+    dst: /
+    type: tree
+scripts:
+  postinstall: pacchetti/file/app.postinst
+overrides:
+  deb:
+    depends:
+      - fontconfig
+      - corewm-common
+    recommends:
+      - quickshell
+      - openssh-client
+      - pkexec
+  rpm:
+    depends:
+      - fontconfig
+      - corewm-common
+    recommends:
+      - quickshell
+      - openssh-clients
+      - polkit
+  archlinux:
+    depends:
+      - quickshell
+      - corewm-common
+    recommends:
+      - "openssh: files on hosts"
+      - "polkit: saving as administrator"

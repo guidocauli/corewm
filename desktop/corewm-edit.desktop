@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=Core:Edit
+GenericName=Text editor
+GenericName[it]=Editor di testo
+Comment=Text editor of Core:WM: tabs, syntax colours, find and replace, files on hosts via ssh
+Comment[it]=Editor di testo di Core:WM: schede, colori della sintassi, cerca e sostituisci, file sugli host via ssh
+Exec=corewm-edit %F
+TryExec=corewm-edit
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor;Development;Core;
+MimeType=text/plain;text/x-log;text/markdown;text/x-shellscript;application/x-shellscript;text/x-python;text/x-go;text/x-csrc;text/x-chdr;text/x-c++src;text/x-rust;text/javascript;application/json;application/x-yaml;application/toml;text/x-makefile;text/x-diff;text/x-patch;application/xml;text/xml;text/x-sql;text/csv;text/x-systemd-unit;application/x-desktop;text/x-dockerfile;
+Keywords=text;editor;code;config;ssh;remote;testo;configurazione;
+StartupNotify=false
+Actions=new-window;remote;
+
+[Desktop Action new-window]
+Name=New file
+Name[it]=Nuovo file
+Exec=corewm-edit --new
+
+[Desktop Action remote]
+Name=Open from host
+Name[it]=Apri da host
+Exec=corewm-edit --remote

@@ -1,0 +1,66 @@
+#!/bin/sh
+# corewm-edit — Core:Edit, l'editor di testo di Core:WM
+# Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+#   corewm-edit [FILE…] [--host HOST PERCORSO]… [--new] [--remote]
+# --new apre una scheda vuota, --remote il dialogo «Apri da host».
+# Una sola finestra: se Core:Edit è già avviato, gli si chiede di aprire i
+# file. Anche FILE come file:///… e sftp://[utente@]host/percorso.
+VERSIONE="corewm-edit @VERSIONE@ — Core:Edit — Guido Cauli <guido.cauli@gmail.com>"
+NL='
+'
+TAB="$(printf '\t')"
+FILE="" REMOTO="" NUOVO=""
+aggiungi() { if [ -z "$FILE" ]; then FILE="$1"; else FILE="$FILE$NL$1"; fi; }
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help) echo "$VERSIONE"
+                   echo "usage: corewm-edit [FILE…] [--host HOST PATH]… [--new] [--remote]"; exit 0 ;;
+        --remote) REMOTO=1 ;;
+        --new) NUOVO=1 ;;
+        -v|--version) echo "$VERSIONE"; exit 0 ;;
+        --host) [ $# -ge 3 ] || { echo "corewm-edit: --host HOST PATH" >&2; exit 2; }
+                aggiungi "$2$TAB$3"; shift 2 ;;
+        --) shift; for a in "$@"; do aggiungi "$(realpath -m -- "$a")"; done; break ;;
+        file://*) aggiungi "$(printf %s "${1#file://}" | sed 's/%20/ /g')" ;;
+        sftp://*|ssh://*)
+            r="${1#*://}"; h="${r%%/*}"; p="/${r#*/}"
+            h="${h##*@}"; h="${h%%:*}"
+            aggiungi "$h$TAB$p" ;;
+        *) aggiungi "$(realpath -m -- "$1")" ;;
+    esac
+    shift
+done
+QML="${COREWM_EDIT_QML:-@QML@}"
+: "${COREWM_CTL:=@CTL@}"
+command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
+command -v "$COREWM_CTL" >/dev/null 2>&1 || { echo "corewm-edit: corewmctl not found (Core:WM)" >&2; exit 1; }
+COREWM_CTL="$(command -v "$COREWM_CTL")"
+esiste_tema() {
+    [ -n "$1" ] || return 1
+    for d in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons" \
+             $(printf %s "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" | tr ':' ' ' | sed 's|\([^ ]*\)|\1/icons|g'); do
+        [ -f "$d/$1/index.theme" ] && return 0
+    done
+    return 1
+}
+if [ -z "$QS_ICON_THEME" ]; then
+    T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
+    esiste_tema "$T" || T="$(sed -n 's/^gtk-icon-theme-name *= *//p' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" 2>/dev/null | head -1)"
+    esiste_tema "$T" && export QS_ICON_THEME="$T"
+fi
+export COREWM_CTL
+# già avviato: si chiede alla finestra aperta
+if qs ipc -p "$QML/shell.qml" call edit open "" >/dev/null 2>&1; then
+    printf '%s\n' "$FILE" | while IFS= read -r x; do
+        [ -n "$x" ] || continue
+        case "$x" in
+            *"$TAB"*) qs ipc -p "$QML/shell.qml" call edit openRemote "${x%%"$TAB"*}" "${x#*"$TAB"}" >/dev/null 2>&1 ;;
+            *) qs ipc -p "$QML/shell.qml" call edit open "$x" >/dev/null 2>&1 ;;
+        esac
+    done
+    [ -n "$NUOVO" ] && qs ipc -p "$QML/shell.qml" call edit create >/dev/null 2>&1
+    [ -n "$REMOTO" ] && qs ipc -p "$QML/shell.qml" call edit chooseHost >/dev/null 2>&1
+    exit 0
+fi
+export COREWM_EDIT_OPEN="$FILE" COREWM_EDIT_REMOTE="$REMOTO"
+exec qs -p "$QML/shell.qml"

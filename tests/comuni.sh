@@ -9,7 +9,7 @@ comuni=$(sed -n 's/^COMUNI *:= *//p' Makefile)
 errori=0
 for c in $comuni; do
     for nome in $(grep -o 'Core\.[A-Za-z_][A-Za-z0-9_]*' "shell/$c.qml" | sort -u | sed 's/^Core\.//'); do
-        for core in file/Core.qml cal/Core.qml zettel/Core.qml project/Core.qml monarch/Core.qml seraph/Core.qml inti/Core.qml scegli/Core.qml handy/Core.qml; do
+        for core in file/Core.qml cal/Core.qml zettel/Core.qml project/Core.qml monarch/Core.qml seraph/Core.qml inti/Core.qml scegli/Core.qml handy/Core.qml edit/Core.qml; do
             if ! grep -Eq "(property [a-z ]*\b$nome\b|function $nome\b|id: $nome\b)" "$core"; then
                 echo "comuni: shell/$c.qml usa Core.$nome, che manca in $core" >&2
                 errori=1
@@ -37,5 +37,5 @@ for c in $(sed -n 's/^COMUNI_INTI *:= *//p' Makefile); do
         fi
     done
 done
-[ $errori -eq 0 ] && echo "comuni: i componenti comuni trovano tutto in Core:File, Core:Cal, Core:Zettel, Core:Project, Monarch, Seraph, Inti e Core:handy"
+[ $errori -eq 0 ] && echo "comuni: i componenti comuni trovano tutto in Core:File, Core:Cal, Core:Zettel, Core:Project, Monarch, Seraph, Inti, Core:handy e Core:Edit"
 exit $errori
