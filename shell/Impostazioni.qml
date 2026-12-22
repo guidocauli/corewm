@@ -29,7 +29,7 @@ FloatingWindow {
     readonly property var fileSezioni: ({ ssh: "ImpSsh.qml", schermi: "ImpSchermi.qml", workspaces: "ImpSpazi.qml", input: "ImpInput.qml",
         shortcuts: "ImpScorciatoie.qml", defaults: "ImpPredefinite.qml", notifications: "ImpNotifiche.qml",
         scenarios: "ImpScenari.qml", power: "ImpAlimentazione.qml", audio: "ImpAudio.qml",
-        host: "ImpHost.qml", environments: "ImpAmbienti.qml", network: "ImpRete.qml", bluetooth: "ImpBluetooth.qml" })
+        host: "ImpHost.qml", environments: "ImpAmbienti.qml", network: "ImpRete.qml", bluetooth: "ImpBluetooth.qml", system: "ImpSistema.qml" })
 
     function chiudi() { Core.impostazioniAperte = false }
 

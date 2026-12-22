@@ -602,6 +602,9 @@ func run(cmd string, args []string) error {
 	case "view":
 		return cmdView(args)
 
+	case "system":
+		return cmdSystem(args)
+
 	case "find-files":
 		return cmdFindFiles(args)
 
