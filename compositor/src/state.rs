@@ -138,6 +138,10 @@ pub struct Finestra {
     pub csd: bool,
     /// Spessore del contorno, fuori dal contenuto (1; 2 con un ambiente).
     pub bordo: i32,
+    /// Quando è comparsa: la misura minima più grande della tessera la
+    /// rende fluttuante solo all'apertura (non quando poi le tessere si
+    /// stringono per le finestre nuove).
+    pub nata: std::time::Instant,
 }
 
 /// La scelta del client sulle decorazioni.
@@ -1827,9 +1831,11 @@ impl CoreWm {
     /// Una finestra che non può riempire la tessera (misura fissa, come gli
     /// splash di LibreOffice, o massima più piccola della tessera) va
     /// fluttuante al centro, con la sua misura: forzata nella tessera, l'app
-    /// ripeterebbe il contenuto o lascerebbe spazi vuoti. Le misure possono
-    /// arrivare dopo la prima mappatura (app X11), quindi si controlla a
-    /// ogni commit.
+    /// ripeterebbe il contenuto o lascerebbe spazi vuoti. Lo stesso, appena
+    /// aperta, per una finestra con la misura minima più grande della
+    /// tessera (dialoghi GTK, zenity): nella tessera resterebbe tagliata, con
+    /// i pulsanti fuori. Le misure possono arrivare dopo la prima mappatura
+    /// (app X11), quindi si controlla a ogni commit.
     pub fn controlla_misura(&mut self, w: &Window) {
         let Some(t) = w.toplevel() else { return };
         let Some(f) = self.finestra(w) else { return };
@@ -1846,14 +1852,22 @@ impl CoreWm {
         let regola = self.fluttuanti.iter().any(|r| corrisponde(r, &app) || corrisponde(r, &titolo));
         let fissa = misura_fissa(min, max) || regola || self.x11_senza_classe(w);
         let troppo_piccola = (max.w > 0 && max.w + 2 < corpo.w) || (max.h > 0 && max.h + 2 < corpo.h);
-        if !fissa && !troppo_piccola {
+        let appena_aperta = f.nata.elapsed() < std::time::Duration::from_secs(3);
+        let troppo_grande = appena_aperta && ((min.w > corpo.w + 2) || (min.h > corpo.h + 2));
+        if !fissa && !troppo_piccola && !troppo_grande {
             return;
         }
         let area = self.area_finestra(w);
         let geo = w.geometry();
         let (cw, ch) = self.finestra(w).map(|f| f.cornice()).unwrap_or((2, BARRA + 1));
-        let wd = (if max.w > 0 { max.w } else { geo.size.w } + cw).clamp(120, area.w.max(120));
-        let hd = (if max.h > 0 { max.h } else { geo.size.h } + ch).clamp(80, area.h.max(80));
+        // troppo grande: la tessera allargata fino alla sua misura minima
+        let (bw, bh) = if troppo_grande && !fissa {
+            (corpo.w.max(min.w), corpo.h.max(min.h))
+        } else {
+            (if max.w > 0 { max.w } else { geo.size.w }, if max.h > 0 { max.h } else { geo.size.h })
+        };
+        let wd = (bw + cw).clamp(120, area.w.max(120));
+        let hd = (bh + ch).clamp(80, area.h.max(80));
         if let Some(f) = self.finestra_mut(w) {
             f.fluttuante = true;
             f.geo_fluttuante = Some(Rett::new(0, 0, wd, hd).centrato_in(&area));

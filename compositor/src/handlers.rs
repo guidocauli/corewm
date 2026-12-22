@@ -254,6 +254,7 @@ impl XdgShellHandler for CoreWm {
             corretta: None,
             scelta: false,
             bordo: 1,
+            nata: std::time::Instant::now(),
         });
         self.space.map_element(window, (0, 0), false);
         // il fuoco arriva al primo buffer: prima della configurazione alcuni
