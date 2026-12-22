@@ -83,13 +83,14 @@ var InputKeys = map[string]string{
 // (valore "action:NOME"); "-" toglie una scorciatoia di serie.
 var ShortcutActions = []string{
 	"terminal", "close", "float", "fullscreen", "maximize", "exit", "ring", "launcher",
-	"expose", "nest", "scratch", "restart-shell", "reload", "release", "group", "clear-group",
+	"expose", "expose-select", "expose-close", "nest", "scratch", "restart-shell", "reload", "release", "group", "clear-group",
 	"width", "full-column", "center", "stack", "extract", "layout", "minimize",
 	"focus-left", "focus-right", "focus-up", "focus-down",
 	"move-left", "move-right", "move-up", "move-down",
 	"widen", "narrow", "taller", "shorter",
 	"workspace-1", "workspace-2", "workspace-3", "workspace-4", "workspace-5", "workspace-6", "workspace-7",
 	"send-1", "send-2", "send-3", "send-4", "send-5", "send-6", "send-7",
+	"task-1", "task-2", "task-3", "task-4", "task-5", "task-6", "task-7", "task-8", "task-9",
 	"notifications", "clipboard", "host", "notes", "lock",
 	"search", "keyboard-layout", "volume-up", "volume-down", "mute", "mic-mute", "mixer",
 	"play-pause", "media-next", "media-previous", "media-stop",

@@ -1196,11 +1196,21 @@ impl CoreWm {
             return;
         }
         // dove erano gli spazi e le finestre: le righe scorrono in verticale
+        // vista delle finestre aperta (anche dai gesti di Core:handy): si
+        // riapre sulle finestre del nuovo spazio
+        let vista = self.esposizione.is_some();
+        if vista {
+            self.esposizione = None;
+            self.esposizione_uscente = None;
+        }
         let prima_spazi = self.spazi_attivi.clone();
         let prima: HashMap<u64, (Rett, u32)> =
             (0..self.finestre.len()).map(|i| (self.finestre[i].id, (self.tessera_visibile(i), self.finestre[i].spazio))).collect();
         self.vai_dentro(n);
         self.scorri_righe(&prima_spazi, &prima);
+        if vista {
+            self.alterna_esposizione();
+        }
     }
 
     /// Cambio di spazio animato: la riga di prima esce verso l'alto (o il

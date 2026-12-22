@@ -1,9 +1,13 @@
 // corewm-ion (ION) — Guido Cauli <guido.cauli@gmail.com>
 //
 // Esposizione (Super+Tab): le finestre dello spazio attivo in piccolo, in
-// una griglia, come Aero/Exposé. Tab, frecce o mouse scelgono, Invio o clic
-// attivano, Esc chiude; S ordina per applicazione (le finestre della stessa
-// app vicine). Le miniature sono le superfici vere, ridotte al momento del
+// una griglia, come Aero/Exposé. Tab scorre in ordine; le frecce si muovono
+// per righe e colonne (su e giù cambiano riga, alla miniatura più vicina);
+// Home e Fine vanno alla prima e all'ultima; mouse o clic scelgono, Invio
+// o clic attivano, Esc chiude; S ordina per applicazione (le finestre della
+// stessa app vicine). Le azioni di fuoco e di spostamento (anche dai gesti
+// di Core:handy) si muovono nella griglia, «maximize» ed «expose-select»
+// attivano la scelta, «expose-close» chiude. Le miniature sono le superfici vere, ridotte al momento del
 // disegno: si aggiornano mentre le app lavorano.
 
 use std::time::Instant;
@@ -167,6 +171,34 @@ impl CoreWm {
         }
     }
 
+    /// Frecce: la miniatura vicina nella direzione (dx, dy) della griglia.
+    pub fn esposizione_direzione(&mut self, dx: isize, dy: isize) {
+        let celle = self.esposizione_celle();
+        let Some(e) = self.esposizione.as_mut() else { return };
+        // i centri nell'ordine della vista
+        let centri: Vec<(f64, f64)> = e
+            .ordine
+            .iter()
+            .map(|id| {
+                celle
+                    .iter()
+                    .find(|c| c.id == *id)
+                    .map(|c| (c.miniatura.x as f64 + c.miniatura.w as f64 / 2.0, c.miniatura.y as f64 + c.miniatura.h as f64 / 2.0))
+                    .unwrap_or((0.0, 0.0))
+            })
+            .collect();
+        if !centri.is_empty() {
+            e.scelta = vicina(&centri, e.scelta.min(centri.len() - 1), dx, dy);
+        }
+    }
+
+    /// Home e Fine: la prima o l'ultima miniatura.
+    pub fn esposizione_estremo(&mut self, ultima: bool) {
+        if let Some(e) = self.esposizione.as_mut() {
+            e.scelta = if ultima { e.ordine.len().saturating_sub(1) } else { 0 };
+        }
+    }
+
     /// S: ordine per applicazione sì/no (ricordato per la volta successiva).
     pub fn esposizione_commuta_ordine(&mut self) {
         if let Some(e) = self.esposizione.as_mut() {
@@ -242,6 +274,43 @@ impl CoreWm {
     }
 }
 
+/// La miniatura vicina a `i` nella direzione (dx, dy). Le miniature della
+/// stessa riga hanno lo stesso centro verticale (sono centrate nella loro
+/// cella). Destra e sinistra: la successiva nella riga, o in ordine
+/// (passando alla riga dopo); su e giù: la riga accanto, la miniatura con il
+/// centro più vicino in orizzontale (anche nell'ultima riga, centrata); oltre
+/// il bordo si resta dove si è.
+pub fn vicina(centri: &[(f64, f64)], i: usize, dx: isize, dy: isize) -> usize {
+    let n = centri.len();
+    if n == 0 || i >= n {
+        return 0;
+    }
+    let (cx, cy) = centri[i];
+    let stessa_riga = |y: f64| (y - cy).abs() <= 4.0;
+    if dy == 0 {
+        // nella riga, poi in ordine (avanti e indietro, con il giro)
+        let riga: Vec<usize> = (0..n).filter(|&k| stessa_riga(centri[k].1)).collect();
+        let accanto = riga
+            .iter()
+            .copied()
+            .filter(|&k| if dx > 0 { centri[k].0 > cx + 1.0 } else { centri[k].0 < cx - 1.0 })
+            .min_by(|&a, &b| (centri[a].0 - cx).abs().total_cmp(&(centri[b].0 - cx).abs()));
+        return accanto.unwrap_or(((i as isize + dx.signum()).rem_euclid(n as isize)) as usize);
+    }
+    // la riga accanto: quella con il centro verticale più vicino nella direzione
+    let righe: Vec<usize> = (0..n)
+        .filter(|&k| if dy > 0 { centri[k].1 > cy + 4.0 } else { centri[k].1 < cy - 4.0 })
+        .collect();
+    let Some(y_riga) = righe.iter().map(|&k| centri[k].1).min_by(|a, b| (a - cy).abs().total_cmp(&(b - cy).abs())) else {
+        return i;
+    };
+    righe
+        .into_iter()
+        .filter(|&k| (centri[k].1 - y_riga).abs() <= 4.0)
+        .min_by(|&a, &b| (centri[a].0 - cx).abs().total_cmp(&(centri[b].0 - cx).abs()))
+        .unwrap_or(i)
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -263,6 +332,27 @@ mod test {
                 assert!(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
             }
         }
+    }
+
+    #[test]
+    fn frecce_per_righe_e_colonne() {
+        // 5 finestre: 3 nella prima riga, 2 centrate nella seconda
+        let area = Rett::new(0, 0, 1500, 900);
+        let celle = griglia(area, &vec![(1600, 900); 5], 20);
+        let centri: Vec<(f64, f64)> =
+            celle.iter().map(|(r, _)| (r.x as f64 + r.w as f64 / 2.0, r.y as f64 + r.h as f64 / 2.0)).collect();
+        // prima riga 0 1 2, seconda 3 4 (sotto, fra 0-1 e 1-2)
+        assert!((centri[0].1 - centri[2].1).abs() < 1.0 && centri[3].1 > centri[0].1 + 10.0, "{centri:?}");
+        assert_eq!(vicina(&centri, 0, 1, 0), 1);
+        assert_eq!(vicina(&centri, 2, 1, 0), 3); // fine riga: la successiva in ordine
+        assert_eq!(vicina(&centri, 3, -1, 0), 2);
+        assert_eq!(vicina(&centri, 4, 1, 0), 0); // l'ultima: si ricomincia
+        assert_eq!(vicina(&centri, 0, 0, 1), 3); // giù: la più vicina sotto
+        assert_eq!(vicina(&centri, 2, 0, 1), 4);
+        assert_eq!(vicina(&centri, 4, 0, -1), vicina(&centri, 4, 0, -1).min(2));
+        assert!([1, 2].contains(&vicina(&centri, 4, 0, -1)));
+        assert_eq!(vicina(&centri, 1, 0, -1), 1); // oltre il bordo: resta
+        assert_eq!(vicina(&centri, 3, 0, 1), 3);
     }
 
     #[test]

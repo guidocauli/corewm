@@ -143,6 +143,10 @@ pub fn azione_da_nome(n: &str) -> Option<Azione> {
         "search" => Azione::Shell("search toggle"),
         "keyboard-layout" => Azione::LayoutSuccessivo,
         "expose" => Azione::Esposizione(0),
+        // dentro la vista delle finestre: attiva la scelta, chiudi (senza la
+        // vista: niente)
+        "expose-select" => Azione::Esposizione(2),
+        "expose-close" => Azione::Esposizione(3),
         "nest" => Azione::Nido,
         "scratch" => Azione::Scratch,
         "lock" => Azione::Blocca,
@@ -589,6 +593,23 @@ impl CoreWm {
     }
 
     pub fn esegui_azione(&mut self, a: Azione) {
+        // vista delle finestre aperta: fuoco e spostamento (anche dai gesti di
+        // Core:handy) si muovono nella griglia, massimizza attiva la scelta
+        let a = if self.esposizione.is_some() {
+            match a {
+                Azione::Fuoco(dx, dy) | Azione::Sposta(dx, dy) => Azione::Esposizione(match (dx.signum(), dy.signum()) {
+                    (0, -1) => 20,
+                    (1, _) => 21,
+                    (0, 1) => 22,
+                    (-1, _) => 23,
+                    _ => 9,
+                }),
+                Azione::Massimizza => Azione::Esposizione(2),
+                a => a,
+            }
+        } else {
+            a
+        };
         match a {
             Azione::Terminale => {
                 let t = self.terminale.clone();
@@ -662,6 +683,12 @@ impl CoreWm {
                 2 => self.chiudi_esposizione(true),
                 3 => self.chiudi_esposizione(false),
                 4 => self.esposizione_commuta_ordine(),
+                20 => self.esposizione_direzione(0, -1),
+                21 => self.esposizione_direzione(1, 0),
+                22 => self.esposizione_direzione(0, 1),
+                23 => self.esposizione_direzione(-1, 0),
+                24 => self.esposizione_estremo(false),
+                25 => self.esposizione_estremo(true),
                 _ => {}
             },
             Azione::Spazio(n) => self.vai(n),
@@ -1437,8 +1464,13 @@ impl CoreWm {
                 let a = match sym {
                     Keysym::Tab => if mods.shift { -1 } else { 1 },
                     Keysym::ISO_Left_Tab => -1,
-                    Keysym::Right | Keysym::Down => 1,
-                    Keysym::Left | Keysym::Up => -1,
+                    // frecce: per righe e colonne
+                    Keysym::Up | Keysym::KP_Up => 20,
+                    Keysym::Right | Keysym::KP_Right => 21,
+                    Keysym::Down | Keysym::KP_Down => 22,
+                    Keysym::Left | Keysym::KP_Left => 23,
+                    Keysym::Home | Keysym::KP_Home => 24,
+                    Keysym::End | Keysym::KP_End => 25,
                     Keysym::Return | Keysym::KP_Enter | Keysym::space => 2,
                     Keysym::Escape => 3,
                     Keysym::s | Keysym::S => 4,
