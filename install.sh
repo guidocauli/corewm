@@ -241,6 +241,7 @@ libexec:gvfsd-smb|gvfs-smb|gvfs-backends|gvfs-smb|0
 libexec:gvfsd-nfs|gvfs-nfs|gvfs-backends|gvfs-nfs|0
 pdftoppm|poppler|poppler-utils|poppler-utils|0
 wf-recorder|wf-recorder|wf-recorder|wf-recorder|0
+ffmpeg|ffmpeg|ffmpeg|ffmpeg-free|0
 zbarimg|zbar|zbar-tools|zbar|0
 qrencode|qrencode|qrencode|qrencode|0
 udisksctl|udisks2|udisks2|udisks2|0

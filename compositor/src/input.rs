@@ -201,6 +201,7 @@ pub fn azione_da_nome(n: &str) -> Option<Azione> {
         "screenshot" => Azione::Shell("shot menu"),
         "screenshot-screen" => Azione::Shell("shot screen"),
         "screenshot-window" => Azione::Shell("shot window"),
+        "screen-record" => Azione::Shell("shot record"),
         "zoom-in" => Azione::Zoom(1),
         "zoom-out" => Azione::Zoom(-1),
         "zoom-reset" => Azione::Zoom(0),
@@ -248,7 +249,7 @@ pub fn tasto_multimediale(k: Keysym) -> Option<Azione> {
 
 /// Tasti Fn di sistema e Stamp: luminosità, schermi, radio, schermate. Vanno
 /// alla shell (indicatore a schermo, scelta dei monitor, selezione dell'area).
-pub fn tasto_sistema(k: Keysym, shift: bool, alt: bool) -> Option<Azione> {
+pub fn tasto_sistema(k: Keysym, shift: bool, alt: bool, ctrl: bool) -> Option<Azione> {
     Some(match k {
         Keysym::XF86_MonBrightnessUp => Azione::Shell("brightness raise"),
         Keysym::XF86_MonBrightnessDown => Azione::Shell("brightness lower"),
@@ -260,7 +261,9 @@ pub fn tasto_sistema(k: Keysym, shift: bool, alt: bool) -> Option<Azione> {
         Keysym::XF86_RFKill | Keysym::XF86_WLAN => Azione::Shell("radio airplane"),
         Keysym::XF86_Bluetooth => Azione::Shell("radio bluetooth"),
         // Stamp: selezione (area, finestra, schermo); Maiusc: lo schermo;
-        // Alt (o Sys_Req, che è Alt+Stamp in molte mappe): la finestra attiva
+        // Alt (o Sys_Req, che è Alt+Stamp in molte mappe): la finestra attiva;
+        // Ctrl: registrazione (la sceglie, o ferma quella in corso)
+        Keysym::Print if ctrl => Azione::Shell("shot record"),
         Keysym::Sys_Req => Azione::Shell("shot window"),
         Keysym::Print if alt => Azione::Shell("shot window"),
         Keysym::Print if shift => Azione::Shell("shot screen"),
@@ -1422,11 +1425,13 @@ mod test {
         assert_eq!(azione_per(Keysym::minus, true), Some(Azione::Altezza(false)));
         assert_eq!(azione_per(Keysym::Escape, true), Some(Azione::Esci));
         assert_eq!(azione_per(Keysym::Escape, false), Some(Azione::EscONido));
-        assert_eq!(tasto_sistema(Keysym::Print, false, false), Some(Azione::Shell("shot menu")));
-        assert_eq!(tasto_sistema(Keysym::Print, true, false), Some(Azione::Shell("shot screen")));
-        assert_eq!(tasto_sistema(Keysym::Print, false, true), Some(Azione::Shell("shot window")));
-        assert_eq!(tasto_sistema(Keysym::XF86_WLAN, false, false), Some(Azione::Shell("radio airplane")));
-        assert_eq!(tasto_sistema(Keysym::a, false, false), None);
+        assert_eq!(tasto_sistema(Keysym::Print, false, false, false), Some(Azione::Shell("shot menu")));
+        assert_eq!(tasto_sistema(Keysym::Print, true, false, false), Some(Azione::Shell("shot screen")));
+        assert_eq!(tasto_sistema(Keysym::Print, false, true, false), Some(Azione::Shell("shot window")));
+        assert_eq!(tasto_sistema(Keysym::Print, false, false, true), Some(Azione::Shell("shot record")));
+        assert_eq!(azione_da_nome("screen-record"), Some(Azione::Shell("shot record")));
+        assert_eq!(tasto_sistema(Keysym::XF86_WLAN, false, false, false), Some(Azione::Shell("radio airplane")));
+        assert_eq!(tasto_sistema(Keysym::a, false, false, false), None);
         assert!(si_ripete(Keysym::XF86_MonBrightnessDown) && !si_ripete(Keysym::Print));
         assert_eq!(azione_da_nome("screenshot-window"), Some(Azione::Shell("shot window")));
     }
@@ -1538,7 +1543,7 @@ impl CoreWm {
                 }
             }
             // tasti multimediali e di sistema, con o senza modificatori
-            if let Some(a) = tasto_multimediale(sym).or_else(|| tasto_sistema(sym, mods.shift, mods.alt)) {
+            if let Some(a) = tasto_multimediale(sym).or_else(|| tasto_sistema(sym, mods.shift, mods.alt, mods.ctrl)) {
                 if !premuto {
                     if st.ripeti_volume.map(|(k, _)| k == sym).unwrap_or(false) {
                         st.ripeti_volume = None;

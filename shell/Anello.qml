@@ -259,10 +259,8 @@ Rectangle {
                 out.push({ title: Core.tr("ui.registrazione_ferma"), icon: Core.icona("record"), dettaglio: Core.registrazione.file.split("/").pop(), value: -1, color: Core.c.critical,
                            azione: function () { Core.fermaRegistrazione() } })
             else {
-                out.push({ title: Core.tr("ui.registra_schermo"), icon: Core.icona("record"), dettaglio: "wf-recorder", value: -1, color: "",
-                           azione: function () { Core.registra("screen") } })
-                out.push({ title: Core.tr("ui.registra_finestra"), icon: Core.icona("record-window") || Core.icona("record"), dettaglio: "", value: -1, color: "",
-                           azione: function () { Core.registra("window") } })
+                out.push({ title: Core.tr("ui.registra_scegli"), icon: Core.icona("record"), dettaglio: "Ctrl+Stamp", value: -1, color: "",
+                           azione: function () { Core.apriRegistrazione() } })
             }
             if (Core.morrigan)
                 out.push({ title: "Morrigan", icon: Core.iconaMorrigan(), dettaglio: Core.tr("ui.mr_sottotitolo"), value: -1, color: "",

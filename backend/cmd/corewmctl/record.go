@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
@@ -28,6 +29,12 @@ type recordingState struct {
 	File     string `json:"file,omitempty"`
 	Start    string `json:"start,omitempty"`
 	Pid      int    `json:"pid,omitempty"`
+	// Format: mp4, mkv o gif (la GIF si fa alla fine dal video in Temp)
+	Format string `json:"format,omitempty"`
+	Temp   string `json:"temp,omitempty"`
+	Audio  string `json:"audio,omitempty"` // "", system, mic o il dispositivo
+	// Thumb: un fotogramma del video finito, per l'anteprima della shell
+	Thumb string `json:"thumb,omitempty"`
 }
 
 func recordingStateFile() string {
@@ -38,12 +45,18 @@ func recordingStateFile() string {
 	return filepath.Join(d, "corewm", "recording.json")
 }
 
-func readRecording() recordingState {
+// leggiStatoGrezzo: il file di stato com'è, anche se wf-recorder è già uscito
+func leggiStatoGrezzo() recordingState {
 	var s recordingState
 	b, err := os.ReadFile(recordingStateFile())
 	if err != nil || json.Unmarshal(b, &s) != nil {
 		return recordingState{}
 	}
+	return s
+}
+
+func readRecording() recordingState {
+	s := leggiStatoGrezzo()
 	if s.Pid <= 0 || syscall.Kill(s.Pid, 0) != nil {
 		return recordingState{}
 	}
@@ -72,7 +85,7 @@ func videoFolder(g config.General) string {
 	return notes.LocalDir(filepath.Join(h, "Video"), "Recordings", "Registrazioni")
 }
 
-// record [status] | start [screen|window|MONITOR] [--audio] | stop | toggle
+// record [status] | start [screen|window|MONITOR] [opzioni] | stop | toggle
 func cmdRecord(args []string) error {
 	action := "status"
 	if len(args) > 0 {
@@ -89,23 +102,54 @@ func cmdRecord(args []string) error {
 	case "status":
 		return printJSON(s)
 	case "stop":
-		if !s.Activate {
+		// anche se wf-recorder è uscito da solo (lo stato resta): si chiude
+		// il lavoro, con la conversione in GIF se serve
+		s = leggiStatoGrezzo()
+		if s.Pid <= 0 || s.File == "" {
 			return nil
 		}
-		// SIGINT: wf-recorder chiude il file per bene
-		syscall.Kill(s.Pid, syscall.SIGINT)
-		for i := 0; i < 50 && syscall.Kill(s.Pid, 0) == nil; i++ {
-			time.Sleep(100 * time.Millisecond)
+		if syscall.Kill(s.Pid, 0) == nil {
+			// SIGINT: wf-recorder chiude il file per bene
+			syscall.Kill(s.Pid, syscall.SIGINT)
+			for i := 0; i < 50 && syscall.Kill(s.Pid, 0) == nil; i++ {
+				time.Sleep(100 * time.Millisecond)
+			}
 		}
 		os.Remove(recordingStateFile())
+		if s.Format == "gif" && s.Temp != "" {
+			// GIF: dal video registrato, con una tavolozza propria (15 fps, al più 960 px)
+			err := gif(s.Temp, s.File)
+			os.Remove(s.Temp)
+			if err != nil {
+				return err
+			}
+		}
+		if _, err := os.Stat(s.File); err != nil {
+			return i18n.Errorf("the recording was not saved: %s", filepath.Base(s.File))
+		}
+		fine := recordingState{File: s.File, Format: s.Format}
+		if s.Format == "gif" {
+			fine.Thumb = s.File
+		} else if _, err := exec.LookPath("ffmpeg"); err == nil {
+			// un nome nuovo ogni volta (la shell non rilegge lo stesso percorso);
+			// le anteprime vecchie si tolgono
+			vecchie, _ := filepath.Glob(filepath.Join(filepath.Dir(recordingStateFile()), "recording-thumb-*.jpg"))
+			for _, v := range vecchie {
+				os.Remove(v)
+			}
+			t := filepath.Join(filepath.Dir(recordingStateFile()), "recording-thumb-"+strings.TrimSuffix(filepath.Base(s.File), filepath.Ext(s.File))+".jpg")
+			if exec.Command("ffmpeg", "-y", "-loglevel", "error", "-i", s.File, "-frames:v", "1", "-vf", "scale=320:-2", t).Run() == nil {
+				fine.Thumb = t
+			}
+		}
 		if jsonOut {
-			return printJSON(recordingState{File: s.File})
+			return printJSON(fine)
 		}
 		fmt.Println(s.File)
 		return nil
 	case "start":
 	default:
-		return errors.New("record [status|start [screen|window|MONITOR] [--audio]|stop|toggle]")
+		return errors.New("record [status|start [screen|window|MONITOR] [--window ID] [--geometry \"X,Y WxH\"] [--audio[=system|mic|DEVICE]] [--format mp4|mkv|gif] [--fps N]|stop|toggle]")
 	}
 	if s.Activate {
 		return i18n.Errorf("a recording is already running: %s", s.File)
@@ -122,18 +166,110 @@ func cmdRecord(args []string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	file := filepath.Join(dir, i18n.Msg("recording")+"-"+time.Now().Format("20060102-150405")+".mp4")
-	argv := []string{"-f", file, "-y"}
-	what := "screen"
-	for _, a := range args[1:] {
+	what, finestra, geometria, audio, formato, fps := "screen", "", "", "", "mp4", 0
+	for i := 1; i < len(args); i++ {
+		a := args[i]
+		valore := func() string {
+			if i+1 < len(args) {
+				i++
+				return args[i]
+			}
+			return ""
+		}
 		switch {
 		case a == "--audio":
-			argv = append(argv, "-a")
+			audio = "mic"
+		case strings.HasPrefix(a, "--audio="):
+			audio = strings.TrimPrefix(a, "--audio=")
+		case a == "--window":
+			finestra = valore()
+		case a == "--geometry":
+			geometria = valore()
+		case a == "--format":
+			formato = valore()
+		case a == "--fps":
+			n, err := strconv.Atoi(valore())
+			if err != nil || n < 1 || n > 240 {
+				return i18n.Errorf("--fps: from 1 to 240")
+			}
+			fps = n
+		case strings.HasPrefix(a, "-"):
+			return i18n.Errorf("unknown option: %s", a)
 		default:
 			what = a
 		}
 	}
+	if formato != "mp4" && formato != "mkv" && formato != "gif" {
+		return i18n.Errorf("--format: mp4, mkv or gif")
+	}
+	base := i18n.Msg("recording") + "-" + time.Now().Format("20060102-150405")
+	file := filepath.Join(dir, base+"."+formato)
+	registrato, temp := file, ""
+	if formato == "gif" {
+		if _, err := exec.LookPath("ffmpeg"); err != nil {
+			return i18n.Errorf("ffmpeg is required for GIF recordings")
+		}
+		temp = filepath.Join(filepath.Dir(recordingStateFile()), base+".mkv")
+		os.MkdirAll(filepath.Dir(temp), 0o700)
+		registrato = temp
+		audio = "" // la GIF non ha audio
+	}
+	argv := []string{"-f", registrato, "-y"}
+	if fps > 0 {
+		argv = append(argv, "-r", strconv.Itoa(fps))
+	}
+	switch audio {
+	case "":
+	case "mic":
+		argv = append(argv, "-a")
+	case "system":
+		// il suono del sistema: il monitor dell'uscita predefinita
+		d, err := sorgenteAudio(true)
+		if err != nil {
+			return err
+		}
+		argv = append(argv, "--audio="+d)
+	default:
+		if strings.ContainsAny(audio, " \n") || strings.HasPrefix(audio, "-") {
+			return i18n.Errorf("invalid audio device: %s", audio)
+		}
+		argv = append(argv, "--audio="+audio)
+	}
+	if geometria != "" {
+		if !geometriaValida.MatchString(geometria) {
+			return i18n.Errorf("--geometry: \"X,Y WxH\"")
+		}
+		var x, y, w, h int
+		fmt.Sscanf(geometria, "%d,%d %dx%d", &x, &y, &w, &h)
+		// H.264 vuole lati pari
+		w, h = w&^1, h&^1
+		if w < 2 || h < 2 {
+			return i18n.Errorf("--geometry: \"X,Y WxH\"")
+		}
+		what = "area"
+		argv = append(argv, "-g", fmt.Sprintf("%d,%d %dx%d", x, y, w, h))
+	}
+	if finestra != "" {
+		what = "window-id"
+	}
 	switch what {
+	case "area":
+	case "window-id":
+		l, err := comp.Windows()
+		if err != nil {
+			return err
+		}
+		trovata := false
+		for _, f := range l {
+			if strconv.FormatUint(f.ID, 10) == finestra && len(f.Body) == 4 {
+				// H.264 vuole lati pari
+				argv = append(argv, "-g", fmt.Sprintf("%d,%d %dx%d", f.Body[0], f.Body[1], f.Body[2]&^1, f.Body[3]&^1))
+				trovata = true
+			}
+		}
+		if !trovata {
+			return i18n.Errorf("no window %s to record", finestra)
+		}
 	case "screen":
 		// il monitor con il fuoco (quello della finestra attiva)
 		if l, err := comp.Windows(); err == nil {
@@ -163,7 +299,12 @@ func cmdRecord(args []string) error {
 	}
 	c := exec.Command(rec, argv...)
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	log, _ := os.Create(filepath.Join(filepath.Dir(recordingStateFile()), "recording.log"))
+	os.MkdirAll(filepath.Dir(recordingStateFile()), 0o700)
+	log, err := os.Create(filepath.Join(filepath.Dir(recordingStateFile()), "recording.log"))
+	if err != nil {
+		return err
+	}
+	defer log.Close()
 	c.Stdout, c.Stderr = log, log
 	if err := c.Start(); err != nil {
 		return err
@@ -177,7 +318,7 @@ func cmdRecord(args []string) error {
 		return i18n.Errorf("wf-recorder stopped: %s", rows[len(rows)-1])
 	case <-time.After(800 * time.Millisecond):
 	}
-	ns := recordingState{Activate: true, File: file, Start: time.Now().Format(time.RFC3339), Pid: c.Process.Pid}
+	ns := recordingState{Activate: true, File: file, Start: time.Now().Format(time.RFC3339), Pid: c.Process.Pid, Format: formato, Temp: temp, Audio: audio}
 	os.MkdirAll(filepath.Dir(recordingStateFile()), 0o700)
 	b, _ := json.Marshal(ns)
 	if err := os.WriteFile(recordingStateFile(), b, 0o600); err != nil {
@@ -187,6 +328,39 @@ func cmdRecord(args []string) error {
 		return printJSON(ns)
 	}
 	fmt.Println(file)
+	return nil
+}
+
+var geometriaValida = regexp.MustCompile(`^-?\d+,-?\d+ \d+x\d+$`)
+
+// sorgenteAudio: il monitor dell'uscita predefinita (sistema) o l'ingresso
+// predefinito (microfono), con pactl (PulseAudio o PipeWire).
+func sorgenteAudio(sistema bool) (string, error) {
+	if _, err := exec.LookPath("pactl"); err != nil {
+		return "", i18n.Errorf("pactl is required to record the system audio")
+	}
+	cosa := "get-default-source"
+	if sistema {
+		cosa = "get-default-sink"
+	}
+	out, err := exec.Command("pactl", cosa).Output()
+	n := strings.TrimSpace(string(out))
+	if err != nil || n == "" {
+		return "", i18n.Errorf("no default audio device")
+	}
+	if sistema {
+		n += ".monitor"
+	}
+	return n, nil
+}
+
+// gif converte il video in una GIF con la tavolozza del video stesso.
+func gif(video, uscita string) error {
+	filtro := "fps=15,scale='min(960,iw)':-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5"
+	out, err := exec.Command("ffmpeg", "-y", "-loglevel", "error", "-i", video, "-filter_complex", filtro, uscita).CombinedOutput()
+	if err != nil {
+		return i18n.Errorf("GIF conversion failed: %s", strings.TrimSpace(string(out)))
+	}
 	return nil
 }
 

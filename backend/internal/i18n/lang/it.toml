@@ -134,6 +134,10 @@ Sistema
                                 di Core:WM); --takeover e --separate come per launch
   record [start [screen|window|MONITOR] [--audio]|stop|toggle|status]
                                 registrazione dello schermo o della finestra (wf-recorder)
+  record start [--window ID] [--geometry "X,Y LxA"] [--audio[=system|mic|DISP]]
+               [--format mp4|mkv|gif] [--fps N]
+                                finestra o area, audio del sistema o del microfono,
+                                formato (la GIF si converte con ffmpeg), fotogrammi
   audio [status [--follow]]     stato dell'audio (PipeWire, PulseAudio o ALSA); con
                                 --follow una riga JSON a ogni cambio
   audio volume TIPO ID VALORE   TIPO output, input, playback, record; ID o @default;
@@ -2618,6 +2622,19 @@ hd_cam_nocapture = "senza cattura video"
 hd_consiglio_perm = "Webcam senza permessi di lettura: la sessione deve essere quella attiva del posto (logind, accesso dal greeter o dalla console) oppure l'utente nel gruppo video (sudo usermod -aG video $USER, poi un nuovo accesso)."
 hd_consiglio_ipu = "Telecamera MIPI (Intel IPU6/IPU7): non ha un nodo /dev/video leggibile direttamente, passa da libcamera o dai driver IPU6. Serve lo stack della telecamera IPU6 della distribuzione, che crea un nodo /dev/video normale (su Arch: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc e v4l2-relayd dall'AUR)."
 hd_consiglio_nodev = "Il kernel non vede nessuna telecamera (né USB né Intel IPU): controlla che sia attiva nel BIOS, con l'interruttore della privacy o con il tasto funzione (per esempio Fn+F10), poi «Cerca di nuovo»."
+registra_scegli = "Registra lo schermo…"
+registrazione_annulla = "Annulla la registrazione"
+reg_audio = "AUDIO"
+reg_audio_no = "Nessuno"
+reg_audio_sistema = "Sistema"
+reg_audio_mic = "Microfono"
+reg_formato = "FORMATO"
+reg_fps = "FPS"
+reg_fps_auto = "Auto"
+reg_avvia = "Registra"
+osd_registrazione_apri = "Clic: apri il video"
+osd_cartella = "Cartella"
+sc_registra = "Registrazione dello schermo (scelta, o stop)"
 sc_lente = "Lente: ingrandisce, riduce, 100%"
 sc_filtro = "Filtro colore sì/no"
 sc_tastiera_schermo = "Tastiera a schermo"
@@ -4189,3 +4206,12 @@ hd_consiglio_nocapture = "Ci sono nodi /dev/video ma nessuno cattura video (solo
 "usage: corewmctl a11y set KEY [VALUE]" = "uso: corewmctl a11y set CHIAVE [VALORE]"
 "usage: corewmctl a11y zoom in|out|reset|N" = "uso: corewmctl a11y zoom in|out|reset|N"
 "orca exited right away: %s (log: %s)" = "Orca si è chiuso subito: %s (registro: %s)"
+"--fps: from 1 to 240" = "--fps: da 1 a 240"
+"--format: mp4, mkv or gif" = "--format: mp4, mkv o gif"
+"ffmpeg is required for GIF recordings" = "per le registrazioni GIF serve ffmpeg"
+"invalid audio device: %s" = "dispositivo audio non valido: %s"
+"no window %s to record" = "nessuna finestra %s da registrare"
+"pactl is required to record the system audio" = "per registrare l'audio del sistema serve pactl"
+"no default audio device" = "nessun dispositivo audio predefinito"
+"GIF conversion failed: %s" = "conversione in GIF non riuscita: %s"
+"the recording was not saved: %s" = "la registrazione non è stata salvata: %s"

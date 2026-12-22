@@ -5,6 +5,8 @@
 // Schermo: clic sullo schermo. Tab cambia modo, Esc o clic destro annulla.
 // Senza ritardo il ritaglio viene dalla foto ferma (niente sovrapposizioni
 // nella schermata); con il ritardo l'overlay si chiude e si cattura dal vivo.
+// Con Core.catturaScopo "rec" la stessa scelta avvia una registrazione
+// (corewmctl record), con audio, formato e fotogrammi nella barra.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -104,6 +106,16 @@ PanelWindow {
             r = dentro(sotto.r)
         } else r = Qt.rect(0, 0, width, height)
         if (r.width < 2 || r.height < 2) return
+        // registrazione: dal vivo, dopo il conto alla rovescia (coordinate globali)
+        if (Core.catturaScopo === "rec") {
+            let dove
+            if (modo === "window") dove = ["--window", String(sotto.id)]
+            else if (modo === "screen") dove = [schermo.name]
+            else dove = ["--geometry", (r.x + schermo.x) + "," + (r.y + schermo.y) + " " + r.width + "x" + r.height]
+            Core.registra(dove, ritardo)
+            Core.catturaAperta = false
+            return
+        }
         // gli argomenti prima di chiudere: chiudendo l'overlay si distrugge
         let argv
         if (ritardo > 0) {
@@ -222,14 +234,77 @@ PanelWindow {
     Smussato {
         id: barra
         anchors.horizontalCenter: parent.horizontalCenter
-        y: cat.modo === "area" && cat.sel.width > 0 && cat.sel.y + cat.sel.height > cat.height - 90 && cat.sel.y > 90 ? 24 : cat.height - height - 40
-        width: righe.implicitWidth + 24
-        height: 52
+        y: cat.modo === "area" && cat.sel.width > 0 && cat.sel.y + cat.sel.height > cat.height - height - 40 && cat.sel.y > height + 40 ? 24 : cat.height - height - 40
+        readonly property bool reg: Core.catturaScopo === "rec"
+        width: Math.max(righe.implicitWidth, righeReg.implicitWidth) + 24
+        height: reg ? 92 : 52
         riempimento: Core.alfa(Core.c.background, 0.95)
-        linea: Core.c.accent
+        linea: reg ? Core.c.critical : Core.c.accent
+        // registrazione: audio, formato, fotogrammi (la GIF è senza audio)
+        Row {
+            id: righeReg
+            visible: barra.reg
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 8 }
+            spacing: 6
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Core.tr("ui.reg_audio")
+                color: Core.c.dim_text
+                font.family: Core.fontMono; font.pixelSize: 11
+            }
+            Repeater {
+                model: [["", "ui.reg_audio_no"], ["system", "ui.reg_audio_sistema"], ["mic", "ui.reg_audio_mic"]]
+                Pulsante {
+                    required property var modelData
+                    implicitHeight: 28
+                    dimensione: 11
+                    enabled: Core.regFormato !== "gif"
+                    opacity: enabled ? 1 : 0.4
+                    accento: Core.regAudio === modelData[0] && enabled
+                    testo: Core.tr(modelData[1])
+                    onPremuto: Core.regAudio = modelData[0]
+                }
+            }
+            Item { width: 10; height: 1 }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Core.tr("ui.reg_formato")
+                color: Core.c.dim_text
+                font.family: Core.fontMono; font.pixelSize: 11
+            }
+            Repeater {
+                model: ["mp4", "mkv", "gif"]
+                Pulsante {
+                    required property string modelData
+                    implicitHeight: 28
+                    dimensione: 11
+                    accento: Core.regFormato === modelData
+                    testo: modelData.toUpperCase()
+                    onPremuto: Core.regFormato = modelData
+                }
+            }
+            Item { width: 10; height: 1 }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Core.tr("ui.reg_fps")
+                color: Core.c.dim_text
+                font.family: Core.fontMono; font.pixelSize: 11
+            }
+            Repeater {
+                model: [0, 30, 60]
+                Pulsante {
+                    required property int modelData
+                    implicitHeight: 28
+                    dimensione: 11
+                    accento: Core.regFps === modelData
+                    testo: modelData > 0 ? String(modelData) : Core.tr("ui.reg_fps_auto")
+                    onPremuto: Core.regFps = modelData
+                }
+            }
+        }
         Row {
             id: righe
-            anchors.centerIn: parent
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 10 }
             spacing: 6
             Repeater {
                 model: [["area", "screenshot-area", "ui.cattura_area"], ["window", "screenshot-window", "ui.cattura_finestra"], ["screen", "screenshot-screen", "ui.cattura_schermo"]]
@@ -267,7 +342,8 @@ PanelWindow {
                 implicitHeight: 32
                 dimensione: 12
                 contorno: true
-                testo: Core.tr("ui.cattura_cattura")
+                colore: barra.reg ? Core.c.critical : Core.c.accent
+                testo: Core.tr(barra.reg ? "ui.reg_avvia" : "ui.cattura_cattura")
                 onPremuto: cat.cattura()
             }
             Pulsante {

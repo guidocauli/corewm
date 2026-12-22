@@ -809,23 +809,27 @@ PanelWindow {
                     }
                 }
             }
-            // registrazione in corso: clic la ferma
+            // registrazione in corso (o in partenza, o la GIF in conversione):
+            // clic la ferma (o annulla il conto alla rovescia)
             Text {
                 id: rec
-                visible: Core.registrazione.active
+                visible: Core.registrazione.active || Core.regConto > 0 || Core.regConversione
                 anchors.verticalCenter: parent.verticalCenter
                 readonly property int secondi: Core.registrazione.active ? Math.max(0, Math.round((orologioRec.adesso - new Date(Core.registrazione.start)) / 1000)) : 0
-                text: "● REC " + Math.floor(secondi / 60) + ":" + String(secondi % 60).padStart(2, "0")
+                text: Core.regConversione ? "● GIF…"
+                    : Core.regConto > 0 ? "● REC " + Core.regConto + "…"
+                    : "● REC " + Math.floor(secondi / 60) + ":" + String(secondi % 60).padStart(2, "0") + (Core.registrazione.audio ? " ♪" : "")
                 color: Core.c.critical
                 font.family: Core.fontMono; font.pixelSize: 13; font.weight: Font.Bold
                 QtObject { id: orologioRec; property date adesso: new Date() }
-                Timer { interval: 1000; running: rec.visible; repeat: true; onTriggered: orologioRec.adesso = new Date() }
+                // solo durante la registrazione: un ridisegno al secondo
+                Timer { interval: 1000; running: Core.registrazione.active; repeat: true; triggeredOnStart: true; onTriggered: orologioRec.adesso = new Date() }
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     hoverEnabled: true
                     onClicked: Core.fermaRegistrazione()
-                    onContainsMouseChanged: containsMouse ? barra.suggerisci(rec, Core.tr("ui.registrazione_ferma")) : barra.nascondi(rec)
+                    onContainsMouseChanged: containsMouse ? barra.suggerisci(rec, Core.tr(Core.regConto > 0 ? "ui.registrazione_annulla" : "ui.registrazione_ferma")) : barra.nascondi(rec)
                 }
             }
             // tunnel SSH aperti: quanti; clic: la linguetta Host

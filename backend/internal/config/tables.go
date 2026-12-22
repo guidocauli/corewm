@@ -95,7 +95,7 @@ var ShortcutActions = []string{
 	"search", "keyboard-layout", "volume-up", "volume-down", "mute", "mic-mute", "mixer",
 	"play-pause", "media-next", "media-previous", "media-stop",
 	"brightness-up", "brightness-down", "kbd-brightness-up", "kbd-brightness-down",
-	"display-mode", "airplane", "bluetooth", "screenshot", "screenshot-screen", "screenshot-window",
+	"display-mode", "airplane", "bluetooth", "screenshot", "screenshot-screen", "screenshot-window", "screen-record",
 	"zoom-in", "zoom-out", "zoom-reset", "color-filter", "screen-reader", "on-screen-keyboard",
 }
 

@@ -1357,14 +1357,23 @@ Singleton {
     property bool catturaAperta: false
     property string catturaModo: "area"       // area, window, screen
     property int catturaRitardo: 0            // secondi, solo per finestra e schermo dal menu
+    // scopo dell'overlay: "shot" (schermata) o "rec" (registrazione)
+    property string catturaScopo: "shot"
     function tastoCattura(modo) {
-        if (modo === "menu") { if (!catturaAperta) { catturaModo = "area"; catturaAperta = true } return }
+        // Ctrl+Stamp: sceglie cosa registrare, o ferma la registrazione in corso
+        if (modo === "record") {
+            if (registrazione.active || regConto > 0) { fermaRegistrazione(); return }
+            if (!catturaAperta) { catturaScopo = "rec"; catturaModo = "area"; catturaAperta = true }
+            return
+        }
+        if (modo === "menu") { if (!catturaAperta) { catturaScopo = "shot"; catturaModo = "area"; catturaAperta = true } return }
         if (catturaAperta) return
         cattura([modo])
     }
     // dall'anello: si aspetta che l'anello sparisca prima della foto ferma
-    function apriCattura() { ritardoCattura.restart() }
-    Timer { id: ritardoCattura; interval: 300; onTriggered: root.tastoCattura("menu") }
+    function apriCattura() { ritardoCattura.modo = "menu"; ritardoCattura.restart() }
+    function apriRegistrazione() { ritardoCattura.modo = "record"; ritardoCattura.restart() }
+    Timer { id: ritardoCattura; property string modo: "menu"; interval: 300; onTriggered: root.tastoCattura(modo) }
     // argv come per corewmctl shot. Le catture dal vivo aspettano che gli
     // indicatori a schermo (anche l'anteprima della schermata prima) spariscano
     property bool catturaInCorso: false
@@ -2094,18 +2103,54 @@ Singleton {
     }
 
     // --- registrazione dello schermo (corewmctl record, wf-recorder) ---------
+    // Le scelte dell'overlay restano per la sessione: audio ("", system, mic),
+    // formato (mp4, mkv, gif), fotogrammi al secondo (0: quelli dello schermo).
     property var registrazione: ({ active: false })
-    function registra(cosa) { procRegistra.command = [ctl, "--json", "record", "start", cosa]; procRegistra.avvia() }
-    function fermaRegistrazione() { procRegistra.command = [ctl, "--json", "record", "stop"]; procRegistra.avvia() }
-    Chiamata {
+    property string regAudio: ""
+    property string regFormato: "mp4"
+    property int regFps: 0
+    property bool regConversione: false       // stop di una GIF: la conversione è lenta
+    property int regConto: 0                  // conto alla rovescia prima di partire
+    property var _regArgv: []
+    // argv dopo «record start»: [cosa] o ["--window", id] o ["--geometry", "x,y WxH"]
+    function registra(dove, ritardo) {
+        let a = ["record", "start"].concat(dove)
+        if (regAudio && regFormato !== "gif") a.push("--audio=" + regAudio)
+        a.push("--format", regFormato)
+        if (regFps > 0) a.push("--fps", String(regFps))
+        _regArgv = a
+        regConto = Math.max(0, ritardo || 0)
+        // l'overlay si chiude prima di partire (non finisce nel video)
+        if (regConto > 0) contoRegistrazione.restart()
+        else avviaRegistrazione.restart()
+    }
+    Timer { id: avviaRegistrazione; interval: 300; onTriggered: procRegistra.avvia(root._regArgv) }
+    Timer {
+        id: contoRegistrazione
+        interval: 1000; repeat: true
+        onTriggered: { if (--root.regConto <= 0) { stop(); avviaRegistrazione.restart() } }
+    }
+    function fermaRegistrazione() {
+        // durante il conto alla rovescia si annulla e basta
+        if (regConto > 0) { contoRegistrazione.stop(); regConto = 0; return }
+        // uno stop già in corso (la GIF si sta convertendo) non si interrompe
+        if (procRegistra.running) return
+        if (registrazione.format === "gif") regConversione = true
+        procRegistra.avvia(["record", "stop"])
+    }
+    Comando {
         id: procRegistra
         alRisultato: function (s) {
             if (s.active) root.registrazione = s
             else {
                 root.registrazione = { active: false }
-                if (s.file) root.aggiungiEsterna({ source: "registrazione", type: "video", title: root.tr("ui.registrazione_salvata"), text: s.file, urgency: "low", level: "info" })
+                if (s.file) {
+                    root.mostraOsd({ tipo: "rec", file: s.file, anteprima: s.thumb || "" })
+                    root.aggiungiEsterna({ source: "registrazione", type: "video", title: root.tr("ui.registrazione_salvata"), text: s.file, urgency: "low", level: "info" })
+                }
             }
         }
+        onExited: root.regConversione = false
     }
     Chiamata {
         id: procStatoRegistrazione

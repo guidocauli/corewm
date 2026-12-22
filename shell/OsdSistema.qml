@@ -15,7 +15,9 @@ PanelWindow {
     // durante una cattura dal vivo l'indicatore si toglie dallo schermo
     readonly property bool inVista: mostra && !Core.catturaInCorso
     readonly property var d: Core.osdSistema || ({ tipo: "" })
-    readonly property bool cattura: d.tipo === "shot"
+    // schermata o registrazione finita: anteprima, nome del file, clic apre
+    readonly property bool cattura: d.tipo === "shot" || d.tipo === "rec"
+    readonly property bool video: d.tipo === "rec"
     readonly property bool barra: d.tipo === "brightness" || d.tipo === "keyboard"
     anchors { bottom: true }
     margins.bottom: osd.inVista ? 90 : 0
@@ -43,6 +45,7 @@ PanelWindow {
         : d.tipo === "bluetooth" ? Core.tr(d.acceso ? "ui.osd_bluetooth_on" : "ui.osd_bluetooth_off")
         : d.tipo === "display-single" ? Core.tr("ui.osd_un_monitor")
         : d.tipo === "shot" ? Core.tr(d.acceso ? "ui.osd_schermata_appunti" : "ui.osd_schermata")
+        : d.tipo === "rec" ? Core.tr("ui.registrazione_salvata")
         : d.tipo === "error" || d.tipo === "apps" ? String(d.testo || "") : ""
 
     Smussato {
@@ -60,7 +63,8 @@ PanelWindow {
             asynchronous: true
             cache: false
             sourceSize: Qt.size(224, 136)
-            source: osd.cattura && osd.d.file ? "file://" + osd.d.file : ""
+            source: osd.video ? (osd.d.anteprima ? "file://" + osd.d.anteprima : "")
+                : osd.cattura && osd.d.file ? "file://" + osd.d.file : ""
         }
         Icona {
             id: ic
@@ -74,7 +78,7 @@ PanelWindow {
             anchors {
                 left: osd.cattura ? anteprima.right : ic.visible ? ic.right : parent.left
                 leftMargin: osd.cattura || ic.visible ? 12 : 16
-                right: perc.visible ? perc.left : annota.visible ? annota.left : parent.right; rightMargin: 12
+                right: perc.visible ? perc.left : annota.visible ? annota.left : cartella.visible ? cartella.left : parent.right; rightMargin: 12
                 verticalCenter: parent.verticalCenter
             }
             spacing: 8
@@ -97,7 +101,7 @@ PanelWindow {
             }
             Text {
                 visible: osd.cattura
-                text: Core.tr("ui.osd_schermata_apri")
+                text: Core.tr(osd.video ? "ui.osd_registrazione_apri" : "ui.osd_schermata_apri")
                 color: Core.c.accent
                 font.family: Core.fontMono; font.pixelSize: 11
             }
@@ -133,10 +137,18 @@ PanelWindow {
         // «Annota»: la schermata in Core:view, pronta per i segni
         Pulsante {
             id: annota
-            visible: osd.cattura && Core.coreView !== ""
+            visible: osd.cattura && !osd.video && Core.coreView !== ""
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             testo: Core.tr("ui.osd_annota"); dimensione: 12; accento: true
             onPremuto: { Quickshell.execDetached([Core.coreView, "--edit", osd.d.file]); osd.mostra = false }
+        }
+        // registrazione: la cartella dei video
+        Pulsante {
+            id: cartella
+            visible: osd.video
+            anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+            testo: Core.tr("ui.osd_cartella"); dimensione: 12; accento: true
+            onPremuto: { Core.apriFile(String(osd.d.file).replace(/\/[^\/]*$/, "")); osd.mostra = false }
         }
     }
 }

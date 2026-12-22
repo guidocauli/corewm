@@ -1914,6 +1914,10 @@ impl CoreWm {
     pub fn bordo_fluttuante(&self, p: Point<f64, Logical>) -> Option<(Window, (i8, i8))> {
         const FUORI: f64 = 6.0;
         const DENTRO: f64 = 4.0;
+        // sotto un livello superiore (cattura, anello, pannelli) il bordo non c'è
+        if self.su_livello_alto(p) {
+            return None;
+        }
         // dall'alto verso il basso: la prima finestra che contiene il punto decide
         for w in self.space.elements().rev() {
             let Some(f) = self.finestra(w) else { continue };
@@ -1947,6 +1951,9 @@ impl CoreWm {
     pub fn bordo_tessera(&self, p: Point<f64, Logical>) -> Option<Window> {
         const DENTRO: f64 = 4.0;
         const FUORI: f64 = 6.0;
+        if self.su_livello_alto(p) {
+            return None;
+        }
         let o = self.uscita_sotto(p)?;
         let n = self.spazi_attivi.get(&o.name()).copied()?;
         if self.finestre.iter().any(|f| f.spazio == n && (f.schermo_intero || f.massimizzata) && !f.minimizzata) {
@@ -2753,6 +2760,22 @@ impl CoreWm {
             return s;
         }
         livello(Layer::Bottom).or_else(|| livello(Layer::Background)).unwrap_or(Sotto::Niente)
+    }
+
+    /// Il punto è su una superficie di livello Overlay o Top che prende il
+    /// puntatore (overlay della cattura, anello, barra, linguette): i bordi
+    /// di ridimensionamento delle finestre sotto non valgono.
+    pub fn su_livello_alto(&self, p: Point<f64, Logical>) -> bool {
+        let Some(o) = self.uscita_in(p) else { return false };
+        let geo_o = self.space.output_geometry(&o).unwrap_or_default();
+        let mappa = layer_map_for_output(&o);
+        let rel = p - geo_o.loc.to_f64();
+        [Layer::Overlay, Layer::Top].into_iter().any(|strato| {
+            mappa
+                .layer_under(strato, rel)
+                .and_then(|l| mappa.layer_geometry(l).map(|g| (l, g)))
+                .is_some_and(|(l, g)| l.surface_under(rel - g.loc.to_f64(), WindowSurfaceType::ALL).is_some())
+        })
     }
 
     /// Finestre sotto il punto, dall'alto; con `solo_alte` solo lo schermo intero e i suoi dialoghi.

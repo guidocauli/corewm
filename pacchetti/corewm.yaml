@@ -106,6 +106,7 @@ overrides:
       - corewm-seraph
       - xwayland-satellite
       - wf-recorder
+      - ffmpeg
       - zbar-tools
       - qrencode
       - nmap
@@ -179,6 +180,7 @@ overrides:
       - corewm-seraph
       - xwayland-satellite
       - wf-recorder
+      - ffmpeg-free
       - zbar
       - qrencode
       - nmap
@@ -249,6 +251,7 @@ overrides:
       - "corewm-seraph: greeter for greetd"
       - "xwayland-satellite: X11 apps"
       - "wf-recorder: screen recording"
+      - "ffmpeg: GIF recordings and video previews"
       - "zbar: QR codes"
       - "qrencode: QR codes"
       - "nmap: network discovery"

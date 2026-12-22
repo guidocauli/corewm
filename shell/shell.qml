@@ -227,6 +227,8 @@ ShellRoot {
         function menu(): void { Core.tastoCattura("menu") }
         function screen(): void { Core.tastoCattura("screen") }
         function window(): void { Core.tastoCattura("window") }
+        // Ctrl+Stamp: registrazione (scelta, o stop di quella in corso)
+        function record(): void { Core.tastoCattura("record") }
     }
     IpcHandler {
         target: "data"
