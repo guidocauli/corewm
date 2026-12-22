@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Core:WM — repository</title>
+<!-- Core:WM — Guido Cauli <guido.cauli@gmail.com> — pacchetti/repo/costruisci.sh -->
+<style>
+  body { background: #0b0d14; color: #d8dee9; font: 15px/1.55 "DejaVu Sans Mono", monospace; margin: 0; padding: 32px; }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { color: #ff2fa0; font-size: 22px; letter-spacing: 1px; }
+  h2 { color: #1ee3f0; font-size: 16px; margin-top: 28px; border-bottom: 1px solid #1ee3f033; padding-bottom: 4px; }
+  pre { background: #12151f; border-left: 2px solid #1ee3f0; padding: 12px 14px; overflow-x: auto; }
+  code { color: #f0f0a0; }
+  a { color: #1ee3f0; }
+  .nota { color: #8a93a6; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+<h1>CORE:WM — REPOSITORY</h1>
+<p>Pacchetti firmati di Core:WM per Debian e Ubuntu (APT), Fedora e RHEL (DNF) e Arch (pacman), amd64 e arm64.
+<code>corewm-suite</code> installa tutto alla stessa versione e da lì in poi la suite si aggiorna con il resto del sistema.</p>
+
+<h2>Installazione</h2>
+<pre>curl -fsSLO https://guidocauli.github.io/corewm/corewm-repo.sh
+sudo sh corewm-repo.sh --install</pre>
+<p class="nota">Lo script configura il repository (la chiave scaricata vale solo con l'impronta qui sotto) e installa <code>corewm-suite</code>.</p>
+
+<h2>A mano</h2>
+<pre># Debian, Ubuntu
+sudo curl -fsSL https://guidocauli.github.io/corewm/corewm-repo.asc -o /usr/share/keyrings/corewm-archive-keyring.asc
+printf 'Types: deb\nURIs: https://guidocauli.github.io/corewm/deb\nSuites: stable\nComponents: main\nSigned-By: /usr/share/keyrings/corewm-archive-keyring.asc\n' | sudo tee /etc/apt/sources.list.d/corewm.sources
+sudo apt update &amp;&amp; sudo apt install corewm-suite
+
+# Fedora, RHEL
+sudo curl -fsSL https://guidocauli.github.io/corewm/rpm/corewm.repo -o /etc/yum.repos.d/corewm.repo
+sudo dnf install corewm-suite
+
+# Arch
+sudo pacman-key --add &lt;(curl -fsSL https://guidocauli.github.io/corewm/corewm-repo.asc)
+sudo pacman-key --lsign-key @IMPRONTA@
+printf '\n[corewm]\nSigLevel = Required\nServer = https://guidocauli.github.io/corewm/arch/$arch\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu corewm-suite</pre>
+
+<h2>Chiave</h2>
+<p><a href="../corewm-repo.asc">corewm-repo.asc</a> — Core:WM repository &lt;guido.cauli@gmail.com&gt;<br>
+<code>@IMPRONTA@</code></p>
+
+<h2>Pacchetti</h2>
+<p><code>@PACCHETTI@</code></p>
+<p class="nota">Quickshell va installato a parte dove la distribuzione non lo ha (Debian, Ubuntu, RHEL). Aggiornato: @DATA@.
+Sorgenti: <a href="https://github.com/guidocauli/corewm">github.com/guidocauli/corewm</a> — <a href="../">manuale</a>.</p>
+</main>
+</body>
+</html>

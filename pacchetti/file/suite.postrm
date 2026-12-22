@@ -1,0 +1,20 @@
+#!/bin/sh
+# corewm-suite — dopo la rimozione (Guido Cauli <guido.cauli@gmail.com>)
+# Tolta la suite (non in un aggiornamento) si toglie anche il repository:
+# la sua chiave se n'è andata con il pacchetto. I componenti restano.
+# deb: postrm remove|purge|upgrade…   rpm: %postun $1 (0 = rimozione)
+# pacman: post_remove con la versione tolta (solo nella rimozione)
+case "${1:-remove}" in
+    remove|purge|0) ;;
+    *[0-9].*) ;;
+    *) exit 0 ;;
+esac
+rm -f /etc/apt/sources.list.d/corewm.sources
+rm -f /etc/yum.repos.d/corewm.repo
+if [ -f /etc/pacman.conf ] && grep -q '^\[corewm\]' /etc/pacman.conf; then
+    # la sezione [corewm] e il commento che la precede
+    awk '/^# Core:WM .*corewm-repo\.sh/{next} /^\[corewm\]/{salta=1; next} /^\[/{salta=0} !salta' /etc/pacman.conf > /etc/pacman.conf.corewm-nuovo &&
+        cat /etc/pacman.conf.corewm-nuovo > /etc/pacman.conf
+    rm -f /etc/pacman.conf.corewm-nuovo
+fi
+exit 0

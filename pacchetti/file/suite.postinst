@@ -1,0 +1,7 @@
+#!/bin/sh
+# corewm-suite — dopo l'installazione o l'aggiornamento (Guido Cauli <guido.cauli@gmail.com>)
+# il repository firmato di Core:WM, se manca: gli aggiornamenti arrivano con
+# quelli di sistema (non fa fallire l'installazione)
+/usr/share/corewm/corewm-repo.sh >/dev/null 2>&1 ||
+    echo "corewm-suite: the Core:WM repository was not configured: sudo /usr/share/corewm/corewm-repo.sh"
+exit 0

@@ -9,6 +9,19 @@ Tutte le vie, i requisiti e l'aggiornamento.
 
 - distribuzioni, glibc, Quickshell, schede video
 
+## Dal repository: corewm-suite
+
+Il modo più semplice: il repository firmato di Core:WM per Debian e Ubuntu (APT), Fedora e RHEL (DNF) e Arch (pacman), amd64 e arm64. Il pacchetto `corewm-suite` installa tutto alla stessa versione (ION, shell, Core:File, Core:Cal, Core:Zettel, Core:Project, Core:Edit, Core:view, Seraph, Morrigan e ptscry) e da lì in poi la suite si aggiorna con il resto del sistema, anche da *Impostazioni → Aggiornamenti*.
+
+```
+curl -fsSLO https://guidocauli.github.io/corewm/corewm-repo.sh
+sudo sh corewm-repo.sh --install
+```
+
+Lo script riconosce la distribuzione, mette la chiave del repository (quella scaricata vale solo con l'impronta `8AFCCEA31F7A420AA11AB89FE144AF3920548A09`), aggiunge il repository e installa `corewm-suite`. I comandi per farlo a mano sono nella [pagina del repository](https://guidocauli.github.io/corewm/repo/).
+
+Seraph viene installato ma non attivato: la schermata di accesso si sceglie in `/etc/greetd/config.toml`. Quickshell va installato a parte dove la distribuzione non lo ha (Debian, Ubuntu, RHEL). Togliendo `corewm-suite` si toglie anche il repository; i componenti restano.
+
 ## Pacchetti delle distribuzioni
 
 - i pacchetti per componente e le loro dipendenze

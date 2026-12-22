@@ -1,17 +1,34 @@
-# Core:WM — il manuale su GitHub Pages
+# Core:WM — il sito su GitHub Pages: manuale e repository dei pacchetti
 # Guido Cauli — Licenza GPL-3.0
 #
-# A ogni modifica di manuale/ su main (o a mano da Actions → "Manuale")
-# il sito si ricompila con MkDocs Material e si pubblica su GitHub Pages:
 # https://guidocauli.github.io/corewm/
-# Serve, una volta: Settings → Pages → Source: "GitHub Actions".
+#   /                   il manuale (MkDocs Material, manuale/)
+#   /deb /rpm /arch     il repository firmato: APT, DNF, pacman
+#   /repo/              le istruzioni del repository
+#   /corewm-repo.asc    la chiave pubblica, /corewm-repo.sh lo script d'installazione
+# Un deploy di Pages sostituisce tutto il sito: manuale e repository si
+# compilano sempre insieme. Il repository ha i pacchetti dell'ultima release
+# di Core:WM (corewm-suite compreso) e dell'ultima di Morrigan e di ptscry
+# (pacchetti/esterni.sh); se la release di Core:WM non ha ancora i pacchetti
+# delle distribuzioni si pubblica il solo manuale.
+# Parte: a ogni modifica di manuale/ su main, dopo ogni release riuscita,
+# ogni giorno (nuove release di Morrigan o ptscry) e a mano da Actions →
+# "Sito" → "Run workflow".
+# Servono, una volta: Settings → Pages → Source: "GitHub Actions"; il secret
+# COREWM_REPO_KEY (chiave privata del repository, armatura ASCII; la pubblica
+# è pacchetti/repo/corewm-repo.asc).
 
-name: Manuale
+name: Sito
 
 on:
   push:
     branches: [main]
-    paths: ["manuale/**", ".github/workflows/manuale.yml"]
+    paths: ["manuale/**", "pacchetti/repo/**", "pacchetti/esterni/**", "pacchetti/esterni.sh", ".github/workflows/manuale.yml"]
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  schedule:
+    - cron: "17 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -21,20 +38,90 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   sito:
+    # dopo una release solo se è andata bene
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+
+      # --- il manuale ---
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: MkDocs
         run: pip install "mkdocs>=1.6,<2" "mkdocs-material>=9.6,<10"
-      - name: Compilazione
+      - name: Manuale
         run: mkdocs build --strict -f manuale/mkdocs.yml
+
+      # --- il repository ---
+      - name: Pacchetti di Core:WM (ultima release)
+        id: corewm
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/${{ github.repository }}/releases/latest --jq .tag_name)
+          echo "Core:WM $tag"
+          mkdir -p dist/corewm
+          gh api "repos/${{ github.repository }}/releases/tags/$tag" \
+            --jq '.assets[] | select(.name | test("\\.(deb|rpm|pkg\\.tar\\.zst)$")) | "\(.id) \(.name)"' |
+          while read -r id nome; do
+            gh api -H 'Accept: application/octet-stream' "repos/${{ github.repository }}/releases/assets/$id" > "dist/corewm/$nome"
+          done
+          if ls dist/corewm/corewm-suite_*_all.deb >/dev/null 2>&1; then
+            echo "repo=1" >> "$GITHUB_OUTPUT"
+            ls -1 dist/corewm
+          else
+            echo "::warning::la release $tag non ha i pacchetti delle distribuzioni (corewm-suite): si pubblica il solo manuale"
+            echo "repo=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Strumenti del repository
+        if: steps.corewm.outputs.repo == '1'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            apt-utils createrepo-c rpm gnupg pacman-package-manager libarchive-tools zstd
+
+      - uses: actions/setup-go@v5
+        if: steps.corewm.outputs.repo == '1'
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Morrigan e ptscry
+        if: steps.corewm.outputs.repo == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+          NFPM="$(go env GOPATH)/bin/nfpm" bash pacchetti/esterni.sh dist/esterni
+
+      - name: Repository firmato
+        if: steps.corewm.outputs.repo == '1'
+        env:
+          COREWM_REPO_KEY: ${{ secrets.COREWM_REPO_KEY }}
+        run: |
+          if [ -z "$COREWM_REPO_KEY" ]; then
+            echo "::error::manca il secret COREWM_REPO_KEY"
+            exit 1
+          fi
+          bash pacchetti/repo/costruisci.sh manuale/sito dist/corewm dist/esterni
+
+      # il repository con apt: firma e dipendenze della suite su Ubuntu 24.04
+      - name: Prova con apt
+        if: steps.corewm.outputs.repo == '1'
+        run: |
+          (cd manuale/sito && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 1
+          sudo env COREWM_REPO_BASE=http://localhost:8765 sh pacchetti/repo/corewm-repo.sh
+          sudo apt-get update
+          sudo apt-get install -s corewm-suite
+          sudo rm -f /etc/apt/sources.list.d/corewm.sources
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: manuale/sito

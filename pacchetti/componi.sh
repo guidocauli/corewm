@@ -12,6 +12,8 @@
 #   corewm-edit     Core:Edit (editor di testo)
 #   corewm-view     Core:view (immagini e PDF)
 #   corewm-seraph   Seraph, il greeter per greetd
+#   corewm-suite    metapacchetto: tutto alla stessa versione, Morrigan, ptscry
+#                   e il repository firmato (architettura "all": solo con amd64)
 # Le dipendenze di ogni pacchetto, per ogni famiglia, stanno nei .yaml.
 #   pacchetti/componi.sh [ARCH] [FORMATI]     (ARCH: amd64, arm64; FORMATI: deb,rpm,archlinux)
 # Serve nfpm (go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest).
@@ -88,5 +90,11 @@ for p in corewm-common corewm corewm-file corewm-cal corewm-zettel corewm-projec
         "$NFPM" package --config "pacchetti/$p.yaml" --packager "$f" --target "$OUT/" >/dev/null
     done
 done
-( cd "$OUT" && sha256sum -- *_"$ARCH".deb *."$(uname -m)".rpm *-"$(uname -m)".pkg.tar.zst 2>/dev/null > "SHA256SUMS-linux-$ARCH" || true )
+# la suite non dipende dall'architettura: una volta sola (con amd64)
+if [ "$ARCH" = amd64 ]; then
+    for f in ${FORMATI//,/ }; do
+        "$NFPM" package --config pacchetti/corewm-suite.yaml --packager "$f" --target "$OUT/" >/dev/null
+    done
+fi
+( cd "$OUT" && sha256sum -- *_"$ARCH".deb *_all.deb *."$(uname -m)".rpm *.noarch.rpm *-"$(uname -m)".pkg.tar.zst *-any.pkg.tar.zst 2>/dev/null > "SHA256SUMS-linux-$ARCH" || true )
 ls -1 "$OUT"

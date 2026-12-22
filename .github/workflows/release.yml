@@ -8,7 +8,8 @@
 #   - i loro .sha256
 #   - i pacchetti delle distribuzioni, divisi per componente (pacchetti/):
 #     .deb (Debian, Ubuntu), .rpm (Fedora, RHEL), .pkg.tar.zst (Arch),
-#     con SHA256SUMS-linux-ARCH
+#     con SHA256SUMS-linux-ARCH, e corewm-suite (metapacchetto, architettura all)
+# Finita la release, il workflow "Sito" (manuale.yml) rifà il repository firmato.
 # Le note sono la sezione "Novità della X.Y.Z" del README.
 # Ogni architettura si compila sulla sua macchina (runner arm64 nativi):
 # niente cross-compilazione per ION, che usa libseat, libinput, gbm…
@@ -106,8 +107,9 @@ jobs:
         run: |
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
           NFPM="$(go env GOPATH)/bin/nfpm" bash pacchetti/componi.sh ${{ matrix.arch }}
-          # le dipendenze dei .deb si risolvono su Ubuntu 24.04
-          sudo apt-get install -s --no-install-recommends ./dist/pacchetti/*.deb
+          # le dipendenze dei .deb si risolvono su Ubuntu 24.04 (la suite
+          # vuole anche Morrigan e ptscry, che stanno nel repository)
+          sudo apt-get install -s --no-install-recommends $(ls ./dist/pacchetti/*.deb | grep -v '/corewm-suite_')
 
       # i binari partono davvero su questa architettura
       - name: Prova dei binari
@@ -159,6 +161,7 @@ jobs:
             echo
             echo "- \`corewm-$v.tar.gz\`: sorgenti (si compilano con l'installatore)."
             echo "- \`corewm-$v-linux-amd64.tar.gz\`, \`corewm-$v-linux-arm64.tar.gz\`: sorgenti con i binari già compilati (corewmctl, corewm-index, corewm-cal, corewm-zk, corewm-proj e ION); l'installatore li riconosce e non serve né Go né Rust. Servono glibc 2.39 o più recente (Ubuntu 24.04, Debian 13, Fedora 40, Arch)."
+            echo "- Repository firmato (APT, DNF, pacman) con \`corewm-suite\`, che installa tutto alla stessa versione con Morrigan e ptscry e si aggiorna con il sistema: https://guidocauli.github.io/corewm/ (si aggiorna da solo dopo questa release)."
             echo "- Pacchetti delle distribuzioni, uno per componente: \`corewm-common\` (corewmctl, corewm-index, carattere), \`corewm\` (ION, sessione, shell, Monarch, Inti), \`corewm-file\`, \`corewm-cal\`, \`corewm-zettel\`, \`corewm-project\`, \`corewm-edit\`, \`corewm-view\`, \`corewm-seraph\` (greeter); \`.deb\` per Debian e Ubuntu, \`.rpm\` per Fedora e RHEL, \`.pkg.tar.zst\` per Arch. Quickshell va installato a parte dove la distribuzione non lo ha (Debian, Ubuntu, RHEL). Vedi «Installazione» nel README."
           } >> dist/note.md
 

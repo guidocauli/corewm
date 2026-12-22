@@ -1,0 +1,82 @@
+# pacchetti/corewm-suite.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/componi.sh
+# Metapacchetto: tutti i componenti alla stessa versione, più Morrigan e
+# ptscry, e il repository firmato di Core:WM (APT, DNF, pacman) da cui si
+# aggiornano insieme agli altri pacchetti di sistema.
+name: corewm-suite
+arch: all
+platform: linux
+version: ${VERSIONE}
+release: 1
+section: metapackages
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/corewm
+license: GPL-3.0-only
+description: |
+  Core:WM suite: the whole desktop in one package (ION, shell, Core:File,
+  Core:Cal, Core:Zettel, Core:Project, Core:Edit, Core:view, Seraph,
+  Morrigan, ptscry), all at the same version, and the signed Core:WM
+  repository, so that the suite is updated with the system packages.
+contents:
+  # la chiave del repository: con dpkg e rpm prende il posto di quella
+  # messa dallo script d'installazione del repository (stesso percorso)
+  - src: pacchetti/repo/corewm-repo.asc
+    dst: /usr/share/keyrings/corewm-archive-keyring.asc
+    packager: deb
+    file_info: {mode: 0644}
+  - src: pacchetti/repo/corewm-repo.asc
+    dst: /etc/pki/rpm-gpg/RPM-GPG-KEY-corewm
+    packager: rpm
+    file_info: {mode: 0644}
+  - src: pacchetti/repo/corewm-repo.asc
+    dst: /usr/share/corewm/corewm-repo.asc
+    packager: archlinux
+    file_info: {mode: 0644}
+  - src: pacchetti/repo/corewm-repo.sh
+    dst: /usr/share/corewm/corewm-repo.sh
+    file_info: {mode: 0755}
+scripts:
+  postinstall: pacchetti/file/suite.postinst
+  postremove: pacchetti/file/suite.postrm
+overrides:
+  deb:
+    depends:
+      - corewm-common (= ${VERSIONE}-1)
+      - corewm (= ${VERSIONE}-1)
+      - corewm-file (= ${VERSIONE}-1)
+      - corewm-cal (= ${VERSIONE}-1)
+      - corewm-zettel (= ${VERSIONE}-1)
+      - corewm-project (= ${VERSIONE}-1)
+      - corewm-edit (= ${VERSIONE}-1)
+      - corewm-view (= ${VERSIONE}-1)
+      - corewm-seraph (= ${VERSIONE}-1)
+      - morrigan
+      - ptscry | ptscry-gui
+  rpm:
+    depends:
+      - corewm-common = ${VERSIONE}-1
+      - corewm = ${VERSIONE}-1
+      - corewm-file = ${VERSIONE}-1
+      - corewm-cal = ${VERSIONE}-1
+      - corewm-zettel = ${VERSIONE}-1
+      - corewm-project = ${VERSIONE}-1
+      - corewm-edit = ${VERSIONE}-1
+      - corewm-view = ${VERSIONE}-1
+      - corewm-seraph = ${VERSIONE}-1
+      - morrigan
+      - (ptscry or ptscry-gui)
+  archlinux:
+    depends:
+      - corewm-common=${VERSIONE}-1
+      - corewm=${VERSIONE}-1
+      - corewm-file=${VERSIONE}-1
+      - corewm-cal=${VERSIONE}-1
+      - corewm-zettel=${VERSIONE}-1
+      - corewm-project=${VERSIONE}-1
+      - corewm-edit=${VERSIONE}-1
+      - corewm-view=${VERSIONE}-1
+      - corewm-seraph=${VERSIONE}-1
+      - morrigan
+      - ptscry

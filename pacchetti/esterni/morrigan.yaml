@@ -1,0 +1,72 @@
+# pacchetti/esterni/morrigan.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/esterni.sh, dai binari della release di Morrigan
+# (github.com/guidocauli/morrigan) già messi in ${MORRIGAN_DIR}.
+name: morrigan
+arch: ${ARCH}
+platform: linux
+version: ${MORRIGAN_VERSIONE}
+release: 1
+section: net
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/morrigan
+license: GPL-3.0-only
+description: |
+  Morrigan, security auditor: LAN discovery, port scan, local audit, CVE,
+  history and reports (command line and graphical interface).
+contents:
+  - src: ${MORRIGAN_DIR}/morrigan
+    dst: /usr/bin/morrigan
+    file_info: {mode: 0755}
+  - src: ${MORRIGAN_DIR}/morrigan-gui
+    dst: /usr/bin/morrigan-gui
+    file_info: {mode: 0755}
+  - src: ${MORRIGAN_DIR}/io.github.guidocauli.morrigan.desktop
+    dst: /usr/share/applications/io.github.guidocauli.morrigan.desktop
+    file_info: {mode: 0644}
+  - src: ${MORRIGAN_DIR}/morrigan.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/morrigan.svg
+    file_info: {mode: 0644}
+  - src: ${MORRIGAN_DIR}/morrigan.png
+    dst: /usr/share/pixmaps/morrigan.png
+    file_info: {mode: 0644}
+  - src: ${MORRIGAN_DIR}/README.md
+    dst: /usr/share/doc/morrigan/README.md
+    file_info: {mode: 0644}
+  - src: ${MORRIGAN_DIR}/CHANGELOG.md
+    dst: /usr/share/doc/morrigan/CHANGELOG.md
+    file_info: {mode: 0644}
+  - src: ${MORRIGAN_DIR}/LICENSE
+    dst: /usr/share/licenses/morrigan/LICENSE
+    file_info: {mode: 0644}
+scripts:
+  postinstall: pacchetti/file/app.postinst
+overrides:
+  deb:
+    depends:
+      - libgl1
+      - libx11-6
+      - libwayland-client0
+    recommends:
+      - nmap
+      - arp-scan
+      - libnotify-bin
+  rpm:
+    depends:
+      - libglvnd-glx
+      - libX11
+      - libwayland-client
+    recommends:
+      - nmap
+      - arp-scan
+      - libnotify
+  archlinux:
+    depends:
+      - libglvnd
+      - libx11
+      - wayland
+    recommends:
+      - "nmap: port scan"
+      - "arp-scan: LAN discovery"
+      - "libnotify: notifications"

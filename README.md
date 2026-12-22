@@ -68,6 +68,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - **Azioni personalizzate (Core:File)**: voci del menu dei file per certi tipi (nomi con `*` e `?`, o tipi MIME), con un comando e i segnaposto `{file}`, `{files}`, `{dir}`, `{name}`. Con «Con sudo» la password si chiede in una finestra di Core:File e va solo a sudo; l'uscita del comando si segue in una finestra, con Annulla. Di serie, secondo la distribuzione: **installare o aggiornare un pacchetto** `.pkg.tar.zst` (Arch, `pacman -U`), `.deb` (Debian e Ubuntu, `apt-get install`), `.rpm` (Fedora e RHEL, `dnf install`; openSUSE, `zypper`), un `.flatpakref` (Flatpak, per l'utente) e **rendere eseguibile** un AppImage. Si aggiungono, cambiano, disattivano e ripristinano da Opzioni → Azioni personalizzate, oppure in `~/.config/corewm/file-actions.toml`.
 - **Manuale online e tutorial**: struttura del manuale (tutorial in otto lezioni, guida, app, riferimento) in `manuale/`, pubblicato su GitHub Pages (https://guidocauli.github.io/corewm/) a ogni modifica; il progetto (sito, PDF, manuale nelle app, schermate automatiche) è in `manuale/LEGGIMI.md`.
 - **Pacchetti delle distribuzioni, uno per componente**: `.deb`, `.rpm` e Arch `.pkg.tar.zst` per amd64 e arm64 (`corewm-common`, `corewm`, `corewm-file`, `corewm-cal`, `corewm-zettel`, `corewm-project`, `corewm-edit`, `corewm-view`, `corewm-seraph`), con le dipendenze di esecuzione di ogni famiglia di distribuzioni; li compila la release su GitHub, a mano `make pacchetti`. Vedi «Installazione».
+- **Repository firmato e `corewm-suite`**: https://guidocauli.github.io/corewm/ ha un repository APT, DNF e pacman (amd64 e arm64) firmato con la chiave `8AFCCEA31F7A420AA11AB89FE144AF3920548A09`; il metapacchetto `corewm-suite` installa tutti i componenti alla stessa versione, Morrigan e ptscry, e configura il repository, così la suite si aggiorna con il resto del sistema. Prima installazione: `corewm-repo.sh --install` (vedi «Installazione»). Il repository si rifà da solo dopo ogni release, e ogni giorno per le nuove release di Morrigan e ptscry (`.github/workflows/manuale.yml`, `pacchetti/repo/costruisci.sh`, `pacchetti/esterni.sh`); il manuale resta alla radice del sito.
 - **Archivi da altre app e da xdg (Core:File)**: comprimere ed estrarre si richiama dal terminale o da un altro programma, con la procedura di Core:File in una finestra piccola (non il file manager), l'avanzamento e, alla fine, «Apri la cartella» (la cartella estratta, o quella dell'archivio con l'archivio scelto):
   - `corewm-file --extract FILE…`: la procedura di estrazione (contenuto, cartella di arrivo, cartella col nome dell'archivio, file già presenti, password);
   - `corewm-file --extract-here FILE…`: subito, accanto all'archivio (in una cartella col suo nome, se non ne ha già una sola); se l'archivio è cifrato si apre la procedura per la password;
@@ -575,6 +576,17 @@ Il carattere predefinito è **CoreHack Mono**, incluso nel pacchetto: `make inst
 
 ## Installazione
 
+**Dal repository** (dalla 2026.12.15, il modo più semplice): repository firmato per Debian e Ubuntu (APT), Fedora e RHEL (DNF) e Arch (pacman), amd64 e arm64. `corewm-suite` installa tutto alla stessa versione, con Morrigan e ptscry, e poi si aggiorna con il sistema (anche da Impostazioni → Aggiornamenti):
+
+```
+curl -fsSLO https://guidocauli.github.io/corewm/corewm-repo.sh
+sudo sh corewm-repo.sh --install
+```
+
+Lo script riconosce la famiglia, mette la chiave (quella scaricata vale solo con l'impronta `8AFCCEA31F7A420AA11AB89FE144AF3920548A09`), aggiunge il repository (`/etc/apt/sources.list.d/corewm.sources`, `/etc/yum.repos.d/corewm.repo` o la sezione `[corewm]` di `/etc/pacman.conf`) e installa la suite; i comandi a mano sono su https://guidocauli.github.io/corewm/repo/. Seraph viene installato ma non attivato. Togliendo `corewm-suite` si toglie anche il repository (i componenti restano). Quickshell va installato a parte dove la distribuzione non lo ha.
+
+**Con l'installatore** (dai sorgenti o dal pacchetto con i binari):
+
 ```
 ./install.sh
 ```
@@ -596,6 +608,7 @@ Distribuzioni minime: Ubuntu 24.04, Linux Mint 22, Debian 12, Fedora 40, RHEL/Al
 | `corewm-edit` | Core:Edit, l'editor di testo | `corewm-common`; consigliati openssh e polkit |
 | `corewm-view` | Core:view, immagini e PDF | `corewm-common`; consigliati poppler, qpdf, exiftool, libheif |
 | `corewm-seraph` | Seraph, il greeter | `corewm`, greetd |
+| `corewm-suite` | metapacchetto (architettura `all`): la chiave e la configurazione del repository | tutti i pacchetti qui sopra alla stessa versione, `morrigan`, `ptscry` |
 
 ```
 sudo apt install ./corewm-common_*_amd64.deb ./corewm_*_amd64.deb ./corewm-file_*_amd64.deb   # Debian, Ubuntu

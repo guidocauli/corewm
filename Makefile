@@ -36,7 +36,7 @@ CAL_LDFLAGS := -X corewm/internal/cal.GoogleClientID=$(COREWM_GOOGLE_CLIENT_ID) 
 # mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
 export GOTOOLCHAIN ?= auto
 
-.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files edit-files view-files monarch-files inti-files scegli-files handy-files dist dist-bin pacchetti clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
+.PHONY: all build test test-shell install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files edit-files view-files monarch-files inti-files scegli-files handy-files dist dist-bin pacchetti repo clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
 
 all: build
 
@@ -470,6 +470,13 @@ dist-bin: build comp
 # in dist/pacchetti/ (serve nfpm; vedi pacchetti/componi.sh)
 pacchetti: build comp
 	bash pacchetti/componi.sh $(ARCH)
+
+# il repository firmato (APT, DNF, pacman) in dist/repo, con Morrigan e
+# ptscry dalle loro release: serve la chiave privata (COREWM_REPO_KEY o
+# GNUPGHOME); vedi pacchetti/repo/costruisci.sh
+repo: pacchetti
+	bash pacchetti/esterni.sh dist/esterni
+	bash pacchetti/repo/costruisci.sh dist/repo dist/pacchetti dist/esterni
 
 clean:
 	rm -rf bin dist compositor/target

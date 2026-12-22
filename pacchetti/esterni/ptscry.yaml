@@ -1,0 +1,70 @@
+# pacchetti/esterni/ptscry.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/esterni.sh. Il pacchetto Arch di ptscry (la release di ptscry
+# ha .deb e .rpm): binari della release in ${PTSCRY_STAGE} (con stage.sh dei
+# sorgenti), file e script dai sorgenti della stessa release in ${PTSCRY_SRC}.
+# Come install/server/nfpm.yaml di ptscry, ma tutto in /usr/bin (su Arch
+# /usr/sbin è un collegamento a /usr/bin).
+name: ptscry
+arch: ${ARCH}
+platform: linux
+version: ${PTSCRY_VERSIONE}
+release: 1
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/ptscry
+license: AGPL-3.0-or-later
+description: |
+  Persistent, audited PTY sessions (server) - Guido Cauli <guido.cauli@gmail.com>
+overrides:
+  archlinux:
+    depends: [glibc]
+    conflicts: [ptscry-gui]
+    recommends: ["openssh: SSH access", "logrotate: audit log rotation"]
+contents:
+  - src: ${PTSCRY_STAGE}/ptscry
+    dst: /usr/bin/ptscry
+    file_info: {mode: 0755}
+  - src: ${PTSCRY_STAGE}/ptscry-tui
+    dst: /usr/bin/ptscry-tui
+    file_info: {mode: 0755}
+  - src: ${PTSCRY_SRC}/install/server/ptscry-setup-frontend
+    dst: /usr/bin/ptscry-setup-frontend
+    file_info: {mode: 0755}
+  - src: ${PTSCRY_STAGE}/ptscry-monitor.service
+    dst: /usr/lib/systemd/system/ptscry-monitor.service
+    file_info: {mode: 0644}
+  - src: ${PTSCRY_SRC}/contrib/tmpfiles.d/ptscry.conf
+    dst: /usr/lib/tmpfiles.d/ptscry.conf
+    file_info: {mode: 0644}
+  - src: ${PTSCRY_SRC}/contrib/ptscry.conf
+    dst: /etc/ptscry/ptscry.conf
+    type: config|noreplace
+    file_info: {mode: 0644}
+  - src: ${PTSCRY_SRC}/contrib/pam.d/ptscry.rhel
+    dst: /etc/pam.d/ptscry
+    type: config|noreplace
+    file_info: {mode: 0644}
+  - src: ${PTSCRY_SRC}/contrib/pam.d/ptscry-pam.sh
+    dst: /usr/share/ptscry/ptscry-pam.sh
+    file_info: {mode: 0755}
+  - src: ${PTSCRY_SRC}/contrib/logrotate.d/ptscry
+    dst: /etc/logrotate.d/ptscry
+    type: config|noreplace
+    file_info: {mode: 0644}
+  - src: ${PTSCRY_STAGE}/man/ptscry.1.gz
+    dst: /usr/share/man/man1/ptscry.1.gz
+    file_info: {mode: 0644}
+  - src: ${PTSCRY_STAGE}/man/ptscry-tui.1.gz
+    dst: /usr/share/man/man1/ptscry-tui.1.gz
+    file_info: {mode: 0644}
+  - src: ${PTSCRY_STAGE}/man/ptscry.conf.5.gz
+    dst: /usr/share/man/man5/ptscry.conf.5.gz
+    file_info: {mode: 0644}
+  - src: ${PTSCRY_STAGE}/doc/
+    dst: /usr/share/doc/ptscry/
+    type: tree
+scripts:
+  postinstall: ${PTSCRY_SRC}/install/server/postinst.sh
+  preremove: ${PTSCRY_SRC}/install/server/prerm.sh
+  postremove: ${PTSCRY_SRC}/install/server/postrm.sh
