@@ -73,6 +73,9 @@ if morrigan_installato; then fallisce "installato: prefisso vuoto"; else passa; 
 mkdir -p "$PREFIX/bin" && printf '#!/bin/sh\n' >"$PREFIX/bin/morrigan-gui" && chmod +x "$PREFIX/bin/morrigan-gui"
 if morrigan_installato; then passa; else fallisce "installato: morrigan-gui nel prefisso"; fi
 rm -f "$PREFIX/bin/morrigan-gui"
+printf '#!/bin/sh\n' >"$PREFIX/bin/morrigan" && chmod +x "$PREFIX/bin/morrigan"
+if morrigan_installato; then passa; else fallisce "installato: morrigan nel prefisso"; fi
+rm -f "$PREFIX/bin/morrigan"
 PATH=$PATH_PRIMA
 
 # --- installazione vera da GitHub -----------------------------------------------------
@@ -82,7 +85,7 @@ if [ "${MORRIGAN_RETE:-0}" = 1 ]; then
 	PROVA=0 SENZA_PACCHETTI=1 PREFIX=$T/vero
 	: >"$USCITA"
 	if installa_morrigan >"$T/log" 2>&1; then passa; else fallisce "rete: installazione" "$(tail -n 20 "$T/log")"; fi
-	for f in bin/morrigan bin/morrigan-gui share/applications/io.github.guidocauli.morrigan.desktop; do
+	for f in bin/morrigan lib/morrigan/morrigan-gui share/applications/io.github.guidocauli.morrigan.desktop; do
 		if [ -e "$PREFIX/$f" ]; then passa; else fallisce "rete: manca $f" "$(tail -n 20 "$T/log")"; fi
 	done
 	if "$PREFIX/bin/morrigan" version >/dev/null 2>&1; then passa; else fallisce "rete: morrigan version"; fi

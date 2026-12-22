@@ -12,7 +12,7 @@
 MORRIGAN_REPO="https://github.com/guidocauli/morrigan"
 
 morrigan_installato() {
-    [ -x "$PREFIX/bin/morrigan-gui" ] || [ -x "$PREFIX/bin/morrigan" ] || command -v morrigan-gui >/dev/null 2>&1
+    [ -x "$PREFIX/bin/morrigan" ] || [ -x "$PREFIX/bin/morrigan-gui" ] || command -v morrigan >/dev/null 2>&1 || command -v morrigan-gui >/dev/null 2>&1
 }
 
 # il riferimento da installare: il tag di versione più alto, altrimenti main
@@ -42,5 +42,5 @@ installa_morrigan() {
         return 1
     fi
     rm -rf "$dir"
-    [ "$PROVA" = 1 ] || ok morrigan_ok "$PREFIX/bin/morrigan-gui"
+    [ "$PROVA" = 1 ] || ok morrigan_ok "$PREFIX/bin/morrigan"
 }

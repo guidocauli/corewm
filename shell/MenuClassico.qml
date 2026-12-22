@@ -127,7 +127,7 @@ PopupWindow {
         l.push({ text: Core.tr("ui.mc_sistema"), icon: Core.icona("sector-system"), figli: () => [
             { text: "Monarch", icon: Core.icona("system-monitor"), azione: () => Core.apriMonarch("system") },
             { text: "Inti", icon: Core.icona("settings-theme"), azione: () => Core.apriInti("themes") }
-        ].concat(Core.morrigan ? [{ text: "Morrigan", icon: Core.icona("security"), azione: () => Core.apriMorrigan([]) }] : []).concat([
+        ].concat(Core.morrigan ? [{ text: "Morrigan", icon: Core.iconaMorrigan(), azione: () => Core.apriMorrigan([]) }] : []).concat([
             { text: Core.tr("ui.sistema_monitor"), icon: Core.icona("system-monitor"), azione: () => Core.apriMonitor() },
             { separatore: true },
             { text: Core.tr("ui.cattura_menu"), icon: Core.icona("screenshot-area"), azione: () => Core.apriCattura() },

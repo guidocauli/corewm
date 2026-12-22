@@ -265,7 +265,7 @@ Rectangle {
                            azione: function () { Core.registra("window") } })
             }
             if (Core.morrigan)
-                out.push({ title: "Morrigan", icon: Core.icona("security"), dettaglio: Core.tr("ui.mr_sottotitolo"), value: -1, color: "",
+                out.push({ title: "Morrigan", icon: Core.iconaMorrigan(), dettaglio: Core.tr("ui.mr_sottotitolo"), value: -1, color: "",
                            azione: function () { Core.apriMorrigan([]) } })
             out.push({ title: Core.tr("ui.qr_leggi"), icon: Core.icona("qr"), dettaglio: Core.tr("ui.qr_leggi_dettaglio"), value: -1, color: "",
                        azione: function () { Core.leggiQR() } })

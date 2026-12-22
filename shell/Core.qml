@@ -735,7 +735,9 @@ Singleton {
     Process {
         id: procMorrigan
         running: true
-        command: ["sh", "-c", "command -v morrigan-gui || command -v morrigan"]
+        // «morrigan» con la parte grafica in lib/morrigan (o accanto); le
+        // installazioni vecchie avevano morrigan-gui nel PATH
+        command: ["sh", "-c", "m=$(command -v morrigan) && d=$(dirname \"$(readlink -f \"$m\")\") && for g in \"$d/morrigan-gui\" \"$d/../lib/morrigan/morrigan-gui\" \"$d/../libexec/morrigan/morrigan-gui\"; do [ -x \"$g\" ] && echo \"$m\" && exit 0; done; command -v morrigan-gui"]
         stdout: StdioCollector { onStreamFinished: root.morrigan = text.trim().split("\n")[0] }
     }
     function cercaMorrigan() { if (!procMorrigan.running) procMorrigan.running = true }
@@ -744,6 +746,11 @@ Singleton {
         // la riga di comando apre la GUI con "morrigan gui"
         const gui = /morrigan-gui$/.test(morrigan) ? [] : ["gui"]
         Quickshell.execDetached([morrigan].concat(gui).concat(argomenti || []))
+    }
+    // l'icona di Morrigan: quella che installa (col nome dell'app, o la
+    // vecchia «morrigan»), altrimenti lo scudo del tema
+    function iconaMorrigan() {
+        return iconaPerNome("io.github.guidocauli.morrigan") || iconaPerNome("morrigan") || icona("security")
     }
     // Core:Cal, il calendario: un'app a sé (corewm-cal e corewm-calendar,
     // accanto a corewmctl o nel PATH); il pannello dell'orologio e le voci
@@ -1387,8 +1394,10 @@ Singleton {
         procAggiornaApp.automatico = !!auto
         procAggiornaApp.avvia(["apps-refresh"].concat(auto ? ["--auto"] : []))
     }
-    // le app consentite (OnlyShowIn, TryExec…) si rileggono
-    function ricaricaApp() { procApps.avvia(); cercaMorrigan(); cercaCalendario() }
+    // le app consentite (OnlyShowIn, TryExec…) si rileggono, con le icone che
+    // le app nuove installano da sé (senza, un'app installata con la shell
+    // accesa resterebbe senza icona fino al riavvio)
+    function ricaricaApp() { procApps.avvia(); cercaMorrigan(); cercaCalendario(); if (iconeProprie) cercaIconeOriginali() }
     Comando {
         id: procAggiornaApp
         property bool automatico: false
@@ -1397,6 +1406,7 @@ Singleton {
     }
     function esitoApp(d, auto) {
         cercaMorrigan()
+        if (iconeProprie) cercaIconeOriginali()
         let cartelle = 0
         for (const k in (d.added || {})) cartelle += d.added[k].length
         const fissi = (d.fixed || []).length, mancano = (d.missing || []).length

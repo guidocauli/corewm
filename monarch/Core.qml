@@ -88,7 +88,9 @@ Singleton {
     property string morrigan: ""
     Process {
         running: true
-        command: ["sh", "-c", "command -v morrigan-gui || command -v morrigan"]
+        // «morrigan» con la parte grafica in lib/morrigan (o accanto); le
+        // installazioni vecchie avevano morrigan-gui nel PATH
+        command: ["sh", "-c", "m=$(command -v morrigan) && d=$(dirname \"$(readlink -f \"$m\")\") && for g in \"$d/morrigan-gui\" \"$d/../lib/morrigan/morrigan-gui\" \"$d/../libexec/morrigan/morrigan-gui\"; do [ -x \"$g\" ] && echo \"$m\" && exit 0; done; command -v morrigan-gui"]
         stdout: StdioCollector { onStreamFinished: root.morrigan = text.trim().split("\n")[0] }
     }
     function apriMorrigan(argomenti) {
