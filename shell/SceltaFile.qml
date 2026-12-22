@@ -14,9 +14,14 @@
 // colonne (nome, dimensione, modifica, tipo) ordinabili; vista e ordine
 // restano quelli scelti l'ultima volta, in tutte le app
 // (~/.local/state/corewm/scelta-file.json).
+// Ricerca (Ctrl+F o il pulsante ⌕): per nome nella cartella aperta o, con
+// Sottocartelle, in tutto il sottoalbero; modelli separati da spazi, con i
+// glob (* ? [abc] {png,jpg}), ** e «/» per i percorsi (src/**/*.go) e «!»
+// per escludere (corewmctl find-files). I risultati arrivano mentre la
+// ricerca va avanti, dai più vicini; Esc torna alla cartella.
 // Tasti: Invio apre o sceglie, Backspace o Alt+↑ sale, Alt+← Alt+→
-// cronologia, Ctrl+H file nascosti, Ctrl+L scrive il percorso, Ctrl+1/2/3
-// lista, icone, colonne, Esc chiude.
+// cronologia, Ctrl+H file nascosti, Ctrl+L scrive il percorso, Ctrl+F
+// cerca, Ctrl+1/2/3 lista, icone, colonne, Esc chiude.
 // incorporato: true per il selettore in una finestra sua (niente velo).
 import QtQuick
 import Qt.labs.folderlistmodel
@@ -50,6 +55,7 @@ Item {
     property string vista: "lista"         // lista, icone, colonne
     property string ordine: "name"         // name, size, time, type
     property bool inverso: false
+    property bool sottoalbero: true        // la ricerca scende nelle sottocartelle
     readonly property var vistaV: vista === "icone" ? griglia : elenco
     readonly property string dirStato: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/corewm"
     FileView {
@@ -63,6 +69,7 @@ Item {
                 if (["lista", "icone", "colonne"].indexOf(d.view) >= 0) sf.vista = d.view
                 if (["name", "size", "time", "type"].indexOf(d.sort) >= 0) sf.ordine = d.sort
                 sf.inverso = !!d.reversed
+                if (d.subtree !== undefined) sf.sottoalbero = !!d.subtree
             } catch (e) {}
         }
     }
@@ -84,7 +91,7 @@ Item {
         Quickshell.execDetached(["mkdir", "-p", dirStato])
         scriviPref.restart()
     }
-    Timer { id: scriviPref; interval: 300; onTriggered: filePref.setText(JSON.stringify({ view: sf.vista, sort: sf.ordine, reversed: sf.inverso })) }
+    Timer { id: scriviPref; interval: 300; onTriggered: filePref.setText(JSON.stringify({ view: sf.vista, sort: sf.ordine, reversed: sf.inverso, subtree: sf.sottoalbero })) }
 
     // --- icone e dettagli dei file ---------------------------------------------
     property var _icone: ({})
@@ -123,10 +130,110 @@ Item {
         const i = String(nome).lastIndexOf(".")
         return i > 0 ? String(nome).slice(i + 1).toLowerCase() : "—"
     }
+    // le voci mostrate: la cartella aperta o i risultati della ricerca
+    readonly property var modello: cercando ? trovati : cartelle
+    function quante() { return cercando ? trovati.count : cartelle.count }
+    function percorsoA(i) { return cercando ? trovati.get(i).filePath : cartelle.get(i, "filePath") }
+    function nomeA(i) { return cercando ? trovati.get(i).fileName : cartelle.get(i, "fileName") }
+    function cartellaA(i) { return cercando ? trovati.get(i).fileIsDir : cartelle.isFolder(i) }
     function indiceDi(p) {
-        for (let i = 0; i < cartelle.count; i++) if (cartelle.get(i, "filePath") === p) return i
+        for (let i = 0; i < quante(); i++) if (percorsoA(i) === p) return i
         return -1
     }
+    // nella ricerca il nome con la sottocartella (relativo alla cartella aperta)
+    function nomeVoce(nome, percorso) {
+        if (!cercando) return nome
+        const base = aperta === "/" ? "/" : aperta + "/"
+        return percorso.indexOf(base) === 0 ? percorso.slice(base.length) : percorso
+    }
+
+    // --- ricerca: corewmctl find-files, i risultati a gruppi ---------------------
+    property bool cercando: false
+    property bool ricercaInCorso: false
+    property bool ricercaTroncata: false
+    property int ricercaTotale: 0
+    property var _arrivati: []
+    ListModel { id: trovati }
+    function apriRicerca() {
+        cercando = true
+        Qt.callLater(() => { campoRicerca.forceActiveFocus(); campoRicerca.selectAll() })
+        if (campoRicerca.text.trim()) avviaRicerca()
+    }
+    function chiudiRicerca() {
+        if (!cercando) return
+        cercando = false
+        fermaRicerca()
+        trovati.clear()
+        selezionato = ""
+        selezionati = []
+        percorso.text = aperta
+        Qt.callLater(() => sf.vistaV.forceActiveFocus())
+    }
+    function fermaRicerca() {
+        attesaRicerca.stop()
+        versaRicerca.stop()
+        _arrivati = []
+        _giro++
+        if (_proc) { _proc.running = false; _proc.destroy(); _proc = null }
+        ricercaInCorso = false
+    }
+    // un processo per ricerca: le righe di una ricerca vecchia (già lette
+    // mentre la si ferma) non finiscono fra i risultati di quella nuova
+    property int _giro: 0
+    property var _proc: null
+    function avviaRicerca() {
+        fermaRicerca()
+        trovati.clear()
+        selezionato = ""
+        selezionati = []
+        ricercaTotale = 0
+        ricercaTroncata = false
+        const q = campoRicerca.text.trim()
+        if (!q || !visible) return
+        let c = [Core.ctl, "find-files", "--root", aperta, "--limit", "2000"]
+        if (sottoalbero) c.push("--recursive")
+        if (nascosti) c.push("--hidden")
+        if (soloCartelle) c.push("--dirs")
+        if (tipi.length > 0 && tipo < tipi.length) for (const m of (tipi[tipo].modelli || [])) c.push("--type", m)
+        ricercaInCorso = true
+        _proc = cProcRicerca.createObject(sf, { giro: _giro, command: c.concat(["--", q]) })
+        _proc.running = true
+    }
+    function rigaRicerca(giro, riga) {
+        if (giro !== _giro) return
+        let d
+        try { d = JSON.parse(riga) } catch (e) { return }
+        if (d.done) {
+            if (_arrivati.length) { trovati.append(_arrivati); _arrivati = [] }
+            versaRicerca.stop()
+            ricercaTotale = d.count
+            ricercaTroncata = !!d.truncated
+            return
+        }
+        _arrivati.push({ fileName: d.name, filePath: d.path, fileIsDir: d.dir, fileSize: d.size, fileModified: d.mtime })
+        if (!versaRicerca.running) versaRicerca.start()
+    }
+    Component {
+        id: cProcRicerca
+        Process {
+            id: pr
+            property int giro: 0
+            stdout: SplitParser { onRead: riga => sf.rigaRicerca(pr.giro, riga) }
+            onExited: if (pr.giro === sf._giro) sf.ricercaInCorso = false
+        }
+    }
+    // si cerca poco dopo l'ultimo tasto (niente processo per ogni lettera)
+    Timer { id: attesaRicerca; interval: 250; onTriggered: sf.avviaRicerca() }
+    // i risultati si aggiungono a gruppi: meno ridisegni dell'elenco
+    Timer {
+        id: versaRicerca
+        interval: 120
+        onTriggered: { if (sf._arrivati.length) { trovati.append(sf._arrivati); sf._arrivati = [] } }
+    }
+    // con la ricerca aperta, nascosti, tipo e sottocartelle la rifanno
+    onNascostiChanged: if (cercando) attesaRicerca.restart()
+    onTipoChanged: if (cercando) attesaRicerca.restart()
+    onSottoalberoChanged: if (cercando) attesaRicerca.restart()
 
     function apriCartella(cartella, titolo, fatto) {
         apri(cartella, titolo || Core.tr("ui.file_scegli_cartella"), fatto, null, true)
@@ -142,6 +249,8 @@ Item {
     function _apri(cartella, titolo, fatto, filtroNomi, cartelle_, salva_) {
         soloCartelle = !!cartelle_
         salva = !!salva_
+        chiudiRicerca()
+        campoRicerca.text = ""
         alScelto = fatto || null
         if (filtroNomi) filtro = filtroNomi
         sf.titolo = titolo || ""
@@ -154,6 +263,7 @@ Item {
         Qt.callLater(() => sf.vistaV.forceActiveFocus())
     }
     function chiudi() {
+        fermaRicerca()
         visible = false
         annullato()
     }
@@ -164,6 +274,8 @@ Item {
     function vai(c) {
         if (!c) return
         c = espandi(c).replace(/(.)\/+$/, "$1")
+        chiudiRicerca()
+        aperta = c
         cartelle.folder = "file://" + c
         percorso.text = c
         selezionato = ""
@@ -174,8 +286,11 @@ Item {
         const p = aperta.replace(/\/[^\/]+\/?$/, "")
         vai(p === "" ? "/" : p)
     }
-    // la cartella aperta (senza file://)
-    readonly property string aperta: decodeURIComponent(String(cartelle.folder).replace(/^file:\/\//, ""))
+    // la cartella aperta (senza file://): impostata da vai() e dalla
+    // cronologia. Era un binding su cartelle.folder, che nella finestra a sé
+    // del selettore restava vuoto (valutato prima che il modello esistesse,
+    // senza più ricalcolarsi): briciole ferme a «/» e ricerca senza cartella
+    property string aperta: ""
     function abbrevia(p) { return p.indexOf(home + "/") === 0 ? "~" + p.slice(home.length) : p }
 
     // il percorso a pezzi: ~ per la home
@@ -212,21 +327,28 @@ Item {
         _fine(l)
     }
     function _fine(l) {
+        fermaRicerca()
         visible = false
         const r = l.map(abbrevia)
         scelto(r[0])
         if (alScelto) alScelto(multipli && !salva && !soloCartelle ? r : r[0])
     }
+    // salvando, un risultato della ricerca in una sottocartella: si va nella
+    // sua cartella (il file si salva lì, non nella cartella della ricerca)
+    function nomeDaSalvare(p, nome) {
+        if (cercando) { const d = p.replace(/\/[^\/]*$/, ""); vai(d || "/") }
+        nomeFile.text = nome
+    }
     function clic(voce, mod) {
         if (voce.fileIsDir) { vai(voce.filePath); return }
-        if (salva) { nomeFile.text = voce.fileName; return }
+        if (salva) { nomeDaSalvare(voce.filePath, voce.fileName); return }
         if (multipli && (mod & Qt.ControlModifier)) {
             const i = selezionati.indexOf(voce.filePath)
             selezionati = i >= 0 ? selezionati.filter(x => x !== voce.filePath) : selezionati.concat([voce.filePath])
         } else if (multipli && (mod & Qt.ShiftModifier) && selezionato) {
             const a = indiceDi(selezionato), b = voce.index
             const s = []
-            for (let i = Math.min(a, b); i <= Math.max(a, b); i++) if (!cartelle.isFolder(i)) s.push(cartelle.get(i, "filePath"))
+            for (let i = Math.min(a, b); i <= Math.max(a, b); i++) if (!cartellaA(i)) s.push(percorsoA(i))
             selezionati = s
         } else {
             selezionati = [voce.filePath]
@@ -240,14 +362,14 @@ Item {
         if (voce.fileIsDir) return
         selezionato = voce.filePath
         if (!multipli || selezionati.length <= 1) selezionati = [voce.filePath]
-        if (salva) nomeFile.text = voce.fileName
+        if (salva) nomeDaSalvare(voce.filePath, voce.fileName)
         conferma()
     }
     function invio(i) {
         if (i < 0) { conferma(); return }
-        const p = cartelle.get(i, "filePath")
-        if (cartelle.isFolder(i)) vai(p)
-        else if (salva) { nomeFile.text = cartelle.get(i, "fileName"); conferma() }
+        const p = percorsoA(i)
+        if (cartellaA(i)) vai(p)
+        else if (salva) { nomeDaSalvare(p, nomeA(i)); conferma() }
         else { selezionato = p; if (selezionati.indexOf(p) < 0) selezionati = [p]; conferma() }
     }
     // i tasti della lista, delle colonne e delle icone
@@ -257,19 +379,21 @@ Item {
         else if (e.key === Qt.Key_Left && alt) { cron.indietro(); e.accepted = true }
         else if (e.key === Qt.Key_Right && alt) { cron.avanti(); e.accepted = true }
         else if (e.key === Qt.Key_H && ctrl) { nascosti = !nascosti; e.accepted = true }
-        else if (e.key === Qt.Key_L && ctrl) { percorso.forceActiveFocus(); percorso.selectAll(); e.accepted = true }
+        else if (e.key === Qt.Key_L && ctrl) { chiudiRicerca(); percorso.forceActiveFocus(); percorso.selectAll(); e.accepted = true }
+        else if (e.key === Qt.Key_F && ctrl) { apriRicerca(); e.accepted = true }
         else if (ctrl && e.key >= Qt.Key_1 && e.key <= Qt.Key_3) { cambiaVista(["lista", "icone", "colonne"][e.key - Qt.Key_1]); e.accepted = true }
         else if (e.key === Qt.Key_A && ctrl && multipli) {
             const l = []
-            for (let i = 0; i < cartelle.count; i++) if (!cartelle.isFolder(i)) l.push(cartelle.get(i, "filePath"))
+            for (let i = 0; i < quante(); i++) if (!cartellaA(i)) l.push(percorsoA(i))
             selezionati = l
             e.accepted = true
         } else if (e.text && e.text.length === 1 && e.text > " " && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
             // la prima voce che comincia con la lettera
             const t = e.text.toLowerCase()
-            for (let k = 1; k <= cartelle.count; k++) {
-                const i = (v.currentIndex + k) % cartelle.count
-                if (String(cartelle.get(i, "fileName")).toLowerCase().indexOf(t) === 0) { v.currentIndex = i; break }
+            const n = quante()
+            for (let k = 1; k <= n; k++) {
+                const i = (v.currentIndex + k) % n
+                if (String(nomeA(i)).toLowerCase().indexOf(t) === 0) { v.currentIndex = i; break }
             }
             e.accepted = true
         }
@@ -278,6 +402,8 @@ Item {
     Cronologia {
         id: cron
         onVai: l => {
+            sf.chiudiRicerca()
+            sf.aperta = l
             cartelle.folder = "file://" + l
             percorso.text = l
             sf.selezionato = ""
@@ -295,7 +421,10 @@ Item {
             onStreamFinished: { try { const l = JSON.parse(text); if (Array.isArray(l) && l.length) sf.luoghiDati = l } catch (e) {} }
         }
     }
-    onVisibleChanged: if (visible) { procLuoghi.running = false; procLuoghi.running = true }
+    onVisibleChanged: {
+        if (visible) { procLuoghi.running = false; procLuoghi.running = true }
+        else fermaRicerca()
+    }
     readonly property var gruppi: ({ bookmarks: "ui.file_luogo_segnalibri", drives: "ui.file_luogo_dischi", system: "ui.file_luogo_sistema" })
     readonly property var luoghi: luoghiDati.map(x => ({
         t: x.path === home ? Core.tr("ui.file_luogo_home") : x.path === "/" ? Core.tr("ui.file_luogo_radice") : x.name,
@@ -405,6 +534,12 @@ Item {
                     spacing: 6
                     Pulsante { implicitWidth: 36; height: 30; dimensione: 13; testo: "↑"; onPremuto: sf.su() }
                     Pulsante {
+                        implicitWidth: 36; height: 30; dimensione: 14; testo: "⌕"
+                        accento: sf.cercando
+                        Accessible.name: Core.tr("ui.file_cerca")
+                        onPremuto: sf.cercando ? sf.chiudiRicerca() : sf.apriRicerca()
+                    }
+                    Pulsante {
                         implicitWidth: 44; height: 30; dimensione: 12; testo: ".*"
                         accento: sf.nascosti
                         onPremuto: sf.nascosti = !sf.nascosti
@@ -414,7 +549,65 @@ Item {
             // percorso scritto, vista e ordine
             Item {
               width: parent.width; height: 32
+              // la ricerca al posto del percorso
               Smussato {
+                visible: sf.cercando
+                anchors { left: parent.left; right: pulsanteSotto.left; rightMargin: 6 }
+                height: 32; smusso: 7
+                riempimento: Core.c.surface
+                linea: campoRicerca.activeFocus ? Core.c.accent : Core.c.inactive_line
+                Text {
+                    id: lente
+                    x: 9; anchors.verticalCenter: parent.verticalCenter
+                    text: "⌕"
+                    color: Core.c.accent
+                    font.family: Core.fontMono; font.pixelSize: 14
+                }
+                TextInput {
+                    id: campoRicerca
+                    selectionColor: Core.alfa(Core.c.accent, 0.4)
+                    selectedTextColor: Core.c.text
+                    anchors { left: lente.right; leftMargin: 8; right: parent.right; rightMargin: 10; top: parent.top; bottom: parent.bottom }
+                    verticalAlignment: TextInput.AlignVCenter
+                    color: Core.c.text
+                    font.family: Core.fontMono; font.pixelSize: 12
+                    clip: true
+                    selectByMouse: true
+                    onTextEdited: attesaRicerca.restart()
+                    Text {
+                        anchors.fill: parent
+                        verticalAlignment: Text.AlignVCenter
+                        visible: !campoRicerca.text
+                        text: Core.tr("ui.file_cerca_segnaposto")
+                        elide: Text.ElideRight
+                        color: Core.c.dim_text
+                        font: campoRicerca.font
+                    }
+                    // Invio: subito (senza attesa) e poi all'elenco; ↓ all'elenco
+                    Keys.onReturnPressed: {
+                        if (attesaRicerca.running) { attesaRicerca.stop(); sf.avviaRicerca() }
+                        sf.vistaV.currentIndex = 0
+                        sf.vistaV.forceActiveFocus()
+                    }
+                    Keys.onDownPressed: { sf.vistaV.currentIndex = 0; sf.vistaV.forceActiveFocus() }
+                    Keys.onEscapePressed: sf.chiudiRicerca()
+                    Keys.onPressed: e => {
+                        if (e.key === Qt.Key_F && (e.modifiers & Qt.ControlModifier)) { selectAll(); e.accepted = true }
+                    }
+                }
+              }
+              Pulsante {
+                id: pulsanteSotto
+                visible: sf.cercando
+                anchors { right: controlliVista.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                height: 30; dimensione: 11
+                testo: Core.tr("ui.file_sottocartelle")
+                accento: sf.sottoalbero
+                contorno: !sf.sottoalbero
+                onPremuto: { sf.sottoalbero = !sf.sottoalbero; sf.salvaPref() }
+              }
+              Smussato {
+                visible: !sf.cercando
                 anchors { left: parent.left; right: controlliVista.left; rightMargin: 8 }
                 height: 32; smusso: 7
                 riempimento: Core.c.surface
@@ -477,8 +670,9 @@ Item {
                     }
                 }
                 // ordine (nelle colonne anche dalle intestazioni)
+                // nella ricerca i risultati vanno dai più vicini: niente ordine
                 Tendina {
-                    visible: sf.largo
+                    visible: sf.largo && !sf.cercando
                     width: 140; height: 30
                     voci: [["name", "ui.file_col_nome"], ["size", "ui.file_col_dimensione"], ["time", "ui.file_col_modifica"], ["type", "ui.file_col_tipo"]]
                         .map(x => ({ id: x[0], text: Core.tr(x[1]) }))
@@ -486,6 +680,7 @@ Item {
                     onScelto: v => { if (v !== sf.ordine) sf.ordina(v) }
                 }
                 Pulsante {
+                    visible: !sf.cercando
                     implicitWidth: 30; height: 30; dimensione: 12; contorno: true
                     testo: sf.inverso ? "↑" : "↓"
                     onPremuto: { sf.inverso = !sf.inverso; sf.salvaPref() }
@@ -508,6 +703,7 @@ Item {
                 Row {
                     id: intest
                     visible: sf.vista === "colonne"
+                    enabled: !sf.cercando
                     x: 6; y: 6
                     height: visible ? 24 : 0
                     Repeater {
@@ -537,7 +733,7 @@ Item {
                     visible: sf.vista !== "icone"
                     anchors { fill: parent; margins: 6; topMargin: 6 + intest.height }
                     clip: true
-                    model: visible ? cartelle : null
+                    model: visible ? sf.modello : null
                     keyNavigationEnabled: true
                     boundsBehavior: Flickable.StopAtBounds
                     delegate: Rectangle {
@@ -565,7 +761,7 @@ Item {
                         Text {
                             x: 28; anchors.verticalCenter: parent.verticalCenter
                             width: (voce.colonne ? riquadroFile.largNome : parent.width) - 34; elide: Text.ElideMiddle
-                            text: voce.fileIsDir ? voce.fileName + "/" : voce.fileName
+                            text: sf.nomeVoce(voce.fileName, voce.filePath) + (voce.fileIsDir ? "/" : "")
                             color: voce.fileIsDir ? Core.c.accent : (voce.buono ? Core.c.text : Core.c.dim_text)
                             font.family: Core.fontMono; font.pixelSize: 12
                         }
@@ -585,7 +781,7 @@ Item {
                                 visible: riquadroFile.largData > 0
                                 width: riquadroFile.largData; anchors.verticalCenter: parent.verticalCenter
                                 leftPadding: 8; elide: Text.ElideRight
-                                text: Qt.formatDateTime(voce.fileModified, "yyyy-MM-dd hh:mm")
+                                text: Qt.formatDateTime(new Date(voce.fileModified), "yyyy-MM-dd hh:mm")
                                 color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
                             }
                             Text {
@@ -606,7 +802,7 @@ Item {
                     }
                     Keys.onReturnPressed: sf.invio(currentIndex)
                     Keys.onEnterPressed: sf.invio(currentIndex)
-                    Keys.onEscapePressed: sf.chiudi()
+                    Keys.onEscapePressed: sf.cercando ? sf.chiudiRicerca() : sf.chiudi()
                     Keys.onPressed: e => sf.tasto(e, elenco)
                 }
 
@@ -616,7 +812,7 @@ Item {
                     visible: sf.vista === "icone"
                     anchors { fill: parent; margins: 6 }
                     clip: true
-                    model: visible ? cartelle : null
+                    model: visible ? sf.modello : null
                     keyNavigationEnabled: true
                     boundsBehavior: Flickable.StopAtBounds
                     // celle larghe almeno 100 px che riempiono la riga
@@ -661,7 +857,7 @@ Item {
                             width: parent.width - 8; height: 32
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WrapAnywhere; maximumLineCount: 2; elide: Text.ElideRight
-                            text: cella.fileName
+                            text: sf.nomeVoce(cella.fileName, cella.filePath)
                             color: cella.fileIsDir ? Core.c.accent : (cella.buono ? Core.c.text : Core.c.dim_text)
                             font.family: Core.fontMono; font.pixelSize: 11
                         }
@@ -675,13 +871,14 @@ Item {
                     }
                     Keys.onReturnPressed: sf.invio(currentIndex)
                     Keys.onEnterPressed: sf.invio(currentIndex)
-                    Keys.onEscapePressed: sf.chiudi()
+                    Keys.onEscapePressed: sf.cercando ? sf.chiudiRicerca() : sf.chiudi()
                     Keys.onPressed: e => sf.tasto(e, griglia)
                 }
                 Text {
                     anchors.centerIn: parent
-                    visible: cartelle.count === 0 && cartelle.status === FolderListModel.Ready
-                    text: Core.tr("ui.file_cartella_vuota")
+                    visible: sf.cercando ? (trovati.count === 0 && !!campoRicerca.text.trim())
+                                         : (cartelle.count === 0 && cartelle.status === FolderListModel.Ready)
+                    text: Core.tr(!sf.cercando ? "ui.file_cartella_vuota" : sf.ricercaInCorso ? "ui.file_cerco" : "ui.file_nessun_risultato")
                     color: Core.c.dim_text
                     font.family: Core.fontMono; font.pixelSize: 12
                 }
@@ -735,6 +932,18 @@ Item {
                     onPremuto: sf.conferma()
                 }
                 Pulsante { testo: Core.tr("ui.annulla"); onPremuto: sf.chiudi() }
+                // la ricerca: in corso, quanti risultati, troppi
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: sf.cercando && trovati.count > 0
+                    // nelle finestre strette si accorcia, non esce
+                    width: Math.max(0, Math.min(implicitWidth, parent.parent.width - x))
+                    elide: Text.ElideRight
+                    text: sf.ricercaInCorso ? Core.tr("ui.file_cerco") + "  " + Core.tr("ui.file_trovati_n", trovati.count)
+                        : Core.tr(sf.ricercaTroncata ? "ui.file_trovati_troppi" : "ui.file_trovati_n", trovati.count)
+                    color: sf.ricercaTroncata ? Core.c.maintenance : Core.c.dim_text
+                    font.family: Core.fontMono; font.pixelSize: 11
+                }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: sf.multipli && sf.selezionati.length > 1

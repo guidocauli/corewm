@@ -586,6 +586,9 @@ func run(cmd string, args []string) error {
 	case "choose":
 		return choose(args)
 
+	case "find-files":
+		return cmdFindFiles(args)
+
 	case "places":
 		// i luoghi del selettore di file (home, cartelle, segnalibri, dischi)
 		p := portal.Places("")
@@ -1424,7 +1427,8 @@ func journalTag(id string) string {
 
 // cmdLaunchLog: le ultime righe scritte da un'app avviata da Core:WM (dal
 // journal dell'utente, o da quello di sistema con le righe dell'utente)
-//   launch-log TAG [SINCE]   SINCE in secondi Unix
+//
+//	launch-log TAG [SINCE]   SINCE in secondi Unix
 func cmdLaunchLog(args []string) error {
 	if err := atLeast(args, 1, "launch-log TAG [SINCE]"); err != nil {
 		return err

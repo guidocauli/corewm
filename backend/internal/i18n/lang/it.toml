@@ -237,6 +237,8 @@ Scenari, temi e lingue
   choose [--folder|--save NOME] [--multiple] [--title T] [--dir D] [--filter "NOME:*.a,*.b"]…
                                 sceglie file o una cartella con il selettore di Core:WM (un percorso per riga)
   portal [--idle SEC]           backend dei file di xdg-desktop-portal (attivazione D-Bus)
+  find-files [--root DIR] [--recursive] [--depth N] [--hidden] [--dirs|--files] [--type GLOB]… [--limit N] RICERCA…
+                                cerca per nome con i glob (* ? [..] {a,b} **, !esclusione), una riga JSON per risultato
   places                        luoghi del selettore di file (home, cartelle, segnalibri, dischi)
   langs                         elenca le lingue disponibili
   lang-set CODICE               sceglie la lingua
@@ -2586,6 +2588,13 @@ hd_cam_nocapture = "senza cattura video"
 hd_consiglio_perm = "Webcam senza permessi di lettura: la sessione deve essere quella attiva del posto (logind, accesso dal greeter o dalla console) oppure l'utente nel gruppo video (sudo usermod -aG video $USER, poi un nuovo accesso)."
 hd_consiglio_ipu = "Telecamera MIPI (Intel IPU6/IPU7): non ha un nodo /dev/video leggibile direttamente, passa da libcamera o dai driver IPU6. Serve lo stack della telecamera IPU6 della distribuzione, che crea un nodo /dev/video normale (su Arch: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc e v4l2-relayd dall'AUR)."
 hd_consiglio_nodev = "Il kernel non vede nessuna telecamera (né USB né Intel IPU): controlla che sia attiva nel BIOS, con l'interruttore della privacy o con il tasto funzione (per esempio Fn+F10), poi «Cerca di nuovo»."
+file_cerca = "Cerca (Ctrl+F)"
+file_cerca_segnaposto = "Cerca: relazione  *.pdf  *.{png,jpg}  src/**/*.go  !*.tmp"
+file_sottocartelle = "Sottocartelle"
+file_cerco = "Cerco…"
+file_trovati_n = "%d risultati"
+file_trovati_troppi = "Primi %d risultati: restringi la ricerca"
+file_nessun_risultato = "Nessun risultato"
 avvio_fallito = "%s non si è aperto"
 task_forza_chiusura = "Forza chiusura"
 task_forza_chiusura_bloccata = "Non risponde: forza chiusura"
