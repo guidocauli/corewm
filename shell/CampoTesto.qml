@@ -26,6 +26,9 @@ Column {
         linea: campo.errore ? Core.c.critical : (input.activeFocus ? Core.c.accent : Core.c.inactive_line)
         TextInput {
             id: input
+            Accessible.role: Accessible.EditableText
+            Accessible.name: campo.etichetta || campo.aiuto
+            Accessible.passwordEdit: echoMode === TextInput.Password
             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
             verticalAlignment: TextInput.AlignVCenter
             color: Core.c.text

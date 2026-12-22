@@ -524,6 +524,37 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
             },
             None => errore("setenv: vars {NAME: value}"),
         },
+        // accessibilità: lente, filtro, lampo, tasti dalla tastiera a schermo
+        "zoom" => {
+            match r["action"].as_str().unwrap_or("") {
+                "in" => st.cambia_zoom(1),
+                "out" => st.cambia_zoom(-1),
+                "reset" => st.cambia_zoom(0),
+                "set" => st.imposta_zoom(r["value"].as_f64().unwrap_or(1.0)),
+                _ => {}
+            }
+            json!({ "ok": true, "zoom": st.zoom, "magnifier": st.a11y.lente })
+        }
+        "color-filter" => {
+            if r["action"].as_str() == Some("toggle") {
+                st.alterna_filtro();
+            }
+            json!({ "ok": true, "on": st.filtro_attivo() != crate::accessibilita::Filtro::Nessuno })
+        }
+        "flash" => {
+            st.lampeggia(r["always"].as_bool().unwrap_or(false));
+            ok
+        }
+        "key" => match (r["code"].as_u64(), r["state"].as_str()) {
+            // codice evdev (come in /usr/include/linux/input-event-codes.h)
+            (Some(c), Some(stato @ ("press" | "release"))) if c < 768 => {
+                let stato = if stato == "press" { smithay::backend::input::KeyState::Pressed } else { smithay::backend::input::KeyState::Released };
+                let ms = (st.avvio.elapsed().as_millis() & 0xffff_ffff) as u32;
+                st.tasto_fisico(smithay::input::keyboard::Keycode::new(c as u32 + 8), stato, ms);
+                ok
+            }
+            _ => errore("key: code (evdev) and state press|release"),
+        },
         "dnd-mods" => match st.ultimo_rilascio {
             Some((ctrl, shift, alt, quando)) => json!({
                 "ok": true, "ctrl": ctrl, "shift": shift, "alt": alt,

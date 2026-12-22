@@ -61,6 +61,8 @@ ShellRoot {
         onStatusChanged: Core.bloccoIntegrato = status === Loader.Ready
     }
     Contagocce {}
+    // tastiera a schermo (accessibilità)
+    Loader { active: Core.tastieraSchermo; source: "TastieraSchermo.qml" }
     // tasti multimediali per i lettori (serve il modulo Mpris di Quickshell)
     Loader { source: "Media.qml" }
     Loader {
@@ -70,6 +72,12 @@ ShellRoot {
     }
 
     // Comandi per ION, scorciatoie e script:  qs -c corewm ipc call <bersaglio> <funzione> [argomento]
+    // accessibilità: Mod+Alt+S (lettore), Mod+Alt+K (tastiera a schermo)
+    IpcHandler {
+        target: "a11y"
+        function reader(): void { Core.alternaLettore() }
+        function keyboard(): void { Core.alternaTastieraSchermo() }
+    }
     IpcHandler {
         target: "ssh"
         // dal terminale di corewmctl ssh: la connessione non è riuscita

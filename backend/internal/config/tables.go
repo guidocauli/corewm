@@ -21,7 +21,7 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tables = []string{"input", "workspaces", "shortcuts", "ssh", "notifications", "file", "wallpapers", "instances", "notification_colors", "theme_colors", "rules", "services", "power", "audio", "tunnel", "snippet"}
+var Tables = []string{"input", "workspaces", "shortcuts", "ssh", "notifications", "file", "wallpapers", "instances", "notification_colors", "theme_colors", "rules", "services", "power", "audio", "accessibility", "tunnel", "snippet"}
 
 // LivelliNotifiche sono i livelli (come le priorità di syslog) a cui si può
 // dare un colore del titolo.
@@ -96,6 +96,7 @@ var ShortcutActions = []string{
 	"play-pause", "media-next", "media-previous", "media-stop",
 	"brightness-up", "brightness-down", "kbd-brightness-up", "kbd-brightness-down",
 	"display-mode", "airplane", "bluetooth", "screenshot", "screenshot-screen", "screenshot-window",
+	"zoom-in", "zoom-out", "zoom-reset", "color-filter", "screen-reader", "on-screen-keyboard",
 }
 
 var freeName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,40}$`)
@@ -309,6 +310,11 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			return "", "", err
 		}
 		return key, value, nil
+	case "accessibility":
+		if err := ValidateAccessibility(key, value); err != nil {
+			return "", "", err
+		}
+		return key, strings.TrimSpace(value), nil
 	case "rules":
 		if key == "" || strings.ContainsAny(key, " \n\"=") {
 			return "", "", i18n.Errorf("rules: the app id or the title (with * and ?)")
@@ -499,6 +505,8 @@ func (g *General) table(name string) *map[string]string {
 		return &g.Power
 	case "audio":
 		return &g.Audio
+	case "accessibility":
+		return &g.Accessibility
 	case "tunnel":
 		return &g.Tunnel
 	case "snippet":
@@ -537,6 +545,8 @@ func (l *locale) table(name string) *map[string]string {
 		return &l.Power
 	case "audio":
 		return &l.Audio
+	case "accessibility":
+		return &l.Accessibility
 	case "tunnel":
 		return &l.Tunnel
 	case "snippet":
@@ -842,4 +852,61 @@ func ValidateAudio(key, value string) error {
 		return nil
 	}
 	return i18n.Errorf("audio: step, max or osd")
+}
+
+// FiltriColore: i filtri di [accessibility] color_filter.
+var ColorFilters = []string{"none", "grayscale", "invert", "protanopia", "deuteranopia", "tritanopia"}
+
+// ValidateAccessibility controlla le chiavi di [accessibility]:
+//   - magnifier: true o false, la lente (zoom attorno al puntatore) con le sue scorciatoie
+//   - zoom_step: passo della lente, da 0.1 a 1 (0.25 = +25% a ogni passo)
+//   - color_filter: none, grayscale, invert, protanopia, deuteranopia, tritanopia
+//   - cursor_size: lato del cursore in pixel logici, da 16 a 128
+//   - text_scale: scala del testo delle app, da 0.8 a 3
+//   - sticky_keys: true o false (i modificatori restano premuti fino al tasto dopo)
+//   - slow_keys: ms che un tasto va tenuto prima di valere (0 = spento), fino a 2000
+//   - bounce_keys: ms in cui la ripetizione dello stesso tasto si ignora (0 = spento), fino a 2000
+//   - visual_bell: true o false (un lampo dello schermo per il campanello e i suoni)
+//   - screen_reader: true o false (Orca all'avvio della sessione)
+//   - prev_theme: il tema prima dell'alto contrasto (lo scrivono le Impostazioni)
+func ValidateAccessibility(key, value string) error {
+	value = strings.TrimSpace(value)
+	booleano := func() error {
+		if value != "true" && value != "false" {
+			return i18n.Errorf("accessibility.%s: true or false", key)
+		}
+		return nil
+	}
+	numero := func(min, max float64) error {
+		f, err := strconv.ParseFloat(value, 64)
+		if err != nil || f < min || f > max {
+			return i18n.Errorf("accessibility.%s: a number from %g to %g", key, min, max)
+		}
+		return nil
+	}
+	switch key {
+	case "magnifier", "sticky_keys", "visual_bell", "screen_reader":
+		return booleano()
+	case "zoom_step":
+		return numero(0.1, 1)
+	case "cursor_size":
+		return numero(16, 128)
+	case "text_scale":
+		return numero(0.8, 3)
+	case "slow_keys", "bounce_keys":
+		return numero(0, 2000)
+	case "color_filter":
+		for _, f := range ColorFilters {
+			if f == value {
+				return nil
+			}
+		}
+		return i18n.Errorf("accessibility.color_filter: %s", strings.Join(ColorFilters, ", "))
+	case "prev_theme":
+		if strings.ContainsAny(value, "\n\"") {
+			return i18n.Errorf("accessibility.prev_theme: invalid value")
+		}
+		return nil
+	}
+	return i18n.Errorf("accessibility: magnifier, zoom_step, color_filter, cursor_size, text_scale, sticky_keys, slow_keys, bounce_keys, visual_bell or screen_reader")
 }

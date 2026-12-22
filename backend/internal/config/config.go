@@ -133,6 +133,10 @@ type General struct {
 	// Audio: passo del volume (step), volume massimo (max, 100 o 150) e
 	// indicatore a schermo (osd) per i tasti multimediali (vedi ValidateAudio).
 	Audio map[string]string `toml:"audio" json:"audio"`
+	// Accessibilità: lente, filtri colore, cursore, testo, tasti permanenti,
+	// lenti e antirimbalzo, avvisi visivi, lettore, tastiera a schermo
+	// (vedi ValidateAccessibility). Le legge ION.
+	Accessibility map[string]string `toml:"accessibility" json:"accessibility"`
 	// Tunnel: NOME = "HOST|L|8006:localhost:8006" (L, R o D|1080)
 	Tunnel map[string]string `toml:"tunnel" json:"tunnel"`
 	// Snippet: NOME = "comando ricorrente" (dalla ricerca: copia o esegui,
@@ -330,12 +334,13 @@ type locale struct {
 	Services           map[string]string `toml:"services,omitempty"`
 	Power              map[string]string `toml:"power,omitempty"`
 	Audio              map[string]string `toml:"audio,omitempty"`
+	Accessibility      map[string]string `toml:"accessibility,omitempty"`
 	Tunnel             map[string]string `toml:"tunnel,omitempty"`
 	Snippet            map[string]string `toml:"snippet,omitempty"`
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "bar.tasks", "bar.drawers", "bar.position", "bar.previews", "bar.preview_delay", "bar.ring_click", "icons", "app_icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "tunnel.NAME", "snippet.NAME"}
+var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "bar.tasks", "bar.drawers", "bar.position", "bar.previews", "bar.preview_delay", "bar.ring_click", "icons", "app_icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "accessibility.KEY", "tunnel.NAME", "snippet.NAME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.

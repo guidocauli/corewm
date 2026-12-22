@@ -59,6 +59,10 @@ pub enum Azione {
     SpostaIn(u32),
     /// Comando IPC della shell (qs -c corewm ipc call …).
     Shell(&'static str),
+    /// Lente: +1 ingrandisce, -1 riduce, 0 torna a 1.
+    Zoom(i8),
+    /// Spegne e riaccende il filtro colore scelto.
+    AlternaFiltro,
     Scratch,
     RiavviaShell,
     /// Ricarica Core:WM dopo un aggiornamento: configurazione, tema, monitor,
@@ -197,6 +201,12 @@ pub fn azione_da_nome(n: &str) -> Option<Azione> {
         "screenshot" => Azione::Shell("shot menu"),
         "screenshot-screen" => Azione::Shell("shot screen"),
         "screenshot-window" => Azione::Shell("shot window"),
+        "zoom-in" => Azione::Zoom(1),
+        "zoom-out" => Azione::Zoom(-1),
+        "zoom-reset" => Azione::Zoom(0),
+        "color-filter" => Azione::AlternaFiltro,
+        "screen-reader" => Azione::Shell("a11y reader"),
+        "on-screen-keyboard" => Azione::Shell("a11y keyboard"),
         _ => return None,
     })
 }
@@ -543,6 +553,20 @@ impl CoreWm {
                         (match self.modificatore { Modificatore::Alt => m.alt, Modificatore::Super => m.logo }, m.shift)
                     })
                     .unwrap_or((false, false));
+                let alt = self.seat.get_keyboard().map(|k| k.modifier_state().alt).unwrap_or(false);
+                if modificatore && alt && self.a11y.lente && self.modificatore == Modificatore::Super && self.blocco.is_none() {
+                    // Super+Alt+rotella: la lente
+                    self.rilevatore.annulla();
+                    self.accordo.annulla();
+                    let v = event.amount_v120(Axis::Vertical).map(|v| v / 120.0).unwrap_or_else(|| event.amount(Axis::Vertical).unwrap_or(0.0) / 40.0);
+                    self.scorri_zoom += v;
+                    while self.scorri_zoom.abs() >= 1.0 {
+                        let passo: i8 = if self.scorri_zoom > 0.0 { -1 } else { 1 };
+                        self.scorri_zoom += passo as f64;
+                        self.cambia_zoom(passo);
+                    }
+                    return;
+                }
                 if modificatore && (self.blocco.is_none() && !self.greeter) && !self.tastiera_catturata() {
                     // Super+rotella non è "Super da solo": l'anello non si apre al rilascio
                     self.rilevatore.annulla();
@@ -694,6 +718,8 @@ impl CoreWm {
             Azione::Spazio(n) => self.vai(n),
             Azione::SpostaIn(n) => self.sposta_in(n),
             Azione::Shell(c) => self.esegui(&self.chiamata_shell(c)),
+            Azione::Zoom(v) => self.cambia_zoom(v),
+            Azione::AlternaFiltro => self.alterna_filtro(),
             Azione::Blocca => self.blocca_sessione(),
             Azione::Scratch => {
                 if !self.alterna_scratch() {
@@ -1407,9 +1433,10 @@ mod test {
 }
 
 impl CoreWm {
-    /// Un tasto, fisico o condiviso (CrossPointer): passa dalle stesse
-    /// scorciatoie e arriva alla finestra con il fuoco (o allo sblocco).
-    pub(crate) fn tasto_fisico(&mut self, codice: smithay::input::keyboard::Keycode, stato: KeyState, tempo: u32) {
+    /// Un tasto, fisico o condiviso (CrossPointer), dopo l'accessibilità
+    /// (accessibilita.rs): passa dalle stesse scorciatoie e arriva alla
+    /// finestra con il fuoco (o allo sblocco).
+    pub(crate) fn tasto_inoltra(&mut self, codice: smithay::input::keyboard::Keycode, stato: KeyState, tempo: u32) {
         let serial = SERIAL_COUNTER.next_serial();
                         let premuto = stato == KeyState::Pressed;
         let modificatore = self.modificatore;
@@ -1543,6 +1570,22 @@ impl CoreWm {
                 // Mod+Ctrl+1…9: l'N-esimo task della barra
                 if mods.ctrl && !mods.shift {
                     if let Some(a) = base.key_char().and_then(|c| c.to_digit(10)).and_then(azione_task) {
+                        return FilterResult::Intercept(a);
+                    }
+                }
+                // Mod+Alt: accessibilità (lente, filtro, lettore, tastiera a schermo);
+                // annidato Mod è già Alt, e queste scorciatoie non ci sono
+                if mods.alt && !mods.ctrl && modificatore == Modificatore::Super {
+                    let a = match base {
+                        Keysym::plus | Keysym::equal | Keysym::KP_Add => Some(Azione::Zoom(1)),
+                        Keysym::minus | Keysym::KP_Subtract => Some(Azione::Zoom(-1)),
+                        Keysym::_0 | Keysym::KP_0 => Some(Azione::Zoom(0)),
+                        Keysym::c | Keysym::C => Some(Azione::AlternaFiltro),
+                        Keysym::s | Keysym::S => Some(Azione::Shell("a11y reader")),
+                        Keysym::k | Keysym::K => Some(Azione::Shell("a11y keyboard")),
+                        _ => None,
+                    };
+                    if let Some(a) = a {
                         return FilterResult::Intercept(a);
                     }
                 }

@@ -337,6 +337,8 @@ pub struct CoreWm {
     pub potenze_wlr: Vec<(smithay::reexports::wayland_protocols_wlr::output_power_management::v1::server::zwlr_output_power_v1::ZwlrOutputPowerV1, String)>,
     /// Velo nero dell'attenuazione e dei monitor a riposo (annidato).
     pub velo_attenua: smithay::backend::renderer::element::solid::SolidColorBuffer,
+    /// Velo chiaro dell'avviso visivo (accessibilità).
+    pub velo_lampo: smithay::backend::renderer::element::solid::SolidColorBuffer,
     /// Dissolvenza dal nero all'avvio e verso il nero all'uscita.
     pub velo_dissolvenza: smithay::backend::renderer::element::solid::SolidColorBuffer,
     pub dissolvenza: Dissolvenza,
@@ -399,6 +401,18 @@ pub struct CoreWm {
     pub gradiente_pulsanti: u16,
     /// Durata delle animazioni delle finestre in ms (0 = spente).
     pub anim_ms: u32,
+    /// Accessibilità ([accessibility]): lente, filtri, cursore, tasti, avviso visivo.
+    pub a11y: crate::accessibilita::Accessibilita,
+    /// Ingrandimento della lente (1 = niente).
+    pub zoom: f64,
+    /// Scatti della rotella per la lente (Super+Alt+rotella).
+    pub scorri_zoom: f64,
+    /// Il filtro colore scelto è acceso (Mod+Alt+C lo spegne e lo riaccende).
+    pub filtro_acceso: bool,
+    /// Tasti permanenti, lenti e antirimbalzo.
+    pub tasti_a11y: crate::accessibilita::Tasti,
+    /// Avviso visivo in corso (lampo dello schermo).
+    pub lampo: Option<std::time::Instant>,
     /// Chiusure animate in attesa: finestra, inizio, richiesta già inviata.
     pub chiusure: Vec<(Window, std::time::Instant, bool)>,
     /// Finestre di cui fare l'istantanea al prossimo disegno (chiusura).
@@ -522,6 +536,8 @@ impl CoreWm {
         let fractional_scale_state = FractionalScaleManagerState::new::<Self>(&dh);
         let cursor_shape_state = CursorShapeManagerState::new::<Self>(&dh);
         let single_pixel_state = SinglePixelBufferState::new::<Self>(&dh);
+        // campanello delle app (xdg-system-bell): avviso visivo dell'accessibilità
+        smithay::wayland::xdg_system_bell::XdgSystemBellState::new::<Self>(&dh);
         let presentation_state = PresentationState::new::<Self>(&dh, 1 /* CLOCK_MONOTONIC */);
 
         let elenco_wlr = crate::elenco_wlr::ElencoWlr::new(&dh);
@@ -627,6 +643,7 @@ impl CoreWm {
             alimentazione: Default::default(),
             potenze_wlr: Vec::new(),
             velo_attenua: Default::default(),
+            velo_lampo: Default::default(),
             velo_dissolvenza: Default::default(),
             dissolvenza: Default::default(),
             ultimi_elenchi: Instant::now(),
@@ -656,6 +673,12 @@ impl CoreWm {
             scala_letta: false,
             tema_icone: "CoreHack-Neon".into(),
             anim_ms: crate::animazioni::NORMALI,
+            a11y: Default::default(),
+            zoom: 1.0,
+            scorri_zoom: 0.0,
+            filtro_acceso: true,
+            tasti_a11y: Default::default(),
+            lampo: None,
             gradiente: 100,
             gradiente_pulsanti: 100,
             chiusure: Vec::new(),
@@ -3029,6 +3052,7 @@ impl CoreWm {
             self.disponi();
         }
         self.anim_ms = crate::animazioni::durata_da_config(&config["animations"]);
+        self.applica_a11y(crate::accessibilita::Accessibilita::da_config(&config["accessibility"]));
         // gradiente delle decorazioni: numero o testo ("50", "0" = spento)
         // gradiente_finestre e gradiente_pulsanti: in proporzione al generale
         // (100 = uguale; -1 o assenti = uguale), al massimo 200

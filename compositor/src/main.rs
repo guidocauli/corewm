@@ -3,6 +3,8 @@
 // ION, il compositore Wayland tiling di Core:WM, in stile Next. Licenza GPL-3.0.
 
 mod scala;
+mod accessibilita;
+mod filtro;
 mod animazioni;
 mod esposizione;
 mod impostazioni_input;

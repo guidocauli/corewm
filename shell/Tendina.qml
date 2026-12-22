@@ -22,6 +22,8 @@ Item {
     property int massimo: 280            // altezza massima dell'elenco aperto
     property int larghezzaElenco: 0      // l'elenco aperto può essere più largo
     signal scelto(string scelta)
+    Accessible.role: Accessible.ComboBox
+    Accessible.name: attuale ? attuale.text || attuale.testo || "" : vuoto
 
     readonly property var attuale: voci.find(v => v.id === valore) || null
     readonly property var filtrate: {

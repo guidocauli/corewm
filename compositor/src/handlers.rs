@@ -957,3 +957,11 @@ mod prove_trascinamento {
         assert_eq!(azione_trascinamento(false, false, true, DndAction::Copy | DndAction::Move, DndAction::Move), DndAction::Move);
     }
 }
+
+// Campanello delle app (terminali, editor): con l'avviso visivo dell'accessibilità un lampo
+impl smithay::wayland::xdg_system_bell::XdgSystemBellHandler for CoreWm {
+    fn ring(&mut self, _superficie: Option<smithay::reexports::wayland_server::protocol::wl_surface::WlSurface>) {
+        self.lampeggia(false);
+    }
+}
+smithay::delegate_xdg_system_bell!(CoreWm);

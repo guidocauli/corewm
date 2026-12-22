@@ -9,6 +9,7 @@ package main
 
 import (
 	"context"
+	"corewm/internal/accessibilita"
 	"corewm/internal/proxy"
 	"encoding/json"
 	"errors"
@@ -612,6 +613,8 @@ func run(cmd string, args []string) error {
 		return cmdKeys(args)
 	case "backup":
 		return cmdBackup(args)
+	case "a11y":
+		return cmdA11y(args)
 	case "pass":
 		return cmdPass(args)
 	case "scan":
@@ -1523,7 +1526,7 @@ func startDetached(dir, name string, args ...string) (int, error) {
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	// il proxy di sistema scelto in Impostazioni → Rete, anche se la
 	// sessione è partita prima
-	c.Env = proxy.Ambiente(os.Environ())
+	c.Env = accessibilita.Ambiente(proxy.Ambiente(os.Environ()))
 	c.Stdin, c.Stdout, c.Stderr = nil, nil, nil
 	if err := c.Start(); err != nil {
 		return 0, err

@@ -21,6 +21,10 @@ Item {
     property int lato: 40
     readonly property bool conIcona: icona !== ""
     signal premuto()
+    // lettore dello schermo (AT-SPI): un pulsante con il suo testo
+    Accessible.role: Accessible.Button
+    Accessible.name: testo
+    Accessible.onPressAction: premuto()
     // il puntatore è sopra il pulsante (per i suggerimenti)
     readonly property bool puntato: area.containsMouse
     implicitHeight: conIcona ? lato + t.font.pixelSize + 30 : 34

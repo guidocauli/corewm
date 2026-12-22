@@ -74,6 +74,7 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
         .then(|| smithay::backend::renderer::pixman::PixmanRenderer::new().ok())
         .flatten();
     let mut ombra: Option<crate::tty::Ombra> = None;
+    let mut filtro_gl: Option<crate::filtro::FiltroGl> = None;
     let mut misura: (u32, u64, Vec<String>, std::time::Instant) = (0, 0, Vec::new(), std::time::Instant::now());
     event_loop.handle().insert_source(winit, move |evento, _, dati| {
         let st = &mut *dati;
@@ -98,9 +99,30 @@ pub fn avvia(event_loop: &mut EventLoop<Dati>, dati: &mut Dati) -> Result<(), Bo
                         }
                     };
                     let el = elementi(r, st, &output, false);
-                    match danni.render_output(r, &mut fb, 0, &el, fondo) {
-                        Ok(esito) => danno = esito.damage.is_some(),
-                        Err(e) => tracing::warn!("disegno: {e:?}"),
+                    let filtro = st.filtro_attivo();
+                    if filtro == crate::accessibilita::Filtro::Nessuno {
+                        filtro_gl = None;
+                        match danni.render_output(r, &mut fb, 0, &el, fondo) {
+                            Ok(esito) => danno = esito.damage.is_some(),
+                            Err(e) => tracing::warn!("disegno: {e:?}"),
+                        }
+                    } else {
+                        // filtro colore (accessibilità): prima in una texture, poi con lo shader
+                        let dim = output.current_transform().transform_size(size);
+                        let scala = output.current_scale().fractional_scale();
+                        if filtro_gl.as_ref().map(|f: &crate::filtro::FiltroGl| !f.adatto(dim, scala)).unwrap_or(true) {
+                            filtro_gl = crate::filtro::FiltroGl::nuovo(r, dim, scala).map_err(|e| tracing::warn!("{e}")).ok();
+                        }
+                        let logico = st.space.output_geometry(&output).map(|g| g.size).unwrap_or_else(|| (1, 1).into());
+                        if let Some(f) = filtro_gl.as_mut() {
+                            match f.disegna(r, &el, fondo, filtro, logico) {
+                                Ok(e) => match danni.render_output(r, &mut fb, 0, &[e], fondo) {
+                                    Ok(esito) => danno = esito.damage.is_some(),
+                                    Err(e) => tracing::warn!("disegno: {e:?}"),
+                                },
+                                Err(e) => tracing::warn!("{e}"),
+                            }
+                        }
                     }
                 }
                 let _ = backend.submit(Some(&[Rectangle::from_size(size)]));

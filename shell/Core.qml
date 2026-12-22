@@ -379,6 +379,7 @@ Singleton {
         { id: "printers", key: "ui.sez_stampanti" },
         { id: "keyring", key: "ui.sez_portachiavi" },
         { id: "backup", key: "ui.sez_backup" },
+        { id: "accessibility", key: "ui.sez_accessibilita" },
         { id: "shortcuts", key: "ui.sez_scorciatoie" },
         { id: "defaults", key: "ui.sez_predefinite" },
         { id: "notifications", key: "ui.sez_notifiche" },
@@ -1588,6 +1589,8 @@ Singleton {
     property real ultimoSuono: 0
     function suonaNotifica(r) {
         if (!r || !r.sound || r.sound === "none" || nonDisturbare) return
+        // avviso visivo (accessibilità): un lampo dello schermo con il suono
+        if (avvisoVisivo) Quickshell.execDetached([ctl, "a11y", "flash"])
         const t = Date.now()
         if (t - ultimoSuono < 2000) return
         ultimoSuono = t
@@ -1719,6 +1722,25 @@ Singleton {
     Timer { id: riavvioStato; interval: 10000; onTriggered: procStato.running = root.ogniControllo > 0 }
     // intervallo cambiato nelle Impostazioni: si riparte con quello nuovo
     onOgniControlloChanged: { procStato.running = false; if (ogniControllo > 0) riavvioStato.restart(); else statoHost = ({}) }
+    // --- accessibilità ([accessibility]): la lente, i filtri e i tasti li fa ION ---
+    readonly property var a11y: config.accessibility || ({})
+    readonly property bool avvisoVisivo: a11y.visual_bell === "true"
+    // tastiera a schermo (Mod+Alt+K, pulsante delle Impostazioni)
+    property bool tastieraSchermo: false
+    function alternaTastieraSchermo() { tastieraSchermo = !tastieraSchermo }
+    function alternaLettore() { procLettore.running = false; procLettore.running = true }
+    // Mod+Alt+S: se Orca non parte lo dice una notifica
+    Process {
+        id: procLettore
+        command: [root.ctl, "--json", "a11y", "reader", "toggle"]
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim()) root.aggiungiEsterna({ source: "a11y", type: "reader", title: root.tr("ui.ac_lettore"), text: text.trim().replace(/^corewmctl:\s*/, ""), urgency: "normal", level: "warning" })
+        }
+    }
+    // lettore dello schermo acceso nelle impostazioni: Orca parte con la sessione
+    property bool lettoreAvviato: false
+    onA11yChanged: if (!lettoreAvviato && a11y.screen_reader === "true") { lettoreAvviato = true; Quickshell.execDetached([ctl, "a11y", "reader", "on"]) }
+
     // --- aggiornamenti ([services] update_check: daily, il default, o off) ---
     // Un controllo dieci minuti dopo l'avvio e poi ogni giorno (corewmctl pkg
     // updates, da utente); una notifica quando gli aggiornamenti crescono.

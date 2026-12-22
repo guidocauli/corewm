@@ -51,6 +51,47 @@ smithay::backend::renderer::element::render_elements! {
     >,
 }
 
+smithay::backend::renderer::element::render_elements! {
+    /// Quello che va sul monitor: gli elementi così come sono, o ingranditi
+    /// dalla lente attorno al puntatore (accessibilita.rs).
+    pub ElementoUscita<R> where R: ImportAll + ImportMem;
+    Base=Elemento<R>,
+    Lente=smithay::backend::renderer::element::utils::RescaleRenderElement<Elemento<R>>,
+}
+
+/// Gli elementi di un monitor, con l'avviso visivo e la lente.
+pub fn elementi<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, o: &Output, con_cursore: bool) -> Vec<ElementoUscita<R>>
+where
+    R::TextureId: Clone + Send + 'static,
+{
+    let mut v = elementi_base(r, st, o, con_cursore);
+    let scala = Scale::from(o.current_scale().fractional_scale());
+    // avviso visivo: un velo chiaro che svanisce, sopra tutto
+    if let Some(a) = st.lampo.and_then(|da| crate::accessibilita::opacita_lampo(da, std::time::Instant::now())) {
+        let geo = st.space.output_geometry(o).unwrap_or_default();
+        st.velo_lampo.update((geo.size.w.max(1), geo.size.h.max(1)), [a, a, a, a]);
+        v.insert(0, Elemento::Tinta(SolidColorRenderElement::from_buffer(&st.velo_lampo, (0, 0), scala, 1.0, Kind::Unspecified)));
+    }
+    // lente: solo sul monitor con il puntatore, attorno al puntatore
+    let z = st.zoom;
+    let punto = if z > 1.0 {
+        st.seat.get_pointer().and_then(|p| {
+            let geo = st.space.output_geometry(o)?;
+            let pos = p.current_location();
+            geo.to_f64().contains(pos).then(|| (pos - geo.loc.to_f64()).to_physical(scala).to_i32_round())
+        })
+    } else {
+        None
+    };
+    match punto {
+        Some(origine) => v
+            .into_iter()
+            .map(|e| ElementoUscita::Lente(smithay::backend::renderer::element::utils::RescaleRenderElement::from_element(e, origine, z)))
+            .collect(),
+        None => v.into_iter().map(ElementoUscita::Base).collect(),
+    }
+}
+
 /// Una striscia ritagliata di una superficie, con un Id suo: le finestre con
 /// gli angoli tagliati si disegnano a strisce, e ogni striscia deve avere un
 /// Id stabile e diverso dalle altre per il calcolo delle zone da ridisegnare.
@@ -120,7 +161,7 @@ where
 }
 
 /// Elementi da disegnare, dal più in alto al più in basso.
-pub fn elementi<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, o: &Output, con_cursore: bool) -> Vec<Elemento<R>>
+fn elementi_base<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &mut CoreWm, o: &Output, con_cursore: bool) -> Vec<Elemento<R>>
 where
     R::TextureId: Clone + Send + 'static,
 {
@@ -880,19 +921,22 @@ where
                 _ => st.sul_bordo.map(crate::cursori::per_bordo).unwrap_or(nome),
             };
             let fase = crate::cursori::fase(icona, st.avvio);
-            let chiave = (icona, fase, (scala.x * 100.0).round() as u32);
+            // cursore grande (accessibilità): si disegna a una scala più alta
+            let k = st.a11y.cursore / crate::cursori::LATO;
+            let chiave = (icona, fase, (scala.x * k * 100.0).round() as u32);
             if !st.cursori.contains_key(&chiave) {
                 // le forme animate tengono tutte le fasi; le altre, una sola per scala
                 if st.cursori.len() > 64 {
                     st.cursori.clear();
                 }
-                st.cursori.insert(chiave, crate::cursori::disegna(&st.tema, icona, fase, scala.x));
+                st.cursori.insert(chiave, crate::cursori::disegna(&st.tema, icona, fase, scala.x * k));
             }
             if let Some((buf, px, punta)) = st.cursori.get(&chiave) {
-                let lato = crate::cursori::LATO;
+                let lato = st.a11y.cursore.round();
+                let punta = (punta.0 * k, punta.1 * k);
                 if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
                     r,
-                    (rel - Point::from(*punta)).to_physical(scala),
+                    (rel - Point::from(punta)).to_physical(scala),
                     buf,
                     None,
                     Some(smithay::utils::Rectangle::from_size((px.0 as f64, px.1 as f64).into())),

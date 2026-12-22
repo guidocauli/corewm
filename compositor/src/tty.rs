@@ -47,7 +47,7 @@ use smithay::{
 };
 
 use crate::{
-    render::{elementi, Elemento},
+    render::{elementi, ElementoUscita as Elemento},
     state::CoreWm,
     Dati,
 };
@@ -74,6 +74,8 @@ struct Schermo {
     misura: Misura,
     /// Solo con pixman: copia dello schermo in memoria normale.
     ombra: Option<Ombra>,
+    /// Filtro colore con OpenGL (accessibilità): texture e shader del monitor.
+    filtro: Option<crate::filtro::FiltroGl>,
     /// Modi DRM del connettore, nello stesso ordine di quelli dell'Output.
     modi_drm: Vec<smithay::reexports::drm::control::Mode>,
     /// Spento dalla configurazione dei monitor: niente disegno, CRTC spento.
@@ -767,6 +769,7 @@ fn scansiona(dati: &mut Dati) {
                         vuoti: 0,
                         misura: Misura::default(),
                         ombra: None,
+                        filtro: None,
                         modi_drm: info.modes().to_vec(),
                         spento,
                         riposo: false,
@@ -868,6 +871,63 @@ where
     riprova
 }
 
+/// Fotogramma con il filtro colore (OpenGL): il monitor in una texture,
+/// poi sullo schermo attraverso lo shader. Vero se va ritentato più tardi.
+fn fotogramma_filtro(r: &mut GlesRenderer, s: &mut Schermo, st: &mut CoreWm, output: &Output, piani: FrameFlags, pieno: bool) -> bool {
+    let dim = output.current_mode().map(|m| m.size).unwrap_or_else(|| (1, 1).into());
+    // la texture sta nel verso del monitor ruotato, come il buffer di scansione
+    let dim = output.current_transform().transform_size(dim);
+    let scala = output.current_scale().fractional_scale();
+    if s.filtro.as_ref().map(|f| !f.adatto(dim, scala)).unwrap_or(true) {
+        match crate::filtro::FiltroGl::nuovo(r, dim, scala) {
+            Ok(f) => s.filtro = Some(f),
+            Err(e) => {
+                tracing::warn!("{e}: niente filtro");
+                return fotogramma::<_, GlesTexture>(r, s, st, output, piani, pieno);
+            }
+        }
+    }
+    let el = elementi(r, st, output, true);
+    let fondo = st.tema.fondo.f32();
+    let logico = st.space.output_geometry(output).map(|g| g.size).unwrap_or_else(|| (1, 1).into());
+    let filtro = st.filtro_attivo();
+    let f = s.filtro.as_mut().unwrap();
+    if pieno {
+        f.rinnova();
+        s.drm.reset_buffers();
+    }
+    let schermo = match f.disegna(r, &el, fondo, filtro, logico) {
+        Ok(e) => vec![e],
+        Err(e) => {
+            tracing::warn!("{e}");
+            return true;
+        }
+    };
+    drop(el);
+    let esito = s.drm.render_frame(r, &schermo, fondo, piani);
+    let danno = matches!(&esito, Ok(e) if !e.is_empty);
+    let riprova = match esito {
+        Ok(e) if !e.is_empty => match s.drm.queue_frame(()) {
+            Ok(()) => {
+                s.in_volo = true;
+                s.accodato = Some(std::time::Instant::now());
+                false
+            }
+            Err(e) => {
+                tracing::warn!("fotogramma non accodato: {e}");
+                true
+            }
+        },
+        Ok(_) => true,
+        Err(e) => {
+            tracing::warn!("disegno: {e}");
+            true
+        }
+    };
+    crate::screencopy::esegui::<GlesRenderer, GlesTexture>(r, st, output, danno);
+    riprova
+}
+
 /// Ridisegna nell'ombra le zone cambiate e le copia nel buffer per lo
 /// schermo; restituisce le zone (nessuna: niente da fare).
 pub fn aggiorna_ombra(
@@ -899,6 +959,7 @@ pub fn aggiorna_ombra(
     drop(el);
 
     // 2. le zone cambiate passano nel buffer che va sullo schermo
+    let filtro = Some(st.filtro_attivo()).filter(|f| *f != crate::accessibilita::Filtro::Nessuno).map(|f| f.matrice());
     if let Some(d) = &danno {
         let (w, h) = dim;
         // con il monitor ruotato le zone sono nel verso dello schermo, non del
@@ -918,8 +979,17 @@ pub fn aggiorna_ombra(
                 }
                 let (x0, larg) = (z.loc.x as usize * 4, z.size.w as usize * 4);
                 for y in z.loc.y as usize..(z.loc.y + z.size.h) as usize {
-                    mem[y * passo + x0..y * passo + x0 + larg]
-                        .copy_from_slice(&sorgente[y * passo_img + x0..y * passo_img + x0 + larg]);
+                    let dest = &mut mem[y * passo + x0..y * passo + x0 + larg];
+                    dest.copy_from_slice(&sorgente[y * passo_img + x0..y * passo_img + x0 + larg]);
+                    // filtro colore (accessibilità): XRGB8888 = byte B G R X
+                    if let Some((m, inverti)) = &filtro {
+                        for px in dest.chunks_exact_mut(4) {
+                            let (r, g, b) = crate::accessibilita::Filtro::pixel(m, *inverti, px[2], px[1], px[0]);
+                            px[0] = b;
+                            px[1] = g;
+                            px[2] = r;
+                        }
+                    }
                 }
                 zone.push(R::new((z.loc.x, z.loc.y).into(), (z.size.w, z.size.h).into()));
             }
@@ -1204,7 +1274,13 @@ fn disegna(dati: &mut Dati, crtc: crtc::Handle) {
                 let pieno = t.pieno || s.pieni > 0;
                 let misura_inizio = std::time::Instant::now();
                 riprova = match &mut t.renderer {
-                    Motore::Gles(r) => fotogramma::<_, GlesTexture>(r, s, st, &output, t.piani, pieno),
+                    Motore::Gles(r) if st.filtro_attivo() != crate::accessibilita::Filtro::Nessuno => {
+                        fotogramma_filtro(r, s, st, &output, t.piani, pieno)
+                    }
+                    Motore::Gles(r) => {
+                        s.filtro = None;
+                        fotogramma::<_, GlesTexture>(r, s, st, &output, t.piani, pieno)
+                    }
                     Motore::Pixman(r) => fotogramma_ombra(r, s, st, &output, t.piani, pieno),
                 };
                 if s.in_volo {

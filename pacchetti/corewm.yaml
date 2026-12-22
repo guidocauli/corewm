@@ -98,6 +98,7 @@ overrides:
       - pass
       - gnome-keyring
       - restic
+      - at-spi2-core
     suggests:
       - corewm-cal
       - corewm-zettel
@@ -116,6 +117,7 @@ overrides:
       - printer-driver-cups-pdf
       - keepassxc
       - rclone
+      - orca
   rpm:
     depends:
       - corewm-common = ${VERSIONE}-1
@@ -167,6 +169,7 @@ overrides:
       - pass
       - gnome-keyring
       - restic
+      - at-spi2-core
       - (dnf5-plugins or dnf-plugins-core)
       - python3-dnf-plugin-post-transaction-actions
     suggests:
@@ -187,6 +190,7 @@ overrides:
       - cups-pdf
       - keepassxc
       - rclone
+      - orca
   archlinux:
     depends:
       - corewm-common
@@ -236,6 +240,7 @@ overrides:
       - "pass: passwords in Settings → Keyring"
       - "gnome-keyring: secret service for app passwords"
       - "restic: backups in Settings → Backup"
+      - "at-spi2-core: accessibility bus for the screen reader"
       - "pacman-contrib: update check without touching the pacman databases (checkupdates)"
     suggests:
       - "corewm-cal: calendar"
@@ -255,3 +260,4 @@ overrides:
       - "cups-pdf: print to PDF"
       - "keepassxc: password manager and secret service"
       - "rclone: backups to cloud storage and remote services"
+      - "orca: screen reader (Settings → Accessibility)"
