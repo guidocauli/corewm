@@ -116,3 +116,6 @@ morrigan_versione=Versione di Morrigan: %s
 morrigan_ok=Morrigan installato: %s
 morrigan_fallito=Morrigan non installato: Core:WM funziona lo stesso, senza le sue voci. Riprova con ./install.sh --update --morrigan
 morrigan_senza_git=git non c'è: Morrigan non si può scaricare
+servizio_abilita=Il servizio %s è installato ma non abilitato: lo abilito e lo avvio?
+servizio_abilitato=%s abilitato e avviato
+nm_spento=NetworkManager è installato ma non attivo: Impostazioni → Rete lo usa. Se la rete non è gestita da systemd-networkd, netctl o iwd: sudo systemctl enable --now NetworkManager

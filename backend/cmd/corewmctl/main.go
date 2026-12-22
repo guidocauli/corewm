@@ -606,6 +606,10 @@ func run(cmd string, args []string) error {
 		return cmdSystem(args)
 	case "pkg":
 		return cmdPkg(args)
+	case "print":
+		return cmdPrint(args)
+	case "scan":
+		return cmdScan(args)
 
 	case "find-files":
 		return cmdFindFiles(args)

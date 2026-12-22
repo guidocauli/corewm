@@ -267,6 +267,10 @@ checkupdates|pacman-contrib|||0
 qpdf|qpdf|qpdf|qpdf|0
 exiftool|perl-image-exiftool|libimage-exiftool-perl|perl-Image-ExifTool|0
 heif-dec|libheif|libheif-examples|libheif-tools|0
+lpstat|cups|cups-client|cups-client|0
+cupsd|cups|cups|cups|0
+lpq|cups|cups-bsd|cups-client|0
+scanimage|sane|sane-utils|sane-backends|0
 "
 if [ "$PRECOMPILATO" = 1 ]; then
 # binari già pronti: le librerie di ION per l'esecuzione ("lib:" = ldconfig)
@@ -506,6 +510,27 @@ else
         elif [ "$PROVA" = 0 ]; then
             avviso audio_saltato
         fi
+    fi
+fi
+
+# --- servizi di sistema: stampa e Bluetooth -------------------------------------
+# Installati ma spenti (Arch non li abilita da sé): con il consenso si
+# avviano. NetworkManager no: può essere in conflitto con systemd-networkd,
+# netctl o iwd configurati a mano, si segnala soltanto.
+if [ "$SENZA_PACCHETTI" != 1 ] && command -v systemctl >/dev/null && [ -d /run/systemd/system ]; then
+    for coppia in "cupsd:cups.socket" "bluetoothd:bluetooth.service"; do
+        prog="${coppia%%:*}"; unita="${coppia#*:}"
+        presente=0
+        command -v "$prog" >/dev/null && presente=1
+        for d in /usr/lib/bluetooth /usr/libexec/bluetooth; do [ -x "$d/$prog" ] && presente=1; done
+        [ "$presente" = 1 ] || continue
+        systemctl is-enabled --quiet "$unita" 2>/dev/null && continue
+        if chiedi servizio_abilita "$unita"; then
+            esegui $SUDO systemctl enable --now "$unita" >/dev/null 2>&1 && ok servizio_abilitato "$unita"
+        fi
+    done
+    if command -v nmcli >/dev/null && ! systemctl is-active --quiet NetworkManager 2>/dev/null; then
+        avviso nm_spento
     fi
 fi
 

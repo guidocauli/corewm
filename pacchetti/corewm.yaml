@@ -91,6 +91,10 @@ overrides:
       - bluez
       - passwd
       - systemd
+      - cups
+      - cups-client
+      - cups-bsd
+      - sane-utils
     suggests:
       - corewm-cal
       - corewm-zettel
@@ -105,6 +109,8 @@ overrides:
       - alsa-utils
       - flatpak
       - network-manager-openvpn
+      - sane-airscan
+      - printer-driver-cups-pdf
   rpm:
     depends:
       - corewm-common = ${VERSIONE}-1
@@ -150,6 +156,9 @@ overrides:
       - bluez
       - shadow-utils
       - systemd
+      - cups
+      - cups-client
+      - sane-backends
       - (dnf5-plugins or dnf-plugins-core)
       - python3-dnf-plugin-post-transaction-actions
     suggests:
@@ -166,6 +175,8 @@ overrides:
       - alsa-utils
       - flatpak
       - NetworkManager-openvpn
+      - sane-airscan
+      - cups-pdf
   archlinux:
     depends:
       - corewm-common
@@ -210,6 +221,8 @@ overrides:
       - "bluez-utils: Bluetooth settings (bluetoothctl)"
       - "shadow: users (useradd, chpasswd, gpasswd)"
       - "systemd: date, time, language (timedatectl, localectl)"
+      - "cups: printers and print queue (CUPS)"
+      - "sane: scanners (scanimage)"
       - "pacman-contrib: update check without touching the pacman databases (checkupdates)"
     suggests:
       - "corewm-cal: calendar"
@@ -225,3 +238,5 @@ overrides:
       - "alsa-utils: audio without a sound server"
       - "flatpak: Flatpak apps in Settings → Updates"
       - "networkmanager-openvpn: OpenVPN connections"
+      - "sane-airscan: network scanners (eSCL, WSD)"
+      - "cups-pdf: print to PDF"
