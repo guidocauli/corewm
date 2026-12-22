@@ -70,3 +70,7 @@ overrides:
       - "nmap: port scan"
       - "arp-scan: LAN discovery"
       - "libnotify: notifications"
+archlinux:
+  scripts:
+    # pacman: post_upgrade (gli aggiornamenti), come postinst per deb e rpm
+    postupgrade: pacchetti/file/app.postinst

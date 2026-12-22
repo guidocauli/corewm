@@ -51,3 +51,7 @@ overrides:
       - "qpdf: PDF outline and links"
       - "perl-image-exiftool: all EXIF data"
       - "libheif: HEIC photos"
+archlinux:
+  scripts:
+    # pacman: post_upgrade (gli aggiornamenti), come postinst per deb e rpm
+    postupgrade: pacchetti/file/app.postinst
