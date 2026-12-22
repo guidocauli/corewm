@@ -11,8 +11,9 @@
 # La chiave privata: COREWM_REPO_KEY (armatura ASCII, nelle Actions un
 # secret) o quella già in GNUPGHOME; l'impronta deve essere quella di
 # pacchetti/repo/corewm-repo.asc. Servono gpg, apt-ftparchive (apt-utils),
-# createrepo_c, rpmsign (rpm), repo-add (pacman-package-manager su Ubuntu) e
-# bsdtar (libarchive-tools), che repo-add usa senza controllarlo.
+# createrepo_c, rpmsign (rpm), repo-add (pacman-package-manager su Ubuntu,
+# con makepkg per libmakepkg) e bsdtar (libarchive-tools), che repo-add usa
+# senza controllarlo.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -22,6 +23,8 @@ shift
 for c in gpg apt-ftparchive createrepo_c rpmsign repo-add bsdtar; do
     command -v "$c" >/dev/null || { echo "manca $c" >&2; exit 1; }
 done
+# repo-add carica libmakepkg (su Ubuntu nel pacchetto makepkg, solo consigliato)
+[ -f /usr/share/makepkg/util/compress.sh ] || { echo "manca libmakepkg (Ubuntu: makepkg)" >&2; exit 1; }
 
 LAVORO="$(mktemp -d)"
 trap 'rm -rf "$LAVORO"' EXIT

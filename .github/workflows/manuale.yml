@@ -84,7 +84,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            apt-utils createrepo-c rpm gnupg pacman-package-manager libarchive-tools zstd
+            apt-utils createrepo-c rpm gnupg pacman-package-manager makepkg libarchive-tools zstd
 
       - uses: actions/setup-go@v5
         if: steps.corewm.outputs.repo == '1'
