@@ -141,6 +141,82 @@ where
     Ok(())
 }
 
+/// Istantanee delle finestre a cui si è chiesto di chiudersi: il contenuto
+/// com'è ora, alla scala del suo monitor, in memoria. Se l'app si chiude
+/// davvero, ION fa svanire l'istantanea al suo posto (la superficie non c'è
+/// più); se chiede conferma, la finestra resta com'è e l'istantanea scade.
+fn istantanee<R, T>(r: &mut R, st: &mut CoreWm)
+where
+    R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + 'static,
+    R::TextureId: Clone + Send + 'static,
+{
+    if st.istantanee_da_fare.is_empty() {
+        return;
+    }
+    for id in std::mem::take(&mut st.istantanee_da_fare) {
+        match istantanea::<R, T>(r, st, id) {
+            Ok(i) => {
+                st.istantanee.insert(id, i);
+            }
+            Err(e) => tracing::warn!("istantanea di {id}: {e}"),
+        }
+    }
+}
+
+fn istantanea<R, T>(r: &mut R, st: &mut CoreWm, id: u64) -> Result<crate::animazioni::Istantanea, String>
+where
+    R: Renderer + ImportAll + ImportMem + Offscreen<T> + Bind<T> + ExportMem + 'static,
+    R::TextureId: Clone + Send + 'static,
+{
+    use smithay::backend::renderer::element::{surface::{render_elements_from_surface_tree, WaylandSurfaceRenderElement}, Kind};
+    use smithay::utils::{Logical, Point, Scale};
+    let capovolta = righe_capovolte::<R, T>(r)?;
+    let f = st.finestre.iter().find(|f| f.id == id).ok_or("finestra sparita")?;
+    let w = f.window.clone();
+    let superficie = w.toplevel().map(|t| t.wl_surface().clone()).ok_or("non è una toplevel")?;
+    let g = w.geometry();
+    if g.size.w <= 0 || g.size.h <= 0 {
+        return Err("finestra senza misura".into());
+    }
+    let fattore = st.space.outputs_for_element(&w).first().map(|o| o.current_scale().fractional_scale()).unwrap_or(1.0);
+    let (lw, lh) = (((g.size.w as f64 * fattore).round() as i32).max(1), ((g.size.h as f64 * fattore).round() as i32).max(1));
+    // un tetto: un'istantanea serve per un attimo
+    if (lw as i64) * (lh as i64) > 8192 * 8192 {
+        return Err("troppo grande".into());
+    }
+    let scala = Scale::from(fattore);
+    let base = Point::<i32, Logical>::from((-g.loc.x, -g.loc.y)).to_f64().to_physical(scala).to_i32_round();
+    let elementi: Vec<WaylandSurfaceRenderElement<R>> = render_elements_from_surface_tree(r, &superficie, base, scala, 1.0, Kind::Unspecified);
+    let mut tex: T = Offscreen::<T>::create_buffer(r, Fourcc::Abgr8888, (lw, lh).into()).map_err(|e| format!("texture: {e}"))?;
+    let mut danni = OutputDamageTracker::new((lw, lh), fattore, Transform::Normal);
+    let mut fb = r.bind(&mut tex).map_err(|e| format!("bind: {e}"))?;
+    danni.render_output(r, &mut fb, 0, &elementi, [0.0, 0.0, 0.0, 0.0]).map_err(|e| format!("disegno: {e:?}"))?;
+    let mappa = r
+        .copy_framebuffer(&fb, Rectangle::from_size((lw, lh).into()), Fourcc::Argb8888)
+        .map_err(|e| format!("lettura: {e}"))?;
+    drop(fb);
+    let px = r.map_texture(&mappa).map_err(|e| format!("mappa: {e}"))?;
+    let (uw, uh) = (lw as usize, lh as usize);
+    if px.len() < uw * uh * 4 {
+        return Err("lettura corta".into());
+    }
+    // letto B G R A (premoltiplicato); in memoria R G B A (Abgr8888, il
+    // formato che ogni renderer importa, come la barra), righe dall'alto
+    let mut dati = vec![0u8; uw * uh * 4];
+    for y in 0..uh {
+        let sy = if capovolta { uh - 1 - y } else { y };
+        let (sorg, dest) = (&px[sy * uw * 4..(sy + 1) * uw * 4], &mut dati[y * uw * 4..(y + 1) * uw * 4]);
+        for (s, d) in sorg.chunks_exact(4).zip(dest.chunks_exact_mut(4)) {
+            d[0] = s[2];
+            d[1] = s[1];
+            d[2] = s[0];
+            d[3] = s[3];
+        }
+    }
+    let buf = smithay::backend::renderer::element::memory::MemoryRenderBuffer::from_slice(&dati, Fourcc::Abgr8888, (lw, lh), 1, Transform::Normal, None);
+    Ok(crate::animazioni::Istantanea { buf, px: (lw, lh), logica: (g.size.w, g.size.h), quando: std::time::Instant::now() })
+}
+
 pub fn crea_globale(dh: &DisplayHandle) {
     dh.create_global::<CoreWm, ZwlrScreencopyManagerV1, ()>(VERSIONE, ());
 }
@@ -316,6 +392,7 @@ where
     R::TextureId: Clone + Send + 'static,
 {
     miniature::<R, T>(r, st);
+    istantanee::<R, T>(r, st);
     if st.copie.iter().all(|c| &c.uscita != o) {
         return;
     }

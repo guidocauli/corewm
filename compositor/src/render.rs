@@ -251,6 +251,8 @@ where
             v.push(Elemento::RitaglioTinta(e));
         }
     }
+    // finestre chiuse che svaniscono: sopra le finestre, sotto la barra
+    fantasmi(r, st, &c, &mut v);
     // i nodi stanno sopra le tessere e sotto le fluttuanti
     let inizio = v.len();
     let mut nodi_messi = false;
@@ -281,6 +283,52 @@ where
     livelli(r, o, Layer::Bottom, scala, &mut v);
     livelli(r, o, Layer::Background, scala, &mut v);
     v
+}
+
+/// Le finestre chiuse dopo la richiesta: la loro istantanea (contenuto e
+/// barra) svanisce scendendo un poco, come faceva la finestra viva.
+fn fantasmi<R: Renderer + ImportAll + ImportMem>(r: &mut R, st: &CoreWm, c: &Contesto, v: &mut Vec<Elemento<R>>)
+where
+    R::TextureId: Clone + Send + 'static,
+{
+    if st.fantasmi.is_empty() {
+        return;
+    }
+    let geo_o = c.geo_o;
+    let scala = c.scala;
+    let fis = |x: i32, y: i32| {
+        Point::<f64, smithay::utils::Logical>::from(((x - geo_o.loc.x) as f64, (y - geo_o.loc.y) as f64)).to_physical(scala)
+    };
+    let metti = |r: &mut R, v: &mut Vec<Elemento<R>>, buf: &MemoryRenderBuffer, px: (i32, i32), x: i32, y: i32, w: i32, h: i32, alfa: f32| {
+        if let Ok(e) = MemoryRenderBufferRenderElement::from_buffer(
+            r,
+            fis(x, y),
+            buf,
+            Some(alfa),
+            Some(smithay::utils::Rectangle::from_size((px.0 as f64, px.1 as f64).into())),
+            Some((w.max(1), h.max(1)).into()),
+            Kind::Unspecified,
+        ) {
+            if let Some(e) = smithay::backend::renderer::element::utils::CropRenderElement::from_element(e, scala, c.schermo) {
+                v.push(Elemento::RitaglioMemoria(e));
+            }
+        }
+    };
+    for f in &st.fantasmi {
+        let t = f.tessera;
+        let qui = t.x < geo_o.loc.x + geo_o.size.w && t.x + t.w > geo_o.loc.x && t.y < geo_o.loc.y + geo_o.size.h && t.y + t.h > geo_o.loc.y;
+        if !qui || !st.visibile(f.spazio) {
+            continue;
+        }
+        let p = st.avanzamento_fantasma(f);
+        let alfa = (1.0 - p) as f32;
+        let dy = (p * 12.0).round() as i32;
+        if let Some((buf, px)) = &f.barra {
+            metti(r, v, buf, *px, t.x, t.y + dy, t.w, crate::decor::BARRA, alfa);
+        }
+        let d = f.dove;
+        metti(r, v, &f.contenuto.buf, f.contenuto.px, d.x, d.y + dy, d.w, d.h, alfa);
+    }
 }
 
 /// I menu e i popup delle finestre disegnate da `inizio` in poi vanno sopra a

@@ -142,6 +142,8 @@ pub struct Finestra {
     /// rende fluttuante solo all'apertura (non quando poi le tessere si
     /// stringono per le finestre nuove).
     pub nata: std::time::Instant,
+    /// Richiesta di chiusura inviata (l'app può chiedere conferma).
+    pub chiusura: Option<std::time::Instant>,
 }
 
 /// La scelta del client sulle decorazioni.
@@ -399,6 +401,11 @@ pub struct CoreWm {
     pub anim_ms: u32,
     /// Chiusure animate in attesa: finestra, inizio, richiesta già inviata.
     pub chiusure: Vec<(Window, std::time::Instant, bool)>,
+    /// Finestre di cui fare l'istantanea al prossimo disegno (chiusura).
+    pub istantanee_da_fare: Vec<u64>,
+    pub istantanee: std::collections::HashMap<u64, crate::animazioni::Istantanea>,
+    /// Finestre chiuse che svaniscono.
+    pub fantasmi: Vec<crate::animazioni::Fantasma>,
     /// Vista delle finestre dello spazio (Super+Tab).
     pub esposizione: Option<crate::esposizione::Esposizione>,
     /// Vista delle finestre che si sta chiudendo (solo animazione).
@@ -652,6 +659,9 @@ impl CoreWm {
             gradiente: 100,
             gradiente_pulsanti: 100,
             chiusure: Vec::new(),
+            istantanee_da_fare: Vec::new(),
+            istantanee: std::collections::HashMap::new(),
+            fantasmi: Vec::new(),
             esposizione: None,
             esposizione_uscente: None,
             esposizione_per_app: false,

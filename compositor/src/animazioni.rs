@@ -188,6 +188,33 @@ impl Moto {
     }
 }
 
+/// Per quanto una richiesta di chiusura vale ancora: un'app che chiede
+/// conferma e si chiude entro questo tempo svanisce con l'istantanea presa
+/// alla richiesta; dopo, sparisce e basta.
+pub const SCADENZA_CHIUSURA: u64 = 120;
+
+/// Il contenuto di una finestra al momento della richiesta di chiusura.
+pub struct Istantanea {
+    pub buf: smithay::backend::renderer::element::memory::MemoryRenderBuffer,
+    /// misura in pixel fisici
+    pub px: (i32, i32),
+    /// misura logica della finestra (la geometria non si legge più dopo
+    /// che la superficie è sparita)
+    pub logica: (i32, i32),
+    pub quando: Instant,
+}
+
+/// Una finestra chiusa che svanisce: istantanea del contenuto e barra.
+pub struct Fantasma {
+    pub contenuto: Istantanea,
+    /// dove stava il contenuto (geometria della finestra, coordinate globali)
+    pub dove: Rett,
+    pub barra: Option<(smithay::backend::renderer::element::memory::MemoryRenderBuffer, (i32, i32))>,
+    pub tessera: Rett,
+    pub spazio: u32,
+    pub inizio: Instant,
+}
+
 impl CoreWm {
     /// Rettangolo visibile ora (con l'animazione di spostamento).
     pub fn tessera_visibile(&self, i: usize) -> Rett {
@@ -195,20 +222,53 @@ impl CoreWm {
         f.moto.posizione(f.tessera, self.anim_ms)
     }
 
-    /// Chiusura con dissolvenza: la richiesta arriva all'app alla fine.
+    /// Chiusura: la richiesta arriva subito all'app e la finestra resta
+    /// com'è, così un'app che chiede conferma (lavori non salvati) mostra la
+    /// sua domanda sopra la finestra intera. Con le animazioni si prende
+    /// un'istantanea del contenuto: se l'app si chiude davvero, è quella a
+    /// svanire al suo posto (toplevel_destroyed → fantasma).
     pub fn chiudi_animata(&mut self, w: &Window) {
         let durata = self.anim_ms;
         let Some(f) = self.finestra_mut(w) else { return };
-        if durata == 0 || f.schermo_intero {
-            if let Some(t) = w.toplevel() {
-                t.send_close();
+        if durata > 0 && !f.schermo_intero {
+            f.chiusura = Some(Instant::now());
+            let id = f.id;
+            if !self.istantanee_da_fare.contains(&id) {
+                self.istantanee_da_fare.push(id);
             }
+            // l'istantanea si fa al prossimo disegno, prima dell'invio
+            self.chiusure.push((w.clone(), Instant::now(), false));
             return;
         }
-        if f.moto.scomparsa.is_none() {
-            f.moto.scomparsa = Some(Instant::now());
-            self.chiusure.push((w.clone(), Instant::now(), false));
+        if let Some(t) = w.toplevel() {
+            t.send_close();
         }
+    }
+
+    /// La finestra chiusa dall'app dopo la richiesta: la sua istantanea
+    /// (con la barra) svanisce dove stava la finestra.
+    pub fn fantasma_da(&mut self, f: &crate::state::Finestra, loc: Option<smithay::utils::Point<i32, smithay::utils::Logical>>) {
+        if self.anim_ms == 0 || f.schermo_intero || f.minimizzata || f.fuori_vista {
+            self.istantanee.remove(&f.id);
+            return;
+        }
+        let recente = f.chiusura.map(|t| t.elapsed() < Duration::from_secs(SCADENZA_CHIUSURA)).unwrap_or(false);
+        let Some(ist) = self.istantanee.remove(&f.id).filter(|_| recente) else { return };
+        let Some(loc) = loc else { return };
+        let (lw, lh) = ist.logica;
+        self.fantasmi.push(Fantasma {
+            dove: Rett::new(loc.x, loc.y, lw.max(1), lh.max(1)),
+            contenuto: ist,
+            barra: f.deco.as_ref().filter(|_| f.ha_barra()).map(|(k, b)| (b.clone(), k.misura_px())),
+            tessera: f.tessera,
+            spazio: f.spazio,
+            inizio: Instant::now(),
+        });
+    }
+
+    /// Avanzamento della dissolvenza di un fantasma (0 → 1).
+    pub fn avanzamento_fantasma(&self, f: &Fantasma) -> f64 {
+        avanzamento(f.inizio, self.anim_ms)
     }
 
     /// Comincia la comparsa di una finestra nuova: se c'è la barra con le
@@ -362,30 +422,39 @@ impl CoreWm {
                 self.esposizione = None;
             }
         }
+        // fantasmi finiti
+        let durata = self.anim_ms;
+        self.fantasmi.retain(|f| avanzamento(f.inizio, durata) < 1.0);
+        // le istantanee di finestre che non si sono chiuse (hanno chiesto
+        // conferma, o rifiutato) scadono
+        let scadute: Vec<u64> = self
+            .istantanee
+            .iter()
+            .filter(|(id, i)| i.quando.elapsed() > Duration::from_secs(SCADENZA_CHIUSURA) || !self.finestre.iter().any(|f| f.id == **id))
+            .map(|(id, _)| *id)
+            .collect();
+        for id in scadute {
+            self.istantanee.remove(&id);
+        }
         if self.chiusure.is_empty() {
             return;
         }
-        let durata = Duration::from_millis(self.anim_ms as u64);
+        // la richiesta di chiusura parte dopo l'istantanea (fatta al disegno),
+        // o comunque entro un attimo (niente disegni: monitor spento)
         let mut tenute = Vec::new();
         for (w, t, inviata) in std::mem::take(&mut self.chiusure) {
-            if !w.alive() || self.indice(&w).is_none() {
+            if inviata || !w.alive() || self.indice(&w).is_none() {
                 continue;
             }
-            let passato = t.elapsed();
-            if !inviata && passato >= durata {
+            let id = self.finestra(&w).map(|f| f.id).unwrap_or(0);
+            let pronta = !self.istantanee_da_fare.contains(&id);
+            if pronta || t.elapsed() >= Duration::from_millis(100) {
+                self.istantanee_da_fare.retain(|x| *x != id);
                 if let Some(tl) = w.toplevel() {
                     tl.send_close();
                 }
-                tenute.push((w, t, true));
-            } else if inviata && passato >= durata + Duration::from_millis(600) {
-                // ancora viva: l'app ha rifiutato o chiede conferma
-                if let Some(f) = self.finestra_mut(&w) {
-                    f.moto.scomparsa = None;
-                    f.moto.origine = None;
-                    f.moto.comparsa = Some(Instant::now());
-                }
             } else {
-                tenute.push((w, t, inviata));
+                tenute.push((w, t, false));
             }
         }
         self.chiusure = tenute;
@@ -394,7 +463,7 @@ impl CoreWm {
     /// Ci sono animazioni in corso (servono fotogrammi anche senza danni).
     pub fn animazioni_in_corso(&self) -> bool {
         let vista = self.esposizione_uscente.is_some() || self.esposizione.as_ref().map(|e| e.avanzamento(self.anim_ms) < 1.0).unwrap_or(false);
-        vista || self.finestre.iter().any(|f| f.moto.in_corso(self.anim_ms))
+        vista || !self.fantasmi.is_empty() || !self.chiusure.is_empty() || self.finestre.iter().any(|f| f.moto.in_corso(self.anim_ms))
     }
 }
 

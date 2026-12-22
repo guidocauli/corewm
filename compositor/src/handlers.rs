@@ -255,6 +255,7 @@ impl XdgShellHandler for CoreWm {
             scelta: false,
             bordo: 1,
             nata: std::time::Instant::now(),
+            chiusura: None,
         });
         self.space.map_element(window, (0, 0), false);
         // il fuoco arriva al primo buffer: prima della configurazione alcuni
@@ -277,7 +278,10 @@ impl XdgShellHandler for CoreWm {
         };
         // il genitore (per un dialogo) va letto prima che la superficie sparisca
         let genitore = superficie.parent();
+        let dove = self.space.element_location(&self.finestre[i].window);
         let f = self.finestre.remove(i);
+        // chiusa dopo la nostra richiesta: l'istantanea svanisce al suo posto
+        self.fantasma_da(&f, dove);
         if let Some(h) = &f.elenco {
             self.foreign_toplevel_state.remove_toplevel(h);
         }
