@@ -136,6 +136,10 @@ Singleton {
         Process {
             id: op
             property var poi: null
+            property string dati: ""
+            property bool conDati: false
+            stdinEnabled: conDati
+            onStarted: if (conDati) { write(dati); dati = ""; stdinEnabled = false }
             stdout: StdioCollector { id: out }
             stderr: StdioCollector { id: err }
             onExited: (codice, st) => {
@@ -151,6 +155,11 @@ Singleton {
     }
     function chiedi(args, poi) {
         const p = compOp.createObject(root, { command: [root.ctl, "view"].concat(args), poi: poi })
+        p.running = true
+    }
+    // con dati su stdin (JSON delle modifiche, password: mai sulla riga di comando)
+    function chiediCon(args, dati, poi) {
+        const p = compOp.createObject(root, { command: [root.ctl, "view"].concat(args), poi: poi, conDati: true, dati: dati })
         p.running = true
     }
     // un comando qualsiasi (JSON o no), per spostare nel cestino e simili

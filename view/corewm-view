@@ -1,14 +1,16 @@
 #!/bin/sh
 # corewm-view — Core:view, il visualizzatore di Core:WM
 # Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
-#   corewm-view [FILE]
+#   corewm-view [--edit] [FILE]
+# --edit apre il file per ritoccarlo (per le schermate: «Annota»).
 # Una sola finestra: se Core:view è già avviato, gli si chiede di aprire il
 # file. FILE anche come file:///….
 VERSIONE="corewm-view @VERSIONE@ — Core:view — Guido Cauli <guido.cauli@gmail.com>"
-FILE=""
+FILE="" EDIT=""
 while [ $# -gt 0 ]; do
     case "$1" in
-        -h|--help) echo "$VERSIONE"; echo "usage: corewm-view [FILE]"; exit 0 ;;
+        -h|--help) echo "$VERSIONE"; echo "usage: corewm-view [--edit] [FILE]"; exit 0 ;;
+        --edit) EDIT=1 ;;
         -v|--version) echo "$VERSIONE"; exit 0 ;;
         file://*) FILE="$(printf %s "${1#file://}" | sed 's/%20/ /g')" ;;
         --) shift; [ $# -gt 0 ] && FILE="$1"; break ;;
@@ -36,6 +38,10 @@ if [ -z "$QS_ICON_THEME" ]; then
     esiste_tema "$T" && export QS_ICON_THEME="$T"
 fi
 export COREWM_CTL
-qs ipc -p "$QML/shell.qml" call view open "$FILE" >/dev/null 2>&1 && exit 0
-export COREWM_VIEW_OPEN="$FILE"
+if [ -n "$EDIT" ]; then
+    qs ipc -p "$QML/shell.qml" call view edit "$FILE" >/dev/null 2>&1 && exit 0
+else
+    qs ipc -p "$QML/shell.qml" call view open "$FILE" >/dev/null 2>&1 && exit 0
+fi
+export COREWM_VIEW_OPEN="$FILE" COREWM_VIEW_EDIT="$EDIT"
 exec qs -p "$QML/shell.qml"

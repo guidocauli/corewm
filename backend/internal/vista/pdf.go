@@ -279,3 +279,5 @@ func DisegnaPagina(file string, pagina, larghezza int) (string, error) {
 	}
 	return png, nil
 }
+
+func oraMeno(ore int) time.Time { return time.Now().Add(-time.Duration(ore) * time.Hour) }

@@ -55,6 +55,7 @@ type qVoce struct {
 }
 
 type lettore struct {
+	doc    *documento // per le rotazioni delle pagine
 	ogg    map[string]any
 	pagina map[string]int     // "3 0 R" → numero da 1
 	misura map[int][4]float64 // MediaBox
@@ -96,9 +97,11 @@ func LeggiStruttura(file string) (Struttura, error) {
 			}
 		}
 	}
+	l.doc = &documento{l: l}
 	for i, p := range q.Pagine {
 		l.pagina[p.Oggetto] = i + 1
 		l.misura[i+1] = l.mediabox(l.ogg[p.Oggetto])
+		l.doc.pagine = append(l.doc.pagine, p.Oggetto)
 	}
 	s.Indice = l.voci(q.Indice)
 	for i, p := range q.Pagine {
@@ -209,6 +212,9 @@ func (l *lettore) dest(v any, profondita int) (int, float64) {
 }
 
 func (l *lettore) frazioneY(p int, t float64) float64 {
+	if l.doc != nil && p >= 1 && p <= len(l.doc.pagine) && l.doc.rotazione(p) != 0 {
+		return -1
+	}
 	m, ok := l.misura[p]
 	if !ok || m[3] <= m[1] {
 		return -1
@@ -324,14 +330,11 @@ func (l *lettore) collegamento(p int, ref string) (Collegamento, bool) {
 	for i := range v {
 		v[i], _ = num(l.risolvi(r[i]))
 	}
-	m := l.misura[p]
-	lw, la := m[2]-m[0], m[3]-m[1]
-	if lw <= 0 || la <= 0 {
+	if m := l.misura[p]; m[2] <= m[0] || m[3] <= m[1] {
 		return Collegamento{}, false
 	}
-	c := Collegamento{Pagina: p, Y: -1, Rett: [4]float64{
-		(min(v[0], v[2]) - m[0]) / lw, (m[3] - max(v[1], v[3])) / la,
-		(max(v[0], v[2]) - m[0]) / lw, (m[3] - min(v[1], v[3])) / la}}
+	// come si vede la pagina (anche ruotata)
+	c := Collegamento{Pagina: p, Y: -1, Rett: l.doc.rettInVista(p, r)}
 	if az := l.dict(a["/A"]); az != nil {
 		switch az["/S"] {
 		case "/URI":

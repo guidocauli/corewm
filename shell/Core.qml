@@ -742,7 +742,15 @@ Singleton {
         command: ["sh", "-c", "m=$(command -v morrigan) && d=$(dirname \"$(readlink -f \"$m\")\") && for g in \"$d/morrigan-gui\" \"$d/../lib/morrigan/morrigan-gui\" \"$d/../libexec/morrigan/morrigan-gui\"; do [ -x \"$g\" ] && echo \"$m\" && exit 0; done; command -v morrigan-gui"]
         stdout: StdioCollector { onStreamFinished: root.morrigan = text.trim().split("\n")[0] }
     }
-    function cercaMorrigan() { if (!procMorrigan.running) procMorrigan.running = true }
+    function cercaMorrigan() { if (!procMorrigan.running) procMorrigan.running = true; if (!procCoreView.running) procCoreView.running = true }
+    // Core:view, se c'è: «Annota» sulle schermate
+    property string coreView: ""
+    Process {
+        id: procCoreView
+        running: true
+        command: ["sh", "-c", "command -v corewm-view"]
+        stdout: StdioCollector { onStreamFinished: root.coreView = text.trim().split("\n")[0] }
+    }
     function apriMorrigan(argomenti) {
         if (!morrigan) return
         // la riga di comando apre la GUI con "morrigan gui"

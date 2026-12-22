@@ -4,7 +4,7 @@
 // HEIC, AVIF, JPEG XL e RAW, convertiti) e PDF (pagine con poppler, testo
 // da cercare e copiare, indice, collegamenti), miniature, ispettore,
 // presentazione. Un'app a sé.
-//   corewm-view [FILE]
+//   corewm-view [--edit] [FILE]
 // Una sola finestra: se Core:view è già avviato, corewm-view gli chiede di
 // aprire il file (qs ipc call view open FILE).
 import QtQuick
@@ -15,6 +15,8 @@ ShellRoot {
     IpcHandler {
         target: "view"
         function open(file: string): void { finestra.visible = true; if (file) vista.apri(file) }
+        // aprire per ritoccare (le schermate: «Annota»)
+        function edit(file: string): void { finestra.visible = true; if (file) vista.apriEModifica(file) }
     }
     FloatingWindow {
         id: finestra
@@ -23,12 +25,23 @@ ShellRoot {
         implicitWidth: Core.ui.width || 1180
         implicitHeight: Core.ui.height || 780
         visible: true
-        onVisibleChanged: if (!visible) Qt.quit()
+        property bool uscita: false
+        // chiusa dal window manager con modifiche: torna e chiede (Wayland non
+        // permette di rifiutare la chiusura)
+        onVisibleChanged: {
+            if (visible || uscita) return
+            if (!vista.modificato) { Qt.quit(); return }
+            Qt.callLater(() => { finestra.visible = true; vista.esci() })
+        }
         Finestra {
             id: vista
             anchors.fill: parent
-            onFinito: Qt.quit()
-            Component.onCompleted: { const p = Quickshell.env("COREWM_VIEW_OPEN"); if (p) apri(p); forceActiveFocus() }
+            onFinito: { finestra.uscita = true; Qt.quit() }
+            Component.onCompleted: {
+                const p = Quickshell.env("COREWM_VIEW_OPEN")
+                if (p) Quickshell.env("COREWM_VIEW_EDIT") ? apriEModifica(p) : apri(p)
+                forceActiveFocus()
+            }
         }
     }
 }

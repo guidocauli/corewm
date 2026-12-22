@@ -12,6 +12,9 @@ import QtQuick
 Item {
     id: v
     property string file: ""
+    property var finestra: null                   // per gli strumenti di modifica
+    readonly property bool modifica: !!finestra && finestra.modifica
+    readonly property string strumento: modifica ? finestra.strumento : "testo"
     property var info: null                       // { pages: [{w,h,rot}], meta, … }
     readonly property int pagine: info ? info.pages.length : 0
     property real scala: 1                        // pixel per punto
@@ -22,8 +25,8 @@ Item {
     property string errore: ""
     signal cambiata()
 
-    readonly property real maxL: { let m = 1; if (info) for (const p of info.pages) m = Math.max(m, p.w); return m }
-    readonly property real maxA: { let m = 1; if (info) for (const p of info.pages) m = Math.max(m, p.h); return m }
+    readonly property real maxL: { let m = 1; if (info) for (const p of info.pages) m = Math.max(m, p.w); return info ? m : 612 }
+    readonly property real maxA: { let m = 1; if (info) for (const p of info.pages) m = Math.max(m, p.h); return info ? m : 792 }
     readonly property real scalaLarghezza: Math.max(0.1, (lv.width - 40) / maxL)
     readonly property real scalaPagina: Math.max(0.05, Math.min(scalaLarghezza, (lv.height - 24) / maxA))
     readonly property real scalaVista: adatta === "larghezza" ? scalaLarghezza : adatta === "pagina" ? scalaPagina : scala
@@ -31,17 +34,26 @@ Item {
     Timer { id: tStabile; interval: 220; onTriggered: v.scalaStabile = v.scalaVista }
 
     onFileChanged: carica()
+    // un'altra versione dello stesso documento (modifica): resta la vista
+    property bool _tieni: false
+    function sostituisci(p) { _tieni = true; if (file === p) carica(); else file = p }
     function carica() {
-        info = null; errore = ""; parole = ({}); selezione = null; risultati = []; indiceRis = -1
-        struttura = ({ outline: [], links: [] }); corrente = 1; adatta = "larghezza"
-        if (!file) return
+        const tieni = _tieni
+        _tieni = false
+        const c = corrente, cy = lv.contentY
+        if (!tieni) { info = null; corrente = 1; adatta = "larghezza"; risultati = []; indiceRis = -1; cercato = "" }
+        errore = ""; parole = ({}); selezione = null
+        struttura = ({ outline: [], links: [] })
+        if (!file) { info = null; return }
         const f = file
         Core.chiedi(["info", f], (ok, d) => {
             if (f !== v.file) return
-            if (!ok) { errore = d.error; return }
+            if (!ok) { errore = d.error; info = null; return }
             if (d.pages.length === 0) { errore = Core.tr(d.encrypted ? "ui.vw_cifrato" : "ui.vw_pdf_vuoto"); return }
             info = d
-            scalaStabile = scalaVista
+            if (!tieni) scalaStabile = scalaVista
+            else Qt.callLater(() => { lv.contentY = cy; corrente = Math.min(c, pagine) })
+            if (cercato && tieni) { const q = cercato; cercato = ""; cerca(q) }
             Core.chiedi(["outline", f], (ok2, s) => { if (ok2 && f === v.file) struttura = s })
         })
     }
@@ -137,6 +149,9 @@ Item {
         if (r) out.push(r)
         return out
     }
+
+    // spessore dei segni nei PDF, in punti
+    function spessore() { return [1, 2, 4][Math.max(0, Math.min(2, (finestra ? finestra.livello : 2) - 1))] }
 
     // --- ricerca ------------------------------------------------------------------------
     property var risultati: []
@@ -258,32 +273,84 @@ Item {
                     color: Core.alfa(Core.c.accent, 0.3)
                 }
             }
+            // il segno che si traccia (in pixel della pagina)
+            Segno { id: traccia; s: ({}); visible: !!s.t }
             MouseArea {
                 anchors.fill: parent
-                cursorShape: Qt.IBeamCursor
+                readonly property bool disegno: ["freccia", "linea", "rett", "ellisse", "penna", "scrivi"].indexOf(v.strumento) >= 0
+                cursorShape: v.strumento === "testo" ? Qt.IBeamCursor : v.strumento === "gomma" ? Qt.ArrowCursor : Qt.CrossCursor
                 property int inizio: -1
                 function frazioni(m) { return [m.x / pg.width, m.y / pg.height] }
                 onPressed: m => {
                     v.forceActiveFocus()
+                    if (v.modifica && v.strumento !== "testo") {
+                        if (disegno) {
+                            const s = { t: v.strumento === "scrivi" ? "rett" : v.strumento, c: String(v.finestra.colore), w: v.spessore() * v.scalaVista }
+                            if (s.t === "penna") s.p = [[m.x, m.y]]
+                            else { s.x1 = m.x; s.y1 = m.y; s.x2 = m.x; s.y2 = m.y }
+                            traccia.s = s
+                        }
+                        return
+                    }
                     const [x, y] = frazioni(m)
                     inizio = -1
                     v.selezione = null
                     v.caricaParole(pg.numero, ws => { if (ws.length) { inizio = v.parolaA(ws, x, y); } })
                 }
                 onPositionChanged: m => {
+                    if (!pressed) return
+                    if (traccia.s.t) {
+                        const s = Object.assign({}, traccia.s)
+                        const x = Math.max(0, Math.min(pg.width, m.x)), y = Math.max(0, Math.min(pg.height, m.y))
+                        if (s.p) s.p = s.p.concat([[x, y]]); else { s.x2 = x; s.y2 = y }
+                        traccia.s = s
+                        return
+                    }
                     const ws = v.parole[pg.numero]
-                    if (!ws || inizio < 0 || !pressed) return
+                    if (!ws || inizio < 0) return
                     const [x, y] = frazioni(m)
                     v.selezione = { p: pg.numero, da: inizio, a: v.parolaA(ws, x, y) }
                 }
+                onReleased: m => {
+                    const s = traccia.s
+                    traccia.s = ({})
+                    if (!v.modifica) return
+                    const W = pg.width, H = pg.height, n = pg.numero
+                    if (s.t) {
+                        if (s.p ? s.p.length < 2 : Math.hypot(s.x2 - s.x1, s.y2 - s.y1) < 4) return
+                        v.finestra.segnoPdf(v.strumento, n, s, W, H)
+                        return
+                    }
+                    if (v.strumento === "nota") v.finestra.notaPdf(n, m.x / W, m.y / H)
+                    else if (v.strumento === "firma") v.finestra.firmaPdf(n, m.x / W, m.y / H, W / H)
+                }
                 onDoubleClicked: m => {
+                    if (v.modifica && v.strumento !== "testo") return
                     const [x, y] = frazioni(m)
                     v.caricaParole(pg.numero, ws => { const i = v.parolaA(ws, x, y); if (i >= 0) v.selezione = { p: pg.numero, da: i, a: i } })
                 }
             }
+            // gomma: le annotazioni che si possono togliere
+            Repeater {
+                model: v.modifica && v.strumento === "gomma" ? v.finestra.annotazioni.filter(a => a.page === pg.numero) : []
+                Rectangle {
+                    required property var modelData
+                    x: modelData.rect[0] * pg.width - 3; y: modelData.rect[1] * pg.height - 3
+                    width: Math.max(10, (modelData.rect[2] - modelData.rect[0]) * pg.width + 6); height: Math.max(10, (modelData.rect[3] - modelData.rect[1]) * pg.height + 6)
+                    color: sopraG.hovered ? Core.alfa(Core.c.critical, 0.25) : "transparent"
+                    border.color: Core.c.critical; border.width: sopraG.hovered ? 2 : 1
+                    HoverHandler { id: sopraG; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: v.finestra.togliAnnotazione(modelData.object) }
+                }
+            }
+            // moduli: i campi sulla pagina
+            Repeater {
+                model: v.modifica && v.strumento === "compila" ? v.finestra.campi.filter(c => c.page === pg.numero && c.type !== "button" && c.type !== "signature") : []
+                Campo { required property var modelData; c: modelData; pagina: pg; vista: v }
+            }
             // collegamenti
             Repeater {
-                model: v.struttura.links.filter(l => l.page === pg.numero)
+                model: v.modifica ? [] : v.struttura.links.filter(l => l.page === pg.numero)
                 MouseArea {
                     required property var modelData
                     x: modelData.rect[0] * pg.width; y: modelData.rect[1] * pg.height

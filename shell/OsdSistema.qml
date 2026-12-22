@@ -74,7 +74,7 @@ PanelWindow {
             anchors {
                 left: osd.cattura ? anteprima.right : ic.visible ? ic.right : parent.left
                 leftMargin: osd.cattura || ic.visible ? 12 : 16
-                right: perc.visible ? perc.left : parent.right; rightMargin: 12
+                right: perc.visible ? perc.left : annota.visible ? annota.left : parent.right; rightMargin: 12
                 verticalCenter: parent.verticalCenter
             }
             spacing: 8
@@ -129,6 +129,14 @@ PanelWindow {
             enabled: osd.cattura
             cursorShape: Qt.PointingHandCursor
             onClicked: { Core.apriFile(osd.d.file); osd.mostra = false }
+        }
+        // «Annota»: la schermata in Core:view, pronta per i segni
+        Pulsante {
+            id: annota
+            visible: osd.cattura && Core.coreView !== ""
+            anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+            testo: Core.tr("ui.osd_annota"); dimensione: 12; accento: true
+            onPremuto: { Quickshell.execDetached([Core.coreView, "--edit", osd.d.file]); osd.mostra = false }
         }
     }
 }

@@ -29,7 +29,7 @@ Item {
     readonly property bool girata: rotazione % 180 !== 0
     readonly property real lw: girata ? naturale.height : naturale.width
     readonly property real la: girata ? naturale.width : naturale.height
-    readonly property real scalaAdatta: lw > 0 && la > 0 ? Math.min(1, (fl.width - 24) / lw, (fl.height - 24) / la) : 1
+    readonly property real scalaAdatta: lw > 0 && la > 0 ? Math.max(0.02, Math.min(1, (fl.width - 24) / lw, (fl.height - 24) / la)) : 1
     readonly property real scalaVista: adatta ? scalaAdatta : scala
     signal cambiata()
 

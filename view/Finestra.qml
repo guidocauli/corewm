@@ -23,18 +23,341 @@ FocusScope {
     property var dati: ({})                       // misura, data, EXIF
     signal finito()
 
+    // --- modifica ----------------------------------------------------------------------
+    property bool modifica: false
+    property string strumento: "sposta"
+    property color colore: "#ff2b4d"
+    property int livello: 2
+    readonly property alias editor: editor
+    readonly property bool modificato: modifica && (pdf ? (lavoro !== salvatoLavoro || password !== passwordSalvata) : editor.modificato)
+    // PDF: la copia di lavoro e le versioni (annulla e ripeti)
+    property string password: ""
+    property string passwordSalvata: ""
+    property string lavoroBase: ""               // ciò che si vede senza modifiche
+    property string lavoro: ""
+    property string salvatoLavoro: ""
+    property var pila: []
+    property var futuro: []
+    property int versione: 0
+    property var campi: []
+    property var annotazioni: []
+    property var pagineScelte: []                // numeri di pagina (da 1)
+    property var firma: null
+
+    function entraModifica() {
+        if (!file || modifica) return
+        if (!pdf) {
+            if (!immagine.pronta) return
+            editor.azzera()
+            strumento = "sposta"
+            modifica = true
+            return
+        }
+        if (!pdfVista.info) return
+        // la copia di lavoro (già pronta per i PDF con password)
+        const p = file
+        const fatto = () => { modifica = true; strumento = "testo"; caricaCampi() }
+        if (lavoro) { fatto(); return }
+        Core.chiedi(["workdir", p], (ok, d) => {
+            if (!ok) { Core.errore = d.error; return }
+            Core.chiedi(["copy", p, d.path], (ok2, e) => {
+                if (!ok2 || p !== f.file) { if (!ok2) Core.errore = e.error; return }
+                lavoro = d.path; salvatoLavoro = d.path
+                pdfVista.sostituisci(d.path)
+                fatto()
+            })
+        })
+    }
+    // uscire dalla modifica: con modifiche si chiede; poi() dopo
+    function esciModifica(poi) {
+        if (!modifica) { if (poi) poi(); return }
+        const chiudi = () => {
+            modifica = false
+            if (pdf && lavoro !== salvatoLavoro) {
+                // scartate: si torna all'ultima versione salvata
+                lavoro = salvatoLavoro; pila = []; futuro = []
+                password = passwordSalvata
+                pdfVista.sostituisci(salvatoLavoro === lavoroBase || !salvatoLavoro ? lavoroBase : salvatoLavoro)
+            } else if (pdf) password = passwordSalvata
+            pagineScelte = []
+            if (!pdf) editor.azzera()
+            f.forceActiveFocus()
+            if (poi) poi()
+        }
+        if (!modificato) { chiudi(); return }
+        conferma.chiedi(Core.tr("ui.vw_modifiche_titolo"), Core.tr("ui.vw_modifiche_testo", Core.nomeBase(file)), [
+            { testo: Core.tr("ui.vw_annulla") },
+            { testo: Core.tr("ui.vw_scarta"), pericolo: true, azione: chiudi },
+            { testo: Core.tr("ui.vw_salva"), accento: true, azione: () => f.salva(chiudi) }
+        ])
+    }
+    function annulla() {
+        if (!pdf) { editor.annulla(); return }
+        if (!pila.length || occupato) return
+        futuro = futuro.concat([lavoro]); lavoro = pila[pila.length - 1]; pila = pila.slice(0, -1)
+        pdfVista.sostituisci(lavoro); caricaCampi()
+    }
+    function ripeti() {
+        if (!pdf) { editor.ripeti(); return }
+        if (!futuro.length || occupato) return
+        pila = pila.concat([lavoro]); lavoro = futuro[futuro.length - 1]; futuro = futuro.slice(0, -1)
+        pdfVista.sostituisci(lavoro); caricaCampi()
+    }
+
+    // --- salvare ----------------------------------------------------------------------
+    readonly property var scrivibili: ["png", "jpg", "jpeg", "jpe", "jfif", "webp", "tif", "tiff", "bmp"]
+    function salva(poi) {
+        if (!modifica) return
+        if (pdf) { salvaPdf(file, poi); return }
+        const e = Core.estensione(file)
+        if (scrivibili.indexOf(e) < 0) { salvaCome(); return }
+        conferma.chiedi(Core.tr("ui.vw_sovrascrivi_titolo"), Core.tr("ui.vw_sovrascrivi_testo", Core.nomeBase(file)), [
+            { testo: Core.tr("ui.vw_annulla") },
+            { testo: Core.tr("ui.vw_esporta"), azione: () => f.salvaCome() },
+            { testo: Core.tr("ui.vw_sovrascrivi"), accento: true, azione: () => f.salvaImmagine(file, e, 92, null, poi) }
+        ])
+    }
+    function salvaCome() {
+        if (pdf) {
+            sceltaFile.apriSalva(Core.cartellaDi(file), Core.nomeBase(file), Core.tr("ui.vw_salva_come"), p => {
+                if (!p) return
+                if (!/\.pdf$/i.test(p)) p += ".pdf"
+                salvaPdf(p, () => { f.file = p; Core.recente(p); f.leggiDati() })
+            })
+            return
+        }
+        dialogoEsporta.apri(Core.nomeBase(file), Core.cartellaDi(file), editor.misuraFinale, (p, fm, q, m) => {
+            if (!/\.[a-z0-9]+$/i.test(p) || Core.estensione(p) !== fm && !(fm === "jpg" && Core.estensione(p) === "jpeg")) p += "." + fm
+            salvaImmagine(p, fm, q, m)
+        })
+    }
+    function tmpPng() { return (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/corewm-view-" + Date.now() + ".png" }
+    // l'immagine ritoccata in dest (formato dall'estensione)
+    function salvaImmagine(dest, fm, qualita, misura, poi) {
+        fm = (fm === "jpeg" || fm === "jpe" || fm === "jfif") ? "jpg" : fm
+        // lo stato salvato è quello di adesso (si può continuare a modificare
+        // mentre il file si scrive)
+        const stato = JSON.stringify(editor.st), file0 = file
+        Core.avviso = Core.tr("ui.vw_salvo")
+        const finito = ok => {
+            if (!ok) { Core.errore = Core.tr("ui.vw_salvataggio_fallito"); return }
+            Core.avviso = Core.tr("ui.vw_salvato", Core.nomeBase(dest))
+            const stesso = dest === file0
+            if (file !== file0 || JSON.stringify(editor.st) !== stato) {
+                if (file === file0 && !stesso) editor.salvato = stato
+                return
+            }
+            modifica = false
+            editor.azzera()
+            // l'originale è cambiato: si rilegge
+            if (stesso) { immagine.file = ""; Qt.callLater(() => { immagine.file = dest; f.leggiDati() }) }
+            if (poi) poi()
+        }
+        if (fm === "png" || fm === "jpg") {
+            const t = tmpPng()
+            editor.disegna(t, misura, p => {
+                if (!p) { finito(false); return }
+                Core.chiedi(["export", t, dest, String(qualita || 92)], ok => { Quickshell.execDetached(["rm", "-f", t]); finito(ok) })
+            })
+        } else editor.disegna(dest, misura, p => finito(p !== ""))
+    }
+    function copiaModificata() {
+        const t = tmpPng()
+        editor.disegna(t, null, p => {
+            if (!p) return
+            Quickshell.execDetached(["sh", "-c", "wl-copy --type image/png < \"$1\"; rm -f \"$1\"", "sh", t])
+            Core.avviso = Core.tr("ui.vw_immagine_copiata")
+        })
+    }
+    function salvaPdf(dest, poi) {
+        const fatto = (ok, d) => {
+            if (!ok) { Core.errore = d.error; return }
+            salvatoLavoro = lavoro; passwordSalvata = password
+            Core.avviso = Core.tr("ui.vw_salvato", Core.nomeBase(dest))
+            if (dest === file) leggiDati()
+            if (poi) poi()
+        }
+        if (password) Core.chiediCon(["pdf-encrypt", lavoro, dest], password, fatto)
+        else Core.chiedi(["copy", lavoro, dest], fatto)
+    }
+
+    // --- PDF: operazioni (ognuna fa una nuova versione della copia) -----------------
+    function nuovaVersione() { return Core.cartellaDi(lavoro) + "/v" + (++versione) + ".pdf" }
+    // una operazione alla volta: la prossima parte dal documento già riletto
+    property bool occupato: false
+    Connections { target: pdfVista; function onInfoChanged() { f.occupato = false } }
+    function applica(args, dati, poi) {
+        if (occupato) return
+        occupato = true
+        const out = nuovaVersione()
+        Core.chiediCon(args(out), dati || "", (ok, d) => {
+            if (!ok) { occupato = false; Core.errore = d.error; return }
+            pila = pila.concat([lavoro]).slice(-50); futuro = []
+            lavoro = out
+            pdfVista.sostituisci(out)
+            caricaCampi()
+            if (strumento === "gomma") caricaAnnotazioni()
+            if (poi) poi()
+        })
+    }
+    function caricaCampi() {
+        const p = lavoro
+        Core.chiedi(["pdf-fields", p], (ok, d) => { if (p === lavoro) campi = ok ? d : [] })
+    }
+    function caricaAnnotazioni() {
+        const p = lavoro
+        Core.chiedi(["pdf-annots", p], (ok, d) => { if (p === lavoro) annotazioni = ok ? d : [] })
+    }
+    onStrumentoChanged: { if (strumento === "gomma" && pdf) caricaAnnotazioni(); if (strumento === "firma" && pdf && !firma) dialogoFirma.scegli(fm => { f.firma = fm }) }
+    readonly property var sceltePagine: pagineScelte.length ? pagineScelte.slice().sort((a, b) => a - b) : [pdfVista.corrente]
+    function composizione(pagine) { return JSON.stringify({ base: lavoro, pages: pagine }) }
+    function tutte() { const o = []; for (let i = 1; i <= pdfVista.pagine; i++) o.push({ file: lavoro, page: i, rot: 0 }); return o }
+    function ruotaPagine(d) {
+        const sc = sceltePagine
+        applica(o => ["pdf-compose", o], composizione(tutte().map(p => sc.indexOf(p.page) >= 0 ? Object.assign(p, { rot: d }) : p)))
+    }
+    function eliminaPagine() {
+        const sc = sceltePagine
+        if (sc.length >= pdfVista.pagine) { Core.errore = Core.tr("ui.vw_almeno_una"); return }
+        applica(o => ["pdf-compose", o], composizione(tutte().filter(p => sc.indexOf(p.page) < 0)), () => { pagineScelte = [] })
+    }
+    function spostaPagine(d) {
+        const sc = sceltePagine, n = pdfVista.pagine
+        if ((d < 0 && sc[0] <= 1) || (d > 0 && sc[sc.length - 1] >= n)) return
+        const ordine = tutte()
+        // il blocco scelto scambia posto con la pagina accanto
+        const idx = sc.map(p => p - 1)
+        if (d < 0) for (const i of idx) { const t = ordine[i - 1]; ordine[i - 1] = ordine[i]; ordine[i] = t }
+        else for (const i of idx.slice().reverse()) { const t = ordine[i + 1]; ordine[i + 1] = ordine[i]; ordine[i] = t }
+        const nuove = sc.map(p => p + d)
+        applica(o => ["pdf-compose", o], composizione(ordine), () => { pagineScelte = nuove; pdfVista.vai(nuove[0]) })
+    }
+    function estraiPagine() {
+        const sc = sceltePagine
+        const nome = Core.nomeBase(file).replace(/\.pdf$/i, "") + "-" + (sc.length === 1 ? sc[0] : sc[0] + "-" + sc[sc.length - 1]) + ".pdf"
+        sceltaFile.apriSalva(Core.cartellaDi(file), nome, Core.tr("ui.vw_estrai"), p => {
+            if (!p) return
+            Core.chiediCon(["pdf-compose", p], composizione(sc.map(n => ({ file: lavoro, page: n, rot: 0 }))), (ok, d) => {
+                if (ok) Core.avviso = Core.tr("ui.vw_salvato", Core.nomeBase(p)); else Core.errore = d.error
+            })
+        })
+    }
+    // inserire (dopo la pagina corrente) o unire (in fondo) le pagine di un altro PDF
+    function inserisciPdf(inFondo) {
+        sceltaFile.tipi = [{ nome: "PDF", modelli: ["*.pdf"] }]
+        sceltaFile.apri(Core.cartellaDi(file), Core.tr(inFondo ? "ui.vw_unisci" : "ui.vw_inserisci"), p => {
+            if (!p) return
+            Core.chiedi(["info", p], (ok, d) => {
+                if (!ok) { Core.errore = d.error; return }
+                const altre = d.pages.map((x, i) => ({ file: p, page: i + 1, rot: 0 }))
+                const o = tutte(), dove = inFondo ? o.length : pdfVista.corrente
+                const nuove = o.slice(0, dove).concat(altre, o.slice(dove))
+                applica(out => ["pdf-compose", out], composizione(nuove), () => pdfVista.vai(dove + 1))
+            })
+        })
+    }
+    function rgb(c) { const q = Qt.color(c); return [q.r, q.g, q.b] }
+    function annotaPdf(lista) { applica(o => ["pdf-annotate", lavoro, o], JSON.stringify(lista)) }
+    function marcaSelezione(tipo) {
+        const s = pdfVista.selezione
+        if (!s || !pdfVista.parole[s.p]) { Core.errore = Core.tr("ui.vw_seleziona_prima"); return }
+        const r = pdfVista.rettangoli(pdfVista.parole[s.p], s.da, s.a)
+        annotaPdf([{ page: s.p, type: tipo, quads: r.map(q => [q.x0, q.y0, q.x1, q.y1]), color: rgb(tipo === "highlight" && Qt.colorEqual(colore, "#ff2b4d") ? "#ffe14d" : colore) }])
+        pdfVista.selezione = null
+    }
+    // un segno tracciato su una pagina (pixel della pagina W×H) → annotazione
+    function segnoPdf(tipo, n, s, W, H) {
+        const c = rgb(colore), w = pdfVista.spessore()
+        if (tipo === "penna") { annotaPdf([{ page: n, type: "ink", points: s.p.map(q => [q[0] / W, q[1] / H]), color: c, width: w }]); return }
+        const r = [Math.min(s.x1, s.x2) / W, Math.min(s.y1, s.y2) / H, Math.max(s.x1, s.x2) / W, Math.max(s.y1, s.y2) / H]
+        if (tipo === "scrivi") {
+            chiediTesto(Core.tr("ui.vw_t_testo"), Core.tr("ui.vw_testo_annotazione"), t => {
+                if (!t.trim()) return
+                const corpo = [9, 12, 18][livello - 1]
+                // almeno alto una riga
+                const minA = corpo * 1.6 / (H / pdfVista.scalaVista)
+                annotaPdf([{ page: n, type: "text", rect: [r[0], r[1], Math.max(r[2], r[0] + 0.05), Math.max(r[3], r[1] + minA)], text: t, color: c, size: corpo }])
+            })
+            return
+        }
+        if (tipo === "linea" || tipo === "freccia") {
+            annotaPdf([{ page: n, type: tipo === "linea" ? "line" : "arrow", rect: [s.x1 / W, s.y1 / H, s.x2 / W, s.y2 / H], color: c, width: w }])
+            return
+        }
+        annotaPdf([{ page: n, type: tipo === "rett" ? "square" : "circle", rect: r, color: c, width: w }])
+    }
+    function notaPdf(n, x, y) {
+        chiediTesto(Core.tr("ui.vw_t_nota"), Core.tr("ui.vw_testo_annotazione"), t => {
+            if (t.trim()) annotaPdf([{ page: n, type: "note", rect: [x, y, x, y], text: t, color: rgb(colore === "#ffffff" ? "#ffb020" : colore) }])
+        })
+    }
+    // la firma scelta, larga un quarto della pagina, centrata sul clic
+    function firmaPdf(n, x, y, aspetto) {
+        if (!firma) { scegliFirma(fm => { f.firma = fm; f.firmaPdf(n, x, y, aspetto) }); return }
+        const lw = 0.25, la = lw * aspetto / Math.max(0.1, firma.r)
+        const x0 = Math.max(0, Math.min(1 - lw, x - lw / 2)), y0 = Math.max(0, Math.min(1 - la, y - la / 2))
+        const punti = [], stacchi = []
+        for (const t of firma.tratti) {
+            stacchi.push(punti.length)
+            for (const q of t) punti.push([x0 + q[0] * lw, y0 + q[1] * la])
+        }
+        annotaPdf([{ page: n, type: "ink", points: punti, breaks: stacchi, color: rgb(Qt.colorEqual(colore, "#ff2b4d") ? "#102040" : colore), width: 1.2 }])
+    }
+    function togliAnnotazione(obj) { applica(o => ["pdf-unannotate", lavoro, o, obj]) }
+    function compilaCampo(nome, valore) { const m = {}; m[nome] = valore; applica(o => ["pdf-fill", lavoro, o], JSON.stringify(m)) }
+    function cambiaPassword() {
+        if (password) {
+            conferma.chiedi(Core.tr("ui.vw_password_togli"), Core.tr("ui.vw_password_togli_testo"), [
+                { testo: Core.tr("ui.vw_annulla") },
+                { testo: Core.tr("ui.vw_password_togli"), accento: true, azione: () => { f.password = "" } }
+            ])
+            return
+        }
+        dialogoTesto.chiedi(Core.tr("ui.vw_password_metti"), Core.tr("ui.vw_password_nuova"), "", pw => { f.password = pw }, { password: true, conferma: true, aiuto: Core.tr("ui.vw_password_aiuto") })
+    }
+
+    // aprire un altro file: prima le modifiche in sospeso
     function apri(p) {
         if (!p) return
         if (p.indexOf("file://") === 0) p = decodeURIComponent(p.slice(7))
         if (!Core.tipoDi(p)) { Core.errore = Core.tr("ui.vw_formato", Core.nomeBase(p)); return }
+        if (modifica && p !== file) { esciModifica(() => f.apri(p)); return }
+        modifica = false
         Core.errore = ""
         file = p
         Core.recente(p)
-        if (pdfVista.file !== (pdf ? p : "")) pdfVista.file = pdf ? p : ""
+        password = ""; passwordSalvata = ""
+        lavoro = ""; lavoroBase = ""; salvatoLavoro = ""; pila = []; futuro = []; campi = []; annotazioni = []; pagineScelte = []
         immagine.file = pdf ? "" : p
+        if (pdf) apriPdf(p)
+        else pdfVista.file = ""
         dati = ({})
         leggiDati()
         f.forceActiveFocus()
+    }
+    // un PDF con la password si apre decifrato in una copia di lavoro
+    function apriPdf(p) {
+        pdfVista.file = ""
+        Core.chiedi(["needs-password", p], (ok, d) => {
+            if (p !== f.file) return
+            if (!ok || !d.password) { lavoroBase = p; pdfVista.file = p; return }
+            chiediPassword(p, "")
+        })
+    }
+    function chiediPassword(p, errore) {
+        dialogoTesto.chiedi(Core.tr("ui.vw_pdf_protetto"), Core.tr("ui.vw_password"), "", pw => {
+            Core.chiedi(["workdir", p], (ok, d) => {
+                if (!ok) { Core.errore = d.error; return }
+                const out = d.path
+                Core.chiediCon(["pdf-decrypt", p, out], pw, (ok2, e) => {
+                    if (p !== f.file) return
+                    if (!ok2) { e.code === "password" ? chiediPassword(p, Core.tr("ui.vw_password_errata")) : (Core.errore = e.error); return }
+                    password = pw; passwordSalvata = pw
+                    lavoroBase = out; lavoro = out; salvatoLavoro = out
+                    pdfVista.file = out
+                })
+            })
+        }, { password: true, errore: errore })
     }
     function leggiDati() {
         const p = file
@@ -54,6 +377,7 @@ FocusScope {
     readonly property int posizione: { cartella.count; return cartella.indexOf("file://" + file) }
     function vicina(n) {
         if (pdf) { pdfVista.avanti(n); return }
+        if (modifica) return
         if (cartella.count === 0) return
         let i = posizione < 0 ? 0 : (posizione + n + cartella.count) % cartella.count
         apri(cartella.get(i, "filePath"))
@@ -61,14 +385,14 @@ FocusScope {
     function prima() { pdf ? pdfVista.vai(1) : (cartella.count && apri(cartella.get(0, "filePath"))) }
     function ultima() { pdf ? pdfVista.vai(pdfVista.pagine) : (cartella.count && apri(cartella.get(cartella.count - 1, "filePath"))) }
 
-    function zoom(k) { pdf ? pdfVista.zoom(k) : immagine.zoom(k) }
-    function adattaVista() { pdf ? pdfVista.imposta(pdfVista.adatta === "larghezza" ? "pagina" : "larghezza") : immagine.adattaVista() }
+    function zoom(k) { pdf ? pdfVista.zoom(k) : modifica ? editor.zoom(k) : immagine.zoom(k) }
+    function adattaVista() { pdf ? pdfVista.imposta(pdfVista.adatta === "larghezza" ? "pagina" : "larghezza") : modifica ? editor.adattaVista() : immagine.adattaVista() }
     function unoAUno() {
         if (!pdf) { immagine.unoAUno(); return }
         pdfVista.scala = 96 / 72    // 100%: un punto è 1/72 di pollice, a 96 dpi
         pdfVista.imposta("")
     }
-    readonly property real percento: pdf ? pdfVista.scalaVista * 72 / 96 * 100 : immagine.scalaVista * 100
+    readonly property real percento: pdf ? pdfVista.scalaVista * 72 / 96 * 100 : modifica ? editor.sc * 100 : immagine.scalaVista * 100
 
     function copia() {
         const t = pdf ? pdfVista.testoSelezionato() : ""
@@ -98,6 +422,18 @@ FocusScope {
         }
     }
 
+    // aprire e passare alla modifica appena l'immagine (o il PDF) è pronta
+    function apriEModifica(p) { apri(p); tModifica.tentativi = 0; tModifica.restart() }
+    Timer {
+        id: tModifica
+        property int tentativi: 0
+        interval: 150; repeat: true
+        onTriggered: {
+            if (f.modifica || ++tentativi > 60) { stop(); return }
+            if ((f.pdf && pdfVista.info) || (!f.pdf && immagine.pronta && immagine.naturale.width > 0)) { f.entraModifica(); stop() }
+        }
+    }
+    function esci() { esciModifica(() => f.finito()) }
     function apriFile() {
         sceltaFile.tipi = [{ nome: Core.tr("ui.vw_tipi_tutti"), modelli: ["*.pdf"].concat(Core.estImmagini.map(e => "*." + e)) },
                            { nome: "PDF", modelli: ["*.pdf"] }, { nome: Core.tr("ui.vw_tipi_immagini"), modelli: Core.estImmagini.map(e => "*." + e) }]
@@ -125,6 +461,30 @@ FocusScope {
     Keys.onPressed: ev => {
         const ctrl = ev.modifiers & Qt.ControlModifier, shift = ev.modifiers & Qt.ShiftModifier
         let ok = true
+        // in modifica: annulla, ripeti, salva, Canc, Invio e Esc del ritaglio
+        if (f.modifica) {
+            ok = true
+            if (ctrl && ev.key === Qt.Key_Z) shift ? f.ripeti() : f.annulla()
+            else if (ctrl && ev.key === Qt.Key_Y) f.ripeti()
+            else if (ctrl && ev.key === Qt.Key_S) shift ? f.salvaCome() : f.salva()
+            else if (ev.key === Qt.Key_Delete || ev.key === Qt.Key_Backspace) { if (!f.pdf) editor.eliminaScelto(); else if (f.pagineScelte.length) f.eliminaPagine() }
+            else if ((ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) && !f.pdf && f.strumento === "ritaglia") editor.applicaRitaglio()
+            else if (ev.key === Qt.Key_Escape) {
+                if (!f.pdf && f.strumento === "ritaglia") editor.annullaRitaglio()
+                else if (!f.pdf && editor.scelto >= 0) editor.scelto = -1
+                else if (f.pdf && pdfVista.selezione) pdfVista.selezione = null
+                else f.esciModifica()
+            }
+            else if (f.pdf && (ev.key === Qt.Key_PageDown || ev.key === Qt.Key_PageUp)) pdfVista.avanti(ev.key === Qt.Key_PageDown ? 1 : -1)
+            else if (f.pdf && ctrl && ev.key === Qt.Key_C) f.copia()
+            else if (ctrl && (ev.key === Qt.Key_Plus || ev.key === Qt.Key_Equal)) f.zoom(1.2)
+            else if (ctrl && ev.key === Qt.Key_Minus) f.zoom(1 / 1.2)
+            else if (ctrl && ev.key === Qt.Key_0) f.adattaVista()
+            else ok = false
+            ev.accepted = ok
+            return
+        }
+        ok = true
         switch (ev.key) {
         case Qt.Key_Right: case Qt.Key_Space: f.vicina(1); break
         case Qt.Key_Left: case Qt.Key_Backspace: f.vicina(-1); break
@@ -146,6 +506,7 @@ FocusScope {
             else ok = false
             break
         case Qt.Key_Delete: f.cestino(); break
+        case Qt.Key_E: if (ctrl) f.entraModifica(); else ok = false; break
         case Qt.Key_F3: pdfVista.prossimo(shift ? -1 : 1); break
         default:
             ok = false
@@ -158,7 +519,7 @@ FocusScope {
                 case Qt.Key_A: if (f.pdf) pdfVista.selezionaPagina(); break
                 case Qt.Key_I: Core.salvaUi("inspector", !Core.ui.inspector); break
                 case Qt.Key_B: Core.salvaUi("sidebar", !Core.ui.sidebar); break
-                case Qt.Key_Q: case Qt.Key_W: f.finito(); break
+                case Qt.Key_Q: case Qt.Key_W: f.esci(); break
                 default: ok = false
                 }
             }
@@ -187,7 +548,7 @@ FocusScope {
         Text {
             anchors { left: sinistra.right; leftMargin: 14; right: destra.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
             elide: Text.ElideMiddle
-            text: !f.file ? "Core:view" : Core.nomeBase(f.file) + (f.pdf && pdfVista.pagine ? "  ·  " + Core.tr("ui.vw_pagina_di", pdfVista.corrente, pdfVista.pagine)
+            text: !f.file ? "Core:view" : (f.modificato ? "• " : "") + Core.nomeBase(f.file) + (f.pdf && pdfVista.pagine ? "  ·  " + Core.tr("ui.vw_pagina_di", pdfVista.corrente, pdfVista.pagine)
                   : !f.pdf && cartella.count > 1 && f.posizione >= 0 ? "  ·  " + (f.posizione + 1) + "/" + cartella.count : "")
             color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: 13
         }
@@ -195,25 +556,35 @@ FocusScope {
             id: destra
             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
             spacing: 6
-            Pulsante { testo: "−"; dimensione: 14; onPremuto: f.zoom(1 / 1.2) }
+            readonly property bool largo: f.width >= 900
+            Pulsante { visible: destra.largo; testo: "−"; dimensione: 14; onPremuto: f.zoom(1 / 1.2) }
             Pulsante {
                 testo: Math.round(f.percento) + "%"; dimensione: 12
                 onPremuto: f.adattaVista()
             }
-            Pulsante { testo: "+"; dimensione: 14; onPremuto: f.zoom(1.2) }
+            Pulsante { visible: destra.largo; testo: "+"; dimensione: 14; onPremuto: f.zoom(1.2) }
             Pulsante {
-                visible: f.pdf
+                visible: f.pdf && destra.largo
                 testo: Core.tr(pdfVista.adatta === "pagina" ? "ui.vw_adatta_pagina" : "ui.vw_adatta_larghezza"); dimensione: 12
                 accento: pdfVista.adatta !== ""
                 onPremuto: pdfVista.imposta(pdfVista.adatta === "larghezza" ? "pagina" : "larghezza")
             }
-            Pulsante { visible: !f.pdf; testo: "⟲"; dimensione: 14; onPremuto: immagine.ruota(-90) }
-            Pulsante { visible: !f.pdf; testo: "⟳"; dimensione: 14; onPremuto: immagine.ruota(90) }
-            Pulsante { visible: f.pdf; testo: Core.tr("ui.vw_cerca"); dimensione: 12; accento: ricerca.visible; onPremuto: ricerca.visible ? ricerca.chiudi() : ricerca.apri() }
-            Pulsante { testo: "ⓘ"; dimensione: 13; accento: Core.ui.inspector; onPremuto: Core.salvaUi("inspector", !Core.ui.inspector) }
-            Pulsante { testo: "▶"; dimensione: 12; onPremuto: f.avviaPresentazione(true) }
-            Pulsante { testo: Core.tr("ui.vw_apri"); dimensione: 12; onPremuto: f.apriFile() }
+            Pulsante { visible: !f.pdf && !f.modifica && destra.largo; testo: "⟲"; dimensione: 14; onPremuto: immagine.ruota(-90) }
+            Pulsante { visible: !f.pdf && !f.modifica && destra.largo; testo: "⟳"; dimensione: 14; onPremuto: immagine.ruota(90) }
+            Pulsante { visible: f.file !== ""; testo: Core.tr("ui.vw_modifica_btn"); dimensione: 12; accento: f.modifica; onPremuto: f.modifica ? f.esciModifica() : f.entraModifica() }
+            Pulsante { visible: f.pdf && f.width >= 800; testo: Core.tr("ui.vw_cerca"); dimensione: 12; accento: ricerca.visible; onPremuto: ricerca.visible ? ricerca.chiudi() : ricerca.apri() }
+            Pulsante { visible: f.width >= 700; testo: "ⓘ"; dimensione: 13; accento: Core.ui.inspector; onPremuto: Core.salvaUi("inspector", !Core.ui.inspector) }
+            Pulsante { visible: f.width >= 760; testo: "▶"; dimensione: 12; onPremuto: f.avviaPresentazione(true) }
+            Pulsante { visible: f.width >= 600 || !f.file; testo: Core.tr("ui.vw_apri"); dimensione: 12; onPremuto: f.apriFile() }
         }
+    }
+
+    Strumenti {
+        id: strumenti
+        w: f
+        visible: f.modifica && !f.presentazione
+        anchors { left: parent.left; right: parent.right; top: testa.bottom }
+        height: visible ? implicitHeight : 0
     }
 
     // --- ricerca nel PDF ------------------------------------------------------------
@@ -221,7 +592,7 @@ FocusScope {
         id: ricerca
         visible: false
         z: 5
-        anchors { right: parent.right; rightMargin: (Core.ui.inspector ? ispettore.width : 0) + 18; top: testa.bottom; topMargin: 8 }
+        anchors { right: parent.right; rightMargin: (Core.ui.inspector ? ispettore.width : 0) + 18; top: strumenti.bottom; topMargin: 8 }
         width: 420; height: 42
         color: Core.c.panel; border.color: Core.c.accent; border.width: 1
         function apri() { if (!f.pdf) return; visible = true; campo.selectAll(); campo.forceActiveFocus() }
@@ -256,8 +627,9 @@ FocusScope {
     // --- barra laterale: miniature e indice ----------------------------------------
     Laterale {
         id: laterale
-        visible: Core.ui.sidebar && !f.presentazione && f.file !== ""
-        anchors { left: parent.left; top: testa.bottom; bottom: piede.top }
+        // in una finestra stretta niente barra laterale e niente ispettore
+        visible: Core.ui.sidebar && !f.presentazione && f.file !== "" && f.width >= 640
+        anchors { left: parent.left; top: strumenti.bottom; bottom: piede.top }
         width: visible ? (Core.ui.sidebar_width || 190) : 0
         finestra: f
         pdfVista: pdfVista
@@ -267,10 +639,21 @@ FocusScope {
     // --- la vista ----------------------------------------------------------------------
     Item {
         id: area
-        anchors { left: laterale.right; right: ispettore.left; top: testa.bottom; bottom: piede.top }
+        anchors { left: laterale.right; right: ispettore.left; top: strumenti.bottom; bottom: piede.top }
         clip: true
-        VistaImmagine { id: immagine; anchors.fill: parent; visible: !f.pdf && f.file !== "" }
-        VistaPdf { id: pdfVista; anchors.fill: parent; visible: f.pdf }
+        VistaImmagine { id: immagine; anchors.fill: parent; visible: !f.pdf && f.file !== "" && !f.modifica }
+        EditorImmagine {
+            id: editor
+            anchors.fill: parent
+            visible: !f.pdf && f.modifica
+            sorgente: f.modifica && !f.pdf ? immagine.sorgente : ""
+            naturale: immagine.naturale
+            strumento: f.strumento
+            onStrumentoFinito: f.strumento = "sposta"
+            colore: f.colore
+            livello: f.livello
+        }
+        VistaPdf { id: pdfVista; anchors.fill: parent; visible: f.pdf; finestra: f }
         // in presentazione il clic va avanti, il tasto destro indietro;
         // muovendo il puntatore compaiono i comandi per due secondi
         MouseArea {
@@ -332,8 +715,8 @@ FocusScope {
     // --- ispettore ----------------------------------------------------------------------
     Ispettore {
         id: ispettore
-        visible: Core.ui.inspector && !f.presentazione && f.file !== ""
-        anchors { right: parent.right; top: testa.bottom; bottom: piede.top }
+        visible: Core.ui.inspector && !f.presentazione && f.file !== "" && f.width >= (laterale.visible ? 960 : 700)
+        anchors { right: parent.right; top: strumenti.bottom; bottom: piede.top }
         width: visible ? 290 : 0
         finestra: f
         immagine: immagine
@@ -359,5 +742,11 @@ FocusScope {
     Timer { id: tAvviso; interval: 2500; onTriggered: Core.avviso = "" }
     Connections { target: Core; function onAvvisoChanged() { if (Core.avviso) tAvviso.restart() } }
 
+    Conferma { id: conferma; anchors.fill: parent; onChiuso: f.forceActiveFocus() }
+    DialogoTesto { id: dialogoTesto; anchors.fill: parent; onChiuso: f.forceActiveFocus() }
+    DialogoEsporta { id: dialogoEsporta; anchors.fill: parent; scelta: sceltaFile }
+    DialogoFirma { id: dialogoFirma; anchors.fill: parent; onChiuso: f.forceActiveFocus() }
+    function chiediTesto(titolo, etichetta, poi) { dialogoTesto.chiedi(titolo, etichetta, "", poi) }
+    function scegliFirma(poi) { dialogoFirma.scegli(poi) }
     SceltaFile { id: sceltaFile; onVisibleChanged: if (!visible) f.forceActiveFocus() }
 }

@@ -68,7 +68,29 @@ Rectangle {
                 color: mp.index + 1 === lat.pdfVista.corrente ? Core.c.accent : Core.c.dim_text
                 font.family: Core.fontTitoli; font.pixelSize: 11
             }
-            TapHandler { onTapped: lat.pdfVista.vai(mp.index + 1) }
+            // in modifica: Ctrl+clic aggiunge o toglie, Maiusc+clic un intervallo
+            readonly property bool scelta: lat.finestra.modifica && lat.finestra.pagineScelte.indexOf(index + 1) >= 0
+            Rectangle {
+                visible: mp.scelta
+                anchors.fill: foglio; anchors.margins: -4
+                color: Core.alfa(Core.c.accent, 0.18); border.color: Core.c.accent; border.width: 2
+                z: -1
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: m => {
+                    const n = mp.index + 1, f = lat.finestra
+                    lat.pdfVista.vai(n)
+                    if (!f.modifica) return
+                    let s = f.pagineScelte.slice()
+                    if (m.modifiers & Qt.ControlModifier) s = s.indexOf(n) >= 0 ? s.filter(x => x !== n) : s.concat([n])
+                    else if ((m.modifiers & Qt.ShiftModifier) && s.length) {
+                        const a = s[s.length - 1]
+                        for (let i = Math.min(a, n); i <= Math.max(a, n); i++) if (s.indexOf(i) < 0) s.push(i)
+                    } else s = s.length === 1 && s[0] === n ? [] : [n]
+                    f.pagineScelte = s
+                }
+            }
         }
     }
 

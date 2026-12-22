@@ -5,6 +5,12 @@ package vista
 import (
 	"bytes"
 	"encoding/binary"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -150,5 +156,42 @@ func TestExif(t *testing.T) {
 	for n := 0; n < len(tiff); n += 7 {
 		daByte(append([]byte{0xFF, 0xD8, 0xFF, 0xE1, 0, byte(n + 8)}, append([]byte("Exif\x00\x00"), tiff[:n]...)...))
 		leggiTiff(tiff[:n])
+	}
+}
+
+func TestEsporta(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "a.png")
+	im := image.NewNRGBA(image.Rect(0, 0, 40, 30))
+	im.Set(5, 5, color.NRGBA{255, 0, 0, 255}) // il resto trasparente
+	f, _ := os.Create(src)
+	png.Encode(f, im)
+	f.Close()
+	for _, d := range []string{"b.png", "c.jpg", "d.JPEG"} {
+		if err := Esporta(src, filepath.Join(dir, d), 80); err != nil {
+			t.Fatal(d, err)
+		}
+		g, err := os.Open(filepath.Join(dir, d))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, formato, err := image.DecodeConfig(g)
+		g.Close()
+		if err != nil || c.Width != 40 || c.Height != 30 {
+			t.Fatal(d, formato, c, err)
+		}
+	}
+	// JPEG: la trasparenza diventa bianco
+	g, _ := os.Open(filepath.Join(dir, "c.jpg"))
+	j, _ := jpeg.Decode(g)
+	g.Close()
+	if r, gg, b, _ := j.At(30, 20).RGBA(); r>>8 < 240 || gg>>8 < 240 || b>>8 < 240 {
+		t.Fatal("sfondo non bianco")
+	}
+	if err := Esporta(src, filepath.Join(dir, "e.xyz"), 80); err == nil {
+		t.Fatal("formato sconosciuto")
+	}
+	if m, _ := filepath.Glob(filepath.Join(dir, "*.tmp-*")); len(m) > 0 {
+		t.Fatal("temporanei", m)
 	}
 }
