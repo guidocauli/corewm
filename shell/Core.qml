@@ -372,6 +372,7 @@ Singleton {
         { id: "input",    key: "ui.sez_input" },
         { id: "power", key: "ui.sez_alimentazione" },
         { id: "audio", key: "ui.sez_audio" },
+        { id: "network", key: "ui.sez_rete" },
         { id: "shortcuts", key: "ui.sez_scorciatoie" },
         { id: "defaults", key: "ui.sez_predefinite" },
         { id: "notifications", key: "ui.sez_notifiche" },

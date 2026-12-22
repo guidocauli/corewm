@@ -765,6 +765,8 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     lato: 16
                     source: Core.icona("system-network")
+                    // un clic: le impostazioni della rete (Wi‑Fi, connessioni, VPN)
+                    TapHandler { onTapped: Core.apriImpostazioni("network") }
                     HoverHandler {
                         onHoveredChanged: hovered
                             ? barra.suggerisci(iconaRete, Core.tr("ui.sugg_rete", barra.velocita(Core.risorse.rx_bps), barra.velocita(Core.risorse.tx_bps)))
