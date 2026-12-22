@@ -1,0 +1,283 @@
+// Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
+// Impostazioni → Bluetooth, su BlueZ (corewmctl bt): adattatore acceso o
+// spento, dispositivi abbinati (connetti, si ricollega da solo, uscita audio,
+// batteria, dimentica), ricerca e abbinamento dei dispositivi vicini.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Flickable {
+    onContentYChanged: Core.segnaScorrimento()
+    id: imp
+    contentHeight: col.implicitHeight
+    clip: true
+
+    // { available, error?, adapter: { present, name, address, powered, … }, devices: [...] }
+    property var stato: null
+    property bool cercando: false
+    property bool senzaNome: false     // anche i dispositivi senza nome
+    property string inCorso: ""        // MAC dell'operazione in corso
+    property string errore: ""
+    property string erroreDi: ""
+    property string daDimenticare: ""
+    property string codice: ""          // da digitare sul dispositivo in abbinamento
+    readonly property bool visibile: Core.impostazioniAperte && Core.sezione === "bluetooth"
+    readonly property bool disponibile: !!(stato && stato.available)
+    readonly property var adattatore: disponibile ? stato.adapter : null
+    readonly property bool acceso: !!(adattatore && adattatore.present && adattatore.powered)
+    readonly property var abbinati: acceso ? stato.devices.filter(d => d.paired) : []
+    readonly property var vicini: acceso ? stato.devices.filter(d => !d.paired && (imp.senzaNome || !d.unnamed)) : []
+
+    Process {
+        id: procStato
+        command: [Core.ctl, "--json", "bt", "status"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { imp.stato = JSON.parse(text) } catch (e) { imp.stato = { available: false, error: "" } } }
+        }
+    }
+    function aggiorna() { if (!procStato.running) procStato.running = true }
+    // ogni 5 s con la pagina aperta (ogni 2 s durante la ricerca)
+    Timer {
+        interval: imp.cercando ? 2000 : 5000; running: imp.visibile; repeat: true; triggeredOnStart: true
+        onTriggered: imp.aggiorna()
+    }
+
+    Process {
+        id: procCerca
+        command: [Core.ctl, "--json", "bt", "scan", "12"]
+        onExited: { imp.cercando = false; imp.aggiorna() }
+    }
+    function cerca() {
+        if (procCerca.running) return
+        cercando = true
+        procCerca.running = true
+    }
+
+    Process {
+        id: procAzione
+        property string di: ""
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim()) { imp.errore = text.trim().replace(/^corewmctl:\s*/, ""); imp.erroreDi = procAzione.di }
+        }
+        // l'abbinamento di una tastiera manda il codice da digitare mentre aspetta
+        stdout: SplitParser {
+            onRead: riga => { try { const d = JSON.parse(riga); if (d.passkey) imp.codice = d.passkey } catch (e) { } }
+        }
+        onExited: (esito, st) => {
+            if (esito === 0 && imp.erroreDi === procAzione.di) imp.errore = ""
+            imp.codice = ""
+            imp.inCorso = ""
+            procStato.running = false
+            procStato.running = true
+        }
+    }
+    function esegui(di, argv) {
+        if (procAzione.running) return
+        errore = ""
+        erroreDi = ""
+        inCorso = di
+        procAzione.di = di
+        procAzione.command = [Core.ctl, "--json", "bt"].concat(argv)
+        procAzione.running = true
+    }
+
+    // il tipo dal nome dell'icona di BlueZ
+    function tipo(icona) {
+        const k = ({ "audio-headset": "ui.bt_cuffie", "audio-headphones": "ui.bt_cuffie", "audio-card": "ui.bt_altoparlante",
+                     "input-mouse": "ui.bt_mouse", "input-keyboard": "ui.bt_tastiera", "input-gaming": "ui.bt_controller",
+                     "input-tablet": "ui.bt_tavoletta", "phone": "ui.bt_telefono", "computer": "ui.bt_computer" })[icona]
+        return k ? Core.tr(k) : ""
+    }
+    // l'icona del tipo se il tema ce l'ha, poi una vicina, poi quella del Bluetooth
+    readonly property var vicine: ({ "audio-headset": "audio-headphones", "audio-headphones": "audio-headset", "audio-card": "audio-speakers",
+                                     "input-gaming": "input-gamepad", "phone": "smartphone" })
+    function iconaDi(icona) {
+        return (icona && (Core.iconaPerNome(icona) || (vicine[icona] && Core.iconaPerNome(vicine[icona]))))
+               || Core.iconaPerNome("bluetooth") || Core.icona("bluetooth")
+    }
+
+    component Riga: Text {
+        color: Core.c.text
+        font.family: Core.fontMono; font.pixelSize: 13
+        elide: Text.ElideRight
+    }
+    component Nota: Text {
+        color: Core.c.dim_text
+        font.family: Core.fontMono; font.pixelSize: 11
+        wrapMode: Text.WordWrap
+    }
+    component Errore: Text {
+        color: Core.c.critical
+        font.family: Core.fontMono; font.pixelSize: 12
+        wrapMode: Text.WordWrap
+    }
+
+    Column {
+        id: col
+        width: parent.width
+        spacing: 14
+
+        // --- adattatore -----------------------------------------------------
+        Titoletto { width: col.width; testo: "ui.bt_adattatore" }
+        Nota {
+            width: col.width
+            visible: imp.stato !== null && (!imp.disponibile || !imp.adattatore.present)
+            color: Core.c.text; font.pixelSize: 13
+            text: !imp.disponibile ? Core.tr("ui.bt_assente") + (imp.stato && imp.stato.error ? "\n" + imp.stato.error : "")
+                                   : Core.tr("ui.bt_nessun_adattatore")
+        }
+        Row {
+            visible: !!(imp.adattatore && imp.adattatore.present)
+            spacing: 12
+            Pulsante {
+                implicitHeight: 30; dimensione: 12
+                accento: imp.acceso; contorno: !accento
+                testo: imp.inCorso === "power" ? "…" : Core.tr(imp.acceso ? "ui.bt_acceso" : "ui.bt_spento")
+                onPremuto: imp.esegui("power", ["power", imp.acceso ? "off" : "on"])
+            }
+            Riga {
+                anchors.verticalCenter: parent.verticalCenter
+                text: imp.adattatore ? imp.adattatore.name + "  ·  " + imp.adattatore.address : ""
+            }
+        }
+        Errore { width: col.width; visible: imp.erroreDi === "power" && imp.errore !== ""; text: imp.errore }
+
+        // --- abbinati ----------------------------------------------------------
+        Titoletto { width: col.width; testo: "ui.bt_abbinati"; visible: imp.acceso }
+        Nota { width: col.width; visible: imp.acceso && imp.abbinati.length === 0; text: Core.tr("ui.bt_nessun_abbinato") }
+        Repeater {
+            model: imp.abbinati
+            Smussato {
+                id: da
+                required property var modelData
+                width: col.width
+                height: colDa.implicitHeight + 16
+                smusso: 7
+                riempimento: modelData.connected ? Core.alfa(Core.c.accent, 0.10) : Core.c.surface
+                linea: modelData.connected ? Core.c.accent : Core.c.inactive_line
+                Column {
+                    id: colDa
+                    anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 10; top: parent.top; topMargin: 8 }
+                    spacing: 6
+                    Item {
+                        width: parent.width; height: 36
+                        Icona { id: icDa; lato: 22; anchors.verticalCenter: parent.verticalCenter; source: imp.iconaDi(da.modelData.icon) }
+                        Column {
+                            anchors { left: icDa.right; leftMargin: 12; right: azDa.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            Riga { width: parent.width; font.bold: da.modelData.connected; text: da.modelData.name }
+                            Nota {
+                                width: parent.width
+                                elide: Text.ElideRight; wrapMode: Text.NoWrap
+                                text: [imp.tipo(da.modelData.icon), da.modelData.connected ? Core.tr("ui.bt_connesso") : "",
+                                       da.modelData.battery >= 0 ? Core.tr("ui.bt_batteria", da.modelData.battery) : "",
+                                       da.modelData.address].filter(x => x).join("  ·  ")
+                            }
+                        }
+                        Row {
+                            id: azDa
+                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            spacing: 6
+                            Pulsante {
+                                visible: da.modelData.audio && da.modelData.connected
+                                implicitHeight: 28; dimensione: 11; contorno: true
+                                testo: Core.tr("ui.bt_uscita_audio")
+                                onPremuto: imp.esegui(da.modelData.address, ["audio", da.modelData.address])
+                            }
+                            Pulsante {
+                                implicitHeight: 28; dimensione: 11
+                                accento: !da.modelData.connected; contorno: !accento
+                                testo: imp.inCorso === da.modelData.address ? "…" : Core.tr(da.modelData.connected ? "ui.bt_disconnetti" : "ui.bt_connetti")
+                                onPremuto: imp.esegui(da.modelData.address, [da.modelData.connected ? "disconnect" : "connect", da.modelData.address])
+                            }
+                            Pulsante {
+                                implicitHeight: 28; dimensione: 11
+                                accento: da.modelData.trusted; contorno: !accento
+                                testo: Core.tr("ui.bt_ricollega")
+                                onPremuto: imp.esegui(da.modelData.address, ["trust", da.modelData.address, da.modelData.trusted ? "off" : "on"])
+                            }
+                            Pulsante {
+                                implicitHeight: 28; dimensione: 11
+                                colore: Core.c.critical
+                                accento: imp.daDimenticare === da.modelData.address; contorno: !accento
+                                testo: Core.tr(imp.daDimenticare === da.modelData.address ? "ui.rete_conferma_dimentica" : "ui.rete_dimentica")
+                                onPremuto: {
+                                    if (imp.daDimenticare === da.modelData.address) { imp.daDimenticare = ""; imp.esegui(da.modelData.address, ["remove", da.modelData.address]) }
+                                    else { imp.daDimenticare = da.modelData.address; annulla.restart() }
+                                }
+                            }
+                        }
+                    }
+                    Errore { width: parent.width; visible: imp.erroreDi === da.modelData.address && imp.errore !== ""; text: imp.errore }
+                }
+            }
+        }
+        Timer { id: annulla; interval: 4000; onTriggered: imp.daDimenticare = "" }
+
+        // --- vicini ------------------------------------------------------------
+        Titoletto { width: col.width; testo: "ui.bt_vicini"; visible: imp.acceso }
+        Row {
+            visible: imp.acceso
+            spacing: 10
+            Pulsante {
+                implicitHeight: 30; dimensione: 12
+                accento: imp.cercando; contorno: !accento
+                testo: Core.tr(imp.cercando ? "ui.bt_cerco" : "ui.bt_cerca")
+                onPremuto: imp.cerca()
+            }
+            Pulsante {
+                implicitHeight: 30; dimensione: 12
+                accento: imp.senzaNome; contorno: !accento
+                testo: Core.tr("ui.bt_senza_nome")
+                onPremuto: imp.senzaNome = !imp.senzaNome
+            }
+        }
+        Nota {
+            width: col.width
+            visible: imp.acceso
+            text: Core.tr(imp.vicini.length === 0 ? (imp.cercando ? "ui.bt_cerco_aiuto" : "ui.bt_nessun_vicino") : "ui.bt_abbina_aiuto")
+        }
+        Repeater {
+            model: imp.vicini
+            Smussato {
+                id: dv
+                required property var modelData
+                width: col.width
+                height: colDv.implicitHeight + 16
+                smusso: 7
+                riempimento: Core.c.surface
+                linea: Core.c.inactive_line
+                Column {
+                    id: colDv
+                    anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 10; top: parent.top; topMargin: 8 }
+                    spacing: 6
+                    Item {
+                        width: parent.width; height: 32
+                        Icona { id: icDv; lato: 20; anchors.verticalCenter: parent.verticalCenter; source: imp.iconaDi(dv.modelData.icon) }
+                        Column {
+                            anchors { left: icDv.right; leftMargin: 12; right: abb.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            Riga { width: parent.width; text: dv.modelData.name }
+                            Nota { width: parent.width; visible: !dv.modelData.unnamed; text: dv.modelData.address }
+                        }
+                        Pulsante {
+                            id: abb
+                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            implicitHeight: 28; dimensione: 11; accento: true
+                            testo: imp.inCorso === dv.modelData.address ? Core.tr("ui.bt_abbino") : Core.tr("ui.bt_abbina")
+                            onPremuto: imp.esegui(dv.modelData.address, ["pair", dv.modelData.address])
+                        }
+                    }
+                    Text {
+                        width: parent.width
+                        visible: imp.codice !== "" && imp.inCorso === dv.modelData.address
+                        wrapMode: Text.WordWrap
+                        color: Core.c.accent
+                        font.family: Core.fontMono; font.pixelSize: 14; font.bold: true
+                        text: Core.tr("ui.bt_digita_codice", imp.codice)
+                    }
+                    Errore { width: parent.width; visible: imp.erroreDi === dv.modelData.address && imp.errore !== ""; text: imp.errore }
+                }
+            }
+        }
+        Item { width: 1; height: 10 }
+    }
+}

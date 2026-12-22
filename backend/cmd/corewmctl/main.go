@@ -589,6 +589,9 @@ func run(cmd string, args []string) error {
 	case "net":
 		return cmdNet(args)
 
+	case "bt":
+		return cmdBt(args)
+
 	case "find-files":
 		return cmdFindFiles(args)
 
