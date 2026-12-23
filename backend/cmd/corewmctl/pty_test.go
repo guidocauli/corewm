@@ -90,3 +90,15 @@ func TestPtyShell(t *testing.T) {
 		t.Error(c)
 	}
 }
+
+func TestPtyEnvScript(t *testing.T) {
+	r := ptyEnvScript([]byte("DISPLAY=:1\x00WAYLAND_DISPLAY=wayland-1\x00PATH=/a'b:/c\x00ALTRO=x\x00"))
+	for _, x := range []string{"export DISPLAY=':1'\n", "export WAYLAND_DISPLAY='wayland-1'\n", `export PATH='/a'\''b:/c'` + "\n", "unset XAUTHORITY\n"} {
+		if !strings.Contains(r, x) {
+			t.Errorf("manca %q in %q", x, r)
+		}
+	}
+	if strings.Contains(r, "ALTRO") || strings.Contains(r, "unset XDG_RUNTIME_DIR") {
+		t.Error(r)
+	}
+}

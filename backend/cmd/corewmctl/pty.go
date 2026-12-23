@@ -15,6 +15,8 @@
 //                           sgancia (chiude la finestra, la sessione resta)
 //   pty attach NOME         riaggancia in un terminale nuovo
 //   pty kill NOME           termina la sessione
+//   pty env                 dentro una sessione: l'ambiente della finestra che la
+//                           mostra (eval "$(corewmctl pty env)" dopo un riaggancio)
 //   pty linger [on|off]     i task sganciati sopravvivono al logout (logind)
 //
 // [services] detachable_terminals: "on" (sessioni personali di ptscry, di
@@ -459,7 +461,7 @@ func cmdTerm(args []string) error {
 
 func cmdPty(args []string) error {
 	if len(args) == 0 {
-		return i18n.Errorf("pty run|list|detach|attach|kill|linger")
+		return i18n.Errorf("pty run|list|detach|attach|kill|env|linger")
 	}
 	g, err := config.Load()
 	if err != nil {
@@ -547,6 +549,24 @@ func cmdPty(args []string) error {
 			return i18n.Errorf("ptscry kill: %s", strings.TrimSpace(string(out)))
 		}
 		return nil
+	case "env":
+		name := os.Getenv("PTSCRY_SESSION")
+		if len(args) > 1 {
+			name = args[1]
+		}
+		if !ptyName.MatchString(name) {
+			return i18n.Errorf("not in a detachable terminal of Core:WM")
+		}
+		st, ok := readPtyState(name)
+		if !ok || !alive(st.Wrapper) {
+			return i18n.Errorf("no terminal window shows the session %s", name)
+		}
+		b, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(st.Wrapper), "environ"))
+		if err != nil {
+			return err
+		}
+		os.Stdout.WriteString(ptyEnvScript(b))
+		return nil
 	case "linger":
 		if len(args) < 2 {
 			if lingerOn() {
@@ -566,7 +586,7 @@ func cmdPty(args []string) error {
 		}
 		return nil
 	}
-	return i18n.Errorf("pty run|list|detach|attach|kill|linger")
+	return i18n.Errorf("pty run|list|detach|attach|kill|env|linger")
 }
 
 // ptyEnv: l'ambiente della sessione grafica che serve alla shell. ptscry dà
@@ -578,7 +598,34 @@ var ptyEnv = []string{
 	"XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
 	"XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", "XDG_SESSION_DESKTOP",
 	"XDG_DATA_DIRS", "XDG_CONFIG_DIRS", "PATH", "SSH_AUTH_SOCK",
-	"QT_QPA_PLATFORM", "QT_QPA_PLATFORMTHEME", "GTK_THEME", "XCURSOR_THEME", "XCURSOR_SIZE",
+	"COREWM_OWN_BUS", "COREWM_USER_BUS", "XDG_SESSION_ID", "XDG_VTNR",
+	"QT_QPA_PLATFORM", "QT_QPA_PLATFORMTHEME", "QT_WAYLAND_DISABLE_WINDOWDECORATION",
+	"GTK_THEME", "XCURSOR_THEME", "XCURSOR_SIZE", "MOZ_ENABLE_WAYLAND", "SDL_VIDEODRIVER",
+	"CLUTTER_BACKEND", "ELECTRON_OZONE_PLATFORM_HINT", "_JAVA_AWT_WM_NONREPARENTING",
+}
+
+// ptyKeep: queste non si tolgono mai, la shell ne ha comunque bisogno
+func ptyKeep(k string) bool {
+	return k == "PATH" || k == "XDG_RUNTIME_DIR" || k == "DBUS_SESSION_BUS_ADDRESS"
+}
+
+// ptyEnvScript: gli export (e unset) da valutare in una shell già aperta.
+func ptyEnvScript(environ []byte) string {
+	env := map[string]string{}
+	for _, kv := range strings.Split(string(environ), "\x00") {
+		if k, v, ok := strings.Cut(kv, "="); ok {
+			env[k] = v
+		}
+	}
+	var b strings.Builder
+	for _, k := range ptyEnv {
+		if v := env[k]; v != "" {
+			b.WriteString("export " + k + "='" + strings.ReplaceAll(v, "'", `'\''`) + "'\n")
+		} else if !ptyKeep(k) {
+			b.WriteString("unset " + k + "\n")
+		}
+	}
+	return b.String()
 }
 
 // ptyShell: il comando di una sessione nuova, la shell dell'utente con
@@ -593,7 +640,7 @@ func ptyShell(lookup func(string) (string, bool)) []string {
 	for _, k := range ptyEnv {
 		if v, ok := lookup(k); ok && v != "" {
 			dai = append(dai, k+"="+v)
-		} else if k != "PATH" && k != "XDG_RUNTIME_DIR" && k != "DBUS_SESSION_BUS_ADDRESS" {
+		} else if !ptyKeep(k) {
 			via = append(via, "-u", k)
 		}
 	}

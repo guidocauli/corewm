@@ -8,7 +8,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## Novità della prossima versione
 
-- **App grafiche dai terminali sganciabili**: con ptscry la shell riceveva l'ambiente dell'host di ptscry e non quello della sessione, senza `DISPLAY` e `WAYLAND_DISPLAY` (o con quelli di un login precedente): le app grafiche aperte dal terminale non trovavano il display e `corewmctl` non trovava ION. Ora ogni terminale nuovo ha l'ambiente della sessione grafica, compresi `PATH` e agente SSH. Con `allow_command = no` nel server ptscry resta l'ambiente di ptscry. Un terminale sganciato e riagganciato dopo un nuovo login tiene quello di prima; per aggiornarlo: `export $(systemctl --user show-environment | grep -E '^(WAYLAND_|)DISPLAY=')`.
+- **App grafiche dai terminali sganciabili**: con ptscry la shell riceveva l'ambiente dell'host di ptscry e non quello della sessione, senza `DISPLAY` e `WAYLAND_DISPLAY` (o con quelli di un login precedente): le app grafiche aperte dal terminale non trovavano il display e `corewmctl` non trovava ION. Ora ogni terminale nuovo ha l'ambiente della sessione grafica, compresi `PATH` e agente SSH. Con `allow_command = no` nel server ptscry resta l'ambiente di ptscry. Un terminale sganciato e riagganciato dopo un nuovo login tiene quello di prima; per aggiornarlo: `eval "$(corewmctl pty env)"`.
 
 ## Novità della 2026.12.19
 
@@ -982,6 +982,7 @@ corewmctl scenario-save "Turno notte" # le finestre aperte come scenario
 corewmctl record start window         # registrazione (stop, toggle, status)
 corewmctl terminal                    # terminale predefinito (sganciabile con ptscry)
 corewmctl pty list                    # sessioni dei terminali (attach, detach, kill, linger on)
+eval "$(corewmctl pty env)"           # dentro un terminale riagganciato: display e ambiente della sessione attuale
 corewmctl host-del pve-01 --all       # toglie l'host anche da hosts.toml (copia in hosts.toml.bak)
 corewmctl rexdesk                     # connessioni di RexDesk ad albero (JSON)
 corewmctl envs                        # ambienti con etichetta, colore, conferma e host
