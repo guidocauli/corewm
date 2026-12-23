@@ -9,6 +9,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 ## Novità della prossima versione
 
 - **App grafiche dai terminali sganciabili**: con ptscry la shell riceveva l'ambiente dell'host di ptscry e non quello della sessione, senza `DISPLAY` e `WAYLAND_DISPLAY` (o con quelli di un login precedente): le app grafiche aperte dal terminale non trovavano il display e `corewmctl` non trovava ION. Ora ogni terminale nuovo ha l'ambiente della sessione grafica, compresi `PATH` e agente SSH. Con `allow_command = no` nel server ptscry resta l'ambiente di ptscry. Un terminale sganciato e riagganciato dopo un nuovo login tiene quello di prima; per aggiornarlo: `eval "$(corewmctl pty env)"`.
+- **Due sessioni insieme**: ogni ION prenota il numero del suo display X (`$XDG_RUNTIME_DIR/corewm/x*.lock`), così due sessioni aperte nello stesso momento non usano lo stesso `DISPLAY` e le app X11 si aprono dove vengono lanciate. Il registro è uno per console (`session-tty2.log`, quello della sessione prima in `session-tty2.log.1`): prima l'avvio di una sessione cancellava quello dell'altra. `session.log` porta all'ultima avviata.
 
 ## Novità della 2026.12.19
 

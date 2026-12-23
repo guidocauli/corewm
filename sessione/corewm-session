@@ -4,7 +4,8 @@
 # greeter (GDM, SDDM, LightDM, greetd…). Licenza GPL-3.0.
 #
 # Da console: accedi su una TTY e scrivi  corewm-session
-# Il registro della sessione è in ~/.local/state/corewm/session.log
+# Il registro della sessione è in ~/.local/state/corewm/session.log (uno per
+# console: session-tty2.log…; quello prima in session-tty2.log.1)
 
 case "$1" in
     -V|--version|--versione) echo "corewm-session — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
@@ -128,8 +129,17 @@ fi
 # --- registro ----------------------------------------------------------------------
 stato_dir="${XDG_STATE_HOME:-$HOME/.local/state}/corewm"
 mkdir -p "$stato_dir"
-rm -f "$stato_dir/session.log" "$stato_dir/session.log.1"
-[ -f "$stato_dir/session.log" ] && mv -f "$stato_dir/session.log" "$stato_dir/session.log.1"
+# uno per console (con quello della sessione precedente in .1): due sessioni
+# aperte insieme non si cancellano il registro; session.log porta all'ultima
+if [ -n "$XDG_VTNR" ]; then nome="tty$XDG_VTNR"
+elif [ -n "$XDG_SESSION_ID" ]; then nome="session$XDG_SESSION_ID"
+else nome="pid$$"; fi
+# (senza console il nome cambia ogni volta: quelli vecchi si tolgono)
+find "$stato_dir" -maxdepth 1 -name 'session-*.log*' -mtime +30 -delete 2>/dev/null
+registro="$stato_dir/session-$nome.log"
+[ -f "$registro" ] && mv -f "$registro" "$registro.1"
+: >"$registro"
+ln -sfn "session-$nome.log" "$stato_dir/session.log"
 
 # --- bus di sessione: uno per utente e console ------------------------------------
 # Il bus D-Bus dell'utente (systemd) è uno solo per tutte le sue sessioni: le app che
@@ -149,14 +159,11 @@ case "${COREWM_BUS:-tty}" in
 esac
 command -v dbus-daemon >/dev/null 2>&1 || modo=utente
 if [ "$modo" = tty ]; then
-    if [ -n "$XDG_VTNR" ]; then nome="tty$XDG_VTNR"
-    elif [ -n "$XDG_SESSION_ID" ]; then nome="session$XDG_SESSION_ID"
-    else nome="pid$$"; fi
     bus_dir="$XDG_RUNTIME_DIR/corewm"
     mkdir -p "$bus_dir" && chmod 700 "$bus_dir"
     sock="$bus_dir/bus-$nome"
     rm -f "$sock"   # resto di una sessione caduta su questa console
-    dbus-daemon --session --nofork --nopidfile --address="unix:path=$sock" >>"$stato_dir/session.log" 2>&1 &
+    dbus-daemon --session --nofork --nopidfile --address="unix:path=$sock" >>"$registro" 2>&1 &
     bus_pid=$!
     n=0
     while [ ! -S "$sock" ] && [ $n -lt 50 ] && kill -0 "$bus_pid" 2>/dev/null; do
@@ -165,13 +172,13 @@ if [ "$modo" = tty ]; then
     if [ -S "$sock" ]; then
         export DBUS_SESSION_BUS_ADDRESS="unix:path=$sock" COREWM_OWN_BUS=1
         [ -n "$bus_utente" ] && export COREWM_USER_BUS="$bus_utente"
-        echo "corewm-session: console D-Bus bus: $DBUS_SESSION_BUS_ADDRESS" >>"$stato_dir/session.log"
+        echo "corewm-session: console D-Bus bus: $DBUS_SESSION_BUS_ADDRESS" >>"$registro"
         ponte_pid=""
         if [ -n "$bus_utente" ] && command -v corewmctl >/dev/null 2>&1; then
-            corewmctl dbus-bridge >>"$stato_dir/session.log" 2>&1 &
+            corewmctl dbus-bridge >>"$registro" 2>&1 &
             ponte_pid=$!
         fi
-        corewm-ion --backend tty --session "$@" >>"$stato_dir/session.log" 2>&1 &
+        corewm-ion --backend tty --session "$@" >>"$registro" 2>&1 &
         ion_pid=$!
         trap 'kill -TERM "$ion_pid" 2>/dev/null' TERM HUP INT
         esito=0
@@ -184,7 +191,7 @@ if [ "$modo" = tty ]; then
         rm -f "$sock"
         exit "$esito"
     fi
-    echo "corewm-session: console bus not started, using the user bus" >>"$stato_dir/session.log"
+    echo "corewm-session: console bus not started, using the user bus" >>"$registro"
     kill "$bus_pid" 2>/dev/null
 fi
-exec corewm-ion --backend tty --session "$@" >>"$stato_dir/session.log" 2>&1
+exec corewm-ion --backend tty --session "$@" >>"$registro" 2>&1
