@@ -4,6 +4,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"corewm/internal/config"
@@ -20,7 +21,7 @@ func TestPtyMerge(t *testing.T) {
 	out := []byte(`{"sessions":[
 	 {"name":"cw-a","attached":1,"created":"2026-12-21T10:00:00Z","cmd":"/bin/bash","cwd":"/home/guido"},
 	 {"name":"cw-b","attached":0,"created":"2026-12-21T09:00:00Z","cmd":"/bin/bash"},
-	 {"name":"cw-c","attached":1,"created":"2026-12-21T11:00:00Z","cmd":"/bin/zsh"},
+	 {"name":"cw-c","attached":1,"created":"2026-12-21T11:00:00Z","cmd":"env -u XAUTHORITY DISPLAY=:0 /bin/zsh"},
 	 {"name":"lavoro","attached":0,"created":"2026-12-21T08:00:00Z","cmd":"/bin/bash"}],"jobs":[]}`)
 	l, err := ptyMerge(out)
 	if err != nil {
@@ -28,6 +29,9 @@ func TestPtyMerge(t *testing.T) {
 	}
 	if len(l) != 3 || l[0].Name != "cw-b" || l[1].Name != "cw-a" || l[2].Name != "cw-c" {
 		t.Fatalf("%+v", l)
+	}
+	if l[1].Cmd != "/bin/bash" || l[2].Cmd != "/bin/zsh" {
+		t.Fatalf("comandi: %+v", l)
 	}
 	if !l[0].Detached || l[1].Detached || l[1].Terminal != 4242 || l[2].Detached || l[2].Terminal != 0 {
 		t.Fatalf("%+v", l)
@@ -64,5 +68,25 @@ func TestPtyModeOff(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	if ptyMode(config.General{}) != "off" {
 		t.Fatal("senza ptscry")
+	}
+}
+
+func TestPtyShell(t *testing.T) {
+	env := map[string]string{"SHELL": "/bin/zsh", "WAYLAND_DISPLAY": "wayland-1", "DISPLAY": ":0", "PATH": "/a b:/c", "XAUTHORITY": ""}
+	c := ptyShell(func(k string) (string, bool) { v, ok := env[k]; return v, ok })
+	if c[0] != "env" || c[len(c)-1] != "/bin/zsh" {
+		t.Fatal(c)
+	}
+	j := "|" + strings.Join(c, "|") + "|"
+	for _, x := range []string{"|WAYLAND_DISPLAY=wayland-1|", "|DISPLAY=:0|", "|PATH=/a b:/c|", "|-u|XAUTHORITY|", "|-u|COREWM_SOCK|"} {
+		if !strings.Contains(j, x) {
+			t.Errorf("manca %s in %s", x, j)
+		}
+	}
+	if strings.Contains(j, "-u|XDG_RUNTIME_DIR") {
+		t.Error(j)
+	}
+	if c = ptyShell(func(string) (string, bool) { return "", false }); c[len(c)-1] != "/bin/sh" {
+		t.Error(c)
 	}
 }

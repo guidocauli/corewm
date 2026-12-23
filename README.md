@@ -6,6 +6,10 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## Novità della prossima versione
+
+- **App grafiche dai terminali sganciabili**: con ptscry la shell riceveva l'ambiente dell'host di ptscry e non quello della sessione, senza `DISPLAY` e `WAYLAND_DISPLAY` (o con quelli di un login precedente): le app grafiche aperte dal terminale non trovavano il display e `corewmctl` non trovava ION. Ora ogni terminale nuovo ha l'ambiente della sessione grafica, compresi `PATH` e agente SSH. Con `allow_command = no` nel server ptscry resta l'ambiente di ptscry. Un terminale sganciato e riagganciato dopo un nuovo login tiene quello di prima; per aggiornarlo: `export $(systemctl --user show-environment | grep -E '^(WAYLAND_|)DISPLAY=')`.
+
 ## Novità della 2026.12.19
 
 - **Caratteri per zona** (Impostazioni → Aspetto → Caratteri, `corewmctl fonts …`, `[fonts]`): famiglia e corpo di titoli delle finestre, titoli e controlli, testo, barra e linguette, menu, notifiche, terminale, app GTK e GNOME (anche a larghezza fissa). Elenco delle famiglie installate scritte con il loro carattere, anteprima, effetto subito in shell, app e ION; le righe crescono con il testo. «Default» torna alla zona di base o al tema; le app GTK riprendono il carattere che avevano prima.

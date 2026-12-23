@@ -379,7 +379,7 @@ func ptyMerge(out []byte) ([]PtySession, error) {
 			continue
 		}
 		seen[s.Name] = true
-		p := PtySession{Name: s.Name, Attached: s.Attached, Created: s.Created, Last: s.Last, Cmd: s.Cmd, Cwd: s.Cwd}
+		p := PtySession{Name: s.Name, Attached: s.Attached, Created: s.Created, Last: s.Last, Cmd: ptyCmdline(s.Cmd), Cwd: s.Cwd}
 		st, ok := readPtyState(s.Name)
 		if ok && alive(st.Wrapper) {
 			p.Terminal = st.Terminal
@@ -569,6 +569,60 @@ func cmdPty(args []string) error {
 	return i18n.Errorf("pty run|list|detach|attach|kill|linger")
 }
 
+// ptyEnv: l'ambiente della sessione grafica che serve alla shell. ptscry dà
+// alle sessioni quello del suo host (avviato magari in un login precedente) o,
+// con il server di sistema, uno minimo: senza queste variabili le app grafiche
+// aperte dal terminale non trovano il display.
+var ptyEnv = []string{
+	"WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY", "COREWM_SOCK",
+	"XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
+	"XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE", "XDG_SESSION_DESKTOP",
+	"XDG_DATA_DIRS", "XDG_CONFIG_DIRS", "PATH", "SSH_AUTH_SOCK",
+	"QT_QPA_PLATFORM", "QT_QPA_PLATFORMTHEME", "GTK_THEME", "XCURSOR_THEME", "XCURSOR_SIZE",
+}
+
+// ptyShell: il comando di una sessione nuova, la shell dell'utente con
+// l'ambiente di questo terminale. Quello che qui manca si toglie: nell'host
+// può essere rimasto il valore di una sessione grafica finita.
+func ptyShell(lookup func(string) (string, bool)) []string {
+	sh, _ := lookup("SHELL")
+	if !filepath.IsAbs(sh) {
+		sh = "/bin/sh"
+	}
+	var via, dai []string
+	for _, k := range ptyEnv {
+		if v, ok := lookup(k); ok && v != "" {
+			dai = append(dai, k+"="+v)
+		} else if k != "PATH" && k != "XDG_RUNTIME_DIR" && k != "DBUS_SESSION_BUS_ADDRESS" {
+			via = append(via, "-u", k)
+		}
+	}
+	return append(append(append([]string{"env"}, via...), dai...), sh)
+}
+
+// ptyCommands: ptscry accetta sessioni con un comando (allow_command; un
+// server può vietarlo, e allora la shell resta con l'ambiente di ptscry).
+func ptyCommands(mode string) bool {
+	out, err := ptscryCmd(mode, "config").Output()
+	if err != nil {
+		return true
+	}
+	for _, l := range strings.Split(string(out), "\n") {
+		if f := strings.Fields(l); len(f) == 2 && f[0] == "allow_command" {
+			return f[1] != "false"
+		}
+	}
+	return true
+}
+
+// ptyCmdline: il comando da mostrare, senza l'ambiente aggiunto da ptyShell.
+func ptyCmdline(cmd string) string {
+	if strings.HasPrefix(cmd, "env ") {
+		return cmd[strings.LastIndex(cmd, " ")+1:]
+	}
+	return cmd
+}
+
 // ptyRun gira dentro la finestra del terminale: collega (o crea) la sessione
 // e, quando il collegamento finisce, decide che cosa ne è della sessione.
 func ptyRun(mode, name string) error {
@@ -601,6 +655,10 @@ func ptyRun(mode, name string) error {
 		}
 	}()
 	ensurePtyHost(mode)
+	// a una sessione che c'è già ci si collega soltanto
+	if ptscryCmd(mode, "status", name).Run() != nil && ptyCommands(mode) {
+		c.Args = append(c.Args, ptyShell(os.LookupEnv)...)
+	}
 	if err := writePtyState(name, ptyState{Terminal: os.Getppid(), Wrapper: os.Getpid()}); err != nil {
 		return err
 	}
