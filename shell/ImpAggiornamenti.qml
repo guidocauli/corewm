@@ -34,9 +34,9 @@ Flickable {
     property bool cercando: false
     property string daTogliere: ""
 
-    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); wrapMode: Text.WordWrap }
-    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
-    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); elide: Text.ElideRight }
+    component Nota: Text { color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text"); wrapMode: Text.WordWrap }
+    component Errore: Text { color: Core.c.critical; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); wrapMode: Text.WordWrap }
+    component Riga: Text { color: Core.c.text; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text"); elide: Text.ElideRight }
 
     Process {
         id: procInfo
@@ -108,7 +108,7 @@ Flickable {
         Text {
             width: col.width
             visible: !!(imp.agg && imp.agg.reboot) || !!(imp.info && imp.info.reboot)
-            color: Core.c.maintenance; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap
+            color: Core.c.maintenance; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); wrapMode: Text.WordWrap
             text: Core.tr("ui.agg_riavvio")
         }
         Riga {
@@ -166,7 +166,7 @@ Flickable {
                 Text {
                     id: uscita
                     width: fUscita.width
-                    color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     wrapMode: Text.WrapAnywhere
                     textFormat: Text.PlainText
                 }
@@ -175,7 +175,7 @@ Flickable {
         Text {
             width: col.width
             visible: imp.esito !== "" && imp.inCorso === ""
-            color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            color: Core.c.accent; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             text: Core.tr("ui.agg_fatto")
         }
         Errore { width: col.width; visible: imp.errore !== "" && imp.inCorso === ""; text: imp.errore }
@@ -195,12 +195,12 @@ Flickable {
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.source === "system" ? (imp.info ? imp.info.system : "") : modelData.source
                     color: modelData.source === "system" ? Core.c.accent : Core.c.production
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Text {
                     anchors { left: fonte.right; right: parent.right; verticalCenter: parent.verticalCenter }
                     text: modelData.name + "   " + (modelData.from ? modelData.from + " → " : "") + modelData.to
-                    color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); elide: Text.ElideMiddle
+                    color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); elide: Text.ElideMiddle
                 }
             }
         }
@@ -213,7 +213,7 @@ Flickable {
         }
         Row {
             spacing: 8
-            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.agg_automatico"); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.agg_automatico"); color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text") }
             Pulsante {
                 implicitHeight: Core.alto(28); dimensione: 11
                 accento: Core.controlloAggiornamenti; contorno: !accento

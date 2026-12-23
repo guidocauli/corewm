@@ -50,7 +50,7 @@ Item {
             spacing: 12
             Text {
                 text: Core.tr("ui.zk_cartella_note"); color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.car(16, "titles"); font.pixelSize: Core.px(16, "titles"); font.hintingPreference: Core.nitido(16, "titles"); font.letterSpacing: Core.passo(16, "titles", "", 1); font.weight: Font.Bold
             }
             Item {
                 width: parent.width
@@ -84,20 +84,20 @@ Item {
                     Text {
                         anchors { left: parent.left; leftMargin: 10; right: nt.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         text: parent.modelData.dir; elide: Text.ElideMiddle
-                        color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                        color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     }
                     Text {
                         id: nt
                         anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                         text: parent.modelData.nota; color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                        font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                     }
                     MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: d.usa(parent.modelData.dir) }
                 }
             }
             Text {
                 text: Core.tr("ui.zk_nomi_file"); color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                 topPadding: 6
             }
             Row {
@@ -115,7 +115,7 @@ Item {
             Text {
                 width: parent.width; wrapMode: Text.Wrap
                 text: Core.tr("ui.zk_nomi_aiuto")
-                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                color: Core.c.dim_text; font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
             }
             Row {
                 anchors.right: parent.right

@@ -325,7 +325,7 @@ Rectangle {
         for (const r of (elenco.model || [])) m = Math.max(m, misuraTitolo.advanceWidth(r.title || ""))
         return Math.max(340, Math.min(Math.max(340, width / 2 - raggioEst - distacco - 20), Math.ceil(m) + 100))
     }
-    FontMetrics { id: misuraTitolo; font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(16, "menu", "titles"); font.weight: Font.Bold }
+    FontMetrics { id: misuraTitolo; font.family: Core.car(16, "menu", "titles"); font.pixelSize: Core.px(16, "menu", "titles"); font.hintingPreference: Core.nitido(16, "menu", "titles"); font.letterSpacing: Core.passo(16, "menu", "titles"); font.weight: Font.Bold }
     // sottomenu aperto nello spicchio ("recenti" in File); "" nessuno
     property string sottomenu: ""
     // dissolvenza delle righe: cambiando spicchio compaiono piano; entrando o
@@ -405,13 +405,13 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatDateTime(orologio.date, "hh:mm")
                     color: Core.c.critical
-                    font.family: Core.fam("menu", "titles"); font.pixelSize: Math.min(28, Core.px(26, "menu", "titles")); font.weight: Font.Bold
+                    font.family: Core.griglia.nome(Core.fam("menu", "titles"), Math.min(28, Core.px(26, "menu", "titles"))); font.pixelSize: Math.min(28, Core.px(26, "menu", "titles")); font.hintingPreference: Core.griglia.nitido(Core.fam("menu", "titles"), Math.min(28, Core.px(26, "menu", "titles"))); font.letterSpacing: Core.griglia.passo(Core.fam("menu", "titles"), Math.min(28, Core.px(26, "menu", "titles"))); font.weight: Font.Bold
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: orologio.date.toLocaleDateString(Qt.locale(Core.lingua), "ddd d MMM").toUpperCase()
                     color: Core.c.dim_text
-                    font.family: Core.fam("menu", "titles"); font.pixelSize: Math.min(13, Core.px(12, "menu", "titles"))
+                    font.family: Core.griglia.nome(Core.fam("menu", "titles"), Math.min(13, Core.px(12, "menu", "titles"))); font.pixelSize: Math.min(13, Core.px(12, "menu", "titles")); font.hintingPreference: Core.griglia.nitido(Core.fam("menu", "titles"), Math.min(13, Core.px(12, "menu", "titles"))); font.letterSpacing: Core.griglia.passo(Core.fam("menu", "titles"), Math.min(13, Core.px(12, "menu", "titles")))
                 }
             }
             // etichette
@@ -450,14 +450,13 @@ Rectangle {
                         text: Core.tr(anello.spicchi[index].key)
                         color: parent.attivo ? Core.c.background : Core.c.text
                         // l'esagono ha una misura fissa: qui il testo cresce poco
-                        font.family: Core.fam("menu", "titles"); font.pixelSize: Math.min(parent.icona !== "" ? 12 : 17, Core.px(parent.icona !== "" ? 11 : 15, "menu", "titles")); font.weight: Font.Bold
-                        font.letterSpacing: 1
+                        font.family: Core.griglia.nome(Core.fam("menu", "titles"), Math.min(parent.icona !== "" ? 12 : 17, Core.px(parent.icona !== "" ? 11 : 15, "menu", "titles"))); font.pixelSize: Math.min(parent.icona !== "" ? 12 : 17, Core.px(parent.icona !== "" ? 11 : 15, "menu", "titles")); font.hintingPreference: Core.griglia.nitido(Core.fam("menu", "titles"), Math.min(parent.icona !== "" ? 12 : 17, Core.px(parent.icona !== "" ? 11 : 15, "menu", "titles"))); font.letterSpacing: Core.griglia.passo(Core.fam("menu", "titles"), Math.min(parent.icona !== "" ? 12 : 17, Core.px(parent.icona !== "" ? 11 : 15, "menu", "titles")), 1); font.weight: Font.Bold
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: anello.spicchi[index].tasto
                         color: parent.attivo ? Core.c.background : Core.c.dim_text
-                        font.family: Core.fam("menu", "text"); font.pixelSize: Math.min(12, Core.px(11, "menu", "text"))
+                        font.family: Core.griglia.nome(Core.fam("menu", "text"), Math.min(12, Core.px(11, "menu", "text"))); font.pixelSize: Math.min(12, Core.px(11, "menu", "text")); font.hintingPreference: Core.griglia.nitido(Core.fam("menu", "text"), Math.min(12, Core.px(11, "menu", "text"))); font.letterSpacing: Core.griglia.passo(Core.fam("menu", "text"), Math.min(12, Core.px(11, "menu", "text")))
                     }
                 }
             }
@@ -594,7 +593,7 @@ Rectangle {
                         elide: Text.ElideRight
                         text: riga.modelData.title
                         color: riga.attiva ? Core.c.background : (riga.modelData.pericolo ? Core.c.critical : Core.c.text)
-                        font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(16, "menu", "titles"); font.weight: Font.Bold
+                        font.family: Core.car(16, "menu", "titles"); font.pixelSize: Core.px(16, "menu", "titles"); font.hintingPreference: Core.nitido(16, "menu", "titles"); font.letterSpacing: Core.passo(16, "menu", "titles"); font.weight: Font.Bold
                     }
                     Text {
                         id: dettaglio
@@ -603,7 +602,7 @@ Rectangle {
                         elide: Text.ElideMiddle
                         text: riga.modelData.dettaglio || ""
                         color: riga.attiva ? Core.c.background : Core.c.dim_text
-                        font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(11, "menu", "text")
+                        font.family: Core.car(11, "menu", "text"); font.pixelSize: Core.px(11, "menu", "text"); font.hintingPreference: Core.nitido(11, "menu", "text"); font.letterSpacing: Core.passo(11, "menu", "text")
                     }
                     Rectangle {
                         visible: riga.modelData.value >= 0
@@ -713,7 +712,7 @@ Rectangle {
                         anchors.centerIn: parent
                         text: String(cellaDock.modelData.title || "?").replace(/^[‹+\s]+/, "").charAt(0).toUpperCase()
                         color: cellaDock.attiva ? Core.c.background : Core.c.text
-                        font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(22, "menu", "titles"); font.weight: Font.Bold
+                        font.family: Core.car(22, "menu", "titles"); font.pixelSize: Core.px(22, "menu", "titles"); font.hintingPreference: Core.nitido(22, "menu", "titles"); font.letterSpacing: Core.passo(22, "menu", "titles"); font.weight: Font.Bold
                     }
                     // valore: una barra sottile in basso
                     Rectangle {
@@ -786,7 +785,7 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: etichettaDock.mostrata ? etichettaDock.mostrata.title : ""
                     color: etichettaDock.mostrata && etichettaDock.mostrata.pericolo ? Core.c.critical : Core.c.text
-                    font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(14, "menu", "titles"); font.weight: Font.Bold
+                    font.family: Core.car(14, "menu", "titles"); font.pixelSize: Core.px(14, "menu", "titles"); font.hintingPreference: Core.nitido(14, "menu", "titles"); font.letterSpacing: Core.passo(14, "menu", "titles"); font.weight: Font.Bold
                 }
                 Text {
                     id: dettaglioDock
@@ -794,7 +793,7 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: etichettaDock.mostrata ? (etichettaDock.mostrata.dettaglio || "") : ""
                     color: Core.c.dim_text
-                    font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(11, "menu", "text")
+                    font.family: Core.car(11, "menu", "text"); font.pixelSize: Core.px(11, "menu", "text"); font.hintingPreference: Core.nitido(11, "menu", "text"); font.letterSpacing: Core.passo(11, "menu", "text")
                 }
             }
         }
@@ -808,7 +807,7 @@ Rectangle {
                  : Core.tr("ui.nessun_risultato")
             width: anello.largElenco; wrapMode: Text.WordWrap
             color: Core.c.dim_text
-            font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(12, "menu", "text")
+            font.family: Core.car(12, "menu", "text"); font.pixelSize: Core.px(12, "menu", "text"); font.hintingPreference: Core.nitido(12, "menu", "text"); font.letterSpacing: Core.passo(12, "menu", "text")
         }
 
         // --- ricerca ---
@@ -825,7 +824,7 @@ Rectangle {
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
                 selectionColor: Core.alfa(Core.c.accent, 0.4)
-                font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(14, "menu", "text")
+                font.family: Core.car(14, "menu", "text"); font.pixelSize: Core.px(14, "menu", "text"); font.hintingPreference: Core.nitido(14, "menu", "text"); font.letterSpacing: Core.passo(14, "menu", "text")
                 clip: true
                 onTextChanged: elenco.currentIndex = 0
 
@@ -901,7 +900,7 @@ Rectangle {
                   ? Core.tr("ui.spicchio_clic", Core.tr("ui.azione_" + anello.spicchi[anello.scelto].id))
                   : Core.tr("ui.anello_suggerimento")
             color: Core.c.dim_text
-            font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(11, "menu", "text")
+            font.family: Core.car(11, "menu", "text"); font.pixelSize: Core.px(11, "menu", "text"); font.hintingPreference: Core.nitido(11, "menu", "text"); font.letterSpacing: Core.passo(11, "menu", "text")
         }
     }
 

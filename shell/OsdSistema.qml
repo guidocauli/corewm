@@ -89,7 +89,7 @@ PanelWindow {
                 wrapMode: osd.d.tipo === "error" || osd.d.tipo === "apps" ? Text.WordWrap : Text.NoWrap
                 text: osd.titolo
                 color: osd.d.tipo === "error" ? Core.c.critical : osd.barra ? Core.c.dim_text : Core.c.text
-                font.family: Core.fam("notifications", "titles"); font.pixelSize: Core.px(osd.barra ? 12 : 13, "notifications", "titles")
+                font.family: Core.car(osd.barra ? 12 : 13, "notifications", "titles"); font.pixelSize: Core.px(osd.barra ? 12 : 13, "notifications", "titles"); font.hintingPreference: Core.nitido(osd.barra ? 12 : 13, "notifications", "titles"); font.letterSpacing: Core.passo(osd.barra ? 12 : 13, "notifications", "titles")
             }
             Text {
                 visible: osd.cattura
@@ -97,13 +97,13 @@ PanelWindow {
                 elide: Text.ElideMiddle
                 text: String(osd.d.file || "").replace(/^.*\//, "")
                 color: Core.c.dim_text
-                font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text")
+                font.family: Core.car(11, "notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text"); font.hintingPreference: Core.nitido(11, "notifications", "text"); font.letterSpacing: Core.passo(11, "notifications", "text")
             }
             Text {
                 visible: osd.cattura
                 text: Core.tr(osd.video ? "ui.osd_registrazione_apri" : "ui.osd_schermata_apri")
                 color: Core.c.accent
-                font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text")
+                font.family: Core.car(11, "notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text"); font.hintingPreference: Core.nitido(11, "notifications", "text"); font.letterSpacing: Core.passo(11, "notifications", "text")
             }
             Rectangle {
                 visible: osd.barra
@@ -126,7 +126,7 @@ PanelWindow {
             horizontalAlignment: Text.AlignRight
             text: (osd.d.valore || 0) + "%"
             color: Core.c.accent
-            font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(16, "notifications", "text"); font.weight: Font.Bold
+            font.family: Core.car(16, "notifications", "text"); font.pixelSize: Core.px(16, "notifications", "text"); font.hintingPreference: Core.nitido(16, "notifications", "text"); font.letterSpacing: Core.passo(16, "notifications", "text"); font.weight: Font.Bold
         }
         MouseArea {
             anchors.fill: parent

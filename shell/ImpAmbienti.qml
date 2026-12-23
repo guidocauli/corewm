@@ -45,12 +45,12 @@ Flickable {
 
     component Titolo: Text {
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+        font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
     }
     component Aiuto: Text {
         wrapMode: Text.Wrap
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
     }
 
     Column {
@@ -119,7 +119,7 @@ Flickable {
                         elide: Text.ElideRight
                         text: imp.nome(voce.e).toUpperCase()
                         color: imp.colore(voce.e)
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.bold: true; font.letterSpacing: 1
+                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles", "", 1); font.bold: true
                     }
                     Text {
                         anchors { left: etV.right; leftMargin: 10; right: destraV.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -129,7 +129,7 @@ Flickable {
                               + (voce.e.origin === "primary" || voce.e.origin === "both" ? "  ·  hosts.toml" : "")
                               + (voce.e.confirm ? "  ·  " + Core.tr("ui.amb_conferma_breve") : "")
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                     Text {
                         id: destraV
@@ -196,7 +196,7 @@ Flickable {
                                     anchors.centerIn: parent
                                     text: "Default"
                                     color: tc.scelto ? Core.c.text : Core.c.dim_text
-                                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                                 }
                                 MouseArea {
                                     anchors.fill: parent

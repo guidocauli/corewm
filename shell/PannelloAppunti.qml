@@ -155,7 +155,7 @@ Item {
                 textFormat: Text.PlainText
                 text: voce.modelData.segreto ? "••••••••••••" : voce.modelData.text
                 color: voce.modelData.segreto ? Core.c.maintenance : voce.modelData.binario ? Core.c.dim_text : Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
             }
             MouseArea {
                 id: area
@@ -175,7 +175,7 @@ Item {
         wrapMode: Text.Wrap
         text: Core.tr(pannello.senzaCliphist ? "ui.appunti_senza_cliphist" : "ui.appunti_vuoto")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
     }
 
     // la voce scelta: contenuto intero, modificabile
@@ -208,7 +208,7 @@ Item {
                     selectByMouse: true
                     color: Core.c.text
                     selectionColor: Core.alfa(Core.c.accent, 0.4)
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     onTextChanged: if (pannello.caricato) pannello.modificato = text !== pannello.contenuto
                     onCursorRectangleChanged: {
                         if (cursorRectangle.y < scorre.contentY) scorre.contentY = cursorRectangle.y
@@ -223,7 +223,7 @@ Item {
                 text: !pannello.scelta ? "" : pannello.scelta.binario ? Core.tr("ui.appunti_binario")
                     : "••••••••••••"
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
         }
         Flow {

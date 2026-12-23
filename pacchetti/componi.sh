@@ -44,6 +44,8 @@ install -Dm755 bin/corewmctl "$R/usr/bin/corewmctl"
 install -Dm755 bin/corewm-index "$R/usr/bin/corewm-index"
 install -d "$R/usr/share/fonts/corewm"
 install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf "$R/usr/share/fonts/corewm/"
+install -d "$R/usr/share/corewm/griglia"
+install -m644 fonts/griglia/*.ttf "$R/usr/share/corewm/griglia/"
 
 # corewm: ION, sessione, shell, Monarch, Inti, core-open, configurazione di partenza
 R=$(radice corewm)

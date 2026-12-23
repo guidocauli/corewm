@@ -74,7 +74,7 @@ Item {
             Text {
                 text: d.modo === "import" ? Core.tr("ui.cal_importa") : Core.tr("ui.cal_esporta")
                 color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.car(16, "titles"); font.pixelSize: Core.px(16, "titles"); font.hintingPreference: Core.nitido(16, "titles"); font.letterSpacing: Core.passo(16, "titles", "", 1); font.weight: Font.Bold
             }
             CampoPercorso {
                 id: percorso
@@ -92,7 +92,7 @@ Item {
                 width: parent.width; spacing: 12
                 Column {
                     width: (parent.width - 12) / 2; spacing: 5
-                    Text { text: Core.tr("ui.cal_formato"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+                    Text { text: Core.tr("ui.cal_formato"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                     Tendina {
                         width: parent.width
                         voci: d.modo === "import" ? d.vociFormato : d.vociFormato.slice(1)
@@ -102,7 +102,7 @@ Item {
                 }
                 Column {
                     width: (parent.width - 12) / 2; spacing: 5
-                    Text { text: d.modo === "import" ? Core.tr("ui.cal_nel_calendario") : Core.tr("ui.cal_calendario"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+                    Text { text: d.modo === "import" ? Core.tr("ui.cal_nel_calendario") : Core.tr("ui.cal_calendario"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                     Tendina {
                         width: parent.width
                         voci: d.vociCalendario
@@ -115,7 +115,7 @@ Item {
                 width: parent.width; wrapMode: Text.Wrap
                 visible: d.esito !== ""
                 text: d.esito; color: Core.c.accent
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             Item {
                 width: parent.width; height: Core.alto(34)

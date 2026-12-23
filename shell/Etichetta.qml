@@ -42,9 +42,10 @@ Item {
         width: Math.max(0, etichetta.width - 34)
         elide: Text.ElideRight
         color: etichetta.colore
-        font.family: Core.fontTitoli
+        font.family: Core.car(etichetta.dimensione, "titles")
         font.pixelSize: Core.px(etichetta.dimensione, "titles")
+        font.hintingPreference: Core.nitido(etichetta.dimensione, "titles")
+        font.letterSpacing: Core.passo(etichetta.dimensione, "titles", "", 2)
         font.weight: Font.Bold
-        font.letterSpacing: 2
     }
 }

@@ -27,7 +27,7 @@ Column {
                 width: modelData[0]
                 text: Core.tr(modelData[1]).toUpperCase()
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
             }
         }
     }
@@ -37,7 +37,7 @@ Column {
         visible: tab.voci.length === 0
         text: Core.tr("ui.tunnel_nessuno")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
     }
     Repeater {
         model: tab.voci
@@ -45,10 +45,10 @@ Column {
             required property var modelData
             spacing: 8
             height: Core.alto(30)
-            Text { width: tab.cNome; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: (modelData.active ? "⇄ " : "") + modelData.name; color: modelData.active ? Core.c.accent : Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text") }
-            Text { width: tab.cHost; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: modelData.host; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text") }
-            Text { width: tab.cTipo; anchors.verticalCenter: parent.verticalCenter; text: (tab.tipi.find(t => t.id === modelData.type) || {}).text || modelData.type; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
-            Text { width: tab.cSpec; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: modelData.spec; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text") }
+            Text { width: tab.cNome; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: (modelData.active ? "⇄ " : "") + modelData.name; color: modelData.active ? Core.c.accent : Core.c.text; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text") }
+            Text { width: tab.cHost; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: modelData.host; color: Core.c.text; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text") }
+            Text { width: tab.cTipo; anchors.verticalCenter: parent.verticalCenter; text: (tab.tipi.find(t => t.id === modelData.type) || {}).text || modelData.type; color: Core.c.dim_text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text") }
+            Text { width: tab.cSpec; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: modelData.spec; color: Core.c.text; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text") }
             Pulsante {
                 width: tab.cAzioni; implicitHeight: Core.alto(28); dimensione: 11
                 anchors.verticalCenter: parent.verticalCenter
@@ -72,7 +72,7 @@ Column {
                 id: nomeIn
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
-                color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 clip: true; selectByMouse: true
                 Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: "pve-web"; color: Core.c.dim_text; font: parent.font }
             }
@@ -87,7 +87,7 @@ Column {
                 id: specIn
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
-                color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 clip: true; selectByMouse: true
                 Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: nuovo.tipo === "D" ? "1080" : "8006:localhost:8006"; color: Core.c.dim_text; font: parent.font }
             }

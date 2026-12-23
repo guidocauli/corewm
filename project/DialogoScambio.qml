@@ -56,7 +56,7 @@ Item {
             spacing: 12
             Text {
                 text: Core.tr(d.modo === "export" ? "ui.pj_esporta" : "ui.pj_importa"); color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.car(16, "titles"); font.pixelSize: Core.px(16, "titles"); font.hintingPreference: Core.nitido(16, "titles"); font.letterSpacing: Core.passo(16, "titles", "", 1); font.weight: Font.Bold
             }
             Row {
                 visible: d.modo === "export"
@@ -67,12 +67,12 @@ Item {
             Text {
                 width: parent.width; wrapMode: Text.Wrap
                 text: d.modo === "import" ? Core.tr("ui.pj_importa_aiuto") : d.formato === "json" ? Core.tr("ui.pj_json_aiuto") : Core.tr("ui.pj_csv_aiuto")
-                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
             }
             Text {
                 visible: d.modo === "export" && d.formato === "csv" && Core.vista === "project"
                 text: (d.soloProgetto ? "☑ " : "☐ ") + Core.tr("ui.pj_solo_progetto", Core.progettoCorrente ? Core.progettoCorrente.name : "")
-                color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                color: Core.c.text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: d.soloProgetto = !d.soloProgetto }
             }
             CampoPercorso {

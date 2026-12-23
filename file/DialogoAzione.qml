@@ -70,7 +70,7 @@ Item {
             Text {
                 text: Core.tr(d.azione ? "ui.fm_azione_modifica" : "ui.fm_azione_nuova").toUpperCase()
                 color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
+                font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles", "", 3); font.bold: true
             }
             CampoTesto {
                 id: nome; width: parent.width; mono: false
@@ -110,7 +110,7 @@ Item {
                         required property var modelData
                         visible: !(modelData[0] === "cartelle" && d.azione && d.azione.builtin)
                         text: (d[modelData[0]] ? "☑ " : "☐ ") + Core.tr(modelData[1])
-                        color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                        color: Core.c.text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: d[parent.modelData[0]] = !d[parent.modelData[0]] }
                     }
                 }
@@ -119,7 +119,7 @@ Item {
                 visible: d.root
                 width: parent.width; wrapMode: Text.Wrap
                 text: Core.tr("ui.fm_azione_root_aiuto")
-                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Row {
                 anchors.right: parent.right

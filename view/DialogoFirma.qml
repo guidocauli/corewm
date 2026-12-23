@@ -41,7 +41,7 @@ Item {
             id: col
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
             spacing: 12
-            Text { text: Core.tr("ui.vw_firma"); color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1 }
+            Text { text: Core.tr("ui.vw_firma"); color: Core.c.accent; font.family: Core.car(16, "titles"); font.pixelSize: Core.px(16, "titles"); font.hintingPreference: Core.nitido(16, "titles"); font.letterSpacing: Core.passo(16, "titles", "", 1); font.weight: Font.Bold }
             // le firme salvate
             Flow {
                 width: parent.width; spacing: 8
@@ -72,7 +72,7 @@ Item {
                     }
                 }
             }
-            Text { text: Core.tr("ui.vw_firma_nuova"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles") }
+            Text { text: Core.tr("ui.vw_firma_nuova"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles") }
             Rectangle {
                 id: pad
                 width: parent.width; height: 160

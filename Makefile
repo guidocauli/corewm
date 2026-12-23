@@ -25,7 +25,7 @@ COMUNI_MONARCH := InventarioHost
 # componenti della shell usati anche da Inti, oltre ai COMUNI
 COMUNI_INTI := Titoletto SelettoreColore
 # componenti della shell usati anche da Core:File
-COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina SceltaFile CampoPercorso Briciole Cronologia VaiA BarraScorrimento
+COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina SceltaFile CampoPercorso Briciole Cronologia VaiA BarraScorrimento Griglia
 # client OAuth di Core:Cal per gli account normali di Google e Microsoft:
 # da oauth.env (fuori dal repository, vedi oauth.env.example) o dall'ambiente
 -include oauth.env
@@ -152,6 +152,8 @@ install-seraph:
 	install -m644 seraph/*.qml $(DESTDIR)$(SERAPHDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(SERAPHDIR)/; done
 	install -m644 shell/sfondi/corewm-griglia.png fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(SERAPHDIR)/
+	install -d $(DESTDIR)$(SERAPHDIR)/griglia
+	install -m644 fonts/griglia/*.ttf $(DESTDIR)$(SERAPHDIR)/griglia/
 	sed 's|@QML@|$(SERAPHDIR)|; s|@CTL@|$(SERAPHLIB)/corewmctl|; s|@ION@|$(SISTEMA)/bin/corewm-ion|; s|@VERSIONE@|$(VERSIONE)|' \
 	    seraph/corewm-seraph > $(DESTDIR)$(SISTEMA)/bin/corewm-seraph
 	chmod 755 $(DESTDIR)$(SISTEMA)/bin/corewm-seraph
@@ -186,6 +188,10 @@ install: build
 	chmod 755 $(PREFIX)/share/corewm/bin/xdg-open
 	install -d $(FONTDIR) && install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(FONTDIR)/
 	-fc-cache -f $(FONTDIR) >/dev/null 2>&1
+	# CoreHack Mono sulla griglia dei pixel, un file per corpo: lo caricano le
+	# app di Core:WM alle scale maggiori di 1, non è un font di sistema
+	rm -rf $(PREFIX)/share/corewm/griglia
+	install -d $(PREFIX)/share/corewm/griglia && install -m644 fonts/griglia/*.ttf $(PREFIX)/share/corewm/griglia/
 	# tema di icone CoreHack Neon (i nomi alternativi sono link simbolici)
 	@if [ -d icone/CoreHack-Neon ]; then \
 		rm -rf $(ICONDIR)/CoreHack-Neon; install -d $(ICONDIR); \
@@ -439,7 +445,7 @@ uninstall:
 	rm -f $(PREFIX)/bin/corewm-handy $(PREFIX)/bin/corewm-handy-tray $(PREFIX)/share/applications/corewm-handy.desktop
 	rm -f $(ICONDIR)/hicolor/scalable/apps/corewm-handy.svg $(ICONDIR)/hicolor/scalable/status/corewm-handy-*.svg
 	rm -rf $(FILEDIR) $(CALDIR) $(ZKDIR) $(PROJDIR) $(MORRIGANDIR) $(MONARCHDIR) $(INTIDIR) $(SCEGLIDIR) $(HANDYDIR)
-	rm -rf $(FONTDIR) $(ICONDIR)/CoreHack-Neon
+	rm -rf $(FONTDIR) $(PREFIX)/share/corewm/griglia $(ICONDIR)/CoreHack-Neon
 	-fc-cache -f >/dev/null 2>&1
 	rm -rf $(SHELLDIR)
 	@echo "La configurazione in $(CONFIG)/corewm è rimasta: toglila a mano se vuoi."

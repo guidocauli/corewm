@@ -236,7 +236,7 @@ Item {
                                         anchors { left: casella.right; leftMargin: 10; verticalCenter: parent.verticalCenter }
                                         text: Core.tr("ui.fm_col_" + rigaCol.modelData)
                                         color: rigaCol.acceso ? Core.c.text : Core.c.dim_text
-                                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                                     }
                                     MouseArea {
                                         id: zonaCol
@@ -317,7 +317,7 @@ Item {
                             + (s.last_scan && s.last_scan.indexOf("0001") !== 0 ? "  ·  " + Core.tr("ui.fm_ix_ultimo", Qt.formatDateTime(new Date(s.last_scan), "yyyy-MM-dd hh:mm")) : "")
                     }
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Repeater {
                     model: Core.indiceAttivo && Core.statoIndice ? (Core.statoIndice.folders || []) : []
@@ -332,7 +332,7 @@ Item {
                             elide: Text.ElideMiddle
                             text: rigaCart.modelData.replace(new RegExp("^" + Core.home.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(/|$)"), "~$1")
                             color: Core.c.text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                         }
                         Text {
                             anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
@@ -399,7 +399,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: o.esitoIndice
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
 
                 // --- azioni personalizzate ---
@@ -410,7 +410,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_azioni_aiuto")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Repeater {
                     model: o.tutteAzioni
@@ -430,12 +430,12 @@ Item {
                                 width: parent.width; elide: Text.ElideRight
                                 text: a.name + (a.root ? "  · sudo" : "") + (a.builtin ? "  · " + Core.tr(a.customized ? "ui.fm_azione_di_serie_cambiata" : "ui.fm_azione_di_serie") : "")
                                       + (!a.available ? "  · " + Core.tr("ui.fm_azione_manca_programma") : "")
-                                color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                                color: Core.c.text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                             }
                             Text {
                                 width: parent.width; elide: Text.ElideRight
                                 text: (a.patterns || []).concat(a.mime || []).join(" ") + "  →  " + a.command
-                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                             }
                         }
                         Row {
@@ -469,7 +469,7 @@ Item {
                     Text {
                         anchors { left: parent.left; leftMargin: 170; right: parent.right; verticalCenter: parent.verticalCenter }
                         text: o.erroreAzioni; elide: Text.ElideRight
-                        color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        color: Core.c.critical; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                 }
 
@@ -494,7 +494,7 @@ Item {
                             wrapMode: Text.Wrap
                             text: riga ? riga[tasto ? 0 : 1] : ""
                             color: tasto ? Core.c.accent : Core.c.text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                         }
                     }
                 }
@@ -505,7 +505,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_opz_tema")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
             }
         }

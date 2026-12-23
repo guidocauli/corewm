@@ -54,7 +54,7 @@ Item {
             text: d.titolo.toUpperCase()
             elide: Text.ElideRight
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
+            font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles", "", 3); font.bold: true
         }
         Text {
             id: sotto
@@ -62,7 +62,7 @@ Item {
             text: d.mostrato ? d.mostrato.description : ""
             elide: Text.ElideMiddle
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Rectangle {
             anchors { left: parent.left; right: parent.right; top: sotto.bottom; bottom: piede.top; margins: 18; topMargin: 12; bottomMargin: 12 }
@@ -88,7 +88,7 @@ Item {
                     text: d.mostrato ? (d.mostrato.output || "") : ""
                     color: Core.c.text
                     selectionColor: Core.alfa(Core.c.accent, 0.4)
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     textFormat: TextEdit.PlainText
                 }
             }
@@ -105,7 +105,7 @@ Item {
                       : d.mostrato.state === "cancelled" ? Core.tr("ui.fm_azione_annullata")
                       : (d.mostrato.error || Core.tr("ui.fm_azione_errore"))
                 color: d.mostrato && d.mostrato.state === "error" ? Core.c.critical : d.mostrato && d.mostrato.state === "done" ? Core.c.accent : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             Row {
                 id: bottoni

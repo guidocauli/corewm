@@ -50,14 +50,14 @@ Column {
                     elide: Text.ElideRight
                     text: lt.p.trackTitle || lt.p.identity
                     color: Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.DemiBold
+                    font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.weight: Font.DemiBold
                 }
                 Text {
                     width: parent.width
                     elide: Text.ElideRight
                     text: [lt.p.trackArtist, lt.p.identity].filter(x => !!x).join(" · ")
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                    font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                 }
                 Row {
                     spacing: 6

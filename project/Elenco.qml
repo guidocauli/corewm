@@ -175,7 +175,7 @@ FocusScope {
             anchors { left: casella.right; leftMargin: 10; verticalCenter: parent.verticalCenter }
             visible: el.albero
             text: r.t.wbs || ""
-            color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         // titolo (o il campo per cambiarlo)
         Item {
@@ -190,7 +190,7 @@ FocusScope {
                 elide: Text.ElideRight
                 color: r.chiusa ? Core.c.dim_text : Core.c.text
                 font.strikeout: r.t.status === "cancelled"
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                 font.weight: r.t.children > 0 && el.albero ? Font.Bold : Font.Normal
             }
             Row {
@@ -200,10 +200,10 @@ FocusScope {
                 visible: el.inModifica !== r.tid
                 Text { visible: !!r.t.blocked; text: "⛓"; color: Core.c.maintenance; font.pixelSize: Core.px(12, "text") }
                 Text { visible: !!r.t.repeat; text: "↻"; color: Core.c.dim_text; font.pixelSize: Core.px(12, "text") }
-                Text { visible: r.t.priority > 0 && r.t.priority < 3 && !r.chiusa; text: "!".repeat(r.t.priority); color: Core.c.maintenance; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); font.bold: true }
+                Text { visible: r.t.priority > 0 && r.t.priority < 3 && !r.chiusa; text: "!".repeat(r.t.priority); color: Core.c.maintenance; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); font.bold: true }
                 Repeater {
                     model: (r.t.tags || []).slice(0, 3)
-                    Text { required property string modelData; text: "#" + modelData; color: Core.alfa(Core.coloreDi(modelData), 0.9); font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                    Text { required property string modelData; text: "#" + modelData; color: Core.alfa(Core.coloreDi(modelData), 0.9); font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
                 }
             }
             Loader {
@@ -218,7 +218,7 @@ FocusScope {
                         verticalAlignment: TextInput.AlignVCenter
                         text: r.t.title
                         color: Core.c.text; selectionColor: Core.alfa(Core.c.accent, 0.4)
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                         clip: true; selectByMouse: true
                         Component.onCompleted: { forceActiveFocus(); selectAll() }
                         function fine(salva) {
@@ -246,14 +246,14 @@ FocusScope {
                 text: r.t.project_name || ""
                 width: Math.min(implicitWidth, 150); elide: Text.ElideRight
                 color: Core.alfa(r.t.project_color || Core.coloreDi(r.t.project || ""), 0.9)
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                 anchors.verticalCenter: parent.verticalCenter
             }
             Text {
                 visible: r.t.hours > 0 && lista.width > 520
                 text: Core.ore(r.t.hours) + (r.t.estimate > 0 ? "/" + Core.ore(r.t.estimate) : "")
                 color: r.t.estimate > 0 && r.t.hours > r.t.estimate ? Core.c.maintenance : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 anchors.verticalCenter: parent.verticalCenter
             }
             Item {
@@ -270,7 +270,7 @@ FocusScope {
                 text: Core.dataBreve(r.t.due)
                 width: 70; horizontalAlignment: Text.AlignRight
                 color: r.t.overdue ? Core.c.critical : r.t.due === Core.oggiIso(0) ? Core.c.maintenance : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 anchors.verticalCenter: parent.verticalCenter
             }
         }

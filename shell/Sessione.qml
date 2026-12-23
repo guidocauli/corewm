@@ -72,7 +72,7 @@ Rectangle {
             wrapMode: Text.Wrap
             text: Core.tr(sessione.salva ? "ui.sessione_domanda_salva" : "ui.sessione_domanda")
             color: Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
         }
         Row {
             id: fila
@@ -122,7 +122,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr("ui.sessione_salva")
                     color: sessione.salva ? Core.c.text : Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                 }
             }
             MouseArea {

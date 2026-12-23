@@ -56,7 +56,7 @@ Column {
                 elide: Text.ElideMiddle
                 text: riga.modelData.description
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             Text {
                 x: 12; y: 22
@@ -81,7 +81,7 @@ Column {
                     return t
                 }
                 color: riga.errore ? Core.c.critical : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
             }
             Pulsante {
                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }

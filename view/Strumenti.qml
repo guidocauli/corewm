@@ -129,7 +129,7 @@ Rectangle {
                 Row {
                     required property var modelData
                     spacing: 10
-                    Text { width: 100; text: Core.tr(modelData.t); color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); anchors.verticalCenter: parent.verticalCenter }
+                    Text { width: 100; text: Core.tr(modelData.t); color: Core.c.text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles"); anchors.verticalCenter: parent.verticalCenter }
                     Cursore {
                         width: 200; da: -1; a: 1; zero: 0
                         valore: sb.w.editor ? sb.w.editor.st.reg[modelData.k] : 0

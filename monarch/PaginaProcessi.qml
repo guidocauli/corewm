@@ -69,7 +69,7 @@ Item {
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 clip: true
                 onTextChanged: pag.filtro = text
                 Keys.onEscapePressed: text = ""
@@ -81,7 +81,7 @@ Item {
         Testo {
             text: Core.tr("ui.mo_processi_mostrati", pag.elenco.length)
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
     }
 
@@ -120,7 +120,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr(parent.modelData.key).toUpperCase() + (pag.ordine === parent.modelData.id ? (pag.giu ? " ▾" : " ▴") : "")
                     color: pag.ordine === parent.modelData.id ? Core.c.accent : Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                    font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -151,22 +151,22 @@ Item {
             Row {
                 x: 6
                 anchors.verticalCenter: parent.verticalCenter
-                Testo { width: 70; text: riga.modelData.pid; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                Testo { width: 70; text: riga.modelData.pid; color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
                 Testo {
                     width: pag.largNome; elide: Text.ElideRight
                     text: (riga.modelData.livello ? "  ".repeat(riga.modelData.livello) + "└ " : "") + riga.modelData.name
                           + (riga.modelData.cmd && riga.modelData.cmd !== riga.modelData.name ? "   " + riga.modelData.cmd : "")
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     textFormat: Text.PlainText
                     maximumLineCount: 1
                 }
-                Testo { visible: pag.mostra("user"); width: 100; elide: Text.ElideRight; text: riga.modelData.user; color: riga.modelData.user === pag.io ? Core.c.accent : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-                Testo { width: 70; text: riga.modelData.cpu.toFixed(1); color: riga.modelData.cpu > 50 ? Core.c.critical : Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-                Testo { width: 90; text: Core.misura(riga.modelData.rss); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-                Testo { visible: pag.mostra("threads"); width: 60; text: riga.modelData.threads; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-                Testo { visible: pag.mostra("nice"); width: 50; text: riga.modelData.nice; color: riga.modelData.nice !== 0 ? Core.c.accent : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-                Testo { visible: pag.mostra("state"); width: 50; text: riga.modelData.state; color: riga.modelData.state === "Z" || riga.modelData.state === "D" ? Core.c.critical : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                Testo { visible: pag.mostra("user"); width: 100; elide: Text.ElideRight; text: riga.modelData.user; color: riga.modelData.user === pag.io ? Core.c.accent : Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+                Testo { width: 70; text: riga.modelData.cpu.toFixed(1); color: riga.modelData.cpu > 50 ? Core.c.critical : Core.c.text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+                Testo { width: 90; text: Core.misura(riga.modelData.rss); color: Core.c.text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+                Testo { visible: pag.mostra("threads"); width: 60; text: riga.modelData.threads; color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+                Testo { visible: pag.mostra("nice"); width: 50; text: riga.modelData.nice; color: riga.modelData.nice !== 0 ? Core.c.accent : Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+                Testo { visible: pag.mostra("state"); width: 50; text: riga.modelData.state; color: riga.modelData.state === "Z" || riga.modelData.state === "D" ? Core.c.critical : Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
             }
             // la pressione sceglie la riga e passa oltre: il testo sotto resta selezionabile
             MouseArea { anchors.fill: parent; onPressed: (m) => { pag.scelto = riga.modelData.pid; m.accepted = false } }
@@ -183,7 +183,7 @@ Item {
             width: 220; elide: Text.ElideRight
             text: pag.proc ? pag.proc.pid + " · " + pag.proc.name : Core.tr("ui.mo_nessun_processo")
             color: Core.c.accent
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         Pulsante { implicitHeight: Core.alto(30); dimensione: 12; testo: Core.tr("ui.mo_termina"); onPremuto: pag.segnale("TERM") }
         Pulsante { implicitHeight: Core.alto(30); dimensione: 12; colore: Core.c.critical; contorno: true; testo: Core.tr("ui.mo_uccidi"); onPremuto: pag.segnale("KILL") }
@@ -192,7 +192,7 @@ Item {
             testo: Core.tr(pag.proc && pag.proc.state === "T" ? "ui.mo_riprendi" : "ui.mo_sospendi")
             onPremuto: pag.segnale(pag.proc && pag.proc.state === "T" ? "CONT" : "STOP")
         }
-        Testo { text: Core.tr("ui.mo_priorita"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles") }
+        Testo { text: Core.tr("ui.mo_priorita"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles") }
         Repeater {
             model: [-10, -5, 0, 5, 10, 19]
             Pulsante {

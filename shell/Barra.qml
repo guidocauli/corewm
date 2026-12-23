@@ -128,7 +128,7 @@ PanelWindow {
                 wrapMode: Text.Wrap
                 text: suggerimento.testo
                 color: Core.c.text
-                font.family: Core.fam("bar", "text"); font.pixelSize: Core.px(12, "bar", "text")
+                font.family: Core.car(12, "bar", "text"); font.pixelSize: Core.px(12, "bar", "text"); font.hintingPreference: Core.nitido(12, "bar", "text"); font.letterSpacing: Core.passo(12, "bar", "text")
             }
         }
     }
@@ -281,7 +281,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: String(lanciatore.modelData).charAt(0).toUpperCase()
                         color: Core.c.dim_text
-                        font.family: Core.fam("bar", "titles"); font.pixelSize: Core.px(14, "bar", "titles"); font.bold: true
+                        font.family: Core.car(14, "bar", "titles"); font.pixelSize: Core.px(14, "bar", "titles"); font.hintingPreference: Core.nitido(14, "bar", "titles"); font.letterSpacing: Core.passo(14, "bar", "titles"); font.bold: true
                     }
                     MouseArea {
                         id: areaL
@@ -477,8 +477,10 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             text: parent.valore
             color: parent.colore
-            font.family: Core.fam("bar", "text")
+            font.family: Core.car(13, "bar", "text")
             font.pixelSize: Core.px(13, "bar", "text")
+            font.hintingPreference: Core.nitido(13, "bar", "text")
+            font.letterSpacing: Core.passo(13, "bar", "text")
         }
     }
 
@@ -627,7 +629,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     text: tas.l ? (tas.l.code || tas.l.name.slice(0, 2)).toUpperCase() + (tas.l.variant ? "·" + tas.l.variant.slice(0, 4) : "") : ""
                     color: Core.c.accent
-                    font.family: Core.fam("bar", "titles"); font.pixelSize: Core.px(11, "bar", "titles"); font.bold: true; font.letterSpacing: 1
+                    font.family: Core.car(11, "bar", "titles"); font.pixelSize: Core.px(11, "bar", "titles"); font.hintingPreference: Core.nitido(11, "bar", "titles"); font.letterSpacing: Core.passo(11, "bar", "titles", 1); font.bold: true
                 }
             }
             MenuNext {
@@ -820,7 +822,7 @@ PanelWindow {
                     : Core.regConto > 0 ? "● REC " + Core.regConto + "…"
                     : "● REC " + Math.floor(secondi / 60) + ":" + String(secondi % 60).padStart(2, "0") + (Core.registrazione.audio ? " ♪" : "")
                 color: Core.c.critical
-                font.family: Core.fam("bar", "text"); font.pixelSize: Core.px(13, "bar", "text"); font.weight: Font.Bold
+                font.family: Core.car(13, "bar", "text"); font.pixelSize: Core.px(13, "bar", "text"); font.hintingPreference: Core.nitido(13, "bar", "text"); font.letterSpacing: Core.passo(13, "bar", "text"); font.weight: Font.Bold
                 QtObject { id: orologioRec; property date adesso: new Date() }
                 // solo durante la registrazione: un ridisegno al secondo
                 Timer { interval: 1000; running: Core.registrazione.active; repeat: true; triggeredOnStart: true; onTriggered: orologioRec.adesso = new Date() }
@@ -840,7 +842,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "⇄ " + attivi.length
                 color: Core.c.accent
-                font.family: Core.fam("bar", "text"); font.pixelSize: Core.px(13, "bar", "text"); font.weight: Font.Bold
+                font.family: Core.car(13, "bar", "text"); font.pixelSize: Core.px(13, "bar", "text"); font.hintingPreference: Core.nitido(13, "bar", "text"); font.letterSpacing: Core.passo(13, "bar", "text"); font.weight: Font.Bold
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -858,8 +860,10 @@ PanelWindow {
         id: cOra
         Text {
             color: Core.c.accent
-            font.family: Core.fam("bar", "text")
+            font.family: Core.car(14, "bar", "text")
             font.pixelSize: Core.px(14, "bar", "text")
+            font.hintingPreference: Core.nitido(14, "bar", "text")
+            font.letterSpacing: Core.passo(14, "bar", "text")
             font.weight: Font.DemiBold
             text: Qt.formatDateTime(orologio.date, "hh:mm")
             HoverHandler {

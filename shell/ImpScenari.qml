@@ -16,13 +16,13 @@ Item {
         Text {
             text: Core.tr("ui.scenari_salva_attuale")
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold; font.letterSpacing: 2
+            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles", "", 2); font.weight: Font.Bold
         }
         Text {
             width: parent.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.scenari_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Row {
             spacing: 8
@@ -80,14 +80,14 @@ Item {
                     width: parent.width; elide: Text.ElideRight
                     text: rs.modelData.name + (rs.modelData.description ? "  ·  " + rs.modelData.description : "")
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                    font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                 }
                 Text {
                     width: parent.width; elide: Text.ElideRight
                     text: Core.tr("ui.scenario_passi", (rs.modelData.steps || []).length) + "  ·  "
                           + Core.tr(rs.modelData.local ? "ui.scenario_locale" : "ui.scenario_da_file")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                 }
             }
             Row {
@@ -120,6 +120,6 @@ Item {
         width: parent.width; wrapMode: Text.WordWrap
         text: Core.tr("ui.scenari_vuoto")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
     }
 }

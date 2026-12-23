@@ -10,7 +10,7 @@ Column {
     Text {
         text: Core.tr(t.testo)
         color: Core.c.accent
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.weight: Font.Bold; font.letterSpacing: 3
+        font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles", "", 3); font.weight: Font.Bold
     }
     Rectangle { width: t.width; height: 1; color: Core.alfa(Core.c.accent, 0.4) }
 }

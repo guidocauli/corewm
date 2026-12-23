@@ -132,7 +132,7 @@ FloatingWindow {
             wrapMode: Text.WordWrap
             text: Core.tr("ui.impostazioni_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
         }
 
         // --- briciole e collegamenti ---
@@ -154,7 +154,7 @@ FloatingWindow {
                     required property var modelData
                     text: Core.tr(modelData[0]) + " ›"
                     color: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     font.underline: am.containsMouse
                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.modelData[1]() }
                 }
@@ -186,7 +186,7 @@ FloatingWindow {
             elide: Text.ElideRight
             text: Core.errore ? Core.tr("ui.errore", Core.errore) : ""
             color: Core.c.critical
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
     }
 
@@ -249,7 +249,7 @@ FloatingWindow {
                         Text {
                             text: Core.tr(scelta.modelData.label)
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                         }
                         Flow {
                             width: colGen.width
@@ -269,7 +269,7 @@ FloatingWindow {
                             wrapMode: Text.Wrap
                             text: Core.tr(scelta.modelData.aiuto)
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                         }
                     }
                 }
@@ -280,7 +280,7 @@ FloatingWindow {
                     Text {
                         text: Core.tr("ui.opt_cassetti")
                         color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                     }
                     Repeater {
                         model: Core.cassetti
@@ -310,7 +310,7 @@ FloatingWindow {
                         wrapMode: Text.Wrap
                         text: Core.tr("ui.opt_cassetti_aiuto")
                         color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                        font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                     }
                 }
                 // valori numerici: cursori a scorrimento
@@ -431,7 +431,7 @@ FloatingWindow {
                 Text {
                     text: Core.tr("ui.opt_schema")
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                 }
                 Row {
                     spacing: 8
@@ -452,7 +452,7 @@ FloatingWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Core.tr("ui.opt_tema")
                         color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                     }
                     Pulsante {
                         implicitHeight: Core.alto(26); dimensione: 11
@@ -478,7 +478,7 @@ FloatingWindow {
                                 x: 14; y: 12
                                 text: scheda.modelData.title
                                 color: scheda.modelData.colors.text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold
+                                font.family: Core.car(16, "titles"); font.pixelSize: Core.px(16, "titles"); font.hintingPreference: Core.nitido(16, "titles"); font.letterSpacing: Core.passo(16, "titles"); font.weight: Font.Bold
                             }
                             Row {
                                 x: 14; y: Core.alto(48)
@@ -498,7 +498,7 @@ FloatingWindow {
                                 anchors { right: parent.right; bottom: parent.bottom; margins: 10 }
                                 text: Core.tr("ui.schema_" + (scheda.modelData.scheme || "dark")).toUpperCase()
                                 color: scheda.modelData.colors.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                                font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -528,13 +528,13 @@ FloatingWindow {
                 Text {
                     text: Core.tr("ui.opt_colori_tema")
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                 }
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap
                     text: Core.tr("ui.opt_colori_tema_aiuto")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Repeater {
                     model: [{ key: "primary_color", title: "ui.colore_primario", del_tema: "accent" },
@@ -563,7 +563,7 @@ FloatingWindow {
                                 text: Core.tr(sceltaColore.modelData.title) + "  ·  "
                                       + (sceltaColore.scelto ? sceltaColore.scelto : Core.tr("ui.colore_del_tema"))
                                 color: Core.c.text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                                font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                             }
                         }
                         Flow {
@@ -655,13 +655,13 @@ FloatingWindow {
                                     x: 46; anchors.verticalCenter: parent.verticalCenter
                                     text: Core.tr("ui.tav_" + voceTav.modelData[0])
                                     color: Core.c.text
-                                    font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                                    font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                                 }
                                 Text {
                                     x: 230; anchors.verticalCenter: parent.verticalCenter
                                     text: voceTav.attuale + "  ·  " + (voceTav.scelto ? Core.tr("ui.tav_scelto") : Core.tr("ui.colore_del_tema"))
                                     color: voceTav.scelto ? Core.c.accent : Core.c.dim_text
-                                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                                 }
                                 Row {
                                     anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
@@ -743,7 +743,7 @@ FloatingWindow {
                 Text {
                     text: Core.tr("ui.opt_lingua")
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                 }
                 Flow {
                     width: parent.width
@@ -786,14 +786,14 @@ FloatingWindow {
                 Text {
                     text: Core.tr("ui.app_nell_anello")
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                 }
                 Text {
                     visible: app.scelte.length === 0
                     width: parent.width; wrapMode: Text.WordWrap
                     text: Core.tr("ui.app_vuoto")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 ListView {
                     BarraScorrimento {}
@@ -821,13 +821,13 @@ FloatingWindow {
                                 elide: Text.ElideRight
                                 text: app.nome(sc.modelData)
                                 color: app.installata(sc.modelData) ? Core.c.text : Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.weight: Font.DemiBold
+                                font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles"); font.weight: Font.DemiBold
                             }
                             Text {
                                 visible: !app.installata(sc.modelData)
                                 text: Core.tr("ui.app_non_installata")
                                 color: Core.c.maintenance
-                                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                             }
                         }
                         Row {
@@ -891,7 +891,7 @@ FloatingWindow {
                             elide: Text.ElideRight
                             text: inst.modelData.name
                             color: Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles")
+                            font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles")
                         }
                         MouseArea { id: areaInst; anchors.fill: parent; hoverEnabled: true }
                         Pulsante {
@@ -998,7 +998,7 @@ FloatingWindow {
                     elide: Text.ElideRight
                     text: sb.dati ? sb.dati.text : ""
                     color: Core.c.background
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
+                    font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.weight: Font.Bold
                 }
             }
             // maniglia: tenendo premuto e muovendo si trascina l'elemento
@@ -1041,7 +1041,7 @@ FloatingWindow {
                         width: parent.width; wrapMode: Text.WordWrap
                         text: Core.tr("ui.barra_aiuto")
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
 
                     // le tre zone
@@ -1076,7 +1076,7 @@ FloatingWindow {
                                 Text {
                                     text: Core.tr("ui.zona_" + zonaCol.modelData).toUpperCase()
                                     color: Core.c.accent
-                                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                                 }
                                 Repeater {
                                     model: sb.b[zonaCol.modelData]
@@ -1118,7 +1118,7 @@ FloatingWindow {
                                             elide: Text.ElideRight
                                             text: Core.tr("ui.comp_" + comp.modelData)
                                             color: Core.c.text
-                                            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                                            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                                         }
                                         Row {
                                             id: comandiZ
@@ -1146,7 +1146,7 @@ FloatingWindow {
                                     visible: sb.b[zonaCol.modelData].length === 0
                                     text: Core.tr("ui.zona_vuota")
                                     color: Core.c.dim_text
-                                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                                 }
                             }
                             }
@@ -1179,7 +1179,7 @@ FloatingWindow {
                             Text {
                                 text: Core.tr("ui.barra_assenti")
                                 color: Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                                font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                             }
                             Flow {
                                 width: parent.width; spacing: 6
@@ -1196,7 +1196,7 @@ FloatingWindow {
                                             Maniglia { dati: ({ type: "comp", value: assente.modelData, text: Core.tr("ui.comp_" + assente.modelData) }) }
                                             text: Core.tr("ui.comp_" + assente.modelData)
                                             color: Core.c.text
-                                            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                                            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                                         }
                                         Repeater {
                                             model: sb.zone
@@ -1217,7 +1217,7 @@ FloatingWindow {
                     Text {
                         text: Core.tr("ui.comp_launchers").toUpperCase()
                         color: Core.c.accent
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                     }
                     Row {
                         width: parent.width
@@ -1229,7 +1229,7 @@ FloatingWindow {
                                 visible: sb.b.launchers.length === 0
                                 text: Core.tr("ui.lanciatori_vuoto")
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                             }
                             Repeater {
                                 model: sb.b.launchers
@@ -1269,7 +1269,7 @@ FloatingWindow {
                                         elide: Text.ElideRight
                                         text: lanc.e ? lanc.e.name : lanc.modelData
                                         color: lanc.e ? Core.c.text : Core.c.dim_text
-                                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                                     }
                                     Row {
                                         id: comL
@@ -1317,7 +1317,7 @@ FloatingWindow {
                                         elide: Text.ElideRight
                                         text: trovata.modelData.name
                                         color: Core.c.text
-                                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                                     }
                                     MouseArea { id: areaT; anchors.fill: parent; hoverEnabled: true }
                                     Pulsante {

@@ -116,7 +116,7 @@ Item {
             wrapMode: Text.Wrap
             text: riga.etichetta
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
+            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 1)
         }
         Item { id: posto; x: 160; width: riga.width - 160; height: childrenRect.height }
     }
@@ -142,14 +142,14 @@ Item {
                 width: parent.width; elide: Text.ElideRight
                 text: (vc.k.uids || []).join("  ·  ") || vc.k.keyid
                 color: Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
             }
             Text {
                 width: parent.width; elide: Text.ElideRight
                 text: d.gruppi(vc.k.fingerprint) + "  ·  " + vc.k.algo
                       + (vc.k.expires ? "  ·  " + Core.tr("ui.fm_pgp_scade", Qt.formatDate(new Date(vc.k.expires * 1000), "d MMM yyyy")) : "")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
             }
         }
         Text {
@@ -157,7 +157,7 @@ Item {
             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
             text: d.stato(vc.k).t
             color: d.stato(vc.k).c
-            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
         }
     }
 
@@ -171,7 +171,7 @@ Item {
             x: 20; y: 18
             text: "OPENPGP"
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
+            font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles", "", 3); font.bold: true
         }
         // sezioni
         Row {
@@ -187,7 +187,7 @@ Item {
                         anchors.centerIn: parent
                         text: Core.tr("ui.fm_pgp_sez_" + parent.modelData)
                         color: d.sezione === parent.modelData ? Core.c.accent : (zonaSez.containsMouse ? Core.c.text : Core.c.dim_text)
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                     }
                     Rectangle {
                         anchors.bottom: parent.bottom
@@ -218,7 +218,7 @@ Item {
                     elide: Text.ElideRight
                     text: d.percorsi.length ? d.percorsi.map(d.nomeDi).join(", ") : Core.tr("ui.fm_pgp_niente")
                     color: d.percorsi.length ? Core.c.text : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
 
                 // ------------------------------------------------- cifra
@@ -226,7 +226,7 @@ Item {
                     visible: d.sezione === "cifra"
                     text: Core.tr("ui.fm_pgp_destinatari", d.quanteScelte)
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 1)
                 }
                 CampoTesto {
                     id: cerca
@@ -298,7 +298,7 @@ Item {
                         wrapMode: Text.Wrap
                         text: d.caricando ? "…" : Core.tr("ui.fm_pgp_nessuna_chiave")
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                 }
                 Riga {
@@ -351,7 +351,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr(d.sezione === "cifra" ? "ui.fm_pgp_nota_cifra" : "ui.fm_pgp_nota_decifra")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
 
                 // ------------------------------------------------ chiavi
@@ -361,7 +361,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_pgp_nota_chiavi")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Riga {
                     visible: d.sezione === "chiavi"
@@ -394,7 +394,7 @@ Item {
                             wrapMode: Text.Wrap
                             text: Core.tr("ui.fm_pgp_nuova_nota")
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                         }
                     }
                 }
@@ -405,7 +405,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: d.esito
                     color: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 Text {
                     visible: d.errore !== ""
@@ -413,7 +413,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: d.errore
                     color: Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
             }
         }

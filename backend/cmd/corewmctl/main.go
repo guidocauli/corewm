@@ -1224,6 +1224,9 @@ func run(cmd string, args []string) error {
 		if err != nil {
 			return err
 		}
+		if t.Grid = fonts.FindGrid(); t.Grid != nil {
+			t.Grid.Scale = commonScale()
+		}
 		return printJSON(t)
 
 	case "apps":

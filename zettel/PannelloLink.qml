@@ -53,7 +53,7 @@ Item {
         Text {
             x: 12; anchors.verticalCenter: parent.verticalCenter
             text: Core.tr("ui.zk_grafo_locale").toUpperCase(); color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2; font.weight: Font.Bold
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles", "", 2); font.weight: Font.Bold
         }
         Row {
             anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -115,7 +115,7 @@ Item {
                             text: p.riga(modelData, Core.c.accent)
                             wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                             bottomPadding: 5
                             MouseArea {
                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -169,7 +169,7 @@ Item {
                                 text: p.riga(rm.modelData, Core.c.maintenance)
                                 wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                                 color: Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                                font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     onClicked: { Core.apri(mz.modelData.id); p.finestra.vaiAllaRiga(mz.modelData.id, rm.modelData.line) }
@@ -196,13 +196,13 @@ Item {
         Text {
             x: 12; y: 12
             text: parent.titolo.toUpperCase(); color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2; font.weight: Font.Bold
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles", "", 2); font.weight: Font.Bold
         }
         Text {
             visible: parent.vuoto !== ""
             x: 12; y: 32
             text: parent.vuoto; color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
     }
     component Voce: Rectangle {
@@ -219,13 +219,13 @@ Item {
             text: (vv.rotto ? "? " : "") + vv.testo; elide: Text.ElideRight
             textFormat: Text.PlainText
             color: vv.rotto ? Core.c.maintenance : Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
         }
         Text {
             id: dt
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             text: vv.dettaglio; color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles")
+            font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles")
         }
         MouseArea { id: vma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: vv.scelta() }
     }

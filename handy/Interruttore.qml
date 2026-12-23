@@ -41,7 +41,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: i.testo
             color: Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
         }
     }
     MouseArea {

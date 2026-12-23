@@ -31,7 +31,7 @@ Item {
             wrapMode: Text.WordWrap
             text: Core.tr("ui.in_temi_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         // esportazione: percorso modificabile
         Row {
@@ -105,7 +105,7 @@ Item {
                             elide: Text.ElideRight
                             text: scheda.modelData.title || scheda.modelData.name
                             color: scheda.attivo ? Core.c.accent : Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(15, "titles"); font.weight: Font.Bold
+                            font.family: Core.car(15, "titles"); font.pixelSize: Core.px(15, "titles"); font.hintingPreference: Core.nitido(15, "titles"); font.letterSpacing: Core.passo(15, "titles"); font.weight: Font.Bold
                         }
                         Testo {
                             width: parent.width
@@ -115,7 +115,7 @@ Item {
                                    Core.tr(scheda.modelData.user ? (scheda.modelData.builtin ? "ui.in_proprio_sopra" : "ui.in_proprio") : "ui.in_di_serie"),
                                    scheda.attivo ? Core.tr("ui.in_attivo_ora") : ""].filter(x => x).join(" · ")
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                         }
                     }
                     Flow {

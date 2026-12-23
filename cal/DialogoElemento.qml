@@ -240,12 +240,12 @@ Item {
                         text: d.orig ? (d.tipo === "todo" ? Core.tr("ui.cal_modifica_attivita") : Core.tr("ui.cal_modifica_evento"))
                                      : (d.tipo === "todo" ? Core.tr("ui.cal_nuova_attivita") : Core.tr("ui.cal_nuovo_evento"))
                         color: Core.c.accent
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
+                        font.family: Core.car(16, "titles"); font.pixelSize: Core.px(16, "titles"); font.hintingPreference: Core.nitido(16, "titles"); font.letterSpacing: Core.passo(16, "titles", "", 1); font.weight: Font.Bold
                     }
                     Text {
                         visible: d.sola
                         text: "🔒 " + Core.tr("ui.cal_sola_lettura"); color: Core.c.maintenance
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                     }
                 }
                 // nuovo: evento o attività
@@ -269,7 +269,7 @@ Item {
                     Column {
                         width: (parent.width - 12) / 2
                         spacing: 5
-                        Text { text: Core.tr("ui.cal_calendario"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+                        Text { text: Core.tr("ui.cal_calendario"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                         Tendina {
                             width: parent.width
                             voci: d.vociCalendario
@@ -330,7 +330,7 @@ Item {
                     Column {
                         width: (parent.width - 12) / 2
                         spacing: 5
-                        Text { text: Core.tr("ui.cal_ripeti"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+                        Text { text: Core.tr("ui.cal_ripeti"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                         Tendina {
                             width: parent.width
                             voci: d.vociRicorrenza
@@ -342,7 +342,7 @@ Item {
                         width: (parent.width - 12) / 2
                         spacing: 5
                         visible: d.tipo === "event" || !!dataI.testo
-                        Text { text: Core.tr("ui.cal_promemoria"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+                        Text { text: Core.tr("ui.cal_promemoria"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                         Tendina {
                             width: parent.width
                             voci: d.vociPromemoria
@@ -367,7 +367,7 @@ Item {
                     Column {
                         width: (parent.width - 12) / 2
                         spacing: 5
-                        Text { text: Core.tr("ui.cal_priorita"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+                        Text { text: Core.tr("ui.cal_priorita"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                         Tendina {
                             width: parent.width
                             voci: d.vociPriorita
@@ -404,7 +404,7 @@ Item {
                 Column {
                     width: parent.width
                     spacing: 5
-                    Text { text: Core.tr("ui.cal_note"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+                    Text { text: Core.tr("ui.cal_note"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                     Smussato {
                         width: parent.width; height: 110; smusso: 7
                         riempimento: Core.c.surface
@@ -424,7 +424,7 @@ Item {
                                 selectionColor: Core.alfa(Core.c.accent, 0.4)
                                 selectByMouse: true
                                 readOnly: d.sola
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                                 onCursorRectangleChanged: {
                                     if (cursorRectangle.y < fn.contentY) fn.contentY = cursorRectangle.y
                                     else if (cursorRectangle.y + cursorRectangle.height > fn.contentY + fn.height) fn.contentY = cursorRectangle.y + cursorRectangle.height - fn.height
@@ -439,7 +439,7 @@ Item {
                     text: d.orig && d.orig.url ? "<a href=\"" + d.orig.url + "\">" + d.orig.url + "</a>" : ""
                     textFormat: Text.StyledText
                     linkColor: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     onLinkActivated: l => Qt.openUrlExternally(l)
                 }
             }

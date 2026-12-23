@@ -36,6 +36,7 @@ ShellRoot {
 
     FloatingWindow {
         id: finestra
+        onDevicePixelRatioChanged: Core.griglia.finestra = devicePixelRatio
         title: Quickshell.env("COREWM_SCEGLI_TITOLO") || Core.tr(radice.modo === "cartella" ? "ui.file_scegli_cartella" : radice.modo === "salva" ? "ui.file_salva" : "ui.file_scegli")
         color: Core.c.background
         implicitWidth: 900

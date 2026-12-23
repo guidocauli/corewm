@@ -51,7 +51,7 @@ Item {
             Text {
                 text: d.cal ? Core.tr("ui.cal_modifica_calendario") : Core.tr("ui.cal_nuovo_calendario")
                 color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.car(16, "titles"); font.pixelSize: Core.px(16, "titles"); font.hintingPreference: Core.nitido(16, "titles"); font.letterSpacing: Core.passo(16, "titles", "", 1); font.weight: Font.Bold
             }
             CampoTesto {
                 id: nome
@@ -64,7 +64,7 @@ Item {
             }
             Text {
                 text: Core.tr("ui.cal_colore"); color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
             }
             Row {
                 spacing: 8
@@ -85,7 +85,7 @@ Item {
                 visible: d.chiedeConferma
                 text: Core.tr("ui.cal_elimina_calendario_testo", d.cal ? d.cal.name : "")
                 color: Core.c.critical
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
             }
             Item {
                 width: parent.width; height: Core.alto(34)

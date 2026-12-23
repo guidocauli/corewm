@@ -20,7 +20,7 @@ Flickable {
             visible: !pag.s
             text: Core.tr("ui.mo_in_lettura")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         Flow {
             visible: !!pag.s
@@ -39,7 +39,7 @@ Flickable {
                     width: parent.width; elide: Text.ElideRight
                     text: pag.s ? Core.percento(pag.s.cpu.total) + " · " + pag.s.cpu.model + " · " + Core.tr("ui.mo_carico", pag.s.load.map(x => x.toFixed(2)).join("  ")) : ""
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Grafico { width: parent.width; height: 120; valori: Core.storiaCpu; massimo: 100 }
                 Flow {
@@ -57,7 +57,7 @@ Flickable {
                                 x: 4; y: 2
                                 text: nucleo.index + " · " + Math.round(nucleo.modelData) + "%"
                                 color: Core.c.text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(9, "text")
+                                font.family: Core.car(9, "text"); font.pixelSize: Core.px(9, "text"); font.hintingPreference: Core.nitido(9, "text"); font.letterSpacing: Core.passo(9, "text")
                             }
                         }
                     }
@@ -76,7 +76,7 @@ Flickable {
                     width: parent.width; elide: Text.ElideRight
                     text: pag.s ? Core.tr("ui.mo_memoria_uso", Core.misura(pag.s.memory.used), Core.misura(pag.s.memory.total), Core.misura(pag.s.memory.cached)) : ""
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Grafico { width: parent.width; height: 120; valori: Core.storiaMem; massimo: 100; colore: Core.c.critical }
                 BarraUso {
@@ -95,7 +95,7 @@ Flickable {
                 Testo {
                     text: pag.s ? Core.tr("ui.mo_processi_n", pag.s.processes_total, pag.s.threads_total) : ""
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
             }
         }
@@ -112,7 +112,7 @@ Flickable {
                     width: parent.width; elide: Text.ElideRight
                     text: Core.tr("ui.mo_rete_uso", Core.velocita(Core.storiaRx[Core.storiaRx.length - 1] || 0), Core.velocita(Core.storiaTx[Core.storiaTx.length - 1] || 0))
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Grafico { width: parent.width; height: 100; valori: Core.storiaRx; valori2: Core.storiaTx }
                 Repeater {
@@ -121,10 +121,10 @@ Flickable {
                         required property var modelData
                         readonly property real c: (pag.largo - 30) / 4
                         spacing: 10
-                        Testo { width: c; elide: Text.ElideRight; text: (modelData.up ? "● " : "○ ") + modelData.name; color: modelData.up ? Core.c.accent : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-                        Testo { width: c; elide: Text.ElideRight; text: "↓ " + Core.velocita(modelData.rx_rate); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-                        Testo { width: c; elide: Text.ElideRight; text: "↑ " + Core.velocita(modelData.tx_rate); color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-                        Testo { width: c; elide: Text.ElideRight; text: Core.misura(modelData.rx_total) + " / " + Core.misura(modelData.tx_total); color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(10, "text") }
+                        Testo { width: c; elide: Text.ElideRight; text: (modelData.up ? "● " : "○ ") + modelData.name; color: modelData.up ? Core.c.accent : Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+                        Testo { width: c; elide: Text.ElideRight; text: "↓ " + Core.velocita(modelData.rx_rate); color: Core.c.text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+                        Testo { width: c; elide: Text.ElideRight; text: "↑ " + Core.velocita(modelData.tx_rate); color: Core.c.critical; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+                        Testo { width: c; elide: Text.ElideRight; text: Core.misura(modelData.rx_total) + " / " + Core.misura(modelData.tx_total); color: Core.c.dim_text; font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text") }
                     }
                 }
             }
@@ -137,7 +137,7 @@ Flickable {
                     width: parent.width; elide: Text.ElideRight
                     text: Core.tr("ui.mo_dischi_uso", Core.velocita(Core.storiaLetti[Core.storiaLetti.length - 1] || 0), Core.velocita(Core.storiaScritti[Core.storiaScritti.length - 1] || 0))
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Grafico { width: parent.width; height: 100; valori: Core.storiaLetti; valori2: Core.storiaScritti }
                 Repeater {
@@ -146,10 +146,10 @@ Flickable {
                         required property var modelData
                         readonly property real c: (pag.largo - 30) / 4
                         spacing: 10
-                        Testo { width: c; elide: Text.ElideRight; text: modelData.name; color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-                        Testo { width: c; elide: Text.ElideRight; text: "R " + Core.velocita(modelData.read_rate); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-                        Testo { width: c; elide: Text.ElideRight; text: "W " + Core.velocita(modelData.write_rate); color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-                        Testo { width: c; elide: Text.ElideRight; text: Core.tr("ui.mo_occupato", Core.percento(modelData.busy)); color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(10, "text") }
+                        Testo { width: c; elide: Text.ElideRight; text: modelData.name; color: Core.c.accent; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+                        Testo { width: c; elide: Text.ElideRight; text: "R " + Core.velocita(modelData.read_rate); color: Core.c.text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+                        Testo { width: c; elide: Text.ElideRight; text: "W " + Core.velocita(modelData.write_rate); color: Core.c.critical; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+                        Testo { width: c; elide: Text.ElideRight; text: Core.tr("ui.mo_occupato", Core.percento(modelData.busy)); color: Core.c.dim_text; font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text") }
                     }
                 }
             }

@@ -36,7 +36,7 @@ Item {
                 width: 22; height: br.height
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                 text: modelData.t
-                font.family: Core.fontMono; font.pixelSize: Core.px(br.dimensione + 4, "text")
+                font.family: Core.car(br.dimensione + 4, "text"); font.pixelSize: Core.px(br.dimensione + 4, "text"); font.hintingPreference: Core.nitido(br.dimensione + 4, "text"); font.letterSpacing: Core.passo(br.dimensione + 4, "text")
                 color: !attivo ? Core.alfa(Core.c.dim_text, 0.4) : (ma.containsMouse ? Core.c.accent : Core.c.text)
                 MouseArea {
                     id: ma
@@ -78,13 +78,13 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "›"
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(br.dimensione, "text")
+                        font.family: Core.car(br.dimensione, "text"); font.pixelSize: Core.px(br.dimensione, "text"); font.hintingPreference: Core.nitido(br.dimensione, "text"); font.letterSpacing: Core.passo(br.dimensione, "text")
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: br.accorcia(pezzo.modelData)
                         color: pezzo.ultimo ? Core.c.accent : (area.containsMouse ? Core.c.accent : Core.c.text)
-                        font.family: Core.fontMono; font.pixelSize: Core.px(br.dimensione, "text")
+                        font.family: Core.car(br.dimensione, "text"); font.pixelSize: Core.px(br.dimensione, "text"); font.hintingPreference: Core.nitido(br.dimensione, "text"); font.letterSpacing: Core.passo(br.dimensione, "text")
                         font.bold: pezzo.ultimo
                         font.underline: !pezzo.ultimo && area.containsMouse
                         MouseArea {

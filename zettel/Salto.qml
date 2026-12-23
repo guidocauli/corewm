@@ -78,7 +78,7 @@ Item {
                     Text {
                         anchors { left: parent.left; leftMargin: 10; right: pid.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                         text: parent.modelData.title; elide: Text.ElideRight
-                        color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                        color: Core.c.text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                     }
                     Text {
                         id: pid
@@ -86,7 +86,7 @@ Item {
                         width: Math.min(implicitWidth, 200)
                         text: parent.modelData.id !== parent.modelData.title ? parent.modelData.id : ""
                         elide: Text.ElideLeft
-                        color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                     MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: s.scelta = parent.index; onClicked: s.conferma(false) }
                 }
@@ -95,7 +95,7 @@ Item {
                 visible: s.q !== "" && !s.esatta
                 x: 10
                 text: Core.tr(s.voci.length ? "ui.zk_salto_crea_maiusc" : "ui.zk_salto_crea", campo.testo.trim())
-                color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                color: Core.c.accent; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                 bottomPadding: 4
             }
         }

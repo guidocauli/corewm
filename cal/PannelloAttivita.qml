@@ -14,7 +14,7 @@ Item {
         x: 14; y: 14
         text: Core.tr("ui.cal_attivita").toUpperCase()
         color: Core.c.accent
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold; font.letterSpacing: 2
+        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles", "", 2); font.weight: Font.Bold
     }
     // chiude il pannello (si riapre dalla linguetta sul bordo o con Ctrl+T)
     Pulsante {
@@ -45,14 +45,14 @@ Item {
         x: veloce.x + 12; y: veloce.y + 9
         visible: !veloce.testo && !veloce.input.activeFocus
         text: "+ " + Core.tr("ui.cal_nuova_attivita"); color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
     }
     Text {
         anchors { top: veloce.bottom; topMargin: 30; horizontalCenter: parent.horizontalCenter }
         visible: Core.attivita.length === 0
         text: Core.tr("ui.cal_nessuna_attivita")
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
     }
     ListView {
         BarraScorrimento {}
@@ -95,7 +95,7 @@ Item {
                     width: parent.width; elide: Text.ElideRight
                     text: riga.e.summary
                     color: riga.fatta ? Core.c.dim_text : Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                    font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                     font.strikeout: riga.fatta
                 }
                 Text {
@@ -115,7 +115,7 @@ Item {
                         return l.join(" · ")
                     }
                     color: riga.scaduta ? Core.c.critical : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
             }
             // priorità: ! alta, · media (le basse non si segnano)
@@ -124,7 +124,7 @@ Item {
                 anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                 text: riga.e.priority >= 1 && riga.e.priority <= 4 ? "!" : riga.e.priority === 5 ? "·" : ""
                 color: riga.e.priority <= 4 ? Core.c.critical : Core.c.maintenance
-                font.family: Core.fontMono; font.pixelSize: Core.px(16, "text"); font.weight: Font.Bold
+                font.family: Core.car(16, "text"); font.pixelSize: Core.px(16, "text"); font.hintingPreference: Core.nitido(16, "text"); font.letterSpacing: Core.passo(16, "text"); font.weight: Font.Bold
             }
             MouseArea {
                 id: am

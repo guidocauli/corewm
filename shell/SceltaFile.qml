@@ -490,7 +490,7 @@ Item {
                 verticalAlignment: Text.AlignBottom
                 text: luogoC.modelData.g
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
               }
               Rectangle {
                 id: luogo
@@ -505,7 +505,7 @@ Item {
                     text: luogo.modelData.t
                     elide: Text.ElideMiddle
                     color: luogo.qui ? Core.c.accent : Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 MouseArea { id: lma; anchors.fill: parent; hoverEnabled: true; onClicked: sf.vai(luogo.modelData.p) }
               }
@@ -562,7 +562,7 @@ Item {
                     x: 9; anchors.verticalCenter: parent.verticalCenter
                     text: "⌕"
                     color: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: Core.px(14, "text")
+                    font.family: Core.car(14, "text"); font.pixelSize: Core.px(14, "text"); font.hintingPreference: Core.nitido(14, "text"); font.letterSpacing: Core.passo(14, "text")
                 }
                 TextInput {
                     id: campoRicerca
@@ -571,7 +571,7 @@ Item {
                     anchors { left: lente.right; leftMargin: 8; right: parent.right; rightMargin: 10; top: parent.top; bottom: parent.bottom }
                     verticalAlignment: TextInput.AlignVCenter
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     clip: true
                     selectByMouse: true
                     onTextEdited: attesaRicerca.restart()
@@ -620,7 +620,7 @@ Item {
                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                     verticalAlignment: TextInput.AlignVCenter
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     clip: true
                     selectByMouse: true
                     // una cartella: ci si va; un file: lo si sceglie (scegliendo
@@ -721,7 +721,7 @@ Item {
                                 horizontalAlignment: parent.modelData[0] === "size" ? Text.AlignRight : Text.AlignLeft
                                 text: Core.tr(parent.modelData[1]).toUpperCase() + (parent.attiva ? (sf.inverso ? "  ↑" : "  ↓") : "")
                                 color: parent.attiva ? Core.c.accent : Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 1
+                                font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 1)
                             }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sf.ordina(parent.modelData[0]) }
                         }
@@ -765,7 +765,7 @@ Item {
                             width: (voce.colonne ? riquadroFile.largNome : parent.width) - 34; elide: Text.ElideMiddle
                             text: sf.nomeVoce(voce.fileName, voce.filePath) + (voce.fileIsDir ? "/" : "")
                             color: voce.fileIsDir ? Core.c.accent : (voce.buono ? Core.c.text : Core.c.dim_text)
-                            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                         }
                         // colonne: dimensione, modifica, tipo
                         Row {
@@ -776,7 +776,7 @@ Item {
                                 width: riquadroFile.largDim - 8; anchors.verticalCenter: parent.verticalCenter
                                 horizontalAlignment: Text.AlignRight
                                 text: voce.fileIsDir ? "—" : sf.dimensione(voce.fileSize)
-                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                             }
                             Item { width: 8; height: 1 }
                             Text {
@@ -784,14 +784,14 @@ Item {
                                 width: riquadroFile.largData; anchors.verticalCenter: parent.verticalCenter
                                 leftPadding: 8; elide: Text.ElideRight
                                 text: Qt.formatDateTime(new Date(voce.fileModified), "yyyy-MM-dd hh:mm")
-                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                             }
                             Text {
                                 visible: riquadroFile.largTipo > 0
                                 width: riquadroFile.largTipo; anchors.verticalCenter: parent.verticalCenter
                                 leftPadding: 8; elide: Text.ElideRight
                                 text: sf.tipoFile(voce.fileName, voce.fileIsDir)
-                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                             }
                         }
                         MouseArea {
@@ -862,7 +862,7 @@ Item {
                             wrapMode: Text.WrapAnywhere; maximumLineCount: 2; elide: Text.ElideRight
                             text: sf.nomeVoce(cella.fileName, cella.filePath)
                             color: cella.fileIsDir ? Core.c.accent : (cella.buono ? Core.c.text : Core.c.dim_text)
-                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                         }
                         MouseArea {
                             id: areaC
@@ -883,7 +883,7 @@ Item {
                                          : (cartelle.count === 0 && cartelle.status === FolderListModel.Ready)
                     text: Core.tr(!sf.cercando ? "ui.file_cartella_vuota" : sf.ricercaInCorso ? "ui.file_cerco" : "ui.file_nessun_risultato")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
             }
             // nome del file (salva) e tipo di file
@@ -901,7 +901,7 @@ Item {
                         x: 10; anchors.verticalCenter: parent.verticalCenter
                         text: Core.tr("ui.file_nome") + ":"
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     }
                     TextInput {
                         id: nomeFile
@@ -910,7 +910,7 @@ Item {
                         anchors { left: etNome.right; leftMargin: 8; right: parent.right; rightMargin: 10; top: parent.top; bottom: parent.bottom }
                         verticalAlignment: TextInput.AlignVCenter
                         color: Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                         clip: true
                         selectByMouse: true
                         Keys.onReturnPressed: sf.conferma()
@@ -945,14 +945,14 @@ Item {
                     text: sf.ricercaInCorso ? Core.tr("ui.file_cerco") + "  " + Core.tr("ui.file_trovati_n", trovati.count)
                         : Core.tr(sf.ricercaTroncata ? "ui.file_trovati_troppi" : "ui.file_trovati_n", trovati.count)
                     color: sf.ricercaTroncata ? Core.c.maintenance : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: sf.multipli && sf.selezionati.length > 1
                     text: Core.tr("ui.file_scelti_n", sf.selezionati.length)
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
             }
         }

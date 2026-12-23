@@ -760,7 +760,7 @@ FocusScope {
             accento: pan.luogo !== ""
             testo: (pan.luogo === "" ? "⌂" : "⇄") + (pan.stretto ? "" : " " + pan.nomeLuogo)
             onPremuto: finestra.menuLuoghi(pan, bottoneLuogo)
-            TextMetrics { id: misuraLuogo; font.pixelSize: Core.px(12, "titles"); font.family: Core.fontTitoli; text: "⇄ " + pan.nomeLuogo }
+            TextMetrics { id: misuraLuogo; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles"); text: "⇄ " + pan.nomeLuogo }
         }
         Pulsante { visible: !pan.stretto; implicitHeight: 30; implicitWidth: 30; dimensione: 13; testo: "‹"; onPremuto: pan.torna(); opacity: pan.indietro.length ? 1 : 0.4 }
         Pulsante { visible: !pan.stretto; implicitHeight: 30; implicitWidth: 30; dimensione: 13; testo: "›"; onPremuto: pan.prosegui(); opacity: pan.avanti.length ? 1 : 0.4 }
@@ -780,7 +780,7 @@ FocusScope {
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.carattere; font.pixelSize: Core.corpo
+                font.family: Core.griglia.nome(Core.carattere, Core.corpo); font.pixelSize: Core.corpo; font.hintingPreference: Core.griglia.nitido(Core.carattere, Core.corpo); font.letterSpacing: Core.griglia.passo(Core.carattere, Core.corpo)
                 selectByMouse: true
                 clip: true
                 onTextEdited: attesaCompleta.restart()
@@ -843,7 +843,7 @@ FocusScope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: pezzo.index > 1 ? " ›" : ""
                                 color: Core.c.dim_text
-                                font.family: Core.carattere; font.pixelSize: Core.corpo
+                                font.family: Core.griglia.nome(Core.carattere, Core.corpo); font.pixelSize: Core.corpo; font.hintingPreference: Core.griglia.nitido(Core.carattere, Core.corpo); font.letterSpacing: Core.griglia.passo(Core.carattere, Core.corpo)
                             }
                             Rectangle {
                                 x: separatore.width + 1
@@ -861,7 +861,7 @@ FocusScope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: pezzo.modelData.name
                                 color: pezzo.sopra || pezzo.qui ? Core.c.accent : Core.c.text
-                                font.family: Core.carattere; font.pixelSize: Core.corpo
+                                font.family: Core.griglia.nome(Core.carattere, Core.corpo); font.pixelSize: Core.corpo; font.hintingPreference: Core.griglia.nitido(Core.carattere, Core.corpo); font.letterSpacing: Core.griglia.passo(Core.carattere, Core.corpo)
                             }
                             MouseArea {
                                 id: zonaPezzo
@@ -886,7 +886,7 @@ FocusScope {
                         text: /\sin:\/$/.test(pan.testoRicerca) ? Core.tr("ui.fm_risultati_indice", pan.testoRicerca.replace(/\s+in:\/$/, ""))
                                                                  : Core.tr("ui.fm_risultati", pan.testoRicerca, pan.percorso)
                         color: Core.c.accent
-                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     }
                 }
             }
@@ -929,7 +929,7 @@ FocusScope {
                     elide: Text.ElideMiddle
                     text: sugg.modelData.name + "/"
                     color: sugg.index === completa.scelta ? Core.c.accent : Core.c.text
-                    font.family: Core.carattere; font.pixelSize: Core.corpo
+                    font.family: Core.griglia.nome(Core.carattere, Core.corpo); font.pixelSize: Core.corpo; font.hintingPreference: Core.griglia.nitido(Core.carattere, Core.corpo); font.letterSpacing: Core.griglia.passo(Core.carattere, Core.corpo)
                 }
                 MouseArea {
                     id: zonaSugg
@@ -1057,7 +1057,7 @@ FocusScope {
                     text: Core.tr(parent.modelData.key).toUpperCase()
                           + (pan.ordine === parent.modelData.id || (parent.modelData.id === "date" && pan.ordine === "date") ? (pan.decrescente ? " ▾" : " ▴") : "")
                     color: pan.ordine === parent.modelData.id ? Core.c.accent : Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                    font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -1159,7 +1159,7 @@ FocusScope {
                                     elide: Text.ElideMiddle
                                     text: riga.modelData.name + (riga.modelData.type === "link" ? "  →" : "")
                                     color: riga.modelData.broken ? Core.c.critical : (riga.modelData.dir ? Core.c.accent : (riga.modelData.hidden ? Core.c.dim_text : Core.c.text))
-                                    font.family: Core.carattere; font.pixelSize: Core.corpo
+                                    font.family: Core.griglia.nome(Core.carattere, Core.corpo); font.pixelSize: Core.corpo; font.hintingPreference: Core.griglia.nitido(Core.carattere, Core.corpo); font.letterSpacing: Core.griglia.passo(Core.carattere, Core.corpo)
                                 }
                             }
                             Text {
@@ -1185,7 +1185,7 @@ FocusScope {
                                     return ""
                                 }
                                 color: Core.c.dim_text
-                                font.family: Core.carattere; font.pixelSize: Core.corpoPiccolo
+                                font.family: Core.griglia.nome(Core.carattere, Core.corpoPiccolo); font.pixelSize: Core.corpoPiccolo; font.hintingPreference: Core.griglia.nitido(Core.carattere, Core.corpoPiccolo); font.letterSpacing: Core.griglia.passo(Core.carattere, Core.corpoPiccolo)
                             }
                         }
                     }
@@ -1195,7 +1195,7 @@ FocusScope {
                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     text: "›"
                     color: riga.scelta ? Core.c.accent : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                    font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                 }
                 MouseArea {
                     id: areaRiga
@@ -1374,7 +1374,7 @@ FocusScope {
                     elide: Text.ElideRight
                     text: cella.modelData.name
                     color: cella.modelData.broken ? Core.c.critical : (cella.modelData.dir ? Core.c.accent : Core.c.text)
-                    font.family: Core.carattere; font.pixelSize: Core.corpoPiccolo
+                    font.family: Core.griglia.nome(Core.carattere, Core.corpoPiccolo); font.pixelSize: Core.corpoPiccolo; font.hintingPreference: Core.griglia.nitido(Core.carattere, Core.corpoPiccolo); font.letterSpacing: Core.griglia.passo(Core.carattere, Core.corpoPiccolo)
                 }
                 MouseArea {
                     id: areaCella
@@ -1493,7 +1493,7 @@ FocusScope {
                 elide: Text.ElideMiddle
                 text: anteprimaTrascina.voce ? (anteprimaTrascina.quanti > 1 ? Core.tr("ui.fm_n_elementi", anteprimaTrascina.quanti) : anteprimaTrascina.voce.name) : ""
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             // più file: il numero in un esagono sull'icona
             Hex {
@@ -1505,7 +1505,7 @@ FocusScope {
                     anchors.centerIn: parent
                     text: anteprimaTrascina.quanti > 99 ? "99+" : anteprimaTrascina.quanti
                     color: Core.c.background
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text"); font.weight: Font.Bold
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text"); font.weight: Font.Bold
                 }
             }
         }
@@ -1520,14 +1520,14 @@ FocusScope {
                 : pan.inRicerca ? (pan.lavoroRicerca >= 0 || pan.cercaIndice ? Core.tr("ui.fm_cerco") : Core.tr("ui.fm_nessun_risultato"))
                 : Core.tr("ui.fm_vuota")
             color: pan.erroreCartella ? Core.c.critical : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         Text {
             visible: pan.caricamento
             anchors.centerIn: parent
             text: Core.tr("ui.fm_carico", pan.nomeLuogo)
             color: Core.c.accent
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
     }
 

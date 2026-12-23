@@ -57,14 +57,14 @@ PanelWindow {
                         horizontalAlignment: Text.AlignHCenter
                         text: Core.tr("ui.schermi_modo_" + voce.modelData)
                         color: voce.scelta ? Core.c.text : Core.c.dim_text
-                        font.family: Core.fam("notifications", "titles"); font.pixelSize: Core.px(12, "notifications", "titles")
+                        font.family: Core.car(12, "notifications", "titles"); font.pixelSize: Core.px(12, "notifications", "titles"); font.hintingPreference: Core.nitido(12, "notifications", "titles"); font.letterSpacing: Core.passo(12, "notifications", "titles")
                     }
                     Text {
                         visible: voce.attuale
                         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 94 }
                         text: Core.tr("ui.schermi_modo_attuale")
                         color: Core.c.dim_text
-                        font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(10, "notifications", "text")
+                        font.family: Core.car(10, "notifications", "text"); font.pixelSize: Core.px(10, "notifications", "text"); font.hintingPreference: Core.nitido(10, "notifications", "text"); font.letterSpacing: Core.passo(10, "notifications", "text")
                     }
                     MouseArea {
                         id: zona

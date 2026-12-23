@@ -122,14 +122,14 @@ Item {
                     elide: Text.ElideMiddle
                     text: pr.una ? pr.prima.name : Core.trN("ui.fm_n_elementi", pr.voci.length)
                     color: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: Core.px(15, "text"); font.bold: true
+                    font.family: Core.car(15, "text"); font.pixelSize: Core.px(15, "text"); font.hintingPreference: Core.nitido(15, "text"); font.letterSpacing: Core.passo(15, "text"); font.bold: true
                 }
                 Text {
                     width: parent.width
                     elide: Text.ElideLeft
                     text: (pr.luogo ? pr.luogo + ":" : "") + (pr.prima ? (pr.prima.path.replace(/\/[^\/]*$/, "") || "/") : "")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
             }
         }
@@ -202,9 +202,10 @@ Item {
                             wrapMode: Text.WrapAnywhere
                             text: index === 0 ? modelData.toUpperCase() : modelData
                             color: index === 0 ? Core.c.dim_text : Core.c.text
-                            font.family: index === 0 ? Core.fontTitoli : Core.fontMono
+                            font.family: Core.car(index === 0 ? 10 : 12, index === 0 ? "titles" : "text")
                             font.pixelSize: Core.px(index === 0 ? 10 : 12, index === 0 ? "titles" : "text")
-                            font.letterSpacing: index === 0 ? 2 : 0
+                            font.hintingPreference: Core.nitido(index === 0 ? 10 : 12, index === 0 ? "titles" : "text")
+                            font.letterSpacing: Core.passo(index === 0 ? 10 : 12, index === 0 ? "titles" : "text", "", index === 0 ? 2 : 0)
                         }
                     }
                 }
@@ -237,7 +238,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: parent.modelData ? Core.tr(parent.modelData).toUpperCase() : ""
                                 color: Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                                font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
                             }
                             Rectangle {
                                 visible: parent.casella
@@ -279,7 +280,7 @@ Item {
                             Text {
                                 text: Core.tr("ui.fm_ricorsivo")
                                 color: Core.c.text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                             }
                         }
                         Pulsante {
@@ -295,7 +296,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_permessi_aiuto")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                 }
             }
 
@@ -319,7 +320,7 @@ Item {
                             id: testoAcl
                             text: pr.erroreAcl || pr.acl || Core.tr("ui.fm_calcolo")
                             color: pr.erroreAcl ? Core.c.critical : Core.c.text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                         }
                     }
                 }
@@ -379,7 +380,7 @@ Item {
                         wrapMode: Text.WrapAnywhere
                         text: pr.calcolo ? Core.tr("ui.fm_calcolo") : (pr.somma || Core.tr("ui.fm_scegli_algoritmo"))
                         color: pr.somma ? Core.c.text : Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     }
                 }
                 Row {
@@ -401,7 +402,7 @@ Item {
                     visible: confronto.testo.trim() !== "" && pr.somma !== ""
                     text: confronto.testo.trim().toLowerCase() === pr.somma ? "✓ " + Core.tr("ui.fm_coincide") : "✕ " + Core.tr("ui.fm_non_coincide")
                     color: confronto.testo.trim().toLowerCase() === pr.somma ? Core.c.accent : Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); font.bold: true
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); font.bold: true
                 }
             }
             // --- tag (Core:Index) ---
@@ -430,7 +431,7 @@ Item {
                                    + (d.lang ? "  ·  " + d.lang : "") + (d.title ? "\n" + d.title : "")
                         }
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                     // gruppi di tag: utente, automatici, argomenti, nascosti
                     Repeater {
@@ -446,7 +447,7 @@ Item {
                             Text {
                                 text: Core.tr(gruppoTag.modelData.t).toUpperCase()
                                 color: Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                                font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
                             }
                             Flow {
                                 width: parent.width
@@ -469,7 +470,7 @@ Item {
                                             x: 8; anchors.verticalCenter: parent.verticalCenter
                                             text: "#" + chip.modelData.tag
                                             color: chip.nascosto ? Core.c.dim_text : chip.tinta
-                                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                                             font.strikeout: chip.nascosto
                                         }
                                         Text {
@@ -528,7 +529,7 @@ Item {
                                 required property var modelData
                                 text: "#" + modelData.tag + " (" + modelData.count + ")"
                                 color: areaSugg.containsMouse ? Core.c.accent : Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                                 MouseArea {
                                     id: areaSugg
                                     anchors.fill: parent
@@ -549,14 +550,14 @@ Item {
                         wrapMode: Text.Wrap
                         text: Core.tr("ui.fm_tag_aiuto")
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                        font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                     }
                     // parole più usate
                     Text {
                         visible: !!pr.infoIndice && pr.infoIndice.words.length > 0
                         text: Core.tr("ui.fm_tag_parole").toUpperCase()
                         color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                        font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
                     }
                     Text {
                         visible: !!pr.infoIndice && pr.infoIndice.words.length > 0
@@ -564,7 +565,7 @@ Item {
                         wrapMode: Text.Wrap
                         text: !pr.infoIndice ? "" : pr.infoIndice.words.map(w => w.word + "\u00a0" + w.count).join("   ·   ")
                         color: Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                 }
             }

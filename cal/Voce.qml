@@ -44,7 +44,7 @@ Item {
             elide: Text.ElideRight
             text: (ora ? ora.split("–")[0] + " " : "") + voce.elemento.summary
             color: voce.pieno ? Core.testoSu(voce.colore) : Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(voce.corpo, "titles")
+            font.family: Core.car(voce.corpo, "titles"); font.pixelSize: Core.px(voce.corpo, "titles"); font.hintingPreference: Core.nitido(voce.corpo, "titles"); font.letterSpacing: Core.passo(voce.corpo, "titles")
             font.strikeout: voce.fatta
         }
     }

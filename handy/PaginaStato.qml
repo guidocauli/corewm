@@ -24,7 +24,7 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.avvisoTesti
             color: Core.c.maintenance
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
 
         // --- preparazione -------------------------------------------------------
@@ -34,7 +34,7 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_preparazione_aiuto")
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         Row {
             visible: !Core.pronto || Core.inPreparazione
@@ -64,7 +64,7 @@ Flickable {
                     wrapMode: Text.WrapAnywhere
                     text: Core.registroPreparazione
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
             }
         }
@@ -86,7 +86,7 @@ Flickable {
                   + (pag.v.listening ? "  ·  " + Core.tr("ui.hd_in_ascolto") : "")
                   + (pag.v.last_action ? "  ·  " + Core.tr("ui.hd_ultima", Core.nomeGesto(pag.v.last_action), pag.v.last_action_ago) : "")
             color: pag.fresco && pag.v.listening ? Core.c.accent : Core.c.text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         // perché un gesto visto non fa l'azione: non in ascolto, gesto senza
         // azione (o spento), azione non riuscita
@@ -104,7 +104,7 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: motivo
             color: Core.c.maintenance
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         // registrazione per la diagnosi: i punti delle mani, non le immagini
         Row {
@@ -121,7 +121,7 @@ Flickable {
                 visible: Core.faseRegistra === ""
                 text: Core.fileRegistrazione ? Core.tr("ui.hd_registrato", Core.fileRegistrazione) : Core.tr("ui.hd_registra_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             // il conto alla rovescia, in grande
             Text {
@@ -129,7 +129,7 @@ Flickable {
                 visible: Core.faseRegistra !== ""
                 text: Core.tr(Core.faseRegistra === "prepara" ? "ui.hd_registra_preparati" : "ui.hd_registra_resta", Core.contoRegistra)
                 color: Core.faseRegistra === "registra" ? Core.c.accent : Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(18, "text")
+                font.family: Core.car(18, "text"); font.pixelSize: Core.px(18, "text"); font.hintingPreference: Core.nitido(18, "text"); font.letterSpacing: Core.passo(18, "text")
             }
         }
         Text {
@@ -138,7 +138,7 @@ Flickable {
                   + (pag.v.read_failures ? "  ·  " + Core.tr("ui.hd_letture_fallite", pag.v.read_failures, pag.v.reopens) : "")
                   + (pag.v.tracking_resets ? "  ·  " + Core.tr("ui.hd_reset_tracciamento", pag.v.tracking_resets) : "")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
 
         // --- webcam e anteprima ------------------------------------------------------
@@ -162,7 +162,7 @@ Flickable {
                 width: col.width; wrapMode: Text.WordWrap
                 text: Core.tr("ui.hd_consiglio_" + modelData)
                 color: modelData === "perm" || Core.webcam.length === 0 ? Core.c.maintenance : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
         }
         // la webcam integrata accesa o spenta dal firmware: dipende dal modello
@@ -176,7 +176,7 @@ Flickable {
                                 Core.tr(Core.potenza.on ? "ui.hd_power_on" : "ui.hd_power_off"))
                       : Core.tr("ui.hd_power_modulo")
                 color: Core.potenza.on ? Core.c.text : Core.c.maintenance
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Row {
                 spacing: 10
@@ -207,7 +207,7 @@ Flickable {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "sudo corewm-handy power rule"
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
             }
             Text {
@@ -215,14 +215,14 @@ Flickable {
                 width: parent.width; wrapMode: Text.WordWrap
                 text: Core.tr("ui.hd_power_permesso_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Text {
                 visible: Core.erroreWebcam !== ""
                 width: parent.width; wrapMode: Text.WordWrap
                 text: Core.tr("ui.hd_power_errore", Core.erroreWebcam)
                 color: Core.c.maintenance
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
         }
         Interruttore {
@@ -254,7 +254,7 @@ Flickable {
                     text: Core.faseRegistra === "prepara" ? Core.tr("ui.hd_registra_preparati", Core.contoRegistra)
                                                           : "● " + Core.contoRegistra + " s"
                     color: Core.faseRegistra === "registra" ? Core.c.accent : Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(16, "text")
+                    font.family: Core.car(16, "text"); font.pixelSize: Core.px(16, "text"); font.hintingPreference: Core.nitido(16, "text"); font.letterSpacing: Core.passo(16, "text")
                 }
             }
             Image {
@@ -282,7 +282,7 @@ Flickable {
             text: Core.tr("ui.hd_come_testo")
             color: Core.c.text
             lineHeight: 1.3
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
     }
 }

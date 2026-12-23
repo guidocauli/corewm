@@ -82,7 +82,7 @@ Item {
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 clip: true
                 onTextChanged: pag.filtro = text
                 Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.mo_filtra_servizi"); color: Core.c.dim_text; font: parent.font }
@@ -105,7 +105,7 @@ Item {
         width: parent.width; wrapMode: Text.Wrap
         text: pag.errore
         color: Core.c.critical
-        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
     }
     ListView {
         BarraScorrimento {}
@@ -127,21 +127,21 @@ Item {
                 width: parent.width - 150; elide: Text.ElideRight
                 text: riga.modelData.name
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             Testo {
                 x: 22; y: 20
                 width: parent.width - 150; elide: Text.ElideRight
                 text: riga.modelData.description
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles")
+                font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles")
             }
             Testo {
                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 horizontalAlignment: Text.AlignRight
                 text: riga.modelData.sub + "\n" + (riga.modelData.enabled || "")
                 color: pag.colore(riga.modelData)
-                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
             }
             // la pressione sceglie la riga e passa oltre: il testo sotto resta selezionabile
             MouseArea { anchors.fill: parent; onPressed: (m) => { pag.scelto = riga.modelData.name; m.accepted = false } }
@@ -157,12 +157,12 @@ Item {
             width: parent.width; elide: Text.ElideRight
             text: pag.servizio ? pag.servizio.name : ""
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(15, "titles"); font.bold: true
+            font.family: Core.car(15, "titles"); font.pixelSize: Core.px(15, "titles"); font.hintingPreference: Core.nitido(15, "titles"); font.letterSpacing: Core.passo(15, "titles"); font.bold: true
         }
         Testo {
             text: pag.servizio ? Core.tr("ui.mo_servizio_stato", pag.servizio.active, pag.servizio.sub, pag.servizio.enabled || "—") : ""
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Flow {
             width: parent.width
@@ -208,7 +208,7 @@ Item {
                 wrapMode: TextEdit.WrapAnywhere
                 text: pag.log || Core.tr("ui.mo_log_vuoto")
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
             }
         }
     }

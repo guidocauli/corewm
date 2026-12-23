@@ -21,13 +21,13 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.avvisoTesti
             color: Core.c.maintenance
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         Text {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_gesti_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         // l'attivazione: sempre la mano aperta, ferma
         Item {
@@ -37,14 +37,14 @@ Flickable {
                 x: 30; width: 220; anchors.verticalCenter: parent.verticalCenter
                 text: Core.tr("ui.hd_g_palmo")
                 color: Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
             }
             Text {
                 x: 260; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x; elide: Text.ElideRight
                 text: Core.tr("ui.hd_attivazione_fissa")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
         }
         Repeater {
@@ -70,7 +70,7 @@ Flickable {
                     elide: Text.ElideRight
                     text: Core.tr(riga.modelData.key)
                     color: riga.usato ? Core.c.text : Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                    font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                 }
                 Tendina {
                     x: 260; y: 0

@@ -30,7 +30,7 @@ Item {
         elide: Text.ElideRight
         text: v.testo
         color: v.pericolo ? Core.c.critical : (zona.containsMouse && v.enabled ? v.colore : Core.c.text)
-        font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(13, "menu", "titles")
+        font.family: Core.car(13, "menu", "titles"); font.pixelSize: Core.px(13, "menu", "titles"); font.hintingPreference: Core.nitido(13, "menu", "titles"); font.letterSpacing: Core.passo(13, "menu", "titles")
     }
     MouseArea {
         id: zona

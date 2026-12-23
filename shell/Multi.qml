@@ -152,7 +152,7 @@ FloatingWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr("ui.multi_stato", mw.finiti, mw.risultati.length, mw.falliti)
                     color: mw.falliti ? Core.c.critical : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 Pulsante {
                     implicitHeight: Core.alto(24); dimensione: 11
@@ -198,7 +198,7 @@ FloatingWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: (voce.chiusa ? "▸ " : "▾ ") + voce.modelData.host
                             color: Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.weight: Font.Bold
+                            font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles"); font.weight: Font.Bold
                         }
                         Text {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -206,7 +206,7 @@ FloatingWindow {
                                 : voce.modelData.state === "ok" ? "✓ " + voce.modelData.durata + " ms"
                                 : "✗ " + Core.tr("ui.multi_codice", voce.modelData.code)
                             color: voce.modelData.state === "error" ? Core.c.critical : voce.modelData.state === "ok" ? Core.c.accent : Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                         }
                     }
                     TextEdit {
@@ -219,7 +219,7 @@ FloatingWindow {
                         text: mw.testoDi(voce.modelData)
                         color: voce.modelData.righe.length && voce.modelData.righe.every(x => x.e) ? Core.c.critical : Core.c.text
                         selectionColor: Core.alfa(Core.c.accent, 0.4)
-                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     }
                 }
             }
@@ -232,7 +232,7 @@ FloatingWindow {
             wrapMode: Text.WordWrap
             text: Core.tr(mw.inCorso ? "ui.multi_in_corso" : "ui.multi_vuoto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
     }
 }

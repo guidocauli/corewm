@@ -30,7 +30,7 @@ Item {
         Text {
             text: Core.tr("ui.host_cerca")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
         }
         Smussato {
             width: parent.width; height: Core.alto(36); smusso: 8
@@ -41,7 +41,7 @@ Item {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(14, "text")
+                font.family: Core.car(14, "text"); font.pixelSize: Core.px(14, "text"); font.hintingPreference: Core.nitido(14, "text"); font.letterSpacing: Core.passo(14, "text")
                 clip: true
                 onTextChanged: pannello.filtro = text
                 Keys.onReturnPressed: if (pannello.scelto) Core.apriHost(pannello.scelto)
@@ -64,7 +64,7 @@ Item {
                     Text {
                         text: Core.tr(parent.modelData[1])
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                 }
             }
@@ -94,7 +94,7 @@ Item {
                 anchors { left: parent.left; leftMargin: 8; bottom: parent.bottom; bottomMargin: 4 }
                 text: voce.modelData.text || ""
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold; font.letterSpacing: 2
+                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles", "", 2); font.weight: Font.Bold
             }
             Rectangle {
                 visible: !voce.modelData.intestazione
@@ -126,7 +126,7 @@ Item {
                         width: 150; elide: Text.ElideRight
                         text: voce.modelData.host ? voce.modelData.host.name : ""
                         color: Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                        font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                     }
                 }
                 Text {
@@ -146,7 +146,7 @@ Item {
                         return (u ? u + "@" : "") + h.address + (p && p !== 22 ? ":" + p : "") + (h.jump && h.jump !== "-" ? "  ↪ " + h.jump : "")
                     }
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -168,7 +168,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         text: Core.tr("ui.host_vuoto")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
     }
 
     // tunnel dell'host scelto: un clic li apre o li chiude
@@ -182,7 +182,7 @@ Item {
             height: Core.alto(24); verticalAlignment: Text.AlignVCenter
             text: Core.tr("ui.tunnel").toUpperCase()
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles", "", 2)
         }
         Repeater {
             model: tunnelHost.miei
@@ -223,7 +223,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: az.etichetta
                 color: az.accento ? Core.c.background : Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.bold: true; font.letterSpacing: 1
+                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles", "", 1); font.bold: true
             }
         }
         onPuntatoChanged: puntato ? pannello.suggerisci(az, suggerimento) : pannello.nascondi(az)
@@ -329,7 +329,7 @@ Item {
             width: Math.min(implicitWidth, pannello.width - 20)
             wrapMode: Text.Wrap
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
     }
 

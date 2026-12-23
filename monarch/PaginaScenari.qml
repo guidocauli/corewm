@@ -174,7 +174,7 @@ Item {
                     width: parent.width - 20; elide: Text.ElideRight
                     text: (vs.modelData.running > 0 ? "▶ " : "") + vs.modelData.name
                     color: vs.modelData.running > 0 ? Core.c.accent : Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.bold: true
+                    font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.bold: true
                 }
                 Text {
                     x: 10; y: 24
@@ -184,7 +184,7 @@ Item {
                            vs.modelData.autostart ? Core.tr("ui.mo_sc_avvio") : "", vs.modelData.shortcut || "",
                            vs.modelData.output ? "⎚ " + vs.modelData.output : ""].filter(x => x).join(" · ")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                 }
                 MouseArea { anchors.fill: parent; onClicked: pag.apri(vs.modelData.name) }
             }
@@ -222,7 +222,7 @@ Item {
         visible: !pag.bozza
         text: Core.tr("ui.mo_sc_scegli")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
     }
     Flickable {
         BarraScorrimento {}
@@ -268,7 +268,7 @@ Item {
                 }
                 Column {
                     spacing: 5
-                    Text { text: Core.tr("ui.mo_sc_al_monitor"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+                    Text { text: Core.tr("ui.mo_sc_al_monitor"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                     Tendina {
                         width: 220; latoIcona: 0
                         valore: pag.bozza ? pag.bozza.output : ""
@@ -281,7 +281,7 @@ Item {
             // --- mappa: monitor e spazio ---
             Row {
                 spacing: 6
-                Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.mo_sc_spazio"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.mo_sc_spazio"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                 Repeater {
                     model: 7
                     Pulsante {
@@ -325,7 +325,7 @@ Item {
                         width: parent.width - 330; elide: Text.ElideRight
                         text: (rp.index + 1) + ".  " + pag.titolo(rp.modelData)
                         color: Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     }
                     Text {
                         anchors { right: comandiRiga.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
@@ -333,7 +333,7 @@ Item {
                                rp.q.monitor || "", Core.tr("ui.mo_sc_modo_" + rp.q.modo),
                                rp.modelData.wait && rp.modelData.wait !== "seconds" ? Core.tr("ui.mo_sc_attende", Core.tr("ui.mo_sc_att_" + rp.modelData.wait)) : ""].filter(x => x).join(" · ")
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                        font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                     }
                     MouseArea { anchors.fill: parent; onClicked: { pag.passo = rp.index; const w = parseInt(rp.modelData.workspace); if (w > 0) pag.spazio = w } }
                     Row {
@@ -375,7 +375,7 @@ Item {
             visible: !!pag.bozza && !pag.bozza.local && pag.nomeOriginale !== ""
             text: Core.tr("ui.mo_sc_scritto_a_mano")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
         }
     }
 }

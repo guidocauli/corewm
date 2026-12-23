@@ -164,7 +164,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 text: Math.round(cat.sel.width) + " × " + Math.round(cat.sel.height)
                 color: Core.c.accent
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
         }
         // titolo della finestra puntata
@@ -180,7 +180,7 @@ PanelWindow {
                 elide: Text.ElideRight
                 text: cat.sotto ? cat.sotto.title : ""
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
         }
     }
@@ -250,7 +250,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Core.tr("ui.reg_audio")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Repeater {
                 model: [["", "ui.reg_audio_no"], ["system", "ui.reg_audio_sistema"], ["mic", "ui.reg_audio_mic"]]
@@ -270,7 +270,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Core.tr("ui.reg_formato")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Repeater {
                 model: ["mp4", "mkv", "gif"]
@@ -288,7 +288,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Core.tr("ui.reg_fps")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Repeater {
                 model: [0, 30, 60]
@@ -322,7 +322,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Core.tr("ui.cattura_ritardo")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Repeater {
                 model: [0, 3, 5, 10]

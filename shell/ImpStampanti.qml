@@ -37,9 +37,9 @@ Flickable {
     property real avanzamento: -1
     property string scansione: ""            // l'ultimo file
 
-    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); wrapMode: Text.WordWrap }
-    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
-    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); elide: Text.ElideRight }
+    component Nota: Text { color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text"); wrapMode: Text.WordWrap }
+    component Errore: Text { color: Core.c.critical; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); wrapMode: Text.WordWrap }
+    component Riga: Text { color: Core.c.text; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text"); elide: Text.ElideRight }
     component Lettura: Process {
         id: lp
         property var fatto: function (d) {}
@@ -207,7 +207,7 @@ Flickable {
                             }
                             Text {
                                 width: parent.width; elide: Text.ElideRight
-                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                                 color: sp.p.state === "disabled" ? Core.c.maintenance : sp.p.state === "printing" ? Core.c.accent : Core.c.dim_text
                                 text: imp.statoTesto(sp.p) + (sp.p.jobs ? "  ·  " + Core.tr("ui.st_in_coda", sp.p.jobs) : "")
                                       + (sp.p.location ? "  ·  " + sp.p.location : "") + "  ·  " + sp.p.uri
@@ -292,7 +292,7 @@ Flickable {
             }
         }
         Timer { id: tTogli; interval: 5000; onTriggered: imp.daTogliere = "" }
-        Text { width: col.width; visible: imp.avviso !== ""; text: imp.avviso; color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
+        Text { width: col.width; visible: imp.avviso !== ""; text: imp.avviso; color: Core.c.accent; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); wrapMode: Text.WordWrap }
 
         // --- coda di stampa ---
         Titoletto { width: col.width; testo: "ui.st_coda"; visible: !imp.senzaCups }
@@ -305,7 +305,7 @@ Flickable {
                 Text {
                     anchors { left: parent.left; right: annulla.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     elide: Text.ElideRight
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     color: modelData.active ? Core.c.accent : Core.c.text
                     text: (modelData.active ? "▶ " : "") + (modelData.title || modelData.id) + "   " + modelData.printer + " · " + modelData.user
                           + " · " + Math.max(1, Math.round(modelData.bytes / 1024)) + " KB · " + modelData.date
@@ -343,7 +343,7 @@ Flickable {
                     Text {
                         anchors { left: parent.left; leftMargin: 8; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         elide: Text.ElideRight
-                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); color: Core.c.text
+                        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); color: Core.c.text
                         text: (modelData.model || modelData.info || modelData.uri) + "   " + modelData.class + " · " + modelData.uri
                     }
                     MouseArea {

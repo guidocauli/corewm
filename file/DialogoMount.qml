@@ -109,7 +109,7 @@ Item {
             x: 20; y: 18
             text: (d.vecchio ? Core.tr("ui.fm_mount_modifica") : Core.tr("ui.fm_mount_nuovo")).toUpperCase()
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
+            font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles", "", 3); font.bold: true
         }
         Flickable {
             BarraScorrimento {}
@@ -132,7 +132,7 @@ Item {
                         Text {
                             text: Core.tr("ui.fm_mount_tipo").toUpperCase()
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                         }
                         Tendina {
                             width: parent.width
@@ -192,7 +192,7 @@ Item {
                         Text {
                             text: Core.tr("ui.fm_mount_chiave").toUpperCase()
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                         }
                         Tendina {
                             width: parent.width
@@ -233,7 +233,7 @@ Item {
                         wrapMode: Text.Wrap
                         text: d.tipo === "sftp" && (d.chiave || d.chiaveAltra) ? Core.tr("ui.fm_mount_chiedi_passphrase") : Core.tr("ui.fm_mount_chiedi_password")
                         color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                     }
                     Rectangle {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -256,7 +256,7 @@ Item {
                     text: d.tipo === "sftp" && d.servePassphrase && !d.chiedi ? Core.tr("ui.fm_mount_nota_passphrase")
                         : Core.tr(d.tipo === "sftp" ? "ui.fm_mount_nota_sftp" : d.tipo === "fuse" ? "ui.fm_mount_nota_fuse" : "ui.fm_mount_nota_gvfs")
                     color: d.tipo === "sftp" && d.servePassphrase && !d.chiedi ? Core.c.maintenance : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Text {
                     visible: d.errore !== ""
@@ -264,7 +264,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: d.errore
                     color: Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
             }
         }

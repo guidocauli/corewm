@@ -51,6 +51,12 @@ Singleton {
     }
     // un corpo pensato per 12, nella zona
     function px(n, z, base) { return Math.max(7, Math.round(n * fattore(z || "titles", base || ""))) }
+    // CoreHack Mono sulla griglia dei pixel (Griglia.qml): famiglia, hinting e
+    // spaziatura di un testo di corpo n nella zona
+    function car(n, z, base) { return griglia.nome(fam(z, base), px(n, z, base)) }
+    function nitido(n, z, base) { return griglia.nitido(fam(z, base), px(n, z, base)) }
+    function passo(n, z, base, e) { return griglia.passo(fam(z, base), px(n, z, base), e) }
+    readonly property Griglia griglia: Griglia { dati: root.tema.grid || null }
     // una colonna fissa di etichette: cresce con il testo, fino a metà in più
     function largo(n) { return Math.round(n * Math.max(1, Math.min(1.5, fattore("titles", "")))) }
     // l'altezza di una riga con testo: cresce con il testo, non si riduce
@@ -447,6 +453,11 @@ Singleton {
         if (nuovo !== schermoUI) schermoUI = nuovo
     }
     onSchermoPrincipaleChanged: scegliSchermoUI()
+    // la scala dei monitor è nel tema (tema.grid): si rilegge quando le misure
+    // logiche di uno schermo cambiano
+    readonly property string misureSchermi: Quickshell.screens.map(x => x.name + " " + x.width + "x" + x.height).join()
+    onMisureSchermiChanged: tScala.restart()
+    Timer { id: tScala; interval: 400; onTriggered: procTema.avvia() }
     Connections { target: Quickshell; function onScreensChanged() { root.scegliSchermoUI(); root.monitorCollegati() } }
     // scenari da aprire quando si collega un monitor (output = nome): solo
     // per i monitor che arrivano dopo l'avvio della shell

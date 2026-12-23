@@ -26,7 +26,7 @@ Item {
             anchors { left: parent.left; leftMargin: 4; verticalCenter: frecce.verticalCenter }
             text: Core.cap(Core.nomeMese(l.mostrato.getMonth())) + " " + l.mostrato.getFullYear()
             color: Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
+            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.weight: Font.Bold
         }
         Row {
             id: frecce
@@ -43,7 +43,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 text: Core.giornoBreve((index + Core.primoGiorno) % 7).slice(0, 2)
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
             }
         }
         Repeater {
@@ -63,7 +63,7 @@ Item {
                     anchors.centerIn: parent
                     text: gm.g.getDate()
                     color: gm.oggi ? Core.c.background : gm.g.getMonth() === l.mostrato.getMonth() ? Core.c.text : Core.alfa(Core.c.dim_text, 0.6)
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: l.finestra.giorno = gm.g }
             }
@@ -107,7 +107,7 @@ Item {
                             elide: Text.ElideRight
                             text: (gruppo.modelData.account ? (gruppo.acc ? gruppo.acc.name : gruppo.modelData.account) : Core.tr("ui.cal_locali")).toUpperCase()
                             color: gruppo.acc && gruppo.acc.error ? Core.c.critical : Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2
+                            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles", "", 2)
                         }
                     }
                     Repeater {
@@ -132,7 +132,7 @@ Item {
                                 elide: Text.ElideRight
                                 text: rc.modelData.name + (rc.modelData.read_only ? "  🔒" : "")
                                 color: rc.modelData.hidden ? Core.c.dim_text : Core.c.text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                             }
                             Text {
                                 id: tre
@@ -174,7 +174,7 @@ Item {
             width: parent.width; wrapMode: Text.Wrap
             text: Core.tr("ui.cal_servizio_testo")
             color: Core.c.maintenance
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         Pulsante {
             testo: Core.tr("ui.cal_attiva_servizio"); dimensione: 11; height: 28

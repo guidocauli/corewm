@@ -136,7 +136,7 @@ Item {
                 elide: Text.ElideRight
                 text: f.nomeVista() || "Core:Project"
                 color: Core.vista === "project" ? Core.coloreProgetto(Core.progettoCorrente) : Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(18, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.car(18, "titles"); font.pixelSize: Core.px(18, "titles"); font.hintingPreference: Core.nitido(18, "titles"); font.letterSpacing: Core.passo(18, "titles", "", 1); font.weight: Font.Bold
                 MouseArea {
                     anchors.fill: parent
                     enabled: Core.vista === "project"
@@ -156,7 +156,7 @@ Item {
                     return Core.trN("ui.pj_n_attivita", Core.attivita.length)
                 }
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
         }
         // cattura veloce: "testo #tag !2 @venerdì"
@@ -170,7 +170,7 @@ Item {
                 visible: !campoCattura.input.text && !campoCattura.input.activeFocus
                 text: Core.vista === "project" && Core.progettoCorrente ? Core.tr("ui.pj_cattura_progetto", Core.progettoCorrente.name) : Core.tr("ui.pj_cattura")
                 color: Core.c.dim_text; elide: Text.ElideRight; width: parent.width
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
             }
             onInvio: Core.cattura(testo, ok => { if (ok) campoCattura.testo = "" })
             input.Keys.onEscapePressed: { campoCattura.testo = ""; f.fuocoElenco() }
@@ -248,7 +248,7 @@ Item {
                         anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 10 }
                         text: (parent.modelData.length > 4 ? (parent.modelData[4] ? "☑ " : "☐ ") : "") + Core.tr(parent.modelData[0])
                         color: parent.modelData[0] === "ui.pj_elimina_progetto" ? Core.c.critical : Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                     }
                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: if (parent.modelData[2]) { menu.visible = false; parent.modelData[3]() } }
                 }
@@ -300,12 +300,12 @@ Item {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 text: Core.progetti.length === 0 && Core.conteggi.open === 0 ? "CORE:PROJECT" : Core.tr("ui.pj_niente")
                 color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(20, "titles"); font.weight: Font.Bold; font.letterSpacing: 4
+                font.family: Core.car(20, "titles"); font.pixelSize: Core.px(20, "titles"); font.hintingPreference: Core.nitido(20, "titles"); font.letterSpacing: Core.passo(20, "titles", "", 4); font.weight: Font.Bold
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: Core.progetti.length === 0 && Core.conteggi.open === 0 ? Core.tr("ui.pj_benvenuto") : Core.tr("ui.pj_vuota_" + Core.vista)
-                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                color: Core.c.dim_text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -316,7 +316,7 @@ Item {
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: Core.tr("ui.pj_aiuto_cattura")
-                color: Core.alfa(Core.c.dim_text, 0.8); font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                color: Core.alfa(Core.c.dim_text, 0.8); font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 topPadding: 10
             }
         }
@@ -351,7 +351,7 @@ Item {
             elide: Text.ElideRight
             text: Core.errore || Core.avviso || Core.tr("ui.pj_aiuto_tasti")
             color: Core.errore ? Core.c.critical : Core.avviso ? Core.c.accent : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             MouseArea { anchors.fill: parent; enabled: Core.errore !== ""; onClicked: Core.errore = "" }
         }
         Text {
@@ -359,7 +359,7 @@ Item {
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             text: Core.trN("ui.pj_n_aperte", Core.conteggi.open) + (Core.conteggi.overdue ? " · " + Core.trN("ui.pj_n_ritardo", Core.conteggi.overdue) : "")
             color: Core.conteggi.overdue ? Core.c.maintenance : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
     }
 

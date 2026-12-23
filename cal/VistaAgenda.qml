@@ -44,7 +44,7 @@ Item {
         visible: v.righe.length === 0
         text: v.ricerca ? Core.tr("ui.cal_nessun_risultato") : Core.tr("ui.cal_niente_in_programma")
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles")
+        font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles")
     }
     ListView {
         BarraScorrimento {}
@@ -66,7 +66,7 @@ Item {
                 anchors { left: parent.left; bottom: parent.bottom; bottomMargin: 6 }
                 text: riga.modelData.titolo || (riga.modelData.giorno ? Core.cap(Core.dataLunga(riga.modelData.giorno)) : "")
                 color: riga.modelData.giorno && riga.modelData.giorno.getTime() === v.finestra.oggi.getTime() ? Core.c.accent : Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles", "", 1); font.weight: Font.Bold
             }
             Rectangle {
                 visible: !riga.e
@@ -85,7 +85,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: riga.e ? (riga.e.type === "todo" ? (Core.fatta(riga.e) ? "☑ " : "☐ ") + Core.orario(riga.e) : Core.orario(riga.e)) : ""
                     color: Core.c.dim_text; elide: Text.ElideRight
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 Column {
                     anchors { left: quando.right; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -93,14 +93,14 @@ Item {
                         width: parent.width; elide: Text.ElideRight
                         text: riga.e ? riga.e.summary : ""
                         color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                         font.strikeout: !!riga.e && Core.fatta(riga.e)
                     }
                     Text {
                         width: parent.width; elide: Text.ElideRight
                         text: riga.e ? [riga.e.location, riga.e.calendar_name].filter(x => x).join(" · ") : ""
                         color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                        font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                     }
                 }
                 MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (riga.e) v.finestra.apri(riga.e) }

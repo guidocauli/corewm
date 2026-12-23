@@ -124,7 +124,7 @@ Rectangle {
                 text: mf.f ? (mf.f.title || mf.f.app || "").toUpperCase() : ""
                 elide: Text.ElideRight
                 color: Core.c.dim_text
-                font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(11, "menu", "titles"); font.letterSpacing: 2
+                font.family: Core.car(11, "menu", "titles"); font.pixelSize: Core.px(11, "menu", "titles"); font.hintingPreference: Core.nitido(11, "menu", "titles"); font.letterSpacing: Core.passo(11, "menu", "titles", 2)
             }
             Repeater {
                 model: mf.voci

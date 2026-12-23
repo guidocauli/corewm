@@ -37,7 +37,7 @@ Item {
         Text {
             text: "INTI"
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(20, "titles"); font.weight: Font.Bold; font.letterSpacing: 5
+            font.family: Core.car(20, "titles"); font.pixelSize: Core.px(20, "titles"); font.hintingPreference: Core.nitido(20, "titles"); font.letterSpacing: Core.passo(20, "titles", "", 5); font.weight: Font.Bold
             bottomPadding: 2
         }
         Text {
@@ -45,7 +45,7 @@ Item {
             wrapMode: Text.WordWrap
             text: Core.tr("ui.in_attivo", Core.nomeTema(Core.attivo))
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
             bottomPadding: 12
         }
         Repeater {
@@ -66,7 +66,7 @@ Item {
                     anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
                     text: (Core.temi, Core.modificata, Core.impNotifiche, fin.riassunto(voce.modelData.id))
                     color: voce.attiva ? Core.c.background : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                 }
                 MouseArea {
                     id: area
@@ -129,7 +129,7 @@ Item {
             elide: Text.ElideRight
             text: Core.errore || Core.avviso
             color: Core.errore ? Core.c.critical : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             MouseArea { anchors.fill: parent; onClicked: { Core.errore = ""; Core.avviso = "" } }
         }
     }

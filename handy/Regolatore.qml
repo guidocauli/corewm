@@ -31,13 +31,13 @@ Item {
         id: nome
         text: r.etichetta
         color: r.activeFocus ? Core.c.accent : Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
+        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 1)
     }
     Text {
         anchors { right: parent.right; baseline: nome.baseline }
         text: (r.valore * r.fattore).toFixed(r.decimali) + r.unita
         color: Core.c.text
-        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
     }
     Item {
         id: traccia

@@ -177,7 +177,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text: cg.colore.toUpperCase()
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); font.weight: Font.Bold
+                    font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text"); font.weight: Font.Bold
                 }
             }
         }
@@ -196,7 +196,7 @@ PanelWindow {
             anchors.centerIn: parent
             text: Core.tr("ui.contagocce_aiuto")
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
     }
 

@@ -118,8 +118,7 @@ PanelWindow {
                     rotation: -90
                     text: Core.tr(voce.modelData.key)
                     color: voce.aperta || (voce.contatore > 0 && Core.critiche > 0) ? Core.c.background : Core.c.accent
-                    font.family: Core.fam("bar", "titles"); font.pixelSize: Core.px(striscia.alta < 115 ? 11 : 13, "bar", "titles"); font.weight: Font.Bold
-                    font.letterSpacing: striscia.alta < 115 || voce.contatore > 0 ? 1 : 2
+                    font.family: Core.car(striscia.alta < 115 ? 11 : 13, "bar", "titles"); font.pixelSize: Core.px(striscia.alta < 115 ? 11 : 13, "bar", "titles"); font.hintingPreference: Core.nitido(striscia.alta < 115 ? 11 : 13, "bar", "titles"); font.letterSpacing: Core.passo(striscia.alta < 115 ? 11 : 13, "bar", "titles", striscia.alta < 115 || voce.contatore > 0 ? 1 : 2); font.weight: Font.Bold
                 }
                 // contatore: sull'angolo dell'icona (o in alto senza icona), così
                 // il nome della linguetta ha tutto lo spazio
@@ -133,7 +132,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: voce.contatore > 9 ? "9+" : voce.contatore
                         color: Core.c.background
-                        font.family: Core.fam("bar", "text"); font.pixelSize: Core.px(11, "bar", "text"); font.weight: Font.Bold
+                        font.family: Core.car(11, "bar", "text"); font.pixelSize: Core.px(11, "bar", "text"); font.hintingPreference: Core.nitido(11, "bar", "text"); font.letterSpacing: Core.passo(11, "bar", "text"); font.weight: Font.Bold
                     }
                 }
                 MouseArea {

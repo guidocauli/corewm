@@ -74,7 +74,7 @@ FocusScope {
                         anchors { left: parent.left; leftMargin: 14; top: parent.top; topMargin: 12 }
                         text: Core.tr("ui.pj_stato_" + col.modelData).toUpperCase() + "  " + col.voci.length
                         color: Core.coloriStato[col.modelData] === Core.c.dim_text ? Core.c.text : Core.coloriStato[col.modelData]
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2; font.weight: Font.Bold
+                        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2); font.weight: Font.Bold
                     }
                     ListView {
                         BarraScorrimento {}
@@ -104,7 +104,7 @@ FocusScope {
             verticalAlignment: Text.AlignVCenter
             text: b.trascinata ? b.trascinata.title : ""
             elide: Text.ElideRight; color: Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
         }
     }
 
@@ -127,20 +127,20 @@ FocusScope {
                 width: parent.width
                 text: s.t.title; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                 color: s.t.status === "done" ? Core.c.dim_text : Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
             }
             Flow {
                 width: parent.width
                 spacing: 8
                 visible: children.length > 0
-                Text { visible: !!s.t.wbs; text: s.t.wbs || ""; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                Text { visible: !!s.t.wbs; text: s.t.wbs || ""; color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
                 Text { visible: !!s.t.blocked; text: "⛓"; color: Core.c.maintenance; font.pixelSize: Core.px(11, "text") }
-                Text { visible: s.t.priority > 0; text: "!".repeat(s.t.priority); color: s.t.priority === 3 ? Core.c.critical : Core.c.maintenance; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); font.bold: true }
-                Text { visible: !!s.t.due; text: Core.dataBreve(s.t.due); color: s.t.overdue ? Core.c.critical : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-                Text { visible: s.t.hours > 0; text: Core.ore(s.t.hours); color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                Text { visible: s.t.priority > 0; text: "!".repeat(s.t.priority); color: s.t.priority === 3 ? Core.c.critical : Core.c.maintenance; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text"); font.bold: true }
+                Text { visible: !!s.t.due; text: Core.dataBreve(s.t.due); color: s.t.overdue ? Core.c.critical : Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+                Text { visible: s.t.hours > 0; text: Core.ore(s.t.hours); color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
                 Repeater {
                     model: (s.t.tags || []).slice(0, 3)
-                    Text { required property string modelData; text: "#" + modelData; color: Core.coloreDi(modelData); font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                    Text { required property string modelData; text: "#" + modelData; color: Core.coloreDi(modelData); font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
                 }
             }
         }

@@ -98,7 +98,7 @@ Flickable {
             verticalAlignment: TextInput.AlignVCenter
             color: Core.c.text
             selectionColor: Core.alfa(Core.c.accent, 0.4)
-            font.family: cella.mono ? Core.fontMono : Core.fontTitoli; font.pixelSize: Core.px(12, cella.mono ? "text" : "titles")
+            font.family: Core.car(12, cella.mono ? "text" : "titles"); font.pixelSize: Core.px(12, cella.mono ? "text" : "titles"); font.hintingPreference: Core.nitido(12, cella.mono ? "text" : "titles"); font.letterSpacing: Core.passo(12, cella.mono ? "text" : "titles")
             selectByMouse: true
             clip: true
             onTextChanged: cella.errore = false
@@ -159,7 +159,7 @@ Flickable {
                     elide: Text.ElideRight
                     text: riga.nome
                     color: Core.c.accent
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
+                    font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.weight: Font.Bold
                 }
                 Cella {
                     id: campoNome
@@ -279,7 +279,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.fonti_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         // intestazione
         Row {
@@ -293,7 +293,7 @@ Flickable {
                     elide: Text.ElideRight
                     text: modelData[1] ? Core.tr(modelData[1]).toUpperCase() : ""
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                    font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
                 }
             }
         }
@@ -302,7 +302,7 @@ Flickable {
             visible: imp.fonti.length === 0
             text: Core.tr("ui.fonti_nessuna")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         Repeater {
             model: imp.fonti
@@ -322,7 +322,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.fonte_aiuto_tabella")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
 
         // non disturbare e livello minimo ([servizi])
@@ -348,7 +348,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.colori_livelli_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         Repeater {
             model: ["emerg", "alert", "crit", "err", "warning", "notice", "info", "debug"]
@@ -365,7 +365,7 @@ Flickable {
                     elide: Text.ElideRight
                     text: Core.tr("ui.prio_" + rigaLiv.modelData)
                     color: rigaLiv.effettivo || Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
+                    font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.weight: Font.Bold
                 }
                 Row {
                 spacing: 5

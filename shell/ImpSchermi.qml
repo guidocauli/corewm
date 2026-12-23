@@ -173,14 +173,14 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.schermi_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         Text {
             visible: !!imp.stato && imp.stato.nested
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.schermi_annidato")
             color: Core.c.maintenance
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
 
         // --- conferma di una modifica rischiosa ---
@@ -195,7 +195,7 @@ Flickable {
                 wrapMode: Text.Wrap
                 text: imp.prova ? Core.tr("ui.schermi_conferma", imp.prova.name, imp.prova.secondi) : ""
                 color: Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
             }
             Row {
                 id: bottoniProva
@@ -233,7 +233,7 @@ Flickable {
                 anchors.centerIn: parent
                 text: Core.tr("ui.schermi_nessuno")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             Repeater {
                 model: imp.elenco.filter(m => m.active)
@@ -259,14 +259,14 @@ Flickable {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: (rm.principale ? "★ " : "") + rm.modelData.name
                             color: Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.weight: Font.Bold
+                            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles"); font.weight: Font.Bold
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: rm.specchio ? "= " + rm.modelData.mirror
                                   : rm.modelData.logical[0] + "×" + rm.modelData.logical[1] + (rm.modelData.workspace ? "  ·  " + rm.modelData.workspace : "")
                             color: rm.specchio ? Core.c.maintenance : Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                         }
                     }
                     MouseArea {
@@ -312,7 +312,7 @@ Flickable {
                     elide: Text.ElideRight
                     text: Core.tr(modelData[1]).toUpperCase()
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                    font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
                 }
             }
         }
@@ -342,13 +342,13 @@ Flickable {
                                 width: parent.width; elide: Text.ElideRight
                                 text: (riga.principale ? "★ " : "") + riga.modelData.name
                                 color: riga.modelData.active ? Core.c.accent : Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
+                                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.weight: Font.Bold
                             }
                             Text {
                                 width: parent.width; elide: Text.ElideRight
                                 text: riga.modelData.description || ""
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(9, "text")
+                                font.family: Core.car(9, "text"); font.pixelSize: Core.px(9, "text"); font.hintingPreference: Core.nitido(9, "text"); font.letterSpacing: Core.passo(9, "text")
                             }
                         }
                         Tendina {
@@ -410,7 +410,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.sfondi_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         // sfumature, cartelle a rotazione e anteprime: Inti
         Pulsante {
@@ -470,7 +470,7 @@ Flickable {
                             width: parent.width; elide: Text.ElideRight
                             text: rs.tutti ? Core.tr("ui.sfondi_tutti") : rs.modelData
                             color: Core.c.accent
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
+                            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.weight: Font.Bold
                         }
                         Text {
                             width: parent.width; elide: Text.ElideRight
@@ -480,7 +480,7 @@ Flickable {
                                    : rs.cartella ? Core.tr("ui.sfondi_cartella", rs.voce.split("|")[0])
                                    : rs.percorso.replace(/^.*\//, ""))
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                         }
                     }
                     Pulsante {
@@ -520,7 +520,7 @@ Flickable {
                             visible: colore.testo === "" && !colore.input.activeFocus
                             text: "#rrggbb ⏎"
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                         }
                     }
                     Pulsante {
@@ -555,7 +555,7 @@ Flickable {
                 Text {
                     text: Core.tr("ui.schermi_principale_scelta").toUpperCase()
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                 }
                 Tendina {
                     width: parent.width
@@ -569,7 +569,7 @@ Flickable {
                     width: parent.width; wrapMode: Text.Wrap
                     text: Core.tr("ui.schermi_principale_aiuto")
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                    font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                 }
             }
             Column {
@@ -578,7 +578,7 @@ Flickable {
                 Text {
                     text: Core.tr("ui.schermi_nuovi").toUpperCase()
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                 }
                 Tendina {
                     width: parent.width
@@ -591,7 +591,7 @@ Flickable {
                     width: parent.width; wrapMode: Text.Wrap
                     text: Core.tr("ui.schermi_nuovi_aiuto")
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                    font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                 }
             }
         }
@@ -599,7 +599,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.schermi_ripiego")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         Item { width: 1; height: 10 }
     }

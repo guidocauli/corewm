@@ -64,7 +64,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             text: tr.nome
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); font.weight: Font.Bold
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); font.weight: Font.Bold
         }
         Rectangle {
             id: traccia
@@ -108,7 +108,7 @@ Column {
             horizontalAlignment: Text.AlignRight
             text: tr.testo
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
     }
 

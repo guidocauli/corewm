@@ -147,7 +147,7 @@ Item {
                     anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                     verticalAlignment: TextInput.AlignVCenter
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                    font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                     clip: true
                     focus: true
                     onTextChanged: pannello.filtro = text
@@ -198,13 +198,13 @@ Item {
                             elide: Text.ElideRight
                             text: voce.modelData.title
                             color: Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.weight: Font.Bold
+                            font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles"); font.weight: Font.Bold
                         }
                         Text {
                             id: quando
                             text: (voce.modelData.markdown ? "MD · " : "TXT · ") + pannello.quandoDi(voce.modelData.modified)
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                         }
                     }
                     Text {
@@ -215,7 +215,7 @@ Item {
                         elide: Text.ElideRight
                         text: voce.modelData.excerpt
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                 }
                 MouseArea {
@@ -235,7 +235,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             text: pannello.note.length === 0 ? Core.tr("ui.note_vuote") : Core.tr("ui.note_nessuna")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         // la cartella delle note (notes_dir), dal selettore comune
         Pulsante {
@@ -251,7 +251,7 @@ Item {
             elide: Text.ElideMiddle
             text: Core.tr("ui.note_cartella", pannello.cartella, pannello.note.length)
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
@@ -284,7 +284,7 @@ Item {
                     return r ? r.replace(/^#+\s*/, "") : Core.tr("ui.note_senza_titolo")
                 }
                 color: Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.weight: Font.Bold
+                font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles"); font.weight: Font.Bold
             }
             // anteprima ⇄ modifica
             Pulsante {
@@ -332,7 +332,7 @@ Item {
                     color: Core.c.text
                     selectionColor: Core.alfa(Core.c.accent, 0.4)
                     selectByMouse: true
-                    font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                    font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                     onTextChanged: if (!pannello.carico && pannello.aperta) { pannello.modificata = true; salva.restart() }
                     Keys.onEscapePressed: pannello.chiudiNota()
                     onCursorRectangleChanged: {
@@ -352,8 +352,10 @@ Item {
                     text: area.text
                     color: Core.c.text
                     linkColor: Core.c.accent
-                    font.family: pannello.markdown ? Core.fontTitoli : Core.fontMono
+                    font.family: Core.car(13, pannello.markdown ? "titles" : "text")
                     font.pixelSize: Core.px(13, pannello.markdown ? "titles" : "text")
+                    font.hintingPreference: Core.nitido(13, pannello.markdown ? "titles" : "text")
+                    font.letterSpacing: Core.passo(13, pannello.markdown ? "titles" : "text")
                     onLinkActivated: url => Qt.openUrlExternally(url)
                     // doppio clic sull'anteprima: si modifica
                     MouseArea {
@@ -372,7 +374,7 @@ Item {
             elide: Text.ElideMiddle
             text: (pannello.modificata ? Core.tr("ui.note_salvataggio") : Core.tr("ui.note_salvata")) + " · " + pannello.aperta.replace(/^.*\//, "")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
         }
     }
 }

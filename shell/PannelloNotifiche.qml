@@ -113,7 +113,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: Core.tr("ui.notifiche_priorita")
             color: Core.c.dim_text
-            font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text")
+            font.family: Core.car(11, "notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text"); font.hintingPreference: Core.nitido(11, "notifications", "text"); font.letterSpacing: Core.passo(11, "notifications", "text")
         }
         Repeater {
             model: pannello.soglie
@@ -137,7 +137,7 @@ Item {
         text: Core.dndATempo ? Core.tr("ui.non_disturbare_fino", Qt.formatDateTime(new Date(Core.dndFino), "ddd hh:mm"))
                              : Core.tr("ui.non_disturbare_attivo")
         color: Core.c.maintenance
-        font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text")
+        font.family: Core.car(11, "notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text"); font.hintingPreference: Core.nitido(11, "notifications", "text"); font.letterSpacing: Core.passo(11, "notifications", "text")
     }
 
     ListView {
@@ -161,7 +161,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: (gruppo.chiuso ? "▸ " : "▾ ") + (gruppo.modelData.app || "").toUpperCase() + "  ·  " + gruppo.modelData.entries.length
                     color: gruppo.modelData.entries.some(v => v.critica) ? Core.c.critical : Core.c.accent
-                    font.family: Core.fam("notifications", "titles"); font.pixelSize: Core.px(12, "notifications", "titles"); font.weight: Font.Bold; font.letterSpacing: 2
+                    font.family: Core.car(12, "notifications", "titles"); font.pixelSize: Core.px(12, "notifications", "titles"); font.hintingPreference: Core.nitido(12, "notifications", "titles"); font.letterSpacing: Core.passo(12, "notifications", "titles", 2); font.weight: Font.Bold
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pannello.alterna(gruppo.modelData.key) }
                 }
                 Pulsante {
@@ -209,20 +209,20 @@ Item {
                                 elide: Text.ElideRight
                                 text: (voce.modelData.app || "").toUpperCase()
                                 color: voce.modelData.critica ? Core.c.critical : Core.c.accent
-                                font.family: Core.fam("notifications", "titles"); font.pixelSize: Core.px(12, "notifications", "titles"); font.weight: Font.Bold; font.letterSpacing: 2
+                                font.family: Core.car(12, "notifications", "titles"); font.pixelSize: Core.px(12, "notifications", "titles"); font.hintingPreference: Core.nitido(12, "notifications", "titles"); font.letterSpacing: Core.passo(12, "notifications", "titles", 2); font.weight: Font.Bold
                             }
                             Text {
                                 id: quando
                                 text: voce.modelData.time ? Qt.formatTime(new Date(voce.modelData.time), "hh:mm") : ""
                                 color: Core.c.dim_text
-                                font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text")
+                                font.family: Core.car(11, "notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text"); font.hintingPreference: Core.nitido(11, "notifications", "text"); font.letterSpacing: Core.passo(11, "notifications", "text")
                             }
                         }
                         Text {
                             width: parent.width; wrapMode: Text.WordWrap
                             text: voce.modelData.title
                             color: Core.coloreLivello(voce.modelData.level) || Core.c.text
-                            font.family: Core.fam("notifications", "titles"); font.pixelSize: Core.px(16, "notifications", "titles"); font.weight: Font.Bold
+                            font.family: Core.car(16, "notifications", "titles"); font.pixelSize: Core.px(16, "notifications", "titles"); font.hintingPreference: Core.nitido(16, "notifications", "titles"); font.letterSpacing: Core.passo(16, "notifications", "titles"); font.weight: Font.Bold
                         }
                         Text {
                             width: parent.width; wrapMode: Text.WrapAnywhere
@@ -232,7 +232,7 @@ Item {
                             maximumLineCount: 8
                             elide: Text.ElideRight
                             color: Core.c.dim_text
-                            font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(12, "notifications", "text")
+                            font.family: Core.car(12, "notifications", "text"); font.pixelSize: Core.px(12, "notifications", "text"); font.hintingPreference: Core.nitido(12, "notifications", "text"); font.letterSpacing: Core.passo(12, "notifications", "text")
                         }
                         Flow {
                             width: parent.width
@@ -280,7 +280,7 @@ Item {
                 visible: gruppo.chiuso
                 text: Core.tr("ui.notifiche_altre", gruppo.modelData.entries.length - 1)
                 color: Core.c.dim_text
-                font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text")
+                font.family: Core.car(11, "notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text"); font.hintingPreference: Core.nitido(11, "notifications", "text"); font.letterSpacing: Core.passo(11, "notifications", "text")
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pannello.alterna(gruppo.modelData.key) }
             }
         }
@@ -292,6 +292,6 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         text: Core.tr("ui.notifiche_vuoto")
         color: Core.c.dim_text
-        font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(12, "notifications", "text")
+        font.family: Core.car(12, "notifications", "text"); font.pixelSize: Core.px(12, "notifications", "text"); font.hintingPreference: Core.nitido(12, "notifications", "text"); font.letterSpacing: Core.passo(12, "notifications", "text")
     }
 }

@@ -64,7 +64,7 @@ Rectangle {
                     text: errore.e.message || Core.tr("ui.ssh_err_senza_messaggio")
                     textFormat: Text.PlainText
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
             }
             Text {
@@ -73,7 +73,7 @@ Rectangle {
                 wrapMode: Text.Wrap
                 text: errore.consiglio
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
             }
             Row {
                 spacing: 8

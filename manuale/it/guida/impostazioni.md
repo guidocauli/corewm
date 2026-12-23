@@ -31,4 +31,6 @@ Le opzioni del desktop, dalla finestra delle impostazioni.
 
 Il corpo è quello del testo normale: gli altri testi della zona mantengono le proporzioni e le righe crescono con loro. *Default* toglie la scelta. Le app Qt seguono il carattere delle app GTK solo con il tema di piattaforma GTK; Core:File e Core:Edit hanno anche un corpo proprio nelle loro opzioni.
 
+Alle scale maggiori del 100% CoreHack Mono, il carattere di partenza, è disegnato sui pixel del monitor: il testo resta nitido anche al 125% o al 150%. Gli altri caratteri a quelle scale possono sembrare un po' più morbidi.
+
 Dalla riga di comando: `corewmctl fonts`, `corewmctl fonts list --mono`, `corewmctl fonts set text "JetBrains Mono" 13`, `corewmctl fonts reset`.

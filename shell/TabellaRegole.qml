@@ -70,7 +70,7 @@ Column {
                 text: Core.tr(modelData[1]).toUpperCase()
                 color: Core.c.dim_text
                 elide: Text.ElideRight
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
             }
         }
     }
@@ -120,7 +120,7 @@ Column {
         visible: tab.regole.length === 0
         text: Core.tr("ui.regole_nessuna")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
     }
     Repeater {
         model: tab.regole

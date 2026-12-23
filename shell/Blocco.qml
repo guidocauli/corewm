@@ -76,13 +76,13 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatTime(orologio.date, "hh:mm")
                     color: Core.c.accent
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(96, "titles"); font.weight: Font.Light
+                    font.family: Core.car(96, "titles"); font.pixelSize: Core.px(96, "titles"); font.hintingPreference: Core.nitido(96, "titles"); font.letterSpacing: Core.passo(96, "titles"); font.weight: Font.Light
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: orologio.date.toLocaleDateString(Qt.locale(Core.lingua), Locale.LongFormat)
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.letterSpacing: 2
+                    font.family: Core.car(16, "titles"); font.pixelSize: Core.px(16, "titles"); font.hintingPreference: Core.nitido(16, "titles"); font.letterSpacing: Core.passo(16, "titles", "", 2)
                 }
                 Item { width: 1; height: 24 }
                 Row {
@@ -93,7 +93,7 @@ Scope {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Core.utente + "@" + Core.nomeMacchina
                         color: Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(16, "text")
+                        font.family: Core.car(16, "text"); font.pixelSize: Core.px(16, "text"); font.hintingPreference: Core.nitido(16, "text"); font.letterSpacing: Core.passo(16, "text")
                     }
                 }
                 Smussato {
@@ -107,7 +107,7 @@ Scope {
                         echoMode: TextInput.Password
                         passwordCharacter: "●"
                         color: Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(18, "text")
+                        font.family: Core.car(18, "text"); font.pixelSize: Core.px(18, "text"); font.hintingPreference: Core.nitido(18, "text"); font.letterSpacing: Core.passo(18, "text")
                         focus: true
                         enabled: !blocco.verifica
                         text: blocco.password
@@ -132,7 +132,7 @@ Scope {
                     visible: text !== ""
                     text: blocco.errore
                     color: Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                    font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                 }
             }
             SystemClock { id: orologio; precision: SystemClock.Minutes }

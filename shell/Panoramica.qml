@@ -33,12 +33,12 @@ Rectangle {
         Text {
             text: Core.tr("ui.panoramica")
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(34, "titles"); font.weight: Font.Bold; font.letterSpacing: 3
+            font.family: Core.car(34, "titles"); font.pixelSize: Core.px(34, "titles"); font.hintingPreference: Core.nitido(34, "titles"); font.letterSpacing: Core.passo(34, "titles", "", 3); font.weight: Font.Bold
         }
         Text {
             text: Core.tr("ui.panoramica_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
     }
 
@@ -84,13 +84,13 @@ Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Core.tr("ui.spazio", cella.info && cella.info.name ? cella.info.name : cella.numero).toUpperCase()
                         color: cella.attiva ? Core.c.accent : (cella.info ? Core.c.text : Core.c.dim_text)
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(20, "titles"); font.weight: Font.Bold; font.letterSpacing: 2
+                        font.family: Core.car(20, "titles"); font.pixelSize: Core.px(20, "titles"); font.hintingPreference: Core.nitido(20, "titles"); font.letterSpacing: Core.passo(20, "titles", "", 2); font.weight: Font.Bold
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: ["", "", "W", "E", "D", "S", "A", "Q"][cella.numero]
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     }
                 }
                 MouseArea {

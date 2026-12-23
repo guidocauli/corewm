@@ -19,8 +19,8 @@ Flickable {
     property var stato: null
     property string errore: ""
 
-    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); wrapMode: Text.WordWrap }
-    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); elide: Text.ElideRight }
+    component Nota: Text { color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text"); wrapMode: Text.WordWrap }
+    component Riga: Text { color: Core.c.text; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text"); elide: Text.ElideRight }
     // una riga: etichetta a sinistra, controllo a destra
     component Voce: Item {
         id: v
@@ -99,7 +99,7 @@ Flickable {
                     visible: imp.vale("magnifier", "true") === "true"
                     width: 60; horizontalAlignment: Text.AlignHCenter
                     text: Math.round((imp.stato ? imp.stato.zoom : 1) * 100) + "%"
-                    color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                    color: Core.c.accent; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                 }
                 Pulsante { implicitHeight: Core.alto(30); dimensione: 13; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: "+"; onPremuto: imp.comando(["zoom", "in"]) }
                 Pulsante { implicitHeight: Core.alto(30); dimensione: 11; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: Core.tr("ui.ac_reimposta"); onPremuto: imp.comando(["zoom", "reset"]) }
@@ -235,7 +235,7 @@ Flickable {
         }
         Nota { width: col.width; visible: !!imp.stato && imp.stato.orca && !imp.stato.at_spi; text: Core.tr("ui.ac_senza_atspi") }
         Nota { width: col.width; text: Core.tr("ui.ac_scorciatoie") }
-        Text { width: col.width; visible: imp.errore !== ""; text: imp.errore; color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
+        Text { width: col.width; visible: imp.errore !== ""; text: imp.errore; color: Core.c.critical; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); wrapMode: Text.WordWrap }
         Item { width: 1; height: 10 }
     }
 }

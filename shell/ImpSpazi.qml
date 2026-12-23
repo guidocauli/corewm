@@ -29,7 +29,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.spazi_tabella_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         // larghezze delle colonne
         readonly property real cSpazio: 92
@@ -46,7 +46,7 @@ Flickable {
                     width: modelData[0]
                     text: Core.tr(modelData[1]).toUpperCase()
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                    font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
                 }
             }
         }
@@ -81,7 +81,7 @@ Flickable {
                             anchors.verticalCenter: parent.verticalCenter
                             text: String(sp.modelData)
                             color: sp.attivo ? Core.c.accent : Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold
+                            font.family: Core.car(16, "titles"); font.pixelSize: Core.px(16, "titles"); font.hintingPreference: Core.nitido(16, "titles"); font.letterSpacing: Core.passo(16, "titles"); font.weight: Font.Bold
                         }
                     }
                     // nome: si salva con Invio o lasciando il campo
@@ -103,7 +103,7 @@ Flickable {
                             text: campoNome.salvato
                             color: Core.c.text
                             selectionColor: Core.alfa(Core.c.accent, 0.4)
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                             selectByMouse: true
                             clip: true
                             Keys.onReturnPressed: { campoNome.salva(); focus = false }
@@ -142,7 +142,7 @@ Flickable {
                         horizontalAlignment: Text.AlignHCenter
                         text: sp.dati ? String(sp.dati.windows) : "0"
                         color: sp.dati && sp.dati.windows ? Core.c.text : Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                        font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                     }
                     Pulsante {
                         implicitWidth: col.cVai; implicitHeight: Core.alto(30)
@@ -162,7 +162,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.regole_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         TabellaRegole { width: col.width; monitor: imp.monitor }
 
@@ -177,7 +177,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.spazi_nido_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         Scelta {
             width: col.width

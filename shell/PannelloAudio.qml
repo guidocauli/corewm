@@ -18,7 +18,7 @@ Item {
         // con il motivo dato da corewmctl (comando mancante, errore del server)
         text: Core.tr("ui.audio_nessun_server_aiuto") + (pannello.a.error ? "\n\n" + pannello.a.error : "")
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
     }
 
     Flickable {
@@ -40,7 +40,7 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 text: ({ pipewire: "PipeWire", pulseaudio: "PulseAudio", alsa: "ALSA" })[pannello.a.server] + " · " + pannello.a.driver
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
             }
 
             Titoletto { width: parent.width; testo: "ui.audio_uscite"; visible: pannello.a.outputs.length > 0 }
@@ -85,7 +85,7 @@ Item {
                         elide: Text.ElideRight
                         text: scheda.modelData.description
                         color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                     }
                     Tendina {
                         width: parent.width
@@ -132,7 +132,7 @@ Item {
                 elide: Text.ElideRight
                 text: dv.d.description
                 color: dv.d.default ? Core.c.text : Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                 font.weight: dv.d.default ? Font.DemiBold : Font.Normal
             }
             Pulsante {
@@ -153,7 +153,7 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 text: dv.d.mute ? Core.tr("ui.audio_muto_breve") : dv.d.volume + "%"
                 color: dv.d.mute ? Core.c.critical : dv.d.volume > 100 ? Core.c.critical : Core.c.accent
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
         }
         Livello {
@@ -217,7 +217,7 @@ Item {
                     elide: Text.ElideRight
                     text: fl.s.app
                     color: Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                    font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                 }
                 Text {
                     width: parent.width
@@ -225,7 +225,7 @@ Item {
                     elide: Text.ElideRight
                     text: fl.s.title || ""
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                    font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                 }
             }
             Pulsante {
@@ -246,7 +246,7 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 text: fl.s.volume + "%"
                 color: fl.s.mute ? Core.c.dim_text : Core.c.accent
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
         }
         Livello {

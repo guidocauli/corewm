@@ -172,7 +172,7 @@ Smussato {
                             topPadding: 8; bottomPadding: 4
                             text: Core.tr(gruppo.modelData.title).toUpperCase()
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                            font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
                         }
                         // + : nuovo montaggio
                         Rectangle {
@@ -186,7 +186,7 @@ Smussato {
                                 anchors.centerIn: parent
                                 text: "+"
                                 color: Core.c.accent
-                                font.family: Core.fontMono; font.pixelSize: Core.px(14, "text"); font.bold: true
+                                font.family: Core.car(14, "text"); font.pixelSize: Core.px(14, "text"); font.hintingPreference: Core.nitido(14, "text"); font.letterSpacing: Core.passo(14, "text"); font.bold: true
                             }
                             MouseArea {
                                 id: piu
@@ -225,7 +225,7 @@ Smussato {
                                 elide: Text.ElideRight
                                 text: lat.nome(voce.modelData, gruppo.modelData.type)
                                 color: voce.qui ? Core.c.accent : Core.c.text
-                                font.family: Core.carattere; font.pixelSize: Core.corpo
+                                font.family: Core.griglia.nome(Core.carattere, Core.corpo); font.pixelSize: Core.corpo; font.hintingPreference: Core.griglia.nitido(Core.carattere, Core.corpo); font.letterSpacing: Core.griglia.passo(Core.carattere, Core.corpo)
                             }
                             Text {
                                 id: tipoVoce
@@ -234,7 +234,7 @@ Smussato {
                                     : voce.modelData.kind === "host" ? "SFTP"
                                     : voce.modelData.kind === "removable" ? voce.modelData.dev.fs.toUpperCase() : ""
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(9, "text")
+                                font.family: Core.car(9, "text"); font.pixelSize: Core.px(9, "text"); font.hintingPreference: Core.nitido(9, "text"); font.letterSpacing: Core.passo(9, "text")
                             }
                             Rectangle {
                                 visible: voce.collegato
@@ -277,7 +277,7 @@ Smussato {
                 topPadding: 8; bottomPadding: 4
                 text: Core.tr("ui.fm_tag").toUpperCase()
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
             }
             Flow {
                 visible: Core.indiceAttivo && Core.tagIndice.length > 0
@@ -300,7 +300,7 @@ Smussato {
                             anchors.centerIn: parent
                             text: "#" + et.modelData.tag
                             color: areaEt.containsMouse ? Core.c.accent : et.tinta
-                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                         }
                         MouseArea {
                             id: areaEt

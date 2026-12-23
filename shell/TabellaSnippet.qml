@@ -28,7 +28,7 @@ Column {
             id: inp
             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
             verticalAlignment: TextInput.AlignVCenter
-            color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             clip: true; selectByMouse: true
             Keys.onReturnPressed: campo.invio()
             Keys.onEnterPressed: campo.invio()
@@ -45,7 +45,7 @@ Column {
                 width: modelData[0]
                 text: Core.tr(modelData[1]).toUpperCase()
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
             }
         }
     }
@@ -54,7 +54,7 @@ Column {
         visible: tab.voci.length === 0
         text: Core.tr("ui.snippet_nessuno")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
     }
     Repeater {
         model: tab.voci
@@ -62,7 +62,7 @@ Column {
             id: riga
             required property var modelData
             spacing: 8
-            Text { width: tab.cNome; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: riga.modelData.name; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text") }
+            Text { width: tab.cNome; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: riga.modelData.name; color: Core.c.text; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text") }
             // il comando si corregge sul posto (Invio salva)
             Campo {
                 id: cmdRiga

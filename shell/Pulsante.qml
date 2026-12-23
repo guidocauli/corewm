@@ -32,7 +32,7 @@ Item {
     // pulsanti piccoli venivano troppo larghi e uscivano dai pannelli)
     implicitWidth: Math.max(conIcona ? lato + 44 : 0, Math.ceil(misura.advanceWidth + t.font.letterSpacing * misura.text.length) + (dimensione >= 14 ? 44 : 30))
 
-    TextMetrics { id: misura; font.family: t.font.family; font.pixelSize: Core.px(pulsante.dimensione, "titles"); font.weight: Font.Bold; text: t.text }
+    TextMetrics { id: misura; font.family: Core.car(pulsante.dimensione, "titles"); font.pixelSize: Core.px(pulsante.dimensione, "titles"); font.hintingPreference: Core.nitido(pulsante.dimensione, "titles"); font.letterSpacing: Core.passo(pulsante.dimensione, "titles", "", pulsante.dimensione >= 14 ? 2 : 0); font.weight: Font.Bold; text: t.text }
     activeFocusOnTab: true
 
     Shape {
@@ -93,10 +93,11 @@ Item {
         fontSizeMode: Text.HorizontalFit
         minimumPixelSize: 10
         color: pulsante.accento ? Core.c.background : pulsante.colore
-        font.family: Core.fontTitoli
+        font.family: Core.car(pulsante.dimensione, "titles")
         font.pixelSize: Core.px(pulsante.dimensione, "titles")
+        font.hintingPreference: Core.nitido(pulsante.dimensione, "titles")
+        font.letterSpacing: Core.passo(pulsante.dimensione, "titles", "", pulsante.dimensione >= 14 ? 2 : 0)
         font.weight: Font.Bold
-        font.letterSpacing: pulsante.dimensione >= 14 ? 2 : 0
     }
     MouseArea {
         id: area

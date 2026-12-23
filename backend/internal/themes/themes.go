@@ -21,6 +21,7 @@ import (
 
 	"corewm/internal/compat"
 	"corewm/internal/config"
+	"corewm/internal/fonts"
 	"corewm/internal/i18n"
 
 	"github.com/BurntSushi/toml"
@@ -80,6 +81,9 @@ type Theme struct {
 	// Zones: i caratteri scelti dall'utente per zona ([fonts] di corewm.toml);
 	// non fanno parte del tema e non si salvano con lui
 	Zones map[string]config.Font `toml:"-" json:"zones"`
+	// Grid: CoreHack Mono sulla griglia dei pixel, per le app QML (nil = non
+	// installato); neanche questo fa parte del tema
+	Grid *fonts.Grid `toml:"-" json:"grid,omitempty"`
 }
 
 // Nomi elenca i temi disponibili (di serie e dell'utente), ordinati.

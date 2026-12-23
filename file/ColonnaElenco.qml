@@ -77,14 +77,14 @@ Item {
                 color: riga.modelData.broken ? Core.c.critical
                      : riga.qui ? Core.c.accent
                      : (riga.modelData.dir ? Core.c.accent : (riga.modelData.hidden ? Core.c.dim_text : Core.c.text))
-                font.family: Core.carattere; font.pixelSize: Core.corpo
+                font.family: Core.griglia.nome(Core.carattere, Core.corpo); font.pixelSize: Core.corpo; font.hintingPreference: Core.griglia.nitido(Core.carattere, Core.corpo); font.letterSpacing: Core.griglia.passo(Core.carattere, Core.corpo)
             }
             Text {
                 id: freccia
                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 text: riga.modelData.dir ? "›" : ""
                 color: riga.qui ? Core.c.accent : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
             }
             MouseArea {
                 id: zona
@@ -112,6 +112,6 @@ Item {
         wrapMode: Text.Wrap
         text: col.errore ? col.errore : col.caricamento ? "…" : Core.tr("ui.fm_vuota")
         color: col.errore ? Core.c.critical : Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
     }
 }

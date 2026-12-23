@@ -62,7 +62,7 @@ Item {
             id: tt
             anchors { left: parent.left; top: parent.top; margins: 20 }
             text: d.titolo; color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
+            font.family: Core.car(16, "titles"); font.pixelSize: Core.px(16, "titles"); font.hintingPreference: Core.nitido(16, "titles"); font.letterSpacing: Core.passo(16, "titles", "", 1); font.weight: Font.Bold
         }
         Row {
             id: tipi
@@ -103,14 +103,14 @@ Item {
                 Text {
                     anchors { left: parent.left; leftMargin: 10; right: pn.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     text: parent.modelData.title; elide: Text.ElideRight
-                    color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                    color: Core.c.text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                 }
                 Text {
                     id: pn
                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     text: parent.modelData.project_name || Core.tr("ui.pj_vista_inbox")
                     width: Math.min(implicitWidth, 180); elide: Text.ElideRight
-                    color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                    color: Core.c.dim_text; font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                 }
                 MouseArea { id: vm; anchors.fill: parent; hoverEnabled: true; onClicked: d.scegli(parent.index) }
             }

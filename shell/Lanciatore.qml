@@ -117,7 +117,7 @@ Rectangle {
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
                 selectionColor: Core.alfa(Core.c.accent, 0.4)
-                font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(16, "menu", "text")
+                font.family: Core.car(16, "menu", "text"); font.pixelSize: Core.px(16, "menu", "text"); font.hintingPreference: Core.nitido(16, "menu", "text"); font.letterSpacing: Core.passo(16, "menu", "text")
                 clip: true
                 onTextChanged: lan.indice = 0
                 Text {
@@ -211,7 +211,7 @@ Rectangle {
                         visible: gruppo.modelData.name !== ""
                         text: gruppo.modelData.name.toUpperCase()
                         color: Core.c.dim_text
-                        font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(13, "menu", "titles"); font.weight: Font.Bold; font.letterSpacing: 2
+                        font.family: Core.car(13, "menu", "titles"); font.pixelSize: Core.px(13, "menu", "titles"); font.hintingPreference: Core.nitido(13, "menu", "titles"); font.letterSpacing: Core.passo(13, "menu", "titles", 2); font.weight: Font.Bold
                     }
                     Flow {
                         width: parent.width
@@ -254,7 +254,7 @@ Rectangle {
                                         anchors.centerIn: parent
                                         text: String(voce.modelData.name || "?").charAt(0).toUpperCase()
                                         color: Core.c.accent
-                                        font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(24, "menu", "titles"); font.weight: Font.Bold
+                                        font.family: Core.car(24, "menu", "titles"); font.pixelSize: Core.px(24, "menu", "titles"); font.hintingPreference: Core.nitido(24, "menu", "titles"); font.letterSpacing: Core.passo(24, "menu", "titles"); font.weight: Font.Bold
                                     }
                                 }
                                 Text {
@@ -267,7 +267,7 @@ Rectangle {
                                     elide: Text.ElideRight
                                     text: voce.modelData.name
                                     color: voce.scelta ? Core.c.accent : Core.c.text
-                                    font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(12, "menu", "text")
+                                    font.family: Core.car(12, "menu", "text"); font.pixelSize: Core.px(12, "menu", "text"); font.hintingPreference: Core.nitido(12, "menu", "text"); font.letterSpacing: Core.passo(12, "menu", "text")
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -319,6 +319,6 @@ Rectangle {
         readonly property var e: lan.piatte[lan.indice]
         text: e ? e.name + (e.genericName ? " · " + e.genericName : "") + (e.comment ? " — " + e.comment : "") : Core.tr("ui.nessun_risultato")
         color: Core.c.dim_text
-        font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(12, "menu", "text")
+        font.family: Core.car(12, "menu", "text"); font.pixelSize: Core.px(12, "menu", "text"); font.hintingPreference: Core.nitido(12, "menu", "text"); font.letterSpacing: Core.passo(12, "menu", "text")
     }
 }

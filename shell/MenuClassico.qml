@@ -262,14 +262,14 @@ PopupWindow {
                             elide: Text.ElideRight
                             text: voce.modelData.text || ""
                             color: voce.modelData.disattiva ? Core.c.dim_text : zona.containsMouse || voce.aperta ? Core.c.accent : Core.c.text
-                            font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(13, "menu", "titles")
+                            font.family: Core.car(13, "menu", "titles"); font.pixelSize: Core.px(13, "menu", "titles"); font.hintingPreference: Core.nitido(13, "menu", "titles"); font.letterSpacing: Core.passo(13, "menu", "titles")
                         }
                         Text {
                             id: freccia
                             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             text: voce.modelData.figli ? "›" : ""
                             color: voce.aperta ? Core.c.accent : Core.c.dim_text
-                            font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(14, "menu", "text")
+                            font.family: Core.car(14, "menu", "text"); font.pixelSize: Core.px(14, "menu", "text"); font.hintingPreference: Core.nitido(14, "menu", "text"); font.letterSpacing: Core.passo(14, "menu", "text")
                         }
                         MouseArea {
                             id: zona

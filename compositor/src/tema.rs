@@ -132,10 +132,59 @@ static CORE_HACK_MONO: &[u8] = include_bytes!("../../fonts/CoreHackMono.ttf");
 /// fontconfig e poi in alcuni percorsi noti. Se manca, si torna al predefinito.
 pub fn carica_carattere(nome: &str) -> Option<ab_glyph::FontArc> {
     let incorporato = || ab_glyph::FontRef::try_from_slice(CORE_HACK_MONO).ok().map(ab_glyph::FontArc::new);
-    if nome.eq_ignore_ascii_case(CARATTERE_PREDEFINITO) {
+    let predefinito = nome.eq_ignore_ascii_case(CARATTERE_PREDEFINITO);
+    USA_GRIGLIA.store(predefinito, std::sync::atomic::Ordering::Relaxed);
+    if predefinito {
         return incorporato();
     }
     cerca_carattere(nome).or_else(incorporato)
+}
+
+/// Il carattere scelto è CoreHack Mono, che ha anche i corpi sulla griglia.
+static USA_GRIGLIA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Un carattere sulla griglia e il suo corpo fisico (pixel per em).
+pub type Griglia = (ab_glyph::FontArc, f32);
+
+thread_local! {
+    /// Caratteri sulla griglia già scelti, per corpo chiesto in 1/64 di pixel.
+    static GRIGLIA: std::cell::RefCell<std::collections::HashMap<i32, Option<Griglia>>> = Default::default();
+}
+
+/// CoreHack Mono disegnato sui pixel (share/corewm/griglia, come le app QML):
+/// netto anche alle scale frazionarie. Il corpo più vicino a `em` pixel, se
+/// ce n'è uno entro il 4%; None anche se il carattere scelto è un altro.
+pub fn carattere_griglia(em: f32) -> Option<Griglia> {
+    if !USA_GRIGLIA.load(std::sync::atomic::Ordering::Relaxed) {
+        return None;
+    }
+    GRIGLIA.with(|g| {
+        g.borrow_mut().entry((em * 64.0).round() as i32).or_insert_with(|| cartelle_griglia().iter().find_map(|d| cerca_griglia(d, em))).clone()
+    })
+}
+
+fn cerca_griglia(cartella: &std::path::Path, em: f32) -> Option<Griglia> {
+    let corpo = std::fs::read_dir(cartella)
+        .ok()?
+        .filter_map(|v| v.ok()?.file_name().to_str()?.strip_prefix("CHM-")?.strip_suffix(".ttf")?.parse::<f32>().ok())
+        .min_by(|a, b| (a - em).abs().total_cmp(&(b - em).abs()))
+        .filter(|c| (c - em).abs() <= em * 0.04)?;
+    let dati = std::fs::read(cartella.join(format!("CHM-{corpo}.ttf"))).ok()?;
+    Some((ab_glyph::FontArc::new(ab_glyph::FontVec::try_from_vec(dati).ok()?), corpo))
+}
+
+fn cartelle_griglia() -> Vec<std::path::PathBuf> {
+    if let Some(d) = std::env::var_os("COREWM_GRIGLIA").filter(|d| !d.is_empty()) {
+        return vec![d.into()];
+    }
+    let mut v = Vec::new();
+    if let Some(d) = std::env::current_exe().ok().as_deref().and_then(|e| e.parent()).and_then(|b| b.parent()) {
+        v.push(d.join("share/corewm/griglia"));
+        v.push(d.join("share/corewm/seraph/griglia"));
+    }
+    v.push("/usr/local/share/corewm/griglia".into());
+    v.push("/usr/share/corewm/griglia".into());
+    v
 }
 
 fn cerca_carattere(nome: &str) -> Option<ab_glyph::FontArc> {
@@ -178,6 +227,15 @@ fn cerca_carattere(nome: &str) -> Option<ab_glyph::FontArc> {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn griglia() {
+        let d = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../fonts/griglia"));
+        assert_eq!(cerca_griglia(d, 16.8).map(|g| g.1), Some(16.5));
+        assert_eq!(cerca_griglia(d, 18.0).map(|g| g.1), Some(18.0));
+        assert!(cerca_griglia(d, 9.7).is_none());
+        assert!(cerca_griglia(std::path::Path::new("/nonesiste"), 18.0).is_none());
+    }
 
     #[test]
     fn esadecimale() {

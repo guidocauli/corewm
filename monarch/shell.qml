@@ -13,6 +13,7 @@ import Quickshell.Io
 ShellRoot {
     FloatingWindow {
         id: finestra
+        onDevicePixelRatioChanged: Core.griglia.finestra = devicePixelRatio
         title: "Monarch"
         color: Core.c.background
         implicitWidth: 1240

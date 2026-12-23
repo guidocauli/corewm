@@ -19,10 +19,10 @@ Item {
     visible: aperto
     z: 50
 
-    TextMetrics { id: metro; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
-    TextMetrics { id: metroTasti; font.family: Core.fontMono; font.pixelSize: Core.px(10, "text") }
+    TextMetrics { id: metro; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text") }
+    TextMetrics { id: metroTasti; font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text") }
     // titoli delle sezioni: maiuscolo, spaziatura 2 px per lettera
-    TextMetrics { id: metroTitolo; font.family: Core.fontTitoli; font.pixelSize: Core.px(9, "titles") }
+    TextMetrics { id: metroTitolo; font.family: Core.car(9, "titles"); font.pixelSize: Core.px(9, "titles"); font.hintingPreference: Core.nitido(9, "titles"); font.letterSpacing: Core.passo(9, "titles") }
     property real larghezza: 220
     property real altezza: 40
     function apri(v, x, y) {
@@ -124,7 +124,7 @@ Item {
                             x: 8; y: 2
                             text: (riga.modelData.title || "").toUpperCase()
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(9, "titles"); font.letterSpacing: 2
+                            font.family: Core.car(9, "titles"); font.pixelSize: Core.px(9, "titles"); font.hintingPreference: Core.nitido(9, "titles"); font.letterSpacing: Core.passo(9, "titles", "", 2)
                         }
                         Rectangle {
                             visible: !riga.modelData.separatore
@@ -152,7 +152,7 @@ Item {
                                 color: riga.modelData.disattivo ? Core.c.inactive_line
                                      : riga.modelData.pericolo ? Core.c.critical
                                      : riga.modelData.accent ? Core.c.accent : Core.c.text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                                 font.bold: !!riga.modelData.accent
                             }
                         }
@@ -161,7 +161,7 @@ Item {
                             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             text: riga.modelData.tasti || ""
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                         }
                         MouseArea {
                             id: area

@@ -150,7 +150,7 @@ Item {
                 elide: Text.ElideRight
                 text: f.vistaGrafo ? Core.tr("ui.zk_grafo") : Core.notaCorrente ? Core.notaCorrente.title : "Core:Zettel"
                 color: Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(18, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.car(18, "titles"); font.pixelSize: Core.px(18, "titles"); font.hintingPreference: Core.nitido(18, "titles"); font.letterSpacing: Core.passo(18, "titles", "", 1); font.weight: Font.Bold
                 MouseArea {
                     anchors.fill: parent
                     enabled: !!Core.notaCorrente && !f.vistaGrafo
@@ -167,7 +167,7 @@ Item {
                 elide: Text.ElideMiddle
                 text: f.vistaGrafo ? Core.info.dir : ""
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Briciole {
                 visible: !f.vistaGrafo && !!Core.corrente
@@ -255,12 +255,12 @@ Item {
                         anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 10 }
                         text: (parent.modelData.length > 4 ? (parent.modelData[4] ? "☑ " : "☐ ") : "") + Core.tr(parent.modelData[0])
                         color: parent.modelData[0] === "ui.zk_elimina" ? Core.c.critical : Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                     }
                     Text {
                         anchors { verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 10 }
                         text: parent.modelData[1]; color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: if (parent.modelData[2]) { menu.visible = false; parent.modelData[3]() } }
                 }
@@ -280,7 +280,7 @@ Item {
         Text {
             anchors { left: parent.left; leftMargin: 14; right: bottoniConflitto.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
             text: Core.tr("ui.zk_conflitto"); elide: Text.ElideRight
-            color: Core.c.maintenance; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+            color: Core.c.maintenance; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
         }
         Row {
             id: bottoniConflitto
@@ -365,12 +365,12 @@ Item {
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 text: "CORE:ZETTEL"; color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(22, "titles"); font.weight: Font.Bold; font.letterSpacing: 4
+                font.family: Core.car(22, "titles"); font.pixelSize: Core.px(22, "titles"); font.hintingPreference: Core.nitido(22, "titles"); font.letterSpacing: Core.passo(22, "titles", "", 4); font.weight: Font.Bold
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: Core.note.length ? Core.trN("ui.zk_vuoto_scegli", Core.note.length) : Core.tr("ui.zk_vuoto_nuovo")
-                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                color: Core.c.dim_text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -382,7 +382,7 @@ Item {
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: Core.tr("ui.zk_aiuto_tasti")
-                color: Core.alfa(Core.c.dim_text, 0.8); font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                color: Core.alfa(Core.c.dim_text, 0.8); font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 topPadding: 10
             }
         }
@@ -417,7 +417,7 @@ Item {
             elide: Text.ElideRight
             text: Core.errore || Core.avviso || Core.info.dir
             color: Core.errore ? Core.c.critical : Core.avviso ? Core.c.accent : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             MouseArea { anchors.fill: parent; enabled: Core.errore !== ""; onClicked: Core.errore = "" }
         }
         Text {
@@ -433,7 +433,7 @@ Item {
                 return t
             }
             color: Core.conflitto ? Core.c.maintenance : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
     }
 

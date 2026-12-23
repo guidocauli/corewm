@@ -63,7 +63,7 @@ Item {
                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                     verticalAlignment: TextInput.AlignVCenter
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(14, "text")
+                    font.family: Core.car(14, "text"); font.pixelSize: Core.px(14, "text"); font.hintingPreference: Core.nitido(14, "text"); font.letterSpacing: Core.passo(14, "text")
                     clip: true
                     onTextChanged: va.filtra()
                     Keys.onUpPressed: { if (va.vista.length) { va.scelta = (va.scelta - 1 + va.vista.length) % va.vista.length; elenco.positionViewAtIndex(va.scelta, ListView.Contain) } }
@@ -103,14 +103,14 @@ Item {
                         text: voce.modelData.tipo || ""
                         elide: Text.ElideRight
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                     Text {
                         anchors { left: tipo.right; leftMargin: 8; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         text: voce.modelData.testo || ""
                         elide: Text.ElideRight
                         color: voce.index === va.scelta ? Core.c.accent : Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                        font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                     }
                     MouseArea {
                         id: ma
@@ -124,13 +124,13 @@ Item {
                     visible: va.vista.length === 0
                     text: Core.tr("ui.vai_a_niente")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
             }
             Text {
                 text: Core.tr("ui.vai_a_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
             }
         }
     }

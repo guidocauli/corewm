@@ -87,6 +87,6 @@ Item {
         horizontalAlignment: Text.AlignRight
         text: g.valori.length ? g.valori[g.mostrato] + g.unita : ""
         color: g.anteprima >= 0 ? Core.c.accent : Core.c.text
-        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+        font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
     }
 }

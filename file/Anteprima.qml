@@ -63,7 +63,7 @@ Smussato {
             elide: Text.ElideRight
             text: ant.voce ? ant.voce.name : Core.tr("ui.fm_niente_anteprima")
             color: Core.c.accent
-            font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); font.bold: true
+            font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text"); font.bold: true
         }
         Text {
             visible: !!ant.voce
@@ -75,7 +75,7 @@ Smussato {
                   + "\n" + Core.data(ant.voce.changed)
                   + (ant.voce.destination ? "\n→ " + ant.voce.destination : "")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Rectangle { width: parent.width; height: 1; color: Core.c.inactive_line }
     }
@@ -120,7 +120,7 @@ Smussato {
                         ? (ant.pdf ? ant.dati.page + (ant.dati.pages > 0 ? " / " + ant.dati.pages : "") : "")
                         : modelData.t
                     color: modelData.p === 0 ? Core.c.dim_text : (zona.containsMouse ? Core.c.accent : Core.c.text)
-                    font.family: Core.fontMono; font.pixelSize: Core.px(modelData.p === 0 ? 12 : 16, "text")
+                    font.family: Core.car(modelData.p === 0 ? 12 : 16, "text"); font.pixelSize: Core.px(modelData.p === 0 ? 12 : 16, "text"); font.hintingPreference: Core.nitido(modelData.p === 0 ? 12 : 16, "text"); font.letterSpacing: Core.passo(modelData.p === 0 ? 12 : 16, "text")
                     MouseArea {
                         id: zona
                         enabled: parent.modelData.p !== 0
@@ -145,7 +145,7 @@ Smussato {
                 text: ant.dati && ant.dati.text ? ant.dati.text + (ant.dati.truncated ? "\n…" : "") : ""
                 textFormat: Text.PlainText
                 color: ant.dati && ant.dati.type === "binary" ? Core.c.dim_text : Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
         }
         Text {
@@ -154,7 +154,7 @@ Smussato {
             wrapMode: Text.Wrap
             text: ant.errore
             color: Core.c.critical
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
     }
 }

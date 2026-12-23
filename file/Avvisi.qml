@@ -21,7 +21,7 @@ Smussato {
         wrapMode: Text.Wrap
         text: a.testo
         color: Core.c.text
-        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
     }
     Timer { id: via; interval: 6000; onTriggered: a.visible = false }
     MouseArea { anchors.fill: parent; onClicked: a.visible = false }

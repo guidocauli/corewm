@@ -56,7 +56,7 @@ Column {
     Column {
         visible: ed.tipo === "app"
         spacing: 5
-        Text { text: Core.tr("ui.mo_sc_app"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+        Text { text: Core.tr("ui.mo_sc_app"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
         Tendina {
             width: 420
             valore: ed.pagina.appDi(ed.s)
@@ -72,7 +72,7 @@ Column {
     Column {
         visible: ed.tipo === "host"
         spacing: 5
-        Text { text: Core.tr("ui.mo_sc_host"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+        Text { text: Core.tr("ui.mo_sc_host"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
         Tendina {
             width: 420; latoIcona: 0
             valore: ed.s.host || ""
@@ -83,7 +83,7 @@ Column {
             width: ed.width; wrapMode: Text.Wrap
             text: Core.tr("ui.mo_sc_host_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
         }
     }
     Row {
@@ -109,7 +109,7 @@ Column {
         spacing: 12
         Column {
             spacing: 5
-            Text { text: Core.tr("ui.mo_sc_spazio"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+            Text { text: Core.tr("ui.mo_sc_spazio"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
             Tendina {
                 width: 140; latoIcona: 0
                 valore: ed.s.workspace || ""
@@ -119,7 +119,7 @@ Column {
         }
         Column {
             spacing: 5
-            Text { text: Core.tr("ui.mo_sc_monitor"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+            Text { text: Core.tr("ui.mo_sc_monitor"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
             Tendina {
                 width: 200; latoIcona: 0
                 valore: ed.q.monitor
@@ -129,7 +129,7 @@ Column {
         }
         Column {
             spacing: 5
-            Text { text: Core.tr("ui.mo_sc_modo"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+            Text { text: Core.tr("ui.mo_sc_modo"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
             Row {
                 spacing: 6
                 Repeater {
@@ -148,7 +148,7 @@ Column {
         Column {
             visible: ed.q.modo !== "floating"
             spacing: 5
-            Text { text: Core.tr("ui.mo_sc_larghezza"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+            Text { text: Core.tr("ui.mo_sc_larghezza"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
             Tendina {
                 width: 140; latoIcona: 0
                 valore: ed.q.larghezza ? String(Math.round(ed.q.larghezza * 1000) / 1000) : ""
@@ -185,7 +185,7 @@ Column {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 8
             text: Core.tr("ui.mo_sc_percento")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
         }
     }
 
@@ -195,7 +195,7 @@ Column {
         Column {
             spacing: 5
             visible: ed.tipo !== "pause"
-            Text { text: Core.tr("ui.mo_sc_attesa"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+            Text { text: Core.tr("ui.mo_sc_attesa"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
             Row {
                 spacing: 6
                 Repeater {
@@ -223,6 +223,6 @@ Column {
         width: ed.width; wrapMode: Text.Wrap
         text: Core.tr("ui.mo_sc_attesa_aiuto")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+        font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
     }
 }

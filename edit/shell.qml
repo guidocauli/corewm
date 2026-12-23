@@ -26,6 +26,7 @@ ShellRoot {
     }
     FloatingWindow {
         id: finestra
+        onDevicePixelRatioChanged: Core.griglia.finestra = devicePixelRatio
         title: vista.titolo
         color: Core.c.background
         implicitWidth: Core.ui.width || 1180

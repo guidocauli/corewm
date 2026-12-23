@@ -280,7 +280,7 @@ Item {
                 anchors { fill: parent; leftMargin: 10; rightMargin: 26 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 clip: true
                 onTextChanged: inv.filtro = text
                 Keys.onDownPressed: { lista.forceActiveFocus(); inv.muovi(1, false) }
@@ -368,7 +368,7 @@ Item {
                     Text {
                         text: Core.tr("ui.mo_h_gruppo").toUpperCase() + "  ·  " + inv.gruppiConti.gruppi.length
                         color: Core.c.dim_text; bottomPadding: 4
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                        font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
                     }
                     Repeater {
                         model: [{ nome: "", n: Core.hosts.length, testo: Core.tr("ui.mo_inv_tutti") }]
@@ -384,14 +384,14 @@ Item {
                                 elide: Text.ElideRight
                                 text: parent.modelData.testo
                                 color: parent.attivo ? Core.c.accent : Core.c.text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                                 font.italic: parent.modelData.nome === inv.senzaGruppo
                             }
                             Text {
                                 anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                                 text: parent.modelData.n
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                             }
                             MouseArea {
                                 id: areaG
@@ -438,7 +438,7 @@ Item {
                     height: Core.alto(26); verticalAlignment: Text.AlignVCenter
                     text: Core.tr("ui.mo_inv_selezionati", inv.nomiSelezionati.length)
                     color: Core.c.accent; rightPadding: 6
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.bold: true
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles"); font.bold: true
                 }
                 Pulsante { implicitHeight: Core.alto(26); dimensione: 10; contorno: true; colore: Core.c.maintenance; testo: Core.tr("ui.mo_inv_manut_si"); onPremuto: inv.manutenzione(inv.nomiSelezionati, true) }
                 Pulsante { implicitHeight: Core.alto(26); dimensione: 10; contorno: true; testo: Core.tr("ui.mo_inv_manut_no"); onPremuto: inv.manutenzione(inv.nomiSelezionati, false) }
@@ -483,7 +483,7 @@ Item {
                             width: parent.width - 4; elide: Text.ElideRight
                             text: Core.tr(parent.modelData[1]).toUpperCase() + (inv.ordine === parent.modelData[0] ? (inv.crescente ? "  ▴" : "  ▾") : "")
                             color: inv.ordine === parent.modelData[0] ? Core.c.accent : Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                            font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -552,36 +552,36 @@ Item {
                         Text {
                             x: 15; anchors.verticalCenter: parent.verticalCenter
                             text: parent.st ? (inv.stato(riga.modelData.name) === "online" ? parent.st.ms + " ms" : "—") : ""
-                            color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                            color: Core.c.dim_text; font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                         }
                     }
                     Text {
                         width: centro.largC * centro.frazione("name"); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                         text: riga.modelData.name + (riga.modelData.maintenance ? "  ⚠" : "")
                         color: riga.modelData.maintenance ? Core.c.maintenance : Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); font.bold: inv.scelto === riga.modelData.name
+                        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); font.bold: inv.scelto === riga.modelData.name
                     }
                     Text {
                         visible: !centro.poche
                         width: centro.largC * centro.frazione("group"); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                        text: riga.modelData.group || "—"; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        text: riga.modelData.group || "—"; color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                     Text {
                         visible: !centro.poche
                         width: centro.largC * centro.frazione("environment"); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                         text: inv.nomeAmbiente(riga.modelData.environment) || "—"
                         color: riga.modelData.color || (riga.modelData.environment ? inv.coloreAmbiente(riga.modelData.environment) : Core.c.dim_text)
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                     Text {
                         width: centro.largC * centro.frazione("address"); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideLeft
                         text: (riga.modelData.user ? riga.modelData.user + "@" : "") + (riga.modelData.address || riga.modelData.url || "") + (riga.modelData.port ? ":" + riga.modelData.port : "")
-                        color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                     Text {
                         visible: !centro.poche
                         width: centro.largC * centro.frazione("type"); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                        text: riga.modelData.type || ""; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        text: riga.modelData.type || ""; color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                 }
                 MouseArea {
@@ -604,7 +604,7 @@ Item {
                 width: parent.width - 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: Core.hosts.length ? Core.tr("ui.mo_inv_nessun_risultato") : Core.tr("ui.mo_inv_vuoto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
         }
         Text {
@@ -614,7 +614,7 @@ Item {
             elide: Text.ElideRight
             text: Core.tr("ui.mo_inv_piede", inv.elenco.length, Core.hosts.length, inv.contaStato("online"), inv.contaStato("down"))
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
         }
     }
 
@@ -622,7 +622,7 @@ Item {
     component Sezione: Text {
         color: Core.c.dim_text
         topPadding: 6
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+        font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
     }
     Item {
         id: destra
@@ -647,7 +647,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
             text: Core.tr("ui.mo_inv_aiuto")
             color: Core.c.dim_text; lineHeight: 1.3
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
 
         // --- host o nuovo host --------------------------------------------------------
@@ -675,7 +675,7 @@ Item {
                         width: dett.width - 30; elide: Text.ElideRight
                         text: inv.nuovo ? Core.tr("ui.mo_inv_nuovo") : (inv.host ? inv.host.name : "")
                         color: Core.c.accent
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(17, "titles"); font.bold: true
+                        font.family: Core.car(17, "titles"); font.pixelSize: Core.px(17, "titles"); font.hintingPreference: Core.nitido(17, "titles"); font.letterSpacing: Core.passo(17, "titles"); font.bold: true
                     }
                 }
                 Text {
@@ -686,7 +686,7 @@ Item {
                           + (inv.host ? "  ·  " + Core.tr("ui.mo_inv_origine_" + (inv.host.origin || "local")) : "")
                           + (inv.host && inv.host.environment ? "  ·  " + inv.nomeAmbiente(inv.host.environment) : "")
                     color: inv.host ? inv.statoColore(inv.host.name) : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 // azioni sull'host
                 Flow {
@@ -758,7 +758,7 @@ Item {
                             visible: voce.eAmbiente
                             text: Core.tr(voce.modelData[1])
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+                            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
                         }
                         Tendina {
                             visible: voce.eAmbiente
@@ -792,7 +792,7 @@ Item {
                     width: parent.width; wrapMode: Text.Wrap
                     text: inv.host ? Core.tr("ui.mo_h_origine", inv.host.origin || "—") : ""
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                 }
             }
         }
@@ -834,20 +834,20 @@ Item {
                     width: parent.width; wrapMode: Text.Wrap
                     text: inv.conferma ? inv.conferma.titolo.toUpperCase() : ""
                     color: inv.conferma ? inv.conferma.colore : Core.c.critical
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 2
+                    font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles", "", 2); font.bold: true
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: inv.conferma ? inv.conferma.testo : ""
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 Text {
                     visible: !!(inv.conferma && inv.conferma.nota)
                     width: parent.width; wrapMode: Text.Wrap
                     text: inv.conferma && inv.conferma.nota ? inv.conferma.nota : ""
                     color: Core.c.maintenance
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Row {
                     anchors.right: parent.right

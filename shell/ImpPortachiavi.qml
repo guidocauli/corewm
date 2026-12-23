@@ -36,10 +36,10 @@ Flickable {
         return f ? v.filter(x => x.toLowerCase().indexOf(f) >= 0) : v
     }
 
-    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); wrapMode: Text.WordWrap }
-    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
-    component Avviso: Text { color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
-    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); elide: Text.ElideRight }
+    component Nota: Text { color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text"); wrapMode: Text.WordWrap }
+    component Errore: Text { color: Core.c.critical; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); wrapMode: Text.WordWrap }
+    component Avviso: Text { color: Core.c.accent; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); wrapMode: Text.WordWrap }
+    component Riga: Text { color: Core.c.text; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text"); elide: Text.ElideRight }
     component Lettura: Process {
         id: lp
         property var fatto: function (d) {}
@@ -214,7 +214,7 @@ Flickable {
                         text: imp.contenuto
                         textFormat: Text.PlainText
                         wrapMode: Text.WrapAnywhere
-                        color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                        color: Core.c.accent; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     }
                     Avviso { width: parent.width; visible: imp.avvisoDi === "voce:" + vc.modelData; text: imp.avviso }
                     Errore {
@@ -237,7 +237,7 @@ Flickable {
             }
             Row {
                 spacing: 10
-                Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.pc_generate"); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.pc_generate"); color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text") }
                 Tendina { id: lunghezza; width: 90; voci: [16, 20, 24, 32, 40, 64].map(n => ({ id: String(n), text: String(n) })); valore: "24"; onScelto: v => valore = v }
                 Pulsante { id: simboli; implicitHeight: Core.alto(28); dimensione: 11; accento: true; contorno: !accento; testo: Core.tr("ui.pc_simboli"); onPremuto: accento = !accento }
                 Pulsante {
@@ -284,7 +284,7 @@ Flickable {
                     Riga { width: parent.width; text: (kc.k.uids[0] || kc.k.keyid) + (kc.k.uids.length > 1 ? "  (+" + (kc.k.uids.length - 1) + ")" : "") }
                     Text {
                         width: parent.width; elide: Text.ElideRight
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                         color: kc.k.validity === "e" || kc.k.validity === "r" ? Core.c.critical : Core.c.dim_text
                         text: kc.k.keyid + "  ·  " + kc.k.algo + "  ·  " + imp.scade(kc.k)
                               + (kc.k.secret ? "  ·  " + Core.tr("ui.pc_tua") : kc.k.validity === "f" || kc.k.validity === "u" ? "  ·  " + Core.tr("ui.pc_verificata") : "")
@@ -294,7 +294,7 @@ Flickable {
                         visible: kc.aperta
                         width: parent.width
                         spacing: 8
-                        Text { text: imp.impronta(kc.k.fingerprint); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text") }
+                        Text { text: imp.impronta(kc.k.fingerprint); color: Core.c.text; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text") }
                         Repeater { model: kc.k.uids.slice(1); Nota { required property string modelData; text: modelData } }
                         Nota { visible: !!kc.k.revocation; width: parent.width; text: Core.tr("ui.pc_revoca", kc.k.revocation || "") }
                         Flow {
@@ -338,7 +338,7 @@ Flickable {
                         Row {
                             visible: kc.k.secret
                             spacing: 8
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.pc_nuova_scadenza"); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
+                            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.pc_nuova_scadenza"); color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text") }
                             Repeater {
                                 model: ["1y", "2y", "5y", "0"]
                                 Pulsante {

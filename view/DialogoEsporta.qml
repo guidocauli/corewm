@@ -53,7 +53,7 @@ Item {
             id: col
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
             spacing: 12
-            Text { text: Core.tr("ui.vw_esporta"); color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1 }
+            Text { text: Core.tr("ui.vw_esporta"); color: Core.c.accent; font.family: Core.car(16, "titles"); font.pixelSize: Core.px(16, "titles"); font.hintingPreference: Core.nitido(16, "titles"); font.letterSpacing: Core.passo(16, "titles", "", 1); font.weight: Font.Bold }
             Flow {
                 width: parent.width; spacing: 6
                 Repeater {
@@ -64,7 +64,7 @@ Item {
             Row {
                 visible: d.formato === "jpg" || d.formato === "webp"
                 spacing: 10
-                Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.vw_qualita", d.qualita); color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); width: 120 }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.vw_qualita", d.qualita); color: Core.c.text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); width: 120 }
                 Cursore { width: 240; anchors.verticalCenter: parent.verticalCenter; da: 10; a: 100; valore: d.qualita; onMosso: v => d.qualita = Math.round(v) }
             }
             Row {
@@ -73,7 +73,7 @@ Item {
                 Text {
                     anchors.bottom: parent.bottom; anchors.bottomMargin: 8
                     text: "× " + Math.max(1, Math.round((parseInt(campoL.testo) || 0) * d.originale.height / Math.max(1, d.originale.width))) + " px"
-                    color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                    color: Core.c.dim_text; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                 }
             }
             Row {

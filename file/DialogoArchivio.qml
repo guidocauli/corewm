@@ -150,7 +150,7 @@ Item {
             wrapMode: Text.Wrap
             text: riga.etichetta
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
+            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 1)
         }
         Item {
             id: posto
@@ -191,7 +191,7 @@ Item {
             text: (d.cifra && d.modo === "comprimi" ? Core.tr("ui.fm_arc_titolo_cifra")
                    : d.modo === "comprimi" ? Core.tr("ui.fm_arc_titolo_comprimi") : Core.tr("ui.fm_arc_titolo_estrai")).toUpperCase()
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
+            font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles", "", 3); font.bold: true
         }
         Flickable {
             BarraScorrimento {}
@@ -214,7 +214,7 @@ Item {
                     text: d.percorsi.map(d.nomeDi).join(", ")
                           + (d.modo === "comprimi" && d.misura ? "  ·  " + Core.trN("ui.fm_n_elementi", d.misura.file + d.misura.folders) + ", " + Core.misura(d.misura.byte) : "")
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
 
                 // ---------------------------------------------- comprimi
@@ -243,7 +243,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_arc_cifra_nota")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Riga {
                     visible: d.modo === "comprimi" && !d.cifra
@@ -264,7 +264,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_arc_mancano", Core.formatiArchivio.filter(f => !f.available).map(f => f.ext + " (" + f.tool + ")").join(", "))
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                 }
                 Riga {
                     visible: d.modo === "comprimi"
@@ -328,7 +328,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: Core.tr(["ui.fm_arc_debole", "ui.fm_arc_discreta", "ui.fm_arc_robusta"][d.forza]) + "  ·  ~" + d.bitPassword + " bit"
                             color: [Core.c.critical, Core.c.maintenance, Core.c.accent][d.forza]
-                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                         }
                     }
                 }
@@ -339,7 +339,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_arc_consiglio")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                 }
                 Riga {
                     visible: d.modo === "comprimi" && !d.cifra && d.formato === "7z" && password.testo !== ""
@@ -385,7 +385,7 @@ Item {
                     visible: d.modo === "estrai" && d.percorsi.length === 1
                     text: d.elenco ? Core.tr("ui.fm_arc_contenuto", d.elenco.count, Core.misura(d.elenco.size)) : Core.tr("ui.fm_arc_leggo")
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 1)
                 }
                 Smussato {
                     visible: d.modo === "estrai" && !!d.elenco && d.elenco.entries.length > 0
@@ -410,14 +410,14 @@ Item {
                                 elide: Text.ElideMiddle
                                 text: parent.modelData.name + (parent.modelData.dir ? "/" : "")
                                 color: parent.modelData.dir ? Core.c.accent : Core.c.text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                             }
                             Text {
                                 id: misuraVoce
                                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                                 text: parent.modelData.dir ? "" : Core.misura(parent.modelData.size)
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                             }
                         }
                     }
@@ -429,7 +429,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: d.errore
                     color: Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
             }
         }
@@ -471,17 +471,17 @@ Item {
                 Text {
                     text: Core.tr("ui.fm_arc_sostituire_titolo").toUpperCase()
                     color: Core.c.critical
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
+                    font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles", "", 3); font.bold: true
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_arc_sostituire_testo", cartella.testo.trim() || (d.percorsi.length ? d.percorsi[0].replace(/\/[^\/]*$/, "") : ""))
-                    color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                    color: Core.c.text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: d.daSostituire.slice(0, 12).join("\n") + (d.daSostituire.length > 12 ? "\n" + Core.tr("ui.fm_arc_e_altri", d.daSostituire.length - 12) : "")
-                    color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    color: Core.c.dim_text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 Row {
                     anchors.right: parent.right

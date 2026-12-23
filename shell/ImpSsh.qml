@@ -65,7 +65,7 @@ Flickable {
                     ? Core.tr("ui.ssh_agente_attivo", imp.agente.origin, imp.agente.keys, imp.agente.socket)
                     : Core.tr("ui.ssh_agente_spento")
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
         }
         Scelta {
@@ -80,7 +80,7 @@ Flickable {
             visible: imp.chiavi.length === 0
             text: Core.tr("ui.ssh_nessuna_chiave")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         Repeater {
             model: imp.chiavi
@@ -104,13 +104,13 @@ Flickable {
                         Text {
                             text: sc.modelData.name
                             color: Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(15, "titles"); font.weight: Font.Bold
+                            font.family: Core.car(15, "titles"); font.pixelSize: Core.px(15, "titles"); font.hintingPreference: Core.nitido(15, "titles"); font.letterSpacing: Core.passo(15, "titles"); font.weight: Font.Bold
                         }
                         Text {
                             anchors.baseline: parent.children[0].baseline
                             text: [sc.modelData.type, sc.modelData.bit ? sc.modelData.bit + " bit" : "", sc.modelData.comment].filter(x => x).join(" · ")
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                         }
                     }
                     Text {
@@ -120,7 +120,7 @@ Flickable {
                             + (sc.modelData.encrypted ? "   🔒 " + Core.tr("ui.ssh_protetta") : "")
                             + (sc.predefinita ? "   ★ " + Core.tr("ui.ssh_predefinita") : "")
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                     Flow {
                         width: parent.width
@@ -201,7 +201,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.tunnel_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         TabellaTunnel { width: col.width }
 
@@ -211,7 +211,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.snippet_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         TabellaSnippet { width: col.width }
 
@@ -221,7 +221,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.ssh_importa_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         Pulsante {
             testo: Core.tr("ui.ssh_importa")
@@ -232,7 +232,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: imp.esito
             color: Core.c.accent
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         Item { width: 1; height: 10 }
     }

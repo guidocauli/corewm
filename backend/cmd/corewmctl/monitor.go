@@ -209,3 +209,25 @@ func printMonitor(st monitorState) {
 	}
 	i18n.Printf("new outputs: %s\n", st.NewItems)
 }
+
+// commonScale: la scala dei monitor accesi; 0 se sono diverse o ION non
+// risponde (altro compositore).
+func commonScale() float64 {
+	var r struct {
+		Monitor *monitorState `json:"monitor"`
+	}
+	if !comp.Active() || comp.Ask(map[string]any{"cmd": "outputs"}, &r) != nil || r.Monitor == nil {
+		return 0
+	}
+	s := 0.0
+	for _, m := range r.Monitor.List {
+		if !m.Active || m.Mirror != nil {
+			continue
+		}
+		if s != 0 && s != m.Scale {
+			return 0
+		}
+		s = m.Scale
+	}
+	return s
+}

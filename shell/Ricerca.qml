@@ -275,14 +275,14 @@ Rectangle {
                     anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
                     text: ric.soloComandi ? ">" : "⌕"
                     color: Core.c.accent
-                    font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(20, "menu", "text"); font.weight: Font.Bold
+                    font.family: Core.car(20, "menu", "text"); font.pixelSize: Core.px(20, "menu", "text"); font.hintingPreference: Core.nitido(20, "menu", "text"); font.letterSpacing: Core.passo(20, "menu", "text"); font.weight: Font.Bold
                 }
                 TextInput {
                     id: campo
                     anchors { left: prompt.right; leftMargin: 12; right: stato.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     color: Core.c.text
                     selectionColor: Core.alfa(Core.c.accent, 0.4)
-                    font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(17, "menu", "text")
+                    font.family: Core.car(17, "menu", "text"); font.pixelSize: Core.px(17, "menu", "text"); font.hintingPreference: Core.nitido(17, "menu", "text"); font.letterSpacing: Core.passo(17, "menu", "text")
                     clip: true
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
@@ -321,7 +321,7 @@ Rectangle {
                     anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                     text: ric.cercando ? Core.tr("ui.ric_cerco") : (ric.q ? Core.tr("ui.ric_n_risultati", ric.risultati.length) : "")
                     color: Core.c.dim_text
-                    font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(11, "menu", "text")
+                    font.family: Core.car(11, "menu", "text"); font.pixelSize: Core.px(11, "menu", "text"); font.hintingPreference: Core.nitido(11, "menu", "text"); font.letterSpacing: Core.passo(11, "menu", "text")
                 }
             }
             // filtri per tipologia
@@ -370,7 +370,7 @@ Rectangle {
                         text: (voce.modelData.tipo === "calc" ? Core.tr("ui.ric_tipo_calc") : ric.q === "" && voce.modelData.tipo === "file"
                                ? Core.tr("ui.ric_recenti") : ric.nomeTipo(voce.modelData.tipo)).toUpperCase()
                         color: Core.c.dim_text
-                        font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(11, "menu", "titles"); font.weight: Font.Bold; font.letterSpacing: 2
+                        font.family: Core.car(11, "menu", "titles"); font.pixelSize: Core.px(11, "menu", "titles"); font.hintingPreference: Core.nitido(11, "menu", "titles"); font.letterSpacing: Core.passo(11, "menu", "titles", 2); font.weight: Font.Bold
                     }
                     Item {
                         width: elenco.width
@@ -394,8 +394,10 @@ Rectangle {
                                 elide: Text.ElideRight
                                 text: voce.modelData.titolo
                                 color: voce.attiva ? Core.c.accent : Core.c.text
-                                font.family: voce.modelData.tipo === "cmd" || voce.modelData.tipo === "calc" ? Core.fam("menu", "text") : Core.fam("menu", "titles")
+                                font.family: Core.car(13, "menu", voce.modelData.tipo === "cmd" || voce.modelData.tipo === "calc" ? "text" : "titles")
                                 font.pixelSize: Core.px(13, "menu", voce.modelData.tipo === "cmd" || voce.modelData.tipo === "calc" ? "text" : "titles")
+                                font.hintingPreference: Core.nitido(13, "menu", voce.modelData.tipo === "cmd" || voce.modelData.tipo === "calc" ? "text" : "titles")
+                                font.letterSpacing: Core.passo(13, "menu", voce.modelData.tipo === "cmd" || voce.modelData.tipo === "calc" ? "text" : "titles")
                             }
                             Text {
                                 width: parent.width
@@ -403,7 +405,7 @@ Rectangle {
                                 elide: Text.ElideMiddle
                                 text: voce.modelData.sotto || ""
                                 color: Core.c.dim_text
-                                font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(10, "menu", "text")
+                                font.family: Core.car(10, "menu", "text"); font.pixelSize: Core.px(10, "menu", "text"); font.hintingPreference: Core.nitido(10, "menu", "text"); font.letterSpacing: Core.passo(10, "menu", "text")
                             }
                         }
                         MouseArea {
@@ -424,7 +426,7 @@ Rectangle {
                     wrapMode: Text.WordWrap
                     text: ric.q ? (ric.cercando ? Core.tr("ui.ric_cerco") : Core.tr("ui.nessun_risultato")) : Core.tr("ui.ric_aiuto")
                     color: Core.c.dim_text
-                    font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(13, "menu", "titles")
+                    font.family: Core.car(13, "menu", "titles"); font.pixelSize: Core.px(13, "menu", "titles"); font.hintingPreference: Core.nitido(13, "menu", "titles"); font.letterSpacing: Core.passo(13, "menu", "titles")
                 }
             }
 
@@ -451,7 +453,7 @@ Rectangle {
                 elide: Text.ElideRight
                 text: Core.tr("ui.ric_tasti")
                 color: Core.c.dim_text
-                font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(10, "menu", "text")
+                font.family: Core.car(10, "menu", "text"); font.pixelSize: Core.px(10, "menu", "text"); font.hintingPreference: Core.nitido(10, "menu", "text"); font.letterSpacing: Core.passo(10, "menu", "text")
             }
         }
     }
@@ -545,15 +547,17 @@ Rectangle {
                         elide: Text.ElideRight
                         text: an.v ? (an.tipo === "calc" ? an.v.sotto + " " + an.v.titolo : an.v.titolo) : ""
                         color: Core.c.text
-                        font.family: an.tipo === "cmd" || an.tipo === "calc" ? Core.fam("menu", "text") : Core.fam("menu", "titles")
-                        font.pixelSize: Core.px(an.tipo === "calc" ? 22 : 16, "menu", an.tipo === "cmd" || an.tipo === "calc" ? "text" : "titles"); font.weight: Font.DemiBold
+                        font.family: Core.car(an.tipo === "calc" ? 22 : 16, "menu", an.tipo === "cmd" || an.tipo === "calc" ? "text" : "titles")
+                        font.pixelSize: Core.px(an.tipo === "calc" ? 22 : 16, "menu", an.tipo === "cmd" || an.tipo === "calc" ? "text" : "titles")
+                        font.hintingPreference: Core.nitido(an.tipo === "calc" ? 22 : 16, "menu", an.tipo === "cmd" || an.tipo === "calc" ? "text" : "titles")
+                        font.letterSpacing: Core.passo(an.tipo === "calc" ? 22 : 16, "menu", an.tipo === "cmd" || an.tipo === "calc" ? "text" : "titles"); font.weight: Font.DemiBold
                     }
                     Text {
                         width: parent.width
                         elide: Text.ElideRight
                         text: an.v ? (an.tipo === "app" ? (an.v.dati.genericName || "") : (an.tipo === "calc" ? Core.tr("ui.ric_tipo_calc") : ric.nomeTipo(an.tipo))) : ""
                         color: Core.c.accent
-                        font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(12, "menu", "titles")
+                        font.family: Core.car(12, "menu", "titles"); font.pixelSize: Core.px(12, "menu", "titles"); font.hintingPreference: Core.nitido(12, "menu", "titles"); font.letterSpacing: Core.passo(12, "menu", "titles")
                     }
                 }
             }
@@ -563,7 +567,7 @@ Rectangle {
                 Column {
                     required property var modelData
                     width: testa.width
-                    Text { visible: modelData[0] !== ""; text: modelData[0]; color: Core.c.dim_text; font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(10, "menu", "titles"); font.letterSpacing: 1 }
+                    Text { visible: modelData[0] !== ""; text: modelData[0]; color: Core.c.dim_text; font.family: Core.car(10, "menu", "titles"); font.pixelSize: Core.px(10, "menu", "titles"); font.hintingPreference: Core.nitido(10, "menu", "titles"); font.letterSpacing: Core.passo(10, "menu", "titles", 1) }
                     Text {
                         width: parent.width
                         wrapMode: Text.WrapAnywhere
@@ -571,7 +575,7 @@ Rectangle {
                         elide: Text.ElideRight
                         text: modelData[1]
                         color: Core.c.text
-                        font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(12, "menu", "text")
+                        font.family: Core.car(12, "menu", "text"); font.pixelSize: Core.px(12, "menu", "text"); font.hintingPreference: Core.nitido(12, "menu", "text"); font.letterSpacing: Core.passo(12, "menu", "text")
                     }
                 }
             }
@@ -615,7 +619,7 @@ Rectangle {
                     text: an.dati ? (an.dati.text || (an.dati.entries || []).join("\n") + ((an.dati.count || 0) > (an.dati.entries || []).length ? "\n…" : "")) : ""
                     textFormat: Text.PlainText
                     color: Core.c.dim_text
-                    font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(11, "menu", "text")
+                    font.family: Core.car(11, "menu", "text"); font.pixelSize: Core.px(11, "menu", "text"); font.hintingPreference: Core.nitido(11, "menu", "text"); font.letterSpacing: Core.passo(11, "menu", "text")
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }

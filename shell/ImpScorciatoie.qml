@@ -44,7 +44,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.sc_personali_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         Repeater {
             model: imp.personali
@@ -59,14 +59,14 @@ Flickable {
                     width: 200; elide: Text.ElideRight
                     text: sp.modelData.tasti
                     color: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); font.weight: Font.Bold
+                    font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text"); font.weight: Font.Bold
                 }
                 Text {
                     x: 220; anchors.verticalCenter: parent.verticalCenter
                     width: sp.width - 220 - togli.width - 24; elide: Text.ElideRight
                     text: sp.modelData.value === "-" ? Core.tr("ui.sc_liberata") : sp.modelData.value
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 Pulsante {
                     id: togli
@@ -89,7 +89,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.sc_valore_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
 
         Titoletto { width: col.width; testo: "ui.sc_serie" }
@@ -107,13 +107,13 @@ Flickable {
                         width: 150
                         text: parent.modelData[0]
                         color: Core.c.accent
-                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     }
                     Text {
                         width: parent.width - 158; elide: Text.ElideRight
                         text: Core.tr("ui." + parent.modelData[1])
                         color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                     }
                 }
             }

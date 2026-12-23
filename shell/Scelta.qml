@@ -21,7 +21,7 @@ Column {
         visible: text !== ""
         text: Core.tr(scelta.etichetta)
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
     }
     Flow {
         width: scelta.width
@@ -42,6 +42,6 @@ Column {
         wrapMode: Text.Wrap
         text: scelta.aiuto ? Core.tr(scelta.aiuto) : ""
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+        font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
     }
 }

@@ -54,6 +54,7 @@ ShellRoot {
         model: radice.finestre
         FloatingWindow {
             id: finestra
+            onDevicePixelRatioChanged: Core.griglia.finestra = devicePixelRatio
             required property var modelData
             title: "Core:File"
             color: Core.c.background

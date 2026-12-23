@@ -74,7 +74,7 @@ Item {
                 id: appScelta
                 width: 230
                 spacing: 5
-                Text { text: Core.tr("ui.in_nt_app"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+                Text { text: Core.tr("ui.in_nt_app"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                 Tendina {
                     width: parent.width
                     voci: [{ id: "", text: Core.tr("ui.in_nt_tutte") }].concat(Core.appNotifiche.map(a => ({ id: a.app, text: a.app + "  (" + a.count + ")" })))
@@ -109,7 +109,7 @@ Item {
             text: !Core.impNotifiche.history ? Core.tr("ui.in_nt_storico_spento")
                 : Core.storico.length >= 500 ? Core.tr("ui.in_nt_prime", 500) : Core.tr("ui.in_nt_quante", Core.storico.length)
             color: Core.impNotifiche.history ? Core.c.dim_text : Core.c.maintenance
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         ListView {
             BarraScorrimento {}
@@ -139,19 +139,19 @@ Item {
                         Testo {
                             text: pag.quando(voce.modelData.time)
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                         }
                         Testo {
                             text: (voce.modelData.app || "").toUpperCase()
                             color: pag.coloreUrgenza(voce.modelData.urgency)
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.weight: Font.Bold; font.letterSpacing: 2
+                            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2); font.weight: Font.Bold
                         }
                         Text {
                             text: [pag.nomeUrgenza(voce.modelData.urgency), voce.modelData.level || "",
                                    voce.modelData.muted ? Core.tr("ui.in_nt_mutata") : "",
                                    voce.modelData.dnd ? Core.tr("ui.in_nt_in_dnd") : ""].filter(x => x).join(" · ")
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                         }
                     }
                     Testo {
@@ -159,7 +159,7 @@ Item {
                         wrapMode: Text.WordWrap
                         text: voce.modelData.title
                         color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.weight: Font.Bold
+                        font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles"); font.weight: Font.Bold
                     }
                     Testo {
                         visible: text !== ""
@@ -167,7 +167,7 @@ Item {
                         wrapMode: Text.WrapAnywhere
                         text: voce.modelData.text
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     }
                 }
             }
@@ -177,7 +177,7 @@ Item {
             anchors.centerIn: elenco
             text: Core.tr("ui.in_nt_vuoto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
     }
 
@@ -215,7 +215,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_nt_regole_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             Row {
                 spacing: 10
@@ -259,13 +259,13 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: riga.modelData.app === "*" ? Core.tr("ui.in_nt_tutte_le_altre") : riga.modelData.app
                                 color: Core.c.text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.weight: Font.Bold
+                                font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles"); font.weight: Font.Bold
                             }
                             Text {
                                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                                 text: riga.modelData.count > 0 ? Core.tr("ui.in_nt_nello_storico", riga.modelData.count) : ""
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                             }
                         }
                         Flow {
@@ -281,7 +281,7 @@ Item {
                                 height: Core.alto(26); verticalAlignment: Text.AlignVCenter
                                 text: Core.tr("ui.in_nt_priorita")
                                 color: Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
+                                font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 1)
                             }
                             Repeater {
                                 model: [["", "ui.in_nt_dell_app"], ["low", "ui.in_nt_bassa"], ["normal", "ui.in_nt_normale"], ["critical", "ui.in_nt_critica"]]
@@ -302,7 +302,7 @@ Item {
                                 height: Core.alto(26); verticalAlignment: Text.AlignVCenter
                                 text: Core.tr("ui.in_nt_suono")
                                 color: Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
+                                font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 1)
                             }
                             Pulsante {
                                 implicitHeight: Core.alto(26); dimensione: 11
@@ -367,7 +367,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: vistaDnd.attivo ? Core.tr("ui.in_nt_dnd_fino", Qt.formatDateTime(new Date(vistaDnd.fino), "dddd hh:mm")) : Core.tr("ui.in_nt_dnd_spento")
                 color: vistaDnd.attivo ? Core.c.maintenance : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
             }
             Flow {
                 width: parent.width
@@ -417,7 +417,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_nt_dnd_orario_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             Row {
                 spacing: 10
@@ -452,7 +452,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_nt_registra_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             // i limiti si salvano poco dopo l'ultimo movimento del cursore
             Regolatore {

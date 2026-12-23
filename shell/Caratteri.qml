@@ -84,14 +84,14 @@ Column {
         width: car.width; wrapMode: Text.WordWrap
         text: Core.tr("ui.car_aiuto")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
     }
     Text {
         visible: text !== ""
         width: car.width; wrapMode: Text.WordWrap
         text: car.errore
         color: Core.c.critical
-        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
     }
 
     Repeater {
@@ -111,7 +111,7 @@ Column {
                 text: Core.tr("ui.car_z_" + riga.modelData.id)
                 color: riga.propria ? Core.c.accent : Core.c.text
                 elide: Text.ElideRight
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
             }
             Row {
                 spacing: 8
@@ -144,7 +144,7 @@ Column {
                         // fuori da Core:WM il corpo non scelto lo decide l'app
                         text: riga.modelData.unit === "pt" && !(riga.s.size > 0) ? Core.tr("ui.car_default") : riga.v.size + " " + riga.modelData.unit
                         color: riga.s.size > 0 ? Core.c.text : Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                        font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                     }
                     Pulsante {
                         implicitWidth: 34
@@ -177,7 +177,7 @@ Column {
                 width: parent.width; wrapMode: Text.WordWrap
                 text: { const k = "ui.car_n_" + riga.modelData.id, t = Core.tr(k); return t === k ? "" : t }
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
         }
     }

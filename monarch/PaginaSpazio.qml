@@ -221,13 +221,13 @@ Item {
             width: parent.width; elide: Text.ElideRight
             text: pag.avanzamento ? Core.tr("ui.mo_du_in_corso", pag.avanzamento.files, pag.avanzamento.dirs, Core.misura(pag.avanzamento.usage), pag.avanzamento.elapsed.toFixed(1)) : Core.tr("ui.mo_du_inizio")
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         Testo {
             width: parent.width; elide: Text.ElideMiddle
             text: pag.avanzamento ? pag.avanzamento.current : ""
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Rectangle {
             width: parent.width; height: 3
@@ -253,7 +253,7 @@ Item {
         width: parent.width; wrapMode: Text.Wrap
         text: pag.errore
         color: Core.c.critical
-        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         MouseArea { anchors.fill: parent; onClicked: pag.errore = "" }
     }
     Testo {
@@ -262,7 +262,7 @@ Item {
         width: parent.width; wrapMode: Text.Wrap
         text: Core.tr("ui.mo_du_aiuto")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
     }
 
     // --- riassunto e comandi della cartella -----------------------------------------------
@@ -278,7 +278,7 @@ Item {
                 + (pag.avanzamento && pag.avanzamento.errors ? "  ·  " + Core.tr("ui.mo_du_errori", pag.avanzamento.errors) : "")
                 + (pag.elenco.mounts ? "  ·  " + Core.tr("ui.mo_du_montati", pag.elenco.mounts) : "") : ""
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         Flow {
             anchors { top: totale.bottom; topMargin: 8 }
@@ -304,7 +304,7 @@ Item {
                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                     verticalAlignment: TextInput.AlignVCenter
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     clip: true
                     onTextChanged: pag.filtro = text
                     Keys.onEscapePressed: { text = ""; pag.forceActiveFocus() }
@@ -342,7 +342,7 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 text: (riga.quota * 100).toFixed(riga.quota < 0.1 ? 1 : 0) + "%"
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Rectangle {
                 x: 64; width: 110; height: 8; anchors.verticalCenter: parent.verticalCenter
@@ -354,7 +354,7 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 text: Core.misura(pag.ordine === "size" && pag.vista !== "grandi" ? riga.modelData.size : riga.modelData.usage)
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             Testo {
                 x: 280; width: 70; anchors.verticalCenter: parent.verticalCenter
@@ -362,7 +362,7 @@ Item {
                 visible: riga.modelData.dir
                 text: riga.modelData.items
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Testo {
                 x: 364; anchors.verticalCenter: parent.verticalCenter
@@ -372,7 +372,7 @@ Item {
                     : (riga.modelData.dir ? "▸ " + riga.modelData.name + "/" : (riga.modelData.link ? "↪ " : "  ") + riga.modelData.name)
                     + (riga.modelData.error ? "  !" : "")
                 color: riga.modelData.dir ? Core.c.accent : Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             MouseArea {
                 id: area
@@ -404,7 +404,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             text: pag.elenco ? Core.tr("ui.mo_du_altre", pag.elenco.more) : ""
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
     }
 
@@ -430,7 +430,7 @@ Item {
                     text: pag.daCancellare ? Core.tr(pag.daCancellare.dir ? "ui.mo_du_conferma_cartella" : "ui.mo_du_conferma_file",
                         pag.percorsoDi(pag.daCancellare), Core.misura(pag.daCancellare.usage), pag.daCancellare.items || 0) : ""
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 Row {
                     spacing: 8

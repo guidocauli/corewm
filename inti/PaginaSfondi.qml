@@ -72,14 +72,14 @@ Item {
             anchors.centerIn: parent
             text: Core.tr(mini.o.tipo === "serie" ? "ui.in_sf_serie" : "ui.in_sf_tema")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
         }
         Text {
             visible: mini.o.tipo === "cartella"
             anchors { right: parent.right; bottom: parent.bottom; margins: 4 }
             text: "▦ " + primaImm.count
             color: "white"; style: Text.Outline; styleColor: "black"
-            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
         }
     }
 
@@ -114,7 +114,7 @@ Item {
                     elide: Text.ElideRight
                     text: vm.modelData === "all" ? Core.tr("ui.in_sf_tutti") : vm.modelData
                     color: vm.scelto ? Core.c.accent : Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
+                    font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.weight: Font.Bold
                 }
                 Text {
                     x: 10; y: 132
@@ -123,7 +123,7 @@ Item {
                     visible: vm.modelData !== "all" && !vm.proprio
                     text: Core.tr("ui.in_sf_come_tutti")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pag.scegli(vm.modelData) }
             }
@@ -172,7 +172,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_sf_aiuto_" + pag.bozza.tipo)
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
 
             // tinta unita
@@ -213,7 +213,7 @@ Item {
                         Row {
                             spacing: 10
                             Rectangle { width: 40; height: Core.alto(22); color: pag.bozza[rc.modelData[0]]; border.color: Core.c.inactive_line }
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr(rc.modelData[1]) + "  " + pag.bozza[rc.modelData[0]]; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
+                            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr(rc.modelData[1]) + "  " + pag.bozza[rc.modelData[0]]; color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text") }
                             Pulsante {
                                 implicitHeight: Core.alto(24); dimensione: 11
                                 accento: pag.aperto === rc.modelData[0]
@@ -277,7 +277,7 @@ Item {
                 Flow {
                     width: parent.width
                     spacing: 8
-                    Text { height: Core.alto(26); verticalAlignment: Text.AlignVCenter; text: Core.tr("ui.in_sf_modo"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1 }
+                    Text { height: Core.alto(26); verticalAlignment: Text.AlignVCenter; text: Core.tr("ui.in_sf_modo"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 1) }
                     Repeater {
                         model: ["fill", "fit", "stretch", "center", "tile"]
                         Pulsante {
@@ -319,7 +319,7 @@ Item {
                     visible: vista.count === 0
                     text: Core.tr("ui.in_sf_nessuna_imm")
                     color: Core.c.maintenance
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 // anteprime: un clic sceglie l'immagine (tipo Immagine)
                 GridView {
@@ -366,7 +366,7 @@ Item {
                             elide: Text.ElideMiddle
                             text: cella.fileName
                             color: cella.scelta ? Core.c.accent : Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                         }
                         MouseArea {
                             id: am

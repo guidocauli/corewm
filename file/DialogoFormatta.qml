@@ -84,7 +84,7 @@ Item {
 
     component Titoletto: Text {
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
     }
     // una scelta dell'elenco: pallino, nome, nota a destra
     component Scelta: Rectangle {
@@ -111,7 +111,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: sc.nome
             color: sc.disponibile ? Core.c.text : Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
+            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.weight: Font.Bold
         }
         Column {
             id: colSc
@@ -122,14 +122,14 @@ Item {
                 width: parent.width; wrapMode: Text.Wrap
                 text: sc.nota
                 color: sc.disponibile ? Core.c.text : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Text {
                 visible: sc.nota2 !== ""
                 width: parent.width; wrapMode: Text.Wrap
                 text: sc.nota2
                 color: Core.c.maintenance
-                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
             }
         }
         MouseArea {
@@ -151,7 +151,7 @@ Item {
             x: 20; y: 18
             text: Core.tr(d.intero ? "ui.fm_fmt_titolo_disco" : "ui.fm_fmt_titolo").toUpperCase()
             color: Core.c.critical
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
+            font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles", "", 3); font.bold: true
         }
         Flickable {
             BarraScorrimento {}
@@ -172,7 +172,7 @@ Item {
                         width: parent.width; elide: Text.ElideRight
                         text: d.nomeDisco
                         color: Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                        font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
                     }
                 }
                 // file system, con lo strumento che serve
@@ -227,13 +227,13 @@ Item {
                     text: Core.tr(d.intero ? "ui.fm_fmt_avviso_disco" : "ui.fm_fmt_avviso", d.disp ? d.disp.path : "")
                           + (d.montato ? " " + Core.tr("ui.fm_fmt_smonta_prima") : "")
                     color: Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 Text {
                     visible: d.lavora
                     text: Core.tr("ui.fm_fmt_in_corso")
                     color: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 Text {
                     visible: d.errore !== ""
@@ -241,7 +241,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: d.errore
                     color: Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
             }
         }

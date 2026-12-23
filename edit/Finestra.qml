@@ -304,7 +304,7 @@ Item {
                             elide: Text.ElideMiddle
                             text: (linguetta.host ? linguetta.host + ":" : "") + (linguetta.percorso ? Core.nomeBase(linguetta.percorso) : Core.tr("ui.ed_senza_nome"))
                             color: linguetta.qui ? Core.c.text : Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                             opacity: linguetta.caricato ? 1 : 0.5
                         }
                         HoverHandler { id: sopraL }
@@ -357,7 +357,7 @@ Item {
             anchors { left: parent.left; leftMargin: 14; right: bottoniFascia.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
             text: f.scheda ? f.scheda.avviso : ""
             elide: Text.ElideRight
-            color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+            color: Core.c.text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
         }
         Row {
             id: bottoniFascia
@@ -416,7 +416,7 @@ Item {
             anchors.centerIn: parent
             width: Math.min(560, parent.width - 40)
             spacing: 10
-            Text { text: "Core:Edit"; color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: Core.px(22, "titles"); font.letterSpacing: 2 }
+            Text { text: "Core:Edit"; color: Core.c.accent; font.family: Core.car(22, "titles"); font.pixelSize: Core.px(22, "titles"); font.hintingPreference: Core.nitido(22, "titles"); font.letterSpacing: Core.passo(22, "titles", "", 2) }
             Row {
                 spacing: 8
                 Pulsante { testo: Core.tr("ui.ed_nuovo"); dimensione: 13; onPremuto: f.nuova() }
@@ -424,7 +424,7 @@ Item {
                 Pulsante { testo: Core.tr("ui.ed_apri_host"); dimensione: 13; onPremuto: dialogoHost.apri("", "") }
             }
             Item { width: 1; height: 8 }
-            Text { visible: (Core.ui.recent || []).length > 0; text: Core.tr("ui.ed_recenti"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1.5 }
+            Text { visible: (Core.ui.recent || []).length > 0; text: Core.tr("ui.ed_recenti"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 1.5) }
             Repeater {
                 model: (Core.ui.recent || []).slice(0, 12)
                 Text {
@@ -433,7 +433,7 @@ Item {
                     elide: Text.ElideMiddle
                     text: Core.mostra(modelData.host, modelData.path)
                     color: sopraR.hovered ? Core.c.accent : Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(14, "text")
+                    font.family: Core.car(14, "text"); font.pixelSize: Core.px(14, "text"); font.hintingPreference: Core.nitido(14, "text"); font.letterSpacing: Core.passo(14, "text")
                     HoverHandler { id: sopraR; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: f.apri(modelData.host, modelData.path) }
                 }
@@ -491,7 +491,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: campoCerca.text === "" ? "" : ricerca.esito[0] === 0 ? Core.tr("ui.ed_nessuna") : ricerca.esito[1] > 0 ? ricerca.esito[1] + "/" + ricerca.esito[0] : String(ricerca.esito[0])
                     color: ricerca.esito[0] === 0 ? Core.c.critical : Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                 }
             }
             Row {
@@ -537,7 +537,7 @@ Item {
             anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
             verticalAlignment: TextInput.AlignVCenter
             color: Core.c.text; selectionColor: Core.alfa(Core.c.accent, 0.35)
-            font.family: Core.fontMono; font.pixelSize: Core.px(14, "text")
+            font.family: Core.car(14, "text"); font.pixelSize: Core.px(14, "text"); font.hintingPreference: Core.nitido(14, "text"); font.letterSpacing: Core.passo(14, "text")
             clip: true; selectByMouse: true
             Text { anchors.verticalCenter: parent.verticalCenter; visible: inp.text === ""; text: cm.segnaposto; color: Core.c.dim_text; font: inp.font }
         }
@@ -555,7 +555,7 @@ Item {
             elide: Text.ElideMiddle
             text: Core.errore ? Core.errore : Core.avviso ? Core.avviso : f.scheda && f.scheda.percorso ? Core.mostra(f.scheda.host, f.scheda.percorso) + (f.scheda.admin ? "  [root]" : "") : ""
             color: Core.errore ? Core.c.critical : Core.avviso ? Core.c.accent : Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
             TapHandler { onTapped: { if (f.azioneErrore) { const a = f.azioneErrore; f.azioneErrore = null; Core.errore = ""; a.azione() } else Core.errore = "" } }
         }
         Row {
@@ -572,7 +572,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: f.ed ? Core.tr("ui.ed_riga_col", f.ed.riga, f.ed.colonna) + (f.ed.campo.selectedText ? "  (" + f.ed.campo.selectedText.length + ")" : "") : ""
-                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
             }
             Tendina {
                 width: 150

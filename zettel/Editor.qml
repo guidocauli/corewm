@@ -180,7 +180,7 @@ Item {
             selectByMouse: true
             persistentSelection: false
             tabStopDistance: 80
-            font.family: Core.fontMono; font.pixelSize: Core.ui.font_size || 15
+            font.family: Core.griglia.nome(Core.fontMono, (Core.ui.font_size || 15)); font.pixelSize: (Core.ui.font_size || 15); font.hintingPreference: Core.griglia.nitido(Core.fontMono, (Core.ui.font_size || 15)); font.letterSpacing: Core.griglia.passo(Core.fontMono, (Core.ui.font_size || 15))
             readOnly: !Core.corrente
             // niente lampeggio (ogni lampeggio ridisegna la finestra): il
             // cursore di Qt resta spento, al suo posto un rettangolo fisso.
@@ -391,7 +391,7 @@ Item {
                         anchors { left: parent.left; leftMargin: 10; right: det.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         text: modelData.testo; elide: Text.ElideRight
                         color: sugg.tipo === "tag" ? Core.coloreTag(modelData.valore) : Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                     }
                     Text {
                         id: det
@@ -400,7 +400,7 @@ Item {
                         text: modelData.dettaglio !== modelData.testo ? modelData.dettaglio : ""
                         elide: Text.ElideLeft
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                     MouseArea {
                         anchors.fill: parent

@@ -24,7 +24,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: !ricerca.input.text && !ricerca.input.activeFocus
             text: Core.tr("ui.pj_cerca"); color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
         }
         onModificato: Core.cerca = testo
         input.Keys.onEscapePressed: { ricerca.testo = ""; lat.finestra.fuocoElenco() }
@@ -64,7 +64,7 @@ Item {
                 leftPadding: 14; topPadding: 2; bottomPadding: 6
                 width: col.width; wrapMode: Text.Wrap
                 text: Core.tr("ui.pj_nessun_progetto"); color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
             }
             Voce {
                 visible: lat.altri.length > 0
@@ -96,7 +96,7 @@ Item {
                             anchors.centerIn: parent
                             text: "#" + parent.modelData.name + " " + parent.modelData.count
                             color: Core.coloreDi(parent.modelData.name)
-                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                         }
                         MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Core.filtroTag = parent.attivo ? "" : parent.modelData.name }
                     }
@@ -114,13 +114,13 @@ Item {
         Text {
             anchors { left: parent.left; leftMargin: 14; bottom: parent.bottom; bottomMargin: 6 }
             text: ti.testo.toUpperCase(); color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles", "", 2)
         }
         Text {
             visible: ti.azione !== ""
             anchors { right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: 4 }
             text: ti.azione; color: am.containsMouse ? Core.c.accent : Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles")
+            font.family: Core.car(16, "titles"); font.pixelSize: Core.px(16, "titles"); font.hintingPreference: Core.nitido(16, "titles"); font.letterSpacing: Core.passo(16, "titles")
             MouseArea { id: am; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ti.premuto() }
         }
     }
@@ -140,19 +140,19 @@ Item {
             anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
             width: 18
             text: v.icona; color: v.scelta ? Core.c.accent : Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
         }
         Text {
             anchors { left: ic.right; leftMargin: 8; right: nr.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
             text: v.testo; elide: Text.ElideRight
             color: v.scelta ? Core.c.text : Core.alfa(Core.c.text, 0.85)
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
         }
         Text {
             id: nr
             anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
             text: v.numero > 0 ? v.numero : ""
-            color: v.coloreNumero; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            color: v.coloreNumero; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         MouseArea { id: vm; anchors.fill: parent; hoverEnabled: true; onClicked: v.clic() }
     }
@@ -175,14 +175,14 @@ Item {
         Text {
             anchors { left: parent.left; leftMargin: 40; right: nr.left; rightMargin: 8; top: parent.top; topMargin: 6 }
             text: vp.p.name; elide: Text.ElideRight
-            color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+            color: Core.c.text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
         }
         Text {
             id: nr
             anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 7 }
             text: vp.p.overdue > 0 ? "⚠ " + vp.p.overdue : vp.p.open > 0 ? vp.p.open : ""
             color: vp.p.overdue > 0 ? Core.c.maintenance : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         // l'avanzamento
         Rectangle {

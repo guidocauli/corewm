@@ -26,7 +26,7 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_reg_liberi_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Interruttore {
             testo: Core.tr("ui.hd_reg_sempre")
@@ -37,7 +37,7 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_reg_sempre_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Regolatore {
             width: col.width; etichetta: Core.tr("ui.hd_reg_attivazione")
@@ -70,7 +70,7 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_reg_mano_vicina_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Regolatore {
             width: col.width; etichetta: Core.tr("ui.hd_reg_soglia")
@@ -81,7 +81,7 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_reg_soglia_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Regolatore {
             width: col.width; etichetta: Core.tr("ui.hd_reg_fps")
@@ -97,7 +97,7 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_reg_fps_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
 
         Titoletto { width: col.width; testo: "ui.hd_reg_avvisi" }
@@ -116,7 +116,7 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_tray_icona_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Item { width: 1; height: 6 }
         Pulsante { dimensione: 11; testo: Core.tr("ui.hd_ripristina"); onPremuto: Core.ripristina() }

@@ -42,7 +42,7 @@ Flickable {
         Text {
             text: sc.titolo
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
         }
         Tendina {
             width: Math.min(sc.width, 520)
@@ -94,7 +94,7 @@ Flickable {
         Text {
             text: Core.tr(pr.etichetta).toUpperCase()
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
         }
         Tendina {
             width: Math.min(pr.width, 520)
@@ -117,7 +117,7 @@ Flickable {
             width: pr.width; wrapMode: Text.Wrap
             text: Core.tr(pr.aiuto)
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
     }
 
@@ -136,7 +136,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.mime_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
         }
         Repeater {
             model: imp.categorie

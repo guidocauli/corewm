@@ -176,13 +176,23 @@ fn adatta(f: &FontArc, s: &str, px: f32, spaziatura: f32, massimo: f32) -> Strin
 }
 
 fn scrivi(pix: &mut Pixmap, f: &FontArc, s: &str, px: f32, x: f32, linea_base: f32, c: Colore, spaziatura: f32) {
-    let sf = f.as_scaled(PxScale::from(px));
+    // CoreHack Mono sulla griglia: ogni lettera su un pixel intero, in una
+    // cella mai più larga di quella misurata con il carattere normale
+    // (ab_glyph misura in altezza, ascendente - discendente, non in em)
+    let altezza_em = |f: &FontArc| f.height_unscaled() / f.units_per_em().unwrap_or(1.0);
+    let griglia = crate::tema::carattere_griglia(px / altezza_em(f));
+    let cella = (f.as_scaled(PxScale::from(px)).h_advance(f.glyph_id('0')) + spaziatura).floor();
+    let (f, alto) = match &griglia {
+        Some((g, em)) => (g, em * altezza_em(g)),
+        None => (f, px),
+    };
+    let sf = f.as_scaled(PxScale::from(alto));
     let (w, h) = (pix.width() as i32, pix.height() as i32);
     let dati = pix.data_mut();
-    let mut cx = x;
+    let mut cx = if griglia.is_some() { x.round() } else { x };
     for ch in s.chars() {
         let id = sf.glyph_id(ch);
-        let g = id.with_scale_and_position(px, ab_glyph::point(cx, linea_base));
+        let g = id.with_scale_and_position(alto, ab_glyph::point(cx, linea_base));
         if let Some(o) = f.outline_glyph(g) {
             let b = o.px_bounds();
             o.draw(|gx, gy, copertura| {
@@ -200,7 +210,7 @@ fn scrivi(pix: &mut Pixmap, f: &FontArc, s: &str, px: f32, x: f32, linea_base: f
                 dati[i + 3] = (255.0 * a + dati[i + 3] as f32 * (1.0 - a)).round().min(255.0) as u8;
             });
         }
-        cx += sf.h_advance(id) + spaziatura;
+        cx += if griglia.is_some() { cella } else { sf.h_advance(id) + spaziatura };
     }
 }
 

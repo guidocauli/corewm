@@ -370,7 +370,7 @@ Item {
         implicitHeight: Core.alto(30)
         dimensione: 11
         implicitWidth: icona ? 38 : Math.max(32, metrica.advanceWidth + 28)
-        TextMetrics { id: metrica; font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.bold: true; text: tasto.testo }
+        TextMetrics { id: metrica; font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles"); font.bold: true; text: tasto.testo }
         // attivo: fondo scuro sotto l'icona neon, che resta leggibile
         Smussato {
             visible: tasto.icona !== "" && tasto.accento
@@ -470,7 +470,7 @@ Item {
                     verticalAlignment: TextInput.AlignVCenter
                     color: Core.c.text
                     selectionColor: Core.alfa(Core.c.accent, 0.4)
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                     selectByMouse: true
                     clip: true
                     Text {
@@ -614,7 +614,7 @@ Item {
                 return t
             }
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Text {
             id: libero
@@ -622,7 +622,7 @@ Item {
             property string testo: ""
             text: testo
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Timer {
             id: chiediLibero
@@ -670,7 +670,7 @@ Item {
             id: testoFumetto
             anchors.centerIn: parent
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
     }
 }

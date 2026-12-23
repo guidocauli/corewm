@@ -81,7 +81,7 @@ Item {
             elide: Text.ElideRight
             text: t.attuale ? t.attuale.text : (t.vuoto || t.valore || "—")
             color: t.attuale ? Core.c.text : Core.c.dim_text
-            font.family: (t.attuale && t.attuale.carattere) || Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+            font.family: Core.griglia.nome((t.attuale && t.attuale.carattere) || Core.fontTitoli, Core.px(13, "titles")); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.griglia.nitido((t.attuale && t.attuale.carattere) || Core.fontTitoli, Core.px(13, "titles")); font.letterSpacing: Core.griglia.passo((t.attuale && t.attuale.carattere) || Core.fontTitoli, Core.px(13, "titles"))
         }
         Text {
             id: freccia
@@ -143,7 +143,7 @@ Item {
                 anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 clip: true
                 Keys.onEscapePressed: t.aperta = false
                 Keys.onReturnPressed: if (t.filtrate.length > 0) t.scegli(t.filtrate[0].id)
@@ -184,14 +184,14 @@ Item {
                     elide: Text.ElideRight
                     text: voce.modelData.text
                     color: voce.modelData.id === t.valore ? Core.c.accent : Core.c.text
-                    font.family: voce.modelData.carattere || Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                    font.family: Core.griglia.nome(voce.modelData.carattere || Core.fontTitoli, Core.px(13, "titles")); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.griglia.nitido(voce.modelData.carattere || Core.fontTitoli, Core.px(13, "titles")); font.letterSpacing: Core.griglia.passo(voce.modelData.carattere || Core.fontTitoli, Core.px(13, "titles"))
                 }
                 Text {
                     id: dettaglio
                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     text: voce.modelData.dettaglio || ""
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                 }
                 MouseArea {
                     id: areaVoce
@@ -208,7 +208,7 @@ Item {
             x: 12; y: campoFiltro.visible ? campoFiltro.height + 16 : 10
             text: Core.tr("ui.nessun_risultato")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
     }
     }

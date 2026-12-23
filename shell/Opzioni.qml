@@ -109,13 +109,13 @@ FloatingWindow {
     // --- pezzi riusati ---------------------------------------------------------
     component Titolo: Text {
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
     }
     component Aiuto: Text {
         width: parent ? parent.width : 0
         wrapMode: Text.WordWrap
         color: Core.alfa(Core.c.dim_text, 0.8)
-        font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+        font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
     }
     component Campo: Smussato {
         id: cornice
@@ -134,7 +134,7 @@ FloatingWindow {
             verticalAlignment: TextInput.AlignVCenter
             color: Core.c.text
             selectionColor: Core.alfa(Core.c.accent, 0.4)
-            font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+            font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
             clip: true
             activeFocusOnTab: true
             Keys.onReturnPressed: cornice.invio()
@@ -174,7 +174,7 @@ FloatingWindow {
                 id: titoloAnteprima
                 text: Core.tr("ui.opz_anteprima")
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
             }
             Rectangle {
                 anchors { left: parent.left; right: parent.right; top: titoloAnteprima.bottom; topMargin: 4 }
@@ -196,7 +196,7 @@ FloatingWindow {
                         text: (opzioni.statoAnteprima ? Core.tr("ui.legenda_" + opzioni.statoAnteprima) : "").toUpperCase()
                               + (campoTipo.testo ? "  ·  " + campoTipo.testo.toUpperCase() : "")
                         color: opzioni.coloreAnteprima
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
+                        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 1)
                     }
                 }
             }
@@ -317,7 +317,7 @@ FloatingWindow {
                                     anchors.centerIn: parent
                                     text: "A"
                                     color: Core.c.dim_text
-                                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.bold: true
+                                    font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles"); font.bold: true
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -411,7 +411,7 @@ FloatingWindow {
                                 wrapMode: TextEdit.Wrap
                                 color: Core.c.text
                                 selectionColor: Core.alfa(Core.c.accent, 0.4)
-                                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                                 activeFocusOnTab: true
                             }
                         }
@@ -432,7 +432,7 @@ FloatingWindow {
             anchors { right: parent.right; bottom: parent.bottom; margins: 22 }
             text: Core.tr("ui.opz_tasti")
             color: Core.alfa(Core.c.dim_text, 0.8)
-            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
         }
     }
 

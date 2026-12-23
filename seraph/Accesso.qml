@@ -180,7 +180,7 @@ Item {
                 anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(18, "text")
+                font.family: Core.car(18, "text"); font.pixelSize: Core.px(18, "text"); font.hintingPreference: Core.nitido(18, "text"); font.letterSpacing: Core.passo(18, "text")
                 maximumLength: 64
                 enabled: !a.fermo
                 Keys.onReturnPressed: a.scegli(text)
@@ -206,7 +206,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: a.utente + "@" + (Core.info.hostname || "")
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(16, "text")
+                font.family: Core.car(16, "text"); font.pixelSize: Core.px(16, "text"); font.hintingPreference: Core.nitido(16, "text"); font.letterSpacing: Core.passo(16, "text")
             }
         }
         Casella {
@@ -219,7 +219,7 @@ Item {
                 echoMode: a.eco ? TextInput.Normal : TextInput.Password
                 passwordCharacter: "●"
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(18, "text")
+                font.family: Core.car(18, "text"); font.pixelSize: Core.px(18, "text"); font.hintingPreference: Core.nitido(18, "text"); font.letterSpacing: Core.passo(18, "text")
                 enabled: a.attivo && !a.inAttesa && !a.fermo && a.richiesta !== ""
                 // niente copia della password, niente menu
                 selectByMouse: false
@@ -243,7 +243,7 @@ Item {
             visible: text !== ""
             text: a.avviso
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+            font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
         }
         Text {
             width: parent.width
@@ -252,7 +252,7 @@ Item {
             visible: text !== ""
             text: !a.disponibile ? Core.tr("ui.seraph_no_greetd") : a.errore
             color: Core.c.critical
-            font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+            font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
         }
     }
 
@@ -264,7 +264,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: Core.tr("ui.seraph_sessione")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
         }
         Tendina {
             width: 260
@@ -287,7 +287,7 @@ Item {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 30 }
         text: "SERAPH · CORE:WM"
         color: Core.alfa(Core.c.dim_text, 0.6)
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 4
+        font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles", "", 4)
     }
 
     component Casella: Smussato {

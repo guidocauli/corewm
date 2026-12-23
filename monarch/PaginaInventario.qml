@@ -104,13 +104,13 @@ Item {
         property string valore: ""
         visible: valore !== ""
         spacing: 8
-        Text { width: 90; text: parent.chiave; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
-        Testo { width: Math.max(80, (parent.parent ? parent.parent.width : 300) - 110); text: parent.valore; color: Core.c.text; wrapMode: Text.Wrap; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+        Text { width: 90; text: parent.chiave; color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
+        Testo { width: Math.max(80, (parent.parent ? parent.parent.width : 300) - 110); text: parent.valore; color: Core.c.text; wrapMode: Text.Wrap; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text") }
     }
     component Sezione: Text {
         color: Core.c.dim_text
         topPadding: 6
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+        font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
     }
     Component {
         id: cRexAlbero
@@ -129,7 +129,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "REXDESK  ·  " + (Core.rexdesk.total || 0)
                     color: Core.c.accent
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.bold: true; font.letterSpacing: 2
+                    font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles", "", 2); font.bold: true
                 }
                 Row {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -160,7 +160,7 @@ Item {
                 width: parent.width - 20; wrapMode: Text.Wrap
                 text: Core.rexdesk.error ? Core.rexdesk.error : Core.tr("ui.mo_rex_vuoto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             ListView {
                 BarraScorrimento {}
@@ -200,8 +200,10 @@ Item {
                         text: rr.gruppo ? rr.modelData.n.name
                               : (rr.modelData.s.favorite ? "★ " : "") + rr.modelData.s.name + (rr.modelData.percorso ? "  · " + rr.modelData.percorso : "")
                         color: rr.gruppo ? Core.c.text : rr.modelData.s.disabled ? Core.c.dim_text : (rr.attivo ? Core.c.accent : Core.c.text)
-                        font.family: rr.gruppo ? Core.fontTitoli : Core.fontMono
+                        font.family: Core.car(rr.gruppo ? 11 : 12, rr.gruppo ? "titles" : "text")
                         font.pixelSize: Core.px(rr.gruppo ? 11 : 12, rr.gruppo ? "titles" : "text")
+                        font.hintingPreference: Core.nitido(rr.gruppo ? 11 : 12, rr.gruppo ? "titles" : "text")
+                        font.letterSpacing: Core.passo(rr.gruppo ? 11 : 12, rr.gruppo ? "titles" : "text")
                         font.bold: rr.gruppo
                         font.italic: rr.gruppo && rr.modelData.n.path === "\u0000"
                     }
@@ -211,7 +213,7 @@ Item {
                         text: rr.gruppo ? rr.modelData.n.count : (rr.modelData.s.protocol !== "ssh" ? rr.modelData.s.protocol.toUpperCase() : "")
                         visible: text !== ""
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                        font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                     }
                     MouseArea {
                         id: areaR
@@ -242,18 +244,18 @@ Item {
                 Text {
                     text: "REXDESK"
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 3
+                    font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 3)
                 }
                 Testo {
                     width: parent.width; wrapMode: Text.Wrap
                     text: (rexDett.s.favorite ? "★ " : "") + (rexDett.s.name || "")
                     color: rexDett.s.color || Core.c.accent
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(17, "titles"); font.bold: true
+                    font.family: Core.car(17, "titles"); font.pixelSize: Core.px(17, "titles"); font.hintingPreference: Core.nitido(17, "titles"); font.letterSpacing: Core.passo(17, "titles"); font.bold: true
                 }
                 Testo {
                     text: (rexDett.s.protocol || "").toUpperCase() + "  ·  " + (rexDett.s.user ? rexDett.s.user + "@" : "") + (rexDett.s.host || "") + (rexDett.s.port ? ":" + rexDett.s.port : "")
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 Flow {
                     width: parent.width
@@ -289,14 +291,14 @@ Item {
                     visible: !!rexDett.s.disabled
                     text: Core.tr("ui.mo_rex_disattivata")
                     color: Core.c.maintenance
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     topPadding: 8
                     text: Core.tr("ui.mo_rex_nota")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                 }
             }
         }

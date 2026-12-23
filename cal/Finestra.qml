@@ -195,7 +195,7 @@ Item {
             minimumPixelSize: 13
             text: f.titolo
             color: Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(19, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
+            font.family: Core.car(19, "titles"); font.pixelSize: Core.px(19, "titles"); font.hintingPreference: Core.nitido(19, "titles"); font.letterSpacing: Core.passo(19, "titles", "", 1); font.weight: Font.Bold
         }
         Row {
             id: destra
@@ -234,7 +234,7 @@ Item {
                     visible: !campoCerca.testo && !campoCerca.input.activeFocus
                     x: 12; anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr("ui.cal_cerca"); color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                    font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                 }
             }
             Item { width: 8; height: 1 }
@@ -283,7 +283,7 @@ Item {
                     Text {
                         anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 10 }
                         text: Core.tr(modelData[0]); color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                     }
                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: { menu.visible = false; modelData[1]() } }
                 }
@@ -369,7 +369,7 @@ Item {
             rotation: -90
             text: Core.tr("ui.cal_attivita").toUpperCase() + (Core.attivita.length ? "  " + Core.attivita.filter(e => !Core.fatta(e)).length : "")
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.weight: Font.Bold; font.letterSpacing: 2
+            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2); font.weight: Font.Bold
         }
         MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: f.alternaAttivita() }
     }
@@ -386,7 +386,7 @@ Item {
             elide: Text.ElideRight
             text: Core.errore || Core.avviso || (Core.sincronizzando ? Core.tr("ui.cal_sincronizzazione") : "")
             color: Core.errore ? Core.c.critical : Core.c.accent
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             MouseArea { anchors.fill: parent; onClicked: Core.errore = "" }
         }
         Text {
@@ -401,7 +401,7 @@ Item {
                 return t
             }
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
     }
 

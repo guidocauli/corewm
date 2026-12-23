@@ -206,14 +206,14 @@ Item {
                 elide: Text.ElideRight
                 text: riga.modelData.name + (d.eCorrente(riga.modelData) ? "  ★" : "")
                 color: riga.sel ? Core.c.accent : Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
             }
             Text {
                 width: parent.width
                 elide: Text.ElideMiddle
                 text: (riga.modelData.exec || "").replace(/\s+%[fFuUick]/g, "")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
             }
         }
         MouseArea {
@@ -239,7 +239,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: d.motivo(riga.modelData)
                 color: riga.modelData.reason === "parent" || riga.modelData.reason === "wildcard" ? Core.c.maintenance : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
             }
             Rectangle {
                 visible: !!riga.modelData.custom
@@ -247,7 +247,7 @@ Item {
                 width: tagCustom.implicitWidth + 10; height: 16; radius: 2
                 color: "transparent"
                 border.width: 1; border.color: Core.c.accent
-                Text { id: tagCustom; anchors.centerIn: parent; text: "CUSTOM"; color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(9, "text") }
+                Text { id: tagCustom; anchors.centerIn: parent; text: "CUSTOM"; color: Core.c.accent; font.family: Core.car(9, "text"); font.pixelSize: Core.px(9, "text"); font.hintingPreference: Core.nitido(9, "text"); font.letterSpacing: Core.passo(9, "text") }
             }
             // togli (solo app custom)
             Text {
@@ -262,7 +262,7 @@ Item {
     }
     component Sezione: Text {
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
+        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
     }
 
     Smussato {
@@ -279,7 +279,7 @@ Item {
             Text {
                 text: Core.tr("ui.fm_app_titolo").toUpperCase()
                 color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
+                font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles", "", 3); font.bold: true
             }
             Text {
                 width: parent.width
@@ -287,7 +287,7 @@ Item {
                 text: (d.info && d.info.comment ? d.info.comment + "  ·  " : "") + d.tipo
                       + (d.voci.length === 1 ? "  ·  " + d.voci[0].name : d.voci.length > 1 ? "  ·  " + Core.trN("ui.fm_app_file", d.voci.length) : "")
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             Text {
                 width: parent.width
@@ -295,7 +295,7 @@ Item {
                 text: Core.tr("ui.fm_app_default") + ": " + (d.info && d.info.current ? (d.info.name || d.info.current) : Core.tr("ui.fm_app_nessuna"))
                       + (d.info && d.info.parents && d.info.parents.length ? "   ·   " + Core.tr("ui.fm_app_padri") + ": " + d.info.parents.join(", ") : "")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Item { width: 1; height: 4 }
             Row {
@@ -321,7 +321,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr("ui.fm_app_tutte")
                     color: Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                 }
                 Rectangle {
                     id: interruttore
@@ -356,7 +356,7 @@ Item {
                     visible: !!d.info && d.compatibili.length === 0
                     text: d.info ? Core.tr(d.filtro.trim() ? "ui.fm_app_nessun_risultato" : "ui.fm_nessuna_app") : ""
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Repeater { model: d.compatibili; delegate: Riga {} }
                 Item { visible: d.tutte; width: 1; height: 8 }
@@ -365,7 +365,7 @@ Item {
                     visible: d.tutte && !!d.info && d.altre.length === 0
                     text: Core.tr("ui.fm_app_nessun_risultato")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Repeater { model: d.altre; delegate: Riga {} }
                 Item { width: 1; height: 10 }
@@ -387,7 +387,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_app_comando_aiuto")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                 }
                 Item {
                     width: parent.width
@@ -396,7 +396,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Core.tr("ui.fm_app_terminale")
                         color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                     }
                     Row {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -430,7 +430,7 @@ Item {
                 wrapMode: Text.Wrap
                 text: d.errore
                 color: Core.c.critical
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             Item {
                 width: parent.width

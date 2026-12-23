@@ -23,6 +23,7 @@ ShellRoot {
     }
     FloatingWindow {
         id: finestra
+        onDevicePixelRatioChanged: Core.griglia.finestra = devicePixelRatio
         title: "Core:Zettel"
         color: Core.c.background
         implicitWidth: 1320

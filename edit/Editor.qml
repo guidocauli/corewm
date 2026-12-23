@@ -301,7 +301,7 @@ Item {
             persistentSelection: true
             readOnly: ed.sola
             tabStopDistance: ed.cw * ed.tab
-            font.family: Core.fontMono; font.pixelSize: ed.corpo
+            font.family: Core.griglia.nome(Core.fontMono, ed.corpo); font.pixelSize: ed.corpo; font.hintingPreference: Core.griglia.nitido(Core.fontMono, ed.corpo); font.letterSpacing: Core.griglia.passo(Core.fontMono, ed.corpo)
             cursorVisible: false
             onCursorVisibleChanged: if (cursorVisible) Qt.callLater(() => te.cursorVisible = false)
             cursorDelegate: Item {}

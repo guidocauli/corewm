@@ -27,7 +27,7 @@ Item {
             wrapMode: Text.Wrap
             text: Core.tr(v.etichetta)
             color: Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
         }
         Text {
             visible: v.aiuto !== ""
@@ -35,7 +35,7 @@ Item {
             wrapMode: Text.Wrap
             text: v.aiuto ? Core.tr(v.aiuto) : ""
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
     }
     Item {

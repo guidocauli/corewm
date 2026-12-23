@@ -85,7 +85,7 @@ Item {
             visible: !campo.testo && !campo.input.activeFocus
             x: 12; anchors.verticalCenter: parent.verticalCenter
             text: Core.tr("ui.zk_cerca"); color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
         }
     }
     // --- schede -----------------------------------------------------------------------
@@ -117,7 +117,7 @@ Item {
             anchors { left: parent.left; leftMargin: 8; right: xf.left; verticalCenter: parent.verticalCenter }
             text: (l.filtroCartella ? "▸ " + l.filtroCartella + "/" : "") + (l.filtroTag && l.filtroCartella ? "  " : "") + (l.filtroTag ? "#" + l.filtroTag : "")
             elide: Text.ElideMiddle
-            color: filtro.colore; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            color: filtro.colore; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         Text {
             id: xf
@@ -136,7 +136,7 @@ Item {
         spacing: 10
         Text {
             text: Core.trN("ui.zk_n_note", l.elenco.length); color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+            font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }
         Repeater {
             model: [["title", "ui.zk_per_titolo"], ["mtime", "ui.zk_per_data"]]
@@ -144,7 +144,7 @@ Item {
                 required property var modelData
                 text: Core.tr(modelData[1])
                 color: (Core.ui.sort || "title") === modelData[0] ? Core.c.accent : Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.underline: om.containsMouse
+                font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles"); font.underline: om.containsMouse
                 MouseArea { id: om; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Core.salvaUi("sort", parent.modelData[0]) }
             }
         }
@@ -182,7 +182,7 @@ Item {
                 visible: voce.primoTesto
                 x: 12; y: 6
                 text: Core.tr("ui.zk_nel_testo").toUpperCase(); color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
+                font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
             }
             Rectangle {
                 visible: voce.modelData.id === Core.corrente
@@ -200,7 +200,7 @@ Item {
                         width: parent.width - info.width - 6
                         text: voce.n ? voce.n.title : voce.modelData.id; elide: Text.ElideRight
                         color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: voce.modelData.id === Core.corrente ? Font.Bold : Font.Normal
+                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.weight: voce.modelData.id === Core.corrente ? Font.Bold : Font.Normal
                     }
                     Text {
                         id: info
@@ -209,7 +209,7 @@ Item {
                         text: voce.n ? (Core.ui.sort === "mtime" ? Core.dataBreve(voce.n.mtime)
                               : (voce.n.backlinks ? "←" + voce.n.backlinks : "")) : ""
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                        font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                     }
                 }
                 Text {
@@ -218,7 +218,7 @@ Item {
                     text: Core.cartellaDi(voce.modelData.id)
                     elide: Text.ElideMiddle
                     color: Core.alfa(Core.c.accent, 0.6)
-                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+                    font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
                 }
                 Text {
                     width: parent.width
@@ -226,7 +226,7 @@ Item {
                     text: voce.n ? voce.n.excerpt || "" : ""
                     maximumLineCount: 2; wrapMode: Text.Wrap; elide: Text.ElideRight
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                    font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                 }
                 Repeater {
                     model: voce.modelData.righe
@@ -237,7 +237,7 @@ Item {
                         text: l.evidenziaRiga(modelData)
                         maximumLineCount: 2; wrapMode: Text.Wrap; elide: Text.ElideRight
                         color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                        font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                     }
                 }
             }
@@ -267,7 +267,7 @@ Item {
         wrapMode: Text.Wrap
         text: Core.note.length === 0 ? Core.tr("ui.zk_nessuna_nota") : Core.tr("ui.zk_nessun_risultato")
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
     }
 
     // --- Tag ------------------------------------------------------------------------------------
@@ -291,12 +291,12 @@ Item {
                 text: "#" + (parent.livello ? parent.modelData.name.split("/").pop() : parent.modelData.name)
                 elide: Text.ElideRight
                 color: Core.coloreTag(parent.modelData.name)
-                font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+                font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
             }
             Text {
                 anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                 text: parent.modelData.count; color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { l.cerca = ""; l.mostraTag(parent.modelData.name) } }
         }
@@ -307,7 +307,7 @@ Item {
         wrapMode: Text.Wrap
         text: Core.tr("ui.zk_nessun_tag")
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
     }
 
     // --- Scopri --------------------------------------------------------------------------------
@@ -341,7 +341,7 @@ Item {
                             x: 12; anchors.verticalCenter: parent.verticalCenter
                             text: (sez.aperta ? "▾ " : "▸ ") + Core.tr(sez.modelData.titolo).toUpperCase() + "  " + sez.voci.length
                             color: sez.voci.length ? Core.c.accent : Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2; font.weight: Font.Bold
+                            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles", "", 2); font.weight: Font.Bold
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sez.aperta = !sez.aperta }
                     }
@@ -349,7 +349,7 @@ Item {
                         visible: sez.aperta
                         x: 12; width: parent.width - 24
                         text: Core.tr(sez.modelData.aiuto); wrapMode: Text.Wrap
-                        color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
+                        color: Core.c.dim_text; font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
                         bottomPadding: 4
                     }
                     Repeater {
@@ -365,7 +365,7 @@ Item {
                                 textFormat: Text.PlainText
                                 text: sez.modelData.chiave === "broken" ? parent.modelData.title + "  →  [[" + parent.modelData.target + "]]" : parent.modelData.title
                                 color: sez.modelData.chiave === "broken" ? Core.c.maintenance : Core.c.text
-                                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                                font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                             }
                             MouseArea {
                                 id: sm

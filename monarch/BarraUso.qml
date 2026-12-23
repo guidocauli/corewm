@@ -16,14 +16,14 @@ Item {
         elide: Text.ElideRight
         text: b.etichetta
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 1
+        font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles", "", 1)
     }
     Testo {
         id: val
         anchors { right: parent.right; top: parent.top }
         text: b.testo
         color: Core.c.text
-        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
     }
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }

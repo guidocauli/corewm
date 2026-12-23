@@ -229,7 +229,7 @@ Item {
                             wrapMode: TextEdit.Wrap
                             color: Core.c.text; selectionColor: Core.alfa(Core.c.accent, 0.4)
                             selectByMouse: true
-                            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                            font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                             onTextChanged: if (activeFocus) tNote.restart()
                             onActiveFocusChanged: if (!activeFocus && tNote.running) { tNote.stop(); d.salva("notes", text) }
                             onCursorRectangleChanged: {
@@ -265,7 +265,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !cSotto.input.text && !cSotto.input.activeFocus
                         text: Core.tr("ui.pj_nuova_sotto"); color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                     }
                     onInvio: {
                         const tit = testo.trim()
@@ -285,7 +285,7 @@ Item {
                     Text {
                         anchors.right: parent.right
                         text: "+ " + Core.tr("ui.pj_aggiungi"); color: am.containsMouse ? Core.c.accent : Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                        font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                         MouseArea {
                             id: am; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: {
@@ -311,7 +311,7 @@ Item {
                 Text {
                     visible: d.prima.length === 0
                     text: Core.tr("ui.pj_nessuna"); color: Core.alfa(Core.c.dim_text, 0.7)
-                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                    font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                 }
                 Etich { visible: d.dopo.length > 0; testo: Core.tr("ui.pj_bloccano"); topPadding: 4 }
                 Repeater {
@@ -337,10 +337,10 @@ Item {
                     width: parent.width; spacing: 6
                     CampoTesto { id: cOre; width: 70; onInvio: aggiungiOre.premuto() }
                     CampoTesto { id: cGiorno; width: 110; onInvio: aggiungiOre.premuto()
-                        Text { parent: cGiorno.input; anchors.verticalCenter: parent.verticalCenter; visible: !cGiorno.input.text; text: Core.tr("ui.pj_oggi"); color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
+                        Text { parent: cGiorno.input; anchors.verticalCenter: parent.verticalCenter; visible: !cGiorno.input.text; text: Core.tr("ui.pj_oggi"); color: Core.c.dim_text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text") }
                     }
                     CampoTesto { id: cNota; width: parent.width - 70 - 110 - aggiungiOre.width - 18; mono: false; onInvio: aggiungiOre.premuto()
-                        Text { parent: cNota.input; anchors.verticalCenter: parent.verticalCenter; visible: !cNota.input.text; text: Core.tr("ui.pj_nota"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles") }
+                        Text { parent: cNota.input; anchors.verticalCenter: parent.verticalCenter; visible: !cNota.input.text; text: Core.tr("ui.pj_nota"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles") }
                     }
                     Pulsante {
                         id: aggiungiOre
@@ -367,13 +367,13 @@ Item {
                         Text {
                             anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                             text: Core.dataBreve(parent.modelData.day) + "   " + Core.ore(parent.modelData.hours)
-                            color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                            color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                         }
                         Text {
                             anchors { left: parent.left; leftMargin: 130; right: x.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             text: (d.t && parent.modelData.task !== d.t.id ? d.nomeFiglio(parent.modelData.task) : "") + parent.modelData.note
                             elide: Text.ElideRight
-                            color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+                            color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                         }
                         Text {
                             id: x
@@ -390,7 +390,7 @@ Item {
                 Text {
                     anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                     text: d.t ? Core.tr("ui.pj_creata", d.t.created.slice(0, 10)) + (d.t.done_at ? "  ·  " + Core.tr("ui.pj_chiusa_il", d.t.done_at.slice(0, 10)) : "") : ""
-                    color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    color: Core.c.dim_text; font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Pulsante {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -407,7 +407,7 @@ Item {
         id: et
         color: Core.c.dim_text
         font.capitalization: Font.AllUppercase
-        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2
+        font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles", "", 2)
     }
     component CampoData: Column {
         id: cd
@@ -431,7 +431,7 @@ Item {
                     required property var modelData
                     text: modelData[0].indexOf("ui.") === 0 ? Core.tr(modelData[0]) : modelData[0]
                     color: qm.containsMouse ? Core.c.accent : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     rightPadding: 6
                     MouseArea {
                         id: qm; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -462,14 +462,14 @@ Item {
             id: tp
             anchors { left: pt.right; leftMargin: 8; verticalCenter: parent.verticalCenter }
             visible: cl.tipo !== ""
-            text: cl.tipo; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
+            text: cl.tipo; color: Core.c.dim_text; font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
         }
         Text {
             anchors { left: tp.visible ? tp.right : pt.right; leftMargin: 8; right: tx.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
             text: cl.titolo; elide: Text.ElideRight
             color: cl.stato === "done" || cl.stato === "cancelled" ? Core.c.dim_text : Core.c.text
             font.strikeout: cl.stato === "cancelled"
-            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
+            font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
         }
         Text {
             id: tx

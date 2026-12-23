@@ -52,13 +52,13 @@ Item {
                 anchors { left: campione.right; leftMargin: 12; verticalCenter: parent.verticalCenter }
                 text: riga.nome
                 color: Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
+                font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
             }
             Text {
                 anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                 text: riga.valore || Core.tr("ui.in_nessuno")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             MouseArea {
                 id: area
@@ -86,7 +86,7 @@ Item {
         anchors.centerIn: parent
         text: Core.tr("ui.in_ed_carico")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
+        font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
     }
 
     // --- modulo a sinistra ----------------------------------------------------
@@ -126,7 +126,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr("ui.in_ed_perdi")
                     color: Core.c.maintenance
-                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                    font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
                 Pulsante {
                     implicitHeight: Core.alto(28); dimensione: 11
@@ -146,7 +146,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_ed_di_serie")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
 
             Titoletto { width: parent.width; testo: "ui.in_ed_dati" }
@@ -197,7 +197,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_ed_schema_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
 
             Titoletto { width: parent.width; testo: "ui.in_ed_derivazione" }
@@ -206,7 +206,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_ed_derivazione_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             RigaColore {
                 chiave: "primary"
@@ -275,7 +275,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_ed_durata_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             }
             Interruttore {
                 testo: Core.tr("ui.in_ed_particelle")
@@ -290,7 +290,7 @@ Item {
                 Column {
                     width: (parent.width - 10) / 2
                     spacing: 5
-                    Text { text: Core.tr("ui.in_ed_car_titoli"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+                    Text { text: Core.tr("ui.in_ed_car_titoli"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                     Tendina {
                         width: parent.width
                         voci: ed.famiglie
@@ -302,7 +302,7 @@ Item {
                 Column {
                     width: (parent.width - 10) / 2
                     spacing: 5
-                    Text { text: Core.tr("ui.in_ed_car_mono"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
+                    Text { text: Core.tr("ui.in_ed_car_mono"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                     Tendina {
                         width: parent.width
                         voci: ed.famiglie
@@ -350,13 +350,13 @@ Item {
                 Text {
                     text: Core.tr(parent.modelData[3])
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
                 Text {
                     anchors.right: parent.right
                     text: parent.valore.toFixed(1) + ":1" + (parent.basso ? "  " + Core.tr("ui.in_ct_basso") : "")
                     color: parent.basso ? Core.c.maintenance : Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
+                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                 }
             }
         }
@@ -366,7 +366,7 @@ Item {
             wrapMode: Text.WordWrap
             text: Core.modificata ? Core.tr("ui.in_ed_modificato") : (Core.bozzaDi ? Core.tr("ui.in_ed_salvato_come", Core.bozzaDi) : "")
             color: Core.modificata ? Core.c.maintenance : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
+            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         Flow {
             width: parent.width
