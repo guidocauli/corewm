@@ -430,6 +430,8 @@ Item {
         interactive: false
         // con troppi gruppi la riga scorre con la rotella
         WheelHandler {
+            // sotto Wayland Qt dà anche la rotella del mouse come touchpad
+            acceptedDevices: PointerDevice.AllDevices
             onWheel: ev => {
                 const max = Math.max(0, scorrimento.contentWidth - scorrimento.width)
                 scorrimento.contentX = Math.max(0, Math.min(max, scorrimento.contentX - ev.angleDelta.y / 2))
@@ -788,6 +790,8 @@ Item {
                     }
                     // rotella su un gruppo: passa da una sua finestra all'altra
                     WheelHandler {
+                        // sotto Wayland Qt dà anche la rotella del mouse come touchpad
+                        acceptedDevices: PointerDevice.AllDevices
                         enabled: tassello.multiplo
                         onWheel: ev => { attivita.ciclaGruppo(tassello.gruppo, ev.angleDelta.y < 0 ? 1 : -1); ev.accepted = true }
                     }

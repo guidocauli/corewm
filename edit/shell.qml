@@ -21,7 +21,7 @@ ShellRoot {
         function openRemote(host: string, file: string): void { finestra.visible = true; if (host && file) vista.apri(host, file) }
         // una scheda nuova, vuota
         function create(): void { finestra.visible = true; vista.nuova() }
-        // il dialogo «Apri da host»
+        // apri da un host: il selettore dei file, sull'ultimo host usato
         function chooseHost(): void { finestra.visible = true; vista.apriDaHost() }
     }
     FloatingWindow {
@@ -38,7 +38,7 @@ ShellRoot {
         // chiede
         onVisibleChanged: {
             if (visible || uscita) return
-            if (vista.modificate() === 0) { Qt.quit(); return }
+            if (vista.modificate() === 0) { vista.salvaSessione(); Core.scriviEsci(); return }
             Qt.callLater(() => { finestra.visible = true; vista.esci() })
         }
         onWidthChanged: tMisure.restart()
@@ -48,13 +48,11 @@ ShellRoot {
             id: vista
             anchors.fill: parent
             attiva: finestra.visible
-            onFinito: { finestra.uscita = true; Qt.quit() }
+            onFinito: { finestra.uscita = true; finestra.visible = false; vista.salvaSessione(); Core.scriviEsci() }
             Component.onCompleted: {
                 // i file della riga di comando (separati da \n; host\tpercorso per i remoti)
                 const l = (Quickshell.env("COREWM_EDIT_OPEN") || "").split("\n").filter(x => x)
-                for (const x of l) { const t = x.indexOf("\t"); if (t >= 0) apri(x.slice(0, t), x.slice(t + 1)); else apri("", x) }
-                if (l.length === 0) nuova()
-                if (Quickshell.env("COREWM_EDIT_REMOTE")) apriDaHost()
+                avvio(l, !!Quickshell.env("COREWM_EDIT_REMOTE"), !!Quickshell.env("COREWM_EDIT_NEW"))
             }
         }
     }

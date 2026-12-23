@@ -13,7 +13,12 @@
 // quelli visibili. Il cursore non lampeggia: niente ridisegni a editor fermo.
 // Tasti: Tab e Maiusc+Tab rientrano (anche più righe), Invio mantiene il
 // rientro, Home va al primo carattere, Ctrl+/ commenta, Ctrl+D duplica,
-// Ctrl+Maiusc+K cancella la riga, Alt+↑ Alt+↓ spostano le righe.
+// Ctrl+Maiusc+K cancella la riga, Alt+↑ Alt+↓ spostano le righe (gli altri
+// in tasto()).
+// Sopra al testo, sempre solo per le righe visibili: le occorrenze trovate
+// (da Ricerca), le altre occorrenze della parola selezionata, la parentesi
+// corrispondente, gli spazi e i tab; a sinistra i segnalibri.
+// Ogni modifica è un solo passo di Annulla.
 import QtQuick
 import "Sintassi.js" as Sintassi
 
@@ -28,6 +33,7 @@ Item {
     readonly property bool modificato: _modificato
     property bool _modificato: false
     property bool _caricando: false
+    property string _visto: ""         // il testo all'ultimo cambio
     readonly property int limiteColori: 2 << 20
     // colori della sintassi; senza (testo semplice o file grande) il testo
     // si disegna lo stesso sopra, senza colori: il campo resta sempre
@@ -36,6 +42,13 @@ Item {
     readonly property int margine: 10
     readonly property int corpo: Core.ui.font_size || 15
     signal cursoreSpostato()
+    signal testoCambiato()
+    signal menuChiesto(real x, real y)
+    // le occorrenze trovate: [{ s, e }], in ordine, e quella corrente
+    property var trovate: []
+    property int trovata: -1
+    onTrovateChanged: tEvid.restart()
+    onTrovataChanged: tEvid.restart()
 
     function prendiFuoco() { te.forceActiveFocus() }
     // nuovo testo (aprire, ricaricare): il cursore resta dov'era se si può
@@ -44,6 +57,7 @@ Item {
         _caricando = true
         te.text = testo
         salvato = testo
+        _visto = te.text
         _modificato = false
         _caricando = false
         _righe = []
@@ -55,7 +69,9 @@ Item {
         else { te.cursorPosition = 0; fl.contentY = 0; fl.contentX = 0 }
     }
     function segnaSalvato(testo) { salvato = testo; _modificato = te.text !== salvato }
-    function vaiAllaRiga(n, col) {
+    // cambiati fine riga o codifica: c'è da salvare anche con lo stesso testo
+    function segnaDaSalvare() { salvato = "\u0000"; _modificato = true }
+    function vaiAllaRiga(n, col, senzaFuoco) {
         const r = te.text.split("\n", n)
         let p = 0
         for (let i = 0; i < n - 1 && i < r.length; i++) p += r[i].length + 1
@@ -66,7 +82,7 @@ Item {
         }
         te.cursorPosition = p
         centra()
-        te.forceActiveFocus()
+        if (!senzaFuoco) te.forceActiveFocus()
     }
     function centra() {
         const r = te.cursorRectangle
@@ -127,12 +143,26 @@ Item {
     property int htmlDa: 0
     // il testo è cambiato: righe nuove e stati validi fino alla prima riga diversa
     function aggiorna() {
-        if (!colori) { _righe = []; _stati = [""]; disegna(); return }
+        tEvid.restart()
+        if (te.length > limiteColori) { _righe = []; _stati = [""]; disegna(); return }
         const nuove = te.text.split("\n")
         const vecchie = _righe
         let d = 0
         const n = Math.min(nuove.length, vecchie.length)
         while (d < n && nuove[d] === vecchie[d]) d++
+        if (segnalibri.length && vecchie.length && nuove.length !== vecchie.length) {
+            // i segnalibri seguono le loro righe: quelli sotto la modifica
+            // scorrono, quelli delle righe tolte spariscono
+            const delta = nuove.length - vecchie.length
+            let coda = 0
+            while (coda < n - d && nuove[nuove.length - 1 - coda] === vecchie[vecchie.length - 1 - coda]) coda++
+            const inizioCoda = vecchie.length - coda, l = []
+            for (const x of segnalibri) {
+                const y = x - 1 >= inizioCoda ? x + delta : x - 1 <= d ? x : Math.min(x, inizioCoda + delta)
+                if (y >= 1 && y <= nuove.length && l.indexOf(y) < 0 && (x - 1 >= inizioCoda || x - 1 <= d || delta >= 0)) l.push(y)
+            }
+            segnalibri = l
+        }
         _righe = nuove
         if (_stati.length > d + 1) _stati.length = d + 1
         disegna()
@@ -168,21 +198,117 @@ Item {
     Timer { id: tPos; interval: 0; onTriggered: ed._posizione() }
     Timer { id: tAgg; interval: 0; onTriggered: ed.aggiorna() }
     Timer { id: tDis; interval: 0; onTriggered: ed.disegna() }
-    // senza colori: solo le righe visibili, prese dal campo
+    // senza colori: solo le righe visibili, prese dal campo (la fine
+    // dell'ultima non con positionAt e una x enorme: Qt va fuori dai numeri e
+    // dà l'inizio, e l'ultima riga del testo non si vedeva)
     function semplice() {
         if (te.lineCount === 0) { html = ""; return }
         const da = Math.min(prima, te.lineCount - 1), a = Math.min(ultima, te.lineCount - 1)
-        const p0 = te.positionAt(0, da * lh + lh / 2), p1 = te.positionAt(1e9, a * lh + lh / 2)
+        const p0 = te.positionAt(0, da * lh + lh / 2), p1 = fineRiga(te.positionAt(0, a * lh + lh / 2))
         const righe = te.getText(p0, p1).split("\n")
         htmlDa = da
         html = '<div style="white-space:pre">' + righe.map(r => Sintassi.esc(Sintassi.espandi(r, tab))).join("<br>") + "</div>"
     }
-    onPrimaChanged: tDis.restart()
-    onUltimaChanged: tDis.restart()
+    onPrimaChanged: { tDis.restart(); tEvid.restart() }
+    onUltimaChanged: { tDis.restart(); tEvid.restart() }
+    onVisibleChanged: if (visible) tEvid.restart()
     onLinguaChanged: { _cache = {}; _nCache = 0; _stati = [""]; _righe = []; tAgg.restart() }
     onTabChanged: { _cache = {}; _nCache = 0; tDis.restart() }
     onColoriChanged: tAgg.restart()
     Connections { target: Core; function onColoriChanged() { ed._cache = {}; ed._nCache = 0; tDis.restart() } }
+
+    // --- evidenze: occorrenze, parola selezionata, parentesi, spazi -----------------------
+    property var evidenze: []          // [{ x, y, w, tipo }] tipo: trovata, qui, parola, parentesi
+    property string segni: ""          // spazi e tab visibili, una riga per riga
+    property int segniDa: 0
+    readonly property bool conSegni: !!Core.ui.whitespace
+    readonly property bool conParole: Core.ui.highlight_word !== false
+    onConSegniChanged: tEvid.restart()
+    onConParoleChanged: tEvid.restart()
+    Timer { id: tEvid; interval: 0; onTriggered: ed.evidenzia() }
+    // i rettangoli di un pezzo di testo, uno per riga
+    function _rettangoli(out, da, a, tipo, p0, p1) {
+        if (da === a) { const q = te.positionToRectangle(da); out.push({ x: q.x - 1, y: q.y, w: 3, tipo: tipo }); return }
+        let p = Math.max(da, p0)
+        while (p < a && p <= p1) {
+            const f = Math.min(a, fineRiga(p))
+            const q = te.positionToRectangle(p), z = te.positionToRectangle(f)
+            out.push({ x: q.x, y: q.y, w: Math.max(3, z.x - q.x + (f < a ? cw / 2 : 0)), tipo: tipo })
+            p = f + 1
+        }
+    }
+    function evidenzia() {
+        if (!visible) return
+        const out = []
+        if (te.lineCount === 0 || te.length === 0) { evidenze = out; segni = ""; return }
+        const da = Math.min(prima, te.lineCount - 1), a = Math.min(ultima, te.lineCount - 1)
+        const p0 = te.positionAt(0, da * lh + lh / 2), p1 = fineRiga(te.positionAt(0, a * lh + lh / 2))
+        const l = trovate
+        if (l.length) {
+            let lo = 0, hi = l.length
+            while (lo < hi) { const h = (lo + hi) >> 1; if (l[h].e < p0) lo = h + 1; else hi = h }
+            for (let i = lo; i < l.length && l[i].s <= p1 && out.length < 600; i++)
+                if (l[i].e <= te.length) _rettangoli(out, l[i].s, l[i].e, i === trovata ? "qui" : "trovata", p0, p1)
+        } else if (conParole && te.selectionEnd - te.selectionStart > 1 && te.selectionEnd - te.selectionStart < 100) {
+            const w = te.getText(te.selectionStart, te.selectionEnd), parola = /^[\w\u00c0-\uffff]+$/
+            if (parola.test(w)) {
+                const t = te.getText(p0, p1)
+                for (let i = t.indexOf(w); i >= 0 && out.length < 300; i = t.indexOf(w, i + w.length)) {
+                    if (p0 + i === te.selectionStart) continue
+                    if (i > 0 && parola.test(t[i - 1]) || i + w.length < t.length && parola.test(t[i + w.length])) continue
+                    _rettangoli(out, p0 + i, p0 + i + w.length, "parola", p0, p1)
+                }
+            }
+        }
+        const par = te.selectionStart === te.selectionEnd ? parentesi() : null
+        if (par) for (const x of par) if (x >= p0 && x <= p1) _rettangoli(out, x, x + 1, "parentesi", p0, p1)
+        evidenze = out
+        if (conSegni) {
+            segniDa = da
+            segni = te.getText(p0, p1).split("\n").map(r => {
+                let o = ""
+                for (const c of r) {
+                    if (c === "\t") { const n = tab - o.length % tab; o += "→" + " ".repeat(n - 1) }
+                    else o += c === " " ? "·" : " "
+                }
+                return o
+            }).join("\n")
+        } else if (segni) segni = ""
+    }
+    // la parentesi accanto al cursore e la sua corrispondente: [p, q] o null
+    function parentesi() {
+        const p = te.cursorPosition, qui = te.getText(Math.max(0, p - 1), Math.min(te.length, p + 1))
+        const coppie = "()[]{}"
+        let c = -1
+        // prima quella dopo il cursore, poi quella prima
+        for (const q of p > 0 ? [p, p - 1] : [p]) {
+            const ch = qui[q - Math.max(0, p - 1)]
+            if (ch && coppie.indexOf(ch) >= 0) { c = q; break }
+        }
+        if (c < 0) return null
+        const ch = te.getText(c, c + 1), k = coppie.indexOf(ch), altra = coppie[k ^ 1], avanti = k % 2 === 0
+        const max = 100000
+        let n = 0
+        if (avanti) {
+            const t = te.getText(c, Math.min(te.length, c + max))
+            for (let i = 0; i < t.length; i++) { if (t[i] === ch) n++; else if (t[i] === altra && --n === 0) return [c, c + i] }
+        } else {
+            const da = Math.max(0, c + 1 - max), t = te.getText(da, c + 1)
+            for (let i = t.length - 1; i >= 0; i--) { if (t[i] === ch) n++; else if (t[i] === altra && --n === 0) return [c, da + i] }
+        }
+        return null
+    }
+    function vaiParentesi() { const p = parentesi(); if (p) { te.cursorPosition = p[1]; centraSeFuori() } }
+
+    // --- segnalibri (righe da 1) ------------------------------------------------------------
+    property var segnalibri: []
+    function segna(r) { segnalibri = segnalibri.indexOf(r) >= 0 ? segnalibri.filter(x => x !== r) : segnalibri.concat([r]).sort((a, b) => a - b) }
+    function vaiSegnalibro(avanti) {
+        const l = segnalibri
+        if (!l.length) return
+        const r = avanti ? l.find(x => x > riga) : l.slice().reverse().find(x => x < riga)
+        vaiAllaRiga(r || (avanti ? l[0] : l[l.length - 1]))
+    }
 
     // --- numeri di riga -------------------------------------------------------------------
     Rectangle {
@@ -215,13 +341,25 @@ Item {
             Rectangle { anchors.fill: parent; anchors.rightMargin: -12; color: Core.c.surface; z: -1 }
         }
         Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Core.c.inactive_line }
-        // clic sui numeri: seleziona la riga
+        // i segnalibri
+        Repeater {
+            model: ed.segnalibri.filter(r => r - 1 >= ed.prima && r - 1 <= ed.ultima)
+            Rectangle {
+                required property int modelData
+                x: 2; width: 4; height: ed.lh - 4
+                y: te.y + (modelData - 1) * ed.lh - fl.contentY + 2
+                color: Core.c.production
+            }
+        }
+        // clic sui numeri: seleziona la riga; Ctrl+clic mette o toglie il
+        // segnalibro
         MouseArea {
             anchors.fill: parent
             onPressed: ev => {
-                const n = Math.floor((ev.y + fl.contentY - te.y) / ed.lh)
+                const n = Math.max(0, Math.min(te.lineCount - 1, Math.floor((ev.y + fl.contentY - te.y) / ed.lh)))
+                if (ev.modifiers & Qt.ControlModifier) { ed.segna(n + 1); return }
                 const a = te.positionAt(0, n * ed.lh + 1)
-                const b = te.positionAt(1e7, n * ed.lh + 1)
+                const b = ed.fineRiga(a)
                 te.select(a, Math.min(te.length, b + 1))
                 te.forceActiveFocus()
             }
@@ -234,13 +372,17 @@ Item {
         BarraScorrimento { orizzontale: true }
         id: fl
         anchors { left: bordo.right; right: parent.right; rightMargin: 11; top: parent.top; bottom: parent.bottom }
-        contentWidth: Math.max(width, te.contentWidth + ed.margine * 2 + ed.cw * 4)
+        contentWidth: te.contentWidth + ed.margine * 2 <= width ? width : te.contentWidth + ed.margine * 2 + ed.cw * 4
         // in fondo mezza pagina libera (l'ultima riga non resta incollata al bordo)
         contentHeight: te.contentHeight + ed.margine * 2 <= height ? height : te.contentHeight + ed.margine + height / 2
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: false
+        // si apre un pannello: l'occorrenza trovata resta in vista
+        onHeightChanged: if (ed.trovata >= 0) Qt.callLater(ed.centraSeFuori)
+        property bool ferma: false     // durante una modifica: niente salti
         function assicura(r) {
+            if (ferma) return
             const y = r.y + te.y
             if (y < contentY + 4) contentY = Math.max(0, y - 4)
             else if (y + r.height > contentY + height - 4) contentY = Math.min(Math.max(0, contentHeight - height), y + r.height - height + 4)
@@ -249,6 +391,8 @@ Item {
             else if (x > contentX + width - ed.cw * 3) contentX = Math.min(Math.max(0, contentWidth - width), x - width + ed.cw * 8)
         }
         WheelHandler {
+            // sotto Wayland Qt dà anche la rotella del mouse come touchpad
+            acceptedDevices: PointerDevice.AllDevices
             onWheel: ev => {
                 const dx = ev.pixelDelta.x !== 0 ? ev.pixelDelta.x : ev.angleDelta.x / 120 * 60
                 let dy = ev.pixelDelta.y !== 0 ? ev.pixelDelta.y : ev.angleDelta.y / 120 * ed.lh * 3
@@ -268,6 +412,28 @@ Item {
             height: ed.lh
             color: Core.alfa(Core.c.accent, 0.05)
             visible: te.selectedText === ""
+        }
+        Repeater {
+            model: ed.evidenze
+            Rectangle {
+                required property var modelData
+                readonly property bool contorno: modelData.tipo === "qui" || modelData.tipo === "parentesi"
+                x: te.x + modelData.x; y: te.y + modelData.y
+                width: modelData.w; height: ed.lh
+                color: modelData.tipo === "parola" ? Core.alfa(Core.c.accent, 0.16) : modelData.tipo === "parentesi" ? Core.alfa(Core.c.accent, 0.12)
+                     : Core.alfa(Core.c.maintenance, modelData.tipo === "qui" ? 0.5 : 0.24)
+                border.width: contorno ? 1 : 0
+                border.color: modelData.tipo === "qui" ? Core.c.maintenance : Core.c.accent
+            }
+        }
+        Text {
+            visible: ed.conSegni && ed.segni !== ""
+            x: te.x
+            y: te.y + ed.segniDa * ed.lh
+            textFormat: Text.PlainText
+            font: te.font
+            color: Core.alfa(Core.c.dim_text, 0.5)
+            text: ed.segni
         }
         Text {
             id: coloriTesto
@@ -306,11 +472,30 @@ Item {
             onCursorVisibleChanged: if (cursorVisible) Qt.callLater(() => te.cursorVisible = false)
             cursorDelegate: Item {}
             onCursorRectangleChanged: { fl.assicura(cursorRectangle); tPos.restart() }
-            onCursorPositionChanged: tPos.restart()
+            onCursorPositionChanged: { tPos.restart(); tEvid.restart() }
+            onSelectedTextChanged: tEvid.restart()
             onTextChanged: {
                 if (ed._caricando) return
+                // TextEdit lo emette anche quando cambia solo la selezione
+                const t = te.text
+                if (t === ed._visto) return
+                ed._visto = t
                 tAgg.restart()
                 tMod.restart()
+                // le posizioni trovate non valgono più
+                if (ed.trovate.length) { ed.trovate = []; ed.trovata = -1 }
+                ed.testoCambiato()
+            }
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: p => {
+                    te.forceActiveFocus()
+                    const q = te.positionAt(p.position.x, p.position.y)
+                    // fuori dalla selezione: il cursore va lì
+                    if (te.selectedText === "" || q < te.selectionStart || q > te.selectionEnd) te.cursorPosition = q
+                    const w = te.mapToItem(ed, p.position.x, p.position.y)
+                    ed.menuChiesto(w.x, w.y)
+                }
             }
             Keys.onPressed: ev => ed.tasto(ev)
         }
@@ -331,11 +516,112 @@ Item {
         if (a2 < 0) a2 = t.length
         return [da, a2]
     }
-    // sostituisce un pezzo e riseleziona
+    // scrive al posto della selezione, in un solo passo di Annulla (togliere
+    // e inserire sarebbero due)
+    function scrivi(t) {
+        if (te.cursorSelection !== undefined && te.selectionStart !== te.selectionEnd) { te.cursorSelection.text = t; return }
+        if (te.selectionStart !== te.selectionEnd) te.remove(te.selectionStart, te.selectionEnd)
+        if (t) te.insert(te.cursorPosition, t)
+    }
+    // sostituisce un pezzo e riseleziona; la vista non si muove
     function sostituisci(da, a, nuovo, selDa, selA) {
-        te.remove(da, a)
-        te.insert(da, nuovo)
+        // solo la parte che cambia
+        const v = te.getText(da, a)
+        let i = 0, j = 0
+        const n = Math.min(v.length, nuovo.length)
+        while (i < n && v[i] === nuovo[i]) i++
+        while (j < n - i && v[v.length - 1 - j] === nuovo[nuovo.length - 1 - j]) j++
+        fl.ferma = true
+        const y = fl.contentY, x = fl.contentX
+        if (i < v.length - j || i < nuovo.length - j) {
+            if (i === v.length - j) te.insert(da + i, nuovo.slice(i, nuovo.length - j))
+            else { te.select(da + i, a - j); scrivi(nuovo.slice(i, nuovo.length - j)) }
+        }
         if (selDa !== undefined) te.select(selDa, selA)
+        else te.cursorPosition = da + nuovo.length
+        fl.ferma = false
+        fl.contentY = Math.max(0, Math.min(y, fl.contentHeight - fl.height)); fl.contentX = x
+        fl.assicura(te.cursorRectangle)
+    }
+    // un pezzo cambiato in un altro, con la selezione (o il cursore) dov'era
+    function cambia(da, a, nuovo) {
+        const v = te.getText(da, a)
+        if (nuovo === v) return false
+        if (te.selectedText !== "") sostituisci(da, a, nuovo, da, da + nuovo.length)
+        else {
+            const r = riga, c = te.cursorPosition - inizioRiga(te.cursorPosition)
+            sostituisci(da, a, nuovo)
+            // la stessa riga, se c'è ancora
+            const n = Math.min(r, te.lineCount) - 1
+            const i = te.positionAt(0, n * lh + lh / 2)
+            te.cursorPosition = Math.min(i + c, fineRiga(i))
+        }
+        return true
+    }
+    // le righe selezionate, o tutte se non c'è selezione, passano per fn
+    function suRighe(fn) {
+        const [da, a] = te.selectedText === "" ? [0, te.length] : righeSelezione()
+        const righe = te.getText(da, a).split("\n")
+        // l'a capo in fondo al file resta in fondo
+        const coda = te.selectedText === "" && righe.length > 1 && righe[righe.length - 1] === ""
+        if (coda) righe.pop()
+        const out = fn(righe)
+        return cambia(da, a, out.join("\n") + (coda ? "\n" : ""))
+    }
+    function ordina(come) {
+        suRighe(l => {
+            const num = x => { const m = /-?\d+(?:[.,]\d+)?/.exec(x); return m ? Number(m[0].replace(",", ".")) : Infinity }
+            const f = come === "numeri" ? (a, b) => { const x = num(a[0]), y = num(b[0]); return x === y ? a[1] - b[1] : x < y ? -1 : 1 }
+                    : (a, b) => (a[0].localeCompare(b[0]) || a[1] - b[1]) * (come === "indietro" ? -1 : 1)
+            return l.map((x, i) => [x, i]).sort(f).map(x => x[0])
+        })
+    }
+    function inverti() { suRighe(l => l.reverse()) }
+    function togliDoppie() { suRighe(l => { const v = new Set(); return l.filter(x => v.has(x) ? false : (v.add(x), true)) }) }
+    function togliVuote() { suRighe(l => l.filter(x => /\S/.test(x))) }
+    function togliSpaziFine() { suRighe(l => l.map(x => x.replace(/[ \t]+$/, ""))) }
+    function tabInSpazi() { suRighe(l => l.map(x => Sintassi.espandi(x, tab))) }
+    function spaziInTab() {
+        suRighe(l => l.map(x => {
+            const r = /^[ \t]*/.exec(x)[0], n = Sintassi.espandi(r, tab).length
+            return "\t".repeat(Math.floor(n / tab)) + " ".repeat(n % tab) + x.slice(r.length)
+        }))
+    }
+    function unisciRighe() {
+        let [da, a] = righeSelezione()
+        // una riga sola: con quella dopo
+        if (te.getText(da, a).indexOf("\n") < 0) { if (a >= te.length) return; a = fineRiga(a + 1) }
+        const l = te.getText(da, a).split("\n")
+        const nuovo = l.map((x, i) => i ? x.replace(/^\s+/, "") : x.replace(/\s+$/, "")).filter((x, i) => i === 0 || x !== "").join(" ")
+        sostituisci(da, a, nuovo, da + nuovo.length, da + nuovo.length)
+    }
+    // la selezione, o la parola sotto il cursore
+    function maiuscole(come) {
+        if (te.selectedText === "") te.selectWord()
+        const da = te.selectionStart, a = te.selectionEnd
+        if (da === a) return
+        const v = te.getText(da, a)
+        const nuovo = come === "su" ? v.toUpperCase() : come === "giu" ? v.toLowerCase()
+            : come === "inverti" ? Array.from(v).map(c => c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()).join("")
+            : v.toLowerCase().replace(/(^|[^a-z0-9\u00c0-\u024f'’])([a-z\u00df-\u024f])/g, (m, p, c) => p + c.toUpperCase())
+        sostituisci(da, a, nuovo, da, da + nuovo.length)
+    }
+    // editor di colonna: lo stesso testo, o numeri che crescono, alla colonna
+    // del cursore in tutte le righe selezionate
+    function colonnaTesto(o) {
+        const [da, a] = righeSelezione()
+        const col = colonnaDi(inizioRiga(te.selectionStart), te.selectionStart)
+        const righe = te.getText(da, a).split("\n")
+        const ultimo = o.numeri ? o.da + o.passo * (righe.length - 1) : 0
+        const cifre = o.zeri ? Math.max(String(Math.abs(o.da)).length, String(Math.abs(ultimo)).length) : 0
+        const out = righe.map((r, i) => {
+            const n = o.da + o.passo * i
+            const t = o.numeri ? (n < 0 ? "-" : "") + String(Math.abs(n)).padStart(cifre, "0") : o.testo
+            let c = 0, k = 0
+            while (k < r.length && c < col) { c = r[k] === "\t" ? c + tab - c % tab : c + 1; k++ }
+            return r.slice(0, k) + " ".repeat(Math.max(0, col - c)) + t + r.slice(k)
+        }).join("\n")
+        sostituisci(da, a, out, da, da + out.length)
     }
     function rientra(avanti) {
         const [da, a] = righeSelezione()
@@ -413,7 +699,6 @@ Item {
     }
     function aCapo() {
         const p = te.selectionStart
-        if (te.selectedText !== "") te.remove(te.selectionStart, te.selectionEnd)
         const da = inizioRiga(p)
         const riga = te.getText(da, p)
         let r = /^[ \t]*/.exec(riga)[0]
@@ -425,14 +710,14 @@ Item {
             (lingua === "sh" && /\b(then|do|else)$/.test(prima)))
             r += ed.unRientro
         // tra parentesi aperta e chiusa: la chiusa scende di una riga
-        const dopo = te.getText(p, p + 1)
+        const dopo = te.getText(te.selectionEnd, te.selectionEnd + 1)
         if ((ultimo === "{" && dopo === "}") || (ultimo === "[" && dopo === "]") || (ultimo === "(" && dopo === ")")) {
             const base = /^[ \t]*/.exec(riga)[0]
-            te.insert(p, "\n" + r + "\n" + base)
+            scrivi("\n" + r + "\n" + base)
             te.cursorPosition = p + 1 + r.length
             return
         }
-        te.insert(te.cursorPosition, "\n" + r)
+        scrivi("\n" + r)
     }
     function home(shift) {
         const p = te.cursorPosition
@@ -444,18 +729,17 @@ Item {
     }
     function tasto(ev) {
         const ctrl = ev.modifiers & Qt.ControlModifier, shift = ev.modifiers & Qt.ShiftModifier, alt = ev.modifiers & Qt.AltModifier
+        // i tasti di TextEdit che qui fanno altro (Ctrl+D, Ctrl+U…) vanno
+        // presi prima di lui: per questo stanno qui e non fra le scorciatoie
+        if (ctrl && !shift && !alt && ev.key === Qt.Key_B) { vaiParentesi(); ev.accepted = true; return }
         if (ed.sola) return
         if (ev.key === Qt.Key_Tab && !ctrl) {
             if (te.selectedText.indexOf("\n") >= 0) rientra(true)
             else if (spazi) {
                 const p = te.selectionStart
                 const col = colonnaDi(inizioRiga(p), p)
-                if (te.selectedText !== "") te.remove(te.selectionStart, te.selectionEnd)
-                te.insert(te.cursorPosition, " ".repeat(tab - col % tab))
-            } else {
-                if (te.selectedText !== "") te.remove(te.selectionStart, te.selectionEnd)
-                te.insert(te.cursorPosition, "\t")
-            }
+                scrivi(" ".repeat(tab - col % tab))
+            } else scrivi("\t")
             ev.accepted = true
         } else if (ev.key === Qt.Key_Backtab) {
             rientra(false); ev.accepted = true
@@ -480,96 +764,39 @@ Item {
             cancellaRiga(); ev.accepted = true
         } else if (alt && (ev.key === Qt.Key_Up || ev.key === Qt.Key_Down)) {
             spostaRighe(ev.key === Qt.Key_Up); ev.accepted = true
+        } else if (ctrl && !alt && ev.key === Qt.Key_U) {
+            maiuscole(shift ? "su" : "giu"); ev.accepted = true
+        } else if (ctrl && !alt && !shift && ev.key === Qt.Key_J) {
+            unisciRighe(); ev.accepted = true
+        } else if (ctrl && !alt && !shift && ev.key === Qt.Key_Y) {
+            te.redo(); ev.accepted = true
         }
     }
 
-    // --- ricerca --------------------------------------------------------------------------
-    // o: { testo, regex, maiuscole, parola }; restituisce l'espressione o null
-    function espressione(o, globale) {
-        if (!o.testo) return null
-        let s = o.regex ? o.testo : o.testo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-        if (o.parola) s = "\\b" + s + "\\b"
-        try { return new RegExp(s, (globale ? "g" : "") + (o.maiuscole ? "" : "i") + "m") } catch (e) { return null }
-    }
-    // la prossima occorrenza dal cursore (avanti o indietro), selezionata
-    function trova(o, avanti) {
-        const re = espressione(o, true)
-        if (!re) return false
-        const t = te.text
-        const da = avanti ? te.selectionEnd : te.selectionStart
-        let m, primo = null, ultimoPrima = null, trovato = null
-        re.lastIndex = 0
-        while ((m = re.exec(t)) !== null) {
-            if (m[0] === "") { re.lastIndex++; continue }
-            if (!primo) primo = m
-            if (avanti && m.index >= da && !(m.index === te.selectionStart && m.index + m[0].length === te.selectionEnd)) { trovato = m; break }
-            if (!avanti && m.index + m[0].length <= da && m.index < da) ultimoPrima = m
-            if (!avanti && m.index >= da) break
-        }
-        if (!avanti) trovato = ultimoPrima
-        if (!trovato) {
-            // si ricomincia dall'altra parte
-            if (avanti) trovato = primo
-            else { let u = null; re.lastIndex = 0; while ((m = re.exec(t)) !== null) { if (m[0] === "") { re.lastIndex++; continue } u = m } trovato = u }
-        }
-        if (!trovato) return false
-        te.select(trovato.index, trovato.index + trovato[0].length)
+    // --- per la ricerca (Ricerca.qml) --------------------------------------------------------
+    function scegli(da, a) {
+        te.select(Math.min(da, te.length), Math.min(a, te.length))
         centraSeFuori()
-        return true
     }
     function centraSeFuori() {
         const r = te.cursorRectangle
         const y = r.y + te.y
         if (y < fl.contentY || y + r.height > fl.contentY + fl.height) centra()
     }
-    // quante e quale (la selezione): [n, indice da 1 o 0]
-    function conta(o) {
-        const re = espressione(o, true)
-        if (!re) return [0, 0]
-        const t = te.text
-        let n = 0, qui = 0, m
-        while ((m = re.exec(t)) !== null) {
-            if (m[0] === "") { re.lastIndex++; continue }
-            n++
-            if (m.index === te.selectionStart && m.index + m[0].length === te.selectionEnd) qui = n
-            if (n > 99999) break
+    // sostituisce le occorrenze l ([{ s, e, r }], in ordine): quante
+    function applica(l) {
+        if (!l.length) return 0
+        const da = l[0].s, a = l[l.length - 1].e, t = te.getText(da, a)
+        const out = []
+        let q = da, pos = te.cursorPosition, sposta = 0
+        for (const x of l) {
+            out.push(t.slice(q - da, x.s - da), x.r)
+            if (x.e <= pos) sposta += x.r.length - (x.e - x.s)
+            else if (x.s < pos) sposta += x.s - pos
+            q = x.e
         }
-        return [n, qui]
-    }
-    // la selezione è un'occorrenza? allora la si sostituisce; poi la prossima
-    function sostituisciUna(o, con) {
-        const re = espressione(o, false)
-        if (!re) return
-        const s = te.selectedText
-        const m = re.exec(s)
-        if (s !== "" && m && m.index === 0 && m[0].length === s.length) {
-            const da = te.selectionStart
-            const nuovo = o.regex ? s.replace(re, con) : con
-            sostituisci(da, te.selectionEnd, nuovo)
-            te.cursorPosition = da + nuovo.length
-        }
-        trova(o, true)
-    }
-    function sostituisciTutte(o, con, soloSelezione) {
-        const re = espressione(o, true)
-        if (!re) return 0
-        let da = 0, a = te.length
-        if (soloSelezione && te.selectedText !== "") { da = te.selectionStart; a = te.selectionEnd }
-        const pezzo = te.text.slice(da, a)
-        let n = 0
-        // $1… $& $$ nel testo con le espressioni; testo semplice altrimenti
-        const nuovo = pezzo.replace(re, function () {
-            n++
-            if (!o.regex) return con
-            const tutto = arguments[0]
-            const gruppi = Array.prototype.slice.call(arguments, 1, typeof arguments[arguments.length - 1] === "object" ? -3 : -2)
-            return con.replace(/\$(\d{1,2}|&|\$)/g, (m, k) => k === "$" ? "$" : k === "&" ? tutto : (gruppi[Number(k) - 1] !== undefined ? gruppi[Number(k) - 1] : ""))
-        })
-        if (n > 0) {
-            const pos = te.cursorPosition
-            sostituisci(da, a, nuovo)
-            te.cursorPosition = Math.min(pos, te.length)
-        }
-        return n
+        sostituisci(da, a, out.join(""))
+        te.cursorPosition = Math.max(0, Math.min(pos + sposta, te.length))
+        return l.length
     }
 }

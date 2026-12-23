@@ -670,6 +670,8 @@ Rectangle {
             // spostamenti da tastiera e rotella: d = ±1 (voce) o ±perRiga (riga)
             function sposta(d) { if (count > 0) currentIndex = Math.max(0, Math.min(count - 1, currentIndex + d)) }
             WheelHandler {
+                // sotto Wayland Qt dà anche la rotella del mouse come touchpad
+                acceptedDevices: PointerDevice.AllDevices
                 target: null
                 onWheel: ev => {
                     const d = ev.angleDelta.y !== 0 ? ev.angleDelta.y : ev.angleDelta.x

@@ -116,6 +116,8 @@ Item {
         contentHeight: Math.max(height, ed.visto.h * ed.sc + 40)
         boundsBehavior: Flickable.StopAtBounds
         WheelHandler {
+            // sotto Wayland Qt dà anche la rotella del mouse come touchpad
+            acceptedDevices: PointerDevice.AllDevices
             onWheel: ev => {
                 const d = ev.angleDelta.y !== 0 ? ev.angleDelta.y : ev.pixelDelta.y
                 if (ev.modifiers & Qt.ControlModifier) { ed.zoom(d > 0 ? 1.15 : 1 / 1.15); return }

@@ -6,6 +6,7 @@
 //	corewmctl edit write [--host HOST] [--if-hash H] [--eol lf|crlf] [--encoding utf-8|latin1] FILE < TESTO
 //	corewmctl edit hash FILE
 //	corewmctl edit stat FILE         ultima modifica e misura (per i cambi da fuori)
+//	corewmctl edit find|search|list  (edit_cerca.go)
 //
 // Sempre JSON su stdout, anche gli errori: {"error": …, "code": …}, con code
 // fra changed, permission, missing, binary, too-large, other (e uscita 1).
@@ -25,9 +26,19 @@ import (
 	"corewm/internal/testo"
 )
 
-const editForm = "edit read|write|hash|stat [--host HOST] [--if-hash H] [--eol lf|crlf] [--encoding utf-8|latin1] FILE"
+const editForm = "edit read|write|hash|stat [--host HOST] [--if-hash H] [--eol lf|crlf] [--encoding utf-8|latin1] FILE | edit find|search < JSON | edit list [--host HOST] [--hidden] [DIR]"
 
 func cmdEdit(dir string, args []string) error {
+	if len(args) > 0 {
+		switch args[0] {
+		case "find":
+			return editFind()
+		case "search":
+			return editSearch()
+		case "list":
+			return editList(dir, args[1:])
+		}
+	}
 	if len(args) < 2 {
 		return i18n.Errorf("usage: corewmctl %s", editForm)
 	}

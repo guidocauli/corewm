@@ -135,6 +135,8 @@ Singleton {
 
     // --- preferenze della finestra -------------------------------------------
     readonly property var uiSerie: ({ font_size: 15, tab_width: 4, spaces: true, recent: [], whitespace: false,
+                                      highlight_word: true, restore_session: true, session: [], session_current: 0,
+                                      search_case: false, search_word: false, search_regex: false, search_extended: false,
                                       last_host: "", width: 1180, height: 780 })
     property var ui: uiSerie
     readonly property string dirConfig: (Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/corewm"
@@ -158,6 +160,15 @@ Singleton {
         id: procDirUi
         command: ["mkdir", "-p", root.dirConfig]
         onExited: fileUi.setText(JSON.stringify(root.ui, null, 2) + "\n")
+    }
+    // le preferenze ancora da scrivere, e si esce: le scrive un processo a
+    // sé, senza far aspettare la chiusura
+    function scriviEsci() {
+        if (tUi.running || procDirUi.running) {
+            tUi.stop()
+            Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$1/edit-ui.json.tmp" && mv -f "$1/edit-ui.json.tmp" "$1/edit-ui.json"', "sh", dirConfig, JSON.stringify(ui, null, 2)])
+        }
+        Qt.quit()
     }
     // i recenti: { host, path }, dal più recente, al massimo 20
     function recente(host, percorso) {
@@ -194,6 +205,33 @@ Singleton {
     function _op(argv, dati, poi) {
         const p = compOp.createObject(root, { command: argv, poi: poi, conDati: dati !== null, dati: dati === null ? "" : dati })
         p.running = true
+        return p
+    }
+    // cerca in un testo (corewmctl edit find); restituisce il processo, che
+    // si può fermare se intanto la richiesta è cambiata
+    function cerca(richiesta, poi) { return _op([root.ctl, "edit", "find"], JSON.stringify(richiesta), poi) }
+    // sostituisce nei file (richiesta.apply): poi riceve le righe della risposta
+    function applicaNeiFile(richiesta, poi) {
+        const p = compRighe.createObject(root, { command: [root.ctl, "edit", "search"], poi: poi, dati: JSON.stringify(richiesta) })
+        p.running = true
+    }
+    Component {
+        id: compRighe
+        Process {
+            id: pr
+            property var poi: null
+            property string dati: ""
+            stdinEnabled: true
+            onStarted: { write(dati); dati = ""; stdinEnabled = false }
+            stdout: StdioCollector { id: uscitaR }
+            onExited: {
+                let l = []
+                try { l = uscitaR.text.trim().split("\n").map(x => JSON.parse(x)) }
+                catch (e) { try { l = [JSON.parse(uscitaR.text)] } catch (e2) { l = [{ error: root.tr("ui.ed_err_avvio") }] } }
+                pr.poi(l)
+                pr.destroy()
+            }
+        }
     }
     function _base(admin) { return admin ? ["pkexec", root.ctl] : [root.ctl] }
     function leggi(host, percorso, admin, poi) {
@@ -207,6 +245,16 @@ Singleton {
     }
     function impronta(percorso, poi) { _op([root.ctl, "edit", "hash", percorso], null, poi) }
     function statoFile(percorso, poi) { _op([root.ctl, "edit", "stat", percorso], null, poi) }
+
+    // testo in una riga per le anteprime: a capo e tab si vedono
+    function inRiga(s, max) {
+        s = String(s)
+        if (max && s.length > max) s = s.slice(0, max) + "…"
+        return s.replace(/\n/g, "↵").replace(/\t/g, "→")
+    }
+    function esc(s) { return Sintassi.esc(s).replace(/ /g, "&nbsp;") }
+    // i tasti come si scrivono nella lingua («Ctrl+Maiusc+S»)
+    function tasti(s) { return s ? s.replace(/Shift/g, tr("ui.ed_t_maiusc")).replace(/PgDown/g, tr("ui.ed_t_pggiu")).replace(/PgUp/g, tr("ui.ed_t_pgsu")).replace(/Up/, "↑").replace(/Down/, "↓") : "" }
 
     // gli host di Core:WM (per aprire file via ssh)
     property var host: []

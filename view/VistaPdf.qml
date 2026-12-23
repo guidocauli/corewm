@@ -193,7 +193,6 @@ Item {
 
     // --- pagine ---------------------------------------------------------------------------
     ListView {
-        BarraScorrimento {}
         id: lv
         anchors { fill: parent; rightMargin: 10 }
         clip: true
@@ -364,6 +363,8 @@ Item {
             }
         }
         WheelHandler {
+            // sotto Wayland Qt dà anche la rotella del mouse come touchpad
+            acceptedDevices: PointerDevice.AllDevices
             onWheel: ev => {
                 const dy = ev.pixelDelta.y !== 0 ? ev.pixelDelta.y : ev.angleDelta.y / 120 * 80
                 const dx = ev.pixelDelta.x !== 0 ? ev.pixelDelta.x : ev.angleDelta.x / 120 * 80

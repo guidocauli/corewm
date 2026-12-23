@@ -102,6 +102,8 @@ Item {
         }
         // rotella: ingrandisce sul puntatore; Maiusc: di lato
         WheelHandler {
+            // sotto Wayland Qt dà anche la rotella del mouse come touchpad
+            acceptedDevices: PointerDevice.AllDevices
             onWheel: ev => {
                 const d = ev.angleDelta.y !== 0 ? ev.angleDelta.y : ev.pixelDelta.y
                 if (d === 0) return

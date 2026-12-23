@@ -27,7 +27,7 @@ Item {
     Smussato {
         id: pannello
         anchors.centerIn: parent
-        width: Math.max(420, fila.implicitWidth + 40); height: colonna.implicitHeight + 40
+        width: Math.min(d.width - 16, Math.max(420, fila.implicitWidth + 40)); height: colonna.implicitHeight + 40
         riempimento: Core.c.panel; linea: Core.c.accent
         onHeightChanged: Core.risincronizza()
         focus: true
@@ -49,8 +49,11 @@ Item {
                 text: d.testo; color: Core.c.text; wrapMode: Text.Wrap
                 font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
             }
-            Row {
+            // finestra stretta: i bottoni uno sotto l'altro
+            Grid {
                 id: fila
+                columns: d.width < 500 ? 1 : 9
+                horizontalItemAlignment: Grid.AlignRight
                 anchors.right: parent.right
                 spacing: 8
                 Repeater {

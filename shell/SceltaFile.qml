@@ -23,6 +23,11 @@
 // cronologia, Ctrl+H file nascosti, Ctrl+L scrive il percorso, Ctrl+F
 // cerca, Ctrl+1/2/3 lista, icone, colonne, Esc chiude.
 // incorporato: true per il selettore in una finestra sua (niente velo).
+// consentiHost: true aggiunge la scelta dell'host (ospiti: [{ name }]): le
+// cartelle dell'host si sfogliano allo stesso modo (corewmctl edit list, via
+// sftp); in fatto la proprietà «host» dice da dove viene il percorso ("" =
+// questo computer). hostIniziale: da dove si parte alla prossima apertura.
+// Nel percorso si può scrivere anche host:/cartella/.
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
@@ -50,6 +55,80 @@ Item {
     property var alScelto: null
 
     readonly property string home: Quickshell.env("HOME") || "/"
+
+    // --- un host al posto di questo computer --------------------------------------
+    property bool consentiHost: false
+    property var ospiti: []
+    property string host: ""
+    property string hostIniziale: ""
+    property string homeHost: ""
+    property bool hostInCorso: false
+    property string hostErrore: ""
+    property var _vociHost: []
+    property int _giroHost: 0
+    property var _procHost: null
+    ListModel { id: remoti }
+    function cambiaHost(h, dove) {
+        if (h === host && !dove) return
+        chiudiRicerca()
+        host = h
+        homeHost = ""
+        cron.svuota()
+        vai(dove || (h ? "~" : home))
+    }
+    // (dopo il disegno: l'elenco si apre dov'è la casella)
+    function scegliHost() { Qt.callLater(() => { if (!sceltaHost.aperta) sceltaHost.alterna() }) }
+    function _fermaHost() {
+        _giroHost++
+        if (_procHost) { _procHost.running = false; _procHost.destroy(); _procHost = null }
+        hostInCorso = false
+    }
+    function _elencaHost(c) {
+        _fermaHost()
+        _vociHost = []
+        remoti.clear()
+        hostErrore = ""
+        hostInCorso = true
+        _procHost = cProcHost.createObject(sf, { giro: _giroHost, command: [Core.ctl, "edit", "list", "--hidden", "--host", host, c] })
+        _procHost.running = true
+    }
+    function _ordinaHost() {
+        const k = ordine, v = _vociHost.filter(x => (nascosti || x.fileName[0] !== ".") && (x.fileIsDir || !soloCartelle))
+        const tipo_ = x => { const i = x.fileName.lastIndexOf("."); return i > 0 ? x.fileName.slice(i + 1).toLowerCase() : "" }
+        const nomi = (a, b) => { const x = a.fileName.toLowerCase(), y = b.fileName.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0 }
+        v.sort((a, b) => {
+            if (a.fileIsDir !== b.fileIsDir) return a.fileIsDir ? -1 : 1
+            // dimensione e data dal più grande e dal più recente, come in locale
+            const d = k === "size" ? b.fileSize - a.fileSize : k === "time" ? b.fileModified - a.fileModified
+                    : k === "type" ? (tipo_(a) < tipo_(b) ? -1 : tipo_(a) > tipo_(b) ? 1 : 0) : 0
+            return (d || nomi(a, b)) * (inverso ? -1 : 1)
+        })
+        remoti.clear()
+        remoti.append(v)
+    }
+    Component {
+        id: cProcHost
+        Process {
+            id: ph
+            property int giro: 0
+            stdout: StdioCollector { id: uscitaH }
+            stderr: StdioCollector {}
+            onExited: {
+                if (ph.giro !== sf._giroHost) return
+                sf.hostInCorso = false
+                let d = null
+                try { d = JSON.parse(uscitaH.text) } catch (e) {}
+                if (!d || d.error) { sf.hostErrore = d ? d.error : Core.tr("ui.file_host_errore"); return }
+                sf.homeHost = d.home
+                if (sf.aperta !== d.dir) { sf.aperta = d.dir; percorso.text = d.dir }
+                cron.segna(d.dir)
+                sf._vociHost = d.entries.map(x => ({ fileName: x.name, filePath: x.path, fileIsDir: x.dir, fileSize: x.size, fileModified: x.mtime }))
+                sf._ordinaHost()
+            }
+        }
+    }
+    onOrdineChanged: if (host) _ordinaHost()
+    onInversoChanged: if (host) _ordinaHost()
 
     // --- vista e ordine, ricordati fra le aperture e fra le app ----------------
     property string vista: "lista"         // lista, icone, colonne
@@ -115,7 +194,7 @@ Item {
     }
     // miniatura: solo immagini non enormi (decodifica asincrona, in scala)
     function miniatura(nome, peso) {
-        return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(nome) && peso < 15 * 1024 * 1024
+        return host === "" && /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(nome) && peso < 15 * 1024 * 1024
     }
     function dimensione(b) {
         b = Number(b) || 0
@@ -131,11 +210,12 @@ Item {
         return i > 0 ? String(nome).slice(i + 1).toLowerCase() : "—"
     }
     // le voci mostrate: la cartella aperta o i risultati della ricerca
-    readonly property var modello: cercando ? trovati : cartelle
-    function quante() { return cercando ? trovati.count : cartelle.count }
-    function percorsoA(i) { return cercando ? trovati.get(i).filePath : cartelle.get(i, "filePath") }
-    function nomeA(i) { return cercando ? trovati.get(i).fileName : cartelle.get(i, "fileName") }
-    function cartellaA(i) { return cercando ? trovati.get(i).fileIsDir : cartelle.isFolder(i) }
+    readonly property var modello: cercando ? trovati : host ? remoti : cartelle
+    readonly property bool _lista: cercando || host !== ""     // un ListModel, non FolderListModel
+    function quante() { return modello.count }
+    function percorsoA(i) { return _lista ? modello.get(i).filePath : cartelle.get(i, "filePath") }
+    function nomeA(i) { return _lista ? modello.get(i).fileName : cartelle.get(i, "fileName") }
+    function cartellaA(i) { return _lista ? modello.get(i).fileIsDir : cartelle.isFolder(i) }
     function indiceDi(p) {
         for (let i = 0; i < quante(); i++) if (percorsoA(i) === p) return i
         return -1
@@ -155,6 +235,7 @@ Item {
     property var _arrivati: []
     ListModel { id: trovati }
     function apriRicerca() {
+        if (host) return
         cercando = true
         Qt.callLater(() => { campoRicerca.forceActiveFocus(); campoRicerca.selectAll() })
         if (campoRicerca.text.trim()) avviaRicerca()
@@ -231,7 +312,7 @@ Item {
         onTriggered: { if (sf._arrivati.length) { trovati.append(sf._arrivati); sf._arrivati = [] } }
     }
     // con la ricerca aperta, nascosti, tipo e sottocartelle la rifanno
-    onNascostiChanged: if (cercando) attesaRicerca.restart()
+    onNascostiChanged: { if (cercando) attesaRicerca.restart(); else if (host) _ordinaHost() }
     onTipoChanged: if (cercando) attesaRicerca.restart()
     onSottoalberoChanged: if (cercando) attesaRicerca.restart()
 
@@ -258,29 +339,39 @@ Item {
         filePref.reload()
         tipo = 0
         nomeFile.text = ""
-        vai(cartella || home)
+        host = consentiHost ? hostIniziale : ""
+        hostIniziale = ""
+        homeHost = ""
+        vai(cartella || (host ? "~" : home))
         visible = true
         Qt.callLater(() => sf.vistaV.forceActiveFocus())
     }
     function chiudi() {
         fermaRicerca()
+        _fermaHost()
         visible = false
         annullato()
     }
     function espandi(c) {
         c = String(c || "")
+        // su un host ~ la risolve l'host
+        if (host) return c
         return c === "~" ? home : c.indexOf("~/") === 0 ? home + c.slice(1) : c
     }
     function vai(c) {
         if (!c) return
         c = espandi(c).replace(/(.)\/+$/, "$1")
         chiudiRicerca()
+        _mostra(c)
+        if (!host) cron.segna(c)
+    }
+    function _mostra(c) {
         aperta = c
-        cartelle.folder = "file://" + c
+        if (host) _elencaHost(c)
+        else { _fermaHost(); cartelle.folder = "file://" + c }
         percorso.text = c
         selezionato = ""
         selezionati = []
-        cron.segna(c)
     }
     function su() {
         const p = aperta.replace(/\/[^\/]+\/?$/, "")
@@ -295,7 +386,7 @@ Item {
 
     // il percorso a pezzi: ~ per la home
     readonly property var pezzi: {
-        const a = aperta
+        const a = aperta, home = host ? homeHost || "~" : sf.home
         if (a === home) return [{ t: "~", p: home }]
         if (a.indexOf(home + "/") === 0) {
             const r = [{ t: "~", p: home }]
@@ -329,7 +420,8 @@ Item {
     function _fine(l) {
         fermaRicerca()
         visible = false
-        const r = l.map(abbrevia)
+        _fermaHost()
+        const r = host ? l : l.map(abbrevia)
         scelto(r[0])
         if (alScelto) alScelto(multipli && !salva && !soloCartelle ? r : r[0])
     }
@@ -403,11 +495,7 @@ Item {
         id: cron
         onVai: l => {
             sf.chiudiRicerca()
-            sf.aperta = l
-            cartelle.folder = "file://" + l
-            percorso.text = l
-            sf.selezionato = ""
-            sf.selezionati = []
+            sf._mostra(l)
         }
     }
 
@@ -426,7 +514,9 @@ Item {
         else fermaRicerca()
     }
     readonly property var gruppi: ({ bookmarks: "ui.file_luogo_segnalibri", drives: "ui.file_luogo_dischi", system: "ui.file_luogo_sistema" })
-    readonly property var luoghi: luoghiDati.map(x => ({
+    readonly property var luoghi: host ? [{ t: Core.tr("ui.file_luogo_home"), p: homeHost || "~", g: "" }].concat(
+        ["/", "/etc", "/var/log", "/srv", "/opt", "/usr/local"].map(p => ({ t: p === "/" ? Core.tr("ui.file_luogo_radice") : p, p: p, g: Core.tr(gruppi.system) })))
+      : luoghiDati.map(x => ({
         t: x.path === home ? Core.tr("ui.file_luogo_home") : x.path === "/" ? Core.tr("ui.file_luogo_radice") : x.name,
         p: x.path,
         g: x.group ? Core.tr(gruppi[x.group] || x.group) : ""
@@ -519,6 +609,16 @@ Item {
             height: parent.height - y - 12
             spacing: 8
 
+            // questo computer o un host
+            Tendina {
+                id: sceltaHost
+                visible: sf.consentiHost
+                width: parent.width; height: Core.alto(30)
+                voci: [{ id: "", text: Core.tr("ui.file_questo_computer"), icon: "computer" }].concat(sf.ospiti.map(h => ({ id: h.name, text: h.name, icon: "network-server" })),
+                    sf.host && !sf.ospiti.some(h => h.name === sf.host) ? [{ id: sf.host, text: sf.host, icon: "network-server" }] : [])
+                valore: sf.host
+                onScelto: h => sf.cambiaHost(h, "")
+            }
             // briciole, su, nascosti
             Item {
                 width: parent.width; height: Core.alto(30)
@@ -535,6 +635,7 @@ Item {
                     spacing: 6
                     Pulsante { implicitWidth: 36; height: Core.alto(30); dimensione: 13; testo: "↑"; onPremuto: sf.su() }
                     Pulsante {
+                        visible: sf.host === ""
                         implicitWidth: 36; height: Core.alto(30); dimensione: 14; testo: "⌕"
                         accento: sf.cercando
                         Accessible.name: Core.tr("ui.file_cerca")
@@ -626,6 +727,16 @@ Item {
                     // una cartella: ci si va; un file: lo si sceglie (scegliendo
                     // una cartella, Invio la sceglie)
                     Keys.onReturnPressed: {
+                        // host:/percorso: un altro host
+                        const h = sf.consentiHost ? /^([^\s:\/~-][^\s:\/]*):([\/~].*)$/.exec(text.trim()) : null
+                        if (h) {
+                            const file = !/\/$/.test(h[2]) && !sf.soloCartelle
+                            const i = h[2].lastIndexOf("/")
+                            sf.cambiaHost(h[1], file ? h[2].slice(0, i) || "/" : h[2])
+                            if (file && sf.salva) nomeFile.text = h[2].slice(i + 1)
+                            else if (file) { sf.selezionato = h[2]; sf.selezionati = [h[2]]; sf.conferma() }
+                            return
+                        }
                         const t = sf.espandi(text.trim())
                         if (sf.soloCartelle) sf.conferma()
                         else if (/\/$/.test(t)) sf.vai(t)
@@ -691,7 +802,7 @@ Item {
             Smussato {
                 id: riquadroFile
                 width: parent.width
-                height: parent.height - 30 - 32 - 34 - (sf.salva || sf.tipi.length > 1 ? 42 : 0) - 8 * (sf.salva || sf.tipi.length > 1 ? 4 : 3)
+                height: parent.height - Core.alto(30) - Core.alto(32) - 34 - (sf.consentiHost ? sceltaHost.height + 8 : 0) - (sf.salva || sf.tipi.length > 1 ? Core.alto(34) + 8 : 0) - 24
                 smusso: 6
                 riempimento: Core.c.surface
                 linea: Core.c.inactive_line
@@ -879,10 +990,15 @@ Item {
                 }
                 Text {
                     anchors.centerIn: parent
-                    visible: sf.cercando ? (trovati.count === 0 && !!campoRicerca.text.trim())
+                    width: Math.min(implicitWidth, parent.width - 24)
+                    wrapMode: Text.Wrap
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: sf.host ? remoti.count === 0
+                           : sf.cercando ? (trovati.count === 0 && !!campoRicerca.text.trim())
                                          : (cartelle.count === 0 && cartelle.status === FolderListModel.Ready)
-                    text: Core.tr(!sf.cercando ? "ui.file_cartella_vuota" : sf.ricercaInCorso ? "ui.file_cerco" : "ui.file_nessun_risultato")
-                    color: Core.c.dim_text
+                    text: sf.host && sf.hostErrore ? sf.hostErrore : sf.host && sf.hostInCorso ? Core.tr("ui.file_host_attesa", sf.host)
+                        : Core.tr(!sf.cercando ? "ui.file_cartella_vuota" : sf.ricercaInCorso ? "ui.file_cerco" : "ui.file_nessun_risultato")
+                    color: sf.host && sf.hostErrore ? Core.c.critical : Core.c.dim_text
                     font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
                 }
             }
@@ -930,11 +1046,12 @@ Item {
             Row {
                 spacing: 8
                 Pulsante {
+                    dimensione: riquadro.width < 420 ? 11 : 15
                     accento: sf.soloCartelle || sf.salva || sf.selezionato !== "" || sf.selezionati.length > 0
                     testo: Core.tr(sf.soloCartelle ? "ui.file_usa_cartella" : sf.salva ? "ui.salva" : "ui.file_scegli_questo")
                     onPremuto: sf.conferma()
                 }
-                Pulsante { testo: Core.tr("ui.annulla"); onPremuto: sf.chiudi() }
+                Pulsante { dimensione: riquadro.width < 420 ? 11 : 15; testo: Core.tr("ui.annulla"); onPremuto: sf.chiudi() }
                 // la ricerca: in corso, quanti risultati, troppi
                 Text {
                     anchors.verticalCenter: parent.verticalCenter

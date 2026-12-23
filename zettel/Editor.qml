@@ -142,6 +142,8 @@ Item {
             else if (y + r.height > contentY + height - 8) contentY = Math.min(Math.max(0, contentHeight - height), y + r.height - height + 8)
         }
         WheelHandler {
+            // sotto Wayland Qt dà anche la rotella del mouse come touchpad
+            acceptedDevices: PointerDevice.AllDevices
             onWheel: ev => {
                 const d = ev.pixelDelta.y !== 0 ? ev.pixelDelta.y : ev.angleDelta.y / 120 * 60
                 fl.contentY = Math.max(0, Math.min(fl.contentHeight - fl.height, fl.contentY - d))

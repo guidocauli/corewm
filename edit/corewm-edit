@@ -2,7 +2,8 @@
 # corewm-edit — Core:Edit, l'editor di testo di Core:WM
 # Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 #   corewm-edit [FILE…] [--host HOST PERCORSO]… [--new] [--remote]
-# --new apre una scheda vuota, --remote il dialogo «Apri da host».
+# --new apre una scheda vuota, --remote il selettore dei file di un host.
+# Senza FILE si riaprono le schede dell'ultima volta.
 # Una sola finestra: se Core:Edit è già avviato, gli si chiede di aprire i
 # file. Anche FILE come file:///… e sftp://[utente@]host/percorso.
 VERSIONE="corewm-edit @VERSIONE@ — Core:Edit — Guido Cauli <guido.cauli@gmail.com>"
@@ -62,5 +63,5 @@ if qs ipc -p "$QML/shell.qml" call edit open "" >/dev/null 2>&1; then
     [ -n "$REMOTO" ] && qs ipc -p "$QML/shell.qml" call edit chooseHost >/dev/null 2>&1
     exit 0
 fi
-export COREWM_EDIT_OPEN="$FILE" COREWM_EDIT_REMOTE="$REMOTO"
+export COREWM_EDIT_OPEN="$FILE" COREWM_EDIT_REMOTE="$REMOTO" COREWM_EDIT_NEW="$NUOVO"
 exec qs -p "$QML/shell.qml"
