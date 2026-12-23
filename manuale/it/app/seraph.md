@@ -11,7 +11,7 @@ make build comp && sudo make install-seraph
 ./install.sh --seraph
 ```
 
-`./install.sh --seraph` installa anche greetd e scrive `/etc/greetd/config.toml`, con una copia di quello di prima. Con il pacchetto lo scrivi tu, in `/etc/greetd/config.toml`:
+`./install.sh --seraph` installa anche greetd e scrive `/etc/greetd/config.toml`, con una copia di quello di prima. Il pacchetto `corewm-seraph` lo fa da solo se greetd ha ancora la configurazione della distribuzione (`agreety`), con una copia in `config.toml.before-seraph`, e abilita greetd se non c'è un altro display manager. Se usi già un altro greeter, scrivi tu in `/etc/greetd/config.toml`:
 
 ```toml
 [terminal]

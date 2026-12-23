@@ -8,6 +8,12 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## Novità della prossima versione
 
+- **Testo su HiDPI e 4K**: niente più frange colorate ai lati delle lettere e tratti disuguali alle scale frazionarie (1,25, 1,5…): la shell e le app disegnano il testo con FreeType in scala di grigi, alla misura fisica del monitor. CoreHack Mono 1.1 ha il tratto un po' più pieno e un **Bold** vero (prima il grassetto era simulato e quasi uguale al normale).
+- **Barre di scorrimento** in tutte le finestre, i pannelli e gli elenchi che non ci stanno, della shell e delle app: si trascinano, e un clic fuori dal cursore porta lì. In Core:Edit e nelle immagini anche in orizzontale.
+- **Touchpad**: tornando da «Bordo» a «Due dita» lo scorrimento restava bloccato, perché una voce riportata al default non si applicava. Lo stesso per tipo di clic, trascinamento e accelerazione. Un metodo che il touchpad non ha non lascia più senza scorrimento.
+- **Impostazioni**: icone neon per tutte le sezioni (rete, bluetooth, sistema, aggiornamenti, stampanti, portachiavi, backup, accessibilità, ambienti, barra, spazi di lavoro), anche nel menu a sinistra.
+- **App di partenza**: in una nuova installazione cartelle e archivi si aprono con Core:File, testo e codice con Core:Edit, immagini e PDF con Core:view, i calendari con Core:Cal; il monitor di sistema è Monarch e i preferiti sono le app di Core:WM. Le scelte dell'utente (`~/.config/mimeapps.list`) e i `corewm.toml` esistenti restano come sono.
+- **Seraph dal pacchetto** diventa il greeter da solo se greetd ha ancora la configurazione della distribuzione (con copia in `config.toml.before-seraph`) e, se non c'è un altro display manager, greetd si abilita per l'avvio successivo. Un greeter già scelto non si tocca; togliendo `corewm-seraph` torna quello di prima.
 - **Repository**: un pacchetto già pubblicato non cambia più a parità di nome (Morrigan e ptscry si rifacevano a ogni pubblicazione, e pacman trovava in cache una copia con un'altra firma: «invalid or corrupted package»). Nel manuale il passaggio dall'installatore ai pacchetti.
 
 ## Novità della 2026.12.17

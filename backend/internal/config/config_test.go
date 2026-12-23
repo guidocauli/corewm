@@ -14,7 +14,7 @@ func TestSetLocalWinsAndKeepsMain(t *testing.T) {
 	os.WriteFile(filepath.Join(d, "corewm.toml"), []byte(mainOne), 0o644)
 
 	g, err := Load()
-	if err != nil || g.Terminal != "alacritty" || g.Monitor != "btop" {
+	if err != nil || g.Terminal != "alacritty" || g.Monitor != "corewm-monarch" {
 		t.Fatalf("lettura iniziale: %+v %v", g, err)
 	}
 	if err := Set("terminal", "kitty", "intestazione"); err != nil {

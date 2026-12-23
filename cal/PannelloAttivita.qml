@@ -55,6 +55,7 @@ Item {
         font.family: Core.fontTitoli; font.pixelSize: 13
     }
     ListView {
+        BarraScorrimento {}
         id: elenco
         anchors { left: parent.left; right: parent.right; top: veloce.bottom; topMargin: 10; bottom: parent.bottom; bottomMargin: 6 }
         clip: true

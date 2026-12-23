@@ -320,6 +320,7 @@ Item {
 
     // --- l'elenco ------------------------------------------------------------------------------
     ListView {
+        BarraScorrimento {}
         id: lista
         anchors { top: sommario.bottom; topMargin: 10; left: parent.left; right: parent.right; bottom: parent.bottom }
         visible: !pag.inCorso && !!pag.elenco

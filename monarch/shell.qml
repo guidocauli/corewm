@@ -1,3 +1,4 @@
+//@ pragma NativeTextRendering
 // Monarch — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // Risorse, processi, servizi, sensori, inventario degli host e scenari di

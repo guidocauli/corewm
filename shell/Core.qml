@@ -182,7 +182,17 @@ Singleton {
         "settings-notifications": ["indicator-messages-new", "mail-unread"],
         "settings-host": ["network-server"],
         "settings-ssh": ["utilities-terminal"],
-        "settings-scenarios": ["folder-projects"]
+        "settings-scenarios": ["folder-projects"],
+        // con un disegno proprio in icone/; questi sono i ripieghi
+        "settings-network": ["preferences-system-network", "network-wired"],
+        "settings-bluetooth": ["preferences-system-bluetooth", "bluetooth"],
+        "settings-system": ["computer"],
+        "settings-updates": ["system-software-update"],
+        "settings-printers": ["printer"],
+        "settings-keyring": ["dialog-password"],
+        "settings-backup": ["drive-harddisk"],
+        "settings-accessibility": ["preferences-desktop-accessibility"],
+        "settings-environments": ["folder-code"]
     })
     function icona(nome) {
         if (icone[nome]) return icone[nome]
@@ -277,7 +287,7 @@ Singleton {
     }
 
     // --- dati ---------------------------------------------------------------
-    property var config: ({ terminal: "foot", monitor: "btop", file_manager: "corewm-file", favorites: [] })
+    property var config: ({ terminal: "foot", monitor: "corewm-monarch", file_manager: "corewm-file", favorites: [] })
     property var hosts: []
     property var recenti: []
     property var scenari: []
@@ -731,7 +741,9 @@ Singleton {
     function apriDocumento(p) { esegui(["open", p]) }
     function apriScenario(s) { esegui(["scenario", s.name]) }
     function eliminaScenario(nome) { procScenarioDel.command = [ctl, "--json", "scenario-del", nome]; procScenarioDel.avvia() }
-    function apriMonitor() { esegui(["term", config.monitor]) }
+    // il monitor delle risorse: Monarch, o un programma da terminale (btop, htop…)
+    readonly property bool monitorMonarch: /^(corewm-)?monarch$/.test(config.monitor || "")
+    function apriMonitor() { if (monitorMonarch) apriMonarch("system"); else esegui(["term", config.monitor]) }
     // Monarch: risorse, processi, servizi, inventario e scenari (sezione)
     function apriMonarch(sezione) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-monarch")].concat(sezione ? [sezione] : [])) }
     // Inti: temi ed editor dei temi (sezione, tema da aprire nell'editor)

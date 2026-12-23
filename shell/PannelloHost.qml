@@ -72,6 +72,7 @@ Item {
     }
 
     ListView {
+        BarraScorrimento {}
         id: elenco
         anchors { top: testa.bottom; topMargin: 12; bottom: tunnelHost.visible ? tunnelHost.top : piede.top; bottomMargin: 12; left: parent.left; right: parent.right }
         clip: true

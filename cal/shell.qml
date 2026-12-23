@@ -1,3 +1,4 @@
+//@ pragma NativeTextRendering
 // Core:Cal — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // Il calendario di Core:WM: eventi, attività e promemoria, archivio locale

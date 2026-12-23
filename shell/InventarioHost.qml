@@ -356,6 +356,7 @@ Item {
             riempimento: Core.alfa(Core.c.surface, 0.6)
             smusso: 8
             Flickable {
+                BarraScorrimento {}
                 anchors { fill: parent; margins: 8 }
                 contentHeight: colGruppi.implicitHeight
                 clip: true
@@ -497,6 +498,7 @@ Item {
             }
         }
         ListView {
+            BarraScorrimento {}
             id: lista
             anchors { top: intest.bottom; topMargin: 2; left: parent.left; right: parent.right; bottom: piede.top; bottomMargin: 4 }
             clip: true
@@ -650,6 +652,7 @@ Item {
 
         // --- host o nuovo host --------------------------------------------------------
         Flickable {
+            BarraScorrimento {}
             anchors { fill: parent; topMargin: destra.cima }
             visible: (!!inv.host || inv.nuovo) && !inv.extraAttivo
             contentHeight: dett.height + 20

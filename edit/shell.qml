@@ -1,3 +1,4 @@
+//@ pragma NativeTextRendering
 // Core:Edit — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // L'editor di testo di Core:WM: schede, colori della sintassi scritti da

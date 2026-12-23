@@ -267,11 +267,11 @@ func DefaultTerminal() string {
 func Defaults() General {
 	return General{
 		Terminal:       DefaultTerminal(),
-		Monitor:        "btop",
+		Monitor:        "corewm-monarch",
 		FileManager:    "corewm-file",
 		Lock:           "corewm",
 		Theme:          "next",
-		Favorites:      []string{"foot", "firefox", "corewm-file", "org.gnome.TextEditor"},
+		Favorites:      []string{"foot", "firefox", "corewm-file", "corewm-edit", "corewm-calendar", "corewm-zettel", "corewm-view", "corewm-monarch"},
 		RingKey:        keymap.Default,
 		LockAfter:      10,
 		FloatingRules:  []string{},

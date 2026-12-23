@@ -1,3 +1,4 @@
+//@ pragma NativeTextRendering
 // Core:handy — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // Core:handy, gesti della mano con la webcam: l'interfaccia grafica, una

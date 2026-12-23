@@ -132,6 +132,7 @@ Item {
 
     // --- voce del monitor scelto ------------------------------------------------------
     Flickable {
+        BarraScorrimento {}
         id: scorri
         anchors { left: colMonitor.right; leftMargin: 24; right: parent.right; top: parent.top; bottom: parent.bottom }
         contentHeight: modulo.height + 20
@@ -322,6 +323,7 @@ Item {
                 }
                 // anteprime: un clic sceglie l'immagine (tipo Immagine)
                 GridView {
+                    BarraScorrimento {}
                     id: griglia
                     width: parent.width
                     height: Math.min(Math.ceil(count / Math.max(1, Math.floor(width / cellWidth))) * cellHeight, 520)

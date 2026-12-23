@@ -82,6 +82,7 @@ Item {
         return out.map(k => ({ account: k, calendari: per[k] }))
     }
     Flickable {
+        BarraScorrimento {}
         id: scorri
         anchors { left: parent.left; right: parent.right; top: mini.bottom; topMargin: 16; bottom: servizio.top; bottomMargin: 8 }
         contentHeight: colonna.implicitHeight

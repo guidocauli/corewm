@@ -32,6 +32,7 @@ Item {
     }
 
     Flickable {
+        BarraScorrimento {}
         id: fl
         anchors { left: parent.left; right: parent.right; top: ricerca.bottom; topMargin: 8; bottom: parent.bottom }
         contentHeight: col.implicitHeight + 16

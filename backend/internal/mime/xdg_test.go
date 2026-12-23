@@ -115,3 +115,38 @@ func TestAssociate(t *testing.T) {
 		t.Fatalf("predefinita: %s", d)
 	}
 }
+
+// Le app di partenza di Core:WM (desktop/corewm-mimeapps.list) valgono finché
+// l'utente non sceglie, e solo se l'app è installata.
+func TestAppDiPartenza(t *testing.T) {
+	d := t.TempDir()
+	t.Setenv("HOME", d)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(d, "config"))
+	t.Setenv("XDG_CONFIG_DIRS", filepath.Join(d, "etc"))
+	t.Setenv("XDG_DATA_HOME", filepath.Join(d, "share"))
+	t.Setenv("XDG_DATA_DIRS", filepath.Join(d, "usr"))
+	app := filepath.Join(d, "usr", "applications")
+	os.MkdirAll(app, 0o755)
+	os.MkdirAll(filepath.Join(d, "config"), 0o755)
+	elenco, err := os.ReadFile("../../../desktop/corewm-mimeapps.list")
+	if err != nil {
+		t.Skip("desktop/ non c'è")
+	}
+	os.WriteFile(filepath.Join(app, "corewm-mimeapps.list"), elenco, 0o644)
+	for _, id := range []string{"corewm-file", "corewm-edit", "altro"} {
+		os.WriteFile(filepath.Join(app, id+".desktop"), []byte("[Desktop Entry]\nType=Application\nName="+id+"\nExec=true\nMimeType=inode/directory;text/plain;\n"), 0o644)
+	}
+	if v := Default("inode/directory"); !strings.HasPrefix(v, "corewm-file") {
+		t.Errorf("cartelle: %q", v)
+	}
+	if v := Default("text/plain"); !strings.HasPrefix(v, "corewm-edit") {
+		t.Errorf("testo: %q", v)
+	}
+	if v := Default("image/png"); strings.HasPrefix(v, "corewm-view") {
+		t.Errorf("immagini con Core:view non installato: %q", v)
+	}
+	os.WriteFile(filepath.Join(d, "config", "mimeapps.list"), []byte("[Default Applications]\ntext/plain=altro.desktop\n"), 0o644)
+	if v := Default("text/plain"); !strings.HasPrefix(v, "altro") {
+		t.Errorf("la scelta dell'utente: %q", v)
+	}
+}

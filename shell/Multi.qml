@@ -172,6 +172,7 @@ FloatingWindow {
         }
 
         ListView {
+            BarraScorrimento {}
             id: elenco
             anchors { left: parent.left; right: parent.right; top: testa.bottom; topMargin: 12; bottom: parent.bottom }
             clip: true

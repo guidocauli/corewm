@@ -2,7 +2,7 @@
 # Guido Cauli <guido.cauli@gmail.com>
 
 terminal = "foot"          # foot, alacritty, kitty, wezterm, gnome-terminal, konsole, xterm
-monitor = "btop"            # aperto dal pannello Sistema
+monitor = "corewm-monarch"  # Monarch, o un programma da terminale (btop, htop…)
 file_manager = "corewm-file"
 lock = "corewm"             # blocco integrato (Mod+L); o un comando, es. "swaylock -f"
 layout = "columns"     # columns (come Niri) o stack (principale + pila); Mod+T cambia
@@ -15,7 +15,7 @@ theme = "next"               # next, amber, contrast, light o un tema in themes/
                               # il tema solo se manca) o theme (sempre il tema)
 
 # App preferite nello spicchio App (nome del file .desktop senza estensione)
-favorites = ["foot", "firefox", "corewm-file", "org.gnome.TextEditor"]
+favorites = ["foot", "firefox", "corewm-file", "corewm-edit", "corewm-calendar", "corewm-zettel", "corewm-view", "corewm-monarch"]
 
 # Finestre sempre fluttuanti, per app_id o titolo (* e ?). Per vedere come si
 # chiama una finestra: corewmctl windows. Dialoghi, splash a misura fissa e

@@ -122,6 +122,7 @@ Item {
 
     // --- le ore ------------------------------------------------------------------------
     Flickable {
+        BarraScorrimento {}
         id: griglia
         anchors { top: interi.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
         contentHeight: 24 * v.ora + 10

@@ -1,11 +1,79 @@
 #!/bin/sh
 # corewm-seraph — dopo l'installazione (Guido Cauli <guido.cauli@gmail.com>)
+# Seraph diventa il greeter solo dove nessuno ha ancora scelto: greetd ha la
+# configurazione della distribuzione (agreety) o non ne ha. Un greeter già
+# scelto (tuigreet, regreet…) e un altro display manager attivo restano.
+# SERAPH_RADICE: radice diversa, per le prove.
+R="${SERAPH_RADICE:-}"
+conf="$R/etc/greetd/config.toml"
+fatto="$R/var/lib/corewm/seraph-configured"
+
+# il comando e l'utente di [default_session]
+campo() {
+    sed -n '/^[[:space:]]*\[default_session\]/,/^[[:space:]]*\[[a-z]/s/^[[:space:]]*'"$1"'[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' "$conf" 2>/dev/null | head -n1
+}
+utente=$(campo user)
+if [ -z "$utente" ]; then
+    for u in greeter _greetd greetd; do id -u "$u" >/dev/null 2>&1 && { utente=$u; break; }; done
+fi
+
+# pacman crea gli utenti di sistema a fine transazione: qui servono già
+if ! id -u "${utente:-greeter}" >/dev/null 2>&1 && [ -z "$R" ] && command -v systemd-sysusers >/dev/null 2>&1; then
+    systemd-sysusers >/dev/null 2>&1
+    [ -z "$utente" ] && id -u greeter >/dev/null 2>&1 && utente=greeter
+fi
+
 # l'ultima scelta (utente e sessione) la scrive solo l'utente del greeter
-install -d -m755 /var/cache/corewm-seraph
-if id -u greeter >/dev/null 2>&1; then
-    chown greeter /var/cache/corewm-seraph
+install -d -m755 "$R/var/cache/corewm-seraph" "$R/var/lib/corewm"
+if [ -n "$utente" ] && id -u "$utente" >/dev/null 2>&1; then
+    chown "$utente" "$R/var/cache/corewm-seraph"
 else
     echo "corewm-seraph: after installing greetd: chown greeter /var/cache/corewm-seraph"
 fi
-echo "corewm-seraph: in /etc/greetd/config.toml → [default_session] command = \"/usr/bin/corewm-seraph\", user = \"greeter\""
+
+istruzioni() {
+    echo "corewm-seraph: $1"
+    echo "corewm-seraph: in /etc/greetd/config.toml → [default_session] command = \"/usr/bin/corewm-seraph\", user = \"${utente:-greeter}\""
+}
+attuale=$(campo command)
+case "$attuale" in
+    *corewm-seraph*)
+        # il Seraph dell'installatore (/usr/local), tolto dopo il passaggio ai pacchetti
+        prog=${attuale%% *}
+        case "$prog" in /*) [ -e "$R$prog" ] || sed -i "s|\"$prog|\"/usr/bin/corewm-seraph|" "$conf" ;; esac
+        : > "$fatto"; exit 0 ;;
+esac
+# una volta sola: chi dopo torna ad agreety non se lo ritrova cambiato
+[ -e "$fatto" ] && exit 0
+# senza Quickshell il greeter non si aprirebbe
+if ! command -v qs >/dev/null 2>&1; then
+    istruzioni "Quickshell (qs) is missing, the greeter was not changed"
+    exit 0
+fi
+case "$attuale" in
+    "")
+        if [ -s "$conf" ] || [ -z "$utente" ]; then istruzioni "the greeter was not changed"; exit 0; fi
+        install -d -m755 "$R/etc/greetd"
+        printf '[terminal]\nvt = 1\n\n[default_session]\ncommand = "/usr/bin/corewm-seraph"\nuser = "%s"\n' "$utente" > "$conf"
+        chmod 644 "$conf" ;;
+    *agreety*)
+        cp -p "$conf" "$conf.before-seraph" || exit 0
+        # si cambia solo la riga del comando: console e utente restano
+        sed '/^[[:space:]]*\[default_session\]/,/^[[:space:]]*\[[a-z]/s|^\([[:space:]]*command[[:space:]]*=[[:space:]]*\)".*agreety.*"|\1"/usr/bin/corewm-seraph"|' \
+            "$conf.before-seraph" > "$conf" ;;
+    *) istruzioni "greetd already uses another greeter, left as it is"; exit 0 ;;
+esac
+: > "$fatto"
+echo "corewm-seraph: Seraph is now the greeter of greetd (/etc/greetd/config.toml)"
+if command -v systemctl >/dev/null 2>&1; then
+    dm=$(readlink "$R/etc/systemd/system/display-manager.service" 2>/dev/null)
+    case "$dm" in
+        *greetd.service) ;;
+        "") if [ -n "$R" ] || systemctl enable greetd.service >/dev/null 2>&1; then
+                echo "corewm-seraph: greetd enabled, the graphical login starts at the next boot"
+            fi ;;
+        *) echo "corewm-seraph: ${dm##*/} is still the display manager; to use Seraph:"
+           echo "    sudo systemctl disable ${dm##*/} && sudo systemctl enable greetd.service" ;;
+    esac
+fi
 exit 0

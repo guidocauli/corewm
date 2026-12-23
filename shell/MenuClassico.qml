@@ -128,7 +128,8 @@ PopupWindow {
             { text: "Monarch", icon: Core.icona("system-monitor"), azione: () => Core.apriMonarch("system") },
             { text: "Inti", icon: Core.icona("settings-theme"), azione: () => Core.apriInti("themes") }
         ].concat(Core.morrigan ? [{ text: "Morrigan", icon: Core.iconaMorrigan(), azione: () => Core.apriMorrigan([]) }] : []).concat([
-            { text: Core.tr("ui.sistema_monitor"), icon: Core.icona("system-monitor"), azione: () => Core.apriMonitor() },
+            // con Monarch come monitor la voce c'è già
+            ...(Core.monitorMonarch ? [] : [{ text: Core.tr("ui.sistema_monitor"), icon: Core.icona("system-monitor"), azione: () => Core.apriMonitor() }]),
             { separatore: true },
             { text: Core.tr("ui.cattura_menu"), icon: Core.icona("screenshot-area"), azione: () => Core.apriCattura() },
             { text: Core.tr("ui.app_aggiorna"), icon: Core.icona("sector-app"), azione: () => Core.aggiornaApp(false) }
@@ -219,6 +220,7 @@ PopupWindow {
                 riempimento: Core.c.background
                 linea: Core.c.accent
                 ListView {
+                    BarraScorrimento {}
                     anchors { fill: parent; margins: 6 }
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds

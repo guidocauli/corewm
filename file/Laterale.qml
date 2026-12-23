@@ -147,6 +147,7 @@ Smussato {
     }
 
     Flickable {
+        BarraScorrimento {}
         anchors { fill: parent; margins: 8 }
         contentHeight: col.implicitHeight
         clip: true

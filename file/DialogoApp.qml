@@ -341,6 +341,7 @@ Item {
             }
         }
         Flickable {
+            BarraScorrimento {}
             id: scorre
             anchors { left: parent.left; right: parent.right; top: testa.bottom; bottom: piede.top; leftMargin: 20; rightMargin: 20; topMargin: 10; bottomMargin: 10 }
             contentHeight: corpo.implicitHeight

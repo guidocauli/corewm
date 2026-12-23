@@ -1,3 +1,4 @@
+//@ pragma NativeTextRendering
 // Core:WM — shell (sopra ION, il compositore di Core:WM)
 // Guido Cauli <guido.cauli@gmail.com>
 // Licenza GPL-3.0

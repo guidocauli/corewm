@@ -199,6 +199,7 @@ Item {
             }
         }
         Flickable {
+            BarraScorrimento {}
             id: scorre
             anchors { fill: parent; topMargin: 56; leftMargin: 20; rightMargin: 20; bottomMargin: 64 }
             contentHeight: corpo.implicitHeight
@@ -242,6 +243,7 @@ Item {
                     riempimento: Core.c.background
                     linea: Core.c.inactive_line
                     ListView {
+                        BarraScorrimento {}
                         id: elencoChiavi
                         anchors { fill: parent; margins: 4 }
                         clip: true

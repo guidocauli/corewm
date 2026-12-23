@@ -163,6 +163,7 @@ Item {
                 font.family: Core.fontMono; font.pixelSize: 11
             }
             ListView {
+                BarraScorrimento {}
                 id: alberoRex
                 anchors { left: parent.left; right: parent.right; top: testaRex.bottom; bottom: parent.bottom; margins: 8; topMargin: 4 }
                 clip: true
@@ -228,6 +229,7 @@ Item {
         id: cRexDettaglio
         // --- connessione di RexDesk -----------------------------------------------------
         Flickable {
+            BarraScorrimento {}
             anchors.fill: parent
             contentHeight: rexDett.height + 20
             clip: true

@@ -184,6 +184,7 @@ Item {
 
     // --- agenda --------------------------------------------------------------------------
     ListView {
+        BarraScorrimento {}
         id: lista
         anchors { left: parent.left; right: parent.right; top: testa.bottom; topMargin: 12; bottom: piede.top; bottomMargin: 8 }
         clip: true

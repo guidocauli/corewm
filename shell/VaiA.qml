@@ -82,6 +82,7 @@ Item {
                 }
             }
             ListView {
+                BarraScorrimento {}
                 id: elenco
                 width: parent.width
                 height: parent.height - 36 - 8 - 22 - 8

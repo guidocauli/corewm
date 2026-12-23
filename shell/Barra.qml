@@ -594,7 +594,7 @@ PanelWindow {
                     ? barra.suggerisci(risorse, Core.tr("ui.sugg_risorse",
                         Math.round(Core.risorse.cpu), Core.risorse.load.toFixed(2),
                         barra.giga(Core.risorse.mem_used), barra.giga(Core.risorse.mem_total),
-                        barra.giga(Core.risorse.disk_used), barra.giga(Core.risorse.disk_total), Core.config.monitor))
+                        barra.giga(Core.risorse.disk_used), barra.giga(Core.risorse.disk_total), "Monarch"))
                     : barra.nascondi(risorse)
             }
         }

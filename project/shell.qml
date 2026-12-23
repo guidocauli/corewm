@@ -1,3 +1,4 @@
+//@ pragma NativeTextRendering
 // Core:Project — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // Progetti e attività di Core:WM, in locale: raccolta, oggi, settimana,

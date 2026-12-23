@@ -97,6 +97,7 @@ Item {
         riempimento: Core.alfa(Core.c.surface, 0.98)
         linea: Core.alfa(Core.c.accent, 0.7)
         Flickable {
+            BarraScorrimento {}
             anchors { fill: parent; margins: 6 }
             contentHeight: m.altezza - 12
             clip: true

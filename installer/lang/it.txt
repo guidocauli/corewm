@@ -66,6 +66,7 @@ dis_config=Tolgo anche la configurazione in %s?
 dis_fatto=Core:WM è stato tolto.
 annullato=Operazione annullata.
 si_no=[s/N]
+si_no_si=[S/n]
 risposta_si=s
 passo_sessione=ION (corewm-ion) e sessione Core:WM
 sessione_cargo=Per compilare corewm-ion serve Rust 1.85 o più recente (cargo): installalo (anche con rustup, https://rustup.rs), poi rilancia l'installatore.

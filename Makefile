@@ -25,7 +25,7 @@ COMUNI_MONARCH := InventarioHost
 # componenti della shell usati anche da Inti, oltre ai COMUNI
 COMUNI_INTI := Titoletto SelettoreColore
 # componenti della shell usati anche da Core:File
-COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina SceltaFile CampoPercorso Briciole Cronologia VaiA
+COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina SceltaFile CampoPercorso Briciole Cronologia VaiA BarraScorrimento
 # client OAuth di Core:Cal per gli account normali di Google e Microsoft:
 # da oauth.env (fuori dal repository, vedi oauth.env.example) o dall'ambiente
 -include oauth.env
@@ -151,7 +151,7 @@ install-seraph:
 	install -d $(DESTDIR)$(SERAPHDIR)
 	install -m644 seraph/*.qml $(DESTDIR)$(SERAPHDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(SERAPHDIR)/; done
-	install -m644 shell/sfondi/corewm-griglia.png fonts/CoreHackMono.ttf $(DESTDIR)$(SERAPHDIR)/
+	install -m644 shell/sfondi/corewm-griglia.png fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(SERAPHDIR)/
 	sed 's|@QML@|$(SERAPHDIR)|; s|@CTL@|$(SERAPHLIB)/corewmctl|; s|@ION@|$(SISTEMA)/bin/corewm-ion|; s|@VERSIONE@|$(VERSIONE)|' \
 	    seraph/corewm-seraph > $(DESTDIR)$(SISTEMA)/bin/corewm-seraph
 	chmod 755 $(DESTDIR)$(SISTEMA)/bin/corewm-seraph
@@ -184,7 +184,7 @@ install: build
 	install -d $(PREFIX)/share/corewm/bin
 	sed 's|@COREOPEN@|$(PREFIX)/bin/core-open|' apri/xdg-open > $(PREFIX)/share/corewm/bin/xdg-open
 	chmod 755 $(PREFIX)/share/corewm/bin/xdg-open
-	install -Dm644 fonts/CoreHackMono.ttf $(FONTDIR)/CoreHackMono.ttf
+	install -d $(FONTDIR) && install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(FONTDIR)/
 	-fc-cache -f $(FONTDIR) >/dev/null 2>&1
 	# tema di icone CoreHack Neon (i nomi alternativi sono link simbolici)
 	@if [ -d icone/CoreHack-Neon ]; then \
@@ -205,6 +205,8 @@ install: build
 	install -d $(CONFIG)/corewm $(CONFIG)/corewm/temi $(CONFIG)/corewm/lang $(CONFIG)/corewm/icone
 	install -d $(PREFIX)/share/applications
 	sed 's|^Exec=corewmctl|Exec=$(PREFIX)/bin/corewmctl|' desktop/corewm-settings.desktop > $(PREFIX)/share/applications/corewm-settings.desktop
+	# le app di partenza della sessione Core:WM, per tipo di file
+	install -m644 desktop/corewm-mimeapps.list $(PREFIX)/share/applications/corewm-mimeapps.list
 	# Core:File, il file manager (app a sé, con i componenti della shell)
 	@$(MAKE) --no-print-directory file-files
 	# Core:Cal, il calendario (app a sé, con i componenti della shell)
@@ -250,7 +252,7 @@ handy-files:
 	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
 	rm -rf $(DESTDIR)$(HANDYDIR)
 	install -d $(DESTDIR)$(HANDYDIR)
-	install -m644 handy/*.qml handy/handy.toml.esempio fonts/CoreHackMono.ttf $(DESTDIR)$(HANDYDIR)/
+	install -m644 handy/*.qml handy/handy.toml.esempio fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(HANDYDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(HANDYDIR)/; done
 	sed 's|@VERSIONE@|$(VERSIONE)|' handy/handy.py > $(DESTDIR)$(HANDYDIR)/handy.py
 	sed 's|@QML@|$(HANDYDIR)|g; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@TRAY@|$(PREFIX)/bin/corewm-handy-tray|; s|@VERSIONE@|$(VERSIONE)|' handy/corewm-handy > $(DESTDIR)$(PREFIX)/bin/corewm-handy
@@ -270,7 +272,7 @@ scegli-files:
 	install -d $(DESTDIR)$(SCEGLIDIR)
 	install -m644 scegli/*.qml $(DESTDIR)$(SCEGLIDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(SCEGLIDIR)/; done
-	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(SCEGLIDIR)/
+	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(SCEGLIDIR)/
 
 inti-files:
 	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
@@ -306,7 +308,7 @@ file-files:
 	install -m644 file/*.qml file/*.js $(DESTDIR)$(FILEDIR)/
 	install -m644 file/icone/*.svg $(DESTDIR)$(FILEDIR)/icone/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(FILEDIR)/; done
-	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(FILEDIR)/
+	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(FILEDIR)/
 	sed 's|@QML@|$(FILEDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@INDEX@|$(PREFIX)/bin/corewm-index|; s|@VERSIONE@|$(VERSIONE)|' file/corewm-file > $(DESTDIR)$(PREFIX)/bin/corewm-file
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-file
 	sed 's|^Exec=corewm-file|Exec=$(PREFIX)/bin/corewm-file|; s|^TryExec=corewm-file|TryExec=$(PREFIX)/bin/corewm-file|' \
@@ -337,7 +339,7 @@ cal-files:
 	install -d $(DESTDIR)$(CALDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
 	install -m644 cal/*.qml $(DESTDIR)$(CALDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(CALDIR)/; done
-	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(CALDIR)/
+	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(CALDIR)/
 	sed 's|@QML@|$(CALDIR)|; s|@CAL@|$(PREFIX)/bin/corewm-cal|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' cal/corewm-calendar > $(DESTDIR)$(PREFIX)/bin/corewm-calendar
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-calendar
 	sed 's|^Exec=corewm-calendar|Exec=$(PREFIX)/bin/corewm-calendar|; s|^TryExec=corewm-calendar|TryExec=$(PREFIX)/bin/corewm-calendar|' \
@@ -363,7 +365,7 @@ zettel-files:
 	install -d $(DESTDIR)$(ZKDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
 	install -m644 zettel/*.qml $(DESTDIR)$(ZKDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(ZKDIR)/; done
-	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(ZKDIR)/
+	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(ZKDIR)/
 	sed 's|@QML@|$(ZKDIR)|; s|@ZK@|$(PREFIX)/bin/corewm-zk|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' zettel/corewm-zettel > $(DESTDIR)$(PREFIX)/bin/corewm-zettel
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-zettel
 	sed 's|^Exec=corewm-zettel|Exec=$(PREFIX)/bin/corewm-zettel|; s|^TryExec=corewm-zettel|TryExec=$(PREFIX)/bin/corewm-zettel|' \
@@ -389,7 +391,7 @@ project-files:
 	install -d $(DESTDIR)$(PROJDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
 	install -m644 project/*.qml $(DESTDIR)$(PROJDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(PROJDIR)/; done
-	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(PROJDIR)/
+	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(PROJDIR)/
 	sed 's|@QML@|$(PROJDIR)|; s|@PROJ@|$(PREFIX)/bin/corewm-proj|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' project/corewm-project > $(DESTDIR)$(PREFIX)/bin/corewm-project
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-project
 	sed 's|^Exec=corewm-project|Exec=$(PREFIX)/bin/corewm-project|; s|^TryExec=corewm-project|TryExec=$(PREFIX)/bin/corewm-project|' \
@@ -402,7 +404,7 @@ edit-files:
 	install -d $(DESTDIR)$(EDITDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
 	install -m644 edit/*.qml edit/*.js $(DESTDIR)$(EDITDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(EDITDIR)/; done
-	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(EDITDIR)/
+	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(EDITDIR)/
 	sed 's|@QML@|$(EDITDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' edit/corewm-edit > $(DESTDIR)$(PREFIX)/bin/corewm-edit
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-edit
 	sed 's|^Exec=corewm-edit|Exec=$(PREFIX)/bin/corewm-edit|; s|^TryExec=corewm-edit|TryExec=$(PREFIX)/bin/corewm-edit|' \
@@ -415,7 +417,7 @@ view-files:
 	install -d $(DESTDIR)$(VIEWDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
 	install -m644 view/*.qml $(DESTDIR)$(VIEWDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(VIEWDIR)/; done
-	install -m644 fonts/CoreHackMono.ttf $(DESTDIR)$(VIEWDIR)/
+	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(VIEWDIR)/
 	sed 's|@QML@|$(VIEWDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' view/corewm-view > $(DESTDIR)$(PREFIX)/bin/corewm-view
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-view
 	sed 's|^Exec=corewm-view|Exec=$(PREFIX)/bin/corewm-view|; s|^TryExec=corewm-view|TryExec=$(PREFIX)/bin/corewm-view|' \
@@ -430,7 +432,7 @@ uninstall:
 	rm -rf $(VIEWDIR)
 	rm -f $(PREFIX)/bin/corewm-view $(PREFIX)/share/applications/corewm-view.desktop
 	rm -f $(PREFIX)/bin/core-open $(PREFIX)/share/corewm/bin/xdg-open
-	rm -f $(PREFIX)/share/applications/corewm-settings.desktop $(PREFIX)/share/applications/corewm-file.desktop $(PREFIX)/share/applications/corewm-file-archive.desktop
+	rm -f $(PREFIX)/share/applications/corewm-settings.desktop $(PREFIX)/share/applications/corewm-mimeapps.list $(PREFIX)/share/applications/corewm-file.desktop $(PREFIX)/share/applications/corewm-file-archive.desktop
 	rm -f $(PREFIX)/bin/corewm-file $(PREFIX)/bin/corewm-morrigan $(PREFIX)/share/applications/corewm-morrigan.desktop
 	rm -f $(PREFIX)/bin/corewm-monarch $(PREFIX)/share/applications/corewm-monarch.desktop
 	rm -f $(PREFIX)/bin/corewm-inti $(PREFIX)/share/applications/corewm-inti.desktop

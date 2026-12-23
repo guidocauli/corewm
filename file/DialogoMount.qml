@@ -112,6 +112,7 @@ Item {
             font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
         }
         Flickable {
+            BarraScorrimento {}
             id: scorre
             anchors { fill: parent; topMargin: 52; leftMargin: 20; rightMargin: 20; bottomMargin: 62 }
             contentHeight: corpo.implicitHeight

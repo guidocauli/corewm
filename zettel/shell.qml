@@ -1,3 +1,4 @@
+//@ pragma NativeTextRendering
 // Core:Zettel — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // Le note Zettelkasten di Core:WM: una cartella di note Markdown

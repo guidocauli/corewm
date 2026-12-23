@@ -40,6 +40,7 @@ Item {
     onVisibleChanged: if (visible) aggiorna()
 
     Flickable {
+        BarraScorrimento {}
         id: fl
         anchors.fill: parent
         contentWidth: width
@@ -99,13 +100,5 @@ Item {
                 HoverHandler { cursorShape: testo.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
             }
         }
-    }
-    Rectangle {
-        visible: fl.contentHeight > fl.height
-        anchors.right: parent.right; anchors.rightMargin: 2
-        width: 4; radius: 2
-        color: Core.alfa(Core.c.accent, 0.35)
-        height: Math.max(30, fl.height * fl.height / Math.max(1, fl.contentHeight))
-        y: (fl.height - height) * fl.contentY / Math.max(1, fl.contentHeight - fl.height)
     }
 }

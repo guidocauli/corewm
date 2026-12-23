@@ -46,6 +46,7 @@ Singleton {
     // CoreHack Mono, il carattere del tema di default (copia propria: serve
     // anche senza Core:WM installato)
     FontLoader { source: Qt.resolvedUrl("CoreHackMono.ttf") }
+    FontLoader { source: Qt.resolvedUrl("CoreHackMono-Bold.ttf") }
 
     function alfa(colore, a) { const q = Qt.color(colore); return Qt.rgba(q.r, q.g, q.b, a) }
     function iconaPerNome(n) { return n ? Quickshell.iconPath(n, true) : "" }

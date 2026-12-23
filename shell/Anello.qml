@@ -250,7 +250,9 @@ Rectangle {
                        azione: function () { Core.apriMonarch("system") } })
             out.push({ title: "Inti", icon: Core.icona("settings-theme"), dettaglio: Core.tr("ui.in_sottotitolo"), value: -1, color: "",
                        azione: function () { Core.apriInti("themes") } })
-            out.push({ title: Core.tr("ui.sistema_monitor"), icon: Core.icona("system-monitor"), dettaglio: Core.config.monitor, value: -1, color: "", azione: mon })
+            // con Monarch come monitor la voce c'è già
+            if (!Core.monitorMonarch)
+                out.push({ title: Core.tr("ui.sistema_monitor"), icon: Core.icona("system-monitor"), dettaglio: Core.config.monitor, value: -1, color: "", azione: mon })
             out.push({ title: Core.tr("ui.app_aggiorna"), icon: Core.icona("sector-app"), dettaglio: Core.tr("ui.app_aggiorna_dettaglio"), value: -1, color: "",
                        azione: function () { Core.aggiornaApp(false) } })
             out.push({ title: Core.tr("ui.cattura_menu"), icon: Core.icona("screenshot-area"), dettaglio: Core.tr("ui.cattura_dettaglio"), value: -1, color: "",

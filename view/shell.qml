@@ -1,3 +1,4 @@
+//@ pragma NativeTextRendering
 // Core:view — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // Il visualizzatore di Core:WM, sul modello di Anteprima: immagini (anche

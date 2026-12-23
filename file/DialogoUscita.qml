@@ -69,6 +69,7 @@ Item {
             color: Core.c.background
             border.width: 1; border.color: Core.c.inactive_line
             Flickable {
+                BarraScorrimento {}
                 id: fl
                 anchors { fill: parent; margins: 10 }
                 contentHeight: testo.contentHeight

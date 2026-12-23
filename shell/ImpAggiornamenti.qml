@@ -9,6 +9,7 @@ import Quickshell
 import Quickshell.Io
 
 Flickable {
+    BarraScorrimento { fuori: 8 }
     onContentYChanged: Core.segnaScorrimento()
     id: imp
     contentHeight: col.implicitHeight
@@ -157,6 +158,7 @@ Flickable {
             visible: imp.inCorso !== "" || uscita.text !== ""
             color: Core.alfa(Core.c.surface, 0.8); border.color: Core.c.inactive_line
             Flickable {
+                BarraScorrimento {}
                 id: fUscita
                 anchors.fill: parent; anchors.margins: 8
                 clip: true

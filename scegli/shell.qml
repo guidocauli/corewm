@@ -1,3 +1,4 @@
+//@ pragma NativeTextRendering
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // Il selettore di file di Core:WM in una finestra sua: lo usano

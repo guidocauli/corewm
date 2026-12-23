@@ -141,6 +141,7 @@ Item {
     }
 
     ListView {
+        BarraScorrimento {}
         id: elenco
         anchors { top: avvisoDnd.visible ? avvisoDnd.bottom : filtri.bottom; topMargin: 8; bottom: parent.bottom; left: parent.left; right: parent.right }
         spacing: 10

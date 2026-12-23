@@ -223,6 +223,7 @@ Item {
         Keys.onEscapePressed: d.chiudi()
         MouseArea { anchors.fill: parent }
         Flickable {
+            BarraScorrimento {}
             id: scorri
             anchors { fill: parent; margins: 20; bottomMargin: 66 }
             contentHeight: colonna.implicitHeight
@@ -409,6 +410,7 @@ Item {
                         riempimento: Core.c.surface
                         linea: note.activeFocus ? Core.c.accent : Core.c.inactive_line
                         Flickable {
+                            BarraScorrimento {}
                             id: fn
                             anchors { fill: parent; margins: 10 }
                             contentHeight: note.contentHeight

@@ -1,0 +1,17 @@
+#!/bin/sh
+# corewm-seraph — dopo la rimozione (Guido Cauli <guido.cauli@gmail.com>)
+# Tolto il greeter, greetd non deve restare su un comando che non c'è più:
+# torna la configurazione di prima, o agreety. Negli aggiornamenti il
+# programma c'è ancora e non si tocca niente.
+R="${SERAPH_RADICE:-}"
+conf="$R/etc/greetd/config.toml"
+[ -e "$R/usr/bin/corewm-seraph" ] && exit 0
+rm -f "$R/var/lib/corewm/seraph-configured"
+grep -qs '^[[:space:]]*command[[:space:]]*=.*"/usr/bin/corewm-seraph"' "$conf" || exit 0
+if [ -s "$conf.before-seraph" ]; then
+    mv -f "$conf.before-seraph" "$conf"
+else
+    sed -i 's|"/usr/bin/corewm-seraph"|"agreety --cmd /bin/sh"|' "$conf"
+fi
+echo "corewm-seraph: greetd is back to its previous greeter (/etc/greetd/config.toml)"
+exit 0

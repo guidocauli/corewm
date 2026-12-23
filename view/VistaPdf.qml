@@ -193,6 +193,7 @@ Item {
 
     // --- pagine ---------------------------------------------------------------------------
     ListView {
+        BarraScorrimento {}
         id: lv
         anchors { fill: parent; rightMargin: 10 }
         clip: true

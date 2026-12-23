@@ -152,6 +152,7 @@ Item {
 
     // --- Note ------------------------------------------------------------------------------
     ListView {
+        BarraScorrimento {}
         id: lista
         visible: l.scheda === "notes"
         anchors { left: parent.left; right: parent.right; top: ordine.bottom; topMargin: 4; bottom: parent.bottom }
@@ -271,6 +272,7 @@ Item {
 
     // --- Tag ------------------------------------------------------------------------------------
     ListView {
+        BarraScorrimento {}
         id: listaTag
         visible: l.scheda === "tags"
         anchors { left: parent.left; right: parent.right; top: schede.bottom; topMargin: 8; bottom: parent.bottom }
@@ -310,6 +312,7 @@ Item {
 
     // --- Scopri --------------------------------------------------------------------------------
     Flickable {
+        BarraScorrimento {}
         id: fs
         visible: l.scheda === "discover"
         anchors { left: parent.left; right: parent.right; top: schede.bottom; topMargin: 8; bottom: parent.bottom }

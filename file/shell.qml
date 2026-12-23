@@ -1,3 +1,4 @@
+//@ pragma NativeTextRendering
 // Core:File — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // Il file manager di Core:WM: un'app a sé (finestre normali, in tiling

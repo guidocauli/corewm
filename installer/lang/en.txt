@@ -66,6 +66,7 @@ dis_config=Also remove the configuration in %s?
 dis_fatto=Core:WM has been removed.
 annullato=Cancelled.
 si_no=[y/N]
+si_no_si=[Y/n]
 risposta_si=y
 passo_sessione=ION (corewm-ion) and Core:WM session
 sessione_cargo=Building corewm-ion needs Rust 1.85 or newer (cargo): install it (rustup works too, https://rustup.rs), then run the installer again.

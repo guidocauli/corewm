@@ -89,6 +89,7 @@ Item {
             input.Keys.onUpPressed: { d.indice = Math.max(0, d.indice - 1); lv.positionViewAtIndex(d.indice, ListView.Contain) }
         }
         ListView {
+            BarraScorrimento {}
             id: lv
             anchors { left: parent.left; right: parent.right; top: campo.bottom; bottom: parent.bottom; margins: 20; topMargin: 10 }
             model: d.filtrate

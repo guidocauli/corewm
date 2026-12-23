@@ -48,9 +48,10 @@ func readings() []string {
 	for _, d := range desktop.ConfigDirs() {
 		l = append(l, filepath.Join(d, "corewm-mimeapps.list"), filepath.Join(d, "mimeapps.list"))
 	}
-	l = append(l, filepath.Join(desktop.DataHome(), "applications", "mimeapps.list"))
+	l = append(l, filepath.Join(desktop.DataHome(), "applications", "corewm-mimeapps.list"), filepath.Join(desktop.DataHome(), "applications", "mimeapps.list"))
 	for _, d := range desktop.DataDirs() {
-		l = append(l, filepath.Join(d, "applications", "mimeapps.list"))
+		// corewm-mimeapps.list: le app di Core:WM, installato con il desktop
+		l = append(l, filepath.Join(d, "applications", "corewm-mimeapps.list"), filepath.Join(d, "applications", "mimeapps.list"))
 	}
 	return l
 }

@@ -135,6 +135,7 @@ Item {
     }
 
     ListView {
+        BarraScorrimento {}
         id: elenco
         anchors { left: parent.left; right: parent.right; top: testa.bottom; topMargin: 8; bottom: dettaglio.visible ? dettaglio.top : parent.bottom; bottomMargin: 8 }
         spacing: 3
@@ -191,6 +192,7 @@ Item {
             riempimento: Core.c.surface
             linea: editor.activeFocus ? Core.c.accent : Core.c.inactive_line
             Flickable {
+                BarraScorrimento {}
                 id: scorre
                 anchors { fill: parent; margins: 8 }
                 contentWidth: width

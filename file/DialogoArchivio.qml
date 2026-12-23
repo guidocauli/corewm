@@ -194,6 +194,7 @@ Item {
             font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
         }
         Flickable {
+            BarraScorrimento {}
             id: scorre
             anchors { fill: parent; topMargin: 52; leftMargin: 20; rightMargin: 20; bottomMargin: 64 }
             contentHeight: corpo.implicitHeight
@@ -394,6 +395,7 @@ Item {
                     riempimento: Core.c.background
                     linea: Core.c.inactive_line
                     ListView {
+                        BarraScorrimento {}
                         id: contenuto
                         anchors { fill: parent; margins: 5 }
                         clip: true

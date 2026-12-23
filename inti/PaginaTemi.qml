@@ -63,6 +63,7 @@ Item {
     }
 
     Flickable {
+        BarraScorrimento {}
         id: scorri
         anchors { left: parent.left; right: parent.right; top: testa.bottom; topMargin: 14; bottom: parent.bottom }
         contentHeight: griglia.height

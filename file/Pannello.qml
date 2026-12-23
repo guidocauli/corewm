@@ -802,6 +802,7 @@ FocusScope {
                 onActiveFocusChanged: if (!activeFocus) { barraPercorso.modifica = false; completa.chiudi() }
             }
             Flickable {
+                BarraScorrimento {}
                 id: scorriPezzi
                 visible: !barraPercorso.modifica
                 anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
@@ -905,6 +906,7 @@ FocusScope {
         border.color: Core.c.accent
         border.width: 1
         ListView {
+            BarraScorrimento {}
             id: listaCompleta
             anchors { fill: parent; margins: 4 }
             clip: true

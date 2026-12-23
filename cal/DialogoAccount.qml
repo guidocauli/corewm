@@ -137,6 +137,7 @@ Item {
         Keys.onEscapePressed: d.chiudi()
         MouseArea { anchors.fill: parent }
         Flickable {
+            BarraScorrimento {}
             id: scorri
             anchors { fill: parent; margins: 20; bottomMargin: 66 }
             contentHeight: colonna.implicitHeight

@@ -55,6 +55,21 @@ fn è_touchpad(d: &Device) -> bool {
     d.has_capability(DeviceCapability::Pointer) && d.config_tap_finger_count() > 0
 }
 
+/// Il metodo di scorrimento: quello scelto se il touchpad lo ha, altrimenti
+/// il suo default, altrimenti il primo disponibile (mai nessuno).
+fn scorrimento(scelto: Option<&str>, metodi: &[ScrollMethod], default: Option<ScrollMethod>) -> Option<ScrollMethod> {
+    let voluto = match scelto {
+        Some("edge") => Some(ScrollMethod::Edge),
+        Some("fingers") => Some(ScrollMethod::TwoFinger),
+        _ => None,
+    };
+    voluto
+        .into_iter()
+        .chain(default)
+        .chain([ScrollMethod::TwoFinger, ScrollMethod::Edge])
+        .find(|m| metodi.contains(m))
+}
+
 /// Applica le impostazioni a un dispositivo libinput.
 pub fn configura(d: &mut Device, imp: &Input) {
     if !d.has_capability(DeviceCapability::Pointer) {
@@ -78,39 +93,34 @@ pub fn configura(d: &mut Device, imp: &Input) {
             };
             let _ = d.config_send_events_set_mode(modo);
         }
-        if let Some(t) = imp.vero("touchpad_drag") {
-            let _ = d.config_tap_set_drag_enabled(t);
+        // una voce assente vale il default del dispositivo, non "come prima":
+        // le Impostazioni tolgono la voce quando si torna al default
+        let _ = d.config_tap_set_drag_enabled(imp.vero("touchpad_drag").unwrap_or_else(|| d.config_tap_default_drag_enabled()));
+        let clic = match imp.testo("touchpad_click") {
+            Some("fingers") => Some(ClickMethod::Clickfinger),
+            Some("areas") => Some(ClickMethod::ButtonAreas),
+            _ => d.config_click_default_method(),
+        };
+        if let Some(m) = clic {
+            let _ = d.config_click_set_method(m);
         }
-        match imp.testo("touchpad_click") {
-            Some("fingers") => {
-                let _ = d.config_click_set_method(ClickMethod::Clickfinger);
+        let metodi = d.config_scroll_methods();
+        if let Some(m) = scorrimento(imp.testo("touchpad_scroll"), &metodi, d.config_scroll_default_method()) {
+            if let Err(e) = d.config_scroll_set_method(m) {
+                tracing::warn!("touchpad {}: scorrimento {m:?} rifiutato: {e:?}", d.name());
             }
-            Some("areas") => {
-                let _ = d.config_click_set_method(ClickMethod::ButtonAreas);
-            }
-            _ => {}
-        }
-        match imp.testo("touchpad_scroll") {
-            Some("edge") => {
-                let _ = d.config_scroll_set_method(ScrollMethod::Edge);
-            }
-            Some("fingers") => {
-                let _ = d.config_scroll_set_method(ScrollMethod::TwoFinger);
-            }
-            _ => {}
         }
     }
     if d.config_accel_is_available() {
         let v = imp.numero(&format!("{p}speed")).unwrap_or(0.0).clamp(-1.0, 1.0);
         let _ = d.config_accel_set_speed(v);
-        match imp.testo(&format!("{p}profile")) {
-            Some("flat") => {
-                let _ = d.config_accel_set_profile(AccelProfile::Flat);
-            }
-            Some("adaptive") => {
-                let _ = d.config_accel_set_profile(AccelProfile::Adaptive);
-            }
-            _ => {}
+        let profilo = match imp.testo(&format!("{p}profile")) {
+            Some("flat") => Some(AccelProfile::Flat),
+            Some("adaptive") => Some(AccelProfile::Adaptive),
+            _ => d.config_accel_default_profile(),
+        };
+        if let Some(x) = profilo {
+            let _ = d.config_accel_set_profile(x);
         }
     }
     if d.config_scroll_has_natural_scroll() {
@@ -295,6 +305,21 @@ mod test {
         assert!(l.iter().any(|(m, s, p)| m.ctrl && m.alt && *s == Keysym::t && *p == Personale::Azione(crate::input::Azione::Terminale)));
         assert_eq!(minuscolo(Keysym::B), Keysym::b);
         assert_eq!(minuscolo(Keysym::Return), Keysym::Return);
+    }
+
+    #[test]
+    fn scorrimento_del_touchpad() {
+        use ScrollMethod::{Edge, NoScroll, TwoFinger};
+        let due = [NoScroll, TwoFinger, Edge];
+        assert_eq!(scorrimento(Some("edge"), &due, Some(TwoFinger)), Some(Edge));
+        // tornare al default toglie la voce: si torna a due dita
+        assert_eq!(scorrimento(None, &due, Some(TwoFinger)), Some(TwoFinger));
+        assert_eq!(scorrimento(Some("fingers"), &due, Some(Edge)), Some(TwoFinger));
+        // metodo che il touchpad non ha: il suo default, mai niente
+        assert_eq!(scorrimento(Some("edge"), &[TwoFinger], Some(TwoFinger)), Some(TwoFinger));
+        assert_eq!(scorrimento(None, &due, Some(NoScroll)), Some(NoScroll));
+        assert_eq!(scorrimento(None, &due, None), Some(TwoFinger));
+        assert_eq!(scorrimento(None, &[], None), None);
     }
 
     #[test]

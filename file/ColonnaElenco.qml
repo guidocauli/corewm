@@ -41,6 +41,7 @@ Item {
         onWheel: w => col.rotella(w)
     }
     ListView {
+        BarraScorrimento {}
         id: l
         anchors { fill: parent; rightMargin: 1 }
         model: col.voci

@@ -108,6 +108,7 @@ Item {
         font.family: Core.fontMono; font.pixelSize: 12
     }
     ListView {
+        BarraScorrimento {}
         id: lista
         anchors { top: testa.bottom; topMargin: 12; left: parent.left; bottom: parent.bottom }
         width: parent.width * 0.52
@@ -192,6 +193,7 @@ Item {
         riempimento: Core.c.surface
         linea: Core.c.inactive_line
         Flickable {
+            BarraScorrimento {}
             id: scorriLog
             anchors { fill: parent; margins: 8 }
             clip: true

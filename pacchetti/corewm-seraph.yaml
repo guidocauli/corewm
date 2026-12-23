@@ -22,6 +22,7 @@ contents:
     type: config|noreplace
 scripts:
   postinstall: pacchetti/file/seraph.postinst
+  postremove: pacchetti/file/seraph.postrm
 overrides:
   deb:
     depends:

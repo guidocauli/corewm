@@ -106,6 +106,8 @@ Item {
     function adattaVista() { adatta = true }
 
     Flickable {
+        BarraScorrimento {}
+        BarraScorrimento { orizzontale: true }
         id: fl
         anchors.fill: parent
         clip: true

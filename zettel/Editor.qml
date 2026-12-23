@@ -128,6 +128,7 @@ Item {
 
     // --- testo -------------------------------------------------------------------------
     Flickable {
+        BarraScorrimento {}
         id: fl
         anchors.fill: parent
         contentWidth: width
@@ -205,31 +206,6 @@ Item {
             HoverHandler { cursorShape: Qt.IBeamCursor }
         }
     }
-    // barra di scorrimento (sottile; si trascina)
-    Rectangle {
-        id: barraScorr
-        visible: fl.contentHeight > fl.height
-        anchors.right: parent.right; anchors.rightMargin: 2
-        width: maScorr.containsMouse || maScorr.pressed ? 8 : 4
-        radius: width / 2
-        color: Core.alfa(Core.c.accent, maScorr.pressed ? 0.7 : 0.35)
-        height: Math.max(30, fl.height * fl.height / Math.max(1, fl.contentHeight))
-        y: (fl.height - height) * fl.contentY / Math.max(1, fl.contentHeight - fl.height)
-        MouseArea {
-            id: maScorr
-            anchors { fill: parent; leftMargin: -6 }
-            hoverEnabled: true
-            property real da: 0
-            property real y0: 0
-            onPressed: m => { da = mapToItem(ed, 0, m.y).y; y0 = fl.contentY }
-            onPositionChanged: m => {
-                if (!pressed) return
-                const d = mapToItem(ed, 0, m.y).y - da
-                fl.contentY = Math.max(0, Math.min(fl.contentHeight - fl.height, y0 + d * fl.contentHeight / fl.height))
-            }
-        }
-    }
-
     // --- seguire un collegamento (Ctrl+clic, Ctrl+Invio) ----------------------------------
     function seguiA(pos) {
         const t = te.text

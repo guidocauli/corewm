@@ -156,6 +156,7 @@ Item {
             }
         }
         ListView {
+            BarraScorrimento {}
             id: lista
             anchors { fill: parent; margins: 5; topMargin: campoFiltro.visible ? 38 : 5 }
             clip: true

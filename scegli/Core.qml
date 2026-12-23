@@ -89,6 +89,7 @@ Singleton {
 
     // il carattere di Core:WM dalla cartella del selettore
     FontLoader { source: Qt.resolvedUrl("CoreHackMono.ttf") }
+    FontLoader { source: Qt.resolvedUrl("CoreHackMono-Bold.ttf") }
 
     Component.onCompleted: { procTesti.avvia(); procTema.avvia(); procConfig.avvia() }
 }

@@ -180,6 +180,7 @@ Rectangle {
     }
 
     Flickable {
+        BarraScorrimento {}
         id: vista
         anchors { top: testa.bottom; topMargin: 22; bottom: parent.bottom; bottomMargin: 30; horizontalCenter: parent.horizontalCenter }
         width: testa.width

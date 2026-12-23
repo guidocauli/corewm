@@ -114,6 +114,7 @@ FocusScope {
     }
 
     ListView {
+        BarraScorrimento {}
         id: lista
         anchors { fill: parent; topMargin: 6 }
         model: modello

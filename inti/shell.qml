@@ -1,3 +1,4 @@
+//@ pragma NativeTextRendering
 // Inti — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // Il centro di controllo dell'aspetto di Core:WM in un'app a sé (una

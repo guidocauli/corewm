@@ -171,6 +171,7 @@ Item {
         }
 
         ListView {
+            BarraScorrimento {}
             id: elenco
             anchors { top: testa.bottom; topMargin: 10; bottom: piede.top; bottomMargin: 6; left: parent.left; right: parent.right }
             clip: true
@@ -318,6 +319,7 @@ Item {
             riempimento: Core.c.surface
             linea: area.activeFocus ? Core.c.accent : Core.c.inactive_line
             Flickable {
+                BarraScorrimento {}
                 id: scorri
                 anchors { fill: parent; margins: 10 }
                 contentHeight: pannello.anteprima ? resa.implicitHeight : area.implicitHeight

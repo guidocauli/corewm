@@ -4,6 +4,7 @@
 import QtQuick
 
 Flickable {
+    BarraScorrimento {}
     id: pag
     clip: true
     contentHeight: col.height + 20
@@ -49,6 +50,7 @@ Flickable {
             width: col.width; height: Math.min(180, reg.contentHeight + 20)
             riempimento: Core.c.surface; linea: Core.c.inactive_line; smusso: 6
             Flickable {
+                BarraScorrimento {}
                 id: fr
                 anchors { fill: parent; margins: 10 }
                 clip: true

@@ -42,7 +42,8 @@ m() { make -s --no-print-directory "$@" PREFIX=/usr >/dev/null; }
 R=$(radice corewm-common)
 install -Dm755 bin/corewmctl "$R/usr/bin/corewmctl"
 install -Dm755 bin/corewm-index "$R/usr/bin/corewm-index"
-install -Dm644 fonts/CoreHackMono.ttf "$R/usr/share/fonts/corewm/CoreHackMono.ttf"
+install -d "$R/usr/share/fonts/corewm"
+install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf "$R/usr/share/fonts/corewm/"
 
 # corewm: ION, sessione, shell, Monarch, Inti, core-open, configurazione di partenza
 R=$(radice corewm)
@@ -62,6 +63,8 @@ install -d "$R/usr/share/corewm/bin"
 sed 's|@COREOPEN@|/usr/bin/core-open|' apri/xdg-open > "$R/usr/share/corewm/bin/xdg-open"
 chmod 755 "$R/usr/share/corewm/bin/xdg-open"
 install -Dm644 desktop/corewm-settings.desktop "$R/usr/share/applications/corewm-settings.desktop"
+# le app di partenza della sessione Core:WM, per tipo di file
+install -m644 desktop/corewm-mimeapps.list "$R/usr/share/applications/corewm-mimeapps.list"
 install -d "$R/usr/share/corewm/config"
 install -m644 config/corewm/corewm.toml config/corewm/hosts.toml config/corewm/scenarios.toml "$R/usr/share/corewm/config/"
 if [ -d icone/CoreHack-Neon ]; then

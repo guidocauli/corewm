@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 
 Flickable {
+    BarraScorrimento { fuori: 8 }
     onContentYChanged: Core.segnaScorrimento()
     id: imp
     contentHeight: col.implicitHeight

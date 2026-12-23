@@ -58,6 +58,7 @@ Item {
     }
 
     ListView {
+        BarraScorrimento {}
         anchors { top: sep.bottom; topMargin: 10; bottom: parent.bottom; left: parent.left; right: parent.right }
         clip: true
         spacing: 4

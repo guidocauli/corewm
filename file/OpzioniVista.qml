@@ -93,6 +93,7 @@ Item {
             onPremuto: o.chiudi()
         }
         Flickable {
+            BarraScorrimento {}
             id: scorre
             anchors { fill: parent; topMargin: 56; leftMargin: 20; rightMargin: 20; bottomMargin: 16 }
             contentHeight: col.implicitHeight

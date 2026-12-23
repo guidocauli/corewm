@@ -80,16 +80,17 @@ FloatingWindow {
 
         // --- menu delle sezioni (scorre se le sezioni non stanno in altezza) ---
         Flickable {
+            BarraScorrimento { fuori: 4 }
             id: menuF
             x: 16; y: 18
-            width: 190
+            width: 222
             height: notaLocale.y - y - 14
             contentHeight: menu.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
         Column {
             id: menu
-            width: 190
+            width: 222
             spacing: 4
             Repeater {
                 model: finestra.sezioni
@@ -98,8 +99,16 @@ FloatingWindow {
                     required property var modelData
                     readonly property bool attiva: Core.sezione === modelData.id
                     width: menu.width; height: 32
+                    // l'icona a sinistra della tacca, sul fondo scuro: sul colore
+                    // principale della sezione scelta non si vedrebbe
+                    IconImage {
+                        anchors.verticalCenter: parent.verticalCenter
+                        implicitSize: 24
+                        source: Core.icona("settings-" + voce.modelData.id)
+                        opacity: voce.attiva || area.containsMouse ? 1 : 0.8
+                    }
                     Etichetta {
-                        anchors.fill: parent
+                        anchors { fill: parent; leftMargin: 32 }
                         fondo: voce.attiva ? Core.c.accent : (area.containsMouse ? Core.alfa(Core.c.accent, 0.2) : Core.c.panel)
                         colore: voce.attiva ? Core.c.background : Core.c.text
                         testo: Core.tr(voce.modelData.key)
@@ -189,6 +198,7 @@ FloatingWindow {
     Component {
         id: sezGenerale
         Flickable {
+            BarraScorrimento { fuori: 8 }
             onContentYChanged: Core.segnaScorrimento()
             contentHeight: colGen.implicitHeight
             clip: true
@@ -410,6 +420,7 @@ FloatingWindow {
     Component {
         id: sezAspetto
         Flickable {
+            BarraScorrimento { fuori: 8 }
             onContentYChanged: Core.segnaScorrimento()
             contentHeight: colAsp.implicitHeight
             clip: true
@@ -783,6 +794,7 @@ FloatingWindow {
                     font.family: Core.fontMono; font.pixelSize: 11
                 }
                 ListView {
+                    BarraScorrimento {}
                     width: parent.width; height: parent.height - 30
                     clip: true
                     spacing: 4
@@ -851,6 +863,7 @@ FloatingWindow {
                     }
                 }
                 ListView {
+                    BarraScorrimento {}
                     width: parent.width; height: parent.height - 70
                     clip: true
                     spacing: 4
@@ -1011,6 +1024,7 @@ FloatingWindow {
             }
 
             Flickable {
+                BarraScorrimento { fuori: 8 }
                 onContentYChanged: Core.segnaScorrimento()
                 anchors.fill: parent
                 contentHeight: colBarra.implicitHeight

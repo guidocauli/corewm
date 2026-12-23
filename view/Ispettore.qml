@@ -47,6 +47,7 @@ Rectangle {
     }
 
     Flickable {
+        BarraScorrimento {}
         anchors { fill: parent; margins: 12; leftMargin: 14 }
         contentHeight: col.height
         clip: true

@@ -155,6 +155,7 @@ Item {
         spacing: 8
         Titoletto { width: parent.width; testo: "ui.mo_sez_scenari" }
         ListView {
+            BarraScorrimento {}
             id: elenco
             width: parent.width
             height: parent.height - 160
@@ -224,6 +225,7 @@ Item {
         font.family: Core.fontMono; font.pixelSize: 12
     }
     Flickable {
+        BarraScorrimento {}
         id: editor
         anchors { left: colElenco.right; leftMargin: 20; right: parent.right; top: parent.top; bottom: piede.top; bottomMargin: 8 }
         contentHeight: colEd.height

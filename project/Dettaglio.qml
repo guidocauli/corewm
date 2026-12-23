@@ -45,6 +45,7 @@ Item {
     }
 
     Flickable {
+        BarraScorrimento {}
         id: fl
         anchors.fill: parent
         visible: !!d.t
@@ -216,6 +217,7 @@ Item {
                     riempimento: Core.c.surface
                     linea: note.activeFocus ? Core.c.accent : Core.c.inactive_line
                     Flickable {
+                        BarraScorrimento {}
                         id: fn
                         anchors { fill: parent; margins: 10 }
                         contentHeight: note.contentHeight

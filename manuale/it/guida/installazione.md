@@ -20,7 +20,7 @@ sudo sh corewm-repo.sh --install
 
 Lo script riconosce la distribuzione, mette la chiave del repository (quella scaricata vale solo con l'impronta `8AFCCEA31F7A420AA11AB89FE144AF3920548A09`), aggiunge il repository e installa `corewm-suite`. I comandi per farlo a mano sono nella [pagina del repository](https://guidocauli.github.io/corewm/repo/).
 
-Seraph viene installato ma non attivato: la schermata di accesso si sceglie in `/etc/greetd/config.toml`. Quickshell va installato a parte dove la distribuzione non lo ha (Debian, Ubuntu, RHEL). Togliendo `corewm-suite` si toglie anche il repository; i componenti restano.
+Seraph diventa la schermata di accesso se greetd ha ancora la configurazione della distribuzione; un altro greeter o display manager già in uso resta com'è (vedi [Seraph](../app/seraph.md)). Quickshell va installato a parte dove la distribuzione non lo ha (Debian, Ubuntu, RHEL). Togliendo `corewm-suite` si toglie anche il repository; i componenti restano.
 
 ### Dall'installatore ai pacchetti
 

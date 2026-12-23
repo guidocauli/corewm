@@ -135,6 +135,7 @@ Item {
         }
     }
     ListView {
+        BarraScorrimento {}
         id: lista
         anchors { top: intestazione.bottom; left: parent.left; right: parent.right; bottom: azioni.top; bottomMargin: 8 }
         clip: true

@@ -4,6 +4,7 @@
 import QtQuick
 
 Flickable {
+    BarraScorrimento {}
     id: pag
     clip: true
     contentHeight: col.height + 20

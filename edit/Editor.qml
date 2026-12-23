@@ -230,8 +230,10 @@ Item {
 
     // --- testo ---------------------------------------------------------------------------
     Flickable {
+        BarraScorrimento { fuori: 1 }
+        BarraScorrimento { orizzontale: true }
         id: fl
-        anchors { left: bordo.right; right: barra.left; top: parent.top; bottom: parent.bottom }
+        anchors { left: bordo.right; right: parent.right; rightMargin: 11; top: parent.top; bottom: parent.bottom }
         contentWidth: Math.max(width, te.contentWidth + ed.margine * 2 + ed.cw * 4)
         // in fondo mezza pagina libera (l'ultima riga non resta incollata al bordo)
         contentHeight: te.contentHeight + ed.margine * 2 <= height ? height : te.contentHeight + ed.margine + height / 2
@@ -316,40 +318,6 @@ Item {
     // modificato: confronto con il salvato, poco dopo (undo fino al
     // salvataggio torna «non modificato»)
     Timer { id: tMod; interval: 150; onTriggered: ed._modificato = te.text !== ed.salvato }
-
-    // barra di scorrimento verticale
-    Item {
-        id: barra
-        width: 10
-        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-        readonly property real quota: fl.contentHeight > fl.height ? fl.height / fl.contentHeight : 1
-        Rectangle {
-            id: pomello
-            x: 2; width: 6; radius: 3
-            visible: barra.quota < 1
-            height: Math.max(24, barra.height * barra.quota)
-            y: fl.contentHeight > fl.height ? (barra.height - height) * fl.contentY / (fl.contentHeight - fl.height) : 0
-            color: tira.active || sopra.hovered ? Core.c.accent : Core.alfa(Core.c.dim_text, 0.5)
-            DragHandler {
-                id: tira
-                target: null
-                property real y0: 0
-                onActiveChanged: y0 = pomello.y
-                onTranslationChanged: {
-                    const h = barra.height - pomello.height
-                    if (h > 0) fl.contentY = Math.max(0, Math.min(1, (y0 + translation.y) / h)) * (fl.contentHeight - fl.height)
-                }
-            }
-            HoverHandler { id: sopra }
-        }
-        TapHandler {
-            onTapped: ev => {
-                const p = ev.position.y
-                if (p < pomello.y) fl.contentY = Math.max(0, fl.contentY - fl.height)
-                else if (p > pomello.y + pomello.height) fl.contentY = Math.min(fl.contentHeight - fl.height, fl.contentY + fl.height)
-            }
-        }
-    }
 
     // --- modifiche con la tastiera ------------------------------------------------------
     readonly property string unRientro: spazi ? " ".repeat(tab) : "\t"

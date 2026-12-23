@@ -1,3 +1,4 @@
+//@ pragma NativeTextRendering
 // Seraph — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
 // Il greeter grafico di Core:WM, per greetd: gira come utente del greeter

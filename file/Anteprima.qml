@@ -133,6 +133,7 @@ Smussato {
             }
         }
         Flickable {
+            BarraScorrimento {}
             visible: !!ant.dati && (ant.dati.type === "text" || ant.dati.type === "binary")
             anchors.fill: parent
             contentWidth: testo.implicitWidth

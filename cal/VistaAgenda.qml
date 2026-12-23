@@ -47,6 +47,7 @@ Item {
         font.family: Core.fontTitoli; font.pixelSize: 14
     }
     ListView {
+        BarraScorrimento {}
         id: elenco
         anchors { fill: parent; margins: 14 }
         clip: true

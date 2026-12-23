@@ -96,6 +96,7 @@ Singleton {
 
     // il carattere di Core:WM dalla cartella dell'app
     FontLoader { source: Qt.resolvedUrl("CoreHackMono.ttf") }
+    FontLoader { source: Qt.resolvedUrl("CoreHackMono-Bold.ttf") }
 
     Component.onCompleted: { procTesti.avvia(); procTema.avvia(); procConfig.avvia(); aggiornaStato(); cercaWebcam(); procTray.running = true }
 

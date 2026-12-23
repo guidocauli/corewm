@@ -175,6 +175,7 @@ Smussato {
 
 
     Flickable {
+        BarraScorrimento {}
         id: scorri
         anchors { fill: parent; margins: 12 }
         contentHeight: col.implicitHeight

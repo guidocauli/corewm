@@ -4,6 +4,7 @@
 import QtQuick
 
 Flickable {
+    BarraScorrimento { fuori: 8 }
     onContentYChanged: Core.segnaScorrimento()
     id: imp
     contentHeight: col.implicitHeight
@@ -53,7 +54,7 @@ Flickable {
         Scelta { width: col.width; chiave: "input.touchpad_drag"; etichetta: "ui.input_trascina"; predefinito: "true"; valori: imp.siNo }
         Scelta {
             width: col.width
-            chiave: "input.touchpad_scroll"; etichetta: "ui.input_scorrimento"; predefinito: "fingers"
+            chiave: "input.touchpad_scroll"; etichetta: "ui.input_scorrimento"; aiuto: "ui.input_scorrimento_aiuto"; predefinito: "fingers"
             valori: [{ id: "fingers", text: "ui.scorrimento_dita" }, { id: "edge", text: "ui.scorrimento_bordo" }]
         }
         Scelta { width: col.width; chiave: "input.touchpad_left_handed"; etichetta: "ui.input_mancino"; predefinito: "false"; valori: imp.siNo }

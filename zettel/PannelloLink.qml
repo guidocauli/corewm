@@ -82,6 +82,7 @@ Item {
 
     // --- elenchi ----------------------------------------------------------------------
     Flickable {
+        BarraScorrimento {}
         id: fl
         anchors { left: parent.left; right: parent.right; top: locale.bottom; topMargin: 1; bottom: parent.bottom }
         clip: true

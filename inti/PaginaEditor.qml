@@ -91,6 +91,7 @@ Item {
 
     // --- modulo a sinistra ----------------------------------------------------
     Flickable {
+        BarraScorrimento {}
         id: scorri
         visible: !!ed.b
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: destra.left; rightMargin: 24 }

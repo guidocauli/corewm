@@ -29,6 +29,7 @@ Rectangle {
 
     // --- pagine del PDF ------------------------------------------------------------
     ListView {
+        BarraScorrimento {}
         id: pagine
         visible: lat.pdf && (lat.scheda === "miniature" || !lat.conIndice)
         anchors { left: parent.left; right: parent.right; top: schede.bottom; bottom: parent.bottom; margins: 8; rightMargin: 9 }
@@ -96,6 +97,7 @@ Rectangle {
 
     // --- indice del PDF ------------------------------------------------------------
     ListView {
+        BarraScorrimento {}
         id: indice
         visible: lat.conIndice && lat.scheda === "indice"
         anchors { left: parent.left; right: parent.right; top: schede.bottom; bottom: parent.bottom; margins: 6; rightMargin: 7 }
@@ -131,6 +133,7 @@ Rectangle {
 
     // --- immagini della cartella -----------------------------------------------------
     ListView {
+        BarraScorrimento {}
         id: immagini
         visible: !lat.pdf
         anchors { fill: parent; margins: 8; rightMargin: 9 }

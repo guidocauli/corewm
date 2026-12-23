@@ -310,6 +310,7 @@ Item {
                     smusso: 6
                     riempimento: Core.c.background
                     Flickable {
+                        BarraScorrimento {}
                         anchors { fill: parent; margins: 10 }
                         contentHeight: testoAcl.implicitHeight
                         contentWidth: testoAcl.implicitWidth
@@ -405,6 +406,7 @@ Item {
             }
             // --- tag (Core:Index) ---
             Flickable {
+                BarraScorrimento {}
                 id: scorriTag
                 visible: pr.scheda === "tag"
                 anchors.fill: parent

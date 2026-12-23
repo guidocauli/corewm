@@ -22,6 +22,7 @@ Item {
     }
 
     Flickable {
+        BarraScorrimento {}
         id: scorri
         visible: !pannello.senzaServer
         anchors.fill: parent

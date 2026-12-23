@@ -49,6 +49,7 @@ FocusScope {
     }
 
     Flickable {
+        BarraScorrimento {}
         anchors.fill: parent
         contentWidth: fila.width + 24
         clip: true
@@ -76,6 +77,7 @@ FocusScope {
                         font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2; font.weight: Font.Bold
                     }
                     ListView {
+                        BarraScorrimento {}
                         id: lv
                         anchors { left: parent.left; right: parent.right; top: tc.bottom; bottom: parent.bottom; margins: 8; topMargin: 10 }
                         model: col.voci

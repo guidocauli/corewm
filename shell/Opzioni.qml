@@ -203,6 +203,7 @@ FloatingWindow {
         }
 
         Flickable {
+            BarraScorrimento {}
             anchors { left: parent.left; right: parent.right; top: anteprima.bottom; bottom: pulsanti.top; margins: 20; topMargin: 14; bottomMargin: 12 }
             contentHeight: contenuto.implicitHeight
             clip: true
@@ -400,6 +401,7 @@ FloatingWindow {
                         riempimento: Core.c.surface
                         linea: campoNote.activeFocus ? Core.c.accent : Core.c.inactive_line
                         Flickable {
+                            BarraScorrimento {}
                             anchors { fill: parent; margins: 10 }
                             contentHeight: campoNote.contentHeight
                             clip: true

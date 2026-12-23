@@ -59,6 +59,21 @@ chiedi() {
     [[ "$r" == "$(t risposta_si)" || "$r" == "s" || "$r" == "y" || "$r" == "si" || "$r" == "sì" || "$r" == "yes" ]]
 }
 
+# come chiedi, ma Invio vale sì
+chiedi_si() {
+    [ "$SI" = 1 ] && return 0
+    [ "$PROVA" = 1 ] && { printf '  ? %s %s\n' "$(t "$@")" "$(t si_no_si)"; return 0; }
+    local r
+    printf '  ? %s %s ' "$(t "$@")" "$(t si_no_si)"
+    read -r r || return 1
+    [[ ! "${r,,}" =~ ^n ]]
+}
+
+# Seraph è la scelta di partenza dove non c'è già un login grafico
+chiedi_seraph() {
+    if [ -e /etc/systemd/system/display-manager.service ]; then chiedi seraph_chiedi; else chiedi_si seraph_chiedi; fi
+}
+
 # esegui COMANDO...: in modalità prova lo mostra soltanto
 esegui() {
     if [ "$PROVA" = 1 ]; then
@@ -975,7 +990,7 @@ if [ "$AGGIORNA" = 1 ]; then
             && esegui sudo make -C "$QUI" install-seraph UTENTEGREET="$(utente_greeter)" >/dev/null && ok seraph_aggiornato
         portachiavi_greetd
     fi
-elif [ "$SERAPH" = 1 ] || { [ "$SI" != 1 ] && chiedi seraph_chiedi; }; then
+elif [ "$SERAPH" = 1 ] || { [ "$SI" != 1 ] && chiedi_seraph; }; then
     installa_seraph || avviso seraph_saltato
 fi
 

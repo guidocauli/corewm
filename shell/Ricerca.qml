@@ -346,6 +346,7 @@ Rectangle {
 
             // elenco
             ListView {
+                BarraScorrimento {}
                 id: elenco
                 anchors { left: barra.left; top: filtri.bottom; topMargin: 12; bottom: piede.top; bottomMargin: 8 }
                 width: (barra.width - 16) * 0.55

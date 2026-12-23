@@ -469,6 +469,7 @@ Item {
 
         // i luoghi
         ListView {
+            BarraScorrimento {}
             id: luoghiV
             visible: sf.largo
             x: 12; y: sf.incorporato ? 12 : 40
@@ -729,6 +730,7 @@ Item {
 
                 // --- lista e colonne ----------------------------------------------
                 ListView {
+                    BarraScorrimento {}
                     id: elenco
                     visible: sf.vista !== "icone"
                     anchors { fill: parent; margins: 6; topMargin: 6 + intest.height }
@@ -808,6 +810,7 @@ Item {
 
                 // --- icone (miniature per le immagini) ------------------------------
                 GridView {
+                    BarraScorrimento {}
                     id: griglia
                     visible: sf.vista === "icone"
                     anchors { fill: parent; margins: 6 }

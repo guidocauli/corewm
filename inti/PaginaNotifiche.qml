@@ -112,6 +112,7 @@ Item {
             font.family: Core.fontMono; font.pixelSize: 11
         }
         ListView {
+            BarraScorrimento {}
             id: elenco
             anchors { left: parent.left; right: parent.right; top: conteggio.bottom; topMargin: 8; bottom: parent.bottom }
             clip: true
@@ -182,6 +183,7 @@ Item {
 
     // ===== regole per app =====
     Flickable {
+        BarraScorrimento {}
         id: vistaRegole
         visible: pag.scheda === "rules"
         anchors { left: parent.left; right: parent.right; top: testa.bottom; topMargin: 14; bottom: parent.bottom }
@@ -343,6 +345,7 @@ Item {
 
     // ===== Non disturbare e opzioni dello storico =====
     Flickable {
+        BarraScorrimento {}
         id: vistaDnd
         visible: pag.scheda === "dnd"
         anchors { left: parent.left; right: parent.right; top: testa.bottom; topMargin: 14; bottom: parent.bottom }

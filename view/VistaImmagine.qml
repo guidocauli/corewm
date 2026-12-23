@@ -54,6 +54,8 @@ Item {
     function ruota(d) { rotazione = (rotazione + d + 360) % 360; cambiata() }
 
     Flickable {
+        BarraScorrimento {}
+        BarraScorrimento { orizzontale: true }
         id: fl
         anchors.fill: parent
         clip: true
