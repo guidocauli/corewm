@@ -125,21 +125,63 @@ type Reader struct {
 	units map[int]unitInfo // unità systemd per processo (pid e avvio)
 	last  time.Time
 	nvsmi string
+	f     fonte
+}
+
+// fonte: da dove si leggono i file di /proc e /sys (percorsi relativi alla
+// radice): questa macchina, o ciò che manda un host (remoto.go).
+type fonte interface {
+	leggi(p string) []byte
+	glob(modello string) []string
+	esiste(p string) bool
+	destinazione(p string) string // il nome a cui porta un collegamento
+	spazio(mount string) (totale, libero uint64, ok bool)
+}
+
+type locale struct{ root string }
+
+func (l locale) path(p string) string { return filepath.Join(l.root+"/", p) }
+func (l locale) leggi(p string) []byte {
+	b, _ := os.ReadFile(l.path(p))
+	return b
+}
+func (l locale) glob(m string) []string {
+	out, _ := filepath.Glob(l.path(m))
+	for i, x := range out {
+		out[i], _ = filepath.Rel(l.root+"/", x)
+	}
+	return out
+}
+func (l locale) esiste(p string) bool {
+	_, err := os.Stat(l.path(p))
+	return err == nil
+}
+func (l locale) destinazione(p string) string {
+	d, err := filepath.EvalSymlinks(l.path(p))
+	if err != nil {
+		return ""
+	}
+	return filepath.Base(d)
+}
+func (l locale) spazio(mount string) (uint64, uint64, bool) {
+	var st syscall.Statfs_t
+	if syscall.Statfs(l.path(mount), &st) != nil || st.Blocks == 0 {
+		return 0, 0, false
+	}
+	return st.Blocks * uint64(st.Bsize), st.Bfree * uint64(st.Bsize), true
 }
 
 // NewReader: root "" per la macchina vera.
 func NewReader(root string) *Reader {
-	r := &Reader{Root: root}
+	r := &Reader{Root: root, f: locale{root}}
 	r.nvsmi, _ = exec.LookPath("nvidia-smi")
 	return r
 }
 
-func (r *Reader) path(p string) string { return filepath.Join(r.Root+"/", p) }
+func (r *Reader) read(p string) []byte { return r.f.leggi(p) }
 
-func (r *Reader) read(p string) []byte {
-	b, _ := os.ReadFile(r.path(p))
-	return b
-}
+// testo di un file, senza spazi intorno
+func (r *Reader) testo(p string) string { return strings.TrimSpace(string(r.f.leggi(p))) }
 
 func num(s string) uint64 {
 	n, _ := strconv.ParseUint(strings.TrimSpace(s), 10, 64)
@@ -156,11 +198,21 @@ func (r *Reader) Read(ctx context.Context, withProcs bool) Snapshot {
 	now := time.Now()
 	dt := now.Sub(r.last).Seconds()
 	first := r.last.IsZero()
+	s := Snapshot{Time: now.Unix()}
+	h, remoto := r.f.(*lontano)
+	if remoto {
+		// fra due letture conta l'orologio dell'host: la rete ritarda
+		up := fnum(strings.SplitN(r.testo("proc/uptime")+" ", " ", 2)[0])
+		dt = up - h.uptime
+		first = first || dt < 0
+		h.uptime = up
+		s.Host = h.nome
+	} else {
+		s.Host, _ = os.Hostname()
+	}
 	if first || dt <= 0 {
 		dt = 1
 	}
-	s := Snapshot{Time: now.Unix()}
-	s.Host, _ = os.Hostname()
 	s.Kernel = strings.TrimSpace(string(r.read("proc/sys/kernel/osrelease")))
 	if f := strings.Fields(string(r.read("proc/uptime"))); len(f) > 0 {
 		s.Uptime = fnum(f[0])
@@ -318,7 +370,7 @@ func (r *Reader) readDisks(dt float64, first bool) []Disk {
 		if strings.HasPrefix(name, "loop") || strings.HasPrefix(name, "ram") || strings.HasPrefix(name, "zram") {
 			continue
 		}
-		if _, err := os.Stat(r.path("sys/block/" + name)); err != nil {
+		if !r.f.esiste("sys/block/" + name) {
 			continue
 		}
 		rd, wr, busy := num(f[5])*512, num(f[9])*512, num(f[12])
@@ -348,25 +400,24 @@ func (r *Reader) readFs() []Filesystem {
 			continue
 		}
 		mount := strings.ReplaceAll(f[1], `\040`, " ")
-		var st syscall.Statfs_t
-		if syscall.Statfs(r.path(mount), &st) != nil || st.Blocks == 0 {
+		total, free, ok := r.f.spazio(mount)
+		if !ok {
 			continue
 		}
 		seen[f[0]] = true
-		total := st.Blocks * uint64(st.Bsize)
-		out = append(out, Filesystem{Mount: mount, Dev: f[0], Type: f[2], Total: total, Used: total - st.Bfree*uint64(st.Bsize)})
+		out = append(out, Filesystem{Mount: mount, Dev: f[0], Type: f[2], Total: total, Used: total - min(free, total)})
 	}
 	return out
 }
 
 func (r *Reader) readSensors() []Sensor {
 	out := []Sensor{}
-	dirs, _ := filepath.Glob(r.path("sys/class/hwmon/hwmon*"))
+	dirs := r.f.glob("sys/class/hwmon/hwmon*")
 	sort.Strings(dirs)
 	var topo map[int]map[int]*coreInfo
 	for _, d := range dirs {
-		chip := strings.TrimSpace(readFile(filepath.Join(d, "name")))
-		inputs, _ := filepath.Glob(filepath.Join(d, "*_input"))
+		chip := r.testo((filepath.Join(d, "name")))
+		inputs := r.f.glob(filepath.Join(d, "*_input"))
 		// temp2 prima di temp10
 		sort.Slice(inputs, func(i, j int) bool {
 			a, b := strings.TrimSuffix(filepath.Base(inputs[i]), "_input"), strings.TrimSuffix(filepath.Base(inputs[j]), "_input")
@@ -383,7 +434,7 @@ func (r *Reader) readSensors() []Sensor {
 			if topo == nil {
 				topo = r.topologia()
 			}
-			pk = packageCoretemp(d)
+			pk = r.packageCoretemp(d)
 			// più CPU fisiche: un gruppo per package, i core hanno gli stessi nomi
 			if pk > 0 {
 				chip = fmt.Sprintf("coretemp package %d", pk)
@@ -396,8 +447,8 @@ func (r *Reader) readSensors() []Sensor {
 			if div == 0 {
 				continue
 			}
-			v := fnum(readFile(in))
-			label := strings.TrimSpace(readFile(filepath.Join(d, base+"_label")))
+			v := fnum(r.testo(in))
+			label := r.testo((filepath.Join(d, base+"_label")))
 			if label == "" {
 				label = base
 			}
@@ -408,10 +459,10 @@ func (r *Reader) readSensors() []Sensor {
 				}
 			}
 			s := Sensor{Chip: chip, Label: label, Kind: kind, Value: v / div}
-			if x := readFile(filepath.Join(d, base+"_max")); x != "" {
+			if x := r.testo(filepath.Join(d, base+"_max")); x != "" {
 				s.Max = fnum(x) / div
 			}
-			if x := readFile(filepath.Join(d, base+"_crit")); x != "" {
+			if x := r.testo(filepath.Join(d, base+"_crit")); x != "" {
 				s.Crit = fnum(x) / div
 			}
 			out = append(out, s)
@@ -438,20 +489,15 @@ func (r *Reader) readSensors() []Sensor {
 	return out
 }
 
-func readFile(p string) string {
-	b, _ := os.ReadFile(p)
-	return strings.TrimSpace(string(b))
-}
-
 func (r *Reader) readBatteries() []Battery {
 	out := []Battery{}
-	dirs, _ := filepath.Glob(r.path("sys/class/power_supply/*"))
+	dirs := r.f.glob("sys/class/power_supply/*")
 	for _, d := range dirs {
-		if readFile(filepath.Join(d, "type")) != "Battery" {
+		if r.testo(filepath.Join(d, "type")) != "Battery" {
 			continue
 		}
-		b := Battery{Name: filepath.Base(d), Capacity: int(num(readFile(filepath.Join(d, "capacity")))), Status: readFile(filepath.Join(d, "status"))}
-		if p := readFile(filepath.Join(d, "power_now")); p != "" {
+		b := Battery{Name: filepath.Base(d), Capacity: int(num(r.testo(filepath.Join(d, "capacity")))), Status: r.testo(filepath.Join(d, "status"))}
+		if p := r.testo(filepath.Join(d, "power_now")); p != "" {
 			b.Power = fnum(p) / 1e6
 		}
 		out = append(out, b)
@@ -461,19 +507,22 @@ func (r *Reader) readBatteries() []Battery {
 
 func (r *Reader) readGPUs(ctx context.Context) []GPU {
 	out := []GPU{}
-	cards, _ := filepath.Glob(r.path("sys/class/drm/card[0-9]*/device"))
+	cards := r.f.glob("sys/class/drm/card[0-9]*/device")
 	sort.Strings(cards)
 	for _, d := range cards {
-		busy := readFile(filepath.Join(d, "gpu_busy_percent")) // amdgpu
+		busy := r.testo(filepath.Join(d, "gpu_busy_percent")) // amdgpu
 		if busy == "" {
 			continue
 		}
 		g := GPU{Name: filepath.Base(filepath.Dir(d)), Busy: fnum(busy),
-			MemUsed: num(readFile(filepath.Join(d, "mem_info_vram_used"))), MemTotal: num(readFile(filepath.Join(d, "mem_info_vram_total")))}
-		if t, _ := filepath.Glob(filepath.Join(d, "hwmon/hwmon*/temp1_input")); len(t) > 0 {
-			g.Temp = fnum(readFile(t[0])) / 1000
+			MemUsed: num(r.testo(filepath.Join(d, "mem_info_vram_used"))), MemTotal: num(r.testo(filepath.Join(d, "mem_info_vram_total")))}
+		if t := r.f.glob(filepath.Join(d, "hwmon/hwmon*/temp1_input")); len(t) > 0 {
+			g.Temp = fnum(r.testo(t[0])) / 1000
 		}
 		out = append(out, g)
+	}
+	if h, ok := r.f.(*lontano); ok {
+		return append(out, gpuNvidia(string(h.nvidia))...)
 	}
 	if r.nvsmi != "" && r.Root == "" {
 		c, cancel := context.WithTimeout(ctx, 2*time.Second)
@@ -481,13 +530,18 @@ func (r *Reader) readGPUs(ctx context.Context) []GPU {
 		b, err := exec.CommandContext(c, r.nvsmi, "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu",
 			"--format=csv,noheader,nounits").Output()
 		if err == nil {
-			for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
-				f := strings.Split(l, ",")
-				if len(f) == 5 {
-					out = append(out, GPU{Name: strings.TrimSpace(f[0]), Busy: fnum(f[1]),
-						MemUsed: num(f[2]) << 20, MemTotal: num(f[3]) << 20, Temp: fnum(f[4])})
-				}
-			}
+			out = append(out, gpuNvidia(string(b))...)
+		}
+	}
+	return out
+}
+
+func gpuNvidia(s string) []GPU {
+	var out []GPU
+	for _, l := range strings.Split(strings.TrimSpace(s), "\n") {
+		if f := strings.Split(l, ","); len(f) == 5 {
+			out = append(out, GPU{Name: strings.TrimSpace(f[0]), Busy: fnum(f[1]),
+				MemUsed: num(f[2]) << 20, MemTotal: num(f[3]) << 20, Temp: fnum(f[4])})
 		}
 	}
 	return out

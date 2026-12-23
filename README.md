@@ -6,6 +6,12 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## Novità della prossima versione
+
+- **Monarch, host remoti**: risorse, processi, servizi e sensori di un host dell'inventario via ssh, senza installare niente sull'host; azioni con `sudo`, conferma sugli host di produzione (`corewm-monarch --host NOME`)
+- **Monarch, Log**: i log di più macchine insieme e in ordine di tempo, dal journal o da un file, con filtro immediato (anche regex), pausa, dettaglio e salvataggio
+- Monarch nelle finestre strette: due caselle in alto al posto del menu
+
 ## Novità della 2026.12.20
 
 - **Core:Edit, rotella e touchpad**: il testo non scorreva. Sotto Wayland Qt presenta anche la rotella del mouse come touchpad e l'editor ascoltava solo il mouse; lo stesso difetto è corretto in Core:view (PDF e immagini), nell'editor di Core:Zettel, nella vista delle attività e nell'anello.
@@ -266,14 +272,14 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## Novità della 0.13.0
 
-- **Monarch** (`corewm-monarch [system|processes|services|sensors|inventory|scenarios]`, dall'anello → Sistema e Scenari, clic sulle risorse della barra): app a finestra con
+- **Monarch** (`corewm-monarch [--host HOST] [system|processes|services|sensors|logs|inventory|scenarios]`, dall'anello → Sistema e Scenari, clic sulle risorse della barra): app a finestra con
   - **Sistema**: CPU in totale e per core, memoria e swap, rete e dischi al secondo, file system, carico, GPU (amdgpu, NVIDIA con `nvidia-smi`), grafici degli ultimi due minuti;
   - **Processi**: elenco o albero, filtro, ordinamento per colonna; termina, uccidi, sospendi e riprendi, priorità (con `pkexec` per i processi di altri utenti);
   - **Servizi** systemd di sistema e dell'utente: stato, avvio automatico, avvia, ferma, riavvia, ricarica, abilita e disabilita (polkit), log dal journal;
   - **Sensori**: temperature, ventole e altre letture hwmon, batterie, GPU;
   - **Inventario** degli host: tabella con lo stato (ssh/ping), modifica dei campi (in `hosts.local.toml`), connessione, SFTP, scan con Morrigan, manutenzione, nuovi host;
   - **Scenari**: editor con la mappa dei monitor e degli spazi (le finestre si trascinano: in tessera cambiano ordine, fluttuanti si spostano e si ridimensionano, su un altro monitor ci vanno) e la lista dei passi.
-  - `corewmctl monarch sys|signal|renice|services|service|journal`.
+  - `corewmctl monarch sys|signal|renice|services|service|journal [--host HOST]`.
 - **Scenari**: passi con un **host dell'inventario**, un gruppo (`group:NOME`) o un ambiente (`env:NOME`), una finestra per host; **attese** (la finestra del passo, gli host raggiungibili, una pausa); posizione e misura delle **fluttuanti** (`x`, `y`, `width`, `height` in frazioni del monitor, anche nelle `[rules]`); scenari **all'avvio della sessione**, a una **scorciatoia** e al **collegamento di un monitor**; **Termina** chiude le finestre aperte dallo scenario e **Passa a** chiude gli altri scenari prima di aprirlo (`corewmctl scenario-stop`, `scenario-switch`, `scenario-put`).
 - **Tendine**: l'elenco si apre sopra il contenuto (sotto la casella o sopra se sotto non c'è posto) e non sposta più le righe sotto.
 - **Linguetta Host**: pulsanti a icona con i suggerimenti.

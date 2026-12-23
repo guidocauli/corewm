@@ -28,16 +28,16 @@ type coreInfo struct {
 // topologia: package → core_id → core.
 func (r *Reader) topologia() map[int]map[int]*coreInfo {
 	out := map[int]map[int]*coreInfo{}
-	dirs, _ := filepath.Glob(r.path("sys/devices/system/cpu/cpu[0-9]*"))
-	atom := insiemeCPU(readFile(r.path("sys/devices/cpu_atom/cpus")))
+	dirs := r.f.glob("sys/devices/system/cpu/cpu[0-9]*")
+	atom := insiemeCPU(r.testo("sys/devices/cpu_atom/cpus"))
 	ibrida := len(atom) > 0
 	for _, d := range dirs {
 		cpu, err := strconv.Atoi(strings.TrimPrefix(filepath.Base(d), "cpu"))
 		if err != nil {
 			continue
 		}
-		pk := readFile(filepath.Join(d, "topology/physical_package_id"))
-		id := readFile(filepath.Join(d, "topology/core_id"))
+		pk := r.testo(filepath.Join(d, "topology/physical_package_id"))
+		id := r.testo(filepath.Join(d, "topology/core_id"))
 		if id == "" {
 			continue // CPU spenta (offline): niente topologia
 		}
@@ -145,12 +145,8 @@ func nomeCore(topo map[int]map[int]*coreInfo, pk int, label string) (nome string
 }
 
 // packageCoretemp: il package di un hwmon di coretemp (device → coretemp.N).
-func packageCoretemp(dirHwmon string) int {
-	dev, err := filepath.EvalSymlinks(filepath.Join(dirHwmon, "device"))
-	if err != nil {
-		return 0
-	}
-	n, _ := strconv.Atoi(strings.TrimPrefix(filepath.Base(dev), "coretemp."))
+func (r *Reader) packageCoretemp(dirHwmon string) int {
+	n, _ := strconv.Atoi(strings.TrimPrefix(r.f.destinazione(filepath.Join(dirHwmon, "device")), "coretemp."))
 	return n
 }
 

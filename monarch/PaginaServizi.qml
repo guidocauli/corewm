@@ -17,19 +17,28 @@ Item {
     property string log: ""
     property bool caricamento: false
 
-    function carica() {
+    // periodico: se la lettura di prima è ancora in corso (host lento) si
+    // aspetta quella, invece di interromperla ogni volta
+    readonly property bool stretta: width < 480
+    function carica(periodico) {
+        const cmd = [Core.ctl, "--json", "monarch", "services"].concat(utente ? ["--user"] : [], Core.argHost)
+        if (proc.running) { if (periodico || cmd.join(" ") === proc.command.join(" ")) return; proc.running = false }
         caricamento = true
-        proc.command = [Core.ctl, "--json", "monarch", "services"].concat(utente ? ["--user"] : [])
-        proc.running = false; proc.running = true
+        proc.per = Core.host + (utente ? " u" : "")
+        proc.command = cmd
+        proc.running = true
     }
+    Connections { target: Core; function onHostChanged() { pag.scelto = ""; pag.log = ""; pag.servizi = []; pag.errore = ""; pag.carica() } }
     function caricaLog() {
         if (!scelto) { log = ""; return }
-        procLog.command = [Core.ctl, "--json", "monarch", "journal", scelto, "--lines", "400"].concat(utente ? ["--user"] : [])
+        procLog.command = [Core.ctl, "--json", "monarch", "journal", scelto, "--lines", "400"].concat(utente ? ["--user"] : [], Core.argHost)
+        procLog.per = Core.host + " " + scelto
         procLog.running = false; procLog.running = true
     }
     function azione(a) {
         if (!scelto) return
-        Core.esegui(["monarch", "service", a, scelto].concat(utente ? ["--user"] : []), () => { carica(); caricaLog() })
+        Core.esegiSuHost(["service", a, scelto].concat(utente ? ["--user"] : []), () => { carica(); caricaLog() },
+            a === "start" || a === "enable" ? "" : Core.tr("ui.mo_conferma_servizio", Core.tr({ stop: "ui.mo_ferma", restart: "ui.mo_riavvia", reload: "ui.mo_ricarica", disable: "ui.mo_disabilita" }[a]), scelto, Core.host))
     }
     onUtenteChanged: { if (!_daNavigazione) scelto = ""; log = ""; carica() }
     // navigazione: un servizio da un'altra sezione (dai processi)
@@ -49,14 +58,17 @@ Item {
     Component.onCompleted: carica()
     Process {
         id: proc
-        stdout: StdioCollector { onStreamFinished: { pag.caricamento = false; try { pag.servizi = JSON.parse(text) || []; pag.errore = "" } catch (e) {} } }
-        stderr: StdioCollector { onStreamFinished: if (text.trim()) { pag.caricamento = false; pag.servizi = []; pag.errore = text.trim().replace(/^corewmctl:\s*/, "") } }
+        property string per: ""
+        readonly property bool buono: per === Core.host + (pag.utente ? " u" : "")
+        stdout: StdioCollector { onStreamFinished: { if (!proc.buono) return; pag.caricamento = false; try { pag.servizi = JSON.parse(text) || []; pag.errore = "" } catch (e) {} } }
+        stderr: StdioCollector { onStreamFinished: if (text.trim() && proc.buono) { pag.caricamento = false; pag.servizi = []; pag.errore = text.trim().replace(/^corewmctl:\s*/, "") } }
     }
     Process {
         id: procLog
-        stdout: StdioCollector { onStreamFinished: { try { pag.log = JSON.parse(text).text } catch (e) { pag.log = "" } } }
+        property string per: ""
+        stdout: StdioCollector { onStreamFinished: { if (procLog.per !== Core.host + " " + pag.scelto) return; try { pag.log = JSON.parse(text).text } catch (e) { pag.log = "" } } }
     }
-    Timer { interval: 5000; running: true; repeat: true; onTriggered: pag.carica() }
+    Timer { interval: Core.host ? 15000 : 5000; running: pag.visible; repeat: true; onTriggered: pag.carica(true) }
 
     readonly property var elenco: {
         const q = filtro.trim().toLowerCase()
@@ -111,7 +123,10 @@ Item {
         BarraScorrimento {}
         id: lista
         anchors { top: testa.bottom; topMargin: 12; left: parent.left; bottom: parent.bottom }
-        width: parent.width * 0.52
+        // finestra stretta: il servizio scelto prende il posto dell'elenco (si
+        // torna con le briciole)
+        width: pag.stretta ? parent.width : parent.width * 0.52
+        visible: !pag.stretta || !pag.servizio
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: pag.elenco
@@ -150,7 +165,7 @@ Item {
     // --- servizio scelto: azioni e log ---
     Column {
         id: dett
-        anchors { top: testa.bottom; topMargin: 12; left: lista.right; leftMargin: 16; right: parent.right }
+        anchors { top: testa.bottom; topMargin: 12; left: pag.stretta ? parent.left : lista.right; leftMargin: pag.stretta ? 0 : 16; right: parent.right }
         spacing: 8
         visible: !!pag.servizio
         Testo {
@@ -160,6 +175,7 @@ Item {
             font.family: Core.car(15, "titles"); font.pixelSize: Core.px(15, "titles"); font.hintingPreference: Core.nitido(15, "titles"); font.letterSpacing: Core.passo(15, "titles"); font.bold: true
         }
         Testo {
+            width: parent.width; wrapMode: Text.Wrap
             text: pag.servizio ? Core.tr("ui.mo_servizio_stato", pag.servizio.active, pag.servizio.sub, pag.servizio.enabled || "—") : ""
             color: Core.c.text
             font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
@@ -184,11 +200,17 @@ Item {
                 testo: Core.tr("ui.mo_link_processi_servizio")
                 onPremuto: Core.naviga("processes", null, { filtro: pag.scelto })
             }
+            Collegamento {
+                visible: !pag.utente
+                height: Core.alto(28); verticalAlignment: Text.AlignVCenter
+                testo: Core.tr("ui.mo_link_log")
+                onPremuto: Core.naviga("logs", null, { host: [Core.host], unita: pag.scelto })
+            }
         }
     }
     Smussato {
         anchors { top: dett.bottom; topMargin: 10; left: dett.left; right: parent.right; bottom: parent.bottom }
-        visible: !!pag.servizio
+        visible: !!pag.servizio && height > 50
         smusso: 6
         riempimento: Core.c.surface
         linea: Core.c.inactive_line

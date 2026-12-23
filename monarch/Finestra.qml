@@ -17,15 +17,16 @@ Item {
     function vai(s, d, opzioni) {
         sezione = s
         dettaglio = d || null
-        if (opzioni) Qt.callLater(() => { const it = pagina.item; if (it && it.apriCon) it.apriCon(opzioni) })
+        if (opzioni) Qt.callLater(() => { const it = s === "logs" ? registri.item : pagina.item; if (it && it.apriCon) it.apriCon(opzioni) })
         segna()
     }
-    readonly property var paginaAttiva: dettaglio && dettaglio.spazio !== undefined ? spazio.item : pagina.item
+    readonly property var paginaAttiva: sezione === "logs" ? registri.item : dettaglio && dettaglio.spazio !== undefined ? spazio.item : pagina.item
     function segna() {
         const it = paginaAttiva
         cron.segna({ s: sezione, d: dettaglio, st: it && it.stato !== undefined ? it.stato : null })
     }
-    onSezioneChanged: if (!cron.ripristino) Qt.callLater(segna)
+    onSezioneChanged: { if (sezione === "logs") registri.active = true; if (!cron.ripristino) Qt.callLater(segna) }
+    Component.onCompleted: if (sezione === "logs") registri.active = true
     Cronologia {
         id: cron
         onVai: l => {
@@ -64,7 +65,9 @@ Item {
     function mete() {
         const r = []
         for (const x of sezioni) r.push({ tipo: Core.tr("ui.mo_meta_sezione"), testo: Core.tr(x.key), azione: () => fin.vai(x.id, null) })
-        for (const f of (Core.sys ? Core.sys.filesystems : []))
+        r.push({ tipo: Core.tr("ui.mo_meta_monitora"), testo: Core.tr("ui.mo_questa_macchina"), azione: () => Core.scegliHost("") })
+        for (const h of Core.hostSsh) r.push({ tipo: Core.tr("ui.mo_meta_monitora"), testo: h.name, azione: () => { Core.scegliHost(h.name); fin.vai("system", null) } })
+        for (const f of (Core.sys && !Core.host ? Core.sys.filesystems : []))
             r.push({ tipo: Core.tr("ui.mo_meta_spazio"), testo: f.mount, azione: () => fin.vai("system", { spazio: f.mount }) })
         const visti = {}
         for (const p of (Core.sys && Core.sys.processes ? Core.sys.processes : []).slice().sort((a, b) => b.cpu - a.cpu)) {
@@ -83,6 +86,7 @@ Item {
         { id: "processes", key: "ui.mo_sez_processi" },
         { id: "services", key: "ui.mo_sez_servizi" },
         { id: "sensors", key: "ui.mo_sez_sensori" },
+        { id: "logs", key: "ui.mo_sez_log" },
         { id: "inventory", key: "ui.mo_sez_inventario" },
         { id: "scenarios", key: "ui.mo_sez_scenari" }
     ]
@@ -99,6 +103,7 @@ Item {
             const t = (s.sensors || []).filter(x => x.kind === "temp").map(x => x.value)
             return t.length ? Math.round(Math.max.apply(null, t)) + "°" : ""
         }
+        case "logs": return registri.item && registri.item.accesi ? "● " + registri.item.accesi : ""
         case "inventory": return String(Core.hosts.length)
         case "scenarios": {
             const n = Core.scenari.filter(x => x.running > 0).length
@@ -108,8 +113,24 @@ Item {
         return ""
     }
 
+    // l'elenco delle macchine, per il menu e per la barra delle finestre strette
+    readonly property var macchine: [{ id: "", text: Core.tr("ui.mo_questa_macchina"), icon: "computer" }].concat(Core.hostSsh.map(h => ({ id: h.name, text: h.name, icon: "utilities-terminal" })),
+        Core.host && !Core.hostSsh.some(h => h.name === Core.host) ? [{ id: Core.host, text: Core.host, icon: "utilities-terminal" }] : [])
+    // finestra stretta: al posto del menu, due tendine in alto
+    readonly property bool stretta: width > 0 && width < 640
+    Row {
+        id: barra
+        visible: fin.stretta
+        x: 16; y: 12; z: 6
+        width: fin.width - 32
+        spacing: 8
+        Tendina { width: (barra.width - 8) / 2; height: Core.alto(30); voci: fin.sezioni.map(s => ({ id: s.id, text: Core.tr(s.key) })); valore: fin.sezione; onScelto: s => fin.vai(s, null) }
+        Tendina { width: (barra.width - 8) / 2; height: Core.alto(30); voci: fin.macchine; valore: Core.host; onScelto: n => Core.scegliHost(n) }
+    }
+
     Column {
         id: menu
+        visible: !fin.stretta
         x: 16; y: 18
         width: 200
         spacing: 4
@@ -122,11 +143,28 @@ Item {
         Text {
             width: menu.width
             wrapMode: Text.WordWrap
-            text: Core.sys ? Core.sys.host + " · " + Core.sys.kernel + " · " + Core.tr("ui.mo_acceso_da", Core.durata(Core.sys.uptime)) : ""
-            color: Core.c.dim_text
+            text: Core.sys ? Core.sys.host + " · " + Core.sys.kernel + " · " + Core.tr("ui.mo_acceso_da", Core.durata(Core.sys.uptime))
+                : Core.erroreSys ? Core.tr("ui.mo_host_giu", Core.host) : Core.host ? Core.tr("ui.mo_host_connessione", Core.host) : ""
+            color: Core.erroreSys ? Core.c.critical : Core.c.dim_text
             font.family: Core.car(10, "text"); font.pixelSize: Core.px(10, "text"); font.hintingPreference: Core.nitido(10, "text"); font.letterSpacing: Core.passo(10, "text")
-            bottomPadding: 12
+            bottomPadding: 6
         }
+        // la macchina che si guarda
+        Rectangle {
+            width: menu.width; height: sceltaHost.height
+            color: "transparent"
+            Tendina {
+                id: sceltaHost
+                width: parent.width; height: Core.alto(32)
+                voci: fin.macchine
+                valore: Core.host
+                larghezzaElenco: 260
+                onScelto: n => Core.scegliHost(n)
+            }
+            // il colore dell'ambiente dell'host, come il contorno delle finestre
+            Rectangle { visible: Core.host !== ""; anchors { left: parent.left; bottom: parent.bottom } width: 4; height: parent.height; color: Core.coloreHost }
+        }
+        Item { width: 1; height: 6 }
         Repeater {
             model: fin.sezioni
             Item {
@@ -160,7 +198,7 @@ Item {
 
     Briciole {
         id: briciole
-        anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: parent.top; topMargin: 14 }
+        anchors { left: fin.stretta ? parent.left : menu.right; leftMargin: fin.stretta ? 16 : 24; right: parent.right; rightMargin: fin.stretta ? 16 : 24; top: fin.stretta ? barra.bottom : parent.top; topMargin: fin.stretta ? 6 : 14 }
         height: Core.alto(28)
         cronologia: cron
         voci: fin.briciole
@@ -168,13 +206,21 @@ Item {
     }
     Item {
         id: contenuto
-        anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: briciole.bottom; topMargin: 10; bottom: stato.top; bottomMargin: 8 }
+        anchors { left: briciole.left; right: briciole.right; top: briciole.bottom; topMargin: 10; bottom: stato.top; bottomMargin: 8 }
         Loader {
             id: pagina
             anchors.fill: parent
-            visible: !(fin.dettaglio && fin.dettaglio.spazio !== undefined)
-            source: fin.file[fin.sezione] || fin.file.system
+            visible: fin.sezione !== "logs" && !(fin.dettaglio && fin.dettaglio.spazio !== undefined)
+            source: fin.sezione === "logs" ? "" : fin.file[fin.sezione] || fin.file.system
             onLoaded: if (item.spostato) item.spostato.connect(fin.segna)
+        }
+        // i log restano aperti passando alle altre sezioni
+        Loader {
+            id: registri
+            anchors.fill: parent
+            active: false
+            visible: fin.sezione === "logs"
+            source: "PaginaLog.qml"
         }
         // l'analisi dello spazio resta viva (con l'albero in memoria) tornando indietro
         Loader {
@@ -194,6 +240,12 @@ Item {
         spazio.item.forceActiveFocus()
     }
     VaiA { id: vaiA; z: 50 }
+    Dialogo { id: dialogo; anchors.fill: parent; z: 60 }
+    Connections {
+        target: Core
+        function onPasswordServe(h, sbagliata, fatto, testo) { dialogo.password(h, sbagliata, fatto, testo) }
+        function onConfermaServe(testo, fatto) { dialogo.conferma(testo, fatto) }
+    }
     Connections { target: Core; function onVaiAChiesto() { if (!vaiA.visible) vaiA.apri(fin.mete()) } }
 
     Item {
@@ -202,9 +254,9 @@ Item {
         height: Core.alto(26)
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Core.c.inactive_line }
         Text {
-            anchors { left: parent.left; leftMargin: 224; right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: 3 }
+            anchors { left: parent.left; leftMargin: fin.stretta ? 0 : 224; right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: 3 }
             elide: Text.ElideRight
-            text: Core.errore
+            text: Core.errore || (fin.sezione !== "system" && fin.sezione !== "logs" ? Core.erroreSys : "")
             color: Core.c.critical
             font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
             MouseArea { anchors.fill: parent; onClicked: Core.errore = "" }

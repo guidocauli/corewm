@@ -302,7 +302,10 @@ Item {
                 suggerimento: Core.tr(pannello.scelto && pannello.scelto.maintenance ? "ui.sugg_host_manutenzione_off" : "ui.sugg_host_manutenzione_on")
                 onPremuto: if (pannello.scelto) Core.alternaManutenzione(pannello.scelto)
             }
-            Item { width: piede.lato; height: 1 }
+            Azione {
+                icona: "host-act-monitor"; suggerimento: Core.tr("ui.sugg_host_monarch")
+                onPremuto: if (pannello.scelto) Core.apriMonarchHost(pannello.scelto.name)
+            }
             Azione {
                 icona: "host-act-new"; perHost: false; suggerimento: Core.tr("ui.sugg_host_nuovo")
                 onPremuto: Core.apriImpostazioni("host")

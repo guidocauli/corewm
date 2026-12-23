@@ -1,13 +1,19 @@
 #!/bin/sh
 # corewm-monarch — Monarch, risorse, processi, servizi, inventario e scenari di Core:WM
 # Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
-#   corewm-monarch [system|processes|services|sensors|inventory|scenarios]
+#   corewm-monarch [--host HOST] [system|processes|services|sensors|logs|inventory|scenarios]
 #   corewm-monarch space [DIR]          analisi dello spazio occupato
 case "$1" in
     -h|--help) echo "corewm-monarch — Guido Cauli <guido.cauli@gmail.com>"
-               echo "usage: corewm-monarch [system|processes|services|sensors|inventory|scenarios]"
+               echo "usage: corewm-monarch [--host HOST] [system|processes|services|sensors|logs|inventory|scenarios]"
                echo "       corewm-monarch space [DIR]"; exit 0 ;;
     -v|--version) echo "corewm-monarch @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
+esac
+# le risorse o i log di un host dell'inventario, via ssh
+NOMEHOST=""
+case "$1" in
+    --host) [ -n "$2" ] || { echo "corewm-monarch: --host HOST" >&2; exit 2; }; NOMEHOST="$2"; shift 2 ;;
+    --host=*) NOMEHOST="${1#--host=}"; shift ;;
 esac
 QML="${COREWM_MONARCH_QML:-@QML@}"
 : "${COREWM_CTL:=@CTL@}"
@@ -27,9 +33,13 @@ if [ "$1" = space ] && qs ipc -p "$QML/shell.qml" call monarch space "$SPAZIO" >
     "$COREWM_CTL" window-focus --app corewm-monarch >/dev/null 2>&1
     exit 0
 fi
-if [ "$1" != space ] && qs ipc -p "$QML/shell.qml" call monarch open "${1:-}" >/dev/null 2>&1; then
+if [ -n "$NOMEHOST" ] && [ "$1" != space ] && qs ipc -p "$QML/shell.qml" call monarch host "$NOMEHOST" "${1:-}" >/dev/null 2>&1; then
     "$COREWM_CTL" window-focus --app corewm-monarch >/dev/null 2>&1
     exit 0
 fi
-export COREWM_CTL MONARCH_SEZIONE="${1:-}" MONARCH_SPAZIO="$SPAZIO"
+if [ "$1" != space ] && [ -z "$NOMEHOST" ] && qs ipc -p "$QML/shell.qml" call monarch open "${1:-}" >/dev/null 2>&1; then
+    "$COREWM_CTL" window-focus --app corewm-monarch >/dev/null 2>&1
+    exit 0
+fi
+export COREWM_CTL MONARCH_HOST="$NOMEHOST" MONARCH_SEZIONE="${1:-}" MONARCH_SPAZIO="$SPAZIO"
 exec qs -p "$QML/shell.qml"

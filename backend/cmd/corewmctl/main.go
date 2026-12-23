@@ -131,7 +131,7 @@ func processoLegato(rest []string) bool {
 	case "fm-serve", "notify-sources", "notif-store":
 		return true
 	case "monarch":
-		if len(rest) > 1 && rest[1] == "du-serve" {
+		if len(rest) > 1 && (rest[1] == "du-serve" || rest[1] == "logs-serve") {
 			return true
 		}
 	}
@@ -1136,7 +1136,7 @@ func run(cmd string, args []string) error {
 		return nil
 
 	case "monarch":
-		return cmdMonarch(args)
+		return cmdMonarch(dir, args)
 
 	case "fonts":
 		return cmdFonts(dir, args)

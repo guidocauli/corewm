@@ -14,7 +14,8 @@ Item {
     property bool soloMiei: false
     property int scelto: 0
     property bool comeRoot: false
-    readonly property string io: Quickshell.env("USER") || ""
+    readonly property string io: Core.host && Core.hostDef && Core.hostDef.user ? Core.hostDef.user : Quickshell.env("USER") || ""
+    Connections { target: Core; function onHostChanged() { pag.scelto = 0 } }
 
     readonly property var elenco: {
         const s = Core.sys
@@ -51,7 +52,9 @@ Item {
     function vaiBriciola(i) { if (i < 0) scelto = 0 }
     function segnale(sig) {
         if (!proc) return
-        Core.esegui(["monarch", "signal", String(proc.pid), sig].concat(comeRoot ? ["--root"] : []))
+        const ferma = sig === "TERM" || sig === "KILL" || sig === "STOP"
+        Core.esegiSuHost(["signal", String(proc.pid), sig].concat(comeRoot ? ["--root"] : []), null,
+            ferma ? Core.tr("ui.mo_conferma_segnale", sig, proc.pid + " · " + proc.name, Core.host) : "")
     }
 
     // --- testa: filtro e opzioni ---
@@ -200,11 +203,11 @@ Item {
                 implicitHeight: Core.alto(30); implicitWidth: 44; dimensione: 12
                 accento: !!pag.proc && pag.proc.nice === modelData
                 testo: (modelData > 0 ? "+" : "") + modelData
-                onPremuto: if (pag.proc) Core.esegui(["monarch", "renice", String(pag.proc.pid), String(modelData)].concat(pag.comeRoot || modelData < pag.proc.nice ? ["--root"] : []))
+                onPremuto: if (pag.proc) Core.esegiSuHost(["renice", String(pag.proc.pid), String(modelData)].concat(pag.comeRoot || modelData < pag.proc.nice ? ["--root"] : []))
             }
         }
         Interruttore {
-            testo: Core.tr("ui.mo_come_root")
+            testo: Core.tr(Core.host ? "ui.mo_come_root_sudo" : "ui.mo_come_root")
             acceso: pag.comeRoot
             onCambiato: v => pag.comeRoot = v
         }

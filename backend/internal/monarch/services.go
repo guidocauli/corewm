@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"corewm/internal/remoto"
 )
 
 // Service: un'unità .service.
@@ -27,30 +29,23 @@ type Service struct {
 	Enabled     string `json:"enabled"`
 }
 
-func systemctl(ctx context.Context, user bool, args ...string) ([]byte, error) {
+func systemctl(ctx context.Context, h *remoto.Host, user bool, args ...string) ([]byte, error) {
 	if user {
 		args = append([]string{"--user"}, args...)
 	}
 	c, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(c, "systemctl", append(args, "--no-pager")...)
-	out, err := cmd.Output()
-	if err != nil {
-		if ee, ok := err.(*exec.ExitError); ok && len(ee.Stderr) > 0 {
-			return out, fmt.Errorf("%s", strings.TrimSpace(string(ee.Stderr)))
-		}
-	}
-	return out, err
+	return h.Esegui(c, append(append([]string{"systemctl"}, args...), "--no-pager")...)
 }
 
 // Services: le unità .service caricate e quelle installate.
-func Services(ctx context.Context, user bool) ([]Service, error) {
-	if _, err := exec.LookPath("systemctl"); err != nil {
+func Services(ctx context.Context, h *remoto.Host, user bool) ([]Service, error) {
+	if _, err := exec.LookPath("systemctl"); err != nil && !h.Remoto() {
 		return nil, fmt.Errorf("systemctl not found")
 	}
 	byName := map[string]*Service{}
 	// unità caricate (con lo stato)
-	if b, err := systemctl(ctx, user, "list-units", "--type=service", "--all", "--output=json"); err == nil && len(b) > 0 {
+	if b, err := systemctl(ctx, h, user, "list-units", "--type=service", "--all", "--output=json"); err == nil && len(b) > 0 {
 		var l []struct {
 			Unit, Load, Active, Sub, Description string
 		}
@@ -59,12 +54,12 @@ func Services(ctx context.Context, user bool) ([]Service, error) {
 				byName[u.Unit] = &Service{Name: u.Unit, Description: u.Description, Load: u.Load, Active: u.Active, Sub: u.Sub}
 			}
 		}
-	} else if err != nil && !strings.Contains(err.Error(), "output") {
+	} else if err != nil && !strings.Contains(strings.ToLower(err.Error()), "output") {
 		return nil, err
 	}
 	if len(byName) == 0 {
 		// systemd senza --output=json: righe di testo
-		b, err := systemctl(ctx, user, "list-units", "--type=service", "--all", "--plain", "--no-legend")
+		b, err := systemctl(ctx, h, user, "list-units", "--type=service", "--all", "--plain", "--no-legend")
 		if err != nil {
 			return nil, err
 		}
@@ -76,7 +71,7 @@ func Services(ctx context.Context, user bool) ([]Service, error) {
 		}
 	}
 	// avvio automatico (anche delle unità non caricate)
-	if b, err := systemctl(ctx, user, "list-unit-files", "--type=service", "--plain", "--no-legend"); err == nil {
+	if b, err := systemctl(ctx, h, user, "list-unit-files", "--type=service", "--plain", "--no-legend"); err == nil {
 		for _, l := range strings.Split(string(b), "\n") {
 			f := strings.Fields(l)
 			if len(f) < 2 || strings.Contains(f[0], "@.") {
@@ -101,9 +96,9 @@ func Services(ctx context.Context, user bool) ([]Service, error) {
 // ServiceActions: le azioni ammesse.
 var ServiceActions = map[string]bool{"start": true, "stop": true, "restart": true, "reload": true, "enable": true, "disable": true}
 
-// ServiceDo esegue un'azione su un servizio (systemctl, polkit per quelli
-// di sistema).
-func ServiceDo(ctx context.Context, action, name string, user bool) error {
+// ServiceDo esegue un'azione su un servizio: qui con polkit per quelli di
+// sistema, su un host da root o con sudo.
+func ServiceDo(ctx context.Context, h *remoto.Host, password, action, name string, user bool) error {
 	if !ServiceActions[action] {
 		return fmt.Errorf("unknown action %q", action)
 	}
@@ -114,12 +109,18 @@ func ServiceDo(ctx context.Context, action, name string, user bool) error {
 	if action == "enable" || action == "disable" {
 		args = []string{action, "--now", name}
 	}
-	_, err := systemctl(ctx, user, args...)
+	if h.Remoto() && !user {
+		c, cancel := context.WithTimeout(ctx, 60*time.Second)
+		defer cancel()
+		_, err := h.EseguiRoot(c, password, append(append([]string{"systemctl"}, args...), "--no-pager")...)
+		return err
+	}
+	_, err := systemctl(ctx, h, user, args...)
 	return err
 }
 
 // Journal: le ultime righe del log del servizio.
-func Journal(ctx context.Context, name string, user bool, lines int) (string, error) {
+func Journal(ctx context.Context, h *remoto.Host, name string, user bool, lines int) (string, error) {
 	if name == "" || strings.HasPrefix(name, "-") {
 		return "", fmt.Errorf("invalid unit %q", name)
 	}
@@ -132,7 +133,7 @@ func Journal(ctx context.Context, name string, user bool, lines int) (string, er
 	}
 	c, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(c, "journalctl", args...).CombinedOutput()
+	out, err := h.Esegui(c, append([]string{"journalctl"}, args...)...)
 	if err != nil && len(out) == 0 {
 		return "", err
 	}

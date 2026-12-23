@@ -777,6 +777,8 @@ Singleton {
     function apriMonitor() { if (monitorMonarch) apriMonarch("system"); else esegui(["term", config.monitor]) }
     // Monarch: risorse, processi, servizi, inventario e scenari (sezione)
     function apriMonarch(sezione) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-monarch")].concat(sezione ? [sezione] : [])) }
+    // le risorse di un host, via ssh
+    function apriMonarchHost(nome) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-monarch"), "--host", nome, "system"]) }
     // Inti: temi ed editor dei temi (sezione, tema da aprire nell'editor)
     function apriInti(sezione, tema) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-inti")].concat(sezione ? [sezione] : []).concat(tema ? [tema] : [])) }
     // Morrigan, l'auditor di sicurezza: un programma a sé

@@ -23,6 +23,11 @@ Item {
     property Component extraSinistra: null     // sotto i gruppi
     property Component extraDettaglio: null    // nel pannello di destra, se extraAttivo
     property bool extraAttivo: false
+    // Monarch: guardare le risorse di un host e aprirne i log
+    property bool conMonitor: false
+    signal monitora(string nome)
+    signal apriLog(var nomi)
+    function viaSsh(h) { return !!h && (!h.protocol || h.protocol === "ssh" || h.protocol === "sftp") }
     signal sceltoHost()                        // un host o un host nuovo nel pannello
 
     // --- filtri, ordine, selezione -------------------------------------------
@@ -443,6 +448,11 @@ Item {
                 Pulsante { implicitHeight: Core.alto(26); dimensione: 10; contorno: true; colore: Core.c.maintenance; testo: Core.tr("ui.mo_inv_manut_si"); onPremuto: inv.manutenzione(inv.nomiSelezionati, true) }
                 Pulsante { implicitHeight: Core.alto(26); dimensione: 10; contorno: true; testo: Core.tr("ui.mo_inv_manut_no"); onPremuto: inv.manutenzione(inv.nomiSelezionati, false) }
                 Pulsante { implicitHeight: Core.alto(26); dimensione: 10; contorno: true; colore: Core.c.critical; testo: Core.tr("ui.mo_inv_elimina"); onPremuto: inv.chiediElimina(inv.nomiSelezionati) }
+                Pulsante {
+                    visible: inv.conMonitor
+                    implicitHeight: Core.alto(26); dimensione: 10; contorno: true; testo: Core.tr("ui.mo_inv_log")
+                    onPremuto: inv.apriLog(inv.nomiSelezionati.filter(n => inv.viaSsh(Core.hosts.find(h => h.name === n))))
+                }
                 Pulsante { implicitHeight: Core.alto(26); dimensione: 10; contorno: true; testo: Core.tr("ui.mo_inv_deseleziona"); onPremuto: inv.nessuno() }
             }
         }
@@ -696,6 +706,8 @@ Item {
                     topPadding: 4
                     Pulsante { implicitHeight: Core.alto(28); dimensione: 11; accento: true; testo: Core.tr("ui.mo_connetti"); onPremuto: inv.connetti(inv.host) }
                     Pulsante { implicitHeight: Core.alto(28); dimensione: 11; contorno: true; testo: Core.tr("ui.host_sftp"); onPremuto: Core.invEsegui(["sftp", inv.host.name]) }
+                    Pulsante { visible: inv.conMonitor && inv.viaSsh(inv.host); implicitHeight: Core.alto(28); dimensione: 11; contorno: true; testo: Core.tr("ui.mo_inv_risorse"); onPremuto: inv.monitora(inv.host.name) }
+                    Pulsante { visible: inv.conMonitor && inv.viaSsh(inv.host); implicitHeight: Core.alto(28); dimensione: 11; contorno: true; testo: Core.tr("ui.mo_inv_log"); onPremuto: inv.apriLog([inv.host.name]) }
                     Pulsante {
                         visible: Core.morrigan !== ""
                         implicitHeight: Core.alto(28); dimensione: 11; contorno: true

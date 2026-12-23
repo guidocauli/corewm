@@ -168,6 +168,62 @@ Singleton {
     // colore per livello d'uso (0-100)
     function coloreUso(p) { return p >= 90 ? c.critical : p >= 70 ? (c.maintenance || "#ffb020") : c.accent }
 
+    // --- la macchina che si guarda: questa ("") o un host via ssh -------------------
+    // Sistema, Processi, Servizi e Sensori mostrano quella; sull'host non si
+    // installa niente (corewmctl monarch … --host)
+    property string host: ""
+    readonly property var hostDef: hosts.find(h => h.name === host) || null
+    readonly property var argHost: host ? ["--host", host] : []
+    readonly property var hostSsh: hosts.filter(h => !h.protocol || h.protocol === "ssh" || h.protocol === "sftp")
+    readonly property color coloreHost: {
+        const h = hostDef
+        if (!h) return c.accent
+        if (h.color) return h.color
+        if (h.env_color) return h.env_color
+        return h.maintenance ? c.maintenance : h.environment === "production" ? c.production : c.accent
+    }
+    // un host da maneggiare con cura: fermare e riavviare chiede conferma
+    readonly property bool delicato: !!hostDef && (hostDef.environment === "production" || !!hostDef.env_confirm)
+    property string erroreSys: ""             // la connessione all'host non va
+    function scegliHost(n) {
+        if (n === host) return
+        host = n
+        sys = null; erroreSys = ""; errore = ""
+        storiaCpu = []; storiaMem = []; storiaRx = []; storiaTx = []; storiaLetti = []; storiaScritti = []; storiaCore = []
+        riavvioSys.stop(); riavvioSys.prove = 0
+        // se il processo di prima c'è, il nuovo parte quando è uscito (onExited)
+        if (procSys.running) procSys.running = false
+        else { procSys.per = n; procSys.running = true }
+    }
+
+    // --- password di sudo su un host: in memoria, per cinque minuti ------------------
+    property var _password: ({})
+    Timer { id: scordaPassword; interval: 300000; onTriggered: root._password = ({}) }
+    signal passwordServe(string host, bool sbagliata, var fatto, string testo)
+    signal confermaServe(string testo, var fatto)
+    // un'azione sulla macchina che si guarda; con cura: true chiede conferma
+    // sugli host di produzione
+    function esegiSuHost(argv, poi, cura) {
+        const h = host
+        const vai = () => _suHost(h, argv, poi)
+        if (cura && delicato) confermaServe(cura, vai); else vai()
+    }
+    function _suHost(h, argv, poi) {
+        const pw = h ? _password[h] || "" : ""
+        const cmd = ["monarch"].concat(argv, h ? ["--host", h] : [], pw ? ["--password-stdin"] : [])
+        const p = cAzione.createObject(root, { command: [ctl].concat(cmd), dati: pw, poi: function (c) {
+            p.destroy()
+            if (c === 77 || c === 78) {
+                errore = ""
+                const m = Object.assign({}, _password); delete m[h]; _password = m
+                passwordServe(h, c === 78, x => { const n = Object.assign({}, _password); n[h] = x; _password = n; scordaPassword.restart(); _suHost(h, argv, poi) }, "")
+                return
+            }
+            if (poi) poi(c)
+        } })
+        p.running = true
+    }
+
     // --- stato della macchina --------------------------------------------------
     property var sys: null
     readonly property int punti: 120          // due minuti di storia
@@ -182,12 +238,19 @@ Singleton {
     function aggiungi(l, v) { const x = l.length >= punti ? l.slice(1) : l.slice(); x.push(v); return x }
     Process {
         id: procSys
-        command: [root.ctl, "--json", "monarch", "sys", "--follow", "--procs", "--interval", "1"]
+        property string per: ""               // l'host di questo processo
+        property int righe: 0
+        command: [root.ctl, "--json", "monarch", "sys", "--follow", "--procs", "--interval", per ? "3" : "1"].concat(per ? ["--host", per] : [])
         running: true
+        onStarted: righe = 0
         stdout: SplitParser {
             onRead: riga => {
                 let s
                 try { s = JSON.parse(riga) } catch (e) { return }
+                if (procSys.per !== root.host) return
+                procSys.righe++
+                root.erroreSys = ""
+                riavvioSys.prove = 0
                 root.sys = s
                 root.storiaCpu = root.aggiungi(root.storiaCpu, s.cpu.total)
                 root.storiaMem = root.aggiungi(root.storiaMem, s.memory.total ? 100 * s.memory.used / s.memory.total : 0)
@@ -205,15 +268,35 @@ Singleton {
                 root.giro++
             }
         }
-        stderr: StdioCollector { onStreamFinished: if (text.trim()) root.errore = text.trim().replace(/^corewmctl:\s*/, "") }
-        onExited: riavvioSys.start()
+        stderr: StdioCollector {
+            onStreamFinished: {
+                const t = text.trim().replace(/^corewmctl:\s*/, "")
+                if (!t) return
+                if (procSys.per) { if (procSys.per === root.host) root.erroreSys = t } else root.errore = t
+            }
+        }
+        onExited: {
+            // cambiato host nel frattempo: subito quello nuovo
+            if (per !== root.host) { per = root.host; Qt.callLater(() => { procSys.running = true }) }
+            else riavvioSys.start()
+        }
     }
-    Timer { id: riavvioSys; interval: 2000; onTriggered: procSys.running = true }
+    // un host che non risponde si riprova sempre più di rado
+    Timer {
+        id: riavvioSys
+        property int prove: 0
+        interval: procSys.per ? Math.min(60000, 3000 * Math.pow(2, prove)) : 2000
+        onTriggered: { prove++; procSys.per = root.host; procSys.running = true }
+    }
+    function riprovaHost() { riavvioSys.prove = 0; riavvioSys.stop(); procSys.per = host; procSys.running = true }
 
     // --- comandi con l'esito: errore o niente ------------------------------------
     component Azione: Process {
         id: az
         property var poi: null
+        property string dati: ""              // su stdin (la password)
+        stdinEnabled: dati !== ""
+        onStarted: if (dati) { write(dati + "\n"); dati = "" }
         stderr: StdioCollector {
             onStreamFinished: if (text.trim()) root.errore = text.trim().replace(/^corewmctl:\s*/, "")
         }

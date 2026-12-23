@@ -7,6 +7,7 @@ package monarch
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -16,6 +17,9 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
+
+	"corewm/internal/remoto"
 )
 
 // Proc: un processo.
@@ -98,14 +102,19 @@ func (r *Reader) readProcs(dt float64, first bool) []Proc {
 	r.procs = map[int]uint64{}
 	units := r.units
 	r.units = map[int]unitInfo{}
-	dirs, _ := os.ReadDir(r.path("proc"))
+	tick, pagina, nome := clkTck, pageSize, userName
+	h, remoto := r.f.(*lontano)
+	if remoto {
+		tick, pagina, nome = h.clk, h.pagina, h.utente
+	}
+	dirs := r.f.glob("proc/[0-9]*")
 	out := make([]Proc, 0, len(dirs))
 	for _, d := range dirs {
-		pid, err := strconv.Atoi(d.Name())
+		pid, err := strconv.Atoi(filepath.Base(d))
 		if err != nil {
 			continue
 		}
-		base := "proc/" + d.Name() + "/"
+		base := d + "/"
 		st := r.read(base + "stat")
 		// il nome sta tra parentesi e può contenere spazi
 		i, j := bytes.IndexByte(st, '('), bytes.LastIndexByte(st, ')')
@@ -121,13 +130,13 @@ func (r *Reader) readProcs(dt float64, first bool) []Proc {
 		ticks := num(f[11]) + num(f[12])
 		p.Nice, _ = strconv.Atoi(f[16])
 		p.Threads, _ = strconv.Atoi(f[17])
-		p.Start = fnum(f[19]) / clkTck
+		p.Start = fnum(f[19]) / tick
 		r.procs[pid] = ticks
 		if old, ok := prev[pid]; ok && !first && ticks >= old {
-			p.CPU = float64(ticks-old) / clkTck / dt * 100
+			p.CPU = float64(ticks-old) / tick / dt * 100
 		}
 		if m := strings.Fields(string(r.read(base + "statm"))); len(m) > 1 {
-			p.RSS = num(m[1]) * pageSize
+			p.RSS = num(m[1]) * pagina
 		}
 		cmd := r.read(base + "cmdline")
 		// argomenti separati da NUL; a capo e tabulazioni dentro gli argomenti
@@ -141,7 +150,7 @@ func (r *Reader) readProcs(dt float64, first bool) []Proc {
 		for _, l := range strings.Split(string(r.read(base+"status")), "\n") {
 			if strings.HasPrefix(l, "Uid:") {
 				if u := strings.Fields(l); len(u) > 1 {
-					p.User = userName(u[1])
+					p.User = nome(u[1])
 				}
 				break
 			}
@@ -150,7 +159,14 @@ func (r *Reader) readProcs(dt float64, first bool) []Proc {
 		if u, ok := units[pid]; ok && u.start == p.Start {
 			p.Unit, p.UserUnit = u.unit, u.user
 		} else {
-			p.Unit, p.UserUnit = UnitOf(string(r.read(base + "cgroup")))
+			cg := r.read(base + "cgroup")
+			p.Unit, p.UserUnit = UnitOf(string(cg))
+			// da un host arriva dopo un po': finché manca si riprova
+			ok = len(cg) > 0 || !remoto
+			if !ok {
+				out = append(out, p)
+				continue
+			}
 		}
 		r.units[pid] = unitInfo{p.Start, p.Unit, p.UserUnit}
 		out = append(out, p)
@@ -163,10 +179,13 @@ var Signals = map[string]syscall.Signal{"TERM": syscall.SIGTERM, "KILL": syscall
 	"INT": syscall.SIGINT, "STOP": syscall.SIGSTOP, "CONT": syscall.SIGCONT, "USR1": syscall.SIGUSR1, "USR2": syscall.SIGUSR2}
 
 // Signal manda sig a pid; asRoot passa da pkexec (processi di altri utenti).
-func Signal(pid int, sig string, asRoot bool) error {
+func Signal(ctx context.Context, h *remoto.Host, password string, pid int, sig string, asRoot bool) error {
 	s, ok := Signals[strings.ToUpper(sig)]
 	if !ok || pid <= 1 {
 		return fmt.Errorf("invalid signal or pid: %s %d", sig, pid)
+	}
+	if h.Remoto() {
+		return suHost(ctx, h, password, asRoot, "kill", "-s", strings.ToUpper(sig), strconv.Itoa(pid))
 	}
 	if asRoot {
 		return pkexec("kill", "-s", strings.ToUpper(sig), strconv.Itoa(pid))
@@ -175,14 +194,29 @@ func Signal(pid int, sig string, asRoot bool) error {
 }
 
 // Renice cambia la priorità (-20…19); abbassare il nice serve a root.
-func Renice(pid, nice int, asRoot bool) error {
+func Renice(ctx context.Context, h *remoto.Host, password string, pid, nice int, asRoot bool) error {
 	if pid <= 1 || nice < -20 || nice > 19 {
 		return fmt.Errorf("invalid pid or priority: %d %d", pid, nice)
+	}
+	if h.Remoto() {
+		return suHost(ctx, h, password, asRoot, "renice", "-n", strconv.Itoa(nice), "-p", strconv.Itoa(pid))
 	}
 	if asRoot {
 		return pkexec("renice", "-n", strconv.Itoa(nice), "-p", strconv.Itoa(pid))
 	}
 	return syscall.Setpriority(syscall.PRIO_PROCESS, pid, nice)
+}
+
+func suHost(ctx context.Context, h *remoto.Host, password string, asRoot bool, argv ...string) error {
+	c, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	if asRoot {
+		_, err := h.EseguiRoot(c, password, argv...)
+		return err
+	}
+	// «kill» da solo può essere solo un comando interno della shell
+	_, err := h.Esegui(c, append([]string{"sh", "-c", `"$@"`, "sh"}, argv...)...)
+	return err
 }
 
 func pkexec(args ...string) error {

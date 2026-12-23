@@ -18,10 +18,12 @@ Flickable {
         spacing: 14
         Testo {
             visible: !pag.s
-            text: Core.tr("ui.mo_in_lettura")
-            color: Core.c.dim_text
+            width: parent.width; wrapMode: Text.Wrap
+            text: Core.erroreSys ? Core.erroreSys : Core.host ? Core.tr("ui.mo_host_connessione", Core.host) : Core.tr("ui.mo_in_lettura")
+            color: Core.erroreSys ? Core.c.critical : Core.c.dim_text
             font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
+        Pulsante { visible: !pag.s && Core.erroreSys !== ""; implicitHeight: Core.alto(30); dimensione: 12; testo: Core.tr("ui.mo_host_riprova"); onPremuto: Core.riprovaHost() }
         Flow {
             visible: !!pag.s
             width: pag.width
@@ -159,7 +161,7 @@ Flickable {
             visible: !!pag.s
             width: parent.width; height: tFs.height
             Titoletto { id: tFs; width: parent.width; testo: "ui.mo_filesystem" }
-            Collegamento { visible: parent.width > width + 130; anchors { right: parent.right; top: parent.top; topMargin: 8 } testo: Core.tr("ui.mo_link_spazio"); onPremuto: Core.naviga("system", { spazio: "" }, null) }
+            Collegamento { visible: !Core.host && parent.width > width + 130; anchors { right: parent.right; top: parent.top; topMargin: 8 } testo: Core.tr("ui.mo_link_spazio"); onPremuto: Core.naviga("system", { spazio: "" }, null) }
         }
         Flow {
             visible: !!pag.s
@@ -177,6 +179,7 @@ Flickable {
                     testo: (areaFs.containsMouse ? Core.tr("ui.mo_du_analizza") + " ›  " : "") + Core.misura(modelData.used) + " / " + Core.misura(modelData.total)
                     MouseArea {
                         id: areaFs
+                        enabled: !Core.host        // l'analisi è solo di questa macchina
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor

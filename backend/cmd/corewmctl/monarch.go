@@ -8,12 +8,17 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"corewm/internal/i18n"
 	"corewm/internal/monarch"
+	"corewm/internal/remoto"
 )
 
 func hasFlag(args []string, f string) bool {
@@ -34,20 +39,106 @@ func flagValue(args []string, f string, def string) string {
 	return def
 }
 
-func cmdMonarch(args []string) error {
-	if err := atLeast(args, 1, "monarch sys|signal|renice|services|service|journal|du-serve"); err != nil {
+// hostMonarch: l'host di --host e la password di sudo (--password-stdin), e
+// gli argomenti senza di loro, dovunque fossero. Un --host senza nome è un
+// errore: il comando non deve finire su questa macchina.
+func hostMonarch(dir string, args []string) (*remoto.Host, string, []string, error) {
+	nome, pw := "", ""
+	var resto []string
+	for i := 0; i < len(args); i++ {
+		n, uguale := strings.CutPrefix(args[i], "--host=")
+		switch {
+		case args[i] == "--host" || uguale:
+			if !uguale && i+1 < len(args) {
+				i++
+				n = args[i]
+			}
+			if n == "" || !uguale && strings.HasPrefix(n, "-") {
+				return nil, "", nil, i18n.Errorf("--host needs a host name")
+			}
+			nome = n
+		case args[i] == "--password-stdin":
+			b, err := io.ReadAll(io.LimitReader(os.Stdin, 4096))
+			if err != nil {
+				return nil, "", nil, err
+			}
+			pw = strings.TrimRight(string(b), "\r\n")
+		default:
+			resto = append(resto, args[i])
+		}
+	}
+	h, err := remoto.Apri(dir, nome)
+	return h, pw, resto, err
+}
+
+// conSudo: gli errori della password hanno un codice loro (la finestra la
+// chiede): 77 serve, 78 sbagliata
+func conSudo(err error) error {
+	code := 0
+	switch {
+	case errors.Is(err, remoto.ErrServePassword):
+		code = 77
+	case errors.Is(err, remoto.ErrPassword):
+		code = 78
+	default:
+		return err
+	}
+	fmt.Fprintln(os.Stderr, "corewmctl: "+i18n.Msg(err.Error()))
+	os.Exit(code)
+	return nil
+}
+
+func cmdMonarch(dir string, args []string) error {
+	if err := atLeast(args, 1, "monarch sys|signal|renice|services|service|journal|du-serve|logs-serve [--host HOST]"); err != nil {
 		return err
 	}
 	ctx := context.Background()
-	rest := args[1:]
 	switch args[0] {
 	case "du-serve":
 		return duServe()
+	case "logs-serve":
+		return logsServe(dir)
+	}
+	h, pw, rest, err := hostMonarch(dir, args[1:])
+	if err != nil {
+		return err
+	}
+	switch args[0] {
 
 	case "sys":
-		// sys [--follow] [--interval S] [--procs]: una riga JSON per lettura
-		r := monarch.NewReader("")
+		// sys [--follow] [--interval S] [--procs] [--host HOST]: una riga JSON
+		// per lettura
 		procs := hasFlag(rest, "--procs")
+		if h.Remoto() {
+			iv, _ := strconv.ParseFloat(flagValue(rest, "--interval", "3"), 64)
+			follow, n := hasFlag(rest, "--follow"), 0
+			if !follow {
+				iv = 1
+			}
+			enc := json.NewEncoder(os.Stdout)
+			fine := errors.New("fine")
+			err := monarch.SysRemoto(ctx, h, iv, procs, func(s monarch.Snapshot) error {
+				// da sola la prima lettura non ha i valori al secondo
+				if n++; !follow {
+					if n < 2 {
+						return nil
+					}
+					if err := printJSON(s); err != nil {
+						return err
+					}
+					return fine
+				}
+				if enc.Encode(s) != nil {
+					return fine // la pipe si è chiusa
+				}
+				return nil
+			})
+			if errors.Is(err, fine) {
+				return nil
+			}
+			return err
+		}
+		r := monarch.NewReader("")
 		if !hasFlag(rest, "--follow") {
 			r.Read(ctx, false)
 			time.Sleep(500 * time.Millisecond)
@@ -75,7 +166,7 @@ func cmdMonarch(args []string) error {
 		if err != nil {
 			return i18n.E("cli.invalid_number", rest[0])
 		}
-		return monarch.Signal(pid, rest[1], hasFlag(rest, "--root"))
+		return conSudo(monarch.Signal(ctx, h, pw, pid, rest[1], hasFlag(rest, "--root")))
 
 	case "renice":
 		if err := atLeast(rest, 2, "monarch renice PID NICE [--root]"); err != nil {
@@ -86,10 +177,10 @@ func cmdMonarch(args []string) error {
 		if err1 != nil || err2 != nil {
 			return i18n.E("cli.invalid_number", rest[0]+" "+rest[1])
 		}
-		return monarch.Renice(pid, n, hasFlag(rest, "--root"))
+		return conSudo(monarch.Renice(ctx, h, pw, pid, n, hasFlag(rest, "--root")))
 
 	case "services":
-		l, err := monarch.Services(ctx, hasFlag(rest, "--user"))
+		l, err := monarch.Services(ctx, h, hasFlag(rest, "--user"))
 		if err != nil {
 			return err
 		}
@@ -99,14 +190,14 @@ func cmdMonarch(args []string) error {
 		if err := atLeast(rest, 2, "monarch service ACTION NAME [--user]"); err != nil {
 			return err
 		}
-		return monarch.ServiceDo(ctx, rest[0], rest[1], hasFlag(rest, "--user"))
+		return conSudo(monarch.ServiceDo(ctx, h, pw, rest[0], rest[1], hasFlag(rest, "--user")))
 
 	case "journal":
 		if err := atLeast(rest, 1, "monarch journal NAME [--user] [--lines N]"); err != nil {
 			return err
 		}
 		n, _ := strconv.Atoi(flagValue(rest, "--lines", "300"))
-		t, err := monarch.Journal(ctx, rest[0], hasFlag(rest, "--user"), n)
+		t, err := monarch.Journal(ctx, h, rest[0], hasFlag(rest, "--user"), n)
 		if err != nil {
 			return err
 		}

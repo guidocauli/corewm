@@ -30,6 +30,9 @@ Item {
         extraDettaglio: cRexDettaglio
         extraAttivo: !!pag.rexScelto
         onSceltoHost: pag.rexScelto = null
+        conMonitor: true
+        onMonitora: n => { Core.scegliHost(n); Core.naviga("system", null, null) }
+        onApriLog: l => { if (l.length) Core.naviga("logs", null, { host: l }) }
     }
 
     // --- RexDesk ---------------------------------------------------------------------
