@@ -268,7 +268,7 @@ Scenari, temi e lingue
   system time|timezones|time-set|locale|locale-set|keymap-set|users|user-add|user-del|user-admin|user-password|user-name …
                                 data e ora, lingua, utenti del sistema (gli utenti con pkexec)
   edit read|write|hash [--host HOST] FILE
-  edit list [--host HOST] [DIR]  |  edit find|search < JSON
+  edit list [--host HOST] [DIR]  |  edit find|search|diff < JSON
                                 legge e scrive i file di testo per Core:Edit, in locale o su un host via ssh
   bt [status|scan|pair|connect|disconnect|remove|trust|power|audio] …
                                 Bluetooth su BlueZ: ricerca, abbinamento, dispositivi, uscita audio
@@ -3131,6 +3131,27 @@ ed_gia_aperto = "Il file è già aperto in un'altra scheda."
 ed_configurazione = "Configurazione"
 ed_tieni_mie = "Tieni le mie"
 ed_vai_riga = "Vai alla riga (1-%d), anche riga:colonna"
+ed_menu_strumenti = "Strumenti"
+ed_m_acapo = "A capo automatico"
+ed_m_anteprima = "Anteprima Markdown affiancata"
+ed_m_solo_anteprima = "Solo anteprima Markdown"
+ed_m_confronta = "Confronta due schede"
+ed_d_con = "Confronta con"
+ed_d_con_corrente = "Confronta con la scheda corrente"
+ed_d_file = "File…"
+ed_d_dopo = "Differenza successiva"
+ed_d_prima = "Differenza precedente"
+ed_d_destra = "Porta la differenza a destra"
+ed_d_sinistra = "Porta la differenza a sinistra"
+ed_d_scambia = "Scambia i lati"
+ed_d_chiudi = "Chiudi il confronto"
+ed_d_uguali = "Nessuna differenza"
+ed_d_spazi = "Ignora spazi e righe vuote"
+ed_d_maiuscole = "Ignora maiuscole e minuscole"
+ed_md_vuoto = "Niente da mostrare"
+ed_md_testo = "Testo"
+ed_md_diviso = "Testo e anteprima"
+ed_md_anteprima = "Anteprima"
 file_questo_computer = "Questo computer"
 file_host_attesa = "Collegamento a %s…"
 file_host_errore = "L'host non risponde"

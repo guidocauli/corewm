@@ -467,3 +467,37 @@ function html(id, r, stato, colori) {
     }
     return { html: o, stato: aStr(p.stato) }
 }
+
+// le colonne [c0, c1) di una riga già divisa in pezzi, in HTML; i tab si
+// espandono dall'inizio della fetta, come fa il campo di testo quando la
+// riga va a capo
+function fetta(pz, c0, c1, tab, colori) {
+    let o = "", i = 0, col = 0
+    for (const x of pz) {
+        const da = Math.max(c0, i), a = Math.min(c1, i + x[1].length)
+        if (a > da) {
+            const t = x[1].slice(da - i, a - i)
+            let s = ""
+            for (const ch of t) {
+                if (ch === "\t") { const n = tab - col % tab; s += " ".repeat(n); col += n }
+                else { s += ch; col += ch.length }
+            }
+            const c = colori[x[0]]
+            o += c ? '<span style="color:' + c + '">' + esc(s) + "</span>" : esc(s)
+        }
+        i += x[1].length
+        if (i >= c1) break
+    }
+    return o
+}
+
+// il linguaggio di un recinto di codice (```bash, ```yml…)
+function daNome(n) {
+    n = n.toLowerCase()
+    const altri = { bash: "sh", shell: "sh", zsh: "sh", console: "sh", py: "python", golang: "go", javascript: "js", ts: "js", typescript: "js", jsx: "js", tsx: "js", qml: "js",
+                    "c++": "c", cpp: "c", h: "c", rs: "rust", yml: "yaml", html: "xml", svg: "xml", md: "markdown", patch: "diff", dockerfile: "docker", makefile: "make", systemd: "ini", desktop: "ini", pl: "perl" }
+    if (L[n]) return n
+    if (altri[n] && L[altri[n]]) return altri[n]
+    for (const k in L) if (L[k].nome.toLowerCase() === n) return k
+    return "testo"
+}

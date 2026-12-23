@@ -60,7 +60,7 @@ endif
 test:
 	sh tests/comuni.sh
 	python3 tests/handy_test.py
-	@if command -v node >/dev/null 2>&1; then node tests/sintassi_test.js; else echo "sintassi: node non c'è, prova saltata"; fi
+	@if command -v node >/dev/null 2>&1; then node tests/sintassi_test.js && node tests/markdown_test.js; else echo "sintassi: node non c'è, prova saltata"; fi
 	bash tests/morrigan.sh
 	cd backend && go vet ./... && go test ./...
 	@if command -v cargo >/dev/null; then cd compositor && cargo test --quiet; \

@@ -1,8 +1,7 @@
 // Core:Edit — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 //
-// Il testo di una scheda. Niente a capo automatico: le righe vanno avanti a
-// destra (si scorre con Maiusc+rotella), così ogni riga è alta uguale e i
-// colori si fanno solo per le righe che si vedono:
+// Il testo di una scheda. Tutte le righe sullo schermo sono alte uguale e i
+// colori si fanno solo per quelle che si vedono:
 //  - sotto il campo di testo (trasparente) c'è un Text con le sole righe
 //    visibili colorate, spostato alla prima di esse;
 //  - lo stato fra una riga e l'altra (commenti a blocco, stringhe su più
@@ -15,11 +14,17 @@
 // rientro, Home va al primo carattere, Ctrl+/ commenta, Ctrl+D duplica,
 // Ctrl+Maiusc+K cancella la riga, Alt+↑ Alt+↓ spostano le righe (gli altri
 // in tasto()).
+// Con l'a capo automatico (Core.ui.wrap) una riga del testo sono più righe
+// sullo schermo: dove si spezza lo decide il campo di testo, e i pezzi
+// colorati si tagliano lì (visive()). Una «riga» è sempre quella del testo;
+// posRiga, yRiga e rigaDi passano da una all'altra. Oltre i 2 MB non va a
+// capo.
 // Sopra al testo, sempre solo per le righe visibili: le occorrenze trovate
 // (da Ricerca), le altre occorrenze della parola selezionata, la parentesi
 // corrispondente, gli spazi e i tab; a sinistra i segnalibri.
 // Ogni modifica è un solo passo di Annulla.
 import QtQuick
+import Quickshell
 import "Sintassi.js" as Sintassi
 
 Item {
@@ -40,8 +45,65 @@ Item {
     // trasparente (cambiargli colore lascia la prima riga col colore vecchio)
     readonly property bool colori: te.length <= limiteColori && lingua !== "testo"
     readonly property int margine: 10
+    // --- a capo automatico: righe del testo e righe sullo schermo ----------------------
+    readonly property bool avvolgi: !!Core.ui.wrap && te.length <= limiteColori
+    onAvvolgiChanged: { _cache = {}; _nCache = 0; tAgg.restart(); Qt.callLater(centraSeFuori) }
+    // dove comincia ogni riga (null: da rifare); in un oggetto, perché chi
+    // le legge in un binding non deve dipendere dalla memoria
+    readonly property var _memo: ({ inizi: null })
+    function inizi() {
+        if (_memo.inizi) return _memo.inizi
+        const t = te.text, l = [0]
+        for (let i = t.indexOf("\n"); i >= 0; i = t.indexOf("\n", i + 1)) l.push(i + 1)
+        return _memo.inizi = l
+    }
+    // quante righe ha il testo
+    function quanteRighe() { return avvolgi ? inizi().length : te.lineCount }
+    property int nRighe: 1
+    // la posizione in cui comincia la riga n (da 0)
+    function posRiga(n) { return avvolgi ? inizi()[Math.max(0, Math.min(n, inizi().length - 1))] : te.positionAt(0, n * lh + lh / 2) }
+    // la riga (da 0) di una posizione
+    function rigaDi(p) {
+        if (!avvolgi) return Math.round(te.positionToRectangle(p).y / lh)
+        const l = inizi()
+        let lo = 0, hi = l.length
+        while (lo < hi) { const h = (lo + hi) >> 1; if (l[h] <= p) lo = h + 1; else hi = h }
+        return lo - 1
+    }
+    // dove sta la riga n, nelle coordinate del campo (n = quante: la fine)
+    function yRiga(n) {
+        if (!avvolgi) return n * lh
+        return n >= inizi().length ? te.contentHeight : te.positionToRectangle(inizi()[Math.max(0, n)]).y
+    }
+    // la riga a una y, con la frazione
+    function rigaAllaY(y) {
+        if (!avvolgi) return Math.max(0, Math.min(te.lineCount, y / lh))
+        if (y >= te.contentHeight) return inizi().length
+        const n = rigaDi(te.positionAt(0, Math.max(0, y))), a = yRiga(n), b = yRiga(n + 1)
+        return n + Math.max(0, Math.min(1, (y - a) / Math.max(1, b - a)))
+    }
+    // le righe sullo schermo: riga del testo n, colonne [c0, c1) di quella
+    function visive() {
+        const I = inizi(), out = [], tot = te.lineCount
+        for (let k = Math.min(prima, tot - 1); k <= Math.min(ultima, tot - 1); k++) {
+            const p = te.positionAt(0, k * lh + lh / 2), n = rigaDi(p)
+            const dopo = k + 1 < tot ? te.positionAt(0, (k + 1) * lh + lh / 2) : te.length
+            const fine = n + 1 < I.length ? I[n + 1] - 1 : te.length
+            out.push({ n: n, da: I[n], c0: p - I[n], c1: Math.max(p, Math.min(dopo, fine)) - I[n], fine: fine })
+        }
+        return out
+    }
+    property string numeri: ""         // i numeri di riga con l'a capo
+    // la larghezza segue la finestra solo se la scheda si vede: rifare gli a
+    // capo di tutte le schede a ogni passo del ridimensionamento costa
+    property real _larga: 100
+    function _allarga() { if (visible && fl.width > 0) _larga = fl.width - margine * 2 }
     readonly property int corpo: Core.ui.font_size || 15
     signal cursoreSpostato()
+    signal preso()                     // il fuoco è arrivato qui
+    signal scorso()                    // la vista si è mossa
+    readonly property alias vista: fl
+    readonly property real alto: fl.height
     signal testoCambiato()
     signal menuChiesto(real x, real y)
     // le occorrenze trovate: [{ s, e }], in ordine, e quella corrente
@@ -64,9 +126,14 @@ Item {
         _stati = [""]
         _cache = {}
         _nCache = 0
+        _memo.inizi = null
+        _allarga()
         aggiorna()
         if (tieni) { te.cursorPosition = Math.min(pos, te.length); fl.contentY = Math.min(y, Math.max(0, fl.contentHeight - fl.height)) }
         else { te.cursorPosition = 0; fl.contentY = 0; fl.contentX = 0 }
+        // ricerca, confronto e anteprima lo rileggono
+        if (trovate.length) { trovate = []; trovata = -1 }
+        testoCambiato()
     }
     function segnaSalvato(testo) { salvato = testo; _modificato = te.text !== salvato }
     // cambiati fine riga o codifica: c'è da salvare anche con lo stesso testo
@@ -119,7 +186,7 @@ Item {
     }
     function _posizione() {
         const p = te.cursorPosition
-        _riga = Math.round(te.cursorRectangle.y / lh) + 1
+        _riga = rigaDi(p) + 1
         _colonna = colonnaDi(inizioRiga(p), p) + 1
         cursoreSpostato()
     }
@@ -144,6 +211,7 @@ Item {
     // il testo è cambiato: righe nuove e stati validi fino alla prima riga diversa
     function aggiorna() {
         tEvid.restart()
+        nRighe = quanteRighe()
         if (te.length > limiteColori) { _righe = []; _stati = [""]; disegna(); return }
         const nuove = te.text.split("\n")
         const vecchie = _righe
@@ -169,6 +237,7 @@ Item {
     }
     // l'HTML delle righe visibili
     function disegna() {
+        if (avvolgi) { avvolto(); return }
         if (!colori) { semplice(); return }
         const righe = _righe
         if (righe.length === 0) return
@@ -198,6 +267,35 @@ Item {
     Timer { id: tPos; interval: 0; onTriggered: ed._posizione() }
     Timer { id: tAgg; interval: 0; onTriggered: ed.aggiorna() }
     Timer { id: tDis; interval: 0; onTriggered: ed.disegna() }
+    // con l'a capo: ogni riga dello schermo è una fetta di una riga del testo
+    function avvolto() {
+        if (te.lineCount === 0) { html = ""; numeri = ""; return }
+        const righe = visive(), out = [], num = [], st = _stati
+        let n = -1, pz = null
+        for (const v of righe) {
+            if (v.n !== n) {
+                n = v.n
+                const r = te.getText(v.da, v.fine)
+                let s = ""
+                if (colori) {
+                    for (let i = st.length - 1; i < n && i < _righe.length; i++) st.push(Sintassi.statoDopo(lingua, _righe[i], st[i]))
+                    s = st[n] || ""
+                }
+                const k = lingua + "\u0001" + s + "\u0001" + r
+                pz = _cache[k]
+                if (pz === undefined) {
+                    pz = colori ? Sintassi.pezzi(lingua, r, Sintassi.daStr(s)).pezzi : [["", r]]
+                    if (++_nCache > 4000) { _cache = {}; _nCache = 0 }
+                    _cache[k] = pz
+                }
+            }
+            out.push(Sintassi.fetta(pz, v.c0, v.c1, tab, Core.colori))
+            num.push(v.c0 === 0 ? v.n + 1 : "")
+        }
+        htmlDa = Math.min(prima, te.lineCount - 1)
+        html = '<div style="white-space:pre">' + out.join("<br>") + "</div>"
+        numeri = num.join("\n")
+    }
     // senza colori: solo le righe visibili, prese dal campo (la fine
     // dell'ultima non con positionAt e una x enorme: Qt va fuori dai numeri e
     // dà l'inizio, e l'ultima riga del testo non si vedeva)
@@ -211,13 +309,21 @@ Item {
     }
     onPrimaChanged: { tDis.restart(); tEvid.restart() }
     onUltimaChanged: { tDis.restart(); tEvid.restart() }
-    onVisibleChanged: if (visible) tEvid.restart()
+    onVisibleChanged: if (visible) { _allarga(); tDis.restart(); tEvid.restart() }
     onLinguaChanged: { _cache = {}; _nCache = 0; _stati = [""]; _righe = []; tAgg.restart() }
     onTabChanged: { _cache = {}; _nCache = 0; tDis.restart() }
     onColoriChanged: tAgg.restart()
     Connections { target: Core; function onColoriChanged() { ed._cache = {}; ed._nCache = 0; tDis.restart() } }
 
     // --- evidenze: occorrenze, parola selezionata, parentesi, spazi -----------------------
+    property var differenze: []        // dal confronto: [{ i, da, a, tipo, pezzi: [[riga, c0, c1]] }], righe da 0, [da, a)
+    property int differenza: -1        // quella corrente
+    onDifferenzeChanged: tEvid.restart()
+    onDifferenzaChanged: tEvid.restart()
+    property var fasce: []             // le differenze visibili: [{ y, h, tipo }]
+    property int rigaA: 0              // prima e ultima riga del testo sullo schermo
+    property int rigaB: 0
+    function coloreDiff(t) { return t === "aggiunto" ? "#3ddc84" : t === "tolto" ? Core.c.critical : Core.c.accent }
     property var evidenze: []          // [{ x, y, w, tipo }] tipo: trovata, qui, parola, parentesi
     property string segni: ""          // spazi e tab visibili, una riga per riga
     property int segniDa: 0
@@ -231,8 +337,19 @@ Item {
         if (da === a) { const q = te.positionToRectangle(da); out.push({ x: q.x - 1, y: q.y, w: 3, tipo: tipo }); return }
         let p = Math.max(da, p0)
         while (p < a && p <= p1) {
-            const f = Math.min(a, fineRiga(p))
-            const q = te.positionToRectangle(p), z = te.positionToRectangle(f)
+            const q = te.positionToRectangle(p)
+            let f = Math.min(a, fineRiga(p))
+            if (avvolgi && q.y + lh * 1.5 < te.contentHeight) {
+                // la riga sullo schermo finisce prima
+                const dopo = te.positionAt(0, q.y + lh * 1.5)
+                if (dopo > p && dopo < f) {
+                    const u = te.positionToRectangle(dopo - 1)
+                    out.push({ x: q.x, y: q.y, w: Math.max(3, u.x + cw - q.x), tipo: tipo })
+                    p = dopo
+                    continue
+                }
+            }
+            const z = te.positionToRectangle(f)
             out.push({ x: q.x, y: q.y, w: Math.max(3, z.x - q.x + (f < a ? cw / 2 : 0)), tipo: tipo })
             p = f + 1
         }
@@ -240,9 +357,24 @@ Item {
     function evidenzia() {
         if (!visible) return
         const out = []
-        if (te.lineCount === 0 || te.length === 0) { evidenze = out; segni = ""; return }
+        if (te.lineCount === 0 || te.length === 0 && !differenze.length) { evidenze = out; fasce = []; segni = ""; return }
         const da = Math.min(prima, te.lineCount - 1), a = Math.min(ultima, te.lineCount - 1)
-        const p0 = te.positionAt(0, da * lh + lh / 2), p1 = fineRiga(te.positionAt(0, a * lh + lh / 2))
+        const p0 = te.positionAt(0, da * lh + lh / 2), p1 = avvolgi ? (a + 1 < te.lineCount ? te.positionAt(0, (a + 1) * lh + lh / 2) : te.length) : fineRiga(te.positionAt(0, a * lh + lh / 2))
+        const n0 = rigaDi(p0), n1 = rigaDi(p1)
+        rigaA = n0; rigaB = n1
+        // le differenze con l'altro testo
+        const fs = []
+        for (const d of differenze) {
+            if (d.da > n1 + 1) break
+            if (d.a < n0) continue
+            const y = yRiga(d.da)
+            fs.push({ y: y, h: yRiga(d.a) - y, tipo: d.tipo, qui: d.i === differenza })
+            for (const c of d.pezzi) if (c[0] >= n0 && c[0] <= n1) {
+                const q = posRiga(c[0])
+                if (q + c[2] <= te.length) _rettangoli(out, q + c[1], q + c[2], d.tipo === "cambiato" ? "diff" : d.tipo, p0, p1)
+            }
+        }
+        fasce = fs
         const l = trovate
         if (l.length) {
             let lo = 0, hi = l.length
@@ -265,7 +397,7 @@ Item {
         evidenze = out
         if (conSegni) {
             segniDa = da
-            segni = te.getText(p0, p1).split("\n").map(r => {
+            segni = (avvolgi ? visive().map(v => te.getText(v.da + v.c0, v.da + v.c1)) : te.getText(p0, p1).split("\n")).map(r => {
                 let o = ""
                 for (const c of r) {
                     if (c === "\t") { const n = tab - o.length % tab; o += "→" + " ".repeat(n - 1) }
@@ -313,7 +445,7 @@ Item {
     // --- numeri di riga -------------------------------------------------------------------
     Rectangle {
         id: bordo
-        width: Math.max(3, String(te.lineCount).length) * ed.cw + 22
+        width: Math.max(3, String(ed.nRighe).length) * ed.cw + 22
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
         color: Core.c.surface
         clip: true
@@ -325,6 +457,7 @@ Item {
             font: te.font
             color: Core.alfa(Core.c.dim_text, 0.7)
             text: {
+                if (ed.avvolgi) return ed.numeri
                 const a = []
                 for (let i = ed.prima; i <= ed.ultima; i++) a.push(i + 1)
                 return a.join("\n")
@@ -333,7 +466,7 @@ Item {
         // la riga del cursore
         Text {
             x: 0; width: parent.width - 12
-            y: te.y + te.cursorRectangle.y - fl.contentY
+            y: te.y + rigaCorrente.y0 - fl.contentY
             horizontalAlignment: Text.AlignRight
             font: te.font
             color: Core.c.accent
@@ -343,11 +476,11 @@ Item {
         Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Core.c.inactive_line }
         // i segnalibri
         Repeater {
-            model: ed.segnalibri.filter(r => r - 1 >= ed.prima && r - 1 <= ed.ultima)
+            model: ed.segnalibri.filter(r => r - 1 >= ed.rigaA && r - 1 <= ed.rigaB)
             Rectangle {
                 required property int modelData
                 x: 2; width: 4; height: ed.lh - 4
-                y: te.y + (modelData - 1) * ed.lh - fl.contentY + 2
+                y: { ed.evidenze; return te.y + ed.yRiga(modelData - 1) - fl.contentY + 2 }
                 color: Core.c.production
             }
         }
@@ -356,13 +489,26 @@ Item {
         MouseArea {
             anchors.fill: parent
             onPressed: ev => {
-                const n = Math.max(0, Math.min(te.lineCount - 1, Math.floor((ev.y + fl.contentY - te.y) / ed.lh)))
+                const n = Math.max(0, Math.min(ed.quanteRighe() - 1, Math.floor(ed.rigaAllaY(ev.y + fl.contentY - te.y))))
                 if (ev.modifiers & Qt.ControlModifier) { ed.segna(n + 1); return }
-                const a = te.positionAt(0, n * ed.lh + 1)
+                const a = ed.posRiga(n)
                 const b = ed.fineRiga(a)
                 te.select(a, Math.min(te.length, b + 1))
                 te.forceActiveFocus()
             }
+        }
+    }
+
+    // le differenze lungo tutta l'altezza, accanto alla barra di scorrimento
+    Repeater {
+        model: ed.differenze.length <= 400 ? ed.differenze : []
+        Rectangle {
+            required property var modelData
+            z: 40
+            x: ed.width - 10; width: 9
+            y: fl.height * modelData.da / Math.max(1, ed.nRighe)
+            height: Math.max(2, fl.height * (modelData.a - modelData.da) / Math.max(1, ed.nRighe))
+            color: Core.alfa(ed.coloreDiff(modelData.tipo), 0.6)
         }
     }
 
@@ -372,12 +518,14 @@ Item {
         BarraScorrimento { orizzontale: true }
         id: fl
         anchors { left: bordo.right; right: parent.right; rightMargin: 11; top: parent.top; bottom: parent.bottom }
-        contentWidth: te.contentWidth + ed.margine * 2 <= width ? width : te.contentWidth + ed.margine * 2 + ed.cw * 4
+        onWidthChanged: ed._allarga()
+        contentWidth: ed.avvolgi ? width : te.contentWidth + ed.margine * 2 <= width ? width : te.contentWidth + ed.margine * 2 + ed.cw * 4
         // in fondo mezza pagina libera (l'ultima riga non resta incollata al bordo)
         contentHeight: te.contentHeight + ed.margine * 2 <= height ? height : te.contentHeight + ed.margine + height / 2
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: false
+        onContentYChanged: ed.scorso()
         // si apre un pannello: l'occorrenza trovata resta in vista
         onHeightChanged: if (ed.trovata >= 0) Qt.callLater(ed.centraSeFuori)
         property bool ferma: false     // durante una modifica: niente salti
@@ -405,11 +553,23 @@ Item {
                 fl.contentY = Math.max(0, Math.min(fl.contentHeight - fl.height, fl.contentY - dy))
             }
         }
-        // la riga del cursore
+        // le righe diverse dall'altro testo; un filo dove di qua non c'è niente
+        Repeater {
+            model: ed.fasce
+            Rectangle {
+                required property var modelData
+                x: 0; width: fl.contentWidth
+                y: te.y + modelData.y - (modelData.h ? 0 : 1); height: Math.max(2, modelData.h)
+                color: Core.alfa(ed.coloreDiff(modelData.tipo), modelData.h ? (modelData.qui ? 0.22 : 0.12) : 0.8)
+            }
+        }
+        // la riga del cursore (con l'a capo, tutta)
         Rectangle {
+            id: rigaCorrente
+            readonly property real y0: { te.cursorRectangle; ed.nRighe; return ed.avvolgi ? ed.yRiga(ed.riga - 1) : te.cursorRectangle.y }
             x: 0; width: fl.contentWidth
-            y: te.y + te.cursorRectangle.y
-            height: ed.lh
+            y: te.y + y0
+            height: { y0; te.contentHeight; return ed.avvolgi ? Math.max(ed.lh, ed.yRiga(ed.riga) - y0) : ed.lh }
             color: Core.alfa(Core.c.accent, 0.05)
             visible: te.selectedText === ""
         }
@@ -420,7 +580,8 @@ Item {
                 readonly property bool contorno: modelData.tipo === "qui" || modelData.tipo === "parentesi"
                 x: te.x + modelData.x; y: te.y + modelData.y
                 width: modelData.w; height: ed.lh
-                color: modelData.tipo === "parola" ? Core.alfa(Core.c.accent, 0.16) : modelData.tipo === "parentesi" ? Core.alfa(Core.c.accent, 0.12)
+                color: modelData.tipo === "diff" || modelData.tipo === "aggiunto" || modelData.tipo === "tolto" ? Core.alfa(ed.coloreDiff(modelData.tipo), 0.35)
+                     : modelData.tipo === "parola" ? Core.alfa(Core.c.accent, 0.16) : modelData.tipo === "parentesi" ? Core.alfa(Core.c.accent, 0.12)
                      : Core.alfa(Core.c.maintenance, modelData.tipo === "qui" ? 0.5 : 0.24)
                 border.width: contorno ? 1 : 0
                 border.color: modelData.tipo === "qui" ? Core.c.maintenance : Core.c.accent
@@ -455,11 +616,14 @@ Item {
         TextEdit {
             id: te
             x: ed.margine; y: ed.margine
-            width: Math.max(contentWidth, fl.width - ed.margine * 2)
+            // a passi: a ogni cambio di larghezza Qt rifà tutto il testo, e
+            // scrivendo sulla riga più lunga cambierebbe a ogni tasto
+            width: ed.avvolgi ? ed._larga : Math.max(Math.ceil(contentWidth / 2000) * 2000, fl.width - ed.margine * 2)
+            onContentHeightChanged: if (ed.avvolgi) { tDis.restart(); tEvid.restart() }
             // fino in fondo alla vista: un clic sotto il testo va all'ultima riga
             height: Math.max(contentHeight, fl.height - ed.margine)
             textFormat: TextEdit.PlainText
-            wrapMode: TextEdit.NoWrap
+            wrapMode: ed.avvolgi ? TextEdit.Wrap : TextEdit.NoWrap
             color: "transparent"
             selectedTextColor: "transparent"
             selectionColor: Core.alfa(Core.c.accent, 0.32)
@@ -471,10 +635,12 @@ Item {
             cursorVisible: false
             onCursorVisibleChanged: if (cursorVisible) Qt.callLater(() => te.cursorVisible = false)
             cursorDelegate: Item {}
+            onActiveFocusChanged: if (activeFocus) ed.preso()
             onCursorRectangleChanged: { fl.assicura(cursorRectangle); tPos.restart() }
             onCursorPositionChanged: { tPos.restart(); tEvid.restart() }
             onSelectedTextChanged: tEvid.restart()
             onTextChanged: {
+                ed._memo.inizi = null
                 if (ed._caricando) return
                 // TextEdit lo emette anche quando cambia solo la selezione
                 const t = te.text
@@ -549,11 +715,10 @@ Item {
         if (nuovo === v) return false
         if (te.selectedText !== "") sostituisci(da, a, nuovo, da, da + nuovo.length)
         else {
-            const r = riga, c = te.cursorPosition - inizioRiga(te.cursorPosition)
+            const r = rigaDi(te.cursorPosition), c = te.cursorPosition - inizioRiga(te.cursorPosition)
             sostituisci(da, a, nuovo)
             // la stessa riga, se c'è ancora
-            const n = Math.min(r, te.lineCount) - 1
-            const i = te.positionAt(0, n * lh + lh / 2)
+            const i = posRiga(Math.min(r, quanteRighe() - 1))
             te.cursorPosition = Math.min(i + c, fineRiga(i))
         }
         return true
@@ -669,6 +834,42 @@ Item {
         te.insert(a, "\n" + r)
         te.cursorPosition = a + 1 + col
     }
+    // --- per il confronto: righe intere, da 0, [da, a)
+    function righe(da, a) {
+        if (a <= da) return []
+        const p = posRiga(da)
+        return te.getText(p, a >= quanteRighe() ? te.length : posRiga(a) - 1).split("\n")
+    }
+    function sostituisciRighe(da, a, nuove) {
+        const n = quanteRighe(), t = nuove.join("\n")
+        if (a > da) {
+            const p = posRiga(da), f = a >= n ? te.length : posRiga(a) - 1
+            if (nuove.length) sostituisci(p, f, t)
+            // via le righe: con un a capo
+            else if (a < n) sostituisci(p, f + 1, "")
+            else sostituisci(Math.max(0, p - 1), f, "")
+        } else if (nuove.length) {
+            if (da < n) sostituisci(posRiga(da), posRiga(da), t + "\n")
+            else sostituisci(te.length, te.length, "\n" + t)
+        }
+        te.cursorPosition = posRiga(Math.min(da, quanteRighe() - 1))
+    }
+    // copia e taglia: senza selezione, tutta la riga
+    function copia() { if (te.selectedText !== "") te.copy(); else Quickshell.clipboardText = _rigaIntera()[2] }
+    function taglia() {
+        if (ed.sola) return
+        if (te.selectedText !== "") { te.cut(); return }
+        const [da, a, t] = _rigaIntera()
+        Quickshell.clipboardText = t
+        // l'ultima riga: con l'a capo che la precede
+        sostituisci(a === te.length && da > 0 && t[t.length - 1] !== "\n" ? da - 1 : da, a, "")
+    }
+    function incolla() { if (!ed.sola) te.paste() }
+    function _rigaIntera() {
+        const da = inizioRiga(te.cursorPosition), f = fineRiga(te.cursorPosition), a = Math.min(te.length, f + 1)
+        const t = te.getText(da, a)
+        return [da, a, t || "\n"]
+    }
     function cancellaRiga() {
         const [da, a] = righeSelezione()
         const fine = a < te.length ? a + 1 : a
@@ -732,7 +933,9 @@ Item {
         // i tasti di TextEdit che qui fanno altro (Ctrl+D, Ctrl+U…) vanno
         // presi prima di lui: per questo stanno qui e non fra le scorciatoie
         if (ctrl && !shift && !alt && ev.key === Qt.Key_B) { vaiParentesi(); ev.accepted = true; return }
+        if (ctrl && !shift && !alt && (ev.key === Qt.Key_C || ev.key === Qt.Key_Insert)) { copia(); ev.accepted = true; return }
         if (ed.sola) return
+        if (ctrl && !shift && !alt && ev.key === Qt.Key_X) { taglia(); ev.accepted = true; return }
         if (ev.key === Qt.Key_Tab && !ctrl) {
             if (te.selectedText.indexOf("\n") >= 0) rientra(true)
             else if (spazi) {

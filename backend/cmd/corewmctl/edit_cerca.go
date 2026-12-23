@@ -5,6 +5,7 @@
 //
 //	corewmctl edit find < RICHIESTA        nel testo della richiesta
 //	corewmctl edit search < RICHIESTA      nei file di una cartella
+//	corewmctl edit diff < {"a", "b", …}    le differenze fra due testi
 //	corewmctl edit list [--host HOST] [--hidden] [DIR]
 //
 // La richiesta è JSON su stdin (il testo e l'espressione non si vedono fra i
@@ -26,6 +27,7 @@ import (
 	"strings"
 
 	"corewm/internal/config"
+	"corewm/internal/confronto"
 	"corewm/internal/espr"
 	"corewm/internal/fm"
 	"corewm/internal/hosts"
@@ -68,6 +70,18 @@ func editFind() error {
 		return errRicerca(err, "slow")
 	}
 	return json.NewEncoder(os.Stdout).Encode(e)
+}
+
+func editDiff() error {
+	var r struct {
+		confronto.Opzioni
+		A string `json:"a"`
+		B string `json:"b"`
+	}
+	if err := leggiRichiesta(&r); err != nil {
+		return errRicerca(err, "other")
+	}
+	return json.NewEncoder(os.Stdout).Encode(map[string]any{"blocks": confronto.Confronta(r.A, r.B, r.Opzioni)})
 }
 
 func editSearch() error {

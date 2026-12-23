@@ -65,12 +65,14 @@ ShellRoot {
         ric.scriviCerca(testo)
         if (con !== undefined) ric.scriviSostituto(con)
     }
+    function tutti(x) { let l = []; for (const c of x.children || []) { l.push(c); l = l.concat(tutti(c)) } return l }
     function trovate() { return f.ed.trovate.map(x => [x.s, x.e]) }
     function sel() { return [te.selectionStart, te.selectionEnd] }
 
     Component.onCompleted: {
         coda.push(() => { f.avvio([], false, true); return () => Core.uiPronta && !!f.ed })
         const E = () => f.ed
+        const casi = () => {
         caso("ordina", "c\na\nb\n¦", () => E().ordina(""), "a\nb\nc\n")
         caso("ordina selezione", "z\n‹c\na›\nb", () => E().ordina(""), "z\na\nc\nb")
         caso("ordina indietro", "a\nc\nb¦", () => E().ordina("indietro"), "c\nb\na")
@@ -100,6 +102,36 @@ ShellRoot {
         caso("a capo fra graffe", "x {¦}", () => E().aCapo(), "x {\n    \n}")
         caso("colonna testo", "‹ab\nc\ndef›", () => E().colonnaTesto({ numeri: false, testo: "# " }), "# ab\n# c\n# def")
         caso("colonna numeri", "a‹b\n\ncd›", () => E().colonnaTesto({ numeri: true, da: 9, passo: 1, zeri: true }), "a09b\n 10\nc11d")
+        caso("taglia riga", "a\nb¦b\nc", () => E().taglia(), "a\nc")
+        caso("taglia ultima riga", "a\nb¦", () => E().taglia(), "a")
+        caso("sostituisce righe", "a\nb\nc¦", () => E().sostituisciRighe(1, 2, ["x", "y"]), "a\nx\ny\nc")
+        caso("toglie righe in fondo", "a\nb\nc¦", () => E().sostituisciRighe(1, 3, []), "a")
+        caso("toglie tutte le righe", "a\nb¦", () => E().sostituisciRighe(0, 2, []), "")
+        caso("aggiunge righe in mezzo", "a\nb¦", () => E().sostituisciRighe(1, 1, ["x"]), "a\nx\nb")
+        caso("aggiunge righe in fondo", "a\nb¦", () => E().sostituisciRighe(2, 2, ["x", ""]), "a\nb\nx\n")
+        }
+        casi()
+        // --- a capo automatico: le stesse funzioni, poi le righe spezzate
+        coda.push(() => { Core.salvaUi("wrap", true); return () => E().avvolgi })
+        casi()
+        const lunga = "parola ".repeat(20) + "\tfine"
+        coda.push(() => { f.impostaLingua("sh"); metti("uno\n" + lunga + "\n\n# tre\n" + "x".repeat(60)); return () => E().html.indexOf("tre") > 0 })
+        coda.push(() => {
+            uguale("va a capo", [te.lineCount > 8, E().quanteRighe(), E().nRighe, E().vista.contentWidth === E().vista.width], [true, 5, 5, true])
+            uguale("righe e posizioni", [0, 1, 2, 3, 4].map(n => E().rigaDi(E().posRiga(n))), [0, 1, 2, 3, 4])
+            uguale("a metà della riga spezzata", E().rigaDi(4 + 100), 1)
+            const v = E().visive()
+            uguale("numeri", E().numeri.split("\n").filter(x => x), ["1", "2", "3", "4", "5"])
+            uguale("fette senza buchi", v.map(x => te.getText(x.da + x.c0, x.da + x.c1)).join(""), te.text.replace(/\n/g, ""))
+            const testo = E().html.replace(/<br>/g, "").replace(/<[^>]*>/g, "").replace(/\s+/g, "")
+            uguale("si disegna tutto", testo, te.text.replace(/\s+/g, ""))
+            te.cursorPosition = 4 + 100
+            return () => E().riga === 2
+        })
+        coda.push(() => { uguale("colonna", E().colonna, 101); E().vaiAllaRiga(4); return () => E().riga === 4 })
+        coda.push(() => { uguale("frazione di riga", Math.floor(E().rigaAllaY(E().yRiga(1) + E().lh * 2)), 1); te.select(4, 4 + lunga.length); E().trovate = [{ s: 4, e: 4 + lunga.length }]; return () => E().evidenze.length > 3 })
+        coda.push(() => { const e = E().evidenze, m = E().vista.width; uguale("evidenze dentro la vista", e.every(x => x.x >= 0 && x.x + x.w <= m + 12), true); uguale("una per riga dello schermo", new Set(e.map(x => x.y)).size, e.length); E().trovate = []; Core.salvaUi("wrap", false); return () => !E().avvolgi && E().html.indexOf("tre") > 0 })
+        coda.push(() => { uguale("di nuovo righe intere", te.lineCount, 5); f.impostaLingua("testo") })
         coda.push(() => { metti("f(a[1], {b: (2)})¦"); return null })
         coda.push(() => { uguale("parentesi", E().parentesi(), [16, 1]); te.cursorPosition = 0; uguale("nessuna parentesi", E().parentesi(), null) })
         // senza colori si vede anche l'ultima riga
@@ -162,6 +194,31 @@ ShellRoot {
         coda.push(() => { uguale("riaperta", te.text, "secondo\n"); te.insert(0, "x"); return () => E().modificato })
         coda.push(() => { f.salva(f.corrente); return () => !E().modificato })
         coda.push(() => { uguale("salvata", f.scheda.avviso, ""); f.salvaSessione(); uguale("sessione", Core.ui.session.map(x => Core.nomeBase(x.path)), ["c.txt", "a.txt", "b.txt"]) })
+        // --- confronto
+        const dA = () => f.editore(f.iA), dB = () => f.editore(f.iB), cf = () => { for (const c of r.tutti(f)) if (c.blocchi !== undefined && c.portaQui) return c; return null }
+        const pronto = () => cf().valido && !cf()._proc
+        coda.push(() => { E().carica("a\nporta = 22\nb\nc\nd\ntolta", false); const u = f.scheda.uid; f.nuova(); E().carica("a\nporta = 2222\nb\nnuova\nc\nd", false); f.confronta(u, f.scheda.uid); return () => f.conDiff && pronto() })
+        coda.push(() => {
+            uguale("tre differenze", cf().blocchi.map(b => [b.a0, b.a1, b.b0, b.b1]), [[1, 2, 1, 2], [3, 3, 3, 4], [5, 6, 6, 6]])
+            uguale("di qua", dA().differenze.map(d => [d.tipo, d.pezzi]), [["cambiato", [[1, 8, 10]]], ["aggiunto", []], ["tolto", []]])
+            uguale("righe corrispondenti", [cf().corrispondente(2, true), cf().corrispondente(4, true), cf().corrispondente(4, false), cf().corrispondente(1.5, true)], [2, 5, 3, 1.5])
+            uguale("affiancati", [dA().visible, dB().visible, dA().x + dA().width < dB().x], [true, true, true])
+            cf().porta(1, false); return pronto
+        })
+        coda.push(() => { uguale("portata a sinistra", dA().campo.text, "a\nporta = 22\nb\nnuova\nc\nd\ntolta"); uguale("ne restano due", cf().blocchi.length, 2); cf().porta(1, true); return pronto })
+        coda.push(() => { uguale("portata a destra", dB().campo.text, "a\nporta = 2222\nb\nnuova\nc\nd\ntolta"); dB().campo.insert(0, "x"); uguale("non vale più", cf().valido, false); return pronto })
+        coda.push(() => { uguale("si aggiorna scrivendo", cf().blocchi.map(b => [b.a0, b.a1, b.b0, b.b1]), [[0, 2, 0, 2]]); dB().campo.text = dA().campo.text; return pronto })
+        coda.push(() => { uguale("uguali", cf().blocchi.length, 0); const l = []; for (let i = 0; i < 300; i++) l.push("riga " + i); dA().carica(l.join("\n"), false); l.splice(100, 0, ...Array(50).fill("in più")); dB().carica(l.join("\n"), false); return null })
+        coda.push(() => pronto)
+        coda.push(() => { const v = dA().vista; v.contentY = dA().yRiga(200); return () => dB().vista.contentY > 0 })
+        coda.push(() => { const m = e => e.rigaAllaY(e.vista.contentY - e.margine + dA().vista.contentY / (dA().vista.contentHeight - dA().vista.height) * e.vista.height); uguale("scorrono insieme", Math.round(m(dB()) - m(dA())), 50); f.chiudiConfronto(); return () => !f.conDiff })
+        coda.push(() => { uguale("chiuso", [f.ed.differenze.length, r.tutti(f).filter(c => c.differenze && c.differenze.length).length], [0, 0]) })
+        // --- anteprima
+        const an = () => { for (const c of r.tutti(f)) if (c.vaiAncora) return c; return null }
+        coda.push(() => { f.impostaLingua("markdown"); E().carica("# Uno\n\nciao [b](b.txt)\n\n```sh\necho\n```\n" + "\nriga\n".repeat(200) + "\n## Fondo\n", false); f.impostaVista("split"); return () => an().visible && an()._blocchi.length > 100 })
+        coda.push(() => { uguale("blocchi", an()._blocchi.slice(0, 3).map(b => b.tipo), ["titolo", "testo", "codice"]); uguale("accanto", [E().visible, an().x > E().width - 2], [true, true]); an().vaiAncora("fondo"); return () => E().vista.contentY > 1000 })
+        coda.push(() => { te.insert(0, "# Zero\n\n"); return () => an()._blocchi[0].md === "# Zero" })
+        coda.push(() => { f.impostaVista("preview"); uguale("solo anteprima", [E().visible, an().x], [false, 0]); f.impostaVista("edit"); f.impostaLingua("testo"); uguale("solo testo", [E().visible, an().visible], [true, false]); E().segnaSalvato(te.text); f.chiudi(f.corrente); f.mostra(nomi().indexOf("b.txt")); E().segnaSalvato(te.text) })
         coda.push(() => { f.chiudiAltre(f.corrente); uguale("chiude le altre", nomi(), ["b.txt"]) })
     }
 }

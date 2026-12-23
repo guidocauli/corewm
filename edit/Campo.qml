@@ -45,6 +45,20 @@ Rectangle {
         clip: true; selectByMouse: true
         activeFocusOnTab: true
         onTextEdited: { cm._qui = -1; cm.modificato() }
+        persistentSelection: true
+        // una riga copiata intera porta con sé l'a capo: qui non serve
+        onTextChanged: if (text.length > 1 && text.indexOf("\n") === text.length - 1) text = text.slice(0, -1)
+        // il menu (Finestra.menuCampo) si trova salendo
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: p => {
+                let f = cm.parent
+                while (f && !f.menuCampo) f = f.parent
+                if (!f) return
+                const w = inp.mapToItem(f, p.position.x, p.position.y)
+                f.menuCampo(inp, w.x, w.y)
+            }
+        }
         Keys.onReturnPressed: ev => cm.invio(ev.modifiers)
         Keys.onEnterPressed: ev => cm.invio(ev.modifiers)
         Keys.onEscapePressed: cm.esci()

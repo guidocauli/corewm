@@ -136,6 +136,7 @@ Singleton {
     // --- preferenze della finestra -------------------------------------------
     readonly property var uiSerie: ({ font_size: 15, tab_width: 4, spaces: true, recent: [], whitespace: false,
                                       highlight_word: true, restore_session: true, session: [], session_current: 0,
+                                      wrap: false, md_view: "edit", split: 0.5, diff_space: false, diff_case: false,
                                       search_case: false, search_word: false, search_regex: false, search_extended: false,
                                       last_host: "", width: 1180, height: 780 })
     property var ui: uiSerie
@@ -233,6 +234,8 @@ Singleton {
             }
         }
     }
+    // le differenze fra due testi (corewmctl edit diff)
+    function confronta(richiesta, poi) { return _op([root.ctl, "edit", "diff"], JSON.stringify(richiesta), poi) }
     function _base(admin) { return admin ? ["pkexec", root.ctl] : [root.ctl] }
     function leggi(host, percorso, admin, poi) {
         _op(_base(admin).concat(["edit", "read"], host ? ["--host", host] : [], [percorso]), null, poi)
@@ -254,7 +257,7 @@ Singleton {
     }
     function esc(s) { return Sintassi.esc(s).replace(/ /g, "&nbsp;") }
     // i tasti come si scrivono nella lingua («Ctrl+Maiusc+S»)
-    function tasti(s) { return s ? s.replace(/Shift/g, tr("ui.ed_t_maiusc")).replace(/PgDown/g, tr("ui.ed_t_pggiu")).replace(/PgUp/g, tr("ui.ed_t_pgsu")).replace(/Up/, "↑").replace(/Down/, "↓") : "" }
+    function tasti(s) { return s ? s.replace(/Shift/g, tr("ui.ed_t_maiusc")).replace(/PgDown/g, tr("ui.ed_t_pggiu")).replace(/PgUp/g, tr("ui.ed_t_pgsu")).replace(/Up/, "↑").replace(/Down/, "↓").replace(/Right/, "→").replace(/Left/, "←") : "" }
 
     // gli host di Core:WM (per aprire file via ssh)
     property var host: []

@@ -268,7 +268,7 @@ Scenarios, themes and languages
   system time|timezones|time-set|locale|locale-set|keymap-set|users|user-add|user-del|user-admin|user-password|user-name …
                                 date and time, language, users of the system (users via pkexec)
   edit read|write|hash [--host HOST] FILE
-  edit list [--host HOST] [DIR]  |  edit find|search < JSON
+  edit list [--host HOST] [DIR]  |  edit find|search|diff < JSON
                                 read and write text files for Core:Edit, locally or on a host via ssh
   bt [status|scan|pair|connect|disconnect|remove|trust|power|audio] …
                                 Bluetooth on BlueZ: search, pairing, devices, audio output
@@ -3126,6 +3126,27 @@ ed_gia_aperto = "The file is already open in another tab."
 ed_configurazione = "Configuration"
 ed_tieni_mie = "Keep mine"
 ed_vai_riga = "Go to line (1-%d), also line:column"
+ed_menu_strumenti = "Tools"
+ed_m_acapo = "Word wrap"
+ed_m_anteprima = "Markdown preview to the side"
+ed_m_solo_anteprima = "Markdown preview only"
+ed_m_confronta = "Compare two tabs"
+ed_d_con = "Compare with"
+ed_d_con_corrente = "Compare with the current tab"
+ed_d_file = "File…"
+ed_d_dopo = "Next difference"
+ed_d_prima = "Previous difference"
+ed_d_destra = "Copy difference to the right"
+ed_d_sinistra = "Copy difference to the left"
+ed_d_scambia = "Swap sides"
+ed_d_chiudi = "Close comparison"
+ed_d_uguali = "No differences"
+ed_d_spazi = "Ignore whitespace and blank lines"
+ed_d_maiuscole = "Ignore case"
+ed_md_vuoto = "Nothing to show"
+ed_md_testo = "Text"
+ed_md_diviso = "Text and preview"
+ed_md_anteprima = "Preview"
 file_questo_computer = "This computer"
 file_host_attesa = "Connecting to %s…"
 file_host_errore = "The host does not respond"

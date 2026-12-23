@@ -259,6 +259,27 @@ Item {
         salvaSessione()
     }
 
+    // --- confronto fra due schede (uid; 0 = nessuno) -------------------------------------------
+    property int diffA: 0
+    property int diffB: 0
+    readonly property int iA: { giro; corrente; return diffA ? trovaUid(diffA) : -1 }
+    readonly property int iB: { giro; corrente; return diffB ? trovaUid(diffB) : -1 }
+    // si vede quando la scheda corrente è una delle due
+    readonly property bool conDiff: iA >= 0 && iB >= 0 && (corrente === iA || corrente === iB)
+    function confronta(a, b) { if (a === b || !a || !b) return; diffA = a; diffB = b }
+    function chiudiConfronto() { diffA = 0; diffB = 0; if (ed) ed.prendiFuoco() }
+    function nomeScheda(i) { const s = schedaA(i); return !s ? "" : s.percorso ? Core.mostra(s.host, s.percorso) : Core.tr("ui.ed_senza_nome") }
+    function vociConfronta() {
+        const u = scheda ? scheda.uid : 0, l = []
+        for (let i = 0; i < schede.count; i++) if (i !== corrente) { const v = schede.get(i).uid; l.push({ testo: nomeScheda(i), azione: () => f.confronta(u, v) }) }
+        return l.concat([{ separatore: true }, { testo: Core.tr("ui.ed_d_file"), azione: () => f._scegliFile(ultimaCartella(), (h, p) => f.apri(h, p, false, () => { const i = indice(h, p); if (i >= 0) f.confronta(u, schede.get(i).uid) })) }])
+    }
+
+    // --- anteprima del Markdown: solo testo, accanto, solo anteprima ---------------------------
+    readonly property bool eMarkdown: !!scheda && scheda.lingua === "markdown"
+    readonly property string vistaMd: eMarkdown && !conDiff ? Core.ui.md_view || "edit" : "edit"
+    function impostaVista(v) { Core.salvaUi("md_view", v); if (v !== "preview" && ed) ed.prendiFuoco() }
+
     // --- sessione: le schede dell'ultima volta (solo i file di questo computer) -----------
     property bool sessionePronta: false
     property bool _ripresa: false
@@ -392,9 +413,10 @@ Item {
 
         annulla: { t: "ed_annulla", k: ["Ctrl+Z"], nelTesto: true, se: () => !!f.ed && f.ed.campo.canUndo, a: () => f.ed.campo.undo() },
         ripeti: { t: "ed_m_ripeti", k: ["Ctrl+Y"], nelTesto: true, se: () => !!f.ed && f.ed.campo.canRedo, a: () => f.ed.campo.redo() },
-        taglia: { t: "ed_m_taglia", k: ["Ctrl+X"], nelTesto: true, se: () => f.conSelezione, a: () => f.ed.campo.cut() },
-        copia: { t: "ed_m_copia", k: ["Ctrl+C"], nelTesto: true, se: () => f.conSelezione, a: () => f.ed.campo.copy() },
-        incolla: { t: "ed_m_incolla", k: ["Ctrl+V"], nelTesto: true, se: () => !!f.ed && f.ed.campo.canPaste, a: () => f.ed.campo.paste() },
+        // senza selezione valgono per la riga
+        taglia: { t: "ed_m_taglia", k: ["Ctrl+X"], nelTesto: true, se: () => f.c1, a: () => f.ed.taglia() },
+        copia: { t: "ed_m_copia", k: ["Ctrl+C"], nelTesto: true, se: () => f.c1, a: () => f.ed.copia() },
+        incolla: { t: "ed_m_incolla", k: ["Ctrl+V"], nelTesto: true, se: () => !!f.ed && f.ed.campo.canPaste, a: () => f.ed.incolla() },
         elimina: { t: "ed_m_elimina", k: ["Canc"], nelTesto: true, se: () => f.conSelezione, a: () => f.ed.scrivi("") },
         tutto: { t: "ed_m_tutto", k: ["Ctrl+A"], nelTesto: true, se: () => f.c1, a: () => f.ed.campo.selectAll() },
         rientra: { t: "ed_m_rientra", k: ["Tab"], nelTesto: true, se: () => f.c1, a: () => f.ed.rientra(true) },
@@ -429,6 +451,16 @@ Item {
         elencoScheda: { t: "ed_m_elenco", se: () => f.c1 && ricerca.testo !== "", a: () => f.elenca(false) },
         elencoTutte: { t: "ed_m_elenco_tutte", se: () => f.c1 && ricerca.testo !== "", a: () => f.elenca(true) },
         vaiRiga: { t: "ed_m_vai_riga", k: ["Ctrl+G", "Ctrl+L"], se: () => f.c1, a: () => vaiRiga.apri() },
+        aCapo: { t: "ed_m_acapo", k: ["Alt+Z"], spunta: () => !!Core.ui.wrap, a: () => Core.salvaUi("wrap", !Core.ui.wrap) },
+        anteprima: { t: "ed_m_anteprima", k: ["Ctrl+Shift+V"], se: () => f.eMarkdown && !f.conDiff, spunta: () => f.vistaMd === "split", a: () => f.impostaVista(f.vistaMd === "split" ? "edit" : "split") },
+        soloAnteprima: { t: "ed_m_solo_anteprima", k: ["Ctrl+Shift+M"], se: () => f.eMarkdown && !f.conDiff, spunta: () => f.vistaMd === "preview", a: () => f.impostaVista(f.vistaMd === "preview" ? "edit" : "preview") },
+        confronta: { t: "ed_m_confronta", k: ["Ctrl+Alt+D"], se: () => f.c1, a: () => { if (f.conDiff) f.chiudiConfronto(); else if (schede.count === 2) f.confronta(schede.get(0).uid, schede.get(1).uid); else menu.apri(f.vociConfronta(), 40, 80, true) } },
+        diffDopo: { t: "ed_d_dopo", k: ["F8"], se: () => f.conDiff, a: () => confronto.passo(1, f.ed) },
+        diffPrima: { t: "ed_d_prima", k: ["Shift+F8"], se: () => f.conDiff, a: () => confronto.passo(-1, f.ed) },
+        diffDestra: { t: "ed_d_destra", k: ["Alt+Right"], se: () => f.conDiff && confronto.qui >= 0, a: () => confronto.portaQui(true) },
+        diffSinistra: { t: "ed_d_sinistra", k: ["Alt+Left"], se: () => f.conDiff && confronto.qui >= 0, a: () => confronto.portaQui(false) },
+        diffScambia: { t: "ed_d_scambia", se: () => f.conDiff, a: () => f.confronta(f.diffB, f.diffA) },
+        diffChiudi: { t: "ed_d_chiudi", se: () => f.conDiff, a: () => f.chiudiConfronto() },
         parentesi: { t: "ed_m_parentesi", k: ["Ctrl+B"], nelTesto: true, se: () => f.c1, a: () => f.ed.vaiParentesi() },
         segna: { t: "ed_m_segna", k: ["Ctrl+F2"], se: () => f.c1, a: () => f.ed.segna(f.ed.riga) },
         segnoDopo: { t: "ed_m_segno_dopo", k: ["F2"], se: () => !!f.ed && f.ed.segnalibri.length > 0, a: () => f.ed.vaiSegnalibro(true) },
@@ -469,12 +501,14 @@ Item {
             "-", "rientra", "esciRientro", "commenta", "colonna"]) },
         { testo: Core.tr("ui.ed_menu_cerca"), voci: () => voci(["cerca", "sostituisci", "cercaFile", "-", "successiva", "precedente", "cercaSelezione", "elencoScheda", "elencoTutte", "-", "vaiRiga", "parentesi", "-",
             "segna", "segnoDopo", "segnoPrima", "togliSegni"]) },
-        { testo: Core.tr("ui.ed_menu_vista"), voci: () => voci(["piu", "meno", "normale", "-", "segni", "parole", "-", "schedaDopo", "schedaPrima", "schedaDestra", "schedaSinistra", "-", "sessione"]) },
+        { testo: Core.tr("ui.ed_menu_vista"), voci: () => voci(["aCapo", "segni", "parole", "-", "piu", "meno", "normale", "-", "schedaDopo", "schedaPrima", "schedaDestra", "schedaSinistra", "-", "sessione"]) },
         { testo: Core.tr("ui.ed_menu_formato"), voci: () => c1 ? voci([
             { testo: Core.tr("ui.ed_f_rientro"), sotto: rientri.map(r => ({ testo: r.text, spunta: r.id === rientroQui, azione: () => f.impostaRientro(r.id) })) }, "-"].concat(
             [["lf", "Unix (LF)"], ["crlf", "Windows (CRLF)"]].map(x => ({ testo: x[1], spunta: scheda.eol === x[0], azione: () => f.impostaEol(x[0]) })), ["-"],
             [["utf-8", "UTF-8"], ["latin1", "Latin-1"]].map(x => ({ testo: x[1], spunta: scheda.codifica === x[0], azione: () => f.impostaCodifica(x[0]) })))) : [{ testo: Core.tr("ui.ed_m_nessun_file"), disattivo: true }] },
         { testo: Core.tr("ui.ed_menu_linguaggio"), voci: () => c1 ? lingue.map(l => ({ testo: l.text, spunta: scheda.lingua === l.id, azione: () => f.impostaLingua(l.id) })) : [{ testo: Core.tr("ui.ed_m_nessun_file"), disattivo: true }] },
+        { testo: Core.tr("ui.ed_menu_strumenti"), voci: () => voci(["anteprima", "soloAnteprima", "-",
+            { testo: Core.tr("ui.ed_d_con"), disattivo: !c1, sotto: c1 ? vociConfronta() : [] }, "diffDopo", "diffPrima", "diffDestra", "diffSinistra", "diffScambia", "diffChiudi"]) },
         { testo: "?", voci: () => voci(["scorciatoie"]) }
     ]
     readonly property var lingue: Core.linguaggi().map(l => ({ id: l.id, text: l.id === "testo" ? Core.tr("ui.ed_testo_semplice") : l.id === "conf" ? Core.tr("ui.ed_configurazione") : l.nome }))
@@ -536,9 +570,18 @@ Item {
         menu.apri([v("ed_salva", k => f.salva(k)), v("ed_m_salva_come", k => f.salvaCome(k)), { separatore: true },
                    v("ed_m_chiudi", k => f.chiudi(k)), v("ed_m_chiudi_altre", k => f.chiudiAltre(k), schede.count < 2),
                    v("ed_m_chiudi_destra", k => f.chiudiDestra(k), i >= schede.count - 1), v("ed_m_chiudi_sinistra", k => f.chiudiSinistra(k), i === 0), { separatore: true },
+                   v("ed_d_con_corrente", k => f.confronta(f.scheda.uid, schede.get(k).uid), i === corrente || corrente < 0), { separatore: true },
                    v("ed_m_copia_percorso", k => f.copiaPercorso(k), !s.percorso), v("ed_m_cartella", k => f.apriCartella(k), !s.percorso || !!s.host)], x, y)
     }
     function menuTesto(x, y) { menu.apri(voci(["annulla", "ripeti", "-", "taglia", "copia", "incolla", "elimina", "tutto", "-", "cercaSelezione", "commenta", "segna"]), x, y) }
+    // taglia, copia e incolla in un campo di una riga
+    property var _campoMenu: null
+    function menuCampo(i, x, y) {
+        _campoMenu = i
+        const sel = i.selectedText !== "", v = (t, k, no, a) => ({ testo: Core.tr("ui." + t), tasti: k, disattivo: no, azione: () => { i.forceActiveFocus(); a() } })
+        menu.apri([v("ed_annulla", "Ctrl+Z", !i.canUndo, () => i.undo()), { separatore: true }, v("ed_m_taglia", "Ctrl+X", !sel, () => i.cut()), v("ed_m_copia", "Ctrl+C", !sel, () => i.copy()),
+                   v("ed_m_incolla", "Ctrl+V", !i.canPaste, () => i.paste()), { separatore: true }, v("ed_m_tutto", "Ctrl+A", !i.length, () => i.selectAll())], x, y)
+    }
     // i pezzi di un'espressione, da inserire nel campo («|_» è il cursore)
     function menuRegex(x, y) {
         const p = (t, s) => ({ testo: t.replace("|_", "…") + "   " + Core.tr("ui.ed_x_" + s), azione: () => ricerca.inserisci(t, false) })
@@ -621,13 +664,13 @@ Item {
         if (!da) sceltaFile.scegliHost()
     }
     function apriFile() { _scegliFile(ultimaCartella()) }
-    function _scegliFile(dir) {
+    function _scegliFile(dir, fatto) {
         Core.aggiornaHost()
-        sceltaFile.multipli = true
+        sceltaFile.multipli = !fatto
         sceltaFile.apri(dir, Core.tr("ui.ed_apri_file"), l => {
             const h = sceltaFile.host
             if (h) Core.salvaUi("last_host", h)
-            for (const p of (Array.isArray(l) ? l : [l])) if (p) f.apri(h, p)
+            for (const p of (Array.isArray(l) ? l : [l])) if (p) (fatto || f.apri)(h, !h && p.indexOf("~/") === 0 ? Core.home + p.slice(1) : p)
         })
     }
 
@@ -639,7 +682,26 @@ Item {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         menu: f.barra
         tendina: menu
-        libero: salvaB.visible ? salvaB.width + 12 : 0
+        libero: (salvaB.visible ? salvaB.width + 12 : 0) + (visteMd.visible ? visteMd.width + 12 : 0)
+        // Markdown: testo, diviso, anteprima
+        Row {
+            id: visteMd
+            visible: f.eMarkdown && !f.conDiff
+            anchors { right: salvaB.visible ? salvaB.left : parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+            spacing: 4
+            Repeater {
+                model: [["edit", "ui.ed_md_testo", "✎"], ["split", "ui.ed_md_diviso", "◫"], ["preview", "ui.ed_md_anteprima", "◉"]]
+                Pulsante {
+                    required property var modelData
+                    height: Core.alto(24); implicitWidth: 34; dimensione: 12
+                    testo: modelData[2]
+                    accento: f.vistaMd === modelData[0]
+                    Accessible.name: Core.tr(modelData[1])
+                    onPuntatoChanged: f.percorsoSotto = puntato ? Core.tr(modelData[1]) : ""
+                    onPremuto: f.impostaVista(modelData[0])
+                }
+            }
+        }
         Pulsante {
             id: salvaB
             visible: !!f.ed && f.ed.modificato
@@ -695,6 +757,7 @@ Item {
                             anchors.fill: parent
                             color: linguetta.qui ? Core.c.background : sopraL.hovered ? Core.alfa(Core.c.accent, 0.06) : "transparent"
                         }
+                        Rectangle { visible: !linguetta.qui && f.conDiff && (linguetta.index === f.iA || linguetta.index === f.iB); anchors { left: parent.left; right: parent.right; top: parent.top } height: 2; color: Core.alfa(Core.c.accent, 0.4) }
                         Rectangle { visible: linguetta.qui; anchors { left: parent.left; right: parent.right; top: parent.top } height: 2; color: Core.c.accent }
                         Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom; margins: 8 } width: 1; color: Core.c.inactive_line }
                         Testo {
@@ -824,16 +887,61 @@ Item {
             id: editori
             model: schede
             Editor {
+                id: edt
                 required property int index
                 required property var model
-                anchors.fill: parent
-                visible: index === f.corrente
+                readonly property bool sinistro: f.conDiff && index === f.iA
+                readonly property bool destro: f.conDiff && index === f.iB
+                x: destro ? area.xB : 0
+                y: f.conDiff ? confronto.altaTesta : 0
+                width: sinistro ? area.xM : destro ? area.width - area.xB : f.vistaMd === "split" ? area.xSplit : area.width
+                height: area.height - y
+                visible: index === f.corrente ? f.vistaMd !== "preview" : sinistro || destro
                 lingua: model.lingua
                 tab: model.tab
                 spazi: model.spazi
                 sola: !model.caricato
                 onMenuChiesto: (x, y) => { const p = mapToItem(f, x, y); f.menuTesto(p.x, p.y) }
+                // nel confronto la scheda corrente è quella in cui si scrive
+                onPreso: if (index !== f.corrente && visible) f.corrente = index
             }
+        }
+        readonly property real xM: Math.round((width - confronto.largoMezzo) / 2)
+        readonly property real xB: xM + confronto.largoMezzo
+        property real divisione: Core.ui.split || 0.5
+        readonly property real xSplit: Math.round(width * divisione)
+        Confronto {
+            id: confronto
+            anchors.fill: parent
+            visible: f.conDiff
+            finestra: f
+            xMezzo: area.xM
+            edA: f.conDiff ? f.editore(f.iA) : null
+            edB: f.conDiff ? f.editore(f.iB) : null
+            nomeA: f.conDiff ? f.nomeScheda(f.iA) : ""
+            nomeB: f.conDiff ? f.nomeScheda(f.iB) : ""
+            onScambia: f.confronta(f.diffB, f.diffA)
+            onChiudi: f.chiudiConfronto()
+        }
+        Anteprima {
+            id: anteprima
+            x: f.vistaMd === "split" ? area.xSplit + 1 : 0
+            width: area.width - x; height: parent.height
+            visible: f.vistaMd !== "edit"
+            insieme: f.vistaMd === "split"
+            ed: f.vistaMd !== "edit" ? f.ed : null
+            percorso: f.vistaMd !== "edit" && !f.scheda.host ? f.scheda.percorso : ""
+            onApriFile: p => f.apri("", p)
+        }
+        Rectangle { visible: f.vistaMd === "split"; x: area.xSplit; width: 1; height: parent.height; color: Core.c.inactive_line }
+        MouseArea {
+            visible: f.vistaMd === "split"
+            x: area.xSplit - 3; width: 7; height: parent.height
+            cursorShape: Qt.SizeHorCursor
+            preventStealing: true
+            onPositionChanged: m => { if (pressed) area.divisione = Math.max(0.2, Math.min(0.8, mapToItem(area, m.x, 0).x / area.width)) }
+            onReleased: Core.salvaUi("split", Math.round(area.divisione * 100) / 100)
+            onDoubleClicked: { area.divisione = 0.5; Core.salvaUi("split", 0.5) }
         }
         // nessuna scheda: i recenti
         Column {
@@ -898,7 +1006,7 @@ Item {
         Text {
             anchors { left: parent.left; leftMargin: 12; right: destra.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
             elide: Text.ElideMiddle
-            text: Core.errore ? Core.errore : Core.avviso ? Core.avviso : f.percorsoSotto ? f.percorsoSotto : f.scheda && f.scheda.percorso ? Core.mostra(f.scheda.host, f.scheda.percorso) + (f.scheda.admin ? "  [root]" : "") : ""
+            text: Core.errore ? Core.errore : Core.avviso ? Core.avviso : f.percorsoSotto ? f.percorsoSotto : confronto.aiuto ? confronto.aiuto : f.scheda && f.scheda.percorso ? Core.mostra(f.scheda.host, f.scheda.percorso) + (f.scheda.admin ? "  [root]" : "") : ""
             color: Core.errore ? Core.c.critical : Core.avviso ? Core.c.accent : Core.c.dim_text
             font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
             TapHandler { onTapped: { if (f.azioneErrore) { const a = f.azioneErrore; f.azioneErrore = null; Core.errore = ""; a.azione() } else Core.errore = "" } }
@@ -1076,7 +1184,7 @@ Item {
         }
     }
 
-    Menu { id: menu; anchors.fill: parent; onChiuso: if (f.ed) Qt.callLater(() => { if (f.libera && !ricerca.activeFocus) f.ed.prendiFuoco() }) }
+    Menu { id: menu; anchors.fill: parent; onChiuso: { const c = f._campoMenu; f._campoMenu = null; Qt.callLater(() => { if (c) c.forceActiveFocus(); else if (f.ed && f.libera) f.ed.prendiFuoco() }) } }
     Conferma { id: conferma; anchors.fill: parent; onChiuso: if (f.ed) Qt.callLater(() => { if (f.libera) f.ed.prendiFuoco() }) }
     SceltaFile {
         id: sceltaFile
