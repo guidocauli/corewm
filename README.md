@@ -6,7 +6,7 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
-## Novità della prossima versione
+## Novità della 2026.12.20
 
 - **Core:Edit, rotella e touchpad**: il testo non scorreva. Sotto Wayland Qt presenta anche la rotella del mouse come touchpad e l'editor ascoltava solo il mouse; lo stesso difetto è corretto in Core:view (PDF e immagini), nell'editor di Core:Zettel, nella vista delle attività e nell'anello.
 - **Core:Edit, barra dei menu**: File, Modifica, Cerca, Vista, Formato, Linguaggio e ?, con le scorciatoie accanto alle voci (`F1` le elenca tutte); si usa anche da tastiera (`F10`, `Alt`+lettera). Menu contestuali sul testo e sulle schede. Nelle finestre strette i menu che non ci stanno vanno sotto «»».

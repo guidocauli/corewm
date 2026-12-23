@@ -47,7 +47,7 @@ import (
 	"corewm/internal/themes"
 )
 
-const version = "2026.12.19"
+const version = "2026.12.20"
 
 const credits = "Guido Cauli <guido.cauli@gmail.com>"
 
