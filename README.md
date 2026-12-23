@@ -6,10 +6,11 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
-## Novità della prossima versione
+## Novità della 2026.12.19
 
 - **Caratteri per zona** (Impostazioni → Aspetto → Caratteri, `corewmctl fonts …`, `[fonts]`): famiglia e corpo di titoli delle finestre, titoli e controlli, testo, barra e linguette, menu, notifiche, terminale, app GTK e GNOME (anche a larghezza fissa). Elenco delle famiglie installate scritte con il loro carattere, anteprima, effetto subito in shell, app e ION; le righe crescono con il testo. «Default» torna alla zona di base o al tema; le app GTK riprendono il carattere che avevano prima.
 - **Testo nitido alle scale frazionarie** (125%, 150%, 175%): lì le aste di una lettera non sono larghe un numero intero di pixel, e il testo sembra poco definito. CoreHack Mono ha ora una versione disegnata sui pixel per ogni corpo (`share/corewm/griglia`): shell, app e titoli delle finestre la usano da soli, ogni lettera cade su un pixel intero e segue la scala del monitor anche mentre cambia. Con monitor a scale diverse le app seguono il loro monitor, la shell resta con il carattere normale. Gli altri font e il terminale non cambiano.
+- **Morrigan 2026.12.3**: anche la sua interfaccia ha il testo nitido alle scale frazionarie.
 - I colori della tavolozza cambiati con `corewmctl config-set theme_colors.…` arrivano subito anche a ION; nelle barre delle finestre i caratteri variabili hanno il peso normale.
 - **Repository con un comando**: `curl -fsSL https://guidocauli.github.io/corewm/corewm-repo.sh | bash` (o `| zsh`) aggiunge il repository e la chiave ad APT, DNF o pacman; con `| bash -s -- --install` installa anche la suite. Chiede i privilegi da solo, legge le risposte dal terminale, e un download interrotto non esegue niente.
 
