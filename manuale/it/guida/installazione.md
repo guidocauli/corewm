@@ -22,6 +22,14 @@ Lo script riconosce la distribuzione, mette la chiave del repository (quella sca
 
 Seraph viene installato ma non attivato: la schermata di accesso si sceglie in `/etc/greetd/config.toml`. Quickshell va installato a parte dove la distribuzione non lo ha (Debian, Ubuntu, RHEL). Togliendo `corewm-suite` si toglie anche il repository; i componenti restano.
 
+### Dall'installatore ai pacchetti
+
+Se Core:WM era installato con l'installatore dei sorgenti, i suoi file in `~/.local`, `/usr/local` e `/usr/share` vanno tolti prima: pacman si ferma con «esiste nel filesystem», e ciò che resta in `~/.local` coprirebbe i pacchetti. Da una console (++ctrl+alt+f3++), fuori dalla sessione Core:WM e senza riavviare a metà:
+
+1. Nella cartella dei sorgenti: `./install.sh --uninstall`. Sì ai programmi e alla sessione, **no alla configurazione**. Se Seraph è in uso non viene tolto: va bene così.
+2. L'installazione, con `corewm-repo.sh --install`.
+3. Con Seraph: in `/etc/greetd/config.toml` il comando diventa `/usr/bin/corewm-seraph`.
+
 ## Pacchetti delle distribuzioni
 
 - i pacchetti per componente e le loro dipendenze

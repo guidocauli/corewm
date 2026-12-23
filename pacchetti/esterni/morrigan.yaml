@@ -5,7 +5,9 @@ name: morrigan
 arch: ${ARCH}
 platform: linux
 version: ${MORRIGAN_VERSIONE}
-release: 1
+# aumentare quando il pacchetto cambia a parità di versione: un nome già
+# pubblicato non cambia più contenuto (repo/costruisci.sh)
+release: 2
 section: net
 priority: optional
 maintainer: Guido Cauli <guido.cauli@gmail.com>

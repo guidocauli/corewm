@@ -31,6 +31,8 @@ scarica() {
     [ -n "$id" ] || { echo "manca $3 nella release $2 di $1" >&2; return 1; }
     gh api -H 'Accept: application/octet-stream' "repos/guidocauli/$1/releases/assets/$id" > "$4"
 }
+# la data della release: nfpm la mette nei pacchetti al posto di adesso
+data() { date -u -d "$(gh api "repos/guidocauli/$1/releases/tags/$2" --jq .published_at)" +%s; }
 risorse() { gh api "repos/guidocauli/$1/releases/tags/$2" --jq '.assets[].name'; }
 # pacchetto YAML FORMATO: nfpm non espande le variabili nei percorsi dei file,
 # quindi si sostituiscono prima (${ARCH}, ${MORRIGAN_*}, ${PTSCRY_*})
@@ -46,6 +48,7 @@ pacchetto() {
 # --- Morrigan ---------------------------------------------------------------
 tag=$(ultima morrigan)
 export MORRIGAN_VERSIONE="${tag#v}"
+SOURCE_DATE_EPOCH=$(data morrigan "$tag"); export SOURCE_DATE_EPOCH
 for ARCH in amd64 arm64; do
     f="morrigan-$MORRIGAN_VERSIONE-linux-$ARCH.tar.gz"
     scarica morrigan "$tag" "$f" "$LAVORO/$f"
@@ -60,6 +63,7 @@ echo "morrigan $MORRIGAN_VERSIONE"
 # --- ptscry -----------------------------------------------------------------
 tag=$(ultima ptscry)
 export PTSCRY_VERSIONE="${tag#v}"
+SOURCE_DATE_EPOCH=$(data ptscry "$tag"); export SOURCE_DATE_EPOCH
 elenco=$(risorse ptscry "$tag")
 # il server per Linux: .deb e .rpm per architettura (ed eventualmente Arch)
 f="ptscry-$PTSCRY_VERSIONE-server-linux.tar.gz"
@@ -84,6 +88,8 @@ else
         tar -xzf "$S/$ARCH/ptscry-server-linux-$ARCH.tar.gz" -C "$LAVORO/ptscry-bin-$ARCH"
         install -m755 "$LAVORO/ptscry-bin-$ARCH/ptscry-$PTSCRY_VERSIONE/ptscry" "$LAVORO/ptscry-bin-$ARCH/ptscry-$PTSCRY_VERSIONE/ptscry-tui" "$PTSCRY_STAGE/"
         bash "$PTSCRY_SRC/install/server/stage.sh" "$PTSCRY_STAGE"
+        # date dei file preparati adesso: quella della release
+        find "$PTSCRY_STAGE" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
         pacchetto pacchetti/esterni/ptscry.yaml archlinux
     done
 fi

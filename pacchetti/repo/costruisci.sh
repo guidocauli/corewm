@@ -20,7 +20,7 @@ cd "$(dirname "$0")/../.."
 SITO="${1:?uso: costruisci.sh SITO CARTELLA_PACCHETTI…}"
 shift
 [ $# -gt 0 ] || { echo "uso: costruisci.sh SITO CARTELLA_PACCHETTI…" >&2; exit 2; }
-for c in gpg apt-ftparchive createrepo_c rpmsign repo-add bsdtar; do
+for c in gpg apt-ftparchive createrepo_c rpmsign repo-add bsdtar curl; do
     command -v "$c" >/dev/null || { echo "manca $c" >&2; exit 1; }
 done
 # repo-add carica libmakepkg (su Ubuntu nel pacchetto makepkg, solo consigliato)
@@ -91,10 +91,47 @@ gpgkey=https://guidocauli.github.io/corewm/corewm-repo.asc
 EOF
 
 # --- pacman -----------------------------------------------------------------
+# Un pacchetto già pubblicato non cambia: pacman tiene in cache il file con il
+# suo nome, e con un contenuto nuovo la firma non corrisponderebbe più
+# ("invalid or corrupted package (PGP signature)"). Se quello appena fatto è
+# diverso dal pubblicato con lo stesso nome si tiene il pubblicato: per
+# cambiarlo si aumenta release: nel suo .yaml.
+# COREWM_REPO_BASE: il repository pubblicato ("" per non guardarlo).
+PUBBLICATO="${COREWM_REPO_BASE-https://guidocauli.github.io/corewm}"
+# scarica_pub PERCORSO DEST: 0 scaricato, 1 non c'è (404); altro: errore e stop
+scarica_pub() {
+    local c
+    c=$(curl -sSL --retry 3 -m 300 -o "$2" -w '%{http_code}' "$PUBBLICATO/$1") || { echo "non si scarica $PUBBLICATO/$1" >&2; exit 1; }
+    case "$c" in
+        200) return 0 ;;
+        404) return 1 ;;
+        *) echo "$PUBBLICATO/$1: risposta $c" >&2; exit 1 ;;
+    esac
+}
+tieni_pubblicati() {
+    local a="$1" dir="$2" v="$LAVORO/pub-$1" d nome somma
+    mkdir -p "$v/db"
+    scarica_pub "arch/$a/corewm.db" "$v/corewm.db" || return 0
+    scarica_pub "arch/$a/corewm.db.sig" "$v/corewm.db.sig" || { echo "arch/$a: database pubblicato senza firma" >&2; exit 1; }
+    gpg --batch --verify "$v/corewm.db.sig" "$v/corewm.db" 2>/dev/null || { echo "arch/$a: firma del database pubblicato non valida" >&2; exit 1; }
+    bsdtar -xf "$v/corewm.db" -C "$v/db"
+    for d in "$v"/db/*/desc; do
+        nome=$(awk '/^%FILENAME%$/{getline; print; exit}' "$d")
+        somma=$(awk '/^%SHA256SUM%$/{getline; print; exit}' "$d")
+        case "$nome" in ""|*/*) continue ;; esac
+        [ -f "$dir/$nome" ] || continue
+        [ "$(sha256sum "$dir/$nome" | cut -d' ' -f1)" = "$somma" ] && continue
+        scarica_pub "arch/$a/$nome" "$v/pacchetto" || { echo "manca $nome nel repository pubblicato" >&2; exit 1; }
+        [ "$(sha256sum "$v/pacchetto" | cut -d' ' -f1)" = "$somma" ] || { echo "$nome pubblicato: somma diversa dal database" >&2; exit 1; }
+        mv "$v/pacchetto" "$dir/$nome"
+        echo "arch/$a: $nome resta quello già pubblicato"
+    done
+}
 for a in x86_64 aarch64; do
     A="$SITO/arch/$a"
     mkdir -p "$A"
     cp "$P"/*-"$a".pkg.tar.zst "$P"/*-any.pkg.tar.zst "$A/" 2>/dev/null || true
+    if [ -n "$PUBBLICATO" ]; then tieni_pubblicati "$a" "$A"; fi
     for f in "$A"/*.pkg.tar.zst; do
         "${G[@]}" --detach-sign -o "$f.sig" "$f"
     done
