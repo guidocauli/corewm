@@ -232,10 +232,7 @@ func ServizioAttivo() bool {
 		return false
 	}
 	defer f.Close()
-	if flockNB(f) != nil {
-		return true
-	}
-	return false
+	return flockNB(f) != nil
 }
 
 // ErrServizioAttivo: un altro "corewm-cal serve" è già in esecuzione

@@ -254,7 +254,7 @@ func command(ctx context.Context, f config.Source, u *Output) {
 			if !first[r] {
 				urg := "normal"
 				l := strings.ToLower(r)
-				if strings.Contains(l, "critical") || strings.Contains(l, "critical") || strings.HasPrefix(l, "!") {
+				if strings.Contains(l, "critic") || strings.HasPrefix(l, "!") {
 					urg = "critical"
 				}
 				lvl := LevelOf(r)

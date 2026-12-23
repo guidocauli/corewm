@@ -2,6 +2,8 @@
 package backup
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -51,7 +53,7 @@ func contiene(l []string, s string) bool {
 
 func TestUnita(t *testing.T) {
 	s, tm := Unita(Profilo{Nome: "casa", Pianifica: "weekly"}, "/usr/bin/corewmctl")
-	if !strings.Contains(s, "ExecStart=/usr/bin/corewmctl backup run %i --notify") || !strings.Contains(s, "ConditionACPower=true") {
+	if !strings.Contains(s, "ExecStart=/usr/bin/corewmctl backup run %i --notify") || !strings.Contains(s, "RestartForceExitStatus=75") {
 		t.Fatal(s)
 	}
 	if !strings.Contains(tm, "OnCalendar=weekly") || !strings.Contains(tm, "Unit=corewm-backup@casa.service") || !strings.Contains(tm, "Persistent=true") {
@@ -97,5 +99,37 @@ func TestLs(t *testing.T) {
 	}
 	if !idIstantanea.MatchString("latest") || !idIstantanea.MatchString("3492ba06") || idIstantanea.MatchString("--help") {
 		t.Fatal("id")
+	}
+}
+
+func TestSenzaJolly(t *testing.T) {
+	if r := senzaCaratteriJolly(`/home/g/foto [2020] *?\x`); r != `/home/g/foto \[2020] \*\?\\x` {
+		t.Fatal(r)
+	}
+}
+
+func TestABatteria(t *testing.T) {
+	alimentazione = t.TempDir()
+	defer func() { alimentazione = "/sys/class/power_supply" }()
+	metti := func(nome, tipo, online string) {
+		d := filepath.Join(alimentazione, nome)
+		os.MkdirAll(d, 0o755)
+		os.WriteFile(filepath.Join(d, "type"), []byte(tipo+"\n"), 0o644)
+		if online != "" {
+			os.WriteFile(filepath.Join(d, "online"), []byte(online+"\n"), 0o644)
+		}
+	}
+	if ABatteria() {
+		t.Fatal("fisso senza alimentatori: non è a batteria")
+	}
+	metti("BAT0", "Battery", "")
+	metti("AC", "Mains", "0")
+	metti("ucsi", "USB", "0")
+	if !ABatteria() {
+		t.Fatal("alimentatore staccato")
+	}
+	metti("ucsi", "USB", "1")
+	if ABatteria() {
+		t.Fatal("alimentato da USB-C")
 	}
 }

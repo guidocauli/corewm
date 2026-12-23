@@ -156,3 +156,23 @@ func TestRemoto(t *testing.T) {
 		t.Fatal("ssh fallito senza errore")
 	}
 }
+
+// La connessione che cade a metà: lo script remoto vede la fine
+// dell'ingresso, e il file sull'host non deve cambiare.
+func TestRemotoInterrotto(t *testing.T) {
+	bin, dir := t.TempDir(), t.TempDir()
+	// arrivano solo i primi 3 byte
+	finto := "#!/bin/sh\nwhile [ \"$1\" != -- ]; do shift; done; shift\nhead -c 3 | sh -c \"$*\"\n"
+	os.WriteFile(filepath.Join(bin, "ssh"), []byte(finto), 0o755)
+	p := filepath.Join(dir, "conf")
+	os.WriteFile(p, []byte("contenuto di prima"), 0o640)
+	if _, err := ScriviRemoto([]string{filepath.Join(bin, "ssh"), "u@h"}, p, []byte("contenuto nuovo"), ""); err == nil {
+		t.Fatal("scrittura interrotta senza errore")
+	}
+	if b, _ := os.ReadFile(p); string(b) != "contenuto di prima" {
+		t.Fatalf("il file è cambiato: %q", b)
+	}
+	if m, _ := filepath.Glob(filepath.Join(dir, ".corewm-edit-*")); len(m) > 0 {
+		t.Fatal("temporanei rimasti:", m)
+	}
+}

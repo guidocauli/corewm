@@ -97,6 +97,8 @@ func Ambiente(env []string) []string {
 func Applica(g config.General) []string {
 	var avvisi []string
 	v := Variabili(g)
+	// ciò che avevamo impostato noi: solo quello si riporta al valore di prima
+	prima, _ := os.ReadFile(FileAmbiente())
 	if len(v) == 0 {
 		if err := os.Remove(FileAmbiente()); err != nil && !errors.Is(err, os.ErrNotExist) {
 			avvisi = append(avvisi, err.Error())
@@ -142,14 +144,16 @@ func Applica(g config.General) []string {
 		}
 		_ = comp.Command("setenv", map[string]any{"vars": vars})
 	}
-	if err := gsettings(g); err != nil {
+	if err := gsettings(g, strings.Contains(string(prima), "XCURSOR_SIZE="), strings.Contains(string(prima), "QT_FONT_DPI=")); err != nil {
 		avvisi = append(avvisi, err.Error())
 	}
 	return avvisi
 }
 
 // impostazioni GTK/GNOME (Firefox, Chromium, le app GTK le leggono)
-func gsettings(g config.General) error {
+// cursore, testo: vero se la misura l'aveva impostata Core:WM (e quindi, tolta
+// dalla configurazione, torna al default); altrimenti è una scelta fatta altrove.
+func gsettings(g config.General, cursore, testo bool) error {
 	if _, err := exec.LookPath("gsettings"); err != nil {
 		return nil
 	}
@@ -164,12 +168,12 @@ func gsettings(g config.General) error {
 		if n, err := strconv.ParseFloat(c, 64); err == nil {
 			imposta("org.gnome.desktop.interface", "cursor-size", strconv.Itoa(int(n+0.5)))
 		}
-	} else {
+	} else if cursore {
 		reimposta("org.gnome.desktop.interface", "cursor-size")
 	}
 	if t := a["text_scale"]; t != "" {
 		imposta("org.gnome.desktop.interface", "text-scaling-factor", t)
-	} else {
+	} else if testo {
 		reimposta("org.gnome.desktop.interface", "text-scaling-factor")
 	}
 	imposta("org.gnome.desktop.a11y.interface", "high-contrast", strconv.FormatBool(themes.Active(config.Dir(), g.Theme) == "contrast"))

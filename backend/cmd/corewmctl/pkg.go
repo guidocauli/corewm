@@ -19,8 +19,11 @@ package main
 
 import (
 	"context"
+	"io"
 	"os"
 	"os/exec"
+	"os/signal"
+	"syscall"
 
 	"corewm/internal/config"
 	"corewm/internal/i18n"
@@ -102,11 +105,34 @@ func cmdPkg(args []string) error {
 	return i18n.Errorf("usage: corewmctl %s", pkgForm)
 }
 
-// passa esegue il comando con l'uscita e lo stdin di corewmctl
+// finchePuo scrive in w finché qualcuno legge; poi scarta, senza errori.
+type finchePuo struct {
+	w     io.Writer
+	perso bool
+}
+
+func (f *finchePuo) Write(b []byte) (int, error) {
+	if !f.perso {
+		if _, err := f.w.Write(b); err != nil {
+			f.perso = true
+		}
+	}
+	return len(b), nil
+}
+
+// passa esegue il comando con l'uscita di corewmctl. Un'operazione sui
+// pacchetti cominciata arriva in fondo anche se chi la guarda sparisce (la
+// shell si ricarica quando si aggiorna corewm stesso): l'uscita passa da
+// qui, una pipe chiusa si ignora, e i segnali non arrivano al gestore dei
+// pacchetti, che resterebbe con una transazione a metà.
 func passa(argv, env []string) error {
+	segnali := make(chan os.Signal, 8)
+	signal.Notify(segnali, syscall.SIGPIPE, syscall.SIGHUP, syscall.SIGTERM, os.Interrupt)
+	defer signal.Stop(segnali)
 	c := exec.Command(argv[0], argv[1:]...)
 	c.Env = append(os.Environ(), env...)
-	c.Stdin, c.Stdout, c.Stderr = nil, os.Stdout, os.Stderr
+	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	c.Stdout, c.Stderr = &finchePuo{w: os.Stdout}, &finchePuo{w: os.Stderr}
 	if err := c.Run(); err != nil {
 		if ee, ok := err.(*exec.ExitError); ok {
 			return i18n.Errorf("%s exited with code %d", argv[0], ee.ExitCode())

@@ -21,12 +21,14 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"unicode/utf8"
 
 	"corewm/internal/i18n"
@@ -246,12 +248,27 @@ func Scrivi(p string, dati []byte, prima string) (string, error) {
 	}
 	// la copia è completa: ora il file vero, che resta lo stesso inode
 	err = sovrascrivi(p, dati)
+	if errors.Is(err, errAMeta) {
+		// disco pieno a metà scrittura: il file è troncato, la copia no. Al
+		// suo posto la copia (con permessi e, se si può, proprietario)
+		os.Chmod(tmp, fi.Mode().Perm())
+		if st, ok := fi.Sys().(*syscall.Stat_t); ok {
+			os.Lchown(tmp, int(st.Uid), int(st.Gid))
+		}
+		if e := os.Rename(tmp, p); e != nil {
+			return "", i18n.Errorf("%v (the complete text is in %s)", err, tmp)
+		}
+		return Impronta(dati), nil
+	}
 	os.Remove(tmp)
 	if err != nil {
 		return "", err
 	}
 	return Impronta(dati), nil
 }
+
+// errAMeta: il file si è aperto (e svuotato) ma non si è scritto tutto
+var errAMeta = errors.New("incomplete write")
 
 func sovrascrivi(p string, dati []byte) error {
 	f, err := os.OpenFile(p, os.O_WRONLY|os.O_TRUNC, 0)
@@ -265,7 +282,10 @@ func sovrascrivi(p string, dati []byte) error {
 	if e := f.Close(); err == nil {
 		err = e
 	}
-	return errLocale(err)
+	if err != nil {
+		return fmt.Errorf("%w: %w", errAMeta, err)
+	}
+	return nil
 }
 
 // --- via ssh ------------------------------------------------------------------
@@ -298,6 +318,7 @@ const (
 	escCambiato = 6
 	escCartella = 7
 	escNonFile  = 8
+	escMeta     = 9
 )
 
 // lo script di lettura: un'intestazione (permessi, w/r) e poi il file
@@ -315,8 +336,10 @@ m=$(stat -L -c %a -- "$f" 2>/dev/null) || m=?
 [ -w "$f" ] && echo "$m w" || echo "$m r"
 exec cat -- "$f"`
 
-// lo script di scrittura: $2 è l'impronta attesa ("" = non controllare)
-const scriptScrivi = `f=$1; h=$2
+// lo script di scrittura: $2 è l'impronta attesa ("" = non controllare), $3
+// la misura del testo: se la connessione cade lo script vede solo la fine
+// dell'ingresso, e senza la misura metterebbe un testo a metà nel file
+const scriptScrivi = `f=$1; h=$2; n=$3
 if [ -e "$f" ]; then f=$(readlink -f -- "$f") || exit 4; fi
 if [ -n "$h" ]; then
   if [ -e "$f" ]; then c=$(sha256sum < "$f" | cut -c1-64) || { cat >/dev/null; exit 4; }; else c=absent; fi
@@ -326,12 +349,15 @@ fi
 d=$(dirname -- "$f")
 t=$(mktemp "$d/.corewm-edit-XXXXXX" 2>/dev/null) || t=
 if [ -z "$t" ]; then
+  # cartella non scrivibile ma file sì: la copia sta nei temporanei
   [ -e "$f" ] && [ -w "$f" ] || { cat >/dev/null; exit 4; }
-  cat > "$f" || exit 4; exit 0
+  t=$(mktemp) || { cat >/dev/null; exit 4; }
 fi
-cat > "$t" || { rm -f -- "$t"; exit 4; }
+cat > "$t" || { rm -f -- "$t"; exit 9; }
+[ "$(wc -c < "$t")" -eq "$n" ] || { rm -f -- "$t"; exit 9; }
 if [ -e "$f" ]; then
-  cat -- "$t" > "$f" || { rm -f -- "$t"; exit 4; }
+  [ -w "$f" ] || { rm -f -- "$t"; exit 4; }
+  cat -- "$t" > "$f" || { chmod --reference="$f" -- "$t" 2>/dev/null; chown --reference="$f" -- "$t" 2>/dev/null; mv -f -- "$t" "$f" || exit 9; exit 0; }
   rm -f -- "$t"
 else
   chmod 644 -- "$t"; mv -f -- "$t" "$f" || { rm -f -- "$t"; exit 4; }
@@ -364,6 +390,8 @@ func errRemoto(err error, stderr []byte, p string) error {
 		return i18n.Errorf("the folder %s does not exist", filepath.Dir(p))
 	case escNonFile:
 		return ErrNonTesto
+	case escMeta:
+		return i18n.Errorf("the text did not reach the host completely: the file was not changed")
 	}
 	msg := strings.TrimSpace(string(stderr))
 	if i := strings.LastIndexByte(msg, '\n'); i >= 0 {
@@ -420,7 +448,7 @@ func LeggiRemoto(base []string, p string) (File, error) {
 
 // ScriviRemoto scrive un file su un host (prima come per Scrivi).
 func ScriviRemoto(base []string, p string, dati []byte, prima string) (string, error) {
-	argv := append(sshArgs(base), "--", comando(scriptScrivi, p, prima))
+	argv := append(sshArgs(base), "--", comando(scriptScrivi, p, prima, strconv.Itoa(len(dati))))
 	c := exec.Command(argv[0], argv[1:]...)
 	c.Stdin = bytes.NewReader(dati)
 	var er bytes.Buffer

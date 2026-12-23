@@ -5,6 +5,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -52,5 +53,28 @@ func TestRecordArea(t *testing.T) {
 	}
 	if _, err := os.Stat(recordingStateFile()); err == nil {
 		t.Fatal("file di stato rimasto")
+	}
+}
+
+// Un pid riusato da un altro programma non riceve segnali, e una
+// registrazione finita da sola si può ancora chiudere.
+func TestRecordFinitaDaSola(t *testing.T) {
+	run, home := t.TempDir(), t.TempDir()
+	t.Setenv("XDG_RUNTIME_DIR", run)
+	t.Setenv("HOME", home)
+	video := filepath.Join(home, "v.mkv")
+	os.WriteFile(video, []byte("x"), 0o644)
+	os.MkdirAll(filepath.Dir(recordingStateFile()), 0o700)
+	// il pid è quello di questa prova: con il segnale morirebbe
+	os.WriteFile(recordingStateFile(), []byte(`{"active":true,"format":"mkv","file":"`+video+`","pid":`+strconv.Itoa(os.Getpid())+`}`), 0o600)
+	if s := readRecording(); s.Activate || !s.Ended {
+		t.Fatalf("stato: %+v", s)
+	}
+	f, err := chiudiRegistrazione()
+	if err != nil || f.File != video {
+		t.Fatalf("%+v %v", f, err)
+	}
+	if f, err := chiudiRegistrazione(); err != nil || f.File != "" {
+		t.Fatalf("seconda volta: %+v %v", f, err)
 	}
 }

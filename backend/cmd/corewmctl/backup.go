@@ -99,6 +99,11 @@ func cmdBackup(args []string) error {
 		if err != nil {
 			return err
 		}
+		if arg(2) == "--notify" && backup.ABatteria() {
+			// pianificato e a batteria: systemd riprova fra poco
+			fmt.Println(i18n.T("cli.backup_battery", p.Nome))
+			os.Exit(backup.UscitaBatteria)
+		}
 		enc := json.NewEncoder(os.Stdout)
 		e, err := backup.Esegui(ctx, p, func(a backup.Avanzamento) {
 			if jsonOut {
@@ -110,6 +115,9 @@ func cmdBackup(args []string) error {
 				notifica(i18n.T("cli.backup_failed", p.Nome), err.Error())
 			}
 			return err
+		}
+		if e.Avviso != "" && arg(2) == "--notify" {
+			notifica(i18n.T("cli.backup_done", p.Nome, e.Istantanea), e.Avviso)
 		}
 		if jsonOut {
 			return enc.Encode(map[string]any{"result": e})

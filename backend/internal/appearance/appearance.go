@@ -128,7 +128,7 @@ func Variant(theme string, dark bool) string {
 		theme = "Adwaita"
 	}
 	l := strings.ToLower(theme)
-	isDark := strings.Contains(l, "dark") || strings.Contains(l, "dark")
+	isDark := strings.Contains(l, "dark")
 	var candidates []string
 	if dark {
 		if isDark {

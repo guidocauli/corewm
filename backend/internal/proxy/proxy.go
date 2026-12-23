@@ -254,7 +254,9 @@ func Salva(p Proxy) ([]string, error) {
 
 func scrivi(p string, b []byte) error {
 	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+	// 0600: un indirizzo può avere utente e password
+	os.Remove(tmp)
+	if err := os.WriteFile(tmp, b, 0o600); err != nil {
 		return err
 	}
 	return os.Rename(tmp, p)

@@ -247,7 +247,7 @@ Flickable {
                         const extra = (utenteVoce.testo.trim() ? "user: " + utenteVoce.testo.trim() + "\n" : "") + (urlVoce.testo.trim() ? "url: " + urlVoce.testo.trim() + "\n" : "")
                         const pulisci = () => { nomeVoce.testo = ""; pwVoce.testo = ""; utenteVoce.testo = ""; urlVoce.testo = ""; imp.annuncia("nuova", Core.tr("ui.pc_aggiunta", n)) }
                         if (pwVoce.testo !== "") {
-                            imp.esegui("nuova", ["pass", "insert", n], pulisci, pwVoce.testo + "\n" + extra)
+                            imp.esegui("nuova", ["pass", "insert", n, "--new"], pulisci, pwVoce.testo + "\n" + extra)
                         } else if (extra === "") {
                             imp.esegui("nuova", ["pass", "generate", n, lunghezza.valore].concat(simboli.accento ? [] : ["--no-symbols"]), pulisci)
                         } else {

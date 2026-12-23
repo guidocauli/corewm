@@ -55,6 +55,7 @@ type Esito struct {
 	Quando     time.Time `json:"time"`
 	OK         bool      `json:"ok"`
 	Errore     string    `json:"error,omitempty"`
+	Avviso     string    `json:"warning,omitempty"` // riuscito, ma non del tutto
 	Istantanea string    `json:"snapshot,omitempty"`
 	Nuovi      int64     `json:"files_new"`
 	Cambiati   int64     `json:"files_changed"`
@@ -311,6 +312,16 @@ func ambiente(p Profilo) []string {
 	return env
 }
 
+// comando restic che, annullato, riceve SIGINT: toglie il suo lock dal
+// repository (ucciso, lo lascerebbe) e poi esce.
+func comando(ctx context.Context, p Profilo, arg ...string) *exec.Cmd {
+	c := exec.CommandContext(ctx, "restic", arg...)
+	c.Env = ambiente(p)
+	c.Cancel = func() error { return c.Process.Signal(os.Interrupt) }
+	c.WaitDelay = 20 * time.Second
+	return c
+}
+
 func restic(ctx context.Context, p Profilo, arg ...string) ([]byte, error) {
 	if !Presente() {
 		return nil, i18n.Errorf("%s is not installed", "restic")
@@ -318,14 +329,23 @@ func restic(ctx context.Context, p Profilo, arg ...string) ([]byte, error) {
 	if !haPassword(p) {
 		return nil, i18n.Errorf("the repository password is not set")
 	}
-	c := exec.CommandContext(ctx, "restic", arg...)
-	c.Env = ambiente(p)
+	c := comando(ctx, p, arg...)
 	var out, errb bytes.Buffer
 	c.Stdout, c.Stderr = &out, &errb
 	if err := c.Run(); err != nil {
+		if ctx.Err() != nil {
+			return out.Bytes(), erroreAnnullato(ctx)
+		}
 		return out.Bytes(), erroreRestic(errb.String(), err)
 	}
 	return out.Bytes(), nil
+}
+
+func erroreAnnullato(ctx context.Context) error {
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return i18n.Errorf("restic did not answer in time")
+	}
+	return i18n.Errorf("canceled")
 }
 
 // erroreRestic: l'ultima riga utile, con i casi più comuni tradotti
@@ -400,8 +420,7 @@ func esegui(ctx context.Context, p Profilo, e *Esito, avanza func(Avanzamento)) 
 	for _, s := range p.Sorgenti {
 		a = append(a, espandi(s))
 	}
-	c := exec.CommandContext(ctx, "restic", a...)
-	c.Env = ambiente(p)
+	c := comando(ctx, p, a...)
 	var errb bytes.Buffer
 	c.Stderr = &errb
 	out, err := c.StdoutPipe()
@@ -414,11 +433,15 @@ func esegui(ctx context.Context, p Profilo, e *Esito, avanza func(Avanzamento)) 
 	leggiMessaggi(out, e, avanza)
 	werr := c.Wait()
 	// 3: alcuni file non si leggevano, ma l'istantanea c'è
+	if ctx.Err() != nil {
+		return erroreAnnullato(ctx)
+	}
 	if werr != nil {
 		var ee *exec.ExitError
 		if !(errors.As(werr, &ee) && ee.ExitCode() == 3 && e.Istantanea != "") {
 			return erroreRestic(errb.String(), werr)
 		}
+		e.Avviso = i18n.Sprintf("some files could not be read and are not in the snapshot")
 	}
 	if t := argTieni(p.Tieni); len(t) > 0 {
 		if _, err := restic(ctx, p, append([]string{"forget", "--prune", "--tag", "corewm", "--group-by", "host,paths"}, t...)...); err != nil {
@@ -505,6 +528,7 @@ func Stati() ([]Stato, error) {
 		return nil, err
 	}
 	r := make([]Stato, 0, len(l))
+	aggiornaServizio(l)
 	for _, p := range l {
 		s := Stato{Profilo: p, Chiave: haPassword(p), Ultimo: leggiEsito(p.Nome)}
 		if p.Pianifica != "off" {
@@ -631,12 +655,18 @@ func Ripristina(ctx context.Context, p Profilo, id, percorso, destinazione strin
 	}
 	a := []string{"restore", id, "--target", destinazione}
 	if percorso != "" && percorso != "/" {
-		a = append(a, "--include", percorso)
+		a = append(a, "--include", senzaCaratteriJolly(percorso))
 	}
 	if _, err := restic(ctx, p, a...); err != nil {
 		return "", err
 	}
 	return destinazione, nil
+}
+
+// senzaCaratteriJolly: --include è un modello; un percorso con *, ? o [
+// vale alla lettera (altrimenti non trova nulla, o troppo).
+func senzaCaratteriJolly(p string) string {
+	return strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\?`, `[`, `\[`).Replace(p)
 }
 
 // Verifica l'integrità del repository (restic check); restituisce il riepilogo.
@@ -664,21 +694,51 @@ func cartellaUnita() string {
 	return filepath.Join(d, "systemd", "user")
 }
 
+// UscitaBatteria: il codice con cui un backup pianificato rinuncia perché il
+// portatile è a batteria (EX_TEMPFAIL).
+const UscitaBatteria = 75
+
+var alimentazione = "/sys/class/power_supply"
+
+// ABatteria: c'è un alimentatore e nessuno è collegato.
+func ABatteria() bool {
+	voci, _ := filepath.Glob(filepath.Join(alimentazione, "*", "online"))
+	visti := false
+	for _, f := range voci {
+		tipo, _ := os.ReadFile(filepath.Join(filepath.Dir(f), "type"))
+		if t := strings.TrimSpace(string(tipo)); t != "Mains" && t != "USB" {
+			continue
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		if strings.TrimSpace(string(b)) != "0" {
+			return false
+		}
+		visti = true
+	}
+	return visti
+}
+
 // Unità: il servizio (modello) e il timer di un profilo.
 func Unita(p Profilo, corewmctl string) (servizio, timer string) {
 	servizio = fmt.Sprintf(`# Core:WM — Guido Cauli <guido.cauli@gmail.com>
 # Backup con restic: un'esecuzione del profilo %%i (Impostazioni → Backup)
 [Unit]
 Description=Core:WM backup %%i
-# niente backup a batteria: il timer recupera dopo (Persistent)
-ConditionACPower=true
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
 ExecStart=%s backup run %%i --notify
+# a batteria esce con %d e si riprova finché non torna la corrente (una
+# Condition salterebbe il backup fino alla prossima volta)
+RestartForceExitStatus=%d
+RestartSec=10min
 Nice=10
 IOSchedulingClass=idle
-`, corewmctl)
+`, corewmctl, UscitaBatteria, UscitaBatteria)
 	quando := "daily"
 	if p.Pianifica == "weekly" {
 		quando = "weekly"
@@ -705,6 +765,30 @@ func systemctl(arg ...string) error {
 		return fmt.Errorf("systemctl %s: %s", strings.Join(arg, " "), strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// aggiornaServizio riscrive il servizio dei profili pianificati se non è
+// quello di adesso (corewmctl spostato da ~/.local a /usr con i pacchetti,
+// versione nuova): il timer lancerebbe un programma che non c'è più.
+func aggiornaServizio(l []Profilo) {
+	self, err := os.Executable()
+	if err != nil {
+		return
+	}
+	for _, p := range l {
+		if p.Pianifica == "off" || p.Pianifica == "" {
+			continue
+		}
+		f := filepath.Join(cartellaUnita(), "corewm-backup@.service")
+		srv, _ := Unita(p, self)
+		if b, err := os.ReadFile(f); err != nil || string(b) == srv {
+			return
+		}
+		if os.WriteFile(f, []byte(srv), 0o644) == nil {
+			_ = systemctl("daemon-reload")
+		}
+		return
+	}
 }
 
 // Pianifica attiva, cambia o spegne il timer del profilo.

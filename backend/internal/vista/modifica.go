@@ -130,11 +130,10 @@ func Componi(base, out string, pagine []PaginaDi) error {
 // --- lettura degli oggetti ----------------------------------------------------------
 
 type documento struct {
-	l        *lettore
-	pagine   []string // oggetti delle pagine, in ordine
-	massimo  int
-	campi    []campoQ
-	versione string
+	l       *lettore
+	pagine  []string // oggetti delle pagine, in ordine
+	massimo int
+	campi   []campoQ
 }
 
 type campoQ struct {

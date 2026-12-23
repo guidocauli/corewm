@@ -25,8 +25,9 @@ Flickable {
     property string avvisoDi: ""
     property string daConfermare: ""
     // esecuzione
-    property string inEsecuzione: ""
-    property var avanzamento: null
+    // (in Core: il backup continua anche a pagina chiusa)
+    readonly property string inEsecuzione: Core.backupInCorso
+    readonly property var avanzamento: Core.backupAvanzamento
     // istantanee e contenuto
     property string aperto: ""
     property var istantanee: null
@@ -99,30 +100,20 @@ Flickable {
     Timer { id: tConferma; interval: 5000; onTriggered: imp.daConfermare = "" }
 
     // --- esecuzione con avanzamento ------------------------------------------------------
-    Process {
-        id: procRun
-        property string nome: ""
-        stdout: SplitParser {
-            onRead: r => {
-                let d
-                try { d = JSON.parse(r) } catch (e) { return }
-                if (d.progress) imp.avanzamento = d.progress
-                if (d.result) imp.annuncia(procRun.nome, Core.tr("ui.bk_fatto", d.result.snapshot || "", imp.misura(d.result.data_added)))
-            }
+    Connections {
+        target: Core
+        function onBackupFinito(nome, risultato, errore) {
+            if (errore) { imp.errore = errore; imp.erroreDi = nome }
+            else if (risultato)
+                imp.annuncia(nome, Core.tr("ui.bk_fatto", risultato.snapshot || "", imp.misura(risultato.data_added)) + (risultato.warning ? "  ·  " + risultato.warning : ""))
+            imp.aggiorna()
+            if (imp.aperto === nome) imp.leggiIstantanee(nome)
         }
-        stderr: StdioCollector {
-            onStreamFinished: if (text.trim()) { imp.errore = text.trim().replace(/^corewmctl:\s*/, ""); imp.erroreDi = procRun.nome }
-        }
-        onExited: { imp.inEsecuzione = ""; imp.avanzamento = null; imp.aggiorna(); if (imp.aperto === procRun.nome) imp.leggiIstantanee(procRun.nome) }
     }
     function esegui(nome) {
-        if (procRun.running) return
+        if (inEsecuzione !== "") return
         errore = ""; erroreDi = ""; avviso = ""; avvisoDi = ""
-        inEsecuzione = nome
-        avanzamento = { percent: 0 }
-        procRun.nome = nome
-        procRun.command = [Core.ctl, "--json", "backup", "run", nome]
-        procRun.running = true
+        Core.backupEsegui(nome)
     }
 
     // --- istantanee e contenuto ------------------------------------------------------------
@@ -226,11 +217,11 @@ Flickable {
                             Text {
                                 width: parent.width; elide: Text.ElideRight
                                 font.family: Core.fontMono; font.pixelSize: 11
-                                color: bc.p.last && !bc.p.last.ok ? Core.c.critical : Core.c.dim_text
+                                color: bc.p.last && !bc.p.last.ok ? Core.c.critical : bc.p.last && bc.p.last.warning ? Core.c.maintenance : Core.c.dim_text
                                 text: imp.pianificazione(bc.p) + (bc.p.next ? " (" + bc.p.next + ")" : "")
                                       + "  ·  " + (!bc.p.has_password ? Core.tr("ui.bk_senza_password")
                                       : !bc.p.last ? Core.tr("ui.bk_mai")
-                                      : bc.p.last.ok ? Core.tr("ui.bk_ultimo_ok", imp.quando(bc.p.last.time), bc.p.last.snapshot, imp.misura(bc.p.last.data_added))
+                                      : bc.p.last.ok ? Core.tr("ui.bk_ultimo_ok", imp.quando(bc.p.last.time), bc.p.last.snapshot, imp.misura(bc.p.last.data_added)) + (bc.p.last.warning ? "  ·  " + bc.p.last.warning : "")
                                       : Core.tr("ui.bk_ultimo_errore", imp.quando(bc.p.last.time), bc.p.last.error))
                             }
                         }
@@ -249,7 +240,7 @@ Flickable {
                                 implicitHeight: 28; dimensione: 11; contorno: true; colore: Core.c.critical
                                 visible: bc.gira
                                 testo: Core.tr("ui.bk_annulla")
-                                onPremuto: procRun.signal(15)
+                                onPremuto: Core.backupAnnulla()
                             }
                             Pulsante {
                                 implicitHeight: 28; dimensione: 11

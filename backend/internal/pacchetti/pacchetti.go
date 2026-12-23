@@ -53,13 +53,40 @@ var trova = exec.LookPath
 
 func presente(p string) bool { _, err := trova(p); return err == nil }
 
-// Rileva il gestore (il primo trovato, nell'ordine) e gli extra.
+var gestori = []struct{ nome, prog string }{{"pacman", "pacman"}, {"apt", "apt-get"}, {"dnf", "dnf"}, {"zypper", "zypper"}}
+
+// gestoreDistro: il gestore della famiglia, da ID e ID_LIKE di os-release.
+// Il comando da solo non basta: Debian e Ubuntu hanno nei repository anche
+// pacman, dnf e zypper, Arch e Fedora hanno apt.
+func gestoreDistro() string {
+	for _, id := range strings.Fields(strings.ToLower(campoOS("ID") + " " + campoOS("ID_LIKE"))) {
+		switch {
+		case id == "arch" || id == "archlinux" || id == "archarm":
+			return "pacman"
+		case id == "debian" || id == "ubuntu":
+			return "apt"
+		case id == "fedora" || id == "rhel" || id == "centos":
+			return "dnf"
+		case id == "suse" || strings.HasPrefix(id, "opensuse") || id == "sles":
+			return "zypper"
+		}
+	}
+	return ""
+}
+
+// Rileva il gestore (quello della distribuzione; se non si riconosce, il
+// primo trovato) e gli extra.
 func Rileva() Gestore {
 	g := Gestore{Distro: distro()}
-	for _, s := range []struct{ nome, prog string }{{"pacman", "pacman"}, {"apt", "apt-get"}, {"dnf", "dnf"}, {"zypper", "zypper"}} {
-		if presente(s.prog) {
+	suo := gestoreDistro()
+	for _, s := range gestori {
+		if s.nome == suo && presente(s.prog) {
 			g.Sistema = s.nome
-			break
+		}
+	}
+	for _, s := range gestori {
+		if g.Sistema == "" && presente(s.prog) {
+			g.Sistema = s.nome
 		}
 	}
 	if g.Sistema == "pacman" {

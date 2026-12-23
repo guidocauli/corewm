@@ -23,11 +23,11 @@ Flickable {
     readonly property var flatpak: lista.filter(a => a.source === "flatpak")
     property bool tutti: false               // la lista intera, oltre le prime 40 righe
     property bool controllo: false
-    property string inCorso: ""              // operazione in corso
-    property string errore: ""
-    property string esito: ""
-    property var righe: []                   // uscita del gestore dei pacchetti
-    property bool righeNuove: false
+    // l'operazione e la sua uscita stanno in Core: continuano anche a pagina chiusa
+    readonly property string inCorso: Core.pkgInCorso
+    readonly property string errore: Core.pkgErrore
+    readonly property string esito: Core.pkgEsito
+    property int righeViste: -1
     property string cercato: ""
     property var risultati: null
     property bool cercando: false
@@ -54,47 +54,23 @@ Flickable {
     Component.onCompleted: if (visibile) { procInfo.running = true; if (!Core.aggiornamenti) controlla() }
 
     // --- operazioni (uscita riga per riga) -----------------------------------------
-    function aggiungiRiga(r) {
-        r = r.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "")
-        r = r.replace(/\r+$/, "")                // righe di dpkg: \r\n
-        const i = r.lastIndexOf("\r")
-        if (i >= 0) r = r.slice(i + 1)          // barre di avanzamento
-        if (r.trim() === "") return
-        righe.push(r)
-        if (righe.length > 400) righe.splice(0, righe.length - 400)
-        righeNuove = true
-    }
-    Process {
-        id: procOp
-        property string di: ""
-        stdout: SplitParser { onRead: r => imp.aggiungiRiga(r) }
-        stderr: SplitParser { onRead: r => { imp.aggiungiRiga(r); imp.ultimoErrore = r } }
-        onExited: (codice, st) => {
-            imp.righeNuove = true
-            if (codice === 0) imp.esito = procOp.di
-            else imp.errore = (imp.ultimoErrore || Core.tr("ui.agg_fallito")).replace(/^corewmctl:\s*/, "")
-            imp.inCorso = ""
+    Connections {
+        target: Core
+        function onPkgFinito() {
+            if (!imp.visibile) return
             procInfo.running = true
             imp.controlla()
             if (imp.cercato) imp.cerca(imp.cercato)
         }
     }
-    property string ultimoErrore: ""
     // l'area dell'uscita si ridisegna al più cinque volte al secondo
     Timer {
-        interval: 200; repeat: true; running: imp.inCorso !== "" || imp.righeNuove
-        onTriggered: if (imp.righeNuove) { imp.righeNuove = false; uscita.text = imp.righe.join("\n"); scorriUscita.restart() }
+        interval: 200; repeat: true; triggeredOnStart: true
+        running: imp.righeViste !== Core.pkgContaRighe
+        onTriggered: { imp.righeViste = Core.pkgContaRighe; uscita.text = Core.pkgRighe.join("\n"); scorriUscita.restart() }
     }
     Timer { id: scorriUscita; interval: 1; onTriggered: fUscita.contentY = Math.max(0, uscita.height - fUscita.height) }
-    function opera(di, argv) {
-        if (procOp.running) return
-        errore = ""; esito = ""; ultimoErrore = ""
-        righe = []; uscita.text = ""
-        inCorso = di
-        procOp.di = di
-        procOp.command = [Core.ctl, "pkg"].concat(argv)
-        procOp.running = true
-    }
+    function opera(di, argv) { Core.pkgOpera(di, argv) }
 
     // --- ricerca ---------------------------------------------------------------------
     Process {

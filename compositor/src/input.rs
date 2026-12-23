@@ -989,7 +989,18 @@ impl CoreWm {
         }
     }
 
+    /// Un pulsante del mouse, con i tasti permanenti: i modificatori agganciati
+    /// valgono per il clic e poi si liberano.
     pub(crate) fn pulsante(&mut self, codice: u32, stato: ButtonState, tempo: u32) {
+        self.pulsante_inoltra(codice, stato, tempo);
+        if self.a11y.permanenti {
+            for m in self.tasti_a11y.pulsante(stato == ButtonState::Pressed) {
+                self.tasto_inoltra(smithay::input::keyboard::Keycode::new(m), smithay::backend::input::KeyState::Released, tempo);
+            }
+        }
+    }
+
+    fn pulsante_inoltra(&mut self, codice: u32, stato: ButtonState, tempo: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         let p = self.seat.get_pointer().unwrap();
         if stato == ButtonState::Pressed && !p.is_grabbed() {

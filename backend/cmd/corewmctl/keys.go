@@ -8,7 +8,7 @@
 //	corewmctl keys delete FPR [--secret] | expire FPR 0|6m|1y|2y | passwd FPR
 //	corewmctl keys certify FPR | backup FPR CARTELLA | search EMAIL|FPR | publish FPR
 //	corewmctl pass status | init FPR… | show NOME | copy NOME [--seconds N]
-//	corewmctl pass insert NOME < contenuto | generate NOME LUNGHEZZA [--no-symbols] [--in-place]
+//	corewmctl pass insert NOME [--new] < contenuto | generate NOME LUNGHEZZA [--no-symbols] [--in-place]
 //	corewmctl pass remove NOME | sync
 //
 // Le passphrase le chiede pinentry; le password di pass copiate negli
@@ -187,7 +187,13 @@ func cmdPass(args []string) error {
 		return portachiavi.CopiaSegreta(string(b), time.Duration(secondi)*time.Second)
 	case "insert":
 		// insert NOME [--generate N [--no-symbols]]: con --generate lo stdin
-		// sono solo le righe in più e la password la genera pass
+		// sono solo le righe in più e la password la genera pass; con
+		// --new o --generate una voce che c'è già non si sostituisce
+		if arg(2) == "--new" || arg(2) == "--generate" {
+			if err := portachiavi.Nuova(arg(1)); err != nil {
+				return err
+			}
+		}
 		b, err := io.ReadAll(io.LimitReader(os.Stdin, 64*1024))
 		if err != nil {
 			return err
@@ -196,13 +202,18 @@ func cmdPass(args []string) error {
 			return fatto(portachiavi.Inserisci(arg(1), string(b)))
 		}
 		n, err := strconv.Atoi(arg(3))
-		if err != nil {
+		if err != nil || n < 8 || n > 128 {
 			return i18n.Errorf("password length: from 8 to 128")
 		}
 		if err := portachiavi.Inserisci(arg(1), "-\n"+string(b)); err != nil {
 			return err
 		}
-		return fatto(portachiavi.Genera(arg(1), n, arg(4) != "--no-symbols", true))
+		if err := portachiavi.Genera(arg(1), n, arg(4) != "--no-symbols", true); err != nil {
+			// niente voce a metà, con "-" come password
+			_ = portachiavi.Togli(arg(1))
+			return err
+		}
+		return fatto(nil)
 	case "generate":
 		n, err := strconv.Atoi(arg(2))
 		if err != nil {
@@ -233,6 +244,10 @@ func cmdPass(args []string) error {
 // guardiaAppunti avvia "pass clip-guard" staccato (nuova sessione, senza
 // le uscite del chiamante) e gli passa il segreto su stdin.
 func guardiaAppunti(segreto string, secondi int) error {
+	// il processo staccato non può dire che manca
+	if _, err := exec.LookPath("wl-copy"); err != nil {
+		return i18n.Errorf("%s is not installed", "wl-clipboard")
+	}
 	self, err := os.Executable()
 	if err != nil {
 		return err

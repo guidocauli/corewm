@@ -1,4 +1,4 @@
-// registra.go — corewmctl — Guido Cauli <guido.cauli@gmail.com>
+// record.go — corewmctl — Guido Cauli <guido.cauli@gmail.com>
 //
 // record: registrazione dello schermo (wf-recorder) e QR (zbarimg, qrencode).
 
@@ -23,7 +23,7 @@ import (
 	"corewm/internal/notes"
 )
 
-// statoRegistrazione è quello che si sa della registrazione in corso.
+// recordingState è quello che si sa della registrazione in corso.
 type recordingState struct {
 	Activate bool   `json:"active"`
 	File     string `json:"file,omitempty"`
@@ -33,6 +33,9 @@ type recordingState struct {
 	Format string `json:"format,omitempty"`
 	Temp   string `json:"temp,omitempty"`
 	Audio  string `json:"audio,omitempty"` // "", system, mic o il dispositivo
+	// Ended: wf-recorder è uscito da solo (monitor staccato, disco pieno) e
+	// la registrazione è da chiudere con «record stop»
+	Ended bool `json:"ended,omitempty"`
 	// Thumb: un fotogramma del video finito, per l'anteprima della shell
 	Thumb string `json:"thumb,omitempty"`
 }
@@ -55,10 +58,23 @@ func leggiStatoGrezzo() recordingState {
 	return s
 }
 
+// registratoreVivo: il processo c'è ed è wf-recorder (un pid si riusa: a un
+// altro programma non si mandano segnali)
+func registratoreVivo(pid int) bool {
+	if pid <= 0 {
+		return false
+	}
+	b, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/comm")
+	return err == nil && strings.TrimSpace(string(b)) == "wf-recorder"
+}
+
 func readRecording() recordingState {
 	s := leggiStatoGrezzo()
-	if s.Pid <= 0 || syscall.Kill(s.Pid, 0) != nil {
+	if s.Pid <= 0 || s.File == "" {
 		return recordingState{}
+	}
+	if !registratoreVivo(s.Pid) {
+		return recordingState{Ended: true, File: s.File, Format: s.Format}
 	}
 	s.Activate = true
 	return s
@@ -85,6 +101,66 @@ func videoFolder(g config.General) string {
 	return notes.LocalDir(filepath.Join(h, "Video"), "Recordings", "Registrazioni")
 }
 
+// chiudiRegistrazione ferma wf-recorder e chiude il lavoro (GIF, anteprima).
+// Senza una registrazione da chiudere File è vuoto.
+func chiudiRegistrazione() (recordingState, error) {
+	niente := recordingState{}
+	// anche se wf-recorder è uscito da solo (lo stato resta): si chiude
+	// il lavoro, con la conversione in GIF se serve
+	s := leggiStatoGrezzo()
+	if s.Pid <= 0 || s.File == "" {
+		return niente, nil
+	}
+	if registratoreVivo(s.Pid) {
+		// SIGINT: wf-recorder chiude il file per bene (un disco lento o un
+		// video lungo possono chiedere qualche secondo)
+		syscall.Kill(s.Pid, syscall.SIGINT)
+		for i := 0; i < 300 && registratoreVivo(s.Pid); i++ {
+			time.Sleep(100 * time.Millisecond)
+		}
+		if registratoreVivo(s.Pid) {
+			return niente, i18n.Errorf("wf-recorder is still closing the file: try again")
+		}
+	}
+	// chi toglie il file di stato chiude il lavoro: uno solo, se lo stop
+	// arriva insieme da due parti
+	if os.Remove(recordingStateFile()) != nil {
+		return niente, nil
+	}
+	if s.Format == "gif" && s.Temp != "" {
+		// GIF: dal video registrato, con una tavolozza propria (15 fps, al più 960 px)
+		if err := gif(s.Temp, s.File); err != nil {
+			// la registrazione non si perde: resta il video
+			os.Remove(s.File)
+			video := strings.TrimSuffix(s.File, ".gif") + ".mkv"
+			if os.Rename(s.Temp, video) == nil {
+				return niente, i18n.Errorf("%v (the video is in %s)", err, video)
+			}
+			return niente, err
+		}
+		os.Remove(s.Temp)
+	}
+	if _, err := os.Stat(s.File); err != nil {
+		return niente, i18n.Errorf("the recording was not saved: %s", filepath.Base(s.File))
+	}
+	fine := recordingState{File: s.File, Format: s.Format}
+	if s.Format == "gif" {
+		fine.Thumb = s.File
+	} else if _, err := exec.LookPath("ffmpeg"); err == nil {
+		// un nome nuovo ogni volta (la shell non rilegge lo stesso percorso);
+		// le anteprime vecchie si tolgono
+		vecchie, _ := filepath.Glob(filepath.Join(filepath.Dir(recordingStateFile()), "recording-thumb-*.jpg"))
+		for _, v := range vecchie {
+			os.Remove(v)
+		}
+		t := filepath.Join(filepath.Dir(recordingStateFile()), "recording-thumb-"+strings.TrimSuffix(filepath.Base(s.File), filepath.Ext(s.File))+".jpg")
+		if exec.Command("ffmpeg", "-y", "-loglevel", "error", "-i", s.File, "-frames:v", "1", "-vf", "scale=320:-2", t).Run() == nil {
+			fine.Thumb = t
+		}
+	}
+	return fine, nil
+}
+
 // record [status] | start [screen|window|MONITOR] [opzioni] | stop | toggle
 func cmdRecord(args []string) error {
 	action := "status"
@@ -102,50 +178,14 @@ func cmdRecord(args []string) error {
 	case "status":
 		return printJSON(s)
 	case "stop":
-		// anche se wf-recorder è uscito da solo (lo stato resta): si chiude
-		// il lavoro, con la conversione in GIF se serve
-		s = leggiStatoGrezzo()
-		if s.Pid <= 0 || s.File == "" {
-			return nil
-		}
-		if syscall.Kill(s.Pid, 0) == nil {
-			// SIGINT: wf-recorder chiude il file per bene
-			syscall.Kill(s.Pid, syscall.SIGINT)
-			for i := 0; i < 50 && syscall.Kill(s.Pid, 0) == nil; i++ {
-				time.Sleep(100 * time.Millisecond)
-			}
-		}
-		os.Remove(recordingStateFile())
-		if s.Format == "gif" && s.Temp != "" {
-			// GIF: dal video registrato, con una tavolozza propria (15 fps, al più 960 px)
-			err := gif(s.Temp, s.File)
-			os.Remove(s.Temp)
-			if err != nil {
-				return err
-			}
-		}
-		if _, err := os.Stat(s.File); err != nil {
-			return i18n.Errorf("the recording was not saved: %s", filepath.Base(s.File))
-		}
-		fine := recordingState{File: s.File, Format: s.Format}
-		if s.Format == "gif" {
-			fine.Thumb = s.File
-		} else if _, err := exec.LookPath("ffmpeg"); err == nil {
-			// un nome nuovo ogni volta (la shell non rilegge lo stesso percorso);
-			// le anteprime vecchie si tolgono
-			vecchie, _ := filepath.Glob(filepath.Join(filepath.Dir(recordingStateFile()), "recording-thumb-*.jpg"))
-			for _, v := range vecchie {
-				os.Remove(v)
-			}
-			t := filepath.Join(filepath.Dir(recordingStateFile()), "recording-thumb-"+strings.TrimSuffix(filepath.Base(s.File), filepath.Ext(s.File))+".jpg")
-			if exec.Command("ffmpeg", "-y", "-loglevel", "error", "-i", s.File, "-frames:v", "1", "-vf", "scale=320:-2", t).Run() == nil {
-				fine.Thumb = t
-			}
+		fine, err := chiudiRegistrazione()
+		if err != nil || fine.File == "" {
+			return err
 		}
 		if jsonOut {
 			return printJSON(fine)
 		}
-		fmt.Println(s.File)
+		fmt.Println(fine.File)
 		return nil
 	case "start":
 	default:
@@ -153,6 +193,12 @@ func cmdRecord(args []string) error {
 	}
 	if s.Activate {
 		return i18n.Errorf("a recording is already running: %s", s.File)
+	}
+	if s.Ended {
+		// una registrazione finita da sola e mai chiusa: prima quella
+		if _, err := chiudiRegistrazione(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
 	}
 	rec, err := exec.LookPath("wf-recorder")
 	if err != nil {
@@ -209,8 +255,9 @@ func cmdRecord(args []string) error {
 		if _, err := exec.LookPath("ffmpeg"); err != nil {
 			return i18n.Errorf("ffmpeg is required for GIF recordings")
 		}
-		temp = filepath.Join(filepath.Dir(recordingStateFile()), base+".mkv")
-		os.MkdirAll(filepath.Dir(temp), 0o700)
+		// accanto alla GIF, non in XDG_RUNTIME_DIR: è in memoria e piccolo, un
+		// video lungo lo riempirebbe
+		temp = filepath.Join(dir, "."+base+".mkv")
 		registrato = temp
 		audio = "" // la GIF non ha audio
 	}
@@ -250,6 +297,9 @@ func cmdRecord(args []string) error {
 		argv = append(argv, "-g", fmt.Sprintf("%d,%d %dx%d", x, y, w, h))
 	}
 	if finestra != "" {
+		if geometria != "" {
+			return i18n.Errorf("--window and --geometry: only one")
+		}
 		what = "window-id"
 	}
 	switch what {
@@ -287,7 +337,7 @@ func cmdRecord(args []string) error {
 		foundOne := false
 		for _, f := range l {
 			if f.Activate && len(f.Body) == 4 {
-				argv = append(argv, "-g", fmt.Sprintf("%d,%d %dx%d", f.Body[0], f.Body[1], f.Body[2], f.Body[3]))
+				argv = append(argv, "-g", fmt.Sprintf("%d,%d %dx%d", f.Body[0], f.Body[1], f.Body[2]&^1, f.Body[3]&^1))
 				foundOne = true
 			}
 		}
@@ -313,6 +363,9 @@ func cmdRecord(args []string) error {
 	go func() { finished <- c.Wait() }()
 	select {
 	case <-finished:
+		if temp != "" {
+			os.Remove(temp)
+		}
 		b, _ := os.ReadFile(filepath.Join(filepath.Dir(recordingStateFile()), "recording.log"))
 		rows := strings.Split(strings.TrimSpace(string(b)), "\n")
 		return i18n.Errorf("wf-recorder stopped: %s", rows[len(rows)-1])

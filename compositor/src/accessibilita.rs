@@ -234,9 +234,9 @@ impl Tasti {
                 // rilasciato prima del tempo: niente
                 return Esito::Scarta;
             }
-            if !self.accettati.remove(&codice) {
-                return Esito::Scarta;
-            }
+            // un rilascio mai visto premere (tasto già giù quando i tasti lenti si
+            // accendono) passa: scartato, il tasto resterebbe premuto per le app
+            self.accettati.remove(&codice);
         }
         self.permanenti(a, codice, premuto, super_anello)
     }
@@ -316,6 +316,24 @@ impl Tasti {
         Esito::Passa
     }
 
+    /// Un pulsante del mouse: un modificatore tenuto (Ctrl+clic) non è «da
+    /// solo» e non si aggancia; al rilascio del pulsante si liberano quelli
+    /// agganciati, come dopo un tasto.
+    pub fn pulsante(&mut self, premuto: bool) -> Vec<u32> {
+        self.solo = None;
+        if premuto || !self.con_agganciati.is_empty() {
+            return Vec::new();
+        }
+        std::mem::take(&mut self.agganciati)
+    }
+
+    /// Tasti lenti cambiati: le attese in corso non valgono più (il timer
+    /// premerebbe un tasto che nessuno rilascia).
+    pub fn azzera_lenti(&mut self) {
+        self.in_attesa.clear();
+        self.accettati.clear();
+    }
+
     /// Spenti i tasti permanenti: i modificatori ancora tenuti da rilasciare.
     pub fn da_rilasciare(&mut self) -> Vec<u32> {
         let mut v = std::mem::take(&mut self.agganciati);
@@ -328,6 +346,8 @@ impl Tasti {
 
 /// Durata del lampo dell'avviso visivo.
 pub const LAMPO_MS: u64 = 220;
+/// Pausa minima fra l'inizio di un lampo e il successivo.
+pub const LAMPO_PAUSA_MS: u64 = 500;
 
 /// Opacità del lampo, da 0.35 a 0 in LAMPO_MS (None: finito).
 pub fn opacita_lampo(da: Instant, ora: Instant) -> Option<f32> {
@@ -356,6 +376,9 @@ impl crate::state::CoreWm {
             for c in self.tasti_a11y.da_rilasciare() {
                 self.tasto_inoltra(Keycode::new(c), KeyState::Released, 0);
             }
+        }
+        if vecchie.lenti_ms != self.a11y.lenti_ms {
+            self.tasti_a11y.azzera_lenti();
         }
         if vecchie.cursore != self.a11y.cursore {
             self.cursori.clear();
@@ -411,7 +434,14 @@ impl crate::state::CoreWm {
         if !self.a11y.avviso_visivo && !sempre {
             return;
         }
-        self.lampo = Some(Instant::now());
+        // al più due lampi al secondo: di più, a schermo intero, è un rischio
+        // per chi ha crisi fotosensibili (WCAG 2.3.1: non più di tre)
+        let ora = Instant::now();
+        if self.ultimo_lampo.is_some_and(|t| ora.duration_since(t) < Duration::from_millis(LAMPO_PAUSA_MS)) {
+            return;
+        }
+        self.ultimo_lampo = Some(ora);
+        self.lampo = Some(ora);
         crate::tty::ridisegna_tutto(self);
         // un ridisegno a fine lampo, per toglierlo
         let _ = self.ciclo.insert_source(
@@ -527,6 +557,12 @@ mod test {
         assert_eq!(t.evento(&a, 38, true, o, true), Esito::Attendi);
         assert!(t.scaduto(38, t.ultima_attesa()));
         assert_eq!(t.evento(&a, 38, false, o, true), Esito::Passa);
+        // già premuto quando i tasti lenti si accendono: il rilascio passa
+        assert_eq!(t.evento(&a, 40, false, o, true), Esito::Passa);
+        // spenti durante l'attesa: il timer non preme più nulla
+        assert_eq!(t.evento(&a, 39, true, o, true), Esito::Attendi);
+        t.azzera_lenti();
+        assert!(!t.scaduto(39, t.ultima_attesa()));
         // i modificatori non aspettano
         assert_eq!(t.evento(&a, 50, true, o, true), Esito::Passa);
     }
@@ -561,6 +597,16 @@ mod test {
         t.evento(&a, 38, false, o, true);
         assert_eq!(t.evento(&a, 50, false, o, true), Esito::Passa);
         assert!(t.agganciati.is_empty());
+        // Ctrl+clic: il modificatore non si aggancia
+        t.evento(&a, 37, true, o, true);
+        assert!(t.pulsante(true).is_empty());
+        assert!(t.pulsante(false).is_empty());
+        assert_eq!(t.evento(&a, 37, false, o, true), Esito::Passa);
+        // Ctrl agganciato e poi un clic: dopo il clic si libera
+        t.evento(&a, 37, true, o, true);
+        t.evento(&a, 37, false, o, true);
+        assert!(t.pulsante(true).is_empty());
+        assert_eq!(t.pulsante(false), vec![37]);
         // Super con l'anello: non si aggancia
         assert_eq!(t.evento(&a, 133, true, o, true), Esito::Passa);
         assert_eq!(t.evento(&a, 133, false, o, true), Esito::Passa);

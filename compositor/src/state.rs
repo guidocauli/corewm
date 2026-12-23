@@ -413,6 +413,8 @@ pub struct CoreWm {
     pub tasti_a11y: crate::accessibilita::Tasti,
     /// Avviso visivo in corso (lampo dello schermo).
     pub lampo: Option<std::time::Instant>,
+    /// Inizio dell'ultimo lampo (per non ripeterlo troppo in fretta).
+    pub ultimo_lampo: Option<std::time::Instant>,
     /// Chiusure animate in attesa: finestra, inizio, richiesta già inviata.
     pub chiusure: Vec<(Window, std::time::Instant, bool)>,
     /// Finestre di cui fare l'istantanea al prossimo disegno (chiusura).
@@ -679,6 +681,7 @@ impl CoreWm {
             filtro_acceso: true,
             tasti_a11y: Default::default(),
             lampo: None,
+            ultimo_lampo: None,
             gradiente: 100,
             gradiente_pulsanti: 100,
             chiusure: Vec::new(),

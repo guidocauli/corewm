@@ -146,3 +146,24 @@ func TestRiavvio(t *testing.T) {
 		t.Fatal("kernel senza moduli non visto")
 	}
 }
+
+// Un gestore di un'altra famiglia installato non cambia quello del sistema.
+func TestRilevaDistro(t *testing.T) {
+	f, prima, primaTrova := filepath.Join(t.TempDir(), "os-release"), osRelease, trova
+	defer func() { osRelease, trova = prima, primaTrova }()
+	osRelease = f
+	trova = func(p string) (string, error) { return "/usr/bin/" + p, nil }
+	for os_, atteso := range map[string]string{
+		"ID=ubuntu\nID_LIKE=debian":    "apt",
+		"ID=arch":                      "pacman",
+		"ID=endeavouros\nID_LIKE=arch": "pacman",
+		"ID=\"almalinux\"\nID_LIKE=\"rhel centos fedora\"":      "dnf",
+		"ID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"": "zypper",
+		"ID=sconosciuta": "pacman",
+	} {
+		os.WriteFile(f, []byte(os_+"\n"), 0o644)
+		if g := Rileva(); g.Sistema != atteso {
+			t.Errorf("%q: %s, atteso %s", os_, g.Sistema, atteso)
+		}
+	}
+}

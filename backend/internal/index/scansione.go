@@ -10,7 +10,6 @@ package index
 
 import (
 	"context"
-	"database/sql"
 	"io/fs"
 	"net/http"
 	"os"
@@ -346,15 +345,6 @@ func (d *DB) Sposta(da, a string) error {
 		return err
 	}
 	return tx.Commit()
-}
-
-// DocDi: l'id di un percorso (0 se non c'è).
-func (d *DB) idDi(p string) int64 {
-	var id int64
-	if err := d.db.QueryRow(`SELECT id FROM docs WHERE path = ?`, p).Scan(&id); err != nil && err != sql.ErrNoRows {
-		return 0
-	}
-	return id
 }
 
 // ErrOccupato: l'indice è già in aggiornamento (di solito dal servizio).

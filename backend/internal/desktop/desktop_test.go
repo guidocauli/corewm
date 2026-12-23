@@ -51,6 +51,9 @@ func TestExpand(t *testing.T) {
 }
 
 func TestReadFindCommands(t *testing.T) {
+	// il nome tradotto dipende dalla lingua: non da quella di chi prova
+	t.Setenv("LC_ALL", "it_IT.UTF-8")
+	t.Setenv("LANG", "it_IT.UTF-8")
 	d := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", filepath.Join(d, "dati"))
 	t.Setenv("XDG_DATA_DIRS", filepath.Join(d, "sistema"))

@@ -2155,10 +2155,99 @@ Singleton {
     Chiamata {
         id: procStatoRegistrazione
         command: [root.ctl, "--json", "record"]
-        alRisultato: function (s) { root.registrazione = s.active ? s : { active: false } }
+        alRisultato: function (s) {
+            root.registrazione = s.active ? s : { active: false }
+            // wf-recorder è uscito da solo: si chiude il lavoro (GIF, avviso)
+            if (s.ended && !procRegistra.running && !root._regChiusa) {
+                root._regChiusa = true
+                if (s.format === "gif") root.regConversione = true
+                procRegistra.avvia(["record", "stop"])
+            }
+        }
     }
-    // anche una registrazione avviata da una scorciatoia o da un terminale
-    Timer { interval: 4000; running: true; repeat: true; triggeredOnStart: true; onTriggered: procStatoRegistrazione.avvia() }
+    property bool _regChiusa: false
+    // anche una registrazione avviata da una scorciatoia o da un terminale: si
+    // guarda il file di stato, e corewmctl parte solo se c'è una registrazione
+    FileView {
+        id: fileRegistrazione
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/corewm/recording.json"
+        printErrors: false
+        onLoaded: if (!procRegistra.running) procStatoRegistrazione.avvia()
+        onLoadFailed: { root._regChiusa = false; if (root.registrazione.active && !procRegistra.running) root.registrazione = { active: false } }
+    }
+    Timer { interval: 4000; running: true; repeat: true; onTriggered: fileRegistrazione.reload() }
+
+    // --- operazioni lunghe delle Impostazioni -----------------------------------
+    // Vivono qui e non nelle pagine: una pagina si distrugge cambiando sezione,
+    // e con lei il processo (un aggiornamento o un backup interrotti a metà).
+    // Pacchetti: l'uscita del gestore, riga per riga.
+    property string pkgInCorso: ""
+    property string pkgErrore: ""
+    property string pkgEsito: ""
+    property var pkgRighe: []
+    property int pkgContaRighe: 0
+    property string _pkgUltimo: ""
+    signal pkgFinito()
+    function _pkgRiga(r) {
+        r = r.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "")
+        r = r.replace(/\r+$/, "")                // righe di dpkg: \r\n
+        const i = r.lastIndexOf("\r")
+        if (i >= 0) r = r.slice(i + 1)          // barre di avanzamento
+        if (r.trim() === "") return
+        pkgRighe.push(r)
+        if (pkgRighe.length > 400) pkgRighe.splice(0, pkgRighe.length - 400)
+        pkgContaRighe++
+    }
+    function pkgOpera(di, argv) {
+        if (procPkg.running) return
+        pkgErrore = ""; pkgEsito = ""; _pkgUltimo = ""
+        pkgRighe = []; pkgContaRighe++
+        pkgInCorso = di
+        procPkg.command = [ctl, "pkg"].concat(argv)
+        procPkg.running = true
+    }
+    Process {
+        id: procPkg
+        stdout: SplitParser { onRead: r => root._pkgRiga(r) }
+        stderr: SplitParser { onRead: r => { root._pkgRiga(r); root._pkgUltimo = r } }
+        onExited: codice => {
+            if (codice === 0) root.pkgEsito = root.pkgInCorso
+            else root.pkgErrore = (root._pkgUltimo || root.tr("ui.agg_fallito")).replace(/^corewmctl:\s*/, "")
+            root.pkgInCorso = ""
+            root.pkgFinito()
+        }
+    }
+    // Backup: uno alla volta, con l'avanzamento.
+    property string backupInCorso: ""
+    property var backupAvanzamento: null
+    signal backupFinito(string nome, var risultato, string errore)
+    function backupEsegui(nome) {
+        if (procBackup.running) return
+        procBackup.risultato = null
+        backupInCorso = nome
+        backupAvanzamento = { percent: 0 }
+        procBackup.command = [ctl, "--json", "backup", "run", nome]
+        procBackup.running = true
+    }
+    function backupAnnulla() { procBackup.signal(15) }
+    Process {
+        id: procBackup
+        property var risultato: null
+        stdout: SplitParser {
+            onRead: r => {
+                let d
+                try { d = JSON.parse(r) } catch (e) { return }
+                if (d.progress) root.backupAvanzamento = d.progress
+                if (d.result) procBackup.risultato = d.result
+            }
+        }
+        stderr: StdioCollector { id: errBackup }
+        onExited: codice => {
+            const nome = root.backupInCorso, errore = codice === 0 ? "" : errBackup.text.trim().replace(/^corewmctl:\s*/, "")
+            root.backupInCorso = ""; root.backupAvanzamento = null
+            root.backupFinito(nome, risultato, errore)
+        }
+    }
 
     // --- QR: dallo schermo (copiato negli appunti) o dal testo degli appunti --
     // un attimo dopo: l'anello (da cui lo si chiede) deve essersi chiuso

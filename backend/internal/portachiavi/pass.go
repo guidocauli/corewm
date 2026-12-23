@@ -167,6 +167,27 @@ func Password(nome string) (string, error) {
 	return p, nil
 }
 
+// Esiste: la voce c'è già nell'archivio.
+func Esiste(nome string) bool {
+	if !VoceValida(nome) {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(CartellaPass(), nome+".gpg"))
+	return err == nil
+}
+
+// Nuova: errore se la voce c'è già (pass, senza terminale, la
+// sostituirebbe senza chiedere).
+func Nuova(nome string) error {
+	if err := controllaVoce(nome); err != nil {
+		return err
+	}
+	if Esiste(nome) {
+		return i18n.Errorf("the entry %s already exists", nome)
+	}
+	return nil
+}
+
 // Inserisci (o sostituisci) una voce: contenuto = password e, sotto, le
 // righe in più (utente, url, note).
 func Inserisci(nome, contenuto string) error {
@@ -191,6 +212,11 @@ func Genera(nome string, lunghezza int, simboli, sostituisci bool) error {
 	}
 	if lunghezza < 8 || lunghezza > 128 {
 		return i18n.Errorf("password length: from 8 to 128")
+	}
+	if !sostituisci {
+		if err := Nuova(nome); err != nil {
+			return err
+		}
 	}
 	a := []string{"generate"}
 	if !simboli {

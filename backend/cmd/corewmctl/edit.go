@@ -94,6 +94,10 @@ func cmdEdit(dir string, args []string) error {
 		if err != nil {
 			return editErr(err)
 		}
+		// letto fino al limite: ciò che manca non deve sparire dal file
+		if len(in) > testo.Limite*2 {
+			return editErr(testo.ErrTroppo)
+		}
 		dati, err := testo.Codifica(string(in), fine, codif)
 		if err != nil {
 			return editErr(err)
@@ -119,7 +123,7 @@ func cmdEdit(dir string, args []string) error {
 		return printJSON(out)
 	case "stat":
 		if host != "" {
-			return i18n.Errorf("edit hash: local files only")
+			return i18n.Errorf("edit stat: local files only")
 		}
 		st, err := testo.StatoLocale(file)
 		if err != nil {
