@@ -191,14 +191,18 @@ EOF
         [ "$pacchetto" = 1 ] || dnf -y makecache --disablerepo='*' --enablerepo=corewm </dev/null
         comando="dnf install corewm-suite" ;;
     pacman)
-        # la chiave nel portachiavi di pacman, firmata localmente (una volta)
-        if [ ! -e /etc/pacman.d/gnupg/pubring.gpg ] && [ ! -e /etc/pacman.d/gnupg/pubring.kbx ]; then
-            pacman-key --init </dev/null
-        fi
-        if ! pacman-key --list-keys "$IMPRONTA" >/dev/null 2>&1; then
-            pacman-key --add "$tmp/chiave.asc" >/dev/null </dev/null
-            pacman-key --lsign-key "$IMPRONTA" >/dev/null </dev/null
-        fi
+        # la chiave nel portachiavi di pacman, firmata localmente (una volta).
+        # Conta che sia valida (f, u), non solo presente: una firma non
+        # riuscita si ritenta
+        valida=$(gpg --homedir /etc/pacman.d/gnupg --batch --with-colons --list-keys "$IMPRONTA" 2>/dev/null | awk -F: '/^pub/{print $2; exit}') || valida=""
+        case "$valida" in
+            f|u) ;;
+            *)
+                # crea la chiave principale del portachiavi, se manca
+                pacman-key --init </dev/null
+                pacman-key --add "$tmp/chiave.asc" >/dev/null </dev/null
+                pacman-key --lsign-key "$IMPRONTA" >/dev/null </dev/null ;;
+        esac
         if grep -q '^\[corewm\]' /etc/pacman.conf && [ "$pacchetto" = 0 ] &&
             ! sezione_pacman | grep -qxF "Server = $BASE/arch/\$arch"; then
             togli_pacman
