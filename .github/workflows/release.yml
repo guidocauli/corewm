@@ -92,7 +92,7 @@ jobs:
         run: |
           sh tests/comuni.sh
           bash tests/morrigan.sh
-          cd backend && go vet ./... && go test ./...
+          cd backend && go vet ./... && go test -timeout 180s ./...
           cd ../compositor && cargo test --release --locked
 
       - name: Compilazione e pacchetto

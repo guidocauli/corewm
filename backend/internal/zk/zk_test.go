@@ -394,33 +394,40 @@ func TestServerEOsserva(t *testing.T) {
 	outR, outW := io.Pipe()
 	s := &Server{Lingua: "it"}
 	go func() { s.Servi(d, inR, outW); outW.Close() }()
-	righe := bufio.NewScanner(outR)
-	righe.Buffer(make([]byte, 1<<20), 1<<24)
+	// le uscite del server si leggono sempre, come fa l'app: le pipe non hanno
+	// memoria, e un evento non letto mentre si manda una richiesta bloccherebbe
+	// il server e la prova, ciascuno in attesa dell'altro
+	uscite := make(chan map[string]any, 1024)
+	go func() {
+		defer close(uscite)
+		righe := bufio.NewScanner(outR)
+		righe.Buffer(make([]byte, 1<<20), 1<<24)
+		for righe.Scan() {
+			var m map[string]any
+			json.Unmarshal(righe.Bytes(), &m)
+			uscite <- m
+		}
+	}()
 	invia := func(x map[string]any) {
 		b, _ := json.Marshal(x)
 		inW.Write(append(b, '\n'))
 	}
 	attendi := func(cond func(map[string]any) bool) map[string]any {
 		t.Helper()
-		fatto := make(chan map[string]any, 1)
-		go func() {
-			for righe.Scan() {
-				var m map[string]any
-				json.Unmarshal(righe.Bytes(), &m)
-				if cond(m) {
-					fatto <- m
-					return
+		scade := time.After(5 * time.Second)
+		for {
+			select {
+			case m, ok := <-uscite:
+				if !ok {
+					t.Fatal("il server ha chiuso")
 				}
+				if cond(m) {
+					return m
+				}
+			case <-scade:
+				t.Fatal("tempo scaduto")
 			}
-			close(fatto)
-		}()
-		select {
-		case m := <-fatto:
-			return m
-		case <-time.After(5 * time.Second):
-			t.Fatal("tempo scaduto")
 		}
-		return nil
 	}
 	invia(map[string]any{"id": 1, "op": "list"})
 	m := attendi(func(m map[string]any) bool { return m["re"] == 1.0 })
@@ -431,9 +438,14 @@ func TestServerEOsserva(t *testing.T) {
 	m = attendi(func(m map[string]any) bool { return m["re"] == 2.0 })
 	dati := m["data"].(map[string]any)
 	mt := dati["mtime"].(string)
-	invia(map[string]any{"id": 3, "op": "save", "note": "isolata", "text": "# Nuova\n", "mtime": mt[:len(mt)-1] + "7"})
+	// una data diversa da quella letta, qualunque sia la sua ultima cifra
+	altra := "7"
+	if strings.HasSuffix(mt, altra) {
+		altra = "3"
+	}
+	invia(map[string]any{"id": 3, "op": "save", "note": "isolata", "text": "# Nuova\n", "mtime": mt[:len(mt)-1] + altra})
 	m = attendi(func(m map[string]any) bool { return m["re"] == 3.0 })
-	if m["conflict"] != true && !strings.HasSuffix(mt, "7") {
+	if m["conflict"] != true {
 		t.Errorf("conflitto atteso: %v", m)
 	}
 	// con la data giusta (tutte le cifre: i ns non stanno in un double) si salva
