@@ -74,7 +74,7 @@ FocusScope {
                         anchors { left: parent.left; leftMargin: 14; top: parent.top; topMargin: 12 }
                         text: Core.tr("ui.pj_stato_" + col.modelData).toUpperCase() + "  " + col.voci.length
                         color: Core.coloriStato[col.modelData] === Core.c.dim_text ? Core.c.text : Core.coloriStato[col.modelData]
-                        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2; font.weight: Font.Bold
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2; font.weight: Font.Bold
                     }
                     ListView {
                         BarraScorrimento {}
@@ -96,7 +96,7 @@ FocusScope {
     Smussato {
         visible: !!b.trascinata
         x: b.punto.x - width / 2; y: b.punto.y - 18
-        width: b.larghezza - 20; height: 36
+        width: b.larghezza - 20; height: Core.alto(36)
         opacity: 0.9; z: 10
         riempimento: Core.c.panel; linea: Core.c.accent
         Text {
@@ -104,7 +104,7 @@ FocusScope {
             verticalAlignment: Text.AlignVCenter
             text: b.trascinata ? b.trascinata.title : ""
             elide: Text.ElideRight; color: Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: 13
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
         }
     }
 
@@ -127,20 +127,20 @@ FocusScope {
                 width: parent.width
                 text: s.t.title; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                 color: s.t.status === "done" ? Core.c.dim_text : Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: 13
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
             }
             Flow {
                 width: parent.width
                 spacing: 8
                 visible: children.length > 0
-                Text { visible: !!s.t.wbs; text: s.t.wbs || ""; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Text { visible: !!s.t.blocked; text: "⛓"; color: Core.c.maintenance; font.pixelSize: 11 }
-                Text { visible: s.t.priority > 0; text: "!".repeat(s.t.priority); color: s.t.priority === 3 ? Core.c.critical : Core.c.maintenance; font.family: Core.fontMono; font.pixelSize: 11; font.bold: true }
-                Text { visible: !!s.t.due; text: Core.dataBreve(s.t.due); color: s.t.overdue ? Core.c.critical : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Text { visible: s.t.hours > 0; text: Core.ore(s.t.hours); color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
+                Text { visible: !!s.t.wbs; text: s.t.wbs || ""; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                Text { visible: !!s.t.blocked; text: "⛓"; color: Core.c.maintenance; font.pixelSize: Core.px(11, "text") }
+                Text { visible: s.t.priority > 0; text: "!".repeat(s.t.priority); color: s.t.priority === 3 ? Core.c.critical : Core.c.maintenance; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); font.bold: true }
+                Text { visible: !!s.t.due; text: Core.dataBreve(s.t.due); color: s.t.overdue ? Core.c.critical : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                Text { visible: s.t.hours > 0; text: Core.ore(s.t.hours); color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
                 Repeater {
                     model: (s.t.tags || []).slice(0, 3)
-                    Text { required property string modelData; text: "#" + modelData; color: Core.coloreDi(modelData); font.family: Core.fontMono; font.pixelSize: 11 }
+                    Text { required property string modelData; text: "#" + modelData; color: Core.coloreDi(modelData); font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
                 }
             }
         }

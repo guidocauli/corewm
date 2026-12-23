@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"corewm/internal/compat"
+	"corewm/internal/config"
 	"corewm/internal/i18n"
 
 	"github.com/BurntSushi/toml"
@@ -76,6 +77,9 @@ type Theme struct {
 		Titles string `toml:"titles" json:"titles"`
 		Mono   string `toml:"mono" json:"mono"`
 	} `toml:"fonts" json:"fonts"`
+	// Zones: i caratteri scelti dall'utente per zona ([fonts] di corewm.toml);
+	// non fanno parte del tema e non si salvano con lui
+	Zones map[string]config.Font `toml:"-" json:"zones"`
 }
 
 // Nomi elenca i temi disponibili (di serie e dell'utente), ordinati.

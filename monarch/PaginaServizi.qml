@@ -70,10 +70,10 @@ Item {
         id: testa
         width: parent.width
         spacing: 10
-        Pulsante { implicitHeight: 30; dimensione: 12; accento: !pag.utente; testo: Core.tr("ui.mo_servizi_sistema"); onPremuto: pag.utente = false }
-        Pulsante { implicitHeight: 30; dimensione: 12; accento: pag.utente; testo: Core.tr("ui.mo_servizi_utente"); onPremuto: pag.utente = true }
+        Pulsante { implicitHeight: Core.alto(30); dimensione: 12; accento: !pag.utente; testo: Core.tr("ui.mo_servizi_sistema"); onPremuto: pag.utente = false }
+        Pulsante { implicitHeight: Core.alto(30); dimensione: 12; accento: pag.utente; testo: Core.tr("ui.mo_servizi_utente"); onPremuto: pag.utente = true }
         Smussato {
-            width: Math.min(260, testa.width); height: 30; smusso: 6
+            width: Math.min(260, testa.width); height: Core.alto(30); smusso: 6
             riempimento: Core.c.surface
             linea: campo.activeFocus ? Core.c.accent : Core.c.inactive_line
             TextInput {
@@ -82,7 +82,7 @@ Item {
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 clip: true
                 onTextChanged: pag.filtro = text
                 Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.mo_filtra_servizi"); color: Core.c.dim_text; font: parent.font }
@@ -92,7 +92,7 @@ Item {
             model: [["", "ui.mo_tutti"], ["running", "ui.mo_in_esecuzione"], ["failed", "ui.mo_falliti"], ["inactive", "ui.mo_inattivi"]]
             Pulsante {
                 required property var modelData
-                implicitHeight: 30; dimensione: 11
+                implicitHeight: Core.alto(30); dimensione: 11
                 accento: pag.stato === modelData[0]
                 testo: Core.tr(modelData[1]) + (modelData[0] === "failed" ? " " + pag.servizi.filter(s => s.active === "failed").length : "")
                 onPremuto: pag.stato = modelData[0]
@@ -105,7 +105,7 @@ Item {
         width: parent.width; wrapMode: Text.Wrap
         text: pag.errore
         color: Core.c.critical
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
     }
     ListView {
         BarraScorrimento {}
@@ -119,7 +119,7 @@ Item {
             id: riga
             required property var modelData
             required property int index
-            width: lista.width; height: 38
+            width: lista.width; height: Core.alto(38)
             color: pag.scelto === modelData.name ? Core.alfa(Core.c.accent, 0.2) : (index % 2 ? Core.alfa(Core.c.surface, 0.5) : "transparent")
             Rectangle { x: 6; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: pag.colore(riga.modelData) }
             Testo {
@@ -127,21 +127,21 @@ Item {
                 width: parent.width - 150; elide: Text.ElideRight
                 text: riga.modelData.name
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             Testo {
                 x: 22; y: 20
                 width: parent.width - 150; elide: Text.ElideRight
                 text: riga.modelData.description
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 10
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles")
             }
             Testo {
                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 horizontalAlignment: Text.AlignRight
                 text: riga.modelData.sub + "\n" + (riga.modelData.enabled || "")
                 color: pag.colore(riga.modelData)
-                font.family: Core.fontMono; font.pixelSize: 10
+                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
             }
             // la pressione sceglie la riga e passa oltre: il testo sotto resta selezionabile
             MouseArea { anchors.fill: parent; onPressed: (m) => { pag.scelto = riga.modelData.name; m.accepted = false } }
@@ -157,30 +157,30 @@ Item {
             width: parent.width; elide: Text.ElideRight
             text: pag.servizio ? pag.servizio.name : ""
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: 15; font.bold: true
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(15, "titles"); font.bold: true
         }
         Testo {
             text: pag.servizio ? Core.tr("ui.mo_servizio_stato", pag.servizio.active, pag.servizio.sub, pag.servizio.enabled || "—") : ""
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
         Flow {
             width: parent.width
             spacing: 6
-            Pulsante { implicitHeight: 28; dimensione: 11; testo: Core.tr("ui.mo_avvia"); onPremuto: pag.azione("start") }
-            Pulsante { implicitHeight: 28; dimensione: 11; testo: Core.tr("ui.mo_ferma"); onPremuto: pag.azione("stop") }
-            Pulsante { implicitHeight: 28; dimensione: 11; testo: Core.tr("ui.mo_riavvia"); onPremuto: pag.azione("restart") }
-            Pulsante { implicitHeight: 28; dimensione: 11; testo: Core.tr("ui.mo_ricarica"); onPremuto: pag.azione("reload") }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; testo: Core.tr("ui.mo_avvia"); onPremuto: pag.azione("start") }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; testo: Core.tr("ui.mo_ferma"); onPremuto: pag.azione("stop") }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; testo: Core.tr("ui.mo_riavvia"); onPremuto: pag.azione("restart") }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; testo: Core.tr("ui.mo_ricarica"); onPremuto: pag.azione("reload") }
             Pulsante {
-                implicitHeight: 28; dimensione: 11
+                implicitHeight: Core.alto(28); dimensione: 11
                 readonly property bool abilitato: !!pag.servizio && pag.servizio.enabled === "enabled"
                 testo: Core.tr(abilitato ? "ui.mo_disabilita" : "ui.mo_abilita")
                 onPremuto: pag.azione(abilitato ? "disable" : "enable")
             }
-            Pulsante { implicitHeight: 28; dimensione: 11; contorno: true; testo: Core.tr("ui.mo_aggiorna_log"); onPremuto: pag.caricaLog() }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; contorno: true; testo: Core.tr("ui.mo_aggiorna_log"); onPremuto: pag.caricaLog() }
             // i processi del servizio
             Collegamento {
-                height: 28; verticalAlignment: Text.AlignVCenter
+                height: Core.alto(28); verticalAlignment: Text.AlignVCenter
                 testo: Core.tr("ui.mo_link_processi_servizio")
                 onPremuto: Core.naviga("processes", null, { filtro: pag.scelto })
             }
@@ -208,7 +208,7 @@ Item {
                 wrapMode: TextEdit.WrapAnywhere
                 text: pag.log || Core.tr("ui.mo_log_vuoto")
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 10
+                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
             }
         }
     }

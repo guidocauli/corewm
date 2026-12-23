@@ -70,7 +70,7 @@ Column {
                 text: Core.tr(modelData[1]).toUpperCase()
                 color: Core.c.dim_text
                 elide: Text.ElideRight
-                font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
             }
         }
     }
@@ -102,7 +102,7 @@ Column {
         Tendina { width: tab.cCampo; latoIcona: 0; valore: riga.modo; voci: tab.modi; onScelto: v => { riga.modo = v; riga.salva() } }
         Tendina { width: tab.cCampo; latoIcona: 0; valore: riga.larghezza; voci: tab.larghezze; onScelto: v => { riga.larghezza = v; riga.salva() } }
         Pulsante {
-            width: tab.cAzioni; implicitHeight: 34; dimensione: 11
+            width: tab.cAzioni; implicitHeight: Core.alto(34); dimensione: 11
             anchors.verticalCenter: parent.verticalCenter
             testo: Core.tr(riga.nuova ? "ui.fonte_aggiungi" : "ui.togli")
             accento: riga.nuova && riga.app !== "" && tab.scrivi(riga) !== ""
@@ -120,7 +120,7 @@ Column {
         visible: tab.regole.length === 0
         text: Core.tr("ui.regole_nessuna")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
     }
     Repeater {
         model: tab.regole

@@ -72,14 +72,14 @@ Item {
             anchors.centerIn: parent
             text: Core.tr(mini.o.tipo === "serie" ? "ui.in_sf_serie" : "ui.in_sf_tema")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 10
+            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
         }
         Text {
             visible: mini.o.tipo === "cartella"
             anchors { right: parent.right; bottom: parent.bottom; margins: 4 }
             text: "▦ " + primaImm.count
             color: "white"; style: Text.Outline; styleColor: "black"
-            font.family: Core.fontMono; font.pixelSize: 10
+            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
         }
     }
 
@@ -114,7 +114,7 @@ Item {
                     elide: Text.ElideRight
                     text: vm.modelData === "all" ? Core.tr("ui.in_sf_tutti") : vm.modelData
                     color: vm.scelto ? Core.c.accent : Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
                 }
                 Text {
                     x: 10; y: 132
@@ -123,7 +123,7 @@ Item {
                     visible: vm.modelData !== "all" && !vm.proprio
                     text: Core.tr("ui.in_sf_come_tutti")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 10
+                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pag.scegli(vm.modelData) }
             }
@@ -154,7 +154,7 @@ Item {
                             ["sfumatura", "ui.in_sf_sfumatura"], ["immagine", "ui.in_sf_immagine"], ["cartella", "ui.in_sf_cartella"]]
                     Pulsante {
                         required property var modelData
-                        implicitHeight: 30; dimensione: 12
+                        implicitHeight: Core.alto(30); dimensione: 12
                         accento: pag.bozza.tipo === modelData[0]
                         testo: Core.tr(modelData[1])
                         onPremuto: pag.metti("tipo", modelData[0])
@@ -162,7 +162,7 @@ Item {
                 }
                 Pulsante {
                     visible: pag.monitor !== "all" && pag.proprio !== ""
-                    implicitHeight: 30; dimensione: 12
+                    implicitHeight: Core.alto(30); dimensione: 12
                     testo: Core.tr("ui.in_sf_usa_tutti")
                     onPremuto: { Core.salvaSfondo(pag.monitor, ""); pag.scegli(pag.monitor) }
                 }
@@ -172,7 +172,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_sf_aiuto_" + pag.bozza.tipo)
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
 
             // tinta unita
@@ -212,10 +212,10 @@ Item {
                         spacing: 6
                         Row {
                             spacing: 10
-                            Rectangle { width: 40; height: 22; color: pag.bozza[rc.modelData[0]]; border.color: Core.c.inactive_line }
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr(rc.modelData[1]) + "  " + pag.bozza[rc.modelData[0]]; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12 }
+                            Rectangle { width: 40; height: Core.alto(22); color: pag.bozza[rc.modelData[0]]; border.color: Core.c.inactive_line }
+                            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr(rc.modelData[1]) + "  " + pag.bozza[rc.modelData[0]]; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
                             Pulsante {
-                                implicitHeight: 24; dimensione: 11
+                                implicitHeight: Core.alto(24); dimensione: 11
                                 accento: pag.aperto === rc.modelData[0]
                                 testo: Core.tr("ui.in_modifica")
                                 onPremuto: pag.aperto = pag.aperto === rc.modelData[0] ? "" : rc.modelData[0]
@@ -241,7 +241,7 @@ Item {
                     onCambiato: v => pag.metti("angolo", v)
                 }
                 Pulsante {
-                    implicitHeight: 32; dimensione: 12
+                    implicitHeight: Core.alto(32); dimensione: 12
                     accento: true
                     testo: Core.tr("ui.in_applica")
                     onPremuto: pag.applica()
@@ -263,7 +263,7 @@ Item {
                     }
                     Pulsante {
                         anchors.bottom: parent.bottom
-                        implicitHeight: 34; dimensione: 11
+                        implicitHeight: Core.alto(34); dimensione: 11
                         testo: Core.tr("ui.in_sf_sfoglia")
                         // cartella a rotazione: si sceglie la cartella; immagine:
                         // un'immagine qualsiasi (conta anche la sua cartella)
@@ -277,12 +277,12 @@ Item {
                 Flow {
                     width: parent.width
                     spacing: 8
-                    Text { height: 26; verticalAlignment: Text.AlignVCenter; text: Core.tr("ui.in_sf_modo"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 1 }
+                    Text { height: Core.alto(26); verticalAlignment: Text.AlignVCenter; text: Core.tr("ui.in_sf_modo"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1 }
                     Repeater {
                         model: ["fill", "fit", "stretch", "center", "tile"]
                         Pulsante {
                             required property string modelData
-                            implicitHeight: 26; dimensione: 11
+                            implicitHeight: Core.alto(26); dimensione: 11
                             accento: pag.bozza.modo === modelData
                             testo: Core.tr("ui.sfondi_modo_" + modelData)
                             onPremuto: { pag.metti("modo", modelData); if (pag.bozza.tipo === "immagine" && pag.bozza.percorso.slice(-1) !== "/") pag.applica() }
@@ -307,7 +307,7 @@ Item {
                         onCambiato: v => pag.metti("aCaso", v)
                     }
                     Pulsante {
-                        implicitHeight: 32; dimensione: 12
+                        implicitHeight: Core.alto(32); dimensione: 12
                         accento: true
                         enabled: vista.count > 0
                         opacity: enabled ? 1 : 0.4
@@ -319,7 +319,7 @@ Item {
                     visible: vista.count === 0
                     text: Core.tr("ui.in_sf_nessuna_imm")
                     color: Core.c.maintenance
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 // anteprime: un clic sceglie l'immagine (tipo Immagine)
                 GridView {
@@ -366,7 +366,7 @@ Item {
                             elide: Text.ElideMiddle
                             text: cella.fileName
                             color: cella.scelta ? Core.c.accent : Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 10
+                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                         }
                         MouseArea {
                             id: am
@@ -383,7 +383,7 @@ Item {
             // di serie e colore del tema: si applicano con un clic
             Pulsante {
                 visible: pag.bozza.tipo === "serie" || pag.bozza.tipo === "tema"
-                implicitHeight: 32; dimensione: 12
+                implicitHeight: Core.alto(32); dimensione: 12
                 accento: true
                 testo: Core.tr("ui.in_applica")
                 onPremuto: pag.applica()

@@ -37,7 +37,7 @@ Item {
                 text: v.larg < 52 ? Core.giornoBreve((index + Core.primoGiorno) % 7).charAt(0).toUpperCase()
                                   : Core.giornoBreve((index + Core.primoGiorno) % 7).toUpperCase()
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
             }
         }
     }
@@ -77,7 +77,7 @@ Item {
                     anchors.centerIn: parent
                     text: cella.g.getDate() === 1 && !v.stretti ? cella.g.getDate() + " " + Core.nomeMese(cella.g.getMonth()).slice(0, 3) : cella.g.getDate()
                     color: cella.oggi ? Core.c.background : (cella.fuori ? Core.c.dim_text : Core.c.text)
-                    font.family: Core.fontMono; font.pixelSize: 12; font.weight: cella.oggi ? Font.Bold : Font.Normal
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); font.weight: cella.oggi ? Font.Bold : Font.Normal
                 }
             }
             // riquadri minuscoli: un puntino per elemento (fino a 6), clic: il giorno
@@ -104,7 +104,7 @@ Item {
                     visible: cella.lista.length > cella.posto
                     text: "+" + (cella.lista.length - Math.max(0, cella.posto - 1))
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     leftPadding: 4
                     MouseArea { anchors.fill: parent; onClicked: { v.finestra.giorno = cella.g; v.finestra.vista = "day" } }
                 }

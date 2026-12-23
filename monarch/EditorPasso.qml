@@ -40,7 +40,7 @@ Column {
             model: ["app", "host", "command", "pause"]
             Pulsante {
                 required property string modelData
-                implicitHeight: 28; dimensione: 11
+                implicitHeight: Core.alto(28); dimensione: 11
                 accento: ed.tipo === modelData
                 testo: Core.tr("ui.mo_sc_tipo_" + (modelData === "pause" ? "pausa" : modelData === "command" ? "comando" : modelData))
                 onPremuto: {
@@ -56,7 +56,7 @@ Column {
     Column {
         visible: ed.tipo === "app"
         spacing: 5
-        Text { text: Core.tr("ui.mo_sc_app"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+        Text { text: Core.tr("ui.mo_sc_app"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
         Tendina {
             width: 420
             valore: ed.pagina.appDi(ed.s)
@@ -72,7 +72,7 @@ Column {
     Column {
         visible: ed.tipo === "host"
         spacing: 5
-        Text { text: Core.tr("ui.mo_sc_host"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+        Text { text: Core.tr("ui.mo_sc_host"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
         Tendina {
             width: 420; latoIcona: 0
             valore: ed.s.host || ""
@@ -83,7 +83,7 @@ Column {
             width: ed.width; wrapMode: Text.Wrap
             text: Core.tr("ui.mo_sc_host_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 10
+            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
         }
     }
     Row {
@@ -109,7 +109,7 @@ Column {
         spacing: 12
         Column {
             spacing: 5
-            Text { text: Core.tr("ui.mo_sc_spazio"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+            Text { text: Core.tr("ui.mo_sc_spazio"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
             Tendina {
                 width: 140; latoIcona: 0
                 valore: ed.s.workspace || ""
@@ -119,7 +119,7 @@ Column {
         }
         Column {
             spacing: 5
-            Text { text: Core.tr("ui.mo_sc_monitor"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+            Text { text: Core.tr("ui.mo_sc_monitor"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
             Tendina {
                 width: 200; latoIcona: 0
                 valore: ed.q.monitor
@@ -129,14 +129,14 @@ Column {
         }
         Column {
             spacing: 5
-            Text { text: Core.tr("ui.mo_sc_modo"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+            Text { text: Core.tr("ui.mo_sc_modo"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
             Row {
                 spacing: 6
                 Repeater {
                     model: ["tile", "floating", "maximized"]
                     Pulsante {
                         required property string modelData
-                        implicitHeight: 34; dimensione: 11
+                        implicitHeight: Core.alto(34); dimensione: 11
                         accento: ed.q.modo === modelData
                         testo: Core.tr("ui.mo_sc_modo_" + modelData)
                         onPremuto: ed.cambiaPosto(modelData === "floating" && ed.q.modo !== "floating"
@@ -148,7 +148,7 @@ Column {
         Column {
             visible: ed.q.modo !== "floating"
             spacing: 5
-            Text { text: Core.tr("ui.mo_sc_larghezza"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+            Text { text: Core.tr("ui.mo_sc_larghezza"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
             Tendina {
                 width: 140; latoIcona: 0
                 valore: ed.q.larghezza ? String(Math.round(ed.q.larghezza * 1000) / 1000) : ""
@@ -185,7 +185,7 @@ Column {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 8
             text: Core.tr("ui.mo_sc_percento")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 10
+            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
         }
     }
 
@@ -195,14 +195,14 @@ Column {
         Column {
             spacing: 5
             visible: ed.tipo !== "pause"
-            Text { text: Core.tr("ui.mo_sc_attesa"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+            Text { text: Core.tr("ui.mo_sc_attesa"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
             Row {
                 spacing: 6
                 Repeater {
                     model: ed.tipo === "host" ? ["", "window", "host", "seconds"] : ["", "window", "seconds"]
                     Pulsante {
                         required property string modelData
-                        implicitHeight: 30; dimensione: 11
+                        implicitHeight: Core.alto(30); dimensione: 11
                         accento: (ed.s.wait || "") === modelData
                         testo: Core.tr("ui.mo_sc_att_" + (modelData || "nessuna"))
                         onPremuto: ed.cambia({ wait: modelData })
@@ -223,6 +223,6 @@ Column {
         width: ed.width; wrapMode: Text.Wrap
         text: Core.tr("ui.mo_sc_attesa_aiuto")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 10
+        font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
     }
 }

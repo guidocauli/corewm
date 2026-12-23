@@ -34,9 +34,9 @@ Flickable {
     property bool cercando: false
     property string daTogliere: ""
 
-    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11; wrapMode: Text.WordWrap }
-    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: 12; wrapMode: Text.WordWrap }
-    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 13; elide: Text.ElideRight }
+    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); wrapMode: Text.WordWrap }
+    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
+    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); elide: Text.ElideRight }
 
     Process {
         id: procInfo
@@ -108,7 +108,7 @@ Flickable {
         Text {
             width: col.width
             visible: !!(imp.agg && imp.agg.reboot) || !!(imp.info && imp.info.reboot)
-            color: Core.c.maintenance; font.family: Core.fontMono; font.pixelSize: 12; wrapMode: Text.WordWrap
+            color: Core.c.maintenance; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap
             text: Core.tr("ui.agg_riavvio")
         }
         Riga {
@@ -119,27 +119,27 @@ Flickable {
         Flow {
             width: col.width
             spacing: 8
-            Pulsante { implicitHeight: 30; dimensione: 12; contorno: true; testo: imp.controllo ? "…" : Core.tr("ui.agg_controlla"); onPremuto: imp.controlla() }
+            Pulsante { implicitHeight: Core.alto(30); dimensione: 12; contorno: true; testo: imp.controllo ? "…" : Core.tr("ui.agg_controlla"); onPremuto: imp.controlla() }
             Pulsante {
-                implicitHeight: 30; dimensione: 12; contorno: true
+                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                 visible: !!imp.info && imp.info.system !== "" && imp.info.system !== "pacman"
                 testo: imp.inCorso === "refresh" ? "…" : Core.tr("ui.agg_indici")
                 onPremuto: imp.opera("refresh", ["refresh"])
             }
             Pulsante {
-                implicitHeight: 30; dimensione: 12; accento: true
+                implicitHeight: Core.alto(30); dimensione: 12; accento: true
                 visible: imp.sistema.length > 0
                 testo: imp.inCorso === "upgrade" ? "…" : Core.tr("ui.agg_aggiorna_sistema")
                 onPremuto: imp.opera("upgrade", ["upgrade"])
             }
             Pulsante {
-                implicitHeight: 30; dimensione: 12; accento: true
+                implicitHeight: Core.alto(30); dimensione: 12; accento: true
                 visible: imp.flatpak.length > 0
                 testo: imp.inCorso === "flatpak" ? "…" : Core.tr("ui.agg_aggiorna_flatpak")
                 onPremuto: imp.opera("flatpak", ["flatpak-upgrade"])
             }
             Pulsante {
-                implicitHeight: 30; dimensione: 12; contorno: true
+                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                 visible: imp.aur.length > 0
                 testo: Core.tr("ui.agg_aggiorna_aur")
                 onPremuto: Core.esegui(["pkg", "aur-upgrade"])
@@ -166,7 +166,7 @@ Flickable {
                 Text {
                     id: uscita
                     width: fUscita.width
-                    color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                    color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     wrapMode: Text.WrapAnywhere
                     textFormat: Text.PlainText
                 }
@@ -175,7 +175,7 @@ Flickable {
         Text {
             width: col.width
             visible: imp.esito !== "" && imp.inCorso === ""
-            color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: 12
+            color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             text: Core.tr("ui.agg_fatto")
         }
         Errore { width: col.width; visible: imp.errore !== "" && imp.inCorso === ""; text: imp.errore }
@@ -188,34 +188,34 @@ Flickable {
             model: imp.tutti ? imp.lista : imp.lista.slice(0, 40)
             Item {
                 required property var modelData
-                width: col.width; height: 22
+                width: col.width; height: Core.alto(22)
                 Text {
                     id: fonte
                     width: 70
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.source === "system" ? (imp.info ? imp.info.system : "") : modelData.source
                     color: modelData.source === "system" ? Core.c.accent : Core.c.production
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Text {
                     anchors { left: fonte.right; right: parent.right; verticalCenter: parent.verticalCenter }
                     text: modelData.name + "   " + (modelData.from ? modelData.from + " → " : "") + modelData.to
-                    color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12; elide: Text.ElideMiddle
+                    color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); elide: Text.ElideMiddle
                 }
             }
         }
         }
         Pulsante {
-            implicitHeight: 26; dimensione: 11; contorno: true
+            implicitHeight: Core.alto(26); dimensione: 11; contorno: true
             visible: imp.lista.length > 40
             testo: imp.tutti ? Core.tr("ui.agg_meno") : Core.tr("ui.agg_tutti", imp.lista.length)
             onPremuto: imp.tutti = !imp.tutti
         }
         Row {
             spacing: 8
-            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.agg_automatico"); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.agg_automatico"); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
             Pulsante {
-                implicitHeight: 28; dimensione: 11
+                implicitHeight: Core.alto(28); dimensione: 11
                 accento: Core.controlloAggiornamenti; contorno: !accento
                 testo: Core.tr(Core.controlloAggiornamenti ? "ui.agg_ogni_giorno" : "ui.agg_spento")
                 onPremuto: Core.salvaConfig("services.update_check", Core.controlloAggiornamenti ? "off" : "daily")
@@ -229,7 +229,7 @@ Flickable {
             CampoTesto { id: ricerca; width: 360; etichetta: Core.tr("ui.agg_cerca"); aiuto: "vim, gimp, ripgrep…"; onInvio: imp.cerca(testo) }
             Pulsante {
                 anchors.bottom: parent.bottom
-                implicitHeight: 30; dimensione: 12; contorno: true
+                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                 testo: imp.cercando ? "…" : Core.tr("ui.agg_cerca_pulsante")
                 onPremuto: imp.cerca(ricerca.testo)
             }
@@ -248,7 +248,7 @@ Flickable {
                 readonly property var p: modelData
                 readonly property string chiave: p.source + ":" + p.name
                 width: col.width
-                height: 50
+                height: Core.alto(50)
                 riempimento: Core.c.surface
                 Column {
                     anchors { left: parent.left; leftMargin: 12; right: azioni.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -264,14 +264,14 @@ Flickable {
                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     spacing: 6
                     Pulsante {
-                        implicitHeight: 28; dimensione: 11; accento: true
+                        implicitHeight: Core.alto(28); dimensione: 11; accento: true
                         visible: !pr.p.installed
                         enabled: imp.inCorso === ""
                         testo: imp.inCorso === pr.chiave ? "…" : Core.tr("ui.agg_installa")
                         onPremuto: imp.opera(pr.chiave, pr.p.source === "flatpak" ? ["flatpak-install", pr.p.remote, pr.p.name] : ["install", pr.p.name])
                     }
                     Pulsante {
-                        implicitHeight: 28; dimensione: 11
+                        implicitHeight: Core.alto(28); dimensione: 11
                         visible: pr.p.installed
                         enabled: imp.inCorso === ""
                         colore: Core.c.critical; contorno: imp.daTogliere !== pr.chiave; accento: imp.daTogliere === pr.chiave

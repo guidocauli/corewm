@@ -46,7 +46,7 @@ Item {
             model: pag.schede
             Pulsante {
                 required property var modelData
-                implicitHeight: 30; dimensione: 12
+                implicitHeight: Core.alto(30); dimensione: 12
                 accento: pag.scheda === modelData.id
                 testo: Core.tr(modelData.key)
                 onPremuto: { pag.scheda = modelData.id; if (modelData.id !== "history") Core.caricaNotifiche() }
@@ -74,7 +74,7 @@ Item {
                 id: appScelta
                 width: 230
                 spacing: 5
-                Text { text: Core.tr("ui.in_nt_app"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                Text { text: Core.tr("ui.in_nt_app"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                 Tendina {
                     width: parent.width
                     voci: [{ id: "", text: Core.tr("ui.in_nt_tutte") }].concat(Core.appNotifiche.map(a => ({ id: a.app, text: a.app + "  (" + a.count + ")" })))
@@ -93,7 +93,7 @@ Item {
             Pulsante {
                 id: svuota
                 anchors.bottom: parent.bottom
-                implicitHeight: 34; dimensione: 11
+                implicitHeight: Core.alto(34); dimensione: 11
                 colore: Core.c.critical
                 accento: pag.confermaSvuota
                 testo: Core.tr(pag.confermaSvuota ? "ui.in_conferma" : "ui.in_nt_svuota")
@@ -109,7 +109,7 @@ Item {
             text: !Core.impNotifiche.history ? Core.tr("ui.in_nt_storico_spento")
                 : Core.storico.length >= 500 ? Core.tr("ui.in_nt_prime", 500) : Core.tr("ui.in_nt_quante", Core.storico.length)
             color: Core.impNotifiche.history ? Core.c.dim_text : Core.c.maintenance
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
         ListView {
             BarraScorrimento {}
@@ -139,19 +139,19 @@ Item {
                         Testo {
                             text: pag.quando(voce.modelData.time)
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 11
+                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                         }
                         Testo {
                             text: (voce.modelData.app || "").toUpperCase()
                             color: pag.coloreUrgenza(voce.modelData.urgency)
-                            font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 2
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.weight: Font.Bold; font.letterSpacing: 2
                         }
                         Text {
                             text: [pag.nomeUrgenza(voce.modelData.urgency), voce.modelData.level || "",
                                    voce.modelData.muted ? Core.tr("ui.in_nt_mutata") : "",
                                    voce.modelData.dnd ? Core.tr("ui.in_nt_in_dnd") : ""].filter(x => x).join(" · ")
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 11
+                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                         }
                     }
                     Testo {
@@ -159,7 +159,7 @@ Item {
                         wrapMode: Text.WordWrap
                         text: voce.modelData.title
                         color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.weight: Font.Bold
                     }
                     Testo {
                         visible: text !== ""
@@ -167,7 +167,7 @@ Item {
                         wrapMode: Text.WrapAnywhere
                         text: voce.modelData.text
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 12
+                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     }
                 }
             }
@@ -177,7 +177,7 @@ Item {
             anchors.centerIn: elenco
             text: Core.tr("ui.in_nt_vuoto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
     }
 
@@ -215,7 +215,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_nt_regole_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             Row {
                 spacing: 10
@@ -228,7 +228,7 @@ Item {
                 Pulsante {
                     id: aggiungi
                     anchors.bottom: parent.bottom
-                    implicitHeight: 34; dimensione: 12
+                    implicitHeight: Core.alto(34); dimensione: 12
                     testo: Core.tr("ui.in_nt_aggiungi")
                     // una regola nuova parte con il suono predefinito: si vede subito nell'elenco
                     onPremuto: { const a = nuovaApp.testo.trim(); if (a) { Core.impostaRegola(a, "sound", "default"); nuovaApp.testo = "" } }
@@ -254,18 +254,18 @@ Item {
                         width: parent.width - 24
                         spacing: 8
                         Item {
-                            width: parent.width; height: 22
+                            width: parent.width; height: Core.alto(22)
                             Testo {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: riga.modelData.app === "*" ? Core.tr("ui.in_nt_tutte_le_altre") : riga.modelData.app
                                 color: Core.c.text
-                                font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
+                                font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.weight: Font.Bold
                             }
                             Text {
                                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                                 text: riga.modelData.count > 0 ? Core.tr("ui.in_nt_nello_storico", riga.modelData.count) : ""
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: 11
+                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                             }
                         }
                         Flow {
@@ -278,16 +278,16 @@ Item {
                             }
                             Item { width: 12; height: 1 }
                             Text {
-                                height: 26; verticalAlignment: Text.AlignVCenter
+                                height: Core.alto(26); verticalAlignment: Text.AlignVCenter
                                 text: Core.tr("ui.in_nt_priorita")
                                 color: Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 1
+                                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
                             }
                             Repeater {
                                 model: [["", "ui.in_nt_dell_app"], ["low", "ui.in_nt_bassa"], ["normal", "ui.in_nt_normale"], ["critical", "ui.in_nt_critica"]]
                                 Pulsante {
                                     required property var modelData
-                                    implicitHeight: 26; dimensione: 11
+                                    implicitHeight: Core.alto(26); dimensione: 11
                                     accento: riga.priorita === modelData[0]
                                     colore: modelData[0] === "critical" ? Core.c.critical : Core.c.accent
                                     testo: Core.tr(modelData[1])
@@ -299,25 +299,25 @@ Item {
                             width: parent.width
                             spacing: 8
                             Text {
-                                height: 26; verticalAlignment: Text.AlignVCenter
+                                height: Core.alto(26); verticalAlignment: Text.AlignVCenter
                                 text: Core.tr("ui.in_nt_suono")
                                 color: Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 1
+                                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
                             }
                             Pulsante {
-                                implicitHeight: 26; dimensione: 11
+                                implicitHeight: Core.alto(26); dimensione: 11
                                 accento: riga.suono === ""
                                 testo: Core.tr("ui.in_nt_nessuno")
                                 onPremuto: Core.impostaRegola(riga.modelData.app, "sound", "none")
                             }
                             Pulsante {
-                                implicitHeight: 26; dimensione: 11
+                                implicitHeight: Core.alto(26); dimensione: 11
                                 accento: riga.suono === "default"
                                 testo: Core.tr("ui.in_nt_suono_default")
                                 onPremuto: Core.impostaRegola(riga.modelData.app, "sound", "default")
                             }
                             Pulsante {
-                                implicitHeight: 26; dimensione: 11
+                                implicitHeight: Core.alto(26); dimensione: 11
                                 accento: riga.suonoFile
                                 testo: riga.suonoFile ? riga.suono.split("/").pop() : Core.tr("ui.in_nt_suono_file")
                                 onPremuto: scelta.apri("/usr/share/sounds", Core.tr("ui.in_nt_scegli_suono"),
@@ -326,13 +326,13 @@ Item {
                             }
                             Pulsante {
                                 visible: riga.suono !== ""
-                                implicitHeight: 26; dimensione: 11
+                                implicitHeight: Core.alto(26); dimensione: 11
                                 testo: Core.tr("ui.in_nt_prova")
                                 onPremuto: Core.provaSuono(riga.suono)
                             }
                             Pulsante {
                                 visible: !!riga.regola
-                                implicitHeight: 26; dimensione: 11
+                                implicitHeight: Core.alto(26); dimensione: 11
                                 testo: Core.tr("ui.in_nt_togli_regola")
                                 onPremuto: Core.togliRegola(riga.modelData.app)
                             }
@@ -367,7 +367,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: vistaDnd.attivo ? Core.tr("ui.in_nt_dnd_fino", Qt.formatDateTime(new Date(vistaDnd.fino), "dddd hh:mm")) : Core.tr("ui.in_nt_dnd_spento")
                 color: vistaDnd.attivo ? Core.c.maintenance : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 13
+                font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
             }
             Flow {
                 width: parent.width
@@ -376,14 +376,14 @@ Item {
                     model: [[30, "ui.in_nt_30m"], [60, "ui.in_nt_1h"], [120, "ui.in_nt_2h"], [240, "ui.in_nt_4h"], [480, "ui.in_nt_8h"]]
                     Pulsante {
                         required property var modelData
-                        implicitHeight: 30; dimensione: 12
+                        implicitHeight: Core.alto(30); dimensione: 12
                         testo: Core.tr(modelData[1])
                         onPremuto: Core.notif(["dnd", "for", String(modelData[0])], Core.tr("ui.in_nt_dnd_acceso"))
                     }
                 }
                 Pulsante {
                     visible: vistaDnd.attivo
-                    implicitHeight: 30; dimensione: 12
+                    implicitHeight: Core.alto(30); dimensione: 12
                     colore: Core.c.critical; accento: true
                     testo: Core.tr("ui.in_nt_dnd_disattiva")
                     onPremuto: Core.notif(["dnd", "off"], Core.tr("ui.in_nt_dnd_spento_ora"))
@@ -401,7 +401,7 @@ Item {
                 Pulsante {
                     id: attivaFino
                     anchors.bottom: parent.bottom
-                    implicitHeight: 34; dimensione: 12
+                    implicitHeight: Core.alto(34); dimensione: 12
                     testo: Core.tr("ui.in_nt_attiva")
                     onPremuto: {
                         const v = finoAlle.testo.trim()
@@ -417,7 +417,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_nt_dnd_orario_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             Row {
                 spacing: 10
@@ -431,7 +431,7 @@ Item {
                 Pulsante {
                     id: salvaOrario
                     anchors.bottom: parent.bottom
-                    implicitHeight: 34; dimensione: 12
+                    implicitHeight: Core.alto(34); dimensione: 12
                     testo: Core.tr("ui.in_ed_salva")
                     onPremuto: {
                         const v = orario.testo.replace(/\s/g, "")
@@ -452,7 +452,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_nt_registra_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             // i limiti si salvano poco dopo l'ultimo movimento del cursore
             Regolatore {

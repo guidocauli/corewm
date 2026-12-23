@@ -84,7 +84,7 @@ Item {
                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 text: riga.modelData.dir ? "›" : ""
                 color: riga.qui ? Core.c.accent : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 13
+                font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
             }
             MouseArea {
                 id: zona
@@ -112,6 +112,6 @@ Item {
         wrapMode: Text.Wrap
         text: col.errore ? col.errore : col.caricamento ? "…" : Core.tr("ui.fm_vuota")
         color: col.errore ? Core.c.critical : Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 11
+        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
     }
 }

@@ -72,7 +72,7 @@ Rectangle {
             wrapMode: Text.Wrap
             text: Core.tr(sessione.salva ? "ui.sessione_domanda_salva" : "ui.sessione_domanda")
             color: Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: 13
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
         }
         Row {
             id: fila
@@ -99,7 +99,7 @@ Rectangle {
         Item {
             id: spunta
             anchors { left: parent.left; bottom: parent.bottom; leftMargin: 24; bottomMargin: 22 }
-            width: rigaSpunta.implicitWidth; height: 22
+            width: rigaSpunta.implicitWidth; height: Core.alto(22)
             Row {
                 id: rigaSpunta
                 anchors.verticalCenter: parent.verticalCenter
@@ -115,14 +115,14 @@ Rectangle {
                         visible: sessione.salva
                         text: "✓"
                         color: Core.c.background
-                        font.pixelSize: 12; font.bold: true
+                        font.pixelSize: Core.px(12, "titles"); font.bold: true
                     }
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr("ui.sessione_salva")
                     color: sessione.salva ? Core.c.text : Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 12
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                 }
             }
             MouseArea {

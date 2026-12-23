@@ -19,10 +19,10 @@ Item {
     visible: aperto
     z: 50
 
-    TextMetrics { id: metro; font.family: Core.fontMono; font.pixelSize: 12 }
-    TextMetrics { id: metroTasti; font.family: Core.fontMono; font.pixelSize: 10 }
+    TextMetrics { id: metro; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
+    TextMetrics { id: metroTasti; font.family: Core.fontMono; font.pixelSize: Core.px(10, "text") }
     // titoli delle sezioni: maiuscolo, spaziatura 2 px per lettera
-    TextMetrics { id: metroTitolo; font.family: Core.fontTitoli; font.pixelSize: 9 }
+    TextMetrics { id: metroTitolo; font.family: Core.fontTitoli; font.pixelSize: Core.px(9, "titles") }
     property real larghezza: 220
     property real altezza: 40
     function apri(v, x, y) {
@@ -124,7 +124,7 @@ Item {
                             x: 8; y: 2
                             text: (riga.modelData.title || "").toUpperCase()
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: 9; font.letterSpacing: 2
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(9, "titles"); font.letterSpacing: 2
                         }
                         Rectangle {
                             visible: !riga.modelData.separatore
@@ -140,7 +140,7 @@ Item {
                                 visible: !!riga.modelData.spunta
                                 text: (m.giro >= 0 && riga.modelData.active && riga.modelData.active()) ? "■" : "□"
                                 color: Core.c.accent
-                                font.pixelSize: 12
+                                font.pixelSize: Core.px(12, "titles")
                             }
                             Icona {
                                 visible: !!riga.modelData.icon
@@ -152,7 +152,7 @@ Item {
                                 color: riga.modelData.disattivo ? Core.c.inactive_line
                                      : riga.modelData.pericolo ? Core.c.critical
                                      : riga.modelData.accent ? Core.c.accent : Core.c.text
-                                font.family: Core.fontMono; font.pixelSize: 12
+                                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                                 font.bold: !!riga.modelData.accent
                             }
                         }
@@ -161,7 +161,7 @@ Item {
                             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             text: riga.modelData.tasti || ""
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 10
+                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                         }
                         MouseArea {
                             id: area

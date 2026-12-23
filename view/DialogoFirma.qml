@@ -41,7 +41,7 @@ Item {
             id: col
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
             spacing: 12
-            Text { text: Core.tr("ui.vw_firma"); color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1 }
+            Text { text: Core.tr("ui.vw_firma"); color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1 }
             // le firme salvate
             Flow {
                 width: parent.width; spacing: 8
@@ -65,14 +65,14 @@ Item {
                         TapHandler { onTapped: d.usa(fs.modelData) }
                         Text {
                             anchors { right: parent.right; top: parent.top; margins: 2 }
-                            text: "×"; color: Core.c.critical; font.pixelSize: 15
+                            text: "×"; color: Core.c.critical; font.pixelSize: Core.px(15, "titles")
                             visible: sopraF.hovered
                             TapHandler { onTapped: Core.salvaUi("signatures", d.firme.filter((x, i) => i !== fs.index)) }
                         }
                     }
                 }
             }
-            Text { text: Core.tr("ui.vw_firma_nuova"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12 }
+            Text { text: Core.tr("ui.vw_firma_nuova"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles") }
             Rectangle {
                 id: pad
                 width: parent.width; height: 160

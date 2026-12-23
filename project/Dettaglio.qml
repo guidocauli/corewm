@@ -63,17 +63,17 @@ Item {
                 id: cTitolo
                 width: parent.width
                 mono: false
-                input.font.pixelSize: 16
+                input.font.pixelSize: Core.px(16, "titles")
                 onInvio: { d.salva("title", testo.trim()); input.focus = false }
                 input.onActiveFocusChanged: if (!input.activeFocus && d.t && testo.trim() && testo.trim() !== d.t.title) d.salva("title", testo.trim())
             }
             // dove sta: progetto › attività superiori › questa (un clic ci va)
             Item {
-                width: parent.width; height: 22
+                width: parent.width; height: Core.alto(22)
                 Briciole {
                     id: dove
                     anchors { left: parent.left; right: vaiCal.visible ? vaiCal.left : parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    height: 22
+                    height: Core.alto(22)
                     dimensione: 11
                     readonly property var catena: {
                         if (!d.t) return []
@@ -94,7 +94,7 @@ Item {
                     id: vaiCal
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     visible: !!d.t && !!d.t.due && Core.calendario !== ""
-                    height: 22; dimensione: 10
+                    height: Core.alto(22); dimensione: 10
                     testo: Core.tr("ui.pj_apri_cal")
                     onPremuto: Core.apriCal(d.t.due)
                 }
@@ -107,7 +107,7 @@ Item {
                     model: Core.stati
                     Pulsante {
                         required property string modelData
-                        testo: Core.tr("ui.pj_stato_" + modelData); dimensione: 11; height: 28
+                        testo: Core.tr("ui.pj_stato_" + modelData); dimensione: 11; height: Core.alto(28)
                         accento: !!d.t && d.t.status === modelData
                         colore: modelData === "todo" ? Core.c.accent : modelData === "cancelled" ? Core.c.dim_text : Core.coloriStato[modelData]
                         onPremuto: d.salva("status", modelData)
@@ -126,7 +126,7 @@ Item {
                             model: 4
                             Pulsante {
                                 required property int index
-                                testo: index === 0 ? "–" : "!".repeat(index); dimensione: 11; height: 28; width: 36
+                                testo: index === 0 ? "–" : "!".repeat(index); dimensione: 11; height: Core.alto(28); width: 36
                                 accento: !!d.t && d.t.priority === index
                                 colore: index === 3 ? Core.c.critical : index > 0 ? Core.c.maintenance : Core.c.accent
                                 onPremuto: d.salva("priority", index)
@@ -229,7 +229,7 @@ Item {
                             wrapMode: TextEdit.Wrap
                             color: Core.c.text; selectionColor: Core.alfa(Core.c.accent, 0.4)
                             selectByMouse: true
-                            font.family: Core.fontTitoli; font.pixelSize: 13
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                             onTextChanged: if (activeFocus) tNote.restart()
                             onActiveFocusChanged: if (!activeFocus && tNote.running) { tNote.stop(); d.salva("notes", text) }
                             onCursorRectangleChanged: {
@@ -265,7 +265,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !cSotto.input.text && !cSotto.input.activeFocus
                         text: Core.tr("ui.pj_nuova_sotto"); color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: 12
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                     }
                     onInvio: {
                         const tit = testo.trim()
@@ -280,12 +280,12 @@ Item {
             Column {
                 width: parent.width; spacing: 5
                 Item {
-                    width: parent.width; height: 20
+                    width: parent.width; height: Core.alto(20)
                     Etich { testo: Core.tr("ui.pj_dipende_da") }
                     Text {
                         anchors.right: parent.right
                         text: "+ " + Core.tr("ui.pj_aggiungi"); color: am.containsMouse ? Core.c.accent : Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: 12
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                         MouseArea {
                             id: am; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: {
@@ -311,7 +311,7 @@ Item {
                 Text {
                     visible: d.prima.length === 0
                     text: Core.tr("ui.pj_nessuna"); color: Core.alfa(Core.c.dim_text, 0.7)
-                    font.family: Core.fontTitoli; font.pixelSize: 12
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                 }
                 Etich { visible: d.dopo.length > 0; testo: Core.tr("ui.pj_bloccano"); topPadding: 4 }
                 Repeater {
@@ -337,10 +337,10 @@ Item {
                     width: parent.width; spacing: 6
                     CampoTesto { id: cOre; width: 70; onInvio: aggiungiOre.premuto() }
                     CampoTesto { id: cGiorno; width: 110; onInvio: aggiungiOre.premuto()
-                        Text { parent: cGiorno.input; anchors.verticalCenter: parent.verticalCenter; visible: !cGiorno.input.text; text: Core.tr("ui.pj_oggi"); color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 12 }
+                        Text { parent: cGiorno.input; anchors.verticalCenter: parent.verticalCenter; visible: !cGiorno.input.text; text: Core.tr("ui.pj_oggi"); color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
                     }
                     CampoTesto { id: cNota; width: parent.width - 70 - 110 - aggiungiOre.width - 18; mono: false; onInvio: aggiungiOre.premuto()
-                        Text { parent: cNota.input; anchors.verticalCenter: parent.verticalCenter; visible: !cNota.input.text; text: Core.tr("ui.pj_nota"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12 }
+                        Text { parent: cNota.input; anchors.verticalCenter: parent.verticalCenter; visible: !cNota.input.text; text: Core.tr("ui.pj_nota"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles") }
                     }
                     Pulsante {
                         id: aggiungiOre
@@ -363,22 +363,22 @@ Item {
                     model: d.oreLavorate.slice(0, 50)
                     Item {
                         required property var modelData
-                        width: col.width; height: 26
+                        width: col.width; height: Core.alto(26)
                         Text {
                             anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                             text: Core.dataBreve(parent.modelData.day) + "   " + Core.ore(parent.modelData.hours)
-                            color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12
+                            color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                         }
                         Text {
                             anchors { left: parent.left; leftMargin: 130; right: x.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             text: (d.t && parent.modelData.task !== d.t.id ? d.nomeFiglio(parent.modelData.task) : "") + parent.modelData.note
                             elide: Text.ElideRight
-                            color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12
+                            color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                         }
                         Text {
                             id: x
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                            text: "✕"; color: xm.containsMouse ? Core.c.critical : Core.c.dim_text; font.pixelSize: 12
+                            text: "✕"; color: xm.containsMouse ? Core.c.critical : Core.c.dim_text; font.pixelSize: Core.px(12, "titles")
                             MouseArea { id: xm; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; onClicked: Core.togliOre(parent.parent.modelData.id) }
                         }
                     }
@@ -386,15 +386,15 @@ Item {
             }
 
             Item {
-                width: parent.width; height: 40
+                width: parent.width; height: Core.alto(40)
                 Text {
                     anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                     text: d.t ? Core.tr("ui.pj_creata", d.t.created.slice(0, 10)) + (d.t.done_at ? "  ·  " + Core.tr("ui.pj_chiusa_il", d.t.done_at.slice(0, 10)) : "") : ""
-                    color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                    color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Pulsante {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    testo: Core.tr("ui.pj_elimina"); dimensione: 11; height: 28
+                    testo: Core.tr("ui.pj_elimina"); dimensione: 11; height: Core.alto(28)
                     colore: Core.c.critical; contorno: true
                     onPremuto: d.finestra.eliminaSelezionata()
                 }
@@ -407,7 +407,7 @@ Item {
         id: et
         color: Core.c.dim_text
         font.capitalization: Font.AllUppercase
-        font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2
     }
     component CampoData: Column {
         id: cd
@@ -431,7 +431,7 @@ Item {
                     required property var modelData
                     text: modelData[0].indexOf("ui.") === 0 ? Core.tr(modelData[0]) : modelData[0]
                     color: qm.containsMouse ? Core.c.accent : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     rightPadding: 6
                     MouseArea {
                         id: qm; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -449,7 +449,7 @@ Item {
         property bool togli: false
         signal apri()
         signal togliClic()
-        width: col.width; height: 28
+        width: col.width; height: Core.alto(28)
         color: clm.containsMouse ? Core.alfa(Core.c.accent, 0.08) : Core.alfa(Core.c.surface, 0.6)
         MouseArea { id: clm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cl.apri() }
         Rectangle {
@@ -462,20 +462,20 @@ Item {
             id: tp
             anchors { left: pt.right; leftMargin: 8; verticalCenter: parent.verticalCenter }
             visible: cl.tipo !== ""
-            text: cl.tipo; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 10
+            text: cl.tipo; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
         }
         Text {
             anchors { left: tp.visible ? tp.right : pt.right; leftMargin: 8; right: tx.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
             text: cl.titolo; elide: Text.ElideRight
             color: cl.stato === "done" || cl.stato === "cancelled" ? Core.c.dim_text : Core.c.text
             font.strikeout: cl.stato === "cancelled"
-            font.family: Core.fontTitoli; font.pixelSize: 12
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
         }
         Text {
             id: tx
             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
             visible: cl.togli
-            text: "✕"; color: txm.containsMouse ? Core.c.critical : Core.c.dim_text; font.pixelSize: 12
+            text: "✕"; color: txm.containsMouse ? Core.c.critical : Core.c.dim_text; font.pixelSize: Core.px(12, "titles")
             MouseArea { id: txm; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; onClicked: cl.togliClic() }
         }
     }

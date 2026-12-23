@@ -116,7 +116,7 @@ Item {
         Text {
             text: "MONARCH"
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 5
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(20, "titles"); font.weight: Font.Bold; font.letterSpacing: 5
             bottomPadding: 2
         }
         Text {
@@ -124,7 +124,7 @@ Item {
             wrapMode: Text.WordWrap
             text: Core.sys ? Core.sys.host + " · " + Core.sys.kernel + " · " + Core.tr("ui.mo_acceso_da", Core.durata(Core.sys.uptime)) : ""
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 10
+            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
             bottomPadding: 12
         }
         Repeater {
@@ -133,7 +133,7 @@ Item {
                 id: voce
                 required property var modelData
                 readonly property bool attiva: fin.sezione === modelData.id
-                width: menu.width; height: 32
+                width: menu.width; height: Core.alto(32)
                 Etichetta {
                     anchors.fill: parent
                     fondo: voce.attiva ? Core.c.accent : (area.containsMouse ? Core.alfa(Core.c.accent, 0.2) : Core.c.panel)
@@ -145,7 +145,7 @@ Item {
                     anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
                     text: (Core.giro, Core.scenari, Core.hosts, fin.riassunto(voce.modelData.id))
                     color: voce.attiva ? Core.c.background : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 10
+                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                 }
                 MouseArea {
                     id: area
@@ -161,7 +161,7 @@ Item {
     Briciole {
         id: briciole
         anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: parent.top; topMargin: 14 }
-        height: 28
+        height: Core.alto(28)
         cronologia: cron
         voci: fin.briciole
         onScelto: i => fin.vaiBriciola(i)
@@ -199,14 +199,14 @@ Item {
     Item {
         id: stato
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 16; bottomMargin: 10 }
-        height: 26
+        height: Core.alto(26)
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Core.c.inactive_line }
         Text {
             anchors { left: parent.left; leftMargin: 224; right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: 3 }
             elide: Text.ElideRight
             text: Core.errore
             color: Core.c.critical
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             MouseArea { anchors.fill: parent; onClicked: Core.errore = "" }
         }
     }

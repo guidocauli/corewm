@@ -55,7 +55,7 @@ Item {
             height: parent.height - 28
             spacing: 8
             Smussato {
-                width: parent.width; height: 36; smusso: 7
+                width: parent.width; height: Core.alto(36); smusso: 7
                 riempimento: Core.c.surface
                 linea: Core.c.accent
                 TextInput {
@@ -63,7 +63,7 @@ Item {
                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                     verticalAlignment: TextInput.AlignVCenter
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 14
+                    font.family: Core.fontMono; font.pixelSize: Core.px(14, "text")
                     clip: true
                     onTextChanged: va.filtra()
                     Keys.onUpPressed: { if (va.vista.length) { va.scelta = (va.scelta - 1 + va.vista.length) % va.vista.length; elenco.positionViewAtIndex(va.scelta, ListView.Contain) } }
@@ -94,7 +94,7 @@ Item {
                     required property var modelData
                     required property int index
                     width: elenco.width
-                    height: 28
+                    height: Core.alto(28)
                     color: index === va.scelta ? Core.alfa(Core.c.accent, 0.18) : (ma.containsMouse ? Core.alfa(Core.c.accent, 0.08) : "transparent")
                     Text {
                         id: tipo
@@ -103,14 +103,14 @@ Item {
                         text: voce.modelData.tipo || ""
                         elide: Text.ElideRight
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                     Text {
                         anchors { left: tipo.right; leftMargin: 8; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         text: voce.modelData.testo || ""
                         elide: Text.ElideRight
                         color: voce.index === va.scelta ? Core.c.accent : Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: 13
+                        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
                     }
                     MouseArea {
                         id: ma
@@ -124,13 +124,13 @@ Item {
                     visible: va.vista.length === 0
                     text: Core.tr("ui.vai_a_niente")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
             }
             Text {
                 text: Core.tr("ui.vai_a_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 10
+                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
             }
         }
     }

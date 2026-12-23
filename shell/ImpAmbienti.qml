@@ -45,12 +45,12 @@ Flickable {
 
     component Titolo: Text {
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
     }
     component Aiuto: Text {
         wrapMode: Text.Wrap
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 11
+        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
     }
 
     Column {
@@ -72,7 +72,7 @@ Flickable {
             }
             Pulsante {
                 anchors.bottom: nuovo.bottom
-                implicitHeight: 34; dimensione: 12
+                implicitHeight: Core.alto(34); dimensione: 12
                 accento: imp.nomeValido
                 opacity: imp.nomeValido ? 1 : 0.5
                 testo: "+ " + Core.tr("ui.amb_crea")
@@ -105,7 +105,7 @@ Flickable {
                 Item {
                     id: testaV
                     x: 12; y: 8
-                    width: parent.width - 24; height: 30
+                    width: parent.width - 24; height: Core.alto(30)
                     Rectangle {
                         id: tassello
                         anchors.verticalCenter: parent.verticalCenter
@@ -119,7 +119,7 @@ Flickable {
                         elide: Text.ElideRight
                         text: imp.nome(voce.e).toUpperCase()
                         color: imp.colore(voce.e)
-                        font.family: Core.fontTitoli; font.pixelSize: 13; font.bold: true; font.letterSpacing: 1
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.bold: true; font.letterSpacing: 1
                     }
                     Text {
                         anchors { left: etV.right; leftMargin: 10; right: destraV.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -129,13 +129,13 @@ Flickable {
                               + (voce.e.origin === "primary" || voce.e.origin === "both" ? "  ·  hosts.toml" : "")
                               + (voce.e.confirm ? "  ·  " + Core.tr("ui.amb_conferma_breve") : "")
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                     Text {
                         id: destraV
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         text: voce.espanso ? "▴" : "▾"
-                        color: Core.c.dim_text; font.pixelSize: 12
+                        color: Core.c.dim_text; font.pixelSize: Core.px(12, "titles")
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -165,7 +165,7 @@ Flickable {
                         Pulsante {
                             visible: campoEt.testo.trim() !== voce.e.label
                             anchors.bottom: campoEt.bottom
-                            implicitHeight: 34; dimensione: 11; accento: true
+                            implicitHeight: Core.alto(34); dimensione: 11; accento: true
                             testo: Core.tr("ui.salva")
                             onPremuto: imp.fai(["env-set", voce.e.name, "label=" + campoEt.testo.trim()])
                         }
@@ -183,7 +183,7 @@ Flickable {
                                 id: tc
                                 required property var modelData
                                 readonly property bool scelto: String(voce.e.color).toLowerCase() === modelData
-                                width: modelData === "" ? Math.max(60, defT.implicitWidth + 16) : 28; height: 24
+                                width: modelData === "" ? Math.max(60, defT.implicitWidth + 16) : 28; height: Core.alto(24)
                                 Rectangle {
                                     anchors.fill: parent
                                     color: tc.modelData || "transparent"
@@ -196,7 +196,7 @@ Flickable {
                                     anchors.centerIn: parent
                                     text: "Default"
                                     color: tc.scelto ? Core.c.text : Core.c.dim_text
-                                    font.family: Core.fontMono; font.pixelSize: 10
+                                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -229,13 +229,13 @@ Flickable {
                             Row {
                                 spacing: 6
                                 Pulsante {
-                                    implicitHeight: 26; dimensione: 10
+                                    implicitHeight: Core.alto(26); dimensione: 10
                                     accento: opz.attivo; contorno: !opz.attivo
                                     testo: Core.tr("ui.attivo")
                                     onPremuto: if (!opz.attivo) imp.fai(["env-set", voce.e.name, opz.modelData[0] + "=on"])
                                 }
                                 Pulsante {
-                                    implicitHeight: 26; dimensione: 10
+                                    implicitHeight: Core.alto(26); dimensione: 10
                                     accento: !opz.attivo; contorno: opz.attivo
                                     testo: Core.tr("ui.disattivo")
                                     onPremuto: if (opz.attivo) imp.fai(["env-set", voce.e.name, opz.modelData[0] + "=off"])
@@ -262,7 +262,7 @@ Flickable {
                             readonly property bool valido: nuovoNome !== voce.e.name && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/.test(nuovoNome)
                                 && nuovoNome !== "maintenance" && !(Core.ambientiDef || []).some(x => x.name === nuovoNome)
                             anchors.bottom: campoNome.bottom
-                            implicitHeight: 34; dimensione: 11
+                            implicitHeight: Core.alto(34); dimensione: 11
                             accento: valido; opacity: valido ? 1 : 0.5
                             testo: Core.tr("ui.amb_rinomina_fai")
                             onPremuto: if (valido) { const n = nuovoNome; imp.fai(["env-rename", voce.e.name, n], () => imp.aperto = n) }
@@ -289,7 +289,7 @@ Flickable {
                             onScelto: v => valore = v
                         }
                         Pulsante {
-                            implicitHeight: 30; dimensione: 11
+                            implicitHeight: Core.alto(30); dimensione: 11
                             contorno: true; colore: Core.c.critical
                             testo: Core.tr("ui.elimina")
                             onPremuto: {

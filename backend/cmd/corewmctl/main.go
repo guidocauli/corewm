@@ -34,6 +34,7 @@ import (
 	"corewm/internal/config"
 	"corewm/internal/desktop"
 	"corewm/internal/fm"
+	"corewm/internal/fonts"
 	"corewm/internal/hosts"
 	"corewm/internal/i18n"
 	"corewm/internal/portal"
@@ -323,9 +324,14 @@ func run(cmd string, args []string) error {
 			return err
 		}
 		// colori del tema: ION rilegge il tema quando il file "tema" cambia
-		themeColors := args[0] == "primary_color" || args[0] == "secondary_color" || strings.HasPrefix(args[0], "colori_tema.")
+		themeColors := args[0] == "primary_color" || args[0] == "secondary_color" || strings.HasPrefix(args[0], "theme_colors.")
 		if themeColors {
 			_ = themes.SetActive(dir, config.Path("themes"), themes.Active(dir, g.Theme))
+		}
+		if strings.HasPrefix(args[0], "fonts.") {
+			if err := fontsChanged(dir, g); err != nil {
+				return err
+			}
 		}
 		if args[0] == "adwaita" || args[0] == "icons" || themeColors {
 			if t, err := loadTheme(g, themes.Active(dir, g.Theme)); err == nil {
@@ -1117,6 +1123,7 @@ func run(cmd string, args []string) error {
 		if t, err := loadTheme(g, themes.Active(dir, g.Theme)); err == nil {
 			harmonize(t)
 		}
+		_ = fonts.ApplyApps(g)
 		for _, v := range entries {
 			if err := launchEntry(v, "", nil, nil); err != nil {
 				fmt.Fprintln(os.Stderr, "corewmctl: autostart:", err)
@@ -1130,6 +1137,9 @@ func run(cmd string, args []string) error {
 
 	case "monarch":
 		return cmdMonarch(args)
+
+	case "fonts":
+		return cmdFonts(dir, args)
 
 	case "scenarios", "scenario", "scenario-switch", "scenario-stop", "scenario-put", "scenario-autostart", "scenario-output":
 		return cmdScenarios(dir, cmd, args)
@@ -1517,6 +1527,10 @@ func startDetached(dir, name string, args ...string) (int, error) {
 	if err != nil {
 		return 0, i18n.E("cli.not_in_path", filepath.Base(name))
 	}
+	// un terminale: con il carattere scelto in Impostazioni → Aspetto
+	if g, err := config.Load(); err == nil {
+		args = fonts.Command(append([]string{name}, args...), g.FontsByZone()["terminal"])[1:]
+	}
 	c := exec.Command(path, args...)
 	if dir != "" {
 		if st, err := os.Stat(dir); err == nil && st.IsDir() {
@@ -1546,6 +1560,7 @@ func loadTheme(g config.General, name string) (themes.Theme, error) {
 	if err == nil {
 		themes.Customize(&t, g.PrimaryColor, g.SecondaryColor)
 		themes.Override(&t, g.ThemeColors)
+		t.Zones = g.FontsByZone()
 	}
 	return t, err
 }

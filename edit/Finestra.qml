@@ -268,7 +268,7 @@ Item {
     Rectangle {
         id: testa
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 40
+        height: Core.alto(40)
         color: Core.c.surface
         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Core.c.inactive_line }
         Flickable {
@@ -304,7 +304,7 @@ Item {
                             elide: Text.ElideMiddle
                             text: (linguetta.host ? linguetta.host + ":" : "") + (linguetta.percorso ? Core.nomeBase(linguetta.percorso) : Core.tr("ui.ed_senza_nome"))
                             color: linguetta.qui ? Core.c.text : Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: 13
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                             opacity: linguetta.caricato ? 1 : 0.5
                         }
                         HoverHandler { id: sopraL }
@@ -323,7 +323,7 @@ Item {
                             }
                             Text {
                                 anchors.centerIn: parent
-                                text: "×"; font.pixelSize: 17
+                                text: "×"; font.pixelSize: Core.px(17, "titles")
                                 color: sopraX.hovered ? Core.c.critical : Core.c.dim_text
                                 visible: sopraL.hovered || sopraX.hovered || (linguetta.qui && !linguetta.cambiata)
                             }
@@ -357,7 +357,7 @@ Item {
             anchors { left: parent.left; leftMargin: 14; right: bottoniFascia.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
             text: f.scheda ? f.scheda.avviso : ""
             elide: Text.ElideRight
-            color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: 13
+            color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
         }
         Row {
             id: bottoniFascia
@@ -416,7 +416,7 @@ Item {
             anchors.centerIn: parent
             width: Math.min(560, parent.width - 40)
             spacing: 10
-            Text { text: "Core:Edit"; color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: 22; font.letterSpacing: 2 }
+            Text { text: "Core:Edit"; color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: Core.px(22, "titles"); font.letterSpacing: 2 }
             Row {
                 spacing: 8
                 Pulsante { testo: Core.tr("ui.ed_nuovo"); dimensione: 13; onPremuto: f.nuova() }
@@ -424,7 +424,7 @@ Item {
                 Pulsante { testo: Core.tr("ui.ed_apri_host"); dimensione: 13; onPremuto: dialogoHost.apri("", "") }
             }
             Item { width: 1; height: 8 }
-            Text { visible: (Core.ui.recent || []).length > 0; text: Core.tr("ui.ed_recenti"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 1.5 }
+            Text { visible: (Core.ui.recent || []).length > 0; text: Core.tr("ui.ed_recenti"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1.5 }
             Repeater {
                 model: (Core.ui.recent || []).slice(0, 12)
                 Text {
@@ -433,7 +433,7 @@ Item {
                     elide: Text.ElideMiddle
                     text: Core.mostra(modelData.host, modelData.path)
                     color: sopraR.hovered ? Core.c.accent : Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 14
+                    font.family: Core.fontMono; font.pixelSize: Core.px(14, "text")
                     HoverHandler { id: sopraR; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: f.apri(modelData.host, modelData.path) }
                 }
@@ -491,7 +491,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: campoCerca.text === "" ? "" : ricerca.esito[0] === 0 ? Core.tr("ui.ed_nessuna") : ricerca.esito[1] > 0 ? ricerca.esito[1] + "/" + ricerca.esito[0] : String(ricerca.esito[0])
                     color: ricerca.esito[0] === 0 ? Core.c.critical : Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 12
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                 }
             }
             Row {
@@ -528,7 +528,7 @@ Item {
         property bool errore: false
         function selectAll() { inp.selectAll() }
         function fuoco() { inp.forceActiveFocus() }
-        height: 30
+        height: Core.alto(30)
         color: Core.c.background
         border.width: 1
         border.color: errore ? Core.c.critical : inp.activeFocus ? Core.c.accent : Core.c.inactive_line
@@ -537,7 +537,7 @@ Item {
             anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
             verticalAlignment: TextInput.AlignVCenter
             color: Core.c.text; selectionColor: Core.alfa(Core.c.accent, 0.35)
-            font.family: Core.fontMono; font.pixelSize: 14
+            font.family: Core.fontMono; font.pixelSize: Core.px(14, "text")
             clip: true; selectByMouse: true
             Text { anchors.verticalCenter: parent.verticalCenter; visible: inp.text === ""; text: cm.segnaposto; color: Core.c.dim_text; font: inp.font }
         }
@@ -547,7 +547,7 @@ Item {
     Rectangle {
         id: stato
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 32
+        height: Core.alto(32)
         color: Core.c.surface
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Core.c.inactive_line }
         Text {
@@ -555,7 +555,7 @@ Item {
             elide: Text.ElideMiddle
             text: Core.errore ? Core.errore : Core.avviso ? Core.avviso : f.scheda && f.scheda.percorso ? Core.mostra(f.scheda.host, f.scheda.percorso) + (f.scheda.admin ? "  [root]" : "") : ""
             color: Core.errore ? Core.c.critical : Core.avviso ? Core.c.accent : Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 12
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
             TapHandler { onTapped: { if (f.azioneErrore) { const a = f.azioneErrore; f.azioneErrore = null; Core.errore = ""; a.azione() } else Core.errore = "" } }
         }
         Row {
@@ -572,7 +572,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: f.ed ? Core.tr("ui.ed_riga_col", f.ed.riga, f.ed.colonna) + (f.ed.campo.selectedText ? "  (" + f.ed.campo.selectedText.length + ")" : "") : ""
-                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12
+                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
             }
             Tendina {
                 width: 150
@@ -616,7 +616,7 @@ Item {
         visible: false
         z: 60
         anchors { horizontalCenter: parent.horizontalCenter; top: testa.bottom; topMargin: 10 }
-        width: 300; height: 46
+        width: 300; height: Core.alto(46)
         color: Core.c.panel; border.color: Core.c.accent; border.width: 1
         function apri() { if (!f.ed) return; visible = true; campoRiga.text = ""; Qt.callLater(() => campoRiga.fuoco()) }
         function chiudi() { visible = false; if (f.ed) f.ed.prendiFuoco() }

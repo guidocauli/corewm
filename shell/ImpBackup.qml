@@ -41,10 +41,10 @@ Flickable {
     property var cartelle: []
     property var esclusi: []
 
-    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11; wrapMode: Text.WordWrap }
-    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: 12; wrapMode: Text.WordWrap }
-    component Avviso: Text { color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: 12; wrapMode: Text.WordWrap }
-    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 13; elide: Text.ElideRight }
+    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); wrapMode: Text.WordWrap }
+    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
+    component Avviso: Text { color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
+    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); elide: Text.ElideRight }
 
     Process {
         id: procLista
@@ -211,13 +211,13 @@ Flickable {
                     x: 12; y: 8; width: parent.width - 24
                     spacing: 8
                     Item {
-                        width: parent.width; height: 40
+                        width: parent.width; height: Core.alto(40)
                         Column {
                             anchors { left: parent.left; right: bottoni.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                             Riga { width: parent.width; text: bc.p.name + "  ·  " + bc.p.repository }
                             Text {
                                 width: parent.width; elide: Text.ElideRight
-                                font.family: Core.fontMono; font.pixelSize: 11
+                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                                 color: bc.p.last && !bc.p.last.ok ? Core.c.critical : bc.p.last && bc.p.last.warning ? Core.c.maintenance : Core.c.dim_text
                                 text: imp.pianificazione(bc.p) + (bc.p.next ? " (" + bc.p.next + ")" : "")
                                       + "  ·  " + (!bc.p.has_password ? Core.tr("ui.bk_senza_password")
@@ -231,27 +231,27 @@ Flickable {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             spacing: 6
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11; accento: true
+                                implicitHeight: Core.alto(28); dimensione: 11; accento: true
                                 visible: !bc.gira
                                 enabled: imp.inEsecuzione === "" && bc.p.has_password
                                 testo: Core.tr("ui.bk_esegui")
                                 onPremuto: imp.esegui(bc.p.name)
                             }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11; contorno: true; colore: Core.c.critical
+                                implicitHeight: Core.alto(28); dimensione: 11; contorno: true; colore: Core.c.critical
                                 visible: bc.gira
                                 testo: Core.tr("ui.bk_annulla")
                                 onPremuto: Core.backupAnnulla()
                             }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11
+                                implicitHeight: Core.alto(28); dimensione: 11
                                 accento: imp.aperto === bc.p.name; contorno: !accento
                                 testo: Core.tr("ui.bk_istantanee")
                                 onPremuto: { if (imp.aperto === bc.p.name) imp.aperto = ""; else { imp.aperto = bc.p.name; imp.leggiIstantanee(bc.p.name) } }
                             }
-                            Pulsante { implicitHeight: 28; dimensione: 11; contorno: true; testo: Core.tr("ui.bk_modifica"); onPremuto: imp.apriEditor(bc.p) }
+                            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; contorno: true; testo: Core.tr("ui.bk_modifica"); onPremuto: imp.apriEditor(bc.p) }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11; colore: Core.c.critical
+                                implicitHeight: Core.alto(28); dimensione: 11; colore: Core.c.critical
                                 contorno: imp.daConfermare !== "togli:" + bc.p.name; accento: !contorno
                                 testo: imp.daConfermare === "togli:" + bc.p.name ? Core.tr("ui.bk_conferma") : Core.tr("ui.bk_rimuovi")
                                 onPremuto: if (imp.conferma("togli:" + bc.p.name)) imp.catena(bc.p.name, [{ argv: ["backup", "remove", bc.p.name] }])
@@ -284,12 +284,12 @@ Flickable {
                         Row {
                             spacing: 6
                             Pulsante {
-                                implicitHeight: 26; dimensione: 11; contorno: true
+                                implicitHeight: Core.alto(26); dimensione: 11; contorno: true
                                 testo: imp.inCorso === "check:" + bc.p.name ? "…" : Core.tr("ui.bk_verifica")
                                 onPremuto: imp.catena("check:" + bc.p.name, [{ argv: ["backup", "check", bc.p.name], poi: () => imp.annuncia(bc.p.name, Core.tr("ui.bk_verificato")) }])
                             }
                             Pulsante {
-                                implicitHeight: 26; dimensione: 11; contorno: true
+                                implicitHeight: Core.alto(26); dimensione: 11; contorno: true
                                 testo: Core.tr("ui.bk_sblocca")
                                 onPremuto: imp.catena(bc.p.name, [{ argv: ["backup", "unlock", bc.p.name], poi: () => imp.annuncia(bc.p.name, Core.tr("ui.bk_sbloccato")) }])
                             }
@@ -304,10 +304,10 @@ Flickable {
                                 width: colB.width
                                 spacing: 4
                                 Item {
-                                    width: parent.width; height: 28
+                                    width: parent.width; height: Core.alto(28)
                                     Text {
                                         anchors { left: parent.left; leftMargin: 6; right: azIst.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                                        elide: Text.ElideRight; font.family: Core.fontMono; font.pixelSize: 12
+                                        elide: Text.ElideRight; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                                         color: imp.istantanea === ic.modelData.id ? Core.c.accent : Core.c.text
                                         text: imp.quando(ic.modelData.time) + "   " + ic.modelData.id + "   " + ic.modelData.hostname + "   " + (ic.modelData.paths || []).join(", ")
                                     }
@@ -316,13 +316,13 @@ Flickable {
                                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                                         spacing: 6
                                         Pulsante {
-                                            implicitHeight: 24; dimensione: 10
+                                            implicitHeight: Core.alto(24); dimensione: 10
                                             accento: imp.istantanea === ic.modelData.id; contorno: !accento
                                             testo: Core.tr("ui.bk_sfoglia")
                                             onPremuto: if (imp.istantanea === ic.modelData.id) imp.istantanea = ""; else imp.sfoglia(ic.modelData.id, (ic.modelData.paths || ["/"])[0])
                                         }
                                         Pulsante {
-                                            implicitHeight: 24; dimensione: 10; contorno: true
+                                            implicitHeight: Core.alto(24); dimensione: 10; contorno: true
                                             testo: imp.inCorso === "restore:" + ic.modelData.id ? "…" : Core.tr("ui.bk_ripristina_tutto")
                                             onPremuto: imp.catena("restore:" + ic.modelData.id, [{ argv: ["backup", "restore", bc.p.name, ic.modelData.id], poi: d => imp.annuncia(bc.p.name, Core.tr("ui.bk_ripristinato", d ? d.target : "")) }])
                                         }
@@ -336,14 +336,14 @@ Flickable {
                                     Row {
                                         spacing: 8
                                         Pulsante {
-                                            implicitHeight: 24; dimensione: 10; contorno: true
+                                            implicitHeight: Core.alto(24); dimensione: 10; contorno: true
                                             enabled: imp.cartella !== "/"
                                             testo: "↑"
                                             onPremuto: imp.sfoglia(ic.modelData.id, imp.cartella.replace(/\/[^\/]*\/?$/, "") || "/")
                                         }
-                                        Text { anchors.verticalCenter: parent.verticalCenter; text: imp.cartella; color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: 12 }
+                                        Text { anchors.verticalCenter: parent.verticalCenter; text: imp.cartella; color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
                                         Pulsante {
-                                            implicitHeight: 24; dimensione: 10; contorno: true
+                                            implicitHeight: Core.alto(24); dimensione: 10; contorno: true
                                             testo: Core.tr("ui.bk_ripristina_cartella")
                                             onPremuto: imp.catena("restore:" + ic.modelData.id, [{ argv: ["backup", "restore", bc.p.name, ic.modelData.id, "--path", imp.cartella], poi: d => imp.annuncia(bc.p.name, Core.tr("ui.bk_ripristinato", d ? d.target : "")) }])
                                         }
@@ -353,11 +353,11 @@ Flickable {
                                         model: imp.istantanea === ic.modelData.id && imp.voci ? imp.voci.slice(0, 300) : []
                                         Item {
                                             required property var modelData
-                                            width: colB.width; height: 24
+                                            width: colB.width; height: Core.alto(24)
                                             Rectangle { anchors.fill: parent; color: mV.containsMouse ? Core.alfa(Core.c.accent, 0.06) : "transparent" }
                                             Text {
                                                 anchors { left: parent.left; leftMargin: 18; right: ripV.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                                                elide: Text.ElideMiddle; font.family: Core.fontMono; font.pixelSize: 12
+                                                elide: Text.ElideMiddle; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                                                 color: modelData.type === "dir" ? Core.c.accent : Core.c.text
                                                 text: (modelData.type === "dir" ? "▸ " : "  ") + modelData.name + (modelData.type === "file" ? "   " + imp.misura(modelData.size) : "")
                                             }
@@ -370,7 +370,7 @@ Flickable {
                                             Pulsante {
                                                 id: ripV
                                                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                                                implicitHeight: 20; dimensione: 10; contorno: true
+                                                implicitHeight: Core.alto(20); dimensione: 10; contorno: true
                                                 visible: mV.containsMouse || puntato
                                                 testo: Core.tr("ui.bk_ripristina")
                                                 onPremuto: imp.catena("restore:" + ic.modelData.id, [{ argv: ["backup", "restore", bc.p.name, ic.modelData.id, "--path", modelData.path], poi: d => imp.annuncia(bc.p.name, Core.tr("ui.bk_ripristinato", d ? d.target : "")) }])
@@ -393,7 +393,7 @@ Flickable {
         }
         Pulsante {
             visible: imp.restic && !imp.modifica
-            implicitHeight: 30; dimensione: 12; accento: true
+            implicitHeight: Core.alto(30); dimensione: 12; accento: true
             testo: Core.tr("ui.bk_nuovo")
             onPremuto: imp.apriEditor(null)
         }
@@ -409,7 +409,7 @@ Flickable {
                 id: colE
                 x: 12; y: 12; width: parent.width - 24
                 spacing: 10
-                Text { text: Core.tr(imp.nuovo ? "ui.bk_nuovo" : "ui.bk_modifica"); color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: 14; font.letterSpacing: 2 }
+                Text { text: Core.tr(imp.nuovo ? "ui.bk_nuovo" : "ui.bk_modifica"); color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.letterSpacing: 2 }
                 Flow {
                     width: parent.width
                     spacing: 10
@@ -439,13 +439,13 @@ Flickable {
                         Pulsante {
                             required property string modelData
                             required property int index
-                            implicitHeight: 26; dimensione: 11; contorno: true
+                            implicitHeight: Core.alto(26); dimensione: 11; contorno: true
                             testo: modelData + "  ×"
                             onPremuto: imp.cartelle = imp.cartelle.filter((x, i) => i !== index)
                         }
                     }
                     CampoTesto { id: nuovaCartella; width: 240; aiuto: "~/Documenti"; onInvio: { if (testo.trim()) { imp.cartelle = imp.cartelle.concat([testo.trim()]); testo = "" } } }
-                    Pulsante { implicitHeight: 26; dimensione: 11; contorno: true; testo: "+"; onPremuto: { if (nuovaCartella.testo.trim()) { imp.cartelle = imp.cartelle.concat([nuovaCartella.testo.trim()]); nuovaCartella.testo = "" } } }
+                    Pulsante { implicitHeight: Core.alto(26); dimensione: 11; contorno: true; testo: "+"; onPremuto: { if (nuovaCartella.testo.trim()) { imp.cartelle = imp.cartelle.concat([nuovaCartella.testo.trim()]); nuovaCartella.testo = "" } } }
                 }
                 Nota { text: Core.tr("ui.bk_esclusi") }
                 Flow {
@@ -456,13 +456,13 @@ Flickable {
                         Pulsante {
                             required property string modelData
                             required property int index
-                            implicitHeight: 26; dimensione: 11; contorno: true
+                            implicitHeight: Core.alto(26); dimensione: 11; contorno: true
                             testo: modelData + "  ×"
                             onPremuto: imp.esclusi = imp.esclusi.filter((x, i) => i !== index)
                         }
                     }
                     CampoTesto { id: nuovoEscluso; width: 200; aiuto: "*.iso"; onInvio: { if (testo.trim()) { imp.esclusi = imp.esclusi.concat([testo.trim()]); testo = "" } } }
-                    Pulsante { implicitHeight: 26; dimensione: 11; contorno: true; testo: "+"; onPremuto: { if (nuovoEscluso.testo.trim()) { imp.esclusi = imp.esclusi.concat([nuovoEscluso.testo.trim()]); nuovoEscluso.testo = "" } } }
+                    Pulsante { implicitHeight: Core.alto(26); dimensione: 11; contorno: true; testo: "+"; onPremuto: { if (nuovoEscluso.testo.trim()) { imp.esclusi = imp.esclusi.concat([nuovoEscluso.testo.trim()]); nuovoEscluso.testo = "" } } }
                 }
                 Row {
                     spacing: 10
@@ -483,8 +483,8 @@ Flickable {
                 Nota { width: parent.width; text: Core.tr("ui.bk_pianifica_aiuto") }
                 Row {
                     spacing: 10
-                    Pulsante { implicitHeight: 30; dimensione: 12; accento: true; testo: imp.inCorso === "editor" ? "…" : Core.tr("ui.bk_salva"); onPremuto: imp.salvaEditor() }
-                    Pulsante { implicitHeight: 30; dimensione: 12; contorno: true; testo: Core.tr("ui.bk_chiudi"); onPremuto: imp.modifica = false }
+                    Pulsante { implicitHeight: Core.alto(30); dimensione: 12; accento: true; testo: imp.inCorso === "editor" ? "…" : Core.tr("ui.bk_salva"); onPremuto: imp.salvaEditor() }
+                    Pulsante { implicitHeight: Core.alto(30); dimensione: 12; contorno: true; testo: Core.tr("ui.bk_chiudi"); onPremuto: imp.modifica = false }
                 }
                 Errore { width: parent.width; visible: imp.erroreDi === "editor" && imp.errore !== ""; text: imp.errore }
             }

@@ -24,7 +24,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: !ricerca.input.text && !ricerca.input.activeFocus
             text: Core.tr("ui.pj_cerca"); color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 13
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
         }
         onModificato: Core.cerca = testo
         input.Keys.onEscapePressed: { ricerca.testo = ""; lat.finestra.fuocoElenco() }
@@ -64,7 +64,7 @@ Item {
                 leftPadding: 14; topPadding: 2; bottomPadding: 6
                 width: col.width; wrapMode: Text.Wrap
                 text: Core.tr("ui.pj_nessun_progetto"); color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 12
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
             }
             Voce {
                 visible: lat.altri.length > 0
@@ -88,7 +88,7 @@ Item {
                     Rectangle {
                         required property var modelData
                         readonly property bool attivo: Core.filtroTag === modelData.name
-                        height: 24; width: tt.implicitWidth + 16
+                        height: Core.alto(24); width: tt.implicitWidth + 16
                         color: attivo ? Core.alfa(Core.coloreDi(modelData.name), 0.3) : tm.containsMouse ? Core.alfa(Core.c.accent, 0.12) : "transparent"
                         border.width: 1; border.color: Core.alfa(Core.coloreDi(modelData.name), attivo ? 1 : 0.5)
                         Text {
@@ -96,7 +96,7 @@ Item {
                             anchors.centerIn: parent
                             text: "#" + parent.modelData.name + " " + parent.modelData.count
                             color: Core.coloreDi(parent.modelData.name)
-                            font.family: Core.fontMono; font.pixelSize: 11
+                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                         }
                         MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Core.filtroTag = parent.attivo ? "" : parent.modelData.name }
                     }
@@ -110,17 +110,17 @@ Item {
         property string testo: ""
         property string azione: ""
         signal premuto()
-        width: col.width; height: 34
+        width: col.width; height: Core.alto(34)
         Text {
             anchors { left: parent.left; leftMargin: 14; bottom: parent.bottom; bottomMargin: 6 }
             text: ti.testo.toUpperCase(); color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2
         }
         Text {
             visible: ti.azione !== ""
             anchors { right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: 4 }
             text: ti.azione; color: am.containsMouse ? Core.c.accent : Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 16
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles")
             MouseArea { id: am; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ti.premuto() }
         }
     }
@@ -132,7 +132,7 @@ Item {
         property color coloreNumero: Core.c.dim_text
         property bool scelta: false
         signal clic()
-        width: col.width; height: 32
+        width: col.width; height: Core.alto(32)
         color: scelta ? Core.alfa(Core.c.accent, 0.16) : vm.containsMouse ? Core.alfa(Core.c.accent, 0.07) : "transparent"
         Rectangle { visible: v.scelta; width: 3; height: parent.height; color: Core.c.accent }
         Text {
@@ -140,19 +140,19 @@ Item {
             anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
             width: 18
             text: v.icona; color: v.scelta ? Core.c.accent : Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 13
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
         }
         Text {
             anchors { left: ic.right; leftMargin: 8; right: nr.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
             text: v.testo; elide: Text.ElideRight
             color: v.scelta ? Core.c.text : Core.alfa(Core.c.text, 0.85)
-            font.family: Core.fontTitoli; font.pixelSize: 13
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
         }
         Text {
             id: nr
             anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
             text: v.numero > 0 ? v.numero : ""
-            color: v.coloreNumero; font.family: Core.fontMono; font.pixelSize: 11
+            color: v.coloreNumero; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
         MouseArea { id: vm; anchors.fill: parent; hoverEnabled: true; onClicked: v.clic() }
     }
@@ -161,7 +161,7 @@ Item {
         property var p: null
         readonly property bool scelta: Core.vista === "project" && Core.progettoVista === p.id
         readonly property color colore: Core.coloreProgetto(p)
-        width: col.width; height: 40
+        width: col.width; height: Core.alto(40)
         color: scelta ? Core.alfa(colore, 0.16) : pm.containsMouse ? Core.alfa(Core.c.accent, 0.07) : "transparent"
         opacity: p.status === "active" ? 1 : 0.65
         Rectangle { visible: vp.scelta; width: 3; height: parent.height; color: vp.colore }
@@ -175,14 +175,14 @@ Item {
         Text {
             anchors { left: parent.left; leftMargin: 40; right: nr.left; rightMargin: 8; top: parent.top; topMargin: 6 }
             text: vp.p.name; elide: Text.ElideRight
-            color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: 13
+            color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
         }
         Text {
             id: nr
             anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 7 }
             text: vp.p.overdue > 0 ? "⚠ " + vp.p.overdue : vp.p.open > 0 ? vp.p.open : ""
             color: vp.p.overdue > 0 ? Core.c.maintenance : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
         // l'avanzamento
         Rectangle {

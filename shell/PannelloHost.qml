@@ -30,10 +30,10 @@ Item {
         Text {
             text: Core.tr("ui.host_cerca")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
         }
         Smussato {
-            width: parent.width; height: 36; smusso: 8
+            width: parent.width; height: Core.alto(36); smusso: 8
             riempimento: Core.c.surface
             linea: cerca.activeFocus ? Core.c.accent : Core.c.inactive_line
             TextInput {
@@ -41,7 +41,7 @@ Item {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 14
+                font.family: Core.fontMono; font.pixelSize: Core.px(14, "text")
                 clip: true
                 onTextChanged: pannello.filtro = text
                 Keys.onReturnPressed: if (pannello.scelto) Core.apriHost(pannello.scelto)
@@ -64,7 +64,7 @@ Item {
                     Text {
                         text: Core.tr(parent.modelData[1])
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                 }
             }
@@ -94,7 +94,7 @@ Item {
                 anchors { left: parent.left; leftMargin: 8; bottom: parent.bottom; bottomMargin: 4 }
                 text: voce.modelData.text || ""
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 2
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold; font.letterSpacing: 2
             }
             Rectangle {
                 visible: !voce.modelData.intestazione
@@ -126,7 +126,7 @@ Item {
                         width: 150; elide: Text.ElideRight
                         text: voce.modelData.host ? voce.modelData.host.name : ""
                         color: Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: 13
+                        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
                     }
                 }
                 Text {
@@ -146,7 +146,7 @@ Item {
                         return (u ? u + "@" : "") + h.address + (p && p !== 22 ? ":" + p : "") + (h.jump && h.jump !== "-" ? "  ↪ " + h.jump : "")
                     }
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -168,7 +168,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         text: Core.tr("ui.host_vuoto")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
     }
 
     // tunnel dell'host scelto: un clic li apre o li chiude
@@ -179,16 +179,16 @@ Item {
         readonly property var miei: pannello.scelto ? Core.tunnel.filter(t => t.host === pannello.scelto.name) : []
         visible: miei.length > 0
         Text {
-            height: 24; verticalAlignment: Text.AlignVCenter
+            height: Core.alto(24); verticalAlignment: Text.AlignVCenter
             text: Core.tr("ui.tunnel").toUpperCase()
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2
         }
         Repeater {
             model: tunnelHost.miei
             Pulsante {
                 required property var modelData
-                implicitHeight: 24; dimensione: 11
+                implicitHeight: Core.alto(24); dimensione: 11
                 accento: modelData.active
                 testo: (modelData.active ? "⇄ " : "") + modelData.name + " · " + modelData.type + " " + modelData.spec
                 onPremuto: Core.alternaTunnel(modelData.name)
@@ -204,7 +204,7 @@ Item {
         // serve un host scelto (gli altri: nuovo host, impostazioni SSH)
         property bool perHost: true
         readonly property bool attiva: !perHost || piede.scelto
-        implicitHeight: 38
+        implicitHeight: Core.alto(38)
         implicitWidth: piede.lato
         dimensione: 12
         opacity: attiva ? 1 : 0.4
@@ -223,7 +223,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: az.etichetta
                 color: az.accento ? Core.c.background : Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: 13; font.bold: true; font.letterSpacing: 1
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.bold: true; font.letterSpacing: 1
             }
         }
         onPuntatoChanged: puntato ? pannello.suggerisci(az, suggerimento) : pannello.nascondi(az)
@@ -329,7 +329,7 @@ Item {
             width: Math.min(implicitWidth, pannello.width - 20)
             wrapMode: Text.Wrap
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
     }
 

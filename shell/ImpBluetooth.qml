@@ -99,17 +99,17 @@ Flickable {
 
     component Riga: Text {
         color: Core.c.text
-        font.family: Core.fontMono; font.pixelSize: 13
+        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
         elide: Text.ElideRight
     }
     component Nota: Text {
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 11
+        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         wrapMode: Text.WordWrap
     }
     component Errore: Text {
         color: Core.c.critical
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         wrapMode: Text.WordWrap
     }
 
@@ -123,7 +123,7 @@ Flickable {
         Nota {
             width: col.width
             visible: imp.stato !== null && (!imp.disponibile || !imp.adattatore.present)
-            color: Core.c.text; font.pixelSize: 13
+            color: Core.c.text; font.pixelSize: Core.px(13, "titles")
             text: !imp.disponibile ? Core.tr("ui.bt_assente") + (imp.stato && imp.stato.error ? "\n" + imp.stato.error : "")
                                    : Core.tr("ui.bt_nessun_adattatore")
         }
@@ -131,7 +131,7 @@ Flickable {
             visible: !!(imp.adattatore && imp.adattatore.present)
             spacing: 12
             Pulsante {
-                implicitHeight: 30; dimensione: 12
+                implicitHeight: Core.alto(30); dimensione: 12
                 accento: imp.acceso; contorno: !accento
                 testo: imp.inCorso === "power" ? "…" : Core.tr(imp.acceso ? "ui.bt_acceso" : "ui.bt_spento")
                 onPremuto: imp.esegui("power", ["power", imp.acceso ? "off" : "on"])
@@ -180,24 +180,24 @@ Flickable {
                             spacing: 6
                             Pulsante {
                                 visible: da.modelData.audio && da.modelData.connected
-                                implicitHeight: 28; dimensione: 11; contorno: true
+                                implicitHeight: Core.alto(28); dimensione: 11; contorno: true
                                 testo: Core.tr("ui.bt_uscita_audio")
                                 onPremuto: imp.esegui(da.modelData.address, ["audio", da.modelData.address])
                             }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11
+                                implicitHeight: Core.alto(28); dimensione: 11
                                 accento: !da.modelData.connected; contorno: !accento
                                 testo: imp.inCorso === da.modelData.address ? "…" : Core.tr(da.modelData.connected ? "ui.bt_disconnetti" : "ui.bt_connetti")
                                 onPremuto: imp.esegui(da.modelData.address, [da.modelData.connected ? "disconnect" : "connect", da.modelData.address])
                             }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11
+                                implicitHeight: Core.alto(28); dimensione: 11
                                 accento: da.modelData.trusted; contorno: !accento
                                 testo: Core.tr("ui.bt_ricollega")
                                 onPremuto: imp.esegui(da.modelData.address, ["trust", da.modelData.address, da.modelData.trusted ? "off" : "on"])
                             }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11
+                                implicitHeight: Core.alto(28); dimensione: 11
                                 colore: Core.c.critical
                                 accento: imp.daDimenticare === da.modelData.address; contorno: !accento
                                 testo: Core.tr(imp.daDimenticare === da.modelData.address ? "ui.rete_conferma_dimentica" : "ui.rete_dimentica")
@@ -220,13 +220,13 @@ Flickable {
             visible: imp.acceso
             spacing: 10
             Pulsante {
-                implicitHeight: 30; dimensione: 12
+                implicitHeight: Core.alto(30); dimensione: 12
                 accento: imp.cercando; contorno: !accento
                 testo: Core.tr(imp.cercando ? "ui.bt_cerco" : "ui.bt_cerca")
                 onPremuto: imp.cerca()
             }
             Pulsante {
-                implicitHeight: 30; dimensione: 12
+                implicitHeight: Core.alto(30); dimensione: 12
                 accento: imp.senzaNome; contorno: !accento
                 testo: Core.tr("ui.bt_senza_nome")
                 onPremuto: imp.senzaNome = !imp.senzaNome
@@ -262,7 +262,7 @@ Flickable {
                         Pulsante {
                             id: abb
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                            implicitHeight: 28; dimensione: 11; accento: true
+                            implicitHeight: Core.alto(28); dimensione: 11; accento: true
                             testo: imp.inCorso === dv.modelData.address ? Core.tr("ui.bt_abbino") : Core.tr("ui.bt_abbina")
                             onPremuto: imp.esegui(dv.modelData.address, ["pair", dv.modelData.address])
                         }
@@ -272,7 +272,7 @@ Flickable {
                         visible: imp.codice !== "" && imp.inCorso === dv.modelData.address
                         wrapMode: Text.WordWrap
                         color: Core.c.accent
-                        font.family: Core.fontMono; font.pixelSize: 14; font.bold: true
+                        font.family: Core.fontMono; font.pixelSize: Core.px(14, "text"); font.bold: true
                         text: Core.tr("ui.bt_digita_codice", imp.codice)
                     }
                     Errore { width: parent.width; visible: imp.erroreDi === dv.modelData.address && imp.errore !== ""; text: imp.errore }

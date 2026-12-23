@@ -186,7 +186,7 @@ Item {
         width: parent.width
         spacing: 10
         Tendina {
-            width: 220; height: 30
+            width: 220; height: Core.alto(30)
             voci: (Core.sys ? Core.sys.filesystems : []).map(f => ({ id: f.mount, text: f.mount }))
             valore: pag.radice
             onScelto: id => pag.scegliRadice(id)
@@ -194,7 +194,7 @@ Item {
         CampoPercorso {
             id: altra
             width: Math.min(360, testa.width)
-            height: 30
+            height: Core.alto(30)
             modo: "cartella"
             tilde: false
             testo: pag.analizzata || pag.radice
@@ -203,7 +203,7 @@ Item {
             onInvio: usa()
         }
         Pulsante {
-            implicitHeight: 30; dimensione: 12
+            implicitHeight: Core.alto(30); dimensione: 12
             accento: !pag.inCorso
             testo: Core.tr(pag.inCorso ? "ui.mo_du_ferma" : "ui.mo_du_analizza")
             onPremuto: pag.inCorso ? pag.ferma() : altra.usa()
@@ -221,13 +221,13 @@ Item {
             width: parent.width; elide: Text.ElideRight
             text: pag.avanzamento ? Core.tr("ui.mo_du_in_corso", pag.avanzamento.files, pag.avanzamento.dirs, Core.misura(pag.avanzamento.usage), pag.avanzamento.elapsed.toFixed(1)) : Core.tr("ui.mo_du_inizio")
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
         Testo {
             width: parent.width; elide: Text.ElideMiddle
             text: pag.avanzamento ? pag.avanzamento.current : ""
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
         Rectangle {
             width: parent.width; height: 3
@@ -253,7 +253,7 @@ Item {
         width: parent.width; wrapMode: Text.Wrap
         text: pag.errore
         color: Core.c.critical
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         MouseArea { anchors.fill: parent; onClicked: pag.errore = "" }
     }
     Testo {
@@ -262,7 +262,7 @@ Item {
         width: parent.width; wrapMode: Text.Wrap
         text: Core.tr("ui.mo_du_aiuto")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
     }
 
     // --- riassunto e comandi della cartella -----------------------------------------------
@@ -278,24 +278,24 @@ Item {
                 + (pag.avanzamento && pag.avanzamento.errors ? "  ·  " + Core.tr("ui.mo_du_errori", pag.avanzamento.errors) : "")
                 + (pag.elenco.mounts ? "  ·  " + Core.tr("ui.mo_du_montati", pag.elenco.mounts) : "") : ""
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
         Flow {
             anchors { top: totale.bottom; topMargin: 8 }
             width: parent.width
             spacing: 8
-            Pulsante { implicitHeight: 28; dimensione: 11; accento: pag.vista === "cartelle"; testo: Core.tr("ui.mo_du_contenuto"); onPremuto: pag.vista = "cartelle" }
-            Pulsante { implicitHeight: 28; dimensione: 11; accento: pag.vista === "grandi"; testo: Core.tr("ui.mo_du_grandi"); onPremuto: pag.vista = "grandi" }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; accento: pag.vista === "cartelle"; testo: Core.tr("ui.mo_du_contenuto"); onPremuto: pag.vista = "cartelle" }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; accento: pag.vista === "grandi"; testo: Core.tr("ui.mo_du_grandi"); onPremuto: pag.vista = "grandi" }
             Tendina {
                 visible: pag.vista === "cartelle"
-                width: 170; height: 28
+                width: 170; height: Core.alto(28)
                 voci: [{ id: "usage", text: Core.tr("ui.mo_du_ord_spazio") }, { id: "size", text: Core.tr("ui.mo_du_ord_misura") },
                        { id: "items", text: Core.tr("ui.mo_du_ord_voci") }, { id: "name", text: Core.tr("ui.mo_du_ord_nome") }]
                 valore: pag.ordine
                 onScelto: id => pag.ordine = id
             }
             Smussato {
-                width: 200; height: 28; smusso: 6
+                width: 200; height: Core.alto(28); smusso: 6
                 riempimento: Core.c.surface
                 linea: campoFiltro.activeFocus ? Core.c.accent : Core.c.inactive_line
                 TextInput {
@@ -304,7 +304,7 @@ Item {
                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                     verticalAlignment: TextInput.AlignVCenter
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     clip: true
                     onTextChanged: pag.filtro = text
                     Keys.onEscapePressed: { text = ""; pag.forceActiveFocus() }
@@ -312,9 +312,9 @@ Item {
                     Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.mo_du_filtra"); color: Core.c.dim_text; font: parent.font }
                 }
             }
-            Pulsante { implicitHeight: 28; dimensione: 11; testo: "↑"; visible: pag.cartella !== pag.analizzata; onPremuto: pag.su() }
-            Pulsante { implicitHeight: 28; dimensione: 11; testo: Core.tr("ui.mo_du_apri_file"); onPremuto: pag.apriInFile(null) }
-            Pulsante { implicitHeight: 28; dimensione: 11; testo: Core.tr("ui.mo_du_rianalizza"); onPremuto: pag.analizza(pag.analizzata) }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; testo: "↑"; visible: pag.cartella !== pag.analizzata; onPremuto: pag.su() }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; testo: Core.tr("ui.mo_du_apri_file"); onPremuto: pag.apriInFile(null) }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; testo: Core.tr("ui.mo_du_rianalizza"); onPremuto: pag.analizza(pag.analizzata) }
         }
     }
 
@@ -334,7 +334,7 @@ Item {
             required property var modelData
             required property int index
             readonly property real quota: Math.max(0, Math.min(1, (pag.ordine === "size" && pag.vista !== "grandi" ? modelData.size : modelData.usage) / pag.riferimento))
-            width: lista.width; height: 30
+            width: lista.width; height: Core.alto(30)
             color: lista.currentIndex === index ? Core.alfa(Core.c.accent, 0.18) : (area.containsMouse ? Core.alfa(Core.c.accent, 0.07) : "transparent")
             // percentuale e barra
             Testo {
@@ -342,7 +342,7 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 text: (riga.quota * 100).toFixed(riga.quota < 0.1 ? 1 : 0) + "%"
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             Rectangle {
                 x: 64; width: 110; height: 8; anchors.verticalCenter: parent.verticalCenter
@@ -354,7 +354,7 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 text: Core.misura(pag.ordine === "size" && pag.vista !== "grandi" ? riga.modelData.size : riga.modelData.usage)
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             Testo {
                 x: 280; width: 70; anchors.verticalCenter: parent.verticalCenter
@@ -362,7 +362,7 @@ Item {
                 visible: riga.modelData.dir
                 text: riga.modelData.items
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             Testo {
                 x: 364; anchors.verticalCenter: parent.verticalCenter
@@ -372,7 +372,7 @@ Item {
                     : (riga.modelData.dir ? "▸ " + riga.modelData.name + "/" : (riga.modelData.link ? "↪ " : "  ") + riga.modelData.name)
                     + (riga.modelData.error ? "  !" : "")
                 color: riga.modelData.dir ? Core.c.accent : Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             MouseArea {
                 id: area
@@ -392,9 +392,9 @@ Item {
                 anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                 spacing: 6
                 visible: area.containsMouse || lista.currentIndex === riga.index
-                Pulsante { implicitHeight: 24; dimensione: 10; visible: riga.modelData.dir; testo: Core.tr("ui.mo_du_entra"); onPremuto: pag.apri(pag.percorsoDi(riga.modelData)) }
-                Pulsante { implicitHeight: 24; dimensione: 10; testo: Core.tr("ui.mo_du_mostra"); onPremuto: pag.apriInFile(riga.modelData) }
-                Pulsante { implicitHeight: 24; dimensione: 10; testo: Core.tr("ui.mo_du_cancella"); onPremuto: pag.chiediCancella(riga.modelData) }
+                Pulsante { implicitHeight: Core.alto(24); dimensione: 10; visible: riga.modelData.dir; testo: Core.tr("ui.mo_du_entra"); onPremuto: pag.apri(pag.percorsoDi(riga.modelData)) }
+                Pulsante { implicitHeight: Core.alto(24); dimensione: 10; testo: Core.tr("ui.mo_du_mostra"); onPremuto: pag.apriInFile(riga.modelData) }
+                Pulsante { implicitHeight: Core.alto(24); dimensione: 10; testo: Core.tr("ui.mo_du_cancella"); onPremuto: pag.chiediCancella(riga.modelData) }
             }
         }
         footer: Testo {
@@ -404,7 +404,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             text: pag.elenco ? Core.tr("ui.mo_du_altre", pag.elenco.more) : ""
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
     }
 
@@ -430,12 +430,12 @@ Item {
                     text: pag.daCancellare ? Core.tr(pag.daCancellare.dir ? "ui.mo_du_conferma_cartella" : "ui.mo_du_conferma_file",
                         pag.percorsoDi(pag.daCancellare), Core.misura(pag.daCancellare.usage), pag.daCancellare.items || 0) : ""
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 Row {
                     spacing: 8
-                    Pulsante { implicitHeight: 30; dimensione: 12; accento: true; testo: Core.tr("ui.mo_du_cancella_def"); onPremuto: pag.cancella() }
-                    Pulsante { implicitHeight: 30; dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: pag.daCancellare = null }
+                    Pulsante { implicitHeight: Core.alto(30); dimensione: 12; accento: true; testo: Core.tr("ui.mo_du_cancella_def"); onPremuto: pag.cancella() }
+                    Pulsante { implicitHeight: Core.alto(30); dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: pag.daCancellare = null }
                 }
             }
         }

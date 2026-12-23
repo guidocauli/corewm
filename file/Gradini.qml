@@ -12,7 +12,8 @@ Item {
     property string unita: ""
     // il valore salvato, o quello della scala più vicino (un valore scritto a mano)
     readonly property int indice: {
-        const v = String(Core.opz(opzione))
+        // il corpo non scelto è quello della zona «Testo»
+        const v = String(Core.opz(opzione) || (opzione === "font_size" ? Core.corpo : ""))
         const i = valori.map(String).indexOf(v)
         if (i >= 0) return i
         const n = Number(v)
@@ -23,7 +24,7 @@ Item {
     property int anteprima: -1
     readonly property int mostrato: anteprima >= 0 ? anteprima : indice
     implicitWidth: 250
-    implicitHeight: 30
+    implicitHeight: Core.alto(30)
     activeFocusOnTab: true
 
     function salva(n) {
@@ -86,6 +87,6 @@ Item {
         horizontalAlignment: Text.AlignRight
         text: g.valori.length ? g.valori[g.mostrato] + g.unita : ""
         color: g.anteprima >= 0 ? Core.c.accent : Core.c.text
-        font.family: Core.fontMono; font.pixelSize: 13
+        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
     }
 }

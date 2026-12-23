@@ -33,12 +33,12 @@ Rectangle {
         Text {
             text: Core.tr("ui.panoramica")
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: 34; font.weight: Font.Bold; font.letterSpacing: 3
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(34, "titles"); font.weight: Font.Bold; font.letterSpacing: 3
         }
         Text {
             text: Core.tr("ui.panoramica_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
     }
 
@@ -84,13 +84,13 @@ Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Core.tr("ui.spazio", cella.info && cella.info.name ? cella.info.name : cella.numero).toUpperCase()
                         color: cella.attiva ? Core.c.accent : (cella.info ? Core.c.text : Core.c.dim_text)
-                        font.family: Core.fontTitoli; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 2
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(20, "titles"); font.weight: Font.Bold; font.letterSpacing: 2
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: ["", "", "W", "E", "D", "S", "A", "Q"][cella.numero]
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 12
+                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     }
                 }
                 MouseArea {

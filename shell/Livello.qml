@@ -11,7 +11,7 @@ Item {
     property bool muto: false
     property int passo: Core.audioPasso
     signal cambiato(int v)
-    implicitHeight: 22
+    implicitHeight: Core.alto(22)
     activeFocusOnTab: true
 
     property real anteprima: NaN

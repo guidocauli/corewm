@@ -8,6 +8,8 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## Novità della prossima versione
 
+- **Caratteri per zona** (Impostazioni → Aspetto → Caratteri, `corewmctl fonts …`, `[fonts]`): famiglia e corpo di titoli delle finestre, titoli e controlli, testo, barra e linguette, menu, notifiche, terminale, app GTK e GNOME (anche a larghezza fissa). Elenco delle famiglie installate scritte con il loro carattere, anteprima, effetto subito in shell, app e ION; le righe crescono con il testo. «Default» torna alla zona di base o al tema; le app GTK riprendono il carattere che avevano prima.
+- I colori della tavolozza cambiati con `corewmctl config-set theme_colors.…` arrivano subito anche a ION; nelle barre delle finestre i caratteri variabili hanno il peso normale.
 - **Repository con un comando**: `curl -fsSL https://guidocauli.github.io/corewm/corewm-repo.sh | bash` (o `| zsh`) aggiunge il repository e la chiave ad APT, DNF o pacman; con `| bash -s -- --install` installa anche la suite. Chiede i privilegi da solo, legge le risposte dal terminale, e un download interrotto non esegue niente.
 
 ## Novità della 2026.12.18
@@ -901,6 +903,15 @@ slow_keys = "300"             # ms (0 = spento)
 bounce_keys = "200"           # ms (0 = spento)
 visual_bell = "true"          # lampo per il campanello e i suoni delle notifiche
 screen_reader = "true"        # Orca con la sessione
+
+[fonts]                       # famiglia e corpo per zona; assente = default
+windows = "Inter"             # titoli delle finestre
+windows_size = "14"           # corpo in pixel logici, da 9 a 18
+titles_size = "13"            # etichette, pulsanti e titoli di shell e app di Core:WM
+text = "JetBrains Mono"       # elenchi, campi, contenuti
+bar_size = "13"               # barra e linguette (9-16); anche menu e notifications
+terminal = "JetBrains Mono"   # foot, kitty, alacritty, ghostty aperti da Core:WM
+terminal_size = "11"          # punti, da 6 a 32; anche apps e apps_mono (GTK, GNOME)
 
 [rules]
 firefox = "workspace=2, monitor=DP-1, maximized"

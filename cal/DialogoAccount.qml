@@ -150,13 +150,13 @@ Item {
                 Text {
                     text: Core.tr("ui.cal_account")
                     color: Core.c.accent
-                    font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
                 }
                 Text {
                     visible: Core.account.length === 0
                     text: Core.tr("ui.cal_nessun_account")
                     color: Core.c.dim_text; width: parent.width; wrapMode: Text.Wrap
-                    font.family: Core.fontTitoli; font.pixelSize: 13
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                 }
                 Repeater {
                     model: Core.account
@@ -173,7 +173,7 @@ Item {
                                 width: parent.width; elide: Text.ElideRight
                                 text: ra.modelData.name + "  ·  " + d.nomeTipo(ra.modelData.type)
                                 color: Core.c.text
-                                font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
                             }
                             Text {
                                 width: parent.width; elide: Text.ElideRight
@@ -181,14 +181,14 @@ Item {
                                     : (ra.modelData.last_sync ? Core.tr("ui.cal_ultima_sync_il", Core.giornoIso(new Date(ra.modelData.last_sync)) + " " + Core.oraIso(new Date(ra.modelData.last_sync))) : Core.tr("ui.cal_mai_sincronizzato"))
                                       + (ra.modelData.pending ? " · " + Core.tr("ui.cal_in_attesa", ra.modelData.pending) : "")
                                 color: ra.modelData.error ? Core.c.critical : Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: 11
+                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                             }
                             Text {
                                 width: parent.width; elide: Text.ElideMiddle
                                 visible: text !== ""
                                 text: ra.modelData.url || ra.modelData.user || ""
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: 11
+                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                             }
                         }
                         Row {
@@ -197,18 +197,18 @@ Item {
                             spacing: 6
                             Pulsante {
                                 visible: ra.modelData.type === "google" || ra.modelData.type === "microsoft"
-                                testo: Core.tr("ui.cal_accedi"); dimensione: 11; height: 28
+                                testo: Core.tr("ui.cal_accedi"); dimensione: 11; height: Core.alto(28)
                                 onPremuto: d.accedi(ra.modelData.id, false)
                             }
                             Pulsante {
                                 visible: ra.modelData.type === "microsoft"
-                                testo: Core.tr("ui.cal_con_codice"); dimensione: 11; height: 28
+                                testo: Core.tr("ui.cal_con_codice"); dimensione: 11; height: Core.alto(28)
                                 onPremuto: d.accedi(ra.modelData.id, true)
                             }
-                            Pulsante { testo: Core.tr("ui.cal_sincronizza"); dimensione: 11; height: 28; onPremuto: Core.sincronizza(ra.modelData.id) }
+                            Pulsante { testo: Core.tr("ui.cal_sincronizza"); dimensione: 11; height: Core.alto(28); onPremuto: Core.sincronizza(ra.modelData.id) }
                             Pulsante {
                                 testo: d.togliendo === ra.modelData.id ? Core.tr("ui.cal_rimuovi_davvero") : Core.tr("ui.cal_rimuovi")
-                                dimensione: 11; height: 28; colore: Core.c.critical; accento: d.togliendo === ra.modelData.id
+                                dimensione: 11; height: Core.alto(28); colore: Core.c.critical; accento: d.togliendo === ra.modelData.id
                                 onPremuto: d.togli(ra.modelData.id)
                             }
                         }
@@ -228,30 +228,30 @@ Item {
                             text: !d.accessoUrl ? Core.tr("ui.cal_accesso_attesa")
                                 : d.accessoCodice ? Core.tr("ui.cal_accesso_codice") : Core.tr("ui.cal_accesso_browser")
                             color: Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: 13
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                         }
                         Text {
                             visible: d.accessoCodice !== ""
                             text: d.accessoCodice
                             color: Core.c.accent
-                            font.family: Core.fontMono; font.pixelSize: 24; font.weight: Font.Bold; font.letterSpacing: 4
+                            font.family: Core.fontMono; font.pixelSize: Core.px(24, "text"); font.weight: Font.Bold; font.letterSpacing: 4
                             TextEdit { visible: false; id: copia }
                         }
                         Text {
                             width: parent.width; elide: Text.ElideMiddle
                             visible: d.accessoUrl !== ""
                             text: d.accessoUrl; color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 11
+                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                         }
                         Row {
                             spacing: 8
-                            Pulsante { visible: d.accessoUrl !== ""; testo: Core.tr("ui.cal_apri_browser"); dimensione: 11; height: 28; accento: true; onPremuto: Qt.openUrlExternally(d.accessoUrl) }
+                            Pulsante { visible: d.accessoUrl !== ""; testo: Core.tr("ui.cal_apri_browser"); dimensione: 11; height: Core.alto(28); accento: true; onPremuto: Qt.openUrlExternally(d.accessoUrl) }
                             Pulsante {
                                 visible: d.accessoCodice !== ""
-                                testo: Core.tr("ui.cal_copia_codice"); dimensione: 11; height: 28
+                                testo: Core.tr("ui.cal_copia_codice"); dimensione: 11; height: Core.alto(28)
                                 onPremuto: { copia.text = d.accessoCodice; copia.selectAll(); copia.copy() }
                             }
-                            Pulsante { testo: Core.tr("ui.annulla"); dimensione: 11; height: 28; onPremuto: accesso.running = false }
+                            Pulsante { testo: Core.tr("ui.annulla"); dimensione: 11; height: Core.alto(28); onPremuto: accesso.running = false }
                         }
                     }
                 }
@@ -260,13 +260,13 @@ Item {
                 Text {
                     text: Core.tr("ui.cal_aggiungi_account").toUpperCase()
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
                 }
                 Row {
                     width: parent.width; spacing: 12
                     Column {
                         width: (parent.width - 12) / 2; spacing: 5
-                        Text { text: Core.tr("ui.cal_tipo"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                        Text { text: Core.tr("ui.cal_tipo"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                         Tendina { width: parent.width; voci: d.vociTipo; valore: d.tipo; larghezzaElenco: 400; onScelto: x => { d.tipo = x; d.avanzate = false } }
                     }
                     CampoTesto { id: cNome; width: (parent.width - 12) / 2; etichetta: Core.tr("ui.cal_nome"); mono: false; aiuto: Core.tr("ui.cal_nome_aiuto") }
@@ -294,7 +294,7 @@ Item {
                         return ""
                     }
                     color: d.serveClient ? Core.c.maintenance : Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 11
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
                 }
                 CampoTesto {
                     id: cUrl; width: parent.width
@@ -335,7 +335,7 @@ Item {
         }
         Item {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 20 }
-            height: 34
+            height: Core.alto(34)
             Row {
                 anchors.right: parent.right
                 spacing: 8

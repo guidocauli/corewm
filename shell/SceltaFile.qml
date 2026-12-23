@@ -490,13 +490,13 @@ Item {
                 verticalAlignment: Text.AlignBottom
                 text: luogoC.modelData.g
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 10
+                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
               }
               Rectangle {
                 id: luogo
                 readonly property var modelData: luogoC.modelData
                 width: luoghiV.width
-                height: 26
+                height: Core.alto(26)
                 readonly property bool qui: sf.aperta === modelData.p
                 color: qui ? Core.alfa(Core.c.accent, 0.2) : (lma.containsMouse ? Core.alfa(Core.c.accent, 0.08) : "transparent")
                 Text {
@@ -505,7 +505,7 @@ Item {
                     text: luogo.modelData.t
                     elide: Text.ElideMiddle
                     color: luogo.qui ? Core.c.accent : Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 MouseArea { id: lma; anchors.fill: parent; hoverEnabled: true; onClicked: sf.vai(luogo.modelData.p) }
               }
@@ -521,10 +521,10 @@ Item {
 
             // briciole, su, nascosti
             Item {
-                width: parent.width; height: 30
+                width: parent.width; height: Core.alto(30)
                 Briciole {
                     anchors { left: parent.left; right: azioniSu.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    height: 30
+                    height: Core.alto(30)
                     cronologia: cron
                     voci: sf.pezzi.map(x => x.t)
                     onScelto: i => sf.vai(sf.pezzi[i].p)
@@ -533,15 +533,15 @@ Item {
                     id: azioniSu
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     spacing: 6
-                    Pulsante { implicitWidth: 36; height: 30; dimensione: 13; testo: "↑"; onPremuto: sf.su() }
+                    Pulsante { implicitWidth: 36; height: Core.alto(30); dimensione: 13; testo: "↑"; onPremuto: sf.su() }
                     Pulsante {
-                        implicitWidth: 36; height: 30; dimensione: 14; testo: "⌕"
+                        implicitWidth: 36; height: Core.alto(30); dimensione: 14; testo: "⌕"
                         accento: sf.cercando
                         Accessible.name: Core.tr("ui.file_cerca")
                         onPremuto: sf.cercando ? sf.chiudiRicerca() : sf.apriRicerca()
                     }
                     Pulsante {
-                        implicitWidth: 44; height: 30; dimensione: 12; testo: ".*"
+                        implicitWidth: 44; height: Core.alto(30); dimensione: 12; testo: ".*"
                         accento: sf.nascosti
                         onPremuto: sf.nascosti = !sf.nascosti
                     }
@@ -549,12 +549,12 @@ Item {
             }
             // percorso scritto, vista e ordine
             Item {
-              width: parent.width; height: 32
+              width: parent.width; height: Core.alto(32)
               // la ricerca al posto del percorso
               Smussato {
                 visible: sf.cercando
                 anchors { left: parent.left; right: pulsanteSotto.left; rightMargin: 6 }
-                height: 32; smusso: 7
+                height: Core.alto(32); smusso: 7
                 riempimento: Core.c.surface
                 linea: campoRicerca.activeFocus ? Core.c.accent : Core.c.inactive_line
                 Text {
@@ -562,7 +562,7 @@ Item {
                     x: 9; anchors.verticalCenter: parent.verticalCenter
                     text: "⌕"
                     color: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: 14
+                    font.family: Core.fontMono; font.pixelSize: Core.px(14, "text")
                 }
                 TextInput {
                     id: campoRicerca
@@ -571,7 +571,7 @@ Item {
                     anchors { left: lente.right; leftMargin: 8; right: parent.right; rightMargin: 10; top: parent.top; bottom: parent.bottom }
                     verticalAlignment: TextInput.AlignVCenter
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     clip: true
                     selectByMouse: true
                     onTextEdited: attesaRicerca.restart()
@@ -601,7 +601,7 @@ Item {
                 id: pulsanteSotto
                 visible: sf.cercando
                 anchors { right: controlliVista.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                height: 30; dimensione: 11
+                height: Core.alto(30); dimensione: 11
                 testo: Core.tr("ui.file_sottocartelle")
                 accento: sf.sottoalbero
                 contorno: !sf.sottoalbero
@@ -610,7 +610,7 @@ Item {
               Smussato {
                 visible: !sf.cercando
                 anchors { left: parent.left; right: controlliVista.left; rightMargin: 8 }
-                height: 32; smusso: 7
+                height: Core.alto(32); smusso: 7
                 riempimento: Core.c.surface
                 linea: percorso.activeFocus ? Core.c.accent : Core.c.inactive_line
                 TextInput {
@@ -620,7 +620,7 @@ Item {
                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                     verticalAlignment: TextInput.AlignVCenter
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     clip: true
                     selectByMouse: true
                     // una cartella: ci si va; un file: lo si sceglie (scegliendo
@@ -644,7 +644,7 @@ Item {
                     Pulsante {
                         id: pv
                         required property var modelData
-                        implicitWidth: 34; height: 30; dimensione: 13
+                        implicitWidth: 34; height: Core.alto(30); dimensione: 13
                         testo: ""
                         accento: sf.vista === modelData[0]
                         contorno: sf.vista !== modelData[0]
@@ -674,7 +674,7 @@ Item {
                 // nella ricerca i risultati vanno dai più vicini: niente ordine
                 Tendina {
                     visible: sf.largo && !sf.cercando
-                    width: 140; height: 30
+                    width: 140; height: Core.alto(30)
                     voci: [["name", "ui.file_col_nome"], ["size", "ui.file_col_dimensione"], ["time", "ui.file_col_modifica"], ["type", "ui.file_col_tipo"]]
                         .map(x => ({ id: x[0], text: Core.tr(x[1]) }))
                     valore: sf.ordine
@@ -713,7 +713,7 @@ Item {
                         Item {
                             required property var modelData
                             visible: modelData[2] > 0
-                            width: modelData[2]; height: 24
+                            width: modelData[2]; height: Core.alto(24)
                             readonly property bool attiva: sf.ordine === modelData[0]
                             Text {
                                 x: 8; anchors.verticalCenter: parent.verticalCenter
@@ -721,7 +721,7 @@ Item {
                                 horizontalAlignment: parent.modelData[0] === "size" ? Text.AlignRight : Text.AlignLeft
                                 text: Core.tr(parent.modelData[1]).toUpperCase() + (parent.attiva ? (sf.inverso ? "  ↑" : "  ↓") : "")
                                 color: parent.attiva ? Core.c.accent : Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 1
+                                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 1
                             }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sf.ordina(parent.modelData[0]) }
                         }
@@ -750,7 +750,7 @@ Item {
                         readonly property bool scelta: sf.selezionati.indexOf(filePath) >= 0 || sf.selezionato === filePath
                         readonly property bool colonne: sf.vista === "colonne"
                         width: elenco.width
-                        height: 26
+                        height: Core.alto(26)
                         color: scelta ? Core.alfa(Core.c.accent, 0.25)
                              : (elenco.currentIndex === index && elenco.activeFocus ? Core.alfa(Core.c.accent, 0.12)
                              : (area.containsMouse ? Core.alfa(Core.c.accent, 0.08) : "transparent"))
@@ -765,7 +765,7 @@ Item {
                             width: (voce.colonne ? riquadroFile.largNome : parent.width) - 34; elide: Text.ElideMiddle
                             text: sf.nomeVoce(voce.fileName, voce.filePath) + (voce.fileIsDir ? "/" : "")
                             color: voce.fileIsDir ? Core.c.accent : (voce.buono ? Core.c.text : Core.c.dim_text)
-                            font.family: Core.fontMono; font.pixelSize: 12
+                            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                         }
                         // colonne: dimensione, modifica, tipo
                         Row {
@@ -776,7 +776,7 @@ Item {
                                 width: riquadroFile.largDim - 8; anchors.verticalCenter: parent.verticalCenter
                                 horizontalAlignment: Text.AlignRight
                                 text: voce.fileIsDir ? "—" : sf.dimensione(voce.fileSize)
-                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                             }
                             Item { width: 8; height: 1 }
                             Text {
@@ -784,14 +784,14 @@ Item {
                                 width: riquadroFile.largData; anchors.verticalCenter: parent.verticalCenter
                                 leftPadding: 8; elide: Text.ElideRight
                                 text: Qt.formatDateTime(new Date(voce.fileModified), "yyyy-MM-dd hh:mm")
-                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                             }
                             Text {
                                 visible: riquadroFile.largTipo > 0
                                 width: riquadroFile.largTipo; anchors.verticalCenter: parent.verticalCenter
                                 leftPadding: 8; elide: Text.ElideRight
                                 text: sf.tipoFile(voce.fileName, voce.fileIsDir)
-                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                             }
                         }
                         MouseArea {
@@ -857,12 +857,12 @@ Item {
                         }
                         Text {
                             x: 4; y: 58
-                            width: parent.width - 8; height: 32
+                            width: parent.width - 8; height: Core.alto(32)
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WrapAnywhere; maximumLineCount: 2; elide: Text.ElideRight
                             text: sf.nomeVoce(cella.fileName, cella.filePath)
                             color: cella.fileIsDir ? Core.c.accent : (cella.buono ? Core.c.text : Core.c.dim_text)
-                            font.family: Core.fontMono; font.pixelSize: 11
+                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                         }
                         MouseArea {
                             id: areaC
@@ -883,17 +883,17 @@ Item {
                                          : (cartelle.count === 0 && cartelle.status === FolderListModel.Ready)
                     text: Core.tr(!sf.cercando ? "ui.file_cartella_vuota" : sf.ricercaInCorso ? "ui.file_cerco" : "ui.file_nessun_risultato")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
             }
             // nome del file (salva) e tipo di file
             Row {
                 visible: sf.salva || sf.tipi.length > 1
-                width: parent.width; height: 34
+                width: parent.width; height: Core.alto(34)
                 spacing: 8
                 Smussato {
                     visible: sf.salva
-                    width: parent.width - (tipoSel.visible ? tipoSel.width + 8 : 0); height: 34; smusso: 7
+                    width: parent.width - (tipoSel.visible ? tipoSel.width + 8 : 0); height: Core.alto(34); smusso: 7
                     riempimento: Core.c.surface
                     linea: nomeFile.activeFocus ? Core.c.accent : Core.c.inactive_line
                     Text {
@@ -901,7 +901,7 @@ Item {
                         x: 10; anchors.verticalCenter: parent.verticalCenter
                         text: Core.tr("ui.file_nome") + ":"
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 12
+                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     }
                     TextInput {
                         id: nomeFile
@@ -910,7 +910,7 @@ Item {
                         anchors { left: etNome.right; leftMargin: 8; right: parent.right; rightMargin: 10; top: parent.top; bottom: parent.bottom }
                         verticalAlignment: TextInput.AlignVCenter
                         color: Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: 12
+                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                         clip: true
                         selectByMouse: true
                         Keys.onReturnPressed: sf.conferma()
@@ -921,7 +921,7 @@ Item {
                     id: tipoSel
                     visible: sf.tipi.length > 1
                     width: sf.salva ? 220 : parent.width
-                    height: 34
+                    height: Core.alto(34)
                     voci: sf.tipi.map((t, i) => ({ id: String(i), text: t.nome }))
                     valore: String(sf.tipo)
                     onScelto: s => sf.tipo = Number(s)
@@ -945,14 +945,14 @@ Item {
                     text: sf.ricercaInCorso ? Core.tr("ui.file_cerco") + "  " + Core.tr("ui.file_trovati_n", trovati.count)
                         : Core.tr(sf.ricercaTroncata ? "ui.file_trovati_troppi" : "ui.file_trovati_n", trovati.count)
                     color: sf.ricercaTroncata ? Core.c.maintenance : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: sf.multipli && sf.selezionati.length > 1
                     text: Core.tr("ui.file_scelti_n", sf.selezionati.length)
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
             }
         }

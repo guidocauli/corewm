@@ -116,7 +116,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: p.loc.standaloneMonthName(p.mostrato.getMonth(), Locale.LongFormat) + " " + p.mostrato.getFullYear()
                 color: Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.capitalization: Font.Capitalize
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.capitalization: Font.Capitalize
             }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -141,7 +141,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: p.loc.dayName((index + p.primo) % 7, Locale.ShortFormat).slice(0, 2)
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11; font.capitalization: Font.Capitalize
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); font.capitalization: Font.Capitalize
                 }
             }
             Repeater {
@@ -161,7 +161,7 @@ Item {
                         anchors.centerIn: parent
                         text: gg.g.getDate()
                         color: gg.oggi ? Core.c.background : gg.g.getMonth() === p.mostrato.getMonth() ? Core.c.text : Core.alfa(Core.c.dim_text, 0.6)
-                        font.family: Core.fontMono; font.pixelSize: 13
+                        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
                     }
                     Rectangle {
                         visible: !!p.impegnati[p.iso(gg.g)]
@@ -204,14 +204,14 @@ Item {
                         : riga.modelData.giorno.getTime() === p.piu(p.oggi, 1).getTime() ? Core.tr("ui.cal_domani")
                         : riga.modelData.giorno.toLocaleDateString(p.loc, "dddd d MMMM")).toUpperCase() : ""
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 2
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.weight: Font.Bold; font.letterSpacing: 2
             }
             Text {
                 visible: !!riga.modelData.vuoto
                 anchors.verticalCenter: parent.verticalCenter
                 text: Core.tr("ui.cal_niente_in_programma")
                 color: Core.alfa(Core.c.dim_text, 0.8)
-                font.family: Core.fontTitoli; font.pixelSize: 12; font.italic: true
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.italic: true
             }
             Rectangle {
                 visible: !!riga.e
@@ -223,7 +223,7 @@ Item {
                     visible: !!riga.e && riga.e.type === "todo"
                     x: 12; anchors.verticalCenter: parent.verticalCenter
                     text: "☐"; color: riga.e ? (riga.e.color || Core.c.accent) : Core.c.accent
-                    font.pixelSize: 16
+                    font.pixelSize: Core.px(16, "titles")
                     MouseArea { anchors { fill: parent; margins: -5 } cursorShape: Qt.PointingHandCursor; enabled: !!riga.e && !riga.e.read_only; onClicked: p.completa(riga.e) }
                 }
                 Text {
@@ -235,7 +235,7 @@ Item {
                     text: !riga.e ? "" : riga.e.all_day ? Core.tr("ui.cal_tutto_il_giorno")
                         : Qt.formatTime(new Date(riga.e.start), "hh:mm") + (riga.e.end ? "–" + Qt.formatTime(new Date(riga.e.end), "hh:mm") : "")
                     color: Core.c.dim_text; elide: Text.ElideRight
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Column {
                     anchors { left: parent.left; leftMargin: casella.visible ? 36 : 110; right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
@@ -243,7 +243,7 @@ Item {
                         width: parent.width; elide: Text.ElideRight
                         text: riga.e ? riga.e.summary : ""
                         color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: 13
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                     }
                     Text {
                         width: parent.width; elide: Text.ElideRight
@@ -252,7 +252,7 @@ Item {
                             ? (riga.e.due ? new Date(riga.e.due).toLocaleDateString(p.loc, "d MMM") : "")
                             : (riga.e.location || "")
                         color: riga.e && riga.e.type === "todo" && riga.e.due && new Date(riga.e.due) < p.oggi ? Core.c.critical : Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: 11
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
                     }
                 }
                 MouseArea {

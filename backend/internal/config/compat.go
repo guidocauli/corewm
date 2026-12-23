@@ -54,6 +54,7 @@ var Schema = &schema{Children: map[string]*schema{
 	"power":               {Children: map[string]*schema{"*": enum()}},
 	"audio":               {Children: map[string]*schema{"*": enum()}},
 	"accessibility":       {Children: map[string]*schema{"*": enum()}},
+	"fonts":               {Free: true, Children: map[string]*schema{"*": {Text: true}}},
 	"services":            {Children: map[string]*schema{"*": enum()}},
 	"ssh":                 {},
 	"theme_colors":        {},

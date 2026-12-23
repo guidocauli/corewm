@@ -64,7 +64,7 @@ Scope {
                     wrapMode: Text.Wrap
                     text: finestra.flusso ? finestra.flusso.message : ""
                     color: Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.weight: Font.Bold
                 }
                 Text {
                     width: parent.width
@@ -72,7 +72,7 @@ Scope {
                     visible: text !== ""
                     text: finestra.flusso ? finestra.flusso.actionId : ""
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 // messaggi di PAM ("Password errata", secondo fattore…)
                 Text {
@@ -83,7 +83,7 @@ Scope {
                         : (finestra.flusso.supplementaryMessage !== "" ? finestra.flusso.supplementaryMessage
                         : (finestra.flusso.failed ? Core.tr("ui.polkit_errata") : ""))
                     color: finestra.flusso && (finestra.flusso.supplementaryIsError || finestra.flusso.failed) ? Core.c.critical : Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: 13
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                 }
                 CampoTesto {
                     id: password

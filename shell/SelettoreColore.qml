@@ -57,14 +57,14 @@ Column {
         property string testo: ""
         signal mosso(real v)
         width: parent ? parent.width : 300
-        height: 26
+        height: Core.alto(26)
         Text {
             id: nomeT
             width: 22
             anchors.verticalCenter: parent.verticalCenter
             text: tr.nome
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12; font.weight: Font.Bold
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); font.weight: Font.Bold
         }
         Rectangle {
             id: traccia
@@ -84,7 +84,7 @@ Column {
             Rectangle {
                 x: tr.valore * (traccia.width - width)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 8; height: 22
+                width: 8; height: Core.alto(22)
                 color: tr.f(tr.valore)
                 border.width: 2; border.color: Core.c.text
             }
@@ -108,7 +108,7 @@ Column {
             horizontalAlignment: Text.AlignRight
             text: tr.testo
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
     }
 
@@ -133,7 +133,7 @@ Column {
                 }
                 Pulsante {
                     visible: sel.conContagocce
-                    implicitHeight: 30; dimensione: 11
+                    implicitHeight: Core.alto(30); dimensione: 11
                     testo: Core.tr("ui.contagocce")
                     onPremuto: Core.apriContagocce(function (c) { sel.daEsadecimale(c) })
                 }
@@ -144,7 +144,7 @@ Column {
                     model: ["rgb", "hsl"]
                     Pulsante {
                         required property var modelData
-                        implicitHeight: 24; dimensione: 11
+                        implicitHeight: Core.alto(24); dimensione: 11
                         testo: modelData.toUpperCase()
                         accento: sel.modo === modelData
                         onPremuto: sel.modo = modelData
@@ -197,7 +197,7 @@ Column {
         }
     }
     Pulsante {
-        implicitHeight: 30; dimensione: 12
+        implicitHeight: Core.alto(30); dimensione: 12
         accento: true
         testo: Core.tr("ui.applica") + "  " + sel.esadecimale
         onPremuto: sel.scelto(sel.esadecimale)

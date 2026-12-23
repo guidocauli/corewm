@@ -29,26 +29,26 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_tara_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
         Text {
             visible: !Core.acceso
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_tara_motore")
             color: Core.c.maintenance
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
         Row {
             spacing: 10
             Pulsante {
-                implicitHeight: 32; dimensione: 12
+                implicitHeight: Core.alto(32); dimensione: 12
                 enabled: Core.acceso && !pag.inCorso
                 testo: Core.tr(Core.faseTaratura === "fatto" ? "ui.hd_tara_ripeti" : "ui.hd_tara_inizia")
                 onPremuto: Core.iniziaTaratura()
             }
             Pulsante {
                 visible: pag.inCorso || Core.faseTaratura === "errore"
-                implicitHeight: 32; dimensione: 12
+                implicitHeight: Core.alto(32); dimensione: 12
                 testo: Core.tr("ui.hd_tara_annulla")
                 onPremuto: Core.annullaTaratura()
             }
@@ -73,7 +73,7 @@ Flickable {
                         : Core.tr("ui.hd_tara_passo", Core.passoTaratura + 1, Core.passiTaratura.length)
                           + "  ·  " + Core.tr(Core.faseTaratura === "prepara" ? "ui.hd_tara_preparati" : "ui.hd_tara_registra", Core.contoTaratura)
                     color: Core.faseTaratura === "registra" ? Core.c.accent : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 Text {
                     id: riga2
@@ -81,7 +81,7 @@ Flickable {
                     width: col.width - 32; wrapMode: Text.WordWrap
                     text: pag.passo ? Core.tr(pag.passo.key) : ""
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 20
+                    font.family: Core.fontMono; font.pixelSize: Core.px(20, "text")
                 }
             }
         }
@@ -90,7 +90,7 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_tara_errore")
             color: Core.c.maintenance
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
 
         // l'anteprima, per vedere che la mano è inquadrata
@@ -132,7 +132,7 @@ Flickable {
                     width: 330; elide: Text.ElideRight
                     text: Core.tr(modelData.key + "_breve")
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
@@ -146,7 +146,7 @@ Flickable {
                 Text {
                     text: Math.round(parent.quota * 100) + " %"
                     color: parent.quota >= 0.8 ? Core.c.text : Core.c.maintenance
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
             }
         }
@@ -162,7 +162,7 @@ Flickable {
                       : parti[0] === "returns" && passo ? Core.tr("ui.hd_tara_avviso_ritorni", Core.tr(passo.key + "_breve"), parti[2])
                       : Core.tr("ui.hd_tara_avviso_" + parti[0])
                 color: Core.c.maintenance
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
         }
         Text {
@@ -173,13 +173,13 @@ Flickable {
                     Math.round(Core.esitoTaratura.taratura.d_sfoglia * 100),
                     Math.round((Core.esitoTaratura.gesti.soglia || Core.conf.gesti.soglia) * 100)) : ""
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
         Row {
             visible: Core.faseTaratura === "fatto"
             spacing: 10
-            Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.hd_tara_applica"); onPremuto: Core.applicaTaratura() }
-            Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.hd_tara_scarta"); onPremuto: Core.annullaTaratura() }
+            Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.hd_tara_applica"); onPremuto: Core.applicaTaratura() }
+            Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.hd_tara_scarta"); onPremuto: Core.annullaTaratura() }
         }
         Item { width: 1; height: 8 }
         Pulsante {

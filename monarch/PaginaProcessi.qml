@@ -60,7 +60,7 @@ Item {
         width: parent.width
         spacing: 12
         Smussato {
-            width: Math.min(320, testa.width); height: 32; smusso: 6
+            width: Math.min(320, testa.width); height: Core.alto(32); smusso: 6
             riempimento: Core.c.surface
             linea: campo.activeFocus ? Core.c.accent : Core.c.inactive_line
             TextInput {
@@ -69,7 +69,7 @@ Item {
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 clip: true
                 onTextChanged: pag.filtro = text
                 Keys.onEscapePressed: text = ""
@@ -81,7 +81,7 @@ Item {
         Testo {
             text: Core.tr("ui.mo_processi_mostrati", pag.elenco.length)
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
     }
 
@@ -115,12 +115,12 @@ Item {
             model: pag.colonne
             Item {
                 required property var modelData
-                width: modelData.larg || pag.largNome; height: 22
+                width: modelData.larg || pag.largNome; height: Core.alto(22)
                 Testo {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr(parent.modelData.key).toUpperCase() + (pag.ordine === parent.modelData.id ? (pag.giu ? " ▾" : " ▴") : "")
                     color: pag.ordine === parent.modelData.id ? Core.c.accent : Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -146,27 +146,27 @@ Item {
             id: riga
             required property var modelData
             required property int index
-            width: lista.width; height: 24
+            width: lista.width; height: Core.alto(24)
             color: pag.scelto === modelData.pid ? Core.alfa(Core.c.accent, 0.2) : (index % 2 ? Core.alfa(Core.c.surface, 0.5) : "transparent")
             Row {
                 x: 6
                 anchors.verticalCenter: parent.verticalCenter
-                Testo { width: 70; text: riga.modelData.pid; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
+                Testo { width: 70; text: riga.modelData.pid; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
                 Testo {
                     width: pag.largNome; elide: Text.ElideRight
                     text: (riga.modelData.livello ? "  ".repeat(riga.modelData.livello) + "└ " : "") + riga.modelData.name
                           + (riga.modelData.cmd && riga.modelData.cmd !== riga.modelData.name ? "   " + riga.modelData.cmd : "")
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     textFormat: Text.PlainText
                     maximumLineCount: 1
                 }
-                Testo { visible: pag.mostra("user"); width: 100; elide: Text.ElideRight; text: riga.modelData.user; color: riga.modelData.user === pag.io ? Core.c.accent : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Testo { width: 70; text: riga.modelData.cpu.toFixed(1); color: riga.modelData.cpu > 50 ? Core.c.critical : Core.c.text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Testo { width: 90; text: Core.misura(riga.modelData.rss); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Testo { visible: pag.mostra("threads"); width: 60; text: riga.modelData.threads; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Testo { visible: pag.mostra("nice"); width: 50; text: riga.modelData.nice; color: riga.modelData.nice !== 0 ? Core.c.accent : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
-                Testo { visible: pag.mostra("state"); width: 50; text: riga.modelData.state; color: riga.modelData.state === "Z" || riga.modelData.state === "D" ? Core.c.critical : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
+                Testo { visible: pag.mostra("user"); width: 100; elide: Text.ElideRight; text: riga.modelData.user; color: riga.modelData.user === pag.io ? Core.c.accent : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                Testo { width: 70; text: riga.modelData.cpu.toFixed(1); color: riga.modelData.cpu > 50 ? Core.c.critical : Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                Testo { width: 90; text: Core.misura(riga.modelData.rss); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                Testo { visible: pag.mostra("threads"); width: 60; text: riga.modelData.threads; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                Testo { visible: pag.mostra("nice"); width: 50; text: riga.modelData.nice; color: riga.modelData.nice !== 0 ? Core.c.accent : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+                Testo { visible: pag.mostra("state"); width: 50; text: riga.modelData.state; color: riga.modelData.state === "Z" || riga.modelData.state === "D" ? Core.c.critical : Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
             }
             // la pressione sceglie la riga e passa oltre: il testo sotto resta selezionabile
             MouseArea { anchors.fill: parent; onPressed: (m) => { pag.scelto = riga.modelData.pid; m.accepted = false } }
@@ -183,21 +183,21 @@ Item {
             width: 220; elide: Text.ElideRight
             text: pag.proc ? pag.proc.pid + " · " + pag.proc.name : Core.tr("ui.mo_nessun_processo")
             color: Core.c.accent
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
-        Pulsante { implicitHeight: 30; dimensione: 12; testo: Core.tr("ui.mo_termina"); onPremuto: pag.segnale("TERM") }
-        Pulsante { implicitHeight: 30; dimensione: 12; colore: Core.c.critical; contorno: true; testo: Core.tr("ui.mo_uccidi"); onPremuto: pag.segnale("KILL") }
+        Pulsante { implicitHeight: Core.alto(30); dimensione: 12; testo: Core.tr("ui.mo_termina"); onPremuto: pag.segnale("TERM") }
+        Pulsante { implicitHeight: Core.alto(30); dimensione: 12; colore: Core.c.critical; contorno: true; testo: Core.tr("ui.mo_uccidi"); onPremuto: pag.segnale("KILL") }
         Pulsante {
-            implicitHeight: 30; dimensione: 12
+            implicitHeight: Core.alto(30); dimensione: 12
             testo: Core.tr(pag.proc && pag.proc.state === "T" ? "ui.mo_riprendi" : "ui.mo_sospendi")
             onPremuto: pag.segnale(pag.proc && pag.proc.state === "T" ? "CONT" : "STOP")
         }
-        Testo { text: Core.tr("ui.mo_priorita"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12 }
+        Testo { text: Core.tr("ui.mo_priorita"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles") }
         Repeater {
             model: [-10, -5, 0, 5, 10, 19]
             Pulsante {
                 required property int modelData
-                implicitHeight: 30; implicitWidth: 44; dimensione: 12
+                implicitHeight: Core.alto(30); implicitWidth: 44; dimensione: 12
                 accento: !!pag.proc && pag.proc.nice === modelData
                 testo: (modelData > 0 ? "+" : "") + modelData
                 onPremuto: if (pag.proc) Core.esegui(["monarch", "renice", String(pag.proc.pid), String(modelData)].concat(pag.comeRoot || modelData < pag.proc.nice ? ["--root"] : []))
@@ -211,7 +211,7 @@ Item {
         // il servizio systemd del processo
         Collegamento {
             visible: !!pag.proc && !!pag.proc.unit && /\.service$/.test(pag.proc.unit)
-            height: 30; verticalAlignment: Text.AlignVCenter
+            height: Core.alto(30); verticalAlignment: Text.AlignVCenter
             testo: pag.proc ? Core.tr("ui.mo_link_servizio", pag.proc.unit) : ""
             onPremuto: Core.naviga("services", null, { servizio: pag.proc.unit, utente: !!pag.proc.user_unit })
         }

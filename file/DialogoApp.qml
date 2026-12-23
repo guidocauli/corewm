@@ -183,7 +183,7 @@ Item {
         required property var modelData
         readonly property bool sel: d.scelta === modelData.id
         width: parent ? parent.width : 0
-        height: 40
+        height: Core.alto(40)
         radius: 3
         color: sel ? Core.alfa(Core.c.accent, 0.16) : area.containsMouse ? Core.alfa(Core.c.accent, 0.06) : "transparent"
         border.width: sel ? 1 : 0
@@ -206,14 +206,14 @@ Item {
                 elide: Text.ElideRight
                 text: riga.modelData.name + (d.eCorrente(riga.modelData) ? "  ★" : "")
                 color: riga.sel ? Core.c.accent : Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: 13
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
             }
             Text {
                 width: parent.width
                 elide: Text.ElideMiddle
                 text: (riga.modelData.exec || "").replace(/\s+%[fFuUick]/g, "")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 10
+                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
             }
         }
         MouseArea {
@@ -239,7 +239,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: d.motivo(riga.modelData)
                 color: riga.modelData.reason === "parent" || riga.modelData.reason === "wildcard" ? Core.c.maintenance : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 10
+                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
             }
             Rectangle {
                 visible: !!riga.modelData.custom
@@ -247,7 +247,7 @@ Item {
                 width: tagCustom.implicitWidth + 10; height: 16; radius: 2
                 color: "transparent"
                 border.width: 1; border.color: Core.c.accent
-                Text { id: tagCustom; anchors.centerIn: parent; text: "CUSTOM"; color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: 9 }
+                Text { id: tagCustom; anchors.centerIn: parent; text: "CUSTOM"; color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(9, "text") }
             }
             // togli (solo app custom)
             Text {
@@ -255,14 +255,14 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "✕"
                 color: togli.containsMouse ? Core.c.critical : Core.c.dim_text
-                font.pixelSize: 12
+                font.pixelSize: Core.px(12, "titles")
                 MouseArea { id: togli; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: d.togliCustom(riga.modelData) }
             }
         }
     }
     component Sezione: Text {
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
     }
 
     Smussato {
@@ -279,7 +279,7 @@ Item {
             Text {
                 text: Core.tr("ui.fm_app_titolo").toUpperCase()
                 color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
             }
             Text {
                 width: parent.width
@@ -287,7 +287,7 @@ Item {
                 text: (d.info && d.info.comment ? d.info.comment + "  ·  " : "") + d.tipo
                       + (d.voci.length === 1 ? "  ·  " + d.voci[0].name : d.voci.length > 1 ? "  ·  " + Core.trN("ui.fm_app_file", d.voci.length) : "")
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             Text {
                 width: parent.width
@@ -295,7 +295,7 @@ Item {
                 text: Core.tr("ui.fm_app_default") + ": " + (d.info && d.info.current ? (d.info.name || d.info.current) : Core.tr("ui.fm_app_nessuna"))
                       + (d.info && d.info.parents && d.info.parents.length ? "   ·   " + Core.tr("ui.fm_app_padri") + ": " + d.info.parents.join(", ") : "")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             Item { width: 1; height: 4 }
             Row {
@@ -321,12 +321,12 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr("ui.fm_app_tutte")
                     color: Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: 12
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                 }
                 Rectangle {
                     id: interruttore
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 52; height: 26; radius: 13
+                    width: 52; height: Core.alto(26); radius: 13
                     color: d.tutte ? Core.alfa(Core.c.accent, 0.25) : Core.c.background
                     border.width: 1
                     border.color: d.tutte ? Core.c.accent : Core.c.inactive_line
@@ -356,7 +356,7 @@ Item {
                     visible: !!d.info && d.compatibili.length === 0
                     text: d.info ? Core.tr(d.filtro.trim() ? "ui.fm_app_nessun_risultato" : "ui.fm_nessuna_app") : ""
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Repeater { model: d.compatibili; delegate: Riga {} }
                 Item { visible: d.tutte; width: 1; height: 8 }
@@ -365,7 +365,7 @@ Item {
                     visible: d.tutte && !!d.info && d.altre.length === 0
                     text: Core.tr("ui.fm_app_nessun_risultato")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Repeater { model: d.altre; delegate: Riga {} }
                 Item { width: 1; height: 10 }
@@ -387,23 +387,23 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_app_comando_aiuto")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 10
+                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                 }
                 Item {
                     width: parent.width
-                    height: 34
+                    height: Core.alto(34)
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Core.tr("ui.fm_app_terminale")
                         color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: 12
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                     }
                     Row {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         spacing: 12
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 52; height: 26; radius: 13
+                            width: 52; height: Core.alto(26); radius: 13
                             color: d.terminale ? Core.alfa(Core.c.accent, 0.25) : Core.c.background
                             border.width: 1
                             border.color: d.terminale ? Core.c.accent : Core.c.inactive_line
@@ -415,7 +415,7 @@ Item {
                             }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: d.terminale = !d.terminale }
                         }
-                        Pulsante { implicitHeight: 30; dimensione: 12; testo: Core.tr("ui.fm_app_aggiungi"); onPremuto: d.aggiungi() }
+                        Pulsante { implicitHeight: Core.alto(30); dimensione: 12; testo: Core.tr("ui.fm_app_aggiungi"); onPremuto: d.aggiungi() }
                     }
                 }
             }
@@ -430,30 +430,30 @@ Item {
                 wrapMode: Text.Wrap
                 text: d.errore
                 color: Core.c.critical
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             Item {
                 width: parent.width
-                height: 32
+                height: Core.alto(32)
                 Pulsante {
                     visible: !!d.info && d.info.current !== ""
-                    implicitHeight: 32; dimensione: 12
+                    implicitHeight: Core.alto(32); dimensione: 12
                     testo: Core.tr("ui.fm_app_togli_default")
                     onPremuto: d.togliDefault()
                 }
                 Row {
                     anchors.right: parent.right
                     spacing: 8
-                    Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.chiudi() }
+                    Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.chiudi() }
                     Pulsante {
                         visible: d.voci.length > 0
-                        implicitHeight: 32; dimensione: 12
+                        implicitHeight: Core.alto(32); dimensione: 12
                         opacity: d.app ? 1 : 0.4
                         testo: Core.tr("ui.fm_app_apri_una_volta")
                         onPremuto: d.apriUnaVolta()
                     }
                     Pulsante {
-                        implicitHeight: 32; dimensione: 12; accento: true
+                        implicitHeight: Core.alto(32); dimensione: 12; accento: true
                         opacity: d.app ? 1 : 0.4
                         testo: Core.tr("ui.fm_app_assegna")
                         onPremuto: d.assegna(false)

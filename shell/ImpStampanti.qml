@@ -37,9 +37,9 @@ Flickable {
     property real avanzamento: -1
     property string scansione: ""            // l'ultimo file
 
-    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11; wrapMode: Text.WordWrap }
-    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: 12; wrapMode: Text.WordWrap }
-    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 13; elide: Text.ElideRight }
+    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); wrapMode: Text.WordWrap }
+    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
+    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); elide: Text.ElideRight }
     component Lettura: Process {
         id: lp
         property var fatto: function (d) {}
@@ -198,7 +198,7 @@ Flickable {
                     x: 12; y: 8; width: parent.width - 24
                     spacing: 8
                     Item {
-                        width: parent.width; height: 40
+                        width: parent.width; height: Core.alto(40)
                         Column {
                             anchors { left: parent.left; right: bottoni.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                             Riga {
@@ -207,7 +207,7 @@ Flickable {
                             }
                             Text {
                                 width: parent.width; elide: Text.ElideRight
-                                font.family: Core.fontMono; font.pixelSize: 11
+                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                                 color: sp.p.state === "disabled" ? Core.c.maintenance : sp.p.state === "printing" ? Core.c.accent : Core.c.dim_text
                                 text: imp.statoTesto(sp.p) + (sp.p.jobs ? "  ·  " + Core.tr("ui.st_in_coda", sp.p.jobs) : "")
                                       + (sp.p.location ? "  ·  " + sp.p.location : "") + "  ·  " + sp.p.uri
@@ -218,29 +218,29 @@ Flickable {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             spacing: 6
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11; contorno: true
+                                implicitHeight: Core.alto(28); dimensione: 11; contorno: true
                                 visible: !sp.p.default
                                 testo: Core.tr("ui.st_rendi_default")
                                 onPremuto: imp.esegui(sp.p.name, ["default", sp.p.name])
                             }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11; contorno: true
+                                implicitHeight: Core.alto(28); dimensione: 11; contorno: true
                                 testo: Core.tr("ui.st_prova")
                                 onPremuto: imp.esegui(sp.p.name, ["test", sp.p.name], () => imp.avviso = Core.tr("ui.st_prova_inviata", sp.p.description || sp.p.name))
                             }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11
+                                implicitHeight: Core.alto(28); dimensione: 11
                                 accento: imp.aperta === sp.p.name; contorno: !accento
                                 testo: Core.tr("ui.st_opzioni")
                                 onPremuto: imp.apriOpzioni(sp.p.name)
                             }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11; contorno: true
+                                implicitHeight: Core.alto(28); dimensione: 11; contorno: true
                                 testo: Core.tr(sp.p.state === "disabled" ? "ui.st_riprendi" : "ui.st_sospendi")
                                 onPremuto: imp.esegui(sp.p.name, [sp.p.state === "disabled" ? "enable" : "disable", sp.p.name])
                             }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11
+                                implicitHeight: Core.alto(28); dimensione: 11
                                 colore: Core.c.critical; contorno: imp.daTogliere !== sp.p.name; accento: imp.daTogliere === sp.p.name
                                 testo: imp.daTogliere === sp.p.name ? Core.tr("ui.st_conferma") : Core.tr("ui.st_rimuovi")
                                 onPremuto: {
@@ -281,7 +281,7 @@ Flickable {
                             CampoTesto { id: luogo; width: 240; etichetta: Core.tr("ui.st_luogo"); testo: sp.p.location }
                             Pulsante {
                                 anchors.bottom: parent.bottom
-                                implicitHeight: 30; dimensione: 12; contorno: true
+                                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                                 testo: Core.tr("ui.st_salva")
                                 onPremuto: imp.esegui(sp.p.name, ["describe", sp.p.name, descr.testo.trim(), luogo.testo.trim()])
                             }
@@ -292,7 +292,7 @@ Flickable {
             }
         }
         Timer { id: tTogli; interval: 5000; onTriggered: imp.daTogliere = "" }
-        Text { width: col.width; visible: imp.avviso !== ""; text: imp.avviso; color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: 12; wrapMode: Text.WordWrap }
+        Text { width: col.width; visible: imp.avviso !== ""; text: imp.avviso; color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
 
         // --- coda di stampa ---
         Titoletto { width: col.width; testo: "ui.st_coda"; visible: !imp.senzaCups }
@@ -301,11 +301,11 @@ Flickable {
             model: imp.lavori
             Item {
                 required property var modelData
-                width: col.width; height: 30
+                width: col.width; height: Core.alto(30)
                 Text {
                     anchors { left: parent.left; right: annulla.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     elide: Text.ElideRight
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     color: modelData.active ? Core.c.accent : Core.c.text
                     text: (modelData.active ? "▶ " : "") + (modelData.title || modelData.id) + "   " + modelData.printer + " · " + modelData.user
                           + " · " + Math.max(1, Math.round(modelData.bytes / 1024)) + " KB · " + modelData.date
@@ -313,7 +313,7 @@ Flickable {
                 Pulsante {
                     id: annulla
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    implicitHeight: 26; dimensione: 11; contorno: true; colore: Core.c.critical
+                    implicitHeight: Core.alto(26); dimensione: 11; contorno: true; colore: Core.c.critical
                     testo: Core.tr("ui.st_annulla")
                     onPremuto: imp.esegui("coda", ["cancel", modelData.id])
                 }
@@ -329,7 +329,7 @@ Flickable {
             visible: !imp.senzaCups
             Nota { width: parent.width; text: Core.tr("ui.st_aggiungi_aiuto") }
             Pulsante {
-                implicitHeight: 30; dimensione: 12; contorno: true
+                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                 testo: imp.inCorso === "dispositivi" ? "…" : Core.tr("ui.st_cerca_dispositivi")
                 onPremuto: if (!procDispositivi.running) { imp.errore = ""; procDispositivi.running = true }
             }
@@ -338,12 +338,12 @@ Flickable {
                 model: imp.dispositivi || []
                 Rectangle {
                     required property var modelData
-                    width: col.width; height: 34
+                    width: col.width; height: Core.alto(34)
                     color: uri.testo === modelData.uri ? Core.alfa(Core.c.accent, 0.12) : (mDisp.containsMouse ? Core.alfa(Core.c.accent, 0.06) : "transparent")
                     Text {
                         anchors { left: parent.left; leftMargin: 8; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         elide: Text.ElideRight
-                        font.family: Core.fontMono; font.pixelSize: 12; color: Core.c.text
+                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); color: Core.c.text
                         text: (modelData.model || modelData.info || modelData.uri) + "   " + modelData.class + " · " + modelData.uri
                     }
                     MouseArea {
@@ -389,7 +389,7 @@ Flickable {
                 }
             }
             Pulsante {
-                implicitHeight: 30; dimensione: 12; accento: true
+                implicitHeight: Core.alto(30); dimensione: 12; accento: true
                 testo: imp.inCorso === "aggiungi" ? "…" : Core.tr("ui.st_aggiungi_pulsante")
                 onPremuto: {
                     let a = ["add", nome.testo.trim(), uri.testo.trim(), driver.valore || "everywhere"]
@@ -408,7 +408,7 @@ Flickable {
             spacing: 10
             visible: !imp.senzaSane
             Pulsante {
-                implicitHeight: 30; dimensione: 12; contorno: true
+                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                 testo: imp.inCorso === "scanner" ? "…" : Core.tr("ui.st_cerca_scanner")
                 onPremuto: if (!procScanner.running) { imp.errore = ""; procScanner.running = true }
             }
@@ -456,7 +456,7 @@ Flickable {
             spacing: 10
             visible: !!imp.scanner && imp.scanner.length > 0
             Pulsante {
-                implicitHeight: 30; dimensione: 12; accento: true
+                implicitHeight: Core.alto(30); dimensione: 12; accento: true
                 testo: imp.inCorso === "scan" ? Math.round(Math.max(0, imp.avanzamento) * 100) + "%" : Core.tr("ui.st_scansiona")
                 onPremuto: imp.scansiona()
             }
@@ -472,8 +472,8 @@ Flickable {
             spacing: 10
             visible: imp.scansione !== ""
             Riga { anchors.verticalCenter: parent.verticalCenter; width: Math.min(col.width - 260, implicitWidth); text: imp.scansione }
-            Pulsante { implicitHeight: 28; dimensione: 11; contorno: true; testo: Core.tr("ui.st_apri"); onPremuto: Core.apriFile(imp.scansione) }
-            Pulsante { implicitHeight: 28; dimensione: 11; contorno: true; testo: Core.tr("ui.st_apri_cartella"); onPremuto: Core.apriFile(imp.scansione.replace(/\/[^\/]*$/, "")) }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; contorno: true; testo: Core.tr("ui.st_apri"); onPremuto: Core.apriFile(imp.scansione) }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; contorno: true; testo: Core.tr("ui.st_apri_cartella"); onPremuto: Core.apriFile(imp.scansione.replace(/\/[^\/]*$/, "")) }
         }
         Errore { width: col.width; visible: imp.erroreDi === "scan" && imp.errore !== ""; text: imp.errore }
         Item { width: 1; height: 10 }

@@ -67,14 +67,14 @@ Rectangle {
                         visible: modelData.length === 1
                         anchors.bottom: parent.bottom
                         text: modelData[0].toUpperCase()
-                        color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 1.5
+                        color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 1.5
                     }
                     Text {
                         id: k
                         visible: modelData.length === 2
                         width: parent.width * 0.42
                         text: modelData[0]; wrapMode: Text.Wrap
-                        color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12
+                        color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                     }
                     TextEdit {
                         id: val
@@ -82,7 +82,7 @@ Rectangle {
                         x: parent.width * 0.45; width: parent.width * 0.55
                         text: modelData[1] || ""; readOnly: true; selectByMouse: true; wrapMode: TextEdit.WrapAnywhere
                         color: Core.c.text; selectionColor: Core.alfa(Core.c.accent, 0.35)
-                        font.family: Core.fontTitoli; font.pixelSize: 12
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                     }
                 }
             }

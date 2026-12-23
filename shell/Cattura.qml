@@ -157,21 +157,21 @@ PanelWindow {
             visible: cat.modo === "area" && parent.r.width > 0
             x: Math.min(cat.width - width - 4, parent.r.x)
             y: parent.r.y > 26 ? parent.r.y - 24 : Math.min(cat.height - 24, parent.r.y + parent.r.height + 4)
-            width: misura.implicitWidth + 12; height: 20
+            width: misura.implicitWidth + 12; height: Core.alto(20)
             color: Core.alfa(Core.c.background, 0.9)
             Text {
                 id: misura
                 anchors.centerIn: parent
                 text: Math.round(cat.sel.width) + " × " + Math.round(cat.sel.height)
                 color: Core.c.accent
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
         }
         // titolo della finestra puntata
         Rectangle {
             visible: cat.modo === "window" && cat.sotto !== null
             x: parent.r.x + 8; y: parent.r.y + 8
-            width: Math.min(parent.r.width - 16, tit.implicitWidth + 16); height: 24
+            width: Math.min(parent.r.width - 16, tit.implicitWidth + 16); height: Core.alto(24)
             color: Core.alfa(Core.c.background, 0.9)
             Text {
                 id: tit
@@ -180,7 +180,7 @@ PanelWindow {
                 elide: Text.ElideRight
                 text: cat.sotto ? cat.sotto.title : ""
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
         }
     }
@@ -250,13 +250,13 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Core.tr("ui.reg_audio")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             Repeater {
                 model: [["", "ui.reg_audio_no"], ["system", "ui.reg_audio_sistema"], ["mic", "ui.reg_audio_mic"]]
                 Pulsante {
                     required property var modelData
-                    implicitHeight: 28
+                    implicitHeight: Core.alto(28)
                     dimensione: 11
                     enabled: Core.regFormato !== "gif"
                     opacity: enabled ? 1 : 0.4
@@ -270,13 +270,13 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Core.tr("ui.reg_formato")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             Repeater {
                 model: ["mp4", "mkv", "gif"]
                 Pulsante {
                     required property string modelData
-                    implicitHeight: 28
+                    implicitHeight: Core.alto(28)
                     dimensione: 11
                     accento: Core.regFormato === modelData
                     testo: modelData.toUpperCase()
@@ -288,13 +288,13 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Core.tr("ui.reg_fps")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             Repeater {
                 model: [0, 30, 60]
                 Pulsante {
                     required property int modelData
-                    implicitHeight: 28
+                    implicitHeight: Core.alto(28)
                     dimensione: 11
                     accento: Core.regFps === modelData
                     testo: modelData > 0 ? String(modelData) : Core.tr("ui.reg_fps_auto")
@@ -310,7 +310,7 @@ PanelWindow {
                 model: [["area", "screenshot-area", "ui.cattura_area"], ["window", "screenshot-window", "ui.cattura_finestra"], ["screen", "screenshot-screen", "ui.cattura_schermo"]]
                 Pulsante {
                     required property var modelData
-                    implicitHeight: 32
+                    implicitHeight: Core.alto(32)
                     dimensione: 12
                     accento: Core.catturaModo === modelData[0]
                     testo: Core.tr(modelData[2])
@@ -322,13 +322,13 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Core.tr("ui.cattura_ritardo")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             Repeater {
                 model: [0, 3, 5, 10]
                 Pulsante {
                     required property int modelData
-                    implicitHeight: 32
+                    implicitHeight: Core.alto(32)
                     dimensione: 12
                     accento: Core.catturaRitardo === modelData
                     testo: modelData + " s"
@@ -339,7 +339,7 @@ PanelWindow {
             // sempre presente (la barra non cambia misura): in Finestra cattura
             // quella puntata, in Schermo questo schermo
             Pulsante {
-                implicitHeight: 32
+                implicitHeight: Core.alto(32)
                 dimensione: 12
                 contorno: true
                 colore: barra.reg ? Core.c.critical : Core.c.accent
@@ -347,7 +347,7 @@ PanelWindow {
                 onPremuto: cat.cattura()
             }
             Pulsante {
-                implicitHeight: 32
+                implicitHeight: Core.alto(32)
                 dimensione: 12
                 testo: Core.tr("ui.cattura_annulla")
                 onPremuto: Core.catturaAperta = false

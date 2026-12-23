@@ -45,7 +45,7 @@ PanelWindow {
             elide: Text.ElideRight
             text: osd.d ? osd.d.description : ""
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 12
+            font.family: Core.fam("notifications", "titles"); font.pixelSize: Core.px(12, "notifications", "titles")
         }
         Rectangle {
             anchors { left: icona.right; leftMargin: 12; right: perc.left; rightMargin: 10; bottom: parent.bottom; bottomMargin: 16 }
@@ -66,7 +66,7 @@ PanelWindow {
             horizontalAlignment: Text.AlignRight
             text: !osd.d ? "" : osd.d.mute ? Core.tr("ui.audio_muto_breve") : osd.d.volume + "%"
             color: osd.d && (osd.d.mute || osd.d.volume > 100) ? Core.c.critical : Core.c.accent
-            font.family: Core.fontMono; font.pixelSize: 16; font.weight: Font.Bold
+            font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(16, "notifications", "text"); font.weight: Font.Bold
         }
     }
 }

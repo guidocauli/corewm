@@ -21,7 +21,7 @@ Item {
             Titoletto { width: parent.width - importa.width - 10; testo: "ui.in_temi_titolo" }
             Pulsante {
                 id: importa
-                implicitHeight: 30; dimensione: 12
+                implicitHeight: Core.alto(30); dimensione: 12
                 testo: Core.tr("ui.in_importa")
                 onPremuto: scelta.apri("~", Core.tr("ui.in_importa_titolo"), p => Core.importaTema(p), n => /\.toml$/i.test(n))
             }
@@ -31,7 +31,7 @@ Item {
             wrapMode: Text.WordWrap
             text: Core.tr("ui.in_temi_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
         // esportazione: percorso modificabile
         Row {
@@ -48,14 +48,14 @@ Item {
             Pulsante {
                 id: esporta
                 anchors.bottom: parent.bottom
-                implicitHeight: 34; dimensione: 12
+                implicitHeight: Core.alto(34); dimensione: 12
                 accento: true
                 testo: Core.tr("ui.in_esporta")
                 onPremuto: { Core.esportaTema(pag.daEsportare, percorso.testo); pag.daEsportare = "" }
             }
             Pulsante {
                 anchors.bottom: parent.bottom
-                implicitHeight: 34; dimensione: 12
+                implicitHeight: Core.alto(34); dimensione: 12
                 testo: Core.tr("ui.in_annulla")
                 onPremuto: pag.daEsportare = ""
             }
@@ -105,7 +105,7 @@ Item {
                             elide: Text.ElideRight
                             text: scheda.modelData.title || scheda.modelData.name
                             color: scheda.attivo ? Core.c.accent : Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: 15; font.weight: Font.Bold
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(15, "titles"); font.weight: Font.Bold
                         }
                         Testo {
                             width: parent.width
@@ -115,7 +115,7 @@ Item {
                                    Core.tr(scheda.modelData.user ? (scheda.modelData.builtin ? "ui.in_proprio_sopra" : "ui.in_proprio") : "ui.in_di_serie"),
                                    scheda.attivo ? Core.tr("ui.in_attivo_ora") : ""].filter(x => x).join(" · ")
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 11
+                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                         }
                     }
                     Flow {
@@ -124,24 +124,24 @@ Item {
                         spacing: 6
                         Pulsante {
                             visible: !scheda.attivo
-                            implicitHeight: 28; dimensione: 11
+                            implicitHeight: Core.alto(28); dimensione: 11
                             accento: true
                             testo: Core.tr("ui.in_applica")
                             onPremuto: Core.applicaTema(scheda.modelData.name)
                         }
                         Pulsante {
-                            implicitHeight: 28; dimensione: 11
+                            implicitHeight: Core.alto(28); dimensione: 11
                             testo: Core.tr("ui.in_modifica")
                             onPremuto: Core.apriNellEditor(scheda.modelData.name)
                         }
                         Pulsante {
-                            implicitHeight: 28; dimensione: 11
+                            implicitHeight: Core.alto(28); dimensione: 11
                             testo: Core.tr("ui.in_esporta")
                             onPremuto: { pag.daEsportare = scheda.modelData.name; percorso.testo = "~/" + scheda.modelData.name + ".toml" }
                         }
                         Pulsante {
                             visible: scheda.modelData.user
-                            implicitHeight: 28; dimensione: 11
+                            implicitHeight: Core.alto(28); dimensione: 11
                             colore: Core.c.critical
                             accento: pag.daEliminare === scheda.modelData.name
                             testo: Core.tr(pag.daEliminare === scheda.modelData.name ? "ui.in_conferma" : "ui.in_elimina")

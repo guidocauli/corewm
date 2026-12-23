@@ -29,9 +29,9 @@ Flickable {
     property string daEliminare: ""
     property string adesso: ""
 
-    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11; wrapMode: Text.WordWrap }
-    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: 12; wrapMode: Text.WordWrap }
-    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 13; elide: Text.ElideRight }
+    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); wrapMode: Text.WordWrap }
+    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
+    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); elide: Text.ElideRight }
 
     // --- letture ---------------------------------------------------------------------
     component Lettura: Process {
@@ -107,7 +107,7 @@ Flickable {
                 onScelto: z => imp.esegui("fuso", ["time-set", "--timezone", z])
             }
             Pulsante {
-                implicitHeight: 30; dimensione: 11
+                implicitHeight: Core.alto(30); dimensione: 11
                 visible: !!imp.ora && imp.ora.can_ntp
                 accento: !!imp.ora && imp.ora.ntp; contorno: !accento
                 testo: Core.tr("ui.sis_ntp")
@@ -120,7 +120,7 @@ Flickable {
             CampoTesto { id: oraMano; width: 240; etichetta: Core.tr("ui.sis_ora_mano"); aiuto: "2026-12-31 18:30" }
             Pulsante {
                 anchors.bottom: parent.bottom
-                implicitHeight: 30; dimensione: 12; contorno: true
+                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                 testo: imp.inCorso === "oramano" ? "…" : Core.tr("ui.sis_imposta")
                 onPremuto: imp.esegui("oramano", ["time-set", "--time", oraMano.testo.trim()])
             }
@@ -156,7 +156,7 @@ Flickable {
             }
             Pulsante {
                 anchors.bottom: parent.bottom
-                implicitHeight: 30; dimensione: 12; accento: true
+                implicitHeight: Core.alto(30); dimensione: 12; accento: true
                 testo: imp.inCorso === "lingua" ? "…" : Core.tr("ui.sis_applica")
                 onPremuto: imp.esegui("lingua", ["locale-set", scLingua.valore].concat(scFormati.valore ? [scFormati.valore] : []))
             }
@@ -166,7 +166,7 @@ Flickable {
             CampoTesto { id: tastiera; width: 240; etichetta: Core.tr("ui.sis_tastiera_login"); aiuto: "it, us, de…"; testo: imp.lingua ? imp.lingua.x11_layout || "" : "" }
             Pulsante {
                 anchors.bottom: parent.bottom
-                implicitHeight: 30; dimensione: 12; contorno: true
+                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                 testo: imp.inCorso === "tastiera" ? "…" : Core.tr("ui.sis_applica")
                 onPremuto: imp.esegui("tastiera", ["keymap-set", tastiera.testo.trim()])
             }
@@ -190,14 +190,14 @@ Flickable {
                     x: 12; y: 8; width: parent.width - 24
                     spacing: 8
                     Item {
-                        width: parent.width; height: 40
+                        width: parent.width; height: Core.alto(40)
                         Rectangle {
                             id: avatar
                             width: 36; height: 36; radius: 18
                             anchors.verticalCenter: parent.verticalCenter
                             color: Core.alfa(Core.c.accent, 0.2); border.color: Core.c.accent
                             clip: true
-                            Text { anchors.centerIn: parent; visible: !sc.u.icon; text: (sc.u.full_name || sc.u.name).slice(0, 1).toUpperCase(); color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: 16 }
+                            Text { anchors.centerIn: parent; visible: !sc.u.icon; text: (sc.u.full_name || sc.u.name).slice(0, 1).toUpperCase(); color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles") }
                             Image { anchors.fill: parent; visible: !!sc.u.icon; source: sc.u.icon ? "file://" + sc.u.icon : ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(72, 72) }
                         }
                         Column {
@@ -210,15 +210,15 @@ Flickable {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             spacing: 6
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11
+                                implicitHeight: Core.alto(28); dimensione: 11
                                 visible: sc.u.uid !== 0 && !(sc.u.me && sc.u.admin)
                                 accento: sc.u.admin; contorno: !accento
                                 testo: Core.tr("ui.sis_amministratore")
                                 onPremuto: imp.esegui(sc.u.name, ["user-admin", sc.u.name, sc.u.admin ? "off" : "on"])
                             }
-                            Pulsante { implicitHeight: 28; dimensione: 11; contorno: true; testo: Core.tr("ui.sis_password"); onPremuto: { imp.aperto = imp.aperto === sc.u.name ? "" : sc.u.name; pw1.testo = ""; pw2.testo = ""; nome.testo = sc.u.full_name } }
+                            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; contorno: true; testo: Core.tr("ui.sis_password"); onPremuto: { imp.aperto = imp.aperto === sc.u.name ? "" : sc.u.name; pw1.testo = ""; pw2.testo = ""; nome.testo = sc.u.full_name } }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11
+                                implicitHeight: Core.alto(28); dimensione: 11
                                 visible: !sc.u.me && sc.u.uid !== 0
                                 colore: Core.c.critical; contorno: imp.daEliminare !== sc.u.name; accento: imp.daEliminare === sc.u.name
                                 testo: imp.daEliminare === sc.u.name ? Core.tr("ui.sis_conferma_elimina") : Core.tr("ui.sis_elimina")
@@ -229,7 +229,7 @@ Flickable {
                             }
                             Pulsante {
                                 id: conHome
-                                implicitHeight: 28; dimensione: 11
+                                implicitHeight: Core.alto(28); dimensione: 11
                                 visible: imp.daEliminare === sc.u.name
                                 contorno: !accento
                                 testo: Core.tr("ui.sis_anche_home")
@@ -249,7 +249,7 @@ Flickable {
                             Pulsante {
                                 id: salvaPw
                                 anchors.bottom: parent.bottom
-                                implicitHeight: 30; dimensione: 12; accento: true
+                                implicitHeight: Core.alto(30); dimensione: 12; accento: true
                                 testo: Core.tr("ui.sis_cambia_password")
                                 onPremuto: {
                                     if (pw1.testo !== pw2.testo || pw1.testo === "") { imp.errore = Core.tr("ui.sis_password_diverse"); imp.erroreDi = sc.u.name; return }
@@ -263,7 +263,7 @@ Flickable {
                             CampoTesto { id: nome; width: 450; etichetta: Core.tr("ui.sis_nome_completo") }
                             Pulsante {
                                 anchors.bottom: parent.bottom
-                                implicitHeight: 30; dimensione: 12; contorno: true
+                                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                                 testo: Core.tr("ui.sis_cambia_nome")
                                 onPremuto: imp.esegui(sc.u.name, ["user-name", sc.u.name, nome.testo.trim()])
                             }
@@ -287,9 +287,9 @@ Flickable {
         }
         Row {
             spacing: 10
-            Pulsante { id: nuovoAdmin; implicitHeight: 30; dimensione: 12; contorno: !accento; testo: Core.tr("ui.sis_amministratore_gruppo", imp.gruppoAdmin); onPremuto: accento = !accento }
+            Pulsante { id: nuovoAdmin; implicitHeight: Core.alto(30); dimensione: 12; contorno: !accento; testo: Core.tr("ui.sis_amministratore_gruppo", imp.gruppoAdmin); onPremuto: accento = !accento }
             Pulsante {
-                implicitHeight: 30; dimensione: 12; accento: true
+                implicitHeight: Core.alto(30); dimensione: 12; accento: true
                 testo: imp.inCorso === "nuovo" ? "…" : Core.tr("ui.sis_crea_utente")
                 onPremuto: {
                     if (nuovaPw.testo !== nuovaPw2.testo || nuovaPw.testo === "") { imp.errore = Core.tr("ui.sis_password_diverse"); imp.erroreDi = "nuovo"; return }

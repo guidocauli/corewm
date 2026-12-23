@@ -84,7 +84,7 @@ Item {
 
     component Titoletto: Text {
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
     }
     // una scelta dell'elenco: pallino, nome, nota a destra
     component Scelta: Rectangle {
@@ -111,7 +111,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: sc.nome
             color: sc.disponibile ? Core.c.text : Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
         }
         Column {
             id: colSc
@@ -122,14 +122,14 @@ Item {
                 width: parent.width; wrapMode: Text.Wrap
                 text: sc.nota
                 color: sc.disponibile ? Core.c.text : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             Text {
                 visible: sc.nota2 !== ""
                 width: parent.width; wrapMode: Text.Wrap
                 text: sc.nota2
                 color: Core.c.maintenance
-                font.family: Core.fontMono; font.pixelSize: 10
+                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
             }
         }
         MouseArea {
@@ -151,7 +151,7 @@ Item {
             x: 20; y: 18
             text: Core.tr(d.intero ? "ui.fm_fmt_titolo_disco" : "ui.fm_fmt_titolo").toUpperCase()
             color: Core.c.critical
-            font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
         }
         Flickable {
             BarraScorrimento {}
@@ -172,7 +172,7 @@ Item {
                         width: parent.width; elide: Text.ElideRight
                         text: d.nomeDisco
                         color: Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: 13
+                        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
                     }
                 }
                 // file system, con lo strumento che serve
@@ -227,13 +227,13 @@ Item {
                     text: Core.tr(d.intero ? "ui.fm_fmt_avviso_disco" : "ui.fm_fmt_avviso", d.disp ? d.disp.path : "")
                           + (d.montato ? " " + Core.tr("ui.fm_fmt_smonta_prima") : "")
                     color: Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 Text {
                     visible: d.lavora
                     text: Core.tr("ui.fm_fmt_in_corso")
                     color: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 Text {
                     visible: d.errore !== ""
@@ -241,16 +241,16 @@ Item {
                     wrapMode: Text.Wrap
                     text: d.errore
                     color: Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
             }
         }
         Row {
             anchors { right: parent.right; bottom: parent.bottom; margins: 18 }
             spacing: 8
-            Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.annulla"); enabled: !d.lavora; opacity: enabled ? 1 : 0.4; onPremuto: d.chiudi() }
+            Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.annulla"); enabled: !d.lavora; opacity: enabled ? 1 : 0.4; onPremuto: d.chiudi() }
             Pulsante {
-                implicitHeight: 32; dimensione: 12
+                implicitHeight: Core.alto(32); dimensione: 12
                 accento: true; colore: Core.c.critical
                 testo: Core.tr("ui.fm_fmt_esegui")
                 enabled: d.pronto

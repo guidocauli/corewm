@@ -21,13 +21,13 @@ Flickable {
             width: col.width
             wrapMode: Text.WordWrap
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: 13
+            font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
             text: Core.audio.server === "" ? Core.tr("ui.audio_nessun_server_aiuto") + (Core.audio.error ? "\n" + Core.audio.error : "")
                 : Core.tr("ui.audio_server_attivo", ({ pipewire: "PipeWire", pulseaudio: "PulseAudio", alsa: "ALSA" })[Core.audio.server],
                           Core.audio.driver, Core.audio.outputs.length, Core.audio.inputs.length)
         }
         Pulsante {
-            implicitHeight: 28
+            implicitHeight: Core.alto(28)
             testo: Core.tr("ui.audio_apri_mixer")
             onPremuto: { Core.impostazioniAperte = false; Core.linguetta = "audio" }
         }

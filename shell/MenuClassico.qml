@@ -18,7 +18,7 @@ PopupWindow {
     color: "transparent"
 
     readonly property int larghezza: 250
-    readonly property int altaVoce: 30
+    readonly property int altaVoce: Core.alto(30, "menu")
     // altezza massima di una colonna: il resto scorre
     readonly property int altezzaMax: Math.max(300, (sopra && sopra.Window.window && sopra.Window.window.screen ? sopra.Window.window.screen.height : 1080) * 0.7)
     // colonne aperte: [voci livello 0, voci del sottomenu, …]; scelte: indice
@@ -262,14 +262,14 @@ PopupWindow {
                             elide: Text.ElideRight
                             text: voce.modelData.text || ""
                             color: voce.modelData.disattiva ? Core.c.dim_text : zona.containsMouse || voce.aperta ? Core.c.accent : Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: 13
+                            font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(13, "menu", "titles")
                         }
                         Text {
                             id: freccia
                             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             text: voce.modelData.figli ? "›" : ""
                             color: voce.aperta ? Core.c.accent : Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 14
+                            font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(14, "menu", "text")
                         }
                         MouseArea {
                             id: zona

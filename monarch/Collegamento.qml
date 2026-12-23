@@ -9,7 +9,7 @@ Text {
     signal premuto()
     text: testo + " ›"
     color: Core.c.accent
-    font.family: Core.fontMono; font.pixelSize: 11
+    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
     font.underline: area.containsMouse
     MouseArea {
         id: area

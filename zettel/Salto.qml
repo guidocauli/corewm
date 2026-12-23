@@ -73,12 +73,12 @@ Item {
                 Rectangle {
                     required property var modelData
                     required property int index
-                    width: colonna.width; height: 32
+                    width: colonna.width; height: Core.alto(32)
                     color: index === s.scelta ? Core.alfa(Core.c.accent, 0.2) : "transparent"
                     Text {
                         anchors { left: parent.left; leftMargin: 10; right: pid.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                         text: parent.modelData.title; elide: Text.ElideRight
-                        color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: 13
+                        color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                     }
                     Text {
                         id: pid
@@ -86,7 +86,7 @@ Item {
                         width: Math.min(implicitWidth, 200)
                         text: parent.modelData.id !== parent.modelData.title ? parent.modelData.id : ""
                         elide: Text.ElideLeft
-                        color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                        color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                     MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: s.scelta = parent.index; onClicked: s.conferma(false) }
                 }
@@ -95,7 +95,7 @@ Item {
                 visible: s.q !== "" && !s.esatta
                 x: 10
                 text: Core.tr(s.voci.length ? "ui.zk_salto_crea_maiusc" : "ui.zk_salto_crea", campo.testo.trim())
-                color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: 12
+                color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                 bottomPadding: 4
             }
         }

@@ -31,8 +31,8 @@ PopupWindow {
         if (titolo) m = Math.max(m, misuraTitolo.advanceWidth(titolo) + 2 * titolo.length)
         return Math.max(larghezza, Math.min(560, Math.ceil(m) + 48))
     }
-    FontMetrics { id: misura; font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold }
-    FontMetrics { id: misuraTitolo; font.family: Core.fontTitoli; font.pixelSize: 11 }
+    FontMetrics { id: misura; font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(13, "menu", "titles"); font.weight: Font.Bold }
+    FontMetrics { id: misuraTitolo; font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(11, "menu", "titles") }
     implicitHeight: colonna.implicitHeight + 12
     color: "transparent"
 
@@ -77,7 +77,7 @@ PopupWindow {
                 text: menu.titolo
                 elide: Text.ElideRight
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
+                font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(11, "menu", "titles"); font.letterSpacing: 2
             }
             Repeater {
                 model: menu.voci

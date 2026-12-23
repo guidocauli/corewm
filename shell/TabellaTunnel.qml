@@ -27,7 +27,7 @@ Column {
                 width: modelData[0]
                 text: Core.tr(modelData[1]).toUpperCase()
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
             }
         }
     }
@@ -37,20 +37,20 @@ Column {
         visible: tab.voci.length === 0
         text: Core.tr("ui.tunnel_nessuno")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
     }
     Repeater {
         model: tab.voci
         Row {
             required property var modelData
             spacing: 8
-            height: 30
-            Text { width: tab.cNome; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: (modelData.active ? "⇄ " : "") + modelData.name; color: modelData.active ? Core.c.accent : Core.c.text; font.family: Core.fontMono; font.pixelSize: 13 }
-            Text { width: tab.cHost; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: modelData.host; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 13 }
-            Text { width: tab.cTipo; anchors.verticalCenter: parent.verticalCenter; text: (tab.tipi.find(t => t.id === modelData.type) || {}).text || modelData.type; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 12 }
-            Text { width: tab.cSpec; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: modelData.spec; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 13 }
+            height: Core.alto(30)
+            Text { width: tab.cNome; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: (modelData.active ? "⇄ " : "") + modelData.name; color: modelData.active ? Core.c.accent : Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text") }
+            Text { width: tab.cHost; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: modelData.host; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text") }
+            Text { width: tab.cTipo; anchors.verticalCenter: parent.verticalCenter; text: (tab.tipi.find(t => t.id === modelData.type) || {}).text || modelData.type; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
+            Text { width: tab.cSpec; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: modelData.spec; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text") }
             Pulsante {
-                width: tab.cAzioni; implicitHeight: 28; dimensione: 11
+                width: tab.cAzioni; implicitHeight: Core.alto(28); dimensione: 11
                 anchors.verticalCenter: parent.verticalCenter
                 testo: Core.tr("ui.togli")
                 onPremuto: { if (modelData.active) Core.alternaTunnel(modelData.name); Core.salvaConfig("tunnel." + modelData.name, "") }
@@ -65,14 +65,14 @@ Column {
         property string hostScelto: ""
         property string tipo: "L"
         Smussato {
-            width: tab.cNome; height: 34; smusso: 6
+            width: tab.cNome; height: Core.alto(34); smusso: 6
             riempimento: Core.c.surface
             linea: nomeIn.activeFocus ? Core.c.accent : Core.c.inactive_line
             TextInput {
                 id: nomeIn
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
-                color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12
+                color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 clip: true; selectByMouse: true
                 Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: "pve-web"; color: Core.c.dim_text; font: parent.font }
             }
@@ -80,20 +80,20 @@ Column {
         Tendina { width: tab.cHost; latoIcona: 0; valore: nuovo.hostScelto; voci: tab.host; vuoto: Core.tr("ui.tunnel_host"); onScelto: v => nuovo.hostScelto = v }
         Tendina { width: tab.cTipo; latoIcona: 0; valore: nuovo.tipo; voci: tab.tipi; onScelto: v => nuovo.tipo = v }
         Smussato {
-            width: tab.cSpec; height: 34; smusso: 6
+            width: tab.cSpec; height: Core.alto(34); smusso: 6
             riempimento: Core.c.surface
             linea: specIn.activeFocus ? Core.c.accent : Core.c.inactive_line
             TextInput {
                 id: specIn
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
-                color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12
+                color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 clip: true; selectByMouse: true
                 Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: nuovo.tipo === "D" ? "1080" : "8006:localhost:8006"; color: Core.c.dim_text; font: parent.font }
             }
         }
         Pulsante {
-            width: tab.cAzioni; implicitHeight: 34; dimensione: 11
+            width: tab.cAzioni; implicitHeight: Core.alto(34); dimensione: 11
             accento: nomeIn.text.trim() !== "" && nuovo.hostScelto !== "" && specIn.text.trim() !== ""
             testo: Core.tr("ui.fonte_aggiungi")
             onPremuto: {

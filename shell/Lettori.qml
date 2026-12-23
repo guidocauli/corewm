@@ -50,20 +50,20 @@ Column {
                     elide: Text.ElideRight
                     text: lt.p.trackTitle || lt.p.identity
                     color: Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.DemiBold
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.DemiBold
                 }
                 Text {
                     width: parent.width
                     elide: Text.ElideRight
                     text: [lt.p.trackArtist, lt.p.identity].filter(x => !!x).join(" · ")
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 11
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
                 }
                 Row {
                     spacing: 6
                     topPadding: 4
                     Pulsante {
-                        implicitHeight: 22; implicitWidth: 34
+                        implicitHeight: Core.alto(22); implicitWidth: 34
                         dimensione: 12; contorno: true
                         testo: "⏮"
                         enabled: lt.p.canGoPrevious
@@ -71,7 +71,7 @@ Column {
                         onPremuto: lt.p.previous()
                     }
                     Pulsante {
-                        implicitHeight: 22; implicitWidth: 44
+                        implicitHeight: Core.alto(22); implicitWidth: 44
                         dimensione: 12
                         accento: lt.p.isPlaying
                         contorno: !lt.p.isPlaying
@@ -81,7 +81,7 @@ Column {
                         onPremuto: lt.p.togglePlaying()
                     }
                     Pulsante {
-                        implicitHeight: 22; implicitWidth: 34
+                        implicitHeight: Core.alto(22); implicitWidth: 34
                         dimensione: 12; contorno: true
                         testo: "⏭"
                         enabled: lt.p.canGoNext

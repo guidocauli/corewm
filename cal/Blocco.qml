@@ -41,7 +41,7 @@ Item {
             elide: Text.ElideRight
             text: b.e.summary
             color: Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.weight: Font.Bold
         }
         Text {
             width: parent.width
@@ -55,7 +55,7 @@ Item {
                 return Core.oraIso(s) + "–" + Core.oraIso(f)
             }
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
     }
     MouseArea {

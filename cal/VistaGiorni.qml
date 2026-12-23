@@ -74,7 +74,7 @@ Item {
                     // colonne strette: solo l'iniziale del giorno
                     text: (v.larg < 70 ? Core.giornoBreve(parent.g.getDay()).charAt(0) : Core.giornoBreve(parent.g.getDay())).toUpperCase() + " " + parent.g.getDate()
                     color: parent.oggi ? Core.c.accent : Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: 13; font.letterSpacing: 1
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.letterSpacing: 1
                     font.weight: parent.oggi ? Font.Bold : Font.Normal
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { v.finestra.giorno = parent.g; v.finestra.vista = "day" } }
@@ -90,7 +90,7 @@ Item {
             width: v.margine - 6; anchors.verticalCenter: parent.verticalCenter
             horizontalAlignment: Text.AlignRight
             text: Core.tr("ui.cal_intero_breve"); color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 10
+            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
         }
         Repeater {
             model: v.dati
@@ -111,7 +111,7 @@ Item {
                         visible: gi.modelData.interi.length > 4
                         text: "+" + (gi.modelData.interi.length - 3)
                         color: Core.c.dim_text; leftPadding: 4
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                         MouseArea { anchors.fill: parent; onClicked: { v.finestra.giorno = gi.modelData.g; v.finestra.vista = "day" } }
                     }
                 }
@@ -139,7 +139,7 @@ Item {
                     horizontalAlignment: Text.AlignRight
                     visible: parent.index > 0
                     text: Core.due(parent.index) + ":00"; color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Rectangle { x: v.margine; width: parent.width - v.margine; height: 1; color: Core.alfa(Core.c.inactive_line, 0.9) }
                 Rectangle { x: v.margine; y: v.ora / 2; width: parent.width - v.margine; height: 1; color: Core.alfa(Core.c.inactive_line, 0.35) }

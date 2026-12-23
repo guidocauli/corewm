@@ -240,20 +240,20 @@ Item {
                         text: d.orig ? (d.tipo === "todo" ? Core.tr("ui.cal_modifica_attivita") : Core.tr("ui.cal_modifica_evento"))
                                      : (d.tipo === "todo" ? Core.tr("ui.cal_nuova_attivita") : Core.tr("ui.cal_nuovo_evento"))
                         color: Core.c.accent
-                        font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
                     }
                     Text {
                         visible: d.sola
                         text: "🔒 " + Core.tr("ui.cal_sola_lettura"); color: Core.c.maintenance
-                        font.family: Core.fontTitoli; font.pixelSize: 12
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                     }
                 }
                 // nuovo: evento o attività
                 Row {
                     visible: !d.orig
                     spacing: 8
-                    Pulsante { testo: Core.tr("ui.cal_evento"); dimensione: 12; height: 28; accento: d.tipo === "event"; onPremuto: if (d.tipo !== "event") d.nuovo("event", d.inizioPredefinito(), false, true) }
-                    Pulsante { testo: Core.tr("ui.cal_attivita_1"); dimensione: 12; height: 28; accento: d.tipo === "todo"; onPremuto: if (d.tipo !== "todo") d.nuovo("todo", null, false, true) }
+                    Pulsante { testo: Core.tr("ui.cal_evento"); dimensione: 12; height: Core.alto(28); accento: d.tipo === "event"; onPremuto: if (d.tipo !== "event") d.nuovo("event", d.inizioPredefinito(), false, true) }
+                    Pulsante { testo: Core.tr("ui.cal_attivita_1"); dimensione: 12; height: Core.alto(28); accento: d.tipo === "todo"; onPremuto: if (d.tipo !== "todo") d.nuovo("todo", null, false, true) }
                 }
                 CampoTesto {
                     id: titolo
@@ -269,7 +269,7 @@ Item {
                     Column {
                         width: (parent.width - 12) / 2
                         spacing: 5
-                        Text { text: Core.tr("ui.cal_calendario"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                        Text { text: Core.tr("ui.cal_calendario"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                         Tendina {
                             width: parent.width
                             voci: d.vociCalendario
@@ -278,7 +278,7 @@ Item {
                         }
                     }
                     Item {
-                        width: (parent.width - 12) / 2; height: 54
+                        width: (parent.width - 12) / 2; height: Core.alto(54)
                         Interruttore {
                             anchors { left: parent.left; bottom: parent.bottom; bottomMargin: 6 }
                             testo: d.tipo === "todo" ? Core.tr("ui.cal_senza_ora") : Core.tr("ui.cal_tutto_il_giorno_t")
@@ -330,7 +330,7 @@ Item {
                     Column {
                         width: (parent.width - 12) / 2
                         spacing: 5
-                        Text { text: Core.tr("ui.cal_ripeti"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                        Text { text: Core.tr("ui.cal_ripeti"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                         Tendina {
                             width: parent.width
                             voci: d.vociRicorrenza
@@ -342,7 +342,7 @@ Item {
                         width: (parent.width - 12) / 2
                         spacing: 5
                         visible: d.tipo === "event" || !!dataI.testo
-                        Text { text: Core.tr("ui.cal_promemoria"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                        Text { text: Core.tr("ui.cal_promemoria"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                         Tendina {
                             width: parent.width
                             voci: d.vociPromemoria
@@ -367,7 +367,7 @@ Item {
                     Column {
                         width: (parent.width - 12) / 2
                         spacing: 5
-                        Text { text: Core.tr("ui.cal_priorita"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                        Text { text: Core.tr("ui.cal_priorita"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                         Tendina {
                             width: parent.width
                             voci: d.vociPriorita
@@ -376,7 +376,7 @@ Item {
                         }
                     }
                     Item {
-                        width: (parent.width - 12) / 2; height: 54
+                        width: (parent.width - 12) / 2; height: Core.alto(54)
                         Interruttore {
                             anchors { left: parent.left; bottom: parent.bottom; bottomMargin: 6 }
                             testo: Core.tr("ui.cal_completata")
@@ -404,7 +404,7 @@ Item {
                 Column {
                     width: parent.width
                     spacing: 5
-                    Text { text: Core.tr("ui.cal_note"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                    Text { text: Core.tr("ui.cal_note"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                     Smussato {
                         width: parent.width; height: 110; smusso: 7
                         riempimento: Core.c.surface
@@ -424,7 +424,7 @@ Item {
                                 selectionColor: Core.alfa(Core.c.accent, 0.4)
                                 selectByMouse: true
                                 readOnly: d.sola
-                                font.family: Core.fontTitoli; font.pixelSize: 13
+                                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                                 onCursorRectangleChanged: {
                                     if (cursorRectangle.y < fn.contentY) fn.contentY = cursorRectangle.y
                                     else if (cursorRectangle.y + cursorRectangle.height > fn.contentY + fn.height) fn.contentY = cursorRectangle.y + cursorRectangle.height - fn.height
@@ -439,7 +439,7 @@ Item {
                     text: d.orig && d.orig.url ? "<a href=\"" + d.orig.url + "\">" + d.orig.url + "</a>" : ""
                     textFormat: Text.StyledText
                     linkColor: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     onLinkActivated: l => Qt.openUrlExternally(l)
                 }
             }
@@ -447,7 +447,7 @@ Item {
         // bottoni
         Item {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 20 }
-            height: 34
+            height: Core.alto(34)
             Pulsante {
                 visible: !!d.orig && !d.sola
                 testo: Core.tr("ui.cal_elimina"); dimensione: 13; colore: Core.c.critical

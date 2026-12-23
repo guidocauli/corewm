@@ -32,7 +32,7 @@ Item {
     // pulsanti piccoli venivano troppo larghi e uscivano dai pannelli)
     implicitWidth: Math.max(conIcona ? lato + 44 : 0, Math.ceil(misura.advanceWidth + t.font.letterSpacing * misura.text.length) + (dimensione >= 14 ? 44 : 30))
 
-    TextMetrics { id: misura; font.family: t.font.family; font.pixelSize: pulsante.dimensione; font.weight: Font.Bold; text: t.text }
+    TextMetrics { id: misura; font.family: t.font.family; font.pixelSize: Core.px(pulsante.dimensione, "titles"); font.weight: Font.Bold; text: t.text }
     activeFocusOnTab: true
 
     Shape {
@@ -94,7 +94,7 @@ Item {
         minimumPixelSize: 10
         color: pulsante.accento ? Core.c.background : pulsante.colore
         font.family: Core.fontTitoli
-        font.pixelSize: pulsante.dimensione
+        font.pixelSize: Core.px(pulsante.dimensione, "titles")
         font.weight: Font.Bold
         font.letterSpacing: pulsante.dimensione >= 14 ? 2 : 0
     }

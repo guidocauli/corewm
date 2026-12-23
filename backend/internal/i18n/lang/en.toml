@@ -252,6 +252,8 @@ Scenarios, themes and languages
                                 engine of Core:view: PDF pages, text, search, outline, EXIF
   a11y status|apply|set|zoom|filter|flash|reader|keys …
                                 accessibility: magnifier, color filter, reader, on-screen keyboard
+  fonts list|set|reset …
+                                system fonts by zone: titles, text, bar, menu, terminal, GTK apps
   backup list|save|password|remove|init|run|snapshots|ls|restore|check|unlock …
                                 backups with restic
   keys list|secrets|new|import|export|copy|delete|expire|passwd|certify|backup|search|publish …
@@ -2619,6 +2621,24 @@ hd_cam_nocapture = "no video capture"
 hd_consiglio_perm = "Webcam without read permission: the session must be the active seat session (logind, login from the greeter or the console) or the user in the video group (sudo usermod -aG video $USER, then log in again)."
 hd_consiglio_ipu = "MIPI camera (Intel IPU6/IPU7): it has no directly readable /dev/video node, it goes through libcamera or the IPU6 drivers. The distribution's IPU6 camera stack is needed, which creates a normal /dev/video node (on Arch: intel-ipu6-dkms, ipu6-camera-hal, icamerasrc and v4l2-relayd from the AUR)."
 hd_consiglio_nodev = "The kernel sees no camera at all (neither USB nor Intel IPU): check that it is enabled in the BIOS, with the privacy switch or the function key (for example Fn+F10), then «Search again»."
+car_titolo = "Fonts"
+car_aiuto = "Family and size for each area. The size is that of normal text: titles and notes in the area keep their proportions. Core:File and Core:Edit also have a size of their own, in their options."
+car_default = "Default"
+car_tutti_default = "All fonts to default"
+car_prova = "Aa Bb Cc 0123 — root@pve-01:~# {}[] àèìòù"
+car_z_windows = "Window titles"
+car_z_titles = "Titles and controls"
+car_z_text = "Text"
+car_z_bar = "Bar and tabs"
+car_z_menu = "Menus, ring and search"
+car_z_notifications = "Notifications and OSD"
+car_z_terminal = "Terminal"
+car_z_apps = "GTK and GNOME apps"
+car_z_apps_mono = "GTK and GNOME apps, fixed width"
+car_n_titles = "Labels, buttons and titles of the shell and of the Core:WM apps."
+car_n_text = "Lists, fields, notes and contents of the shell and of the Core:WM apps."
+car_n_terminal = "foot, kitty, alacritty and ghostty opened by Core:WM: applies to new windows and wins over the terminal configuration."
+car_n_apps = "Interface and document font (gsettings). Qt apps follow it only with the GTK platform theme."
 registra_scegli = "Record the screen…"
 registrazione_annulla = "Cancel the recording"
 reg_audio = "AUDIO"

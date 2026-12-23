@@ -89,7 +89,7 @@ Flickable {
         property bool errore: false
         property bool mono: true
         signal finito()
-        height: 34; smusso: 6
+        height: Core.alto(34); smusso: 6
         riempimento: Core.c.surface
         linea: errore ? Core.c.critical : (inp.activeFocus ? Core.c.accent : Core.c.inactive_line)
         TextInput {
@@ -98,7 +98,7 @@ Flickable {
             verticalAlignment: TextInput.AlignVCenter
             color: Core.c.text
             selectionColor: Core.alfa(Core.c.accent, 0.4)
-            font.family: cella.mono ? Core.fontMono : Core.fontTitoli; font.pixelSize: 12
+            font.family: cella.mono ? Core.fontMono : Core.fontTitoli; font.pixelSize: Core.px(12, cella.mono ? "text" : "titles")
             selectByMouse: true
             clip: true
             onTextChanged: cella.errore = false
@@ -152,14 +152,14 @@ Flickable {
             spacing: 8
             // nome
             Item {
-                width: imp.cNome; height: 34
+                width: imp.cNome; height: Core.alto(34)
                 Text {
                     visible: !riga.nuova
                     anchors { left: parent.left; leftMargin: 4; right: parent.right; verticalCenter: parent.verticalCenter }
                     elide: Text.ElideRight
                     text: riga.nome
                     color: Core.c.accent
-                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
                 }
                 Cella {
                     id: campoNome
@@ -252,7 +252,7 @@ Flickable {
             // azioni
             Pulsante {
                 visible: !riga.nuova
-                implicitWidth: imp.cAzioni; implicitHeight: 32; y: 1
+                implicitWidth: imp.cAzioni; implicitHeight: Core.alto(32); y: 1
                 dimensione: 11
                 colore: Core.c.critical
                 testo: Core.tr("ui.togli")
@@ -260,7 +260,7 @@ Flickable {
             }
             Pulsante {
                 visible: riga.nuova
-                implicitWidth: imp.cAzioni; implicitHeight: 32; y: 1
+                implicitWidth: imp.cAzioni; implicitHeight: Core.alto(32); y: 1
                 dimensione: 11
                 accento: true
                 testo: Core.tr("ui.fonte_aggiungi")
@@ -279,7 +279,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.fonti_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 11
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
         }
         // intestazione
         Row {
@@ -293,7 +293,7 @@ Flickable {
                     elide: Text.ElideRight
                     text: modelData[1] ? Core.tr(modelData[1]).toUpperCase() : ""
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
                 }
             }
         }
@@ -302,7 +302,7 @@ Flickable {
             visible: imp.fonti.length === 0
             text: Core.tr("ui.fonti_nessuna")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
         Repeater {
             model: imp.fonti
@@ -322,7 +322,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.fonte_aiuto_tabella")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 11
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
         }
 
         // non disturbare e livello minimo ([servizi])
@@ -348,7 +348,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.colori_livelli_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 11
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
         }
         Repeater {
             model: ["emerg", "alert", "crit", "err", "warning", "notice", "info", "debug"]
@@ -361,11 +361,11 @@ Flickable {
                 spacing: 8
                 // anteprima: il nome del livello nel suo colore
                 Text {
-                    width: 120; height: 34; verticalAlignment: Text.AlignVCenter
+                    width: 120; height: Core.alto(34); verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
                     text: Core.tr("ui.prio_" + rigaLiv.modelData)
                     color: rigaLiv.effettivo || Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
                 }
                 Row {
                 spacing: 5
@@ -375,7 +375,7 @@ Flickable {
                         id: campione
                         required property string modelData
                         readonly property bool scelto: rigaLiv.effettivo.toLowerCase() === modelData.toLowerCase()
-                        width: 22; height: 34
+                        width: 22; height: Core.alto(34)
                         Rectangle {
                             anchors.centerIn: parent
                             width: 22; height: 22; radius: 11
@@ -404,20 +404,20 @@ Flickable {
                     }
                 }
                 Item {
-                    width: childrenRect.width; height: 34
+                    width: childrenRect.width; height: Core.alto(34)
                     Pulsante {
                         anchors.verticalCenter: parent.verticalCenter
-                        implicitHeight: 24; dimensione: 11
+                        implicitHeight: Core.alto(24); dimensione: 11
                         testo: Core.tr("ui.colore_nessuno")
                         accento: rigaLiv.salvato === "none"
                         onPremuto: Core.salvaConfig("notification_colors." + rigaLiv.modelData, "none")
                     }
                 }
                 Item {
-                    width: childrenRect.width; height: 34
+                    width: childrenRect.width; height: Core.alto(34)
                     Pulsante {
                         anchors.verticalCenter: parent.verticalCenter
-                        implicitHeight: 24; dimensione: 11
+                        implicitHeight: Core.alto(24); dimensione: 11
                         testo: Core.tr("ui.colore_di_serie")
                         accento: rigaLiv.salvato === ""
                         onPremuto: Core.salvaConfig("notification_colors." + rigaLiv.modelData, "")

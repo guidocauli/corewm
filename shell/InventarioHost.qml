@@ -266,13 +266,13 @@ Item {
         spacing: 8
         Pulsante {
             visible: inv.stretto
-            implicitHeight: 30; dimensione: 11
+            implicitHeight: Core.alto(30); dimensione: 11
             contorno: !inv.latoAperto; accento: inv.latoAperto
             testo: "☰ " + Core.tr("ui.mo_h_gruppo") + (inv.extraSinistra ? " · " + Core.tr("ui.inv_altro") : "")
             onPremuto: inv.latoAperto = !inv.latoAperto
         }
         Smussato {
-            width: Math.min(260, testa.width); height: 30; smusso: 6
+            width: Math.min(260, testa.width); height: Core.alto(30); smusso: 6
             riempimento: Core.c.surface
             linea: campo.activeFocus ? Core.c.accent : Core.c.inactive_line
             TextInput {
@@ -280,7 +280,7 @@ Item {
                 anchors { fill: parent; leftMargin: 10; rightMargin: 26 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 clip: true
                 onTextChanged: inv.filtro = text
                 Keys.onDownPressed: { lista.forceActiveFocus(); inv.muovi(1, false) }
@@ -290,7 +290,7 @@ Item {
             Text {
                 visible: campo.text !== ""
                 anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
-                text: "✕"; color: Core.c.dim_text; font.pixelSize: 12
+                text: "✕"; color: Core.c.dim_text; font.pixelSize: Core.px(12, "titles")
                 MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: campo.text = "" }
             }
         }
@@ -300,7 +300,7 @@ Item {
                     ["maintenance", "ui.mo_inv_manutenzione"], ["unknown", "ui.mo_inv_ignoti"]]
             Pulsante {
                 required property var modelData
-                implicitHeight: 30; dimensione: 11
+                implicitHeight: Core.alto(30); dimensione: 11
                 contorno: inv.filtroStato !== modelData[0]
                 accento: inv.filtroStato === modelData[0]
                 colore: modelData[0] === "down" ? Core.c.critical : modelData[0] === "maintenance" ? Core.c.maintenance : Core.c.accent
@@ -316,8 +316,8 @@ Item {
                 .concat(Core.hosts.some(h => !h.environment) ? [{ id: inv.senzaGruppo, text: Core.tr("ui.ambiente_nessuno") }] : [])
             onScelto: v => inv.filtroAmbiente = v
         }
-        Pulsante { implicitHeight: 30; dimensione: 11; contorno: true; testo: Core.tr("ui.mo_controlla"); onPremuto: Core.invControlla() }
-        Pulsante { implicitHeight: 30; dimensione: 11; accento: inv.nuovo; testo: "+ " + Core.tr("ui.mo_inv_nuovo"); onPremuto: inv.apriNuovo() }
+        Pulsante { implicitHeight: Core.alto(30); dimensione: 11; contorno: true; testo: Core.tr("ui.mo_controlla"); onPremuto: Core.invControlla() }
+        Pulsante { implicitHeight: Core.alto(30); dimensione: 11; accento: inv.nuovo; testo: "+ " + Core.tr("ui.mo_inv_nuovo"); onPremuto: inv.apriNuovo() }
     }
 
     // ============================ colonna di sinistra ================================
@@ -368,7 +368,7 @@ Item {
                     Text {
                         text: Core.tr("ui.mo_h_gruppo").toUpperCase() + "  ·  " + inv.gruppiConti.gruppi.length
                         color: Core.c.dim_text; bottomPadding: 4
-                        font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
                     }
                     Repeater {
                         model: [{ nome: "", n: Core.hosts.length, testo: Core.tr("ui.mo_inv_tutti") }]
@@ -376,7 +376,7 @@ Item {
                             .concat(inv.gruppiConti.senza ? [{ nome: inv.senzaGruppo, n: inv.gruppiConti.senza, testo: Core.tr("ui.mo_inv_senza_gruppo") }] : [])
                         Rectangle {
                             required property var modelData
-                            width: colGruppi.width; height: 24
+                            width: colGruppi.width; height: Core.alto(24)
                             readonly property bool attivo: inv.filtroGruppo === modelData.nome
                             color: attivo ? Core.alfa(Core.c.accent, 0.2) : areaG.containsMouse ? Core.alfa(Core.c.accent, 0.07) : "transparent"
                             Text {
@@ -384,14 +384,14 @@ Item {
                                 elide: Text.ElideRight
                                 text: parent.modelData.testo
                                 color: parent.attivo ? Core.c.accent : Core.c.text
-                                font.family: Core.fontMono; font.pixelSize: 12
+                                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                                 font.italic: parent.modelData.nome === inv.senzaGruppo
                             }
                             Text {
                                 anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                                 text: parent.modelData.n
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: 11
+                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                             }
                             MouseArea {
                                 id: areaG
@@ -435,15 +435,15 @@ Item {
                 width: parent.width - 20
                 spacing: 6
                 Text {
-                    height: 26; verticalAlignment: Text.AlignVCenter
+                    height: Core.alto(26); verticalAlignment: Text.AlignVCenter
                     text: Core.tr("ui.mo_inv_selezionati", inv.nomiSelezionati.length)
                     color: Core.c.accent; rightPadding: 6
-                    font.family: Core.fontTitoli; font.pixelSize: 12; font.bold: true
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.bold: true
                 }
-                Pulsante { implicitHeight: 26; dimensione: 10; contorno: true; colore: Core.c.maintenance; testo: Core.tr("ui.mo_inv_manut_si"); onPremuto: inv.manutenzione(inv.nomiSelezionati, true) }
-                Pulsante { implicitHeight: 26; dimensione: 10; contorno: true; testo: Core.tr("ui.mo_inv_manut_no"); onPremuto: inv.manutenzione(inv.nomiSelezionati, false) }
-                Pulsante { implicitHeight: 26; dimensione: 10; contorno: true; colore: Core.c.critical; testo: Core.tr("ui.mo_inv_elimina"); onPremuto: inv.chiediElimina(inv.nomiSelezionati) }
-                Pulsante { implicitHeight: 26; dimensione: 10; contorno: true; testo: Core.tr("ui.mo_inv_deseleziona"); onPremuto: inv.nessuno() }
+                Pulsante { implicitHeight: Core.alto(26); dimensione: 10; contorno: true; colore: Core.c.maintenance; testo: Core.tr("ui.mo_inv_manut_si"); onPremuto: inv.manutenzione(inv.nomiSelezionati, true) }
+                Pulsante { implicitHeight: Core.alto(26); dimensione: 10; contorno: true; testo: Core.tr("ui.mo_inv_manut_no"); onPremuto: inv.manutenzione(inv.nomiSelezionati, false) }
+                Pulsante { implicitHeight: Core.alto(26); dimensione: 10; contorno: true; colore: Core.c.critical; testo: Core.tr("ui.mo_inv_elimina"); onPremuto: inv.chiediElimina(inv.nomiSelezionati) }
+                Pulsante { implicitHeight: Core.alto(26); dimensione: 10; contorno: true; testo: Core.tr("ui.mo_inv_deseleziona"); onPremuto: inv.nessuno() }
             }
         }
 
@@ -458,7 +458,7 @@ Item {
         Rectangle {
             id: intest
             anchors { top: barraSel.bottom; topMargin: barraSel.visible ? 8 : 0 }
-            width: parent.width; height: 28
+            width: parent.width; height: Core.alto(28)
             color: Core.alfa(Core.c.surface, 0.7)
             // seleziona tutti / nessuno
             Rectangle {
@@ -483,7 +483,7 @@ Item {
                             width: parent.width - 4; elide: Text.ElideRight
                             text: Core.tr(parent.modelData[1]).toUpperCase() + (inv.ordine === parent.modelData[0] ? (inv.crescente ? "  ▴" : "  ▾") : "")
                             color: inv.ordine === parent.modelData[0] ? Core.c.accent : Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -521,7 +521,7 @@ Item {
                 id: riga
                 required property var modelData
                 required property int index
-                width: lista.width; height: 30
+                width: lista.width; height: Core.alto(30)
                 readonly property bool sel: !!inv.selezione[modelData.name]
                 color: sel ? Core.alfa(Core.c.accent, inv.scelto === modelData.name ? 0.24 : 0.14)
                      : areaRiga.containsMouse ? Core.alfa(Core.c.accent, 0.06)
@@ -538,7 +538,7 @@ Item {
                     width: 14; height: 14
                     color: riga.sel ? Core.c.accent : "transparent"
                     border.width: 1; border.color: riga.sel ? Core.c.accent : Core.c.inactive_line
-                    Text { anchors.centerIn: parent; visible: riga.sel; text: "✓"; color: Core.c.background; font.pixelSize: 10; font.bold: true }
+                    Text { anchors.centerIn: parent; visible: riga.sel; text: "✓"; color: Core.c.background; font.pixelSize: Core.px(10, "titles"); font.bold: true }
                     MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: { lista.forceActiveFocus(); inv.alterna(riga.modelData.name) } }
                 }
                 Row {
@@ -552,36 +552,36 @@ Item {
                         Text {
                             x: 15; anchors.verticalCenter: parent.verticalCenter
                             text: parent.st ? (inv.stato(riga.modelData.name) === "online" ? parent.st.ms + " ms" : "—") : ""
-                            color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 10
+                            color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                         }
                     }
                     Text {
                         width: centro.largC * centro.frazione("name"); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                         text: riga.modelData.name + (riga.modelData.maintenance ? "  ⚠" : "")
                         color: riga.modelData.maintenance ? Core.c.maintenance : Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: 12; font.bold: inv.scelto === riga.modelData.name
+                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); font.bold: inv.scelto === riga.modelData.name
                     }
                     Text {
                         visible: !centro.poche
                         width: centro.largC * centro.frazione("group"); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                        text: riga.modelData.group || "—"; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                        text: riga.modelData.group || "—"; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                     Text {
                         visible: !centro.poche
                         width: centro.largC * centro.frazione("environment"); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                         text: inv.nomeAmbiente(riga.modelData.environment) || "—"
                         color: riga.modelData.color || (riga.modelData.environment ? inv.coloreAmbiente(riga.modelData.environment) : Core.c.dim_text)
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                     Text {
                         width: centro.largC * centro.frazione("address"); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideLeft
                         text: (riga.modelData.user ? riga.modelData.user + "@" : "") + (riga.modelData.address || riga.modelData.url || "") + (riga.modelData.port ? ":" + riga.modelData.port : "")
-                        color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                        color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                     Text {
                         visible: !centro.poche
                         width: centro.largC * centro.frazione("type"); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                        text: riga.modelData.type || ""; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                        text: riga.modelData.type || ""; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                 }
                 MouseArea {
@@ -604,7 +604,7 @@ Item {
                 width: parent.width - 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: Core.hosts.length ? Core.tr("ui.mo_inv_nessun_risultato") : Core.tr("ui.mo_inv_vuoto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
         }
         Text {
@@ -614,7 +614,7 @@ Item {
             elide: Text.ElideRight
             text: Core.tr("ui.mo_inv_piede", inv.elenco.length, Core.hosts.length, inv.contaStato("online"), inv.contaStato("down"))
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 10
+            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
         }
     }
 
@@ -622,7 +622,7 @@ Item {
     component Sezione: Text {
         color: Core.c.dim_text
         topPadding: 6
-        font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
     }
     Item {
         id: destra
@@ -634,7 +634,7 @@ Item {
         Pulsante {
             id: torna
             visible: inv.stretto
-            implicitHeight: 26; dimensione: 11; contorno: true
+            implicitHeight: Core.alto(26); dimensione: 11; contorno: true
             testo: "‹ " + Core.tr("ui.inv_elenco")
             onPremuto: { inv.dettaglioChiuso = true; if (inv.nuovo) inv.nuovo = false; lista.forceActiveFocus() }
         }
@@ -647,7 +647,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
             text: Core.tr("ui.mo_inv_aiuto")
             color: Core.c.dim_text; lineHeight: 1.3
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
 
         // --- host o nuovo host --------------------------------------------------------
@@ -675,7 +675,7 @@ Item {
                         width: dett.width - 30; elide: Text.ElideRight
                         text: inv.nuovo ? Core.tr("ui.mo_inv_nuovo") : (inv.host ? inv.host.name : "")
                         color: Core.c.accent
-                        font.family: Core.fontTitoli; font.pixelSize: 17; font.bold: true
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(17, "titles"); font.bold: true
                     }
                 }
                 Text {
@@ -686,7 +686,7 @@ Item {
                           + (inv.host ? "  ·  " + Core.tr("ui.mo_inv_origine_" + (inv.host.origin || "local")) : "")
                           + (inv.host && inv.host.environment ? "  ·  " + inv.nomeAmbiente(inv.host.environment) : "")
                     color: inv.host ? inv.statoColore(inv.host.name) : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 // azioni sull'host
                 Flow {
@@ -694,16 +694,16 @@ Item {
                     width: parent.width
                     spacing: 6
                     topPadding: 4
-                    Pulsante { implicitHeight: 28; dimensione: 11; accento: true; testo: Core.tr("ui.mo_connetti"); onPremuto: inv.connetti(inv.host) }
-                    Pulsante { implicitHeight: 28; dimensione: 11; contorno: true; testo: Core.tr("ui.host_sftp"); onPremuto: Core.invEsegui(["sftp", inv.host.name]) }
+                    Pulsante { implicitHeight: Core.alto(28); dimensione: 11; accento: true; testo: Core.tr("ui.mo_connetti"); onPremuto: inv.connetti(inv.host) }
+                    Pulsante { implicitHeight: Core.alto(28); dimensione: 11; contorno: true; testo: Core.tr("ui.host_sftp"); onPremuto: Core.invEsegui(["sftp", inv.host.name]) }
                     Pulsante {
                         visible: Core.morrigan !== ""
-                        implicitHeight: 28; dimensione: 11; contorno: true
+                        implicitHeight: Core.alto(28); dimensione: 11; contorno: true
                         testo: Core.tr("ui.mo_scansiona")
                         onPremuto: Core.apriMorrigan(["--scan", inv.host.name])
                     }
                     Pulsante {
-                        implicitHeight: 28; dimensione: 11
+                        implicitHeight: Core.alto(28); dimensione: 11
                         colore: Core.c.maintenance
                         contorno: !(inv.host && inv.host.maintenance)
                         accento: !!inv.host && inv.host.maintenance
@@ -711,7 +711,7 @@ Item {
                         onPremuto: inv.manutenzione([inv.host.name], !inv.host.maintenance)
                     }
                     Pulsante {
-                        implicitHeight: 28; dimensione: 11; contorno: true
+                        implicitHeight: Core.alto(28); dimensione: 11; contorno: true
                         colore: Core.c.critical
                         testo: Core.tr("ui.mo_inv_elimina")
                         onPremuto: inv.chiediElimina([inv.host.name])
@@ -758,7 +758,7 @@ Item {
                             visible: voce.eAmbiente
                             text: Core.tr(voce.modelData[1])
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
                         }
                         Tendina {
                             visible: voce.eAmbiente
@@ -774,7 +774,7 @@ Item {
                     spacing: 8
                     topPadding: 6
                     Pulsante {
-                        implicitHeight: 30; dimensione: 12
+                        implicitHeight: Core.alto(30); dimensione: 12
                         accento: inv.nuovo ? inv.nomeValido : inv.modificato
                         opacity: accento ? 1 : 0.5
                         testo: Core.tr(inv.nuovo ? "ui.mo_inv_crea" : "ui.mo_salva")
@@ -782,7 +782,7 @@ Item {
                     }
                     Pulsante {
                         visible: inv.nuovo || inv.modificato
-                        implicitHeight: 30; dimensione: 12; contorno: true
+                        implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                         testo: Core.tr("ui.annulla")
                         onPremuto: inv.nuovo ? (inv.nuovo = false) : inv.annulla()
                     }
@@ -792,7 +792,7 @@ Item {
                     width: parent.width; wrapMode: Text.Wrap
                     text: inv.host ? Core.tr("ui.mo_h_origine", inv.host.origin || "—") : ""
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 10
+                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                 }
             }
         }
@@ -834,28 +834,28 @@ Item {
                     width: parent.width; wrapMode: Text.Wrap
                     text: inv.conferma ? inv.conferma.titolo.toUpperCase() : ""
                     color: inv.conferma ? inv.conferma.colore : Core.c.critical
-                    font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 2
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 2
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: inv.conferma ? inv.conferma.testo : ""
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 Text {
                     visible: !!(inv.conferma && inv.conferma.nota)
                     width: parent.width; wrapMode: Text.Wrap
                     text: inv.conferma && inv.conferma.nota ? inv.conferma.nota : ""
                     color: Core.c.maintenance
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Row {
                     anchors.right: parent.right
                     spacing: 8
-                    Pulsante { implicitHeight: 30; dimensione: 12; contorno: true; testo: Core.tr("ui.annulla"); onPremuto: { inv.conferma = null; lista.forceActiveFocus() } }
+                    Pulsante { implicitHeight: Core.alto(30); dimensione: 12; contorno: true; testo: Core.tr("ui.annulla"); onPremuto: { inv.conferma = null; lista.forceActiveFocus() } }
                     Pulsante {
                         id: siConferma
-                        implicitHeight: 30; dimensione: 12
+                        implicitHeight: Core.alto(30); dimensione: 12
                         accento: true; colore: inv.conferma ? inv.conferma.colore : Core.c.critical
                         testo: inv.conferma ? inv.conferma.pulsante : ""
                         onPremuto: {

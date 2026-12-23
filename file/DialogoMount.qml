@@ -109,7 +109,7 @@ Item {
             x: 20; y: 18
             text: (d.vecchio ? Core.tr("ui.fm_mount_modifica") : Core.tr("ui.fm_mount_nuovo")).toUpperCase()
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
         }
         Flickable {
             BarraScorrimento {}
@@ -132,7 +132,7 @@ Item {
                         Text {
                             text: Core.tr("ui.fm_mount_tipo").toUpperCase()
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
                         }
                         Tendina {
                             width: parent.width
@@ -192,7 +192,7 @@ Item {
                         Text {
                             text: Core.tr("ui.fm_mount_chiave").toUpperCase()
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
                         }
                         Tendina {
                             width: parent.width
@@ -233,11 +233,11 @@ Item {
                         wrapMode: Text.Wrap
                         text: d.tipo === "sftp" && (d.chiave || d.chiaveAltra) ? Core.tr("ui.fm_mount_chiedi_passphrase") : Core.tr("ui.fm_mount_chiedi_password")
                         color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: 13
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                     }
                     Rectangle {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        width: 52; height: 26; radius: 13
+                        width: 52; height: Core.alto(26); radius: 13
                         color: d.chiedi ? Core.alfa(Core.c.accent, 0.25) : Core.c.background
                         border.width: 1
                         border.color: d.chiedi ? Core.c.accent : Core.c.inactive_line
@@ -256,7 +256,7 @@ Item {
                     text: d.tipo === "sftp" && d.servePassphrase && !d.chiedi ? Core.tr("ui.fm_mount_nota_passphrase")
                         : Core.tr(d.tipo === "sftp" ? "ui.fm_mount_nota_sftp" : d.tipo === "fuse" ? "ui.fm_mount_nota_fuse" : "ui.fm_mount_nota_gvfs")
                     color: d.tipo === "sftp" && d.servePassphrase && !d.chiedi ? Core.c.maintenance : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Text {
                     visible: d.errore !== ""
@@ -264,16 +264,16 @@ Item {
                     wrapMode: Text.Wrap
                     text: d.errore
                     color: Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
             }
         }
         Row {
             anchors { right: parent.right; bottom: parent.bottom; margins: 18 }
             spacing: 8
-            Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.chiudi() }
-            Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.fm_mount_salva"); onPremuto: d.salva(false) }
-            Pulsante { implicitHeight: 32; dimensione: 12; accento: true; testo: Core.tr("ui.fm_mount_salva_monta"); onPremuto: d.salva(true) }
+            Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.chiudi() }
+            Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.fm_mount_salva"); onPremuto: d.salva(false) }
+            Pulsante { implicitHeight: Core.alto(32); dimensione: 12; accento: true; testo: Core.tr("ui.fm_mount_salva_monta"); onPremuto: d.salva(true) }
         }
     }
 }

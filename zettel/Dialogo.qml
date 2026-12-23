@@ -61,7 +61,7 @@ Item {
             spacing: 14
             Text {
                 text: d.opz.titolo || ""; color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
             }
             CampoTesto {
                 id: campo
@@ -89,7 +89,7 @@ Item {
                     id: sfoglia
                     anchors.right: parent.right
                     y: campoCartella.children[0].visible ? campoCartella.children[0].height + campoCartella.spacing : 0
-                    height: 34
+                    height: Core.alto(34)
                     testo: Core.tr("ui.sfoglia"); dimensione: 12
                     visible: !!d.scelta
                     onPremuto: d.sfoglia()

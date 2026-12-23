@@ -49,11 +49,11 @@ Item {
     Item {
         id: testaGrafo
         x: 0; y: 0
-        width: p.width; height: 30
+        width: p.width; height: Core.alto(30)
         Text {
             x: 12; anchors.verticalCenter: parent.verticalCenter
             text: Core.tr("ui.zk_grafo_locale").toUpperCase(); color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2; font.weight: Font.Bold
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2; font.weight: Font.Bold
         }
         Row {
             anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -62,7 +62,7 @@ Item {
                 model: [1, 2]
                 Pulsante {
                     required property var modelData
-                    testo: String(modelData); dimensione: 11; width: 26; height: 22
+                    testo: String(modelData); dimensione: 11; width: 26; height: Core.alto(22)
                     accento: (Core.ui.local_depth || 1) === modelData
                     onPremuto: Core.salvaUi("local_depth", modelData)
                 }
@@ -115,7 +115,7 @@ Item {
                             text: p.riga(modelData, Core.c.accent)
                             wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: 11
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
                             bottomPadding: 5
                             MouseArea {
                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -169,7 +169,7 @@ Item {
                                 text: p.riga(rm.modelData, Core.c.maintenance)
                                 wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                                 color: Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: 11
+                                font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     onClicked: { Core.apri(mz.modelData.id); p.finestra.vaiAllaRiga(mz.modelData.id, rm.modelData.line) }
@@ -178,7 +178,7 @@ Item {
                             Pulsante {
                                 id: bc
                                 anchors.right: parent.right
-                                testo: Core.tr("ui.zk_collega"); dimensione: 10; height: 22
+                                testo: Core.tr("ui.zk_collega"); dimensione: 10; height: Core.alto(22)
                                 onPremuto: Core.collega(mz.modelData.id, rm.modelData, Core.corrente, ok => { if (ok) p.caricaMenzioni() })
                             }
                         }
@@ -196,13 +196,13 @@ Item {
         Text {
             x: 12; y: 12
             text: parent.titolo.toUpperCase(); color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2; font.weight: Font.Bold
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2; font.weight: Font.Bold
         }
         Text {
             visible: parent.vuoto !== ""
             x: 12; y: 32
             text: parent.vuoto; color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 11
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
         }
     }
     component Voce: Rectangle {
@@ -211,7 +211,7 @@ Item {
         property string dettaglio: ""
         property bool rotto: false
         signal scelta()
-        width: col.width; height: 26
+        width: col.width; height: Core.alto(26)
         color: vma.containsMouse ? Core.alfa(Core.c.accent, 0.08) : "transparent"
         Text {
             x: 12; anchors.verticalCenter: parent.verticalCenter
@@ -219,13 +219,13 @@ Item {
             text: (vv.rotto ? "? " : "") + vv.testo; elide: Text.ElideRight
             textFormat: Text.PlainText
             color: vv.rotto ? Core.c.maintenance : Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: 12
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
         }
         Text {
             id: dt
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             text: vv.dettaglio; color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 10
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles")
         }
         MouseArea { id: vma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: vv.scelta() }
     }

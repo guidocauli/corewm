@@ -550,7 +550,7 @@ FocusScope {
             elide: Text.ElideMiddle
             text: !f.file ? "Core:view" : (f.modificato ? "• " : "") + Core.nomeBase(f.file) + (f.pdf && pdfVista.pagine ? "  ·  " + Core.tr("ui.vw_pagina_di", pdfVista.corrente, pdfVista.pagine)
                   : !f.pdf && cartella.count > 1 && f.posizione >= 0 ? "  ·  " + (f.posizione + 1) + "/" + cartella.count : "")
-            color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: 13
+            color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
         }
         Row {
             id: destra
@@ -593,7 +593,7 @@ FocusScope {
         visible: false
         z: 5
         anchors { right: parent.right; rightMargin: (Core.ui.inspector ? ispettore.width : 0) + 18; top: strumenti.bottom; topMargin: 8 }
-        width: 420; height: 42
+        width: 420; height: Core.alto(42)
         color: Core.c.panel; border.color: Core.c.accent; border.width: 1
         function apri() { if (!f.pdf) return; visible = true; campo.selectAll(); campo.forceActiveFocus() }
         function chiudi() { visible = false; pdfVista.azzeraRicerca(); f.forceActiveFocus() }
@@ -601,7 +601,7 @@ FocusScope {
             id: campo
             anchors { left: parent.left; leftMargin: 10; right: esito.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
             color: Core.c.text; selectionColor: Core.alfa(Core.c.accent, 0.35)
-            font.family: Core.fontMono; font.pixelSize: 14; clip: true; selectByMouse: true
+            font.family: Core.fontMono; font.pixelSize: Core.px(14, "text"); clip: true; selectByMouse: true
             Keys.onReturnPressed: ev => { if (ev.modifiers & Qt.ShiftModifier) pdfVista.prossimo(-1); else pdfVista.cerca(text) }
             Keys.onEnterPressed: pdfVista.cerca(text)
             Keys.onEscapePressed: ricerca.chiudi()
@@ -613,7 +613,7 @@ FocusScope {
             text: pdfVista.cercando ? "…" : !pdfVista.cercato ? "" : pdfVista.risultati.length === 0 ? Core.tr("ui.vw_nessuna")
                   : (pdfVista.indiceRis + 1) + "/" + pdfVista.risultati.length
             color: pdfVista.cercato && !pdfVista.cercando && pdfVista.risultati.length === 0 ? Core.c.critical : Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 12
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
         }
         Row {
             id: frecce
@@ -671,7 +671,7 @@ FocusScope {
             opacity: 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 30 }
-            width: filaComandi.width + 24; height: 52; radius: 6
+            width: filaComandi.width + 24; height: Core.alto(52); radius: 6
             color: Core.alfa(Core.c.panel, 0.92); border.color: Core.c.inactive_line
             HoverHandler { onHoveredChanged: if (hovered) tComandi.stop(); else tComandi.restart() }
             Row {
@@ -689,8 +689,8 @@ FocusScope {
             visible: f.file === ""
             spacing: 12
             width: Math.min(520, parent.width - 40)
-            Text { text: "Core:view"; color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: 22; font.letterSpacing: 2 }
-            Text { width: parent.width; wrapMode: Text.Wrap; text: Core.tr("ui.vw_vuoto"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 13 }
+            Text { text: "Core:view"; color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: Core.px(22, "titles"); font.letterSpacing: 2 }
+            Text { width: parent.width; wrapMode: Text.Wrap; text: Core.tr("ui.vw_vuoto"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles") }
             Pulsante { testo: Core.tr("ui.vw_apri"); accento: true; dimensione: 13; onPremuto: f.apriFile() }
             Item { width: 1; height: 6 }
             Repeater {
@@ -700,7 +700,7 @@ FocusScope {
                     width: parent.width; elide: Text.ElideMiddle
                     text: Core.mostra(modelData)
                     color: sopraR.hovered ? Core.c.accent : Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 13
+                    font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
                     HoverHandler { id: sopraR; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: f.apri(modelData) }
                 }
@@ -735,7 +735,7 @@ FocusScope {
             elide: Text.ElideRight
             text: Core.errore || Core.avviso
             color: Core.errore ? Core.c.critical : Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: 12
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
         }
         TapHandler { onTapped: { Core.errore = ""; Core.avviso = "" } }
     }

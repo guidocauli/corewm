@@ -53,7 +53,7 @@ PanelWindow {
         // lo smusso in alto a sinistra e finisce sopra la linea, senza coprirla
         Etichetta {
             x: 1; y: 1
-            height: 25
+            height: Core.alto(25)
             taglio: Core.forme.bevel
             dimensione: 13
             testo: Core.tr(cassetto.titoli[Core.linguetta] || "")
@@ -62,14 +62,14 @@ PanelWindow {
             anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 4 }
             spacing: 3
             Pulsante {
-                implicitHeight: 18; implicitWidth: 34
+                implicitHeight: Core.alto(18); implicitWidth: 34
                 contorno: true
                 accento: Core.linguettaFissa
                 testo: "◆"
                 onPremuto: Core.linguettaFissa = !Core.linguettaFissa
             }
             Pulsante {
-                implicitHeight: 18; implicitWidth: 34
+                implicitHeight: Core.alto(18); implicitWidth: 34
                 contorno: true
                 testo: "»"
                 onPremuto: { Core.linguetta = ""; Core.linguettaFissa = false }

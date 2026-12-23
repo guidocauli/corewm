@@ -41,13 +41,13 @@ Item {
             spacing: 14
             Text {
                 text: d.titolo; color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
             }
             Text {
                 width: parent.width
                 visible: text !== ""
                 text: d.testo; color: Core.c.text; wrapMode: Text.Wrap
-                font.family: Core.fontTitoli; font.pixelSize: 13
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
             }
             Row {
                 id: fila

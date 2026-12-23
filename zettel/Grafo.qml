@@ -187,7 +187,7 @@ Item {
             // nomi: prima quelli che contano (puntato, vicini, nota aperta),
             // poi per numero di collegamenti; uno solo per zona, così non si
             // sovrappongono (una griglia di celle occupate)
-            ctx.font = (g.compatto ? 11 : 12) + "px '" + Core.fontTitoli + "'"
+            ctx.font = Core.px(g.compatto ? 11 : 12, "titles") + "px '" + Core.fontTitoli + "'"
             ctx.textAlign = "center"
             ctx.textBaseline = "top"
             const occupate = {}
@@ -311,6 +311,6 @@ Item {
         wrapMode: Text.Wrap
         text: g.compatto ? Core.tr("ui.zk_grafo_nessun_link") : Core.tr("ui.zk_grafo_vuoto")
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: 12
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
     }
 }

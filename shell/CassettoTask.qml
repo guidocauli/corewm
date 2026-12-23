@@ -64,7 +64,7 @@ PopupWindow {
                 text: cass.nome.toUpperCase() + "  ·  " + Core.nFinestre(cass.finestre.length)
                 elide: Text.ElideRight
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
+                font.family: Core.fam("bar", "titles"); font.pixelSize: Core.px(11, "bar", "titles"); font.letterSpacing: 2
             }
             Text {
                 // la riga c'è sempre: se comparisse solo durante il trascinamento il
@@ -75,7 +75,7 @@ PopupWindow {
                 wrapMode: Text.WordWrap
                 text: Core.tr(cass.finestre.length ? "ui.task_rilascia_fuori" : "ui.task_cassetto_vuoto")
                 color: cass.fuori ? Core.c.maintenance : cass.trascinata !== null ? Core.c.text : Core.alfa(Core.c.dim_text, 0.7)
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fam("bar", "text"); font.pixelSize: Core.px(11, "bar", "text")
             }
             Flow {
                 width: corpo.width
@@ -117,7 +117,7 @@ PopupWindow {
                             y: 10
                             text: String(voce.modelData.appId || voce.modelData.title || "?").charAt(0).toUpperCase()
                             color: Core.c.dim_text
-                            font.family: Core.fontTitoli; font.pixelSize: 22; font.bold: true
+                            font.family: Core.fam("bar", "titles"); font.pixelSize: Core.px(22, "bar", "titles"); font.bold: true
                         }
                         Text {
                             x: 4; y: 46
@@ -128,7 +128,7 @@ PopupWindow {
                             elide: Text.ElideRight
                             text: voce.modelData.title || voce.modelData.appId || "?"
                             color: voce.modelData.activated ? Core.c.text : Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 10
+                            font.family: Core.fam("bar", "text"); font.pixelSize: Core.px(10, "bar", "text")
                             font.italic: voce.modelData.minimized
                         }
                         MouseArea {

@@ -116,7 +116,7 @@ Item {
             wrapMode: Text.Wrap
             text: riga.etichetta
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 1
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
         }
         Item { id: posto; x: 160; width: riga.width - 160; height: childrenRect.height }
     }
@@ -126,7 +126,7 @@ Item {
         color: acceso ? Core.alfa(Core.c.accent, 0.25) : "transparent"
         border.width: 1
         border.color: acceso ? Core.c.accent : Core.c.inactive_line
-        Text { anchors.centerIn: parent; visible: parent.acceso; text: "✓"; color: Core.c.accent; font.pixelSize: 12; font.bold: true }
+        Text { anchors.centerIn: parent; visible: parent.acceso; text: "✓"; color: Core.c.accent; font.pixelSize: Core.px(12, "titles"); font.bold: true }
     }
     // una chiave: nomi, impronta, stato
     component VoceChiave: Item {
@@ -142,14 +142,14 @@ Item {
                 width: parent.width; elide: Text.ElideRight
                 text: (vc.k.uids || []).join("  ·  ") || vc.k.keyid
                 color: Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: 12
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
             }
             Text {
                 width: parent.width; elide: Text.ElideRight
                 text: d.gruppi(vc.k.fingerprint) + "  ·  " + vc.k.algo
                       + (vc.k.expires ? "  ·  " + Core.tr("ui.fm_pgp_scade", Qt.formatDate(new Date(vc.k.expires * 1000), "d MMM yyyy")) : "")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 10
+                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
             }
         }
         Text {
@@ -157,7 +157,7 @@ Item {
             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
             text: d.stato(vc.k).t
             color: d.stato(vc.k).c
-            font.family: Core.fontMono; font.pixelSize: 10
+            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
         }
     }
 
@@ -171,7 +171,7 @@ Item {
             x: 20; y: 18
             text: "OPENPGP"
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
         }
         // sezioni
         Row {
@@ -181,13 +181,13 @@ Item {
                 model: ["cifra", "decifra", "chiavi"]
                 Item {
                     required property string modelData
-                    width: etSez.implicitWidth + 24; height: 30
+                    width: etSez.implicitWidth + 24; height: Core.alto(30)
                     Text {
                         id: etSez
                         anchors.centerIn: parent
                         text: Core.tr("ui.fm_pgp_sez_" + parent.modelData)
                         color: d.sezione === parent.modelData ? Core.c.accent : (zonaSez.containsMouse ? Core.c.text : Core.c.dim_text)
-                        font.family: Core.fontTitoli; font.pixelSize: 13
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                     }
                     Rectangle {
                         anchors.bottom: parent.bottom
@@ -218,7 +218,7 @@ Item {
                     elide: Text.ElideRight
                     text: d.percorsi.length ? d.percorsi.map(d.nomeDi).join(", ") : Core.tr("ui.fm_pgp_niente")
                     color: d.percorsi.length ? Core.c.text : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
 
                 // ------------------------------------------------- cifra
@@ -226,7 +226,7 @@ Item {
                     visible: d.sezione === "cifra"
                     text: Core.tr("ui.fm_pgp_destinatari", d.quanteScelte)
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 1
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
                 }
                 CampoTesto {
                     id: cerca
@@ -284,7 +284,7 @@ Item {
                             Pulsante {
                                 visible: d.sezione === "chiavi"
                                 anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
-                                implicitHeight: 26; dimensione: 10
+                                implicitHeight: Core.alto(26); dimensione: 10
                                 testo: Core.tr("ui.fm_pgp_esporta")
                                 onPremuto: d.esporta(rigaK.modelData)
                             }
@@ -298,7 +298,7 @@ Item {
                         wrapMode: Text.Wrap
                         text: d.caricando ? "…" : Core.tr("ui.fm_pgp_nessuna_chiave")
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                 }
                 Riga {
@@ -351,7 +351,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr(d.sezione === "cifra" ? "ui.fm_pgp_nota_cifra" : "ui.fm_pgp_nota_decifra")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
 
                 // ------------------------------------------------ chiavi
@@ -361,7 +361,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_pgp_nota_chiavi")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Riga {
                     visible: d.sezione === "chiavi"
@@ -377,7 +377,7 @@ Item {
                             filtro: n => /\.(asc|key|pub|gpg|pgp)$/i.test(n)
                             onInvio: d.importa(daImportare.testo.trim())
                         }
-                        Pulsante { implicitHeight: 32; dimensione: 11; testo: Core.tr("ui.fm_pgp_importa_bottone"); onPremuto: d.importa(daImportare.testo.trim()) }
+                        Pulsante { implicitHeight: Core.alto(32); dimensione: 11; testo: Core.tr("ui.fm_pgp_importa_bottone"); onPremuto: d.importa(daImportare.testo.trim()) }
                     }
                 }
                 Riga {
@@ -388,13 +388,13 @@ Item {
                         spacing: 6
                         CampoTesto { id: nuovoNome; width: parent.width; aiuto: Core.tr("ui.fm_pgp_nome") }
                         CampoTesto { id: nuovaEmail; width: parent.width; aiuto: Core.tr("ui.fm_pgp_email") }
-                        Pulsante { implicitHeight: 30; dimensione: 11; testo: Core.tr("ui.fm_pgp_crea"); onPremuto: d.genera() }
+                        Pulsante { implicitHeight: Core.alto(30); dimensione: 11; testo: Core.tr("ui.fm_pgp_crea"); onPremuto: d.genera() }
                         Text {
                             width: parent.width
                             wrapMode: Text.Wrap
                             text: Core.tr("ui.fm_pgp_nuova_nota")
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 10
+                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                         }
                     }
                 }
@@ -405,7 +405,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: d.esito
                     color: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 Text {
                     visible: d.errore !== ""
@@ -413,17 +413,17 @@ Item {
                     wrapMode: Text.Wrap
                     text: d.errore
                     color: Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
             }
         }
         Row {
             anchors { right: parent.right; bottom: parent.bottom; margins: 18 }
             spacing: 8
-            Pulsante { implicitHeight: 32; dimensione: 12; testo: d.sezione === "chiavi" ? Core.tr("ui.chiudi") : Core.tr("ui.annulla"); onPremuto: d.chiudi() }
+            Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: d.sezione === "chiavi" ? Core.tr("ui.chiudi") : Core.tr("ui.annulla"); onPremuto: d.chiudi() }
             Pulsante {
                 visible: d.sezione !== "chiavi"
-                implicitHeight: 32; dimensione: 12; accento: true
+                implicitHeight: Core.alto(32); dimensione: 12; accento: true
                 testo: d.sezione === "cifra" ? Core.tr("ui.fm_cifra") : Core.tr("ui.fm_pgp_decifra")
                 onPremuto: d.conferma()
             }

@@ -19,8 +19,8 @@ Flickable {
     property var stato: null
     property string errore: ""
 
-    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11; wrapMode: Text.WordWrap }
-    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 13; elide: Text.ElideRight }
+    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); wrapMode: Text.WordWrap }
+    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); elide: Text.ElideRight }
     // una riga: etichetta a sinistra, controllo a destra
     component Voce: Item {
         id: v
@@ -44,7 +44,7 @@ Flickable {
     }
     component Interruttore: Pulsante {
         property bool acceso: false
-        implicitHeight: 30; dimensione: 12
+        implicitHeight: Core.alto(30); dimensione: 12
         accento: acceso; contorno: !acceso
         testo: Core.tr(acceso ? "ui.ac_acceso" : "ui.ac_spento")
     }
@@ -93,16 +93,16 @@ Flickable {
             aiuto: Core.tr("ui.ac_lente_aiuto")
             Row {
                 spacing: 6
-                Pulsante { implicitHeight: 30; dimensione: 13; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: "−"; onPremuto: imp.comando(["zoom", "out"]) }
+                Pulsante { implicitHeight: Core.alto(30); dimensione: 13; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: "−"; onPremuto: imp.comando(["zoom", "out"]) }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: imp.vale("magnifier", "true") === "true"
                     width: 60; horizontalAlignment: Text.AlignHCenter
                     text: Math.round((imp.stato ? imp.stato.zoom : 1) * 100) + "%"
-                    color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: 13
+                    color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
                 }
-                Pulsante { implicitHeight: 30; dimensione: 13; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: "+"; onPremuto: imp.comando(["zoom", "in"]) }
-                Pulsante { implicitHeight: 30; dimensione: 11; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: Core.tr("ui.ac_reimposta"); onPremuto: imp.comando(["zoom", "reset"]) }
+                Pulsante { implicitHeight: Core.alto(30); dimensione: 13; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: "+"; onPremuto: imp.comando(["zoom", "in"]) }
+                Pulsante { implicitHeight: Core.alto(30); dimensione: 11; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: Core.tr("ui.ac_reimposta"); onPremuto: imp.comando(["zoom", "reset"]) }
                 Interruttore { acceso: imp.vale("magnifier", "true") === "true"; onPremuto: imp.imposta("magnifier", acceso ? "false" : "true") }
             }
         }
@@ -219,7 +219,7 @@ Flickable {
             aiuto: Core.tr("ui.ac_avviso_aiuto")
             Row {
                 spacing: 6
-                Pulsante { implicitHeight: 30; dimensione: 11; contorno: true; testo: Core.tr("ui.ac_prova"); onPremuto: imp.comando(["flash"]) }
+                Pulsante { implicitHeight: Core.alto(30); dimensione: 11; contorno: true; testo: Core.tr("ui.ac_prova"); onPremuto: imp.comando(["flash"]) }
                 Interruttore { acceso: Core.avvisoVisivo; onPremuto: imp.imposta("visual_bell", acceso ? "" : "true") }
             }
         }
@@ -235,7 +235,7 @@ Flickable {
         }
         Nota { width: col.width; visible: !!imp.stato && imp.stato.orca && !imp.stato.at_spi; text: Core.tr("ui.ac_senza_atspi") }
         Nota { width: col.width; text: Core.tr("ui.ac_scorciatoie") }
-        Text { width: col.width; visible: imp.errore !== ""; text: imp.errore; color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: 12; wrapMode: Text.WordWrap }
+        Text { width: col.width; visible: imp.errore !== ""; text: imp.errore; color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
         Item { width: 1; height: 10 }
     }
 }

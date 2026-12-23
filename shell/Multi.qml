@@ -112,7 +112,7 @@ FloatingWindow {
                     model: mw.scelte
                     Pulsante {
                         required property var modelData
-                        implicitHeight: 24; dimensione: 11
+                        implicitHeight: Core.alto(24); dimensione: 11
                         testo: modelData.text
                         colore: modelData.environment ? Core.coloreHost({ state: modelData.environment }) : Core.c.accent
                         accento: campoBersagli.testo.split(",").map(x => x.trim()).indexOf(modelData.id) >= 0
@@ -137,7 +137,7 @@ FloatingWindow {
                 Pulsante {
                     id: esegui
                     anchors.bottom: parent.bottom
-                    implicitHeight: 34; implicitWidth: 120
+                    implicitHeight: Core.alto(34); implicitWidth: 120
                     accento: !mw.inCorso
                     colore: mw.inCorso ? Core.c.critical : Core.c.accent
                     testo: Core.tr(mw.inCorso ? "ui.multi_ferma" : "ui.multi_esegui")
@@ -152,15 +152,15 @@ FloatingWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr("ui.multi_stato", mw.finiti, mw.risultati.length, mw.falliti)
                     color: mw.falliti ? Core.c.critical : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 Pulsante {
-                    implicitHeight: 24; dimensione: 11
+                    implicitHeight: Core.alto(24); dimensione: 11
                     testo: Core.tr("ui.multi_copia")
                     onPremuto: mw.copiaTutto()
                 }
                 Pulsante {
-                    implicitHeight: 24; dimensione: 11
+                    implicitHeight: Core.alto(24); dimensione: 11
                     visible: mw.falliti > 0 && !mw.inCorso
                     testo: Core.tr("ui.multi_riprova")
                     onPremuto: {
@@ -192,13 +192,13 @@ FloatingWindow {
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; leftMargin: 12; rightMargin: 12 }
                     spacing: 4
                     Item {
-                        width: parent.width; height: 22
+                        width: parent.width; height: Core.alto(22)
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: voce.chiusa = !voce.chiusa }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: (voce.chiusa ? "▸ " : "▾ ") + voce.modelData.host
                             color: Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.weight: Font.Bold
                         }
                         Text {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -206,7 +206,7 @@ FloatingWindow {
                                 : voce.modelData.state === "ok" ? "✓ " + voce.modelData.durata + " ms"
                                 : "✗ " + Core.tr("ui.multi_codice", voce.modelData.code)
                             color: voce.modelData.state === "error" ? Core.c.critical : voce.modelData.state === "ok" ? Core.c.accent : Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 12
+                            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                         }
                     }
                     TextEdit {
@@ -219,7 +219,7 @@ FloatingWindow {
                         text: mw.testoDi(voce.modelData)
                         color: voce.modelData.righe.length && voce.modelData.righe.every(x => x.e) ? Core.c.critical : Core.c.text
                         selectionColor: Core.alfa(Core.c.accent, 0.4)
-                        font.family: Core.fontMono; font.pixelSize: 12
+                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     }
                 }
             }
@@ -232,7 +232,7 @@ FloatingWindow {
             wrapMode: Text.WordWrap
             text: Core.tr(mw.inCorso ? "ui.multi_in_corso" : "ui.multi_vuoto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
     }
 }

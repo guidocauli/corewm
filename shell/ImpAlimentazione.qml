@@ -53,7 +53,7 @@ Flickable {
             width: col.width
             wrapMode: Text.WordWrap
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: 13
+            font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
             text: {
                 const s = imp.stato
                 if (!s) return Core.tr("ui.alim_stato_assente")
@@ -84,7 +84,7 @@ Flickable {
             width: col.width
             wrapMode: Text.WordWrap
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             text: Core.tr("ui.alim_inattivita_aiuto")
         }
         Cursore {

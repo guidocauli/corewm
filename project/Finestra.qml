@@ -115,13 +115,13 @@ Item {
     Rectangle {
         id: barra
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 54
+        height: Core.alto(54)
         color: Core.c.surface
         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Core.c.inactive_line }
         Pulsante {
             id: btLat
             anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
-            testo: "◧"; dimensione: 14; width: 36; height: 32
+            testo: "◧"; dimensione: 14; width: 36; height: Core.alto(32)
             accento: f.laterale
             visible: f.width >= 720
             onPremuto: Core.salvaUi("sidebar", !Core.ui.sidebar)
@@ -136,7 +136,7 @@ Item {
                 elide: Text.ElideRight
                 text: f.nomeVista() || "Core:Project"
                 color: Core.vista === "project" ? Core.coloreProgetto(Core.progettoCorrente) : Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(18, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
                 MouseArea {
                     anchors.fill: parent
                     enabled: Core.vista === "project"
@@ -156,7 +156,7 @@ Item {
                     return Core.trN("ui.pj_n_attivita", Core.attivita.length)
                 }
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
         }
         // cattura veloce: "testo #tag !2 @venerdì"
@@ -170,7 +170,7 @@ Item {
                 visible: !campoCattura.input.text && !campoCattura.input.activeFocus
                 text: Core.vista === "project" && Core.progettoCorrente ? Core.tr("ui.pj_cattura_progetto", Core.progettoCorrente.name) : Core.tr("ui.pj_cattura")
                 color: Core.c.dim_text; elide: Text.ElideRight; width: parent.width
-                font.family: Core.fontTitoli; font.pixelSize: 13
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
             }
             onInvio: Core.cattura(testo, ok => { if (ok) campoCattura.testo = "" })
             input.Keys.onEscapePressed: { campoCattura.testo = ""; f.fuocoElenco() }
@@ -184,7 +184,7 @@ Item {
                 model: Core.vista === "project" ? [["tree", "ui.pj_albero", "☰"], ["board", "ui.pj_bacheca", "▥"]] : []
                 Pulsante {
                     required property var modelData
-                    testo: destra.stretta ? modelData[2] : Core.tr(modelData[1]); dimensione: destra.stretta ? 14 : 12; height: 32
+                    testo: destra.stretta ? modelData[2] : Core.tr(modelData[1]); dimensione: destra.stretta ? 14 : 12; height: Core.alto(32)
                     width: destra.stretta ? 36 : implicitWidth
                     accento: Core.modo === modelData[0]
                     onPremuto: { Core.salvaUi("mode", modelData[0]); Core.caricaVista() }
@@ -192,17 +192,17 @@ Item {
             }
             Item { width: 6; height: 1; visible: Core.vista === "project" }
             Pulsante {
-                testo: destra.stretta ? "+" : "+ " + Core.tr("ui.pj_progetto"); dimensione: destra.stretta ? 15 : 12; height: 32
+                testo: destra.stretta ? "+" : "+ " + Core.tr("ui.pj_progetto"); dimensione: destra.stretta ? 15 : 12; height: Core.alto(32)
                 width: destra.stretta ? 36 : implicitWidth
                 onPremuto: f.nuovoProgetto()
             }
             Pulsante {
-                testo: "◨"; dimensione: 14; width: 36; height: 32
+                testo: "◨"; dimensione: 14; width: 36; height: Core.alto(32)
                 visible: f.width >= 980
                 accento: Core.ui.detail
                 onPremuto: Core.salvaUi("detail", !Core.ui.detail)
             }
-            Pulsante { testo: "≡"; dimensione: 15; width: 40; height: 32; onPremuto: menu.visible = !menu.visible }
+            Pulsante { testo: "≡"; dimensione: 15; width: 40; height: Core.alto(32); onPremuto: menu.visible = !menu.visible }
         }
     }
 
@@ -241,14 +241,14 @@ Item {
                 ]
                 Rectangle {
                     required property var modelData
-                    width: voci.width; height: 32
+                    width: voci.width; height: Core.alto(32)
                     opacity: modelData[2] ? 1 : 0.4
                     color: am.containsMouse && modelData[2] ? Core.alfa(Core.c.accent, 0.15) : "transparent"
                     Text {
                         anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 10 }
                         text: (parent.modelData.length > 4 ? (parent.modelData[4] ? "☑ " : "☐ ") : "") + Core.tr(parent.modelData[0])
                         color: parent.modelData[0] === "ui.pj_elimina_progetto" ? Core.c.critical : Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: 13
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                     }
                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: if (parent.modelData[2]) { menu.visible = false; parent.modelData[3]() } }
                 }
@@ -300,12 +300,12 @@ Item {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 text: Core.progetti.length === 0 && Core.conteggi.open === 0 ? "CORE:PROJECT" : Core.tr("ui.pj_niente")
                 color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: 20; font.weight: Font.Bold; font.letterSpacing: 4
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(20, "titles"); font.weight: Font.Bold; font.letterSpacing: 4
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: Core.progetti.length === 0 && Core.conteggi.open === 0 ? Core.tr("ui.pj_benvenuto") : Core.tr("ui.pj_vuota_" + Core.vista)
-                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 13
+                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -316,7 +316,7 @@ Item {
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: Core.tr("ui.pj_aiuto_cattura")
-                color: Core.alfa(Core.c.dim_text, 0.8); font.family: Core.fontMono; font.pixelSize: 11
+                color: Core.alfa(Core.c.dim_text, 0.8); font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 topPadding: 10
             }
         }
@@ -343,7 +343,7 @@ Item {
     Rectangle {
         id: stato
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 28
+        height: Core.alto(28)
         color: Core.c.surface
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Core.c.inactive_line }
         Text {
@@ -351,7 +351,7 @@ Item {
             elide: Text.ElideRight
             text: Core.errore || Core.avviso || Core.tr("ui.pj_aiuto_tasti")
             color: Core.errore ? Core.c.critical : Core.avviso ? Core.c.accent : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             MouseArea { anchors.fill: parent; enabled: Core.errore !== ""; onClicked: Core.errore = "" }
         }
         Text {
@@ -359,7 +359,7 @@ Item {
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             text: Core.trN("ui.pj_n_aperte", Core.conteggi.open) + (Core.conteggi.overdue ? " · " + Core.trN("ui.pj_n_ritardo", Core.conteggi.overdue) : "")
             color: Core.conteggi.overdue ? Core.c.maintenance : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
     }
 

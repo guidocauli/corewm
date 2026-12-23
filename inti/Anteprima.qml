@@ -88,17 +88,17 @@ Rectangle {
                 spacing: 8
                 topPadding: 4
                 Rectangle {
-                    width: 96; height: 28; color: ap.k.accent
+                    width: 96; height: Core.alto(28); color: ap.k.accent
                     Text { anchors.centerIn: parent; text: Core.tr("ui.in_pv_pulsante"); color: ap.k.background; font.family: ap.fTitoli; font.pixelSize: 12; font.weight: Font.Bold }
                 }
                 Rectangle {
-                    width: 96; height: 28; color: "transparent"; border.color: ap.k.accent; border.width: ap.linea
+                    width: 96; height: Core.alto(28); color: "transparent"; border.color: ap.k.accent; border.width: ap.linea
                     Text { anchors.centerIn: parent; text: Core.tr("ui.in_pv_pulsante"); color: ap.k.accent; font.family: ap.fTitoli; font.pixelSize: 12 }
                 }
             }
             // selezione e voce di menu evidenziata
             Rectangle {
-                width: parent.width; height: 24
+                width: parent.width; height: Core.alto(24)
                 color: ap.alfa(ap.k.accent, 0.2)
                 Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.in_pv_voce"); color: ap.k.text; font.family: ap.fMono; font.pixelSize: 12 }
             }
@@ -110,7 +110,7 @@ Rectangle {
                     model: [["test", "ui.in_c_test"], ["production", "ui.in_c_production"], ["maintenance", "ui.in_c_maintenance"]]
                     Rectangle {
                         required property var modelData
-                        width: chip.implicitWidth + 16; height: 22
+                        width: chip.implicitWidth + 16; height: Core.alto(22)
                         color: "transparent"
                         border.color: ap.k[modelData[0]]; border.width: 1
                         Text { id: chip; anchors.centerIn: parent; text: Core.tr(parent.modelData[1]); color: ap.k[parent.modelData[0]]; font.family: ap.fMono; font.pixelSize: 11 }

@@ -67,7 +67,7 @@ Rectangle {
                 anchors { horizontalCenter: parent.horizontalCenter; top: foglio.bottom; topMargin: 3 }
                 text: mp.index + 1
                 color: mp.index + 1 === lat.pdfVista.corrente ? Core.c.accent : Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 11
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
             }
             // in modifica: Ctrl+clic aggiunge o toglie, Maiusc+clic un intervallo
             readonly property bool scelta: lat.finestra.modifica && lat.finestra.pagineScelte.indexOf(index + 1) >= 0
@@ -111,20 +111,20 @@ Rectangle {
         }
         delegate: Item {
             required property var modelData
-            width: indice.width; height: 28
+            width: indice.width; height: Core.alto(28)
             Rectangle { anchors.fill: parent; color: sopraI.hovered ? Core.alfa(Core.c.accent, 0.08) : "transparent" }
             Text {
                 anchors { left: parent.left; leftMargin: 6 + modelData.p * 14; right: num.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
                 elide: Text.ElideRight
                 text: modelData.t
                 color: modelData.page ? Core.c.text : Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: modelData.p === 0 ? 13 : 12
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(modelData.p === 0 ? 13 : 12, "titles")
             }
             Text {
                 id: num
                 anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                 text: modelData.page || ""
-                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 11
+                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
             }
             HoverHandler { id: sopraI; cursorShape: modelData.page ? Qt.PointingHandCursor : Qt.ArrowCursor }
             TapHandler { onTapped: if (modelData.page) lat.pdfVista.vai(modelData.page, modelData.y) }
@@ -169,7 +169,7 @@ Rectangle {
                 anchors.centerIn: mini
                 visible: mini.status === Image.Error
                 text: Core.estensione(mi.fileName).toUpperCase()
-                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 13
+                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
             }
             Text {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
@@ -177,7 +177,7 @@ Rectangle {
                 elide: Text.ElideMiddle
                 text: mi.fileName
                 color: mi.qui ? Core.c.accent : Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 11
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
             }
             TapHandler { onTapped: lat.finestra.apri(mi.filePath) }
         }

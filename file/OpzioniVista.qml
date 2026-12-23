@@ -88,7 +88,7 @@ Item {
         Etichetta { x: 0; y: 14; testo: Core.tr("ui.fm_opzioni").toUpperCase(); dimensione: 13 }
         Pulsante {
             anchors { right: parent.right; top: parent.top; margins: 12 }
-            implicitHeight: 30; dimensione: 11; accento: true
+            implicitHeight: Core.alto(30); dimensione: 11; accento: true
             testo: Core.tr("ui.chiudi")
             onPremuto: o.chiudi()
         }
@@ -214,7 +214,7 @@ Item {
                                     required property string modelData
                                     readonly property bool acceso: Core.opz("col_" + modelData) === "true"
                                     width: elencoColonne.width
-                                    height: 30
+                                    height: Core.alto(30)
                                     color: zonaCol.containsMouse ? Core.alfa(Core.c.accent, 0.08) : "transparent"
                                     Rectangle {
                                         id: casella
@@ -229,14 +229,14 @@ Item {
                                             visible: rigaCol.acceso
                                             text: "✓"
                                             color: Core.c.accent
-                                            font.pixelSize: 12; font.bold: true
+                                            font.pixelSize: Core.px(12, "titles"); font.bold: true
                                         }
                                     }
                                     Text {
                                         anchors { left: casella.right; leftMargin: 10; verticalCenter: parent.verticalCenter }
                                         text: Core.tr("ui.fm_col_" + rigaCol.modelData)
                                         color: rigaCol.acceso ? Core.c.text : Core.c.dim_text
-                                        font.family: Core.fontTitoli; font.pixelSize: 13
+                                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                                     }
                                     MouseArea {
                                         id: zonaCol
@@ -317,7 +317,7 @@ Item {
                             + (s.last_scan && s.last_scan.indexOf("0001") !== 0 ? "  ·  " + Core.tr("ui.fm_ix_ultimo", Qt.formatDateTime(new Date(s.last_scan), "yyyy-MM-dd hh:mm")) : "")
                     }
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Repeater {
                     model: Core.indiceAttivo && Core.statoIndice ? (Core.statoIndice.folders || []) : []
@@ -325,20 +325,20 @@ Item {
                         id: rigaCart
                         required property string modelData
                         width: col.width
-                        height: 26
+                        height: Core.alto(26)
                         Text {
                             x: 20; width: parent.width - 60
                             anchors.verticalCenter: parent.verticalCenter
                             elide: Text.ElideMiddle
                             text: rigaCart.modelData.replace(new RegExp("^" + Core.home.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(/|$)"), "~$1")
                             color: Core.c.text
-                            font.family: Core.fontMono; font.pixelSize: 12
+                            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                         }
                         Text {
                             anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                             text: "✕"
                             color: togliCart.containsMouse ? Core.c.critical : Core.c.dim_text
-                            font.pixelSize: 12
+                            font.pixelSize: Core.px(12, "titles")
                             MouseArea { id: togliCart; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: o.cartella("folder-remove", rigaCart.modelData) }
                         }
                     }
@@ -349,7 +349,7 @@ Item {
                     leftPadding: 10
                     spacing: 8
                     Pulsante {
-                        implicitHeight: 28; dimensione: 11
+                        implicitHeight: Core.alto(28); dimensione: 11
                         visible: !!o.finestra && o.finestra.attivo.luogo === "" && !!Core.statoIndice
                                  && !(Core.statoIndice.folders || []).some(f => o.finestra.attivo.percorso === f || o.finestra.attivo.percorso.indexOf(f + "/") === 0)
                         testo: Core.tr("ui.fm_ix_aggiungi_cartella", o.finestra ? (o.finestra.attivo.percorso.replace(/^.*\//, "") || "/") : "")
@@ -357,12 +357,12 @@ Item {
                     }
                     // una cartella qualsiasi, dal selettore comune
                     Pulsante {
-                        implicitHeight: 28; dimensione: 11
+                        implicitHeight: Core.alto(28); dimensione: 11
                         testo: Core.tr("ui.fm_ix_aggiungi_altra")
                         onPremuto: o.sfogliaCartella()
                     }
                     Pulsante {
-                        implicitHeight: 28; dimensione: 11
+                        implicitHeight: Core.alto(28); dimensione: 11
                         opacity: o.aggiorno ? 0.5 : 1
                         testo: Core.tr(o.aggiorno ? "ui.fm_ix_aggiorno" : "ui.fm_ix_aggiorna")
                         onPremuto: if (!o.aggiorno) o.aggiornaOra()
@@ -374,7 +374,7 @@ Item {
                     etichetta: "ui.fm_ix_servizio"; aiuto: o.servizio && o.servizio.running ? "ui.fm_ix_servizio_attivo" : "ui.fm_ix_servizio_aiuto"
                     Item {
                         anchors.right: parent.right
-                        width: 52; height: 26
+                        width: 52; height: Core.alto(26)
                         Rectangle {
                             anchors.fill: parent
                             radius: height / 2
@@ -399,7 +399,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: o.esitoIndice
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
 
                 // --- azioni personalizzate ---
@@ -410,7 +410,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_azioni_aiuto")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Repeater {
                     model: o.tutteAzioni
@@ -418,7 +418,7 @@ Item {
                         required property var modelData
                         readonly property var a: modelData
                         width: col.width
-                        height: 46
+                        height: Core.alto(46)
                         opacity: a.disabled || !a.available ? 0.55 : 1
                         Rectangle { anchors.fill: parent; color: zonaAz.hovered ? Core.alfa(Core.c.accent, 0.04) : "transparent" }
                         HoverHandler { id: zonaAz }
@@ -430,12 +430,12 @@ Item {
                                 width: parent.width; elide: Text.ElideRight
                                 text: a.name + (a.root ? "  · sudo" : "") + (a.builtin ? "  · " + Core.tr(a.customized ? "ui.fm_azione_di_serie_cambiata" : "ui.fm_azione_di_serie") : "")
                                       + (!a.available ? "  · " + Core.tr("ui.fm_azione_manca_programma") : "")
-                                color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: 13
+                                color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                             }
                             Text {
                                 width: parent.width; elide: Text.ElideRight
                                 text: (a.patterns || []).concat(a.mime || []).join(" ") + "  →  " + a.command
-                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                             }
                         }
                         Row {
@@ -443,16 +443,16 @@ Item {
                             anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                             spacing: 6
                             Pulsante {
-                                testo: Core.tr(a.disabled ? "ui.fm_azione_attiva" : "ui.fm_azione_spegni"); dimensione: 10; implicitHeight: 26
+                                testo: Core.tr(a.disabled ? "ui.fm_azione_attiva" : "ui.fm_azione_spegni"); dimensione: 10; implicitHeight: Core.alto(26)
                                 onPremuto: o.salvaAzione(Object.assign({}, a, { disabled: !a.disabled }))
                             }
                             Pulsante {
-                                testo: Core.tr("ui.fm_azione_modifica"); dimensione: 10; implicitHeight: 26
+                                testo: Core.tr("ui.fm_azione_modifica"); dimensione: 10; implicitHeight: Core.alto(26)
                                 onPremuto: dialogoAzione.apri(a)
                             }
                             Pulsante {
                                 visible: !a.builtin || a.customized
-                                testo: Core.tr(a.builtin ? "ui.fm_azione_ripristina" : "ui.fm_azione_togli"); dimensione: 10; implicitHeight: 26
+                                testo: Core.tr(a.builtin ? "ui.fm_azione_ripristina" : "ui.fm_azione_togli"); dimensione: 10; implicitHeight: Core.alto(26)
                                 colore: a.builtin ? Core.c.accent : Core.c.critical; contorno: true
                                 onPremuto: o.togliAzione(a.id)
                             }
@@ -460,16 +460,16 @@ Item {
                     }
                 }
                 Item {
-                    width: col.width; height: 42
+                    width: col.width; height: Core.alto(42)
                     Pulsante {
                         x: 10; anchors.verticalCenter: parent.verticalCenter
-                        testo: "+ " + Core.tr("ui.fm_azione_nuova"); dimensione: 11; implicitHeight: 28
+                        testo: "+ " + Core.tr("ui.fm_azione_nuova"); dimensione: 11; implicitHeight: Core.alto(28)
                         onPremuto: dialogoAzione.apri(null)
                     }
                     Text {
                         anchors { left: parent.left; leftMargin: 170; right: parent.right; verticalCenter: parent.verticalCenter }
                         text: o.erroreAzioni; elide: Text.ElideRight
-                        color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: 11
+                        color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                 }
 
@@ -494,7 +494,7 @@ Item {
                             wrapMode: Text.Wrap
                             text: riga ? riga[tasto ? 0 : 1] : ""
                             color: tasto ? Core.c.accent : Core.c.text
-                            font.family: Core.fontMono; font.pixelSize: 11
+                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                         }
                     }
                 }
@@ -505,7 +505,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_opz_tema")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
             }
         }

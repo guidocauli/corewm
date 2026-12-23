@@ -367,15 +367,15 @@ Item {
         id: tasto
         property string icona: ""
         property string suggerimento: ""
-        implicitHeight: 30
+        implicitHeight: Core.alto(30)
         dimensione: 11
         implicitWidth: icona ? 38 : Math.max(32, metrica.advanceWidth + 28)
-        TextMetrics { id: metrica; font.family: Core.fontTitoli; font.pixelSize: 11; font.bold: true; text: tasto.testo }
+        TextMetrics { id: metrica; font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.bold: true; text: tasto.testo }
         // attivo: fondo scuro sotto l'icona neon, che resta leggibile
         Smussato {
             visible: tasto.icona !== "" && tasto.accento
             anchors.centerIn: parent
-            width: 26; height: 24
+            width: 26; height: Core.alto(24)
             smusso: 5
             riempimento: Core.c.background
             linea: "transparent"
@@ -416,7 +416,7 @@ Item {
     Rectangle {
         id: barra
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 46
+        height: Core.alto(46)
         color: Core.c.surface
         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Core.alfa(Core.c.accent, 0.35) }
         Item {
@@ -460,7 +460,7 @@ Item {
             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
             spacing: 6
             Smussato {
-                width: Math.max(150, Math.min(280, barra.width * 0.28)); height: 30; smusso: 6
+                width: Math.max(150, Math.min(280, barra.width * 0.28)); height: Core.alto(30); smusso: 6
                 riempimento: Core.c.background
                 linea: campoCerca.activeFocus ? Core.c.accent : Core.c.inactive_line
                 TextInput {
@@ -470,7 +470,7 @@ Item {
                     verticalAlignment: TextInput.AlignVCenter
                     color: Core.c.text
                     selectionColor: Core.alfa(Core.c.accent, 0.4)
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     selectByMouse: true
                     clip: true
                     Text {
@@ -488,7 +488,7 @@ Item {
                     anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
                     text: fin.attivo.inRicerca ? "✕" : "⌕"
                     color: Core.c.accent
-                    font.pixelSize: 13
+                    font.pixelSize: Core.px(13, "titles")
                     MouseArea {
                         anchors { fill: parent; margins: -6 }
                         cursorShape: Qt.PointingHandCursor
@@ -595,7 +595,7 @@ Item {
     Rectangle {
         id: stato
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 26
+        height: Core.alto(26)
         color: Core.c.surface
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Core.c.inactive_line }
         readonly property var pan: fin.attivo
@@ -614,7 +614,7 @@ Item {
                 return t
             }
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
         Text {
             id: libero
@@ -622,7 +622,7 @@ Item {
             property string testo: ""
             text: testo
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
         Timer {
             id: chiediLibero
@@ -663,14 +663,14 @@ Item {
         id: fumetto
         visible: false
         z: 1000
-        width: testoFumetto.implicitWidth + 18; height: 26
+        width: testoFumetto.implicitWidth + 18; height: Core.alto(26)
         color: Core.c.background
         border.width: 1; border.color: Core.c.accent
         Text {
             id: testoFumetto
             anchors.centerIn: parent
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
     }
 }

@@ -11,7 +11,7 @@ Item {
     // spazio a sinistra del testo (per un segno disegnato dal menu, es. il pallino)
     property int rientro: 0
     signal premuto()
-    implicitHeight: 28
+    implicitHeight: Core.alto(28, "menu")
     opacity: enabled ? 1 : 0.45
 
     Rectangle {
@@ -30,7 +30,7 @@ Item {
         elide: Text.ElideRight
         text: v.testo
         color: v.pericolo ? Core.c.critical : (zona.containsMouse && v.enabled ? v.colore : Core.c.text)
-        font.family: Core.fontTitoli; font.pixelSize: 13
+        font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(13, "menu", "titles")
     }
     MouseArea {
         id: zona

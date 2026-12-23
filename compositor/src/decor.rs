@@ -245,7 +245,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
     } else {
         (tema.pannello, tema.testo)
     };
-    let px = 13.0;
+    let px = tema.corpo_titoli;
     let spaziatura = 1.0;
     let titolo = if a.bersaglio {
         format!("» {}", a.titolo)
@@ -296,7 +296,7 @@ pub fn disegna(a: &Aspetto, tema: &Tema, carattere: Option<&FontArc>) -> Vec<u8>
             }
             pb.close();
             pix.fill_path(&pb.finish().unwrap(), &colora(amb.colore, 1.0), FillRule::Winding, t, None);
-            let pxa = 12.0;
+            let pxa = tema.corpo_titoli - 1.0;
             let et = adatta(f, &amb.etichetta, pxa, 1.0, spazio - 22.0);
             let sf = f.as_scaled(PxScale::from(pxa));
             let linea_base = ((h - 1) as f32 + sf.ascent() + sf.descent()) / 2.0;

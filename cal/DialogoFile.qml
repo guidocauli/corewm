@@ -74,7 +74,7 @@ Item {
             Text {
                 text: d.modo === "import" ? Core.tr("ui.cal_importa") : Core.tr("ui.cal_esporta")
                 color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
             }
             CampoPercorso {
                 id: percorso
@@ -92,7 +92,7 @@ Item {
                 width: parent.width; spacing: 12
                 Column {
                     width: (parent.width - 12) / 2; spacing: 5
-                    Text { text: Core.tr("ui.cal_formato"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                    Text { text: Core.tr("ui.cal_formato"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                     Tendina {
                         width: parent.width
                         voci: d.modo === "import" ? d.vociFormato : d.vociFormato.slice(1)
@@ -102,7 +102,7 @@ Item {
                 }
                 Column {
                     width: (parent.width - 12) / 2; spacing: 5
-                    Text { text: d.modo === "import" ? Core.tr("ui.cal_nel_calendario") : Core.tr("ui.cal_calendario"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                    Text { text: d.modo === "import" ? Core.tr("ui.cal_nel_calendario") : Core.tr("ui.cal_calendario"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                     Tendina {
                         width: parent.width
                         voci: d.vociCalendario
@@ -115,10 +115,10 @@ Item {
                 width: parent.width; wrapMode: Text.Wrap
                 visible: d.esito !== ""
                 text: d.esito; color: Core.c.accent
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             Item {
-                width: parent.width; height: 34
+                width: parent.width; height: Core.alto(34)
                 Row {
                     anchors.right: parent.right
                     spacing: 8

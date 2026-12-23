@@ -39,6 +39,8 @@ pub struct Tema {
     pub critico: Colore,
     pub fessura: i32,
     pub carattere_titoli: String,
+    /// Corpo del titolo delle finestre, in pixel logici.
+    pub corpo_titoli: f32,
 }
 
 impl Default for Tema {
@@ -56,6 +58,7 @@ impl Default for Tema {
             critico: c("#ff2bd6"),
             fessura: 8,
             carattere_titoli: CARATTERE_PREDEFINITO.into(),
+            corpo_titoli: 13.0,
         }
     }
 }
@@ -86,6 +89,14 @@ impl Tema {
         }
         if let Some(f) = v["fonts"]["titles"].as_str().filter(|f| !f.is_empty()) {
             t.carattere_titoli = f.into();
+        }
+        // la zona «windows» di Impostazioni → Aspetto → Caratteri vince sul tema
+        let zona = &v["zones"]["windows"];
+        if let Some(f) = zona["family"].as_str().filter(|f| !f.is_empty()) {
+            t.carattere_titoli = f.into();
+        }
+        if let Some(n) = zona["size"].as_f64().filter(|n| *n > 0.0) {
+            t.corpo_titoli = (n as f32).clamp(9.0, 18.0);
         }
         Some(t)
     }
@@ -128,10 +139,17 @@ pub fn carica_carattere(nome: &str) -> Option<ab_glyph::FontArc> {
 }
 
 fn cerca_carattere(nome: &str) -> Option<ab_glyph::FontArc> {
-    let mut candidati = Vec::new();
-    if let Ok(out) = std::process::Command::new("fc-match").args(["-f", "%{file}", nome]).output() {
+    // peso normale, diritto; di una collezione .ttc anche quale carattere
+    let mut candidati: Vec<(String, u32)> = Vec::new();
+    let modello = format!("{nome}:weight=80:slant=0");
+    if let Ok(out) = std::process::Command::new("fc-match").args(["-f", "%{file}\n%{index}", &modello]).output() {
         if out.status.success() {
-            candidati.push(String::from_utf8_lossy(&out.stdout).trim().to_string());
+            let t = String::from_utf8_lossy(&out.stdout).to_string();
+            let mut righe = t.lines();
+            let file = righe.next().unwrap_or("").trim().to_string();
+            // i 16 bit alti sono l'istanza di un carattere variabile
+            let indice = righe.next().and_then(|n| n.trim().parse::<i64>().ok()).unwrap_or(0) & 0xffff;
+            candidati.push((file, indice as u32));
         }
     }
     candidati.extend(
@@ -141,15 +159,15 @@ fn cerca_carattere(nome: &str) -> Option<ab_glyph::FontArc> {
             "/usr/share/fonts/noto/NotoSans-Bold.ttf",
         ]
         .iter()
-        .map(|s| s.to_string()),
+        .map(|s| (s.to_string(), 0)),
     );
-    for p in candidati.iter().filter(|p| !p.is_empty()) {
-        // fontconfig può restituire collezioni .ttc: si prende il primo carattere
+    for (p, indice) in candidati.iter().filter(|(p, _)| !p.is_empty()) {
         if let Ok(dati) = std::fs::read(p) {
-            if let Ok(f) = ab_glyph::FontVec::try_from_vec(dati.clone()) {
-                return Some(ab_glyph::FontArc::new(f));
-            }
-            if let Ok(f) = ab_glyph::FontVec::try_from_vec_and_index(dati, 0) {
+            if let Ok(mut f) = ab_glyph::FontVec::try_from_vec_and_index(dati, *indice) {
+                // un carattere variabile parte dal suo peso di default, che può
+                // essere il più sottile
+                use ab_glyph::VariableFont;
+                f.set_variation(b"wght", 400.0);
                 return Some(ab_glyph::FontArc::new(f));
             }
         }
@@ -181,6 +199,11 @@ mod test {
         assert_eq!(t.linea_inattiva, Tema::default().linea_inattiva);
         assert_eq!(t.fessura, 12);
         assert!(Tema::da_json("non json").is_none());
+        assert_eq!(t.corpo_titoli, 13.0);
+        let z = r##"{"colors":{},"fonts":{"titles":"CoreHack Mono"},"zones":{"windows":{"family":"Inter","size":99}}}"##;
+        let t = Tema::da_json(z).unwrap();
+        assert_eq!((t.carattere_titoli.as_str(), t.corpo_titoli), ("Inter", 18.0));
+        assert_eq!(Tema::da_json(r##"{"colors":{},"zones":null}"##).unwrap().corpo_titoli, 13.0);
     }
 
     #[test]

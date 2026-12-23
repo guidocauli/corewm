@@ -121,7 +121,7 @@ PopupWindow {
                     anchors.centerIn: img
                     text: Core.tr("ui.ant_nessuna")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fam("bar", "text"); font.pixelSize: Core.px(11, "bar", "text")
                 }
                 // pallino come negli elenchi: pieno aperta, vuoto ridotta
                 Rectangle {
@@ -138,7 +138,7 @@ PopupWindow {
                     elide: Text.ElideRight
                     text: scheda.modelData.title || scheda.modelData.app
                     color: scheda.modelData.active ? Core.c.text : Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold
+                    font.family: Core.fam("bar", "titles"); font.pixelSize: Core.px(12, "bar", "titles"); font.weight: Font.Bold
                 }
                 Text {
                     anchors { left: parent.left; right: parent.right }
@@ -149,7 +149,7 @@ PopupWindow {
                           + (scheda.modelData.minimized ? " · " + Core.tr("ui.sugg_ridotta") : "")
                           + (Core.procTask && ant.voci.length === 1 ? " · " + Core.testoProc(Core.procTask) : "")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 10
+                    font.family: Core.fam("bar", "text"); font.pixelSize: Core.px(10, "bar", "text")
                 }
                 MouseArea {
                     id: zona

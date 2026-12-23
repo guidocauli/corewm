@@ -314,7 +314,7 @@ Item {
             return sotto + height > ed.height - 4 ? Math.max(4, sotto - cur.height - height - 8) : sotto
         }
         width: Math.min(360, ed.width - 12)
-        height: Math.min(voci.length, 8) * 34 + 10
+        height: Math.min(voci.length, 8) * Core.alto(34) + 10
 
         function chiudi() { aperto = false; voci = [] }
         function forza() { controlla(true) }
@@ -385,13 +385,13 @@ Item {
                 Rectangle {
                     required property var modelData
                     required property int index
-                    width: parent.width; height: 34
+                    width: parent.width; height: Core.alto(34)
                     color: index === sugg.scelta ? Core.alfa(Core.c.accent, 0.2) : "transparent"
                     Text {
                         anchors { left: parent.left; leftMargin: 10; right: det.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         text: modelData.testo; elide: Text.ElideRight
                         color: sugg.tipo === "tag" ? Core.coloreTag(modelData.valore) : Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: 13
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                     }
                     Text {
                         id: det
@@ -400,7 +400,7 @@ Item {
                         text: modelData.dettaglio !== modelData.testo ? modelData.dettaglio : ""
                         elide: Text.ElideLeft
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                     MouseArea {
                         anchors.fill: parent

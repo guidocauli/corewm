@@ -142,7 +142,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: v.errore ? v.errore : v.convertendo ? Core.tr("ui.vw_converto") : Core.tr("ui.vw_carico")
             color: v.errore ? Core.c.critical : Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 14
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles")
             width: Math.min(implicitWidth, v.width - 40); wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
         }
     }

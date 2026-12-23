@@ -35,7 +35,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: voce.fatta ? "☑" : "☐"
             color: voce.colore
-            font.pixelSize: 12
+            font.pixelSize: Core.px(12, "titles")
         }
         Text {
             readonly property string ora: voce.pieno || !voce.mostraOra ? "" : Core.orario(voce.elemento)
@@ -44,7 +44,7 @@ Item {
             elide: Text.ElideRight
             text: (ora ? ora.split("–")[0] + " " : "") + voce.elemento.summary
             color: voce.pieno ? Core.testoSu(voce.colore) : Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: voce.corpo
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(voce.corpo, "titles")
             font.strikeout: voce.fatta
         }
     }

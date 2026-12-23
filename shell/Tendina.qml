@@ -5,7 +5,8 @@
 // la sceglie e richiude. L'elenco si apre sopra il resto della finestra (non
 // sposta le righe sotto e non lo tagliano i contenitori che scorrono): sotto
 // la casella, o sopra se sotto non c'è posto; un clic fuori lo chiude.
-//   voci: [{ id, testo, icona, dettaglio }]   (icona: percorso o nome del tema)
+//   voci: [{ id, text, icon, dettaglio, carattere }]   (icon: percorso o nome
+//   del tema; carattere: la famiglia con cui scrivere la voce)
 import QtQuick
 import QtQuick.Window
 import Quickshell
@@ -13,7 +14,7 @@ import Quickshell
 Item {
     id: t
     implicitWidth: 200
-    implicitHeight: 34
+    implicitHeight: Core.alto(34)
     property var voci: []
     property string valore: ""
     property string vuoto: ""            // testo quando nessuna voce è scelta
@@ -63,7 +64,7 @@ Item {
     // --- la voce scelta ---
     Smussato {
         width: t.width
-        height: 34
+        height: Core.alto(34)
         smusso: 6
         riempimento: area.containsMouse ? Core.alfa(Core.c.accent, 0.08) : Core.c.surface
         linea: t.aperta ? Core.c.accent : Core.c.inactive_line
@@ -80,14 +81,14 @@ Item {
             elide: Text.ElideRight
             text: t.attuale ? t.attuale.text : (t.vuoto || t.valore || "—")
             color: t.attuale ? Core.c.text : Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 13
+            font.family: (t.attuale && t.attuale.carattere) || Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
         }
         Text {
             id: freccia
             anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
             text: t.aperta ? "▴" : "▾"
             color: Core.c.accent
-            font.pixelSize: 12
+            font.pixelSize: Core.px(12, "titles")
         }
         MouseArea {
             id: area
@@ -118,7 +119,7 @@ Item {
         }
     Smussato {
         id: elenco
-        readonly property real altezza: Math.min(t.massimo, (t.voci.length > 12 ? 36 : 0) + Math.max(1, t.filtrate.length) * 32 + 10)
+        readonly property real altezza: Math.min(t.massimo, (t.voci.length > 12 ? Core.alto(30) + 6 : 0) + Math.max(1, t.filtrate.length) * Core.alto(32) + 10)
         x: t.elencoX; y: t.elencoY
         width: Math.max(t.width, t.larghezzaElenco)
         height: altezza
@@ -133,7 +134,7 @@ Item {
             visible: t.voci.length > 12
             x: 6; y: 6
             width: parent.width - 12
-            height: visible ? 28 : 0
+            height: visible ? Core.alto(28) : 0
             smusso: 5
             riempimento: Core.c.surface
             linea: filtro.activeFocus ? Core.c.accent : Core.c.inactive_line
@@ -142,7 +143,7 @@ Item {
                 anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 clip: true
                 Keys.onEscapePressed: t.aperta = false
                 Keys.onReturnPressed: if (t.filtrate.length > 0) t.scegli(t.filtrate[0].id)
@@ -158,7 +159,7 @@ Item {
         ListView {
             BarraScorrimento {}
             id: lista
-            anchors { fill: parent; margins: 5; topMargin: campoFiltro.visible ? 38 : 5 }
+            anchors { fill: parent; margins: 5; topMargin: campoFiltro.visible ? campoFiltro.height + 10 : 5 }
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: t.aperta ? t.filtrate : []
@@ -166,7 +167,7 @@ Item {
                 id: voce
                 required property var modelData
                 width: lista.width
-                height: 32
+                height: Core.alto(32)
                 color: areaVoce.containsMouse ? Core.alfa(Core.c.accent, 0.15)
                      : (modelData.id === t.valore ? Core.alfa(Core.c.accent, 0.08) : "transparent")
                 Rectangle { visible: voce.modelData.id === t.valore; width: 2; height: parent.height; color: Core.c.accent }
@@ -183,14 +184,14 @@ Item {
                     elide: Text.ElideRight
                     text: voce.modelData.text
                     color: voce.modelData.id === t.valore ? Core.c.accent : Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: 13
+                    font.family: voce.modelData.carattere || Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                 }
                 Text {
                     id: dettaglio
                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     text: voce.modelData.dettaglio || ""
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 10
+                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                 }
                 MouseArea {
                     id: areaVoce
@@ -204,10 +205,10 @@ Item {
         }
         Text {
             visible: t.filtrate.length === 0
-            x: 12; y: campoFiltro.visible ? 44 : 10
+            x: 12; y: campoFiltro.visible ? campoFiltro.height + 16 : 10
             text: Core.tr("ui.nessun_risultato")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
     }
     }

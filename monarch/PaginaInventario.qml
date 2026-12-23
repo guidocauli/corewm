@@ -104,13 +104,13 @@ Item {
         property string valore: ""
         visible: valore !== ""
         spacing: 8
-        Text { width: 90; text: parent.chiave; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
-        Testo { width: Math.max(80, (parent.parent ? parent.parent.width : 300) - 110); text: parent.valore; color: Core.c.text; wrapMode: Text.Wrap; font.family: Core.fontMono; font.pixelSize: 11 }
+        Text { width: 90; text: parent.chiave; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
+        Testo { width: Math.max(80, (parent.parent ? parent.parent.width : 300) - 110); text: parent.valore; color: Core.c.text; wrapMode: Text.Wrap; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
     }
     component Sezione: Text {
         color: Core.c.dim_text
         topPadding: 6
-        font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
     }
     Component {
         id: cRexAlbero
@@ -124,18 +124,18 @@ Item {
             Item {
                 id: testaRex
                 x: 8; y: 6
-                width: parent.width - 16; height: 24
+                width: parent.width - 16; height: Core.alto(24)
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "REXDESK  ·  " + (Core.rexdesk.total || 0)
                     color: Core.c.accent
-                    font.family: Core.fontTitoli; font.pixelSize: 11; font.bold: true; font.letterSpacing: 2
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.bold: true; font.letterSpacing: 2
                 }
                 Row {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     spacing: 4
                     Pulsante {
-                        implicitHeight: 22; dimensione: 10; contorno: true
+                        implicitHeight: Core.alto(22); dimensione: 10; contorno: true
                         testo: Core.tr(Object.keys(pag.rexAperti).length ? "ui.mo_rex_chiudi_tutti" : "ui.mo_rex_apri_tutti")
                         onPremuto: {
                             if (Object.keys(pag.rexAperti).length) { pag.rexAperti = ({}); return }
@@ -148,7 +148,7 @@ Item {
                     }
                     Pulsante {
                         visible: !!Core.rexdesk.binary
-                        implicitHeight: 22; dimensione: 10; contorno: true
+                        implicitHeight: Core.alto(22); dimensione: 10; contorno: true
                         testo: Core.tr("ui.mo_rex_apri")
                         onPremuto: Core.apriRexDesk()
                     }
@@ -160,7 +160,7 @@ Item {
                 width: parent.width - 20; wrapMode: Text.Wrap
                 text: Core.rexdesk.error ? Core.rexdesk.error : Core.tr("ui.mo_rex_vuoto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             ListView {
                 BarraScorrimento {}
@@ -172,7 +172,7 @@ Item {
                 delegate: Rectangle {
                     id: rr
                     required property var modelData
-                    width: alberoRex.width; height: 23
+                    width: alberoRex.width; height: Core.alto(23)
                     readonly property bool gruppo: modelData.tipo === "g"
                     readonly property bool attivo: !gruppo && pag.rexScelto && pag.rexScelto.id === modelData.s.id
                     color: attivo ? Core.alfa(Core.c.accent, 0.2) : areaR.containsMouse ? Core.alfa(Core.c.accent, 0.07) : "transparent"
@@ -183,7 +183,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: rr.gruppo ? (rr.modelData.aperto ? "▾" : "▸") : ""
                         color: Core.c.accent
-                        font.pixelSize: 11
+                        font.pixelSize: Core.px(11, "titles")
                     }
                     Rectangle {
                         visible: !rr.gruppo
@@ -201,7 +201,7 @@ Item {
                               : (rr.modelData.s.favorite ? "★ " : "") + rr.modelData.s.name + (rr.modelData.percorso ? "  · " + rr.modelData.percorso : "")
                         color: rr.gruppo ? Core.c.text : rr.modelData.s.disabled ? Core.c.dim_text : (rr.attivo ? Core.c.accent : Core.c.text)
                         font.family: rr.gruppo ? Core.fontTitoli : Core.fontMono
-                        font.pixelSize: rr.gruppo ? 11 : 12
+                        font.pixelSize: Core.px(rr.gruppo ? 11 : 12, rr.gruppo ? "titles" : "text")
                         font.bold: rr.gruppo
                         font.italic: rr.gruppo && rr.modelData.n.path === "\u0000"
                     }
@@ -211,7 +211,7 @@ Item {
                         text: rr.gruppo ? rr.modelData.n.count : (rr.modelData.s.protocol !== "ssh" ? rr.modelData.s.protocol.toUpperCase() : "")
                         visible: text !== ""
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 10
+                        font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                     }
                     MouseArea {
                         id: areaR
@@ -242,39 +242,39 @@ Item {
                 Text {
                     text: "REXDESK"
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 3
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 3
                 }
                 Testo {
                     width: parent.width; wrapMode: Text.Wrap
                     text: (rexDett.s.favorite ? "★ " : "") + (rexDett.s.name || "")
                     color: rexDett.s.color || Core.c.accent
-                    font.family: Core.fontTitoli; font.pixelSize: 17; font.bold: true
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(17, "titles"); font.bold: true
                 }
                 Testo {
                     text: (rexDett.s.protocol || "").toUpperCase() + "  ·  " + (rexDett.s.user ? rexDett.s.user + "@" : "") + (rexDett.s.host || "") + (rexDett.s.port ? ":" + rexDett.s.port : "")
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 Flow {
                     width: parent.width
                     spacing: 6
                     topPadding: 4
-                    Pulsante { implicitHeight: 28; dimensione: 11; accento: true; testo: Core.tr("ui.mo_connetti"); onPremuto: pag.rexConnetti(rexDett.s) }
+                    Pulsante { implicitHeight: Core.alto(28); dimensione: 11; accento: true; testo: Core.tr("ui.mo_connetti"); onPremuto: pag.rexConnetti(rexDett.s) }
                     Pulsante {
                         visible: !pag.rexNoto
-                        implicitHeight: 28; dimensione: 11; contorno: true
+                        implicitHeight: Core.alto(28); dimensione: 11; contorno: true
                         testo: Core.tr("ui.mo_rex_importa")
                         onPremuto: pag.rexImporta(rexDett.s)
                     }
                     Pulsante {
                         visible: !!pag.rexNoto
-                        implicitHeight: 28; dimensione: 11; contorno: true
+                        implicitHeight: Core.alto(28); dimensione: 11; contorno: true
                         testo: Core.tr("ui.mo_rex_nell_inventario", pag.rexNoto ? pag.rexNoto.name : "")
                         onPremuto: pag.scegli(pag.rexNoto.name)
                     }
                     Pulsante {
                         visible: !!Core.rexdesk.binary
-                        implicitHeight: 28; dimensione: 11; contorno: true
+                        implicitHeight: Core.alto(28); dimensione: 11; contorno: true
                         testo: Core.tr("ui.mo_rex_apri")
                         onPremuto: Core.apriRexDesk()
                     }
@@ -289,14 +289,14 @@ Item {
                     visible: !!rexDett.s.disabled
                     text: Core.tr("ui.mo_rex_disattivata")
                     color: Core.c.maintenance
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     topPadding: 8
                     text: Core.tr("ui.mo_rex_nota")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 10
+                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                 }
             }
         }

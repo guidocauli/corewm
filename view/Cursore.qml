@@ -10,7 +10,7 @@ Item {
     property real valore: 0
     property real zero: NaN
     signal mosso(real v)
-    height: 22
+    height: Core.alto(22)
     readonly property real fr: (valore - da) / (a - da)
     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Core.c.inactive_line }
     Rectangle {

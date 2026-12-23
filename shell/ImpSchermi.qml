@@ -173,20 +173,20 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.schermi_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 11
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
         }
         Text {
             visible: !!imp.stato && imp.stato.nested
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.schermi_annidato")
             color: Core.c.maintenance
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
 
         // --- conferma di una modifica rischiosa ---
         Smussato {
             visible: imp.prova !== null
-            width: col.width; height: 52; smusso: 7
+            width: col.width; height: Core.alto(52); smusso: 7
             riempimento: Core.alfa(Core.c.maintenance, 0.12)
             linea: Core.c.maintenance
             Text {
@@ -195,14 +195,14 @@ Flickable {
                 wrapMode: Text.Wrap
                 text: imp.prova ? Core.tr("ui.schermi_conferma", imp.prova.name, imp.prova.secondi) : ""
                 color: Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: 12
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
             }
             Row {
                 id: bottoniProva
                 anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                 spacing: 8
-                Pulsante { implicitHeight: 32; dimensione: 12; accento: true; testo: Core.tr("ui.schermi_mantieni"); onPremuto: imp.prova = null }
-                Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.ripristina"); onPremuto: imp.ripristina() }
+                Pulsante { implicitHeight: Core.alto(32); dimensione: 12; accento: true; testo: Core.tr("ui.schermi_mantieni"); onPremuto: imp.prova = null }
+                Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.ripristina"); onPremuto: imp.ripristina() }
             }
         }
 
@@ -233,7 +233,7 @@ Flickable {
                 anchors.centerIn: parent
                 text: Core.tr("ui.schermi_nessuno")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             Repeater {
                 model: imp.elenco.filter(m => m.active)
@@ -259,14 +259,14 @@ Flickable {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: (rm.principale ? "★ " : "") + rm.modelData.name
                             color: Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.weight: Font.Bold
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: rm.specchio ? "= " + rm.modelData.mirror
                                   : rm.modelData.logical[0] + "×" + rm.modelData.logical[1] + (rm.modelData.workspace ? "  ·  " + rm.modelData.workspace : "")
                             color: rm.specchio ? Core.c.maintenance : Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 10
+                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                         }
                     }
                     MouseArea {
@@ -292,9 +292,9 @@ Flickable {
 
         Row {
             spacing: 8
-            Pulsante { implicitHeight: 30; dimensione: 11; testo: Core.tr("ui.schermi_affianca_o"); onPremuto: imp.esegui(["output-arrange"]) }
-            Pulsante { implicitHeight: 30; dimensione: 11; testo: Core.tr("ui.schermi_affianca_v"); onPremuto: imp.esegui(["output-arrange", "vertical"]) }
-            Pulsante { implicitHeight: 30; dimensione: 11; testo: Core.tr("ui.schermi_rileggi"); onPremuto: imp.ricarica() }
+            Pulsante { implicitHeight: Core.alto(30); dimensione: 11; testo: Core.tr("ui.schermi_affianca_o"); onPremuto: imp.esegui(["output-arrange"]) }
+            Pulsante { implicitHeight: Core.alto(30); dimensione: 11; testo: Core.tr("ui.schermi_affianca_v"); onPremuto: imp.esegui(["output-arrange", "vertical"]) }
+            Pulsante { implicitHeight: Core.alto(30); dimensione: 11; testo: Core.tr("ui.schermi_rileggi"); onPremuto: imp.ricarica() }
         }
 
         // --- tabella dei monitor ---
@@ -312,7 +312,7 @@ Flickable {
                     elide: Text.ElideRight
                     text: Core.tr(modelData[1]).toUpperCase()
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
                 }
             }
         }
@@ -342,13 +342,13 @@ Flickable {
                                 width: parent.width; elide: Text.ElideRight
                                 text: (riga.principale ? "★ " : "") + riga.modelData.name
                                 color: riga.modelData.active ? Core.c.accent : Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
                             }
                             Text {
                                 width: parent.width; elide: Text.ElideRight
                                 text: riga.modelData.description || ""
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: 9
+                                font.family: Core.fontMono; font.pixelSize: Core.px(9, "text")
                             }
                         }
                         Tendina {
@@ -391,7 +391,7 @@ Flickable {
                             onScelto: v => { if (v !== riga.modelData.rotation) imp.applica(riga.modelData.name, { rotation: v }, true) }
                         }
                         Pulsante {
-                            implicitWidth: col.cPrinc; implicitHeight: 32; y: 1
+                            implicitWidth: col.cPrinc; implicitHeight: Core.alto(32); y: 1
                             dimensione: 11
                             enabled: riga.modelData.active && !riga.modelData.mirror
                             opacity: enabled ? 1 : 0.4
@@ -410,11 +410,11 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.sfondi_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 11
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
         }
         // sfumature, cartelle a rotazione e anteprime: Inti
         Pulsante {
-            implicitHeight: 28; dimensione: 11
+            implicitHeight: Core.alto(28); dimensione: 11
             testo: Core.tr("ui.sfondi_inti")
             onPremuto: Core.apriInti("wallpapers")
         }
@@ -450,7 +450,7 @@ Flickable {
                     anchors.verticalCenter: parent.verticalCenter
                     // anteprima
                     Smussato {
-                        width: 96; height: 54; smusso: 6
+                        width: 96; height: Core.alto(54); smusso: 6
                         riempimento: rs.tinta ? rs.voce : Core.c.background
                         linea: rs.proprio || rs.tutti ? Core.c.accent : Core.c.inactive_line
                         Image {
@@ -470,7 +470,7 @@ Flickable {
                             width: parent.width; elide: Text.ElideRight
                             text: rs.tutti ? Core.tr("ui.sfondi_tutti") : rs.modelData
                             color: Core.c.accent
-                            font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
                         }
                         Text {
                             width: parent.width; elide: Text.ElideRight
@@ -480,11 +480,11 @@ Flickable {
                                    : rs.cartella ? Core.tr("ui.sfondi_cartella", rs.voce.split("|")[0])
                                    : rs.percorso.replace(/^.*\//, ""))
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 10
+                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                         }
                     }
                     Pulsante {
-                        implicitWidth: 100; implicitHeight: 32
+                        implicitWidth: 100; implicitHeight: Core.alto(32)
                         anchors.verticalCenter: parent.verticalCenter
                         dimensione: 11
                         testo: Core.tr("ui.sfondi_immagine")
@@ -520,11 +520,11 @@ Flickable {
                             visible: colore.testo === "" && !colore.input.activeFocus
                             text: "#rrggbb ⏎"
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 12
+                            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                         }
                     }
                     Pulsante {
-                        implicitWidth: 70; implicitHeight: 32
+                        implicitWidth: 70; implicitHeight: Core.alto(32)
                         anchors.verticalCenter: parent.verticalCenter
                         dimensione: 11
                         enabled: rs.proprio !== ""
@@ -533,7 +533,7 @@ Flickable {
                         onPremuto: rs.salva("")
                     }
                     Pulsante {
-                        implicitWidth: 70; implicitHeight: 32
+                        implicitWidth: 70; implicitHeight: Core.alto(32)
                         anchors.verticalCenter: parent.verticalCenter
                         dimensione: 11
                         enabled: rs.proprio !== "theme"
@@ -555,7 +555,7 @@ Flickable {
                 Text {
                     text: Core.tr("ui.schermi_principale_scelta").toUpperCase()
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
                 }
                 Tendina {
                     width: parent.width
@@ -569,7 +569,7 @@ Flickable {
                     width: parent.width; wrapMode: Text.Wrap
                     text: Core.tr("ui.schermi_principale_aiuto")
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 11
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
                 }
             }
             Column {
@@ -578,7 +578,7 @@ Flickable {
                 Text {
                     text: Core.tr("ui.schermi_nuovi").toUpperCase()
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
                 }
                 Tendina {
                     width: parent.width
@@ -591,7 +591,7 @@ Flickable {
                     width: parent.width; wrapMode: Text.Wrap
                     text: Core.tr("ui.schermi_nuovi_aiuto")
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 11
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
                 }
             }
         }
@@ -599,7 +599,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.schermi_ripiego")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 11
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
         }
         Item { width: 1; height: 10 }
     }

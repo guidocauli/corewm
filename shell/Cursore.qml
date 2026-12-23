@@ -56,7 +56,7 @@ Column {
         visible: text !== ""
         text: Core.tr(cursore.etichetta)
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
     }
     Row {
         width: cursore.width
@@ -76,7 +76,7 @@ Column {
         Item {
             id: barra
             width: cursore.width - x - valoreTesto.width - 12
-            height: 34
+            height: Core.alto(34)
             anchors.verticalCenter: parent.verticalCenter
             activeFocusOnTab: true
             readonly property real frazione: (cursore.valore - cursore.minimo) / Math.max(1e-9, cursore.massimo - cursore.minimo)
@@ -131,7 +131,7 @@ Column {
             horizontalAlignment: Text.AlignRight
             text: cursore.numerico || !isNaN(cursore.anteprima) ? cursore.testoDi(cursore.valore) : "—"
             color: !isNaN(cursore.anteprima) ? Core.c.accent : Core.c.text
-            font.family: Core.fontMono; font.pixelSize: 13
+            font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
         }
     }
     Text {
@@ -140,6 +140,6 @@ Column {
         wrapMode: Text.Wrap
         text: cursore.aiuto ? Core.tr(cursore.aiuto) : ""
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: 11
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
     }
 }

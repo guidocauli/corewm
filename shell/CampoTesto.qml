@@ -18,10 +18,10 @@ Column {
         id: titolo
         visible: text !== ""
         color: campo.errore ? Core.c.critical : Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
     }
     Smussato {
-        width: campo.width; height: 34; smusso: 7
+        width: campo.width; height: Core.alto(34); smusso: 7
         riempimento: Core.c.surface
         linea: campo.errore ? Core.c.critical : (input.activeFocus ? Core.c.accent : Core.c.inactive_line)
         TextInput {
@@ -35,7 +35,7 @@ Column {
             selectionColor: Core.alfa(Core.c.accent, 0.4)
             selectByMouse: true
             font.family: campo.mono ? Core.fontMono : Core.fontTitoli
-            font.pixelSize: 13
+            font.pixelSize: Core.px(13, campo.mono ? "text" : "titles")
             clip: true
             activeFocusOnTab: true
             onTextChanged: { campo.errore = false; campo.modificato() }
@@ -50,6 +50,6 @@ Column {
         width: campo.width
         wrapMode: Text.WordWrap
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 11
+        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
     }
 }

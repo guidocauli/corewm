@@ -11,7 +11,7 @@ Item {
     property bool attivo: true
     signal cambiato(bool valore)
     implicitWidth: riga.implicitWidth
-    implicitHeight: 24
+    implicitHeight: Core.alto(24)
     opacity: attivo ? 1 : 0.45
     activeFocusOnTab: true
     Keys.onSpacePressed: alterna()
@@ -22,7 +22,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
         Item {
-            width: 44; height: 22
+            width: 44; height: Core.alto(22)
             Rectangle {
                 anchors.fill: parent
                 radius: height / 2
@@ -43,7 +43,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: i.testo
             color: Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: 13
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
         }
     }
     MouseArea {

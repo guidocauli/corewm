@@ -170,7 +170,7 @@ Item {
     Rectangle {
         id: barra
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 54
+        height: Core.alto(54)
         color: Core.c.surface
         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Core.c.inactive_line }
         Row {
@@ -178,14 +178,14 @@ Item {
             anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
             spacing: 6
             Pulsante {
-                testo: "◧"; dimensione: 14; width: 36; height: 32
+                testo: "◧"; dimensione: 14; width: 36; height: Core.alto(32)
                 accento: f.laterale
                 visible: f.width >= 860
                 onPremuto: Core.salvaUi("sidebar", !Core.ui.sidebar)
             }
-            Pulsante { testo: "◀"; dimensione: 13; width: 36; height: 32; onPremuto: f.sposta(-1) }
-            Pulsante { testo: f.compatta ? "●" : Core.tr("ui.cal_oggi"); dimensione: 13; height: 32; width: f.compatta ? 36 : implicitWidth; onPremuto: f.vai("") }
-            Pulsante { testo: "▶"; dimensione: 13; width: 36; height: 32; onPremuto: f.sposta(1) }
+            Pulsante { testo: "◀"; dimensione: 13; width: 36; height: Core.alto(32); onPremuto: f.sposta(-1) }
+            Pulsante { testo: f.compatta ? "●" : Core.tr("ui.cal_oggi"); dimensione: 13; height: Core.alto(32); width: f.compatta ? 36 : implicitWidth; onPremuto: f.vai("") }
+            Pulsante { testo: "▶"; dimensione: 13; width: 36; height: Core.alto(32); onPremuto: f.sposta(1) }
         }
         // il titolo del periodo: nello spazio libero, rimpicciolito se serve
         Text {
@@ -195,7 +195,7 @@ Item {
             minimumPixelSize: 13
             text: f.titolo
             color: Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: 19; font.weight: Font.Bold; font.letterSpacing: 1
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(19, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
         }
         Row {
             id: destra
@@ -205,7 +205,7 @@ Item {
                 model: f.minima && f.campoVisibile ? [] : [["month", "ui.cal_mese"], ["week", "ui.cal_settimana"], ["day", "ui.cal_giorno"], ["agenda", "ui.cal_agenda"]]
                 Pulsante {
                     required property var modelData
-                    testo: f.compatta ? Core.tr(modelData[1]).charAt(0) : Core.tr(modelData[1]); dimensione: 12; height: 32
+                    testo: f.compatta ? Core.tr(modelData[1]).charAt(0) : Core.tr(modelData[1]); dimensione: 12; height: Core.alto(32)
                     width: f.compatta ? 34 : implicitWidth
                     accento: f.vista === modelData[0]
                     onPremuto: f.vista = modelData[0]
@@ -214,12 +214,12 @@ Item {
             Item { width: 8; height: 1 }
             Pulsante {
                 visible: !f.campoVisibile
-                testo: "⌕"; dimensione: 15; width: 36; height: 32
+                testo: "⌕"; dimensione: 15; width: 36; height: Core.alto(32)
                 onPremuto: f.apriRicerca()
             }
             Item {
                 visible: f.campoVisibile
-                width: f.compatta ? 140 : 210; height: 34
+                width: f.compatta ? 140 : 210; height: Core.alto(34)
                 anchors.verticalCenter: parent.verticalCenter
                 CampoTesto {
                     id: campoCerca
@@ -234,20 +234,20 @@ Item {
                     visible: !campoCerca.testo && !campoCerca.input.activeFocus
                     x: 12; anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr("ui.cal_cerca"); color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 13
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                 }
             }
             Item { width: 8; height: 1 }
-            Pulsante { testo: f.compatta ? "+" : "+ " + Core.tr("ui.cal_evento"); dimensione: f.compatta ? 15 : 12; height: 32; width: f.compatta ? 36 : implicitWidth; accento: true; onPremuto: f.nuovo("event") }
-            Pulsante { testo: f.compatta ? "+☐" : "+ " + Core.tr("ui.cal_attivita_1"); dimensione: 12; height: 32; width: f.compatta ? 40 : implicitWidth; onPremuto: f.nuovo("todo") }
+            Pulsante { testo: f.compatta ? "+" : "+ " + Core.tr("ui.cal_evento"); dimensione: f.compatta ? 15 : 12; height: Core.alto(32); width: f.compatta ? 36 : implicitWidth; accento: true; onPremuto: f.nuovo("event") }
+            Pulsante { testo: f.compatta ? "+☐" : "+ " + Core.tr("ui.cal_attivita_1"); dimensione: 12; height: Core.alto(32); width: f.compatta ? 40 : implicitWidth; onPremuto: f.nuovo("todo") }
             Pulsante {
                 id: pSync
                 testo: Core.sincronizzando ? "…" : "⟳"
-                dimensione: 15; width: 40; height: 32
+                dimensione: 15; width: 40; height: Core.alto(32)
                 visible: Core.account.length > 0
                 onPremuto: if (!Core.sincronizzando) Core.sincronizza("")
             }
-            Pulsante { testo: "≡"; dimensione: 15; width: 40; height: 32; onPremuto: menu.visible = !menu.visible }
+            Pulsante { testo: "≡"; dimensione: 15; width: 40; height: Core.alto(32); onPremuto: menu.visible = !menu.visible }
         }
     }
 
@@ -278,12 +278,12 @@ Item {
                 ]
                 Rectangle {
                     required property var modelData
-                    width: voci.width; height: 32
+                    width: voci.width; height: Core.alto(32)
                     color: am.containsMouse ? Core.alfa(Core.c.accent, 0.15) : "transparent"
                     Text {
                         anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 10 }
                         text: Core.tr(modelData[0]); color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: 13
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                     }
                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: { menu.visible = false; modelData[1]() } }
                 }
@@ -369,7 +369,7 @@ Item {
             rotation: -90
             text: Core.tr("ui.cal_attivita").toUpperCase() + (Core.attivita.length ? "  " + Core.attivita.filter(e => !Core.fatta(e)).length : "")
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 2
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.weight: Font.Bold; font.letterSpacing: 2
         }
         MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: f.alternaAttivita() }
     }
@@ -378,7 +378,7 @@ Item {
     Rectangle {
         id: stato
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 28
+        height: Core.alto(28)
         color: Core.c.surface
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Core.c.inactive_line }
         Text {
@@ -386,7 +386,7 @@ Item {
             elide: Text.ElideRight
             text: Core.errore || Core.avviso || (Core.sincronizzando ? Core.tr("ui.cal_sincronizzazione") : "")
             color: Core.errore ? Core.c.critical : Core.c.accent
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             MouseArea { anchors.fill: parent; onClicked: Core.errore = "" }
         }
         Text {
@@ -401,7 +401,7 @@ Item {
                 return t
             }
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
     }
 

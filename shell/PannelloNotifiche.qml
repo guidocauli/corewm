@@ -75,7 +75,7 @@ Item {
         readonly property real terzo: (width - 3 * spacing) / 4
         Pulsante {
             width: testa.terzo
-            implicitHeight: 24; dimensione: 11
+            implicitHeight: Core.alto(24, "notifications"); dimensione: 11
             accento: Core.nonDisturbare
             colore: Core.c.maintenance
             testo: Core.tr("ui.non_disturbare")
@@ -83,20 +83,20 @@ Item {
         }
         Pulsante {
             width: testa.terzo
-            implicitHeight: 24; dimensione: 11
+            implicitHeight: Core.alto(24, "notifications"); dimensione: 11
             testo: Core.tr("ui.notifiche_fonti")
             onPremuto: Core.apriImpostazioni("notifications")
         }
         // storico, regole per app e Non disturbare a tempo: Inti
         Pulsante {
             width: testa.terzo
-            implicitHeight: 24; dimensione: 11
+            implicitHeight: Core.alto(24, "notifications"); dimensione: 11
             testo: Core.tr("ui.notifiche_storico")
             onPremuto: { if (!Core.linguettaFissa) Core.linguetta = ""; Core.apriInti("notifications") }
         }
         Pulsante {
             width: testa.terzo
-            implicitHeight: 24; dimensione: 11
+            implicitHeight: Core.alto(24, "notifications"); dimensione: 11
             testo: Core.tr("ui.notifiche_svuota")
             onPremuto: Core.svuotaNotifiche()
         }
@@ -113,14 +113,14 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: Core.tr("ui.notifiche_priorita")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text")
         }
         Repeater {
             model: pannello.soglie
             Pulsante {
                 required property string modelData
                 width: filtri.cella
-                implicitHeight: 22; dimensione: 10
+                implicitHeight: Core.alto(22, "notifications"); dimensione: 10
                 accento: pannello.soglia === modelData
                 colore: modelData ? (Core.coloreLivello(modelData) || Core.c.accent) : Core.c.accent
                 testo: modelData ? "≥ " + modelData.toUpperCase() : Core.tr("ui.notifiche_tutte")
@@ -137,7 +137,7 @@ Item {
         text: Core.dndATempo ? Core.tr("ui.non_disturbare_fino", Qt.formatDateTime(new Date(Core.dndFino), "ddd hh:mm"))
                              : Core.tr("ui.non_disturbare_attivo")
         color: Core.c.maintenance
-        font.family: Core.fontMono; font.pixelSize: 11
+        font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text")
     }
 
     ListView {
@@ -156,17 +156,17 @@ Item {
             // intestazione del gruppo (con più voci): quante, apri/chiudi, togli tutte
             Item {
                 visible: gruppo.modelData.entries.length > 1
-                width: parent.width; height: 22
+                width: parent.width; height: Core.alto(22, "notifications")
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: (gruppo.chiuso ? "▸ " : "▾ ") + (gruppo.modelData.app || "").toUpperCase() + "  ·  " + gruppo.modelData.entries.length
                     color: gruppo.modelData.entries.some(v => v.critica) ? Core.c.critical : Core.c.accent
-                    font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 2
+                    font.family: Core.fam("notifications", "titles"); font.pixelSize: Core.px(12, "notifications", "titles"); font.weight: Font.Bold; font.letterSpacing: 2
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pannello.alterna(gruppo.modelData.key) }
                 }
                 Pulsante {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    implicitHeight: 18; dimensione: 10
+                    implicitHeight: Core.alto(18, "notifications"); dimensione: 10
                     testo: Core.tr("ui.notifiche_togli_gruppo")
                     onPremuto: { for (const v of gruppo.modelData.entries.slice()) pannello.togli(v) }
                 }
@@ -209,20 +209,20 @@ Item {
                                 elide: Text.ElideRight
                                 text: (voce.modelData.app || "").toUpperCase()
                                 color: voce.modelData.critica ? Core.c.critical : Core.c.accent
-                                font.family: Core.fontTitoli; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 2
+                                font.family: Core.fam("notifications", "titles"); font.pixelSize: Core.px(12, "notifications", "titles"); font.weight: Font.Bold; font.letterSpacing: 2
                             }
                             Text {
                                 id: quando
                                 text: voce.modelData.time ? Qt.formatTime(new Date(voce.modelData.time), "hh:mm") : ""
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: 11
+                                font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text")
                             }
                         }
                         Text {
                             width: parent.width; wrapMode: Text.WordWrap
                             text: voce.modelData.title
                             color: Core.coloreLivello(voce.modelData.level) || Core.c.text
-                            font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold
+                            font.family: Core.fam("notifications", "titles"); font.pixelSize: Core.px(16, "notifications", "titles"); font.weight: Font.Bold
                         }
                         Text {
                             width: parent.width; wrapMode: Text.WrapAnywhere
@@ -232,7 +232,7 @@ Item {
                             maximumLineCount: 8
                             elide: Text.ElideRight
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 12
+                            font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(12, "notifications", "text")
                         }
                         Flow {
                             width: parent.width
@@ -242,7 +242,7 @@ Item {
                                 model: voce.azioni
                                 Pulsante {
                                     required property var modelData
-                                    implicitHeight: 22; dimensione: 10
+                                    implicitHeight: Core.alto(22, "notifications"); dimensione: 10
                                     testo: modelData.text
                                     onPremuto: Core.azioneNotifica(voce.modelData.rif, modelData.identifier)
                                 }
@@ -251,7 +251,7 @@ Item {
                             Pulsante {
                                 readonly property string chiave: Core.chiaveSilenzio(voce.modelData.rif)
                                 visible: chiave !== ""
-                                implicitHeight: 22; dimensione: 10
+                                implicitHeight: Core.alto(22, "notifications"); dimensione: 10
                                 colore: Core.c.dim_text
                                 testo: Core.tr("ui.notifiche_silenzia", chiave)
                                 onPremuto: Core.silenziaNotifiche(chiave)
@@ -261,14 +261,14 @@ Item {
                     Pulsante {
                         id: togliVoce
                         anchors { right: parent.right; top: parent.top; margins: 8 }
-                        implicitWidth: 28; implicitHeight: 18
+                        implicitWidth: 28; implicitHeight: Core.alto(18, "notifications")
                         testo: "×"
                         onPremuto: pannello.togli(voce.modelData)
                     }
                     // copia negli appunti: app, ora, titolo e testo
                     Pulsante {
                         anchors { right: parent.right; top: togliVoce.bottom; rightMargin: 8; topMargin: 4 }
-                        implicitWidth: 28; implicitHeight: 18
+                        implicitWidth: 28; implicitHeight: Core.alto(18, "notifications")
                         dimensione: 11
                         testo: pannello.copiata === voce.modelData ? "✓" : "⧉"
                         accento: pannello.copiata === voce.modelData
@@ -280,7 +280,7 @@ Item {
                 visible: gruppo.chiuso
                 text: Core.tr("ui.notifiche_altre", gruppo.modelData.entries.length - 1)
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(11, "notifications", "text")
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pannello.alterna(gruppo.modelData.key) }
             }
         }
@@ -292,6 +292,6 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         text: Core.tr("ui.notifiche_vuoto")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fam("notifications", "text"); font.pixelSize: Core.px(12, "notifications", "text")
     }
 }

@@ -50,7 +50,7 @@ Item {
             spacing: 12
             Text {
                 text: Core.tr("ui.zk_cartella_note"); color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
             }
             Item {
                 width: parent.width
@@ -68,7 +68,7 @@ Item {
                     id: sfoglia
                     anchors.right: parent.right
                     y: campo.children[0].visible ? campo.children[0].height + campo.spacing : 0
-                    height: 34
+                    height: Core.alto(34)
                     testo: Core.tr("ui.sfoglia"); dimensione: 12
                     visible: !!d.scelta
                     onPremuto: d.scelta.apriCartella(campo.testo.trim() || Core.info.dir || "~", "", p => { campo.testo = p; d.usa(p) })
@@ -78,26 +78,26 @@ Item {
                 model: d.proposte
                 Rectangle {
                     required property var modelData
-                    width: colonna.width; height: 30
+                    width: colonna.width; height: Core.alto(30)
                     color: pm.containsMouse ? Core.alfa(Core.c.accent, 0.12) : Core.alfa(Core.c.surface, 0.6)
                     border.width: modelData.dir === Core.info.dir ? 1 : 0; border.color: Core.c.accent
                     Text {
                         anchors { left: parent.left; leftMargin: 10; right: nt.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         text: parent.modelData.dir; elide: Text.ElideMiddle
-                        color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12
+                        color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     }
                     Text {
                         id: nt
                         anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                         text: parent.modelData.nota; color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: 11
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
                     }
                     MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: d.usa(parent.modelData.dir) }
                 }
             }
             Text {
                 text: Core.tr("ui.zk_nomi_file"); color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
                 topPadding: 6
             }
             Row {
@@ -106,7 +106,7 @@ Item {
                     model: [["title", "ui.zk_nomi_titolo"], ["slug", "ui.zk_nomi_slug"]]
                     Pulsante {
                         required property var modelData
-                        testo: Core.tr(modelData[1]); dimensione: 12; height: 30
+                        testo: Core.tr(modelData[1]); dimensione: 12; height: Core.alto(30)
                         accento: Core.info.filenames === modelData[0]
                         onPremuto: Core.impostaNomi(modelData[0])
                     }
@@ -115,7 +115,7 @@ Item {
             Text {
                 width: parent.width; wrapMode: Text.Wrap
                 text: Core.tr("ui.zk_nomi_aiuto")
-                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 11
+                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
             }
             Row {
                 anchors.right: parent.right

@@ -86,7 +86,7 @@ Smussato {
             color: uso.f > 0.9 ? Core.c.critical : Core.c.accent
         }
     }
-    component Tastino: Pulsante { implicitHeight: 24; dimensione: 10 }
+    component Tastino: Pulsante { implicitHeight: Core.alto(24); dimensione: 10 }
     // una riga di volume: partizione, LUKS, LV (rientra col livello), con
     // apri, monta, smonta; un PV dice il suo gruppo (o «Attiva LVM»)
     component RigaVolume: Rectangle {
@@ -96,7 +96,7 @@ Smussato {
                                 readonly property var modelData: v
                                 readonly property bool montata: (modelData.mounts || []).length > 0
                                 readonly property string punto: montata ? modelData.mounts[0] : ""
-                                height: 40
+                                height: Core.alto(40)
                                 color: zonaParte.containsMouse && montata ? Core.alfa(Core.c.accent, 0.08) : "transparent"
                                 Rectangle {
                                     x: (parte.modelData.level - 1) * 16
@@ -115,7 +115,7 @@ Smussato {
                                                  : (parte.modelData.fs || parte.modelData.type)) + "  ·  " + Core.misura(parte.modelData.size)
                                               + (parte.montata ? "  →  " + parte.modelData.mounts.join(", ") : "")
                                         color: parte.montata ? Core.c.text : Core.c.dim_text
-                                        font.family: Core.fontMono; font.pixelSize: 12
+                                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                                     }
                                     Row {
                                         visible: parte.montata && parte.modelData.total > 0
@@ -124,7 +124,7 @@ Smussato {
                                         Text {
                                             text: Core.tr("ui.fm_usato_di", Core.misura(parte.modelData.used), Core.misura(parte.modelData.total))
                                             color: Core.c.dim_text
-                                            font.family: Core.fontMono; font.pixelSize: 10
+                                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                                         }
                                     }
                                 }
@@ -188,7 +188,7 @@ Smussato {
 
             // --- panoramica -------------------------------------------------
             Item {
-                width: col.width; height: 30
+                width: col.width; height: Core.alto(30)
                 Etichetta { testo: Core.tr("ui.fm_dischi_titolo"); dimensione: 13; anchors.verticalCenter: parent.verticalCenter }
                 Row {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -204,14 +204,14 @@ Smussato {
                     text: Core.tr("ui.fm_dischi_panoramica", Core.misura(vista.dati.used), Core.misura(vista.dati.total),
                                   Math.round(100 * vista.frazione(vista.dati.used, vista.dati.total)))
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 13
+                    font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
                 }
                 Uso { width: col.width; height: 10; usato: vista.dati.used; totale: vista.dati.total }
                 Text {
                     visible: vista.carico && !vista.dati.udisks
                     text: Core.tr("ui.fm_dischi_senza_udisks")
                     color: Core.c.maintenance
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
             }
 
@@ -220,7 +220,7 @@ Smussato {
                 topPadding: 6
                 text: Core.tr("ui.fm_dischi_dischi").toUpperCase()
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2
             }
             Repeater {
                 model: vista.dati.disks
@@ -247,7 +247,7 @@ Smussato {
                                 Text {
                                     text: (disco.modelData.model || disco.modelData.name) + "  ·  " + Core.misura(disco.modelData.size)
                                     color: Core.c.text
-                                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
                                 }
                                 Text {
                                     text: disco.modelData.path
@@ -255,7 +255,7 @@ Smussato {
                                           + (disco.modelData.removable ? "  ·  " + Core.tr("ui.fm_rimovibile") : "")
                                           + (disco.modelData.read_only ? "  ·  " + Core.tr("ui.fm_sola_lettura") : "")
                                     color: Core.c.dim_text
-                                    font.family: Core.fontMono; font.pixelSize: 10
+                                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                                 }
                             }
                             Row {
@@ -296,7 +296,7 @@ Smussato {
                 topPadding: 6
                 text: Core.tr("ui.fm_lvm_gruppi").toUpperCase()
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2
             }
             Repeater {
                 model: vista.dati.groups || []
@@ -325,13 +325,13 @@ Smussato {
                                     text: gruppo.modelData.name + "  ·  LVM  ·  " + Core.misura(gruppo.modelData.size)
                                           + (gruppo.modelData.active ? "" : "  ·  " + Core.tr("ui.fm_lvm_inattivo"))
                                     color: Core.c.text
-                                    font.family: Core.fontTitoli; font.pixelSize: 13; font.weight: Font.Bold
+                                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.weight: Font.Bold
                                 }
                                 Text {
                                     width: parent.width; elide: Text.ElideRight
                                     text: Core.tr("ui.fm_lvm_pv", (gruppo.modelData.pvs || []).join(", ") || "—")
                                     color: Core.c.dim_text
-                                    font.family: Core.fontMono; font.pixelSize: 10
+                                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                                 }
                                 Row {
                                     spacing: 8
@@ -340,7 +340,7 @@ Smussato {
                                         text: Core.tr(gruppo.modelData.exact ? "ui.fm_lvm_spazio" : "ui.fm_lvm_spazio_stima",
                                                       Core.misura(gruppo.modelData.used), Core.misura(gruppo.modelData.free))
                                         color: Core.c.dim_text
-                                        font.family: Core.fontMono; font.pixelSize: 10
+                                        font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                                     }
                                 }
                             }
@@ -389,7 +389,7 @@ Smussato {
                             leftPadding: 10
                             text: Core.tr("ui.fm_lvm_nessun_lv")
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 11
+                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                         }
                     }
                 }
@@ -400,14 +400,14 @@ Smussato {
                 topPadding: 6
                 text: Core.tr("ui.fm_dischi_montaggi").toUpperCase()
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 2
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 2
             }
             Repeater {
                 model: vista.dati.mounts
                 Rectangle {
                     id: mont
                     required property var modelData
-                    width: col.width; height: 40
+                    width: col.width; height: Core.alto(40)
                     color: zonaMont.containsMouse ? Core.alfa(Core.c.accent, 0.08) : "transparent"
                     Icona {
                         x: 6; anchors.verticalCenter: parent.verticalCenter
@@ -422,13 +422,13 @@ Smussato {
                             width: parent.width; elide: Text.ElideMiddle
                             text: mont.modelData.point + (mont.modelData.read_only ? "  ·  " + Core.tr("ui.fm_sola_lettura") : "")
                             color: Core.c.text
-                            font.family: Core.fontMono; font.pixelSize: 12
+                            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                         }
                         Text {
                             width: parent.width; elide: Text.ElideMiddle
                             text: Core.tr("ui.fm_cat_" + mont.modelData.category) + "  ·  " + mont.modelData.fs + "  ·  " + mont.modelData.source
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 10
+                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                         }
                     }
                     Column {
@@ -441,7 +441,7 @@ Smussato {
                             text: Core.tr("ui.fm_usato_di", Core.misura(mont.modelData.used), Core.misura(mont.modelData.total))
                                   + "  ·  " + Core.tr("ui.fm_libero_n", Core.misura(mont.modelData.free))
                             color: Core.c.dim_text
-                            font.family: Core.fontMono; font.pixelSize: 10
+                            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                         }
                     }
                     MouseArea {
@@ -465,7 +465,7 @@ Smussato {
                 visible: vista.carico && vista.dati.disks.length === 0
                 text: Core.tr("ui.fm_dischi_nessuno")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
         }
     }

@@ -22,7 +22,7 @@ Rectangle {
         accento: sb.w.strumento === nome
         onPremuto: sb.w.strumento = nome
     }
-    component Sep: Rectangle { width: 1; height: 26; color: Core.c.inactive_line }
+    component Sep: Rectangle { width: 1; height: Core.alto(26); color: Core.c.inactive_line }
 
     Flow {
         id: flusso
@@ -129,7 +129,7 @@ Rectangle {
                 Row {
                     required property var modelData
                     spacing: 10
-                    Text { width: 100; text: Core.tr(modelData.t); color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                    Text { width: 100; text: Core.tr(modelData.t); color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); anchors.verticalCenter: parent.verticalCenter }
                     Cursore {
                         width: 200; da: -1; a: 1; zero: 0
                         valore: sb.w.editor ? sb.w.editor.st.reg[modelData.k] : 0

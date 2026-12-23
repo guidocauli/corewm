@@ -36,10 +36,10 @@ Flickable {
         return f ? v.filter(x => x.toLowerCase().indexOf(f) >= 0) : v
     }
 
-    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11; wrapMode: Text.WordWrap }
-    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: 12; wrapMode: Text.WordWrap }
-    component Avviso: Text { color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: 12; wrapMode: Text.WordWrap }
-    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 13; elide: Text.ElideRight }
+    component Nota: Text { color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text"); wrapMode: Text.WordWrap }
+    component Errore: Text { color: Core.c.critical; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
+    component Avviso: Text { color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); wrapMode: Text.WordWrap }
+    component Riga: Text { color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); elide: Text.ElideRight }
     component Lettura: Process {
         id: lp
         property var fatto: function (d) {}
@@ -129,7 +129,7 @@ Flickable {
                     onScelto: v => valore = v
                 }
                 Pulsante {
-                    implicitHeight: 30; dimensione: 12; accento: true
+                    implicitHeight: Core.alto(30); dimensione: 12; accento: true
                     testo: imp.inCorso === "init" ? "…" : Core.tr("ui.pc_inizializza")
                     onPremuto: imp.esegui("init", ["pass", "init", chiaveInit.valore])
                 }
@@ -151,7 +151,7 @@ Flickable {
                 Pulsante {
                     anchors.bottom: parent.bottom
                     visible: !!imp.archivio && imp.archivio.git
-                    implicitHeight: 30; dimensione: 12; contorno: true
+                    implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                     testo: imp.inCorso === "sync" ? "…" : Core.tr("ui.pc_sincronizza")
                     onPremuto: imp.esegui("sync", ["pass", "sync"], () => imp.annuncia("sync", Core.tr("ui.pc_sincronizzato")))
                 }
@@ -166,7 +166,7 @@ Flickable {
                     width: col.width
                     spacing: 4
                     Item {
-                        width: parent.width; height: 32
+                        width: parent.width; height: Core.alto(32)
                         Rectangle { anchors.fill: parent; color: mVoce.containsMouse ? Core.alfa(Core.c.accent, 0.06) : "transparent" }
                         MouseArea { id: mVoce; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                         Riga {
@@ -178,12 +178,12 @@ Flickable {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             spacing: 6
                             Pulsante {
-                                implicitHeight: 26; dimensione: 11; accento: true
+                                implicitHeight: Core.alto(26); dimensione: 11; accento: true
                                 testo: imp.inCorso === "copia:" + vc.modelData ? "…" : Core.tr("ui.pc_copia")
                                 onPremuto: imp.esegui("copia:" + vc.modelData, ["pass", "copy", vc.modelData], d => imp.annuncia("voce:" + vc.modelData, Core.tr("ui.pc_copiata", d ? d.seconds : 45)))
                             }
                             Pulsante {
-                                implicitHeight: 26; dimensione: 11; contorno: true
+                                implicitHeight: Core.alto(26); dimensione: 11; contorno: true
                                 testo: imp.mostrata === vc.modelData ? Core.tr("ui.pc_nascondi") : imp.inCorso === "mostra:" + vc.modelData ? "…" : Core.tr("ui.pc_mostra")
                                 onPremuto: {
                                     if (imp.mostrata === vc.modelData) { imp.nascondi(); return }
@@ -191,7 +191,7 @@ Flickable {
                                 }
                             }
                             Pulsante {
-                                implicitHeight: 26; dimensione: 11
+                                implicitHeight: Core.alto(26); dimensione: 11
                                 contorno: imp.daConfermare !== "rigenera:" + vc.modelData; accento: !contorno
                                 testo: imp.daConfermare === "rigenera:" + vc.modelData ? Core.tr("ui.pc_conferma") : Core.tr("ui.pc_rigenera")
                                 onPremuto: if (imp.conferma("rigenera:" + vc.modelData)) {
@@ -201,7 +201,7 @@ Flickable {
                                 }
                             }
                             Pulsante {
-                                implicitHeight: 26; dimensione: 11; colore: Core.c.critical
+                                implicitHeight: Core.alto(26); dimensione: 11; colore: Core.c.critical
                                 contorno: imp.daConfermare !== "togli:" + vc.modelData; accento: !contorno
                                 testo: imp.daConfermare === "togli:" + vc.modelData ? Core.tr("ui.pc_conferma") : Core.tr("ui.pc_rimuovi")
                                 onPremuto: if (imp.conferma("togli:" + vc.modelData)) { imp.nascondi(); imp.esegui("voce:" + vc.modelData, ["pass", "remove", vc.modelData]) }
@@ -214,7 +214,7 @@ Flickable {
                         text: imp.contenuto
                         textFormat: Text.PlainText
                         wrapMode: Text.WrapAnywhere
-                        color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: 12
+                        color: Core.c.accent; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     }
                     Avviso { width: parent.width; visible: imp.avvisoDi === "voce:" + vc.modelData; text: imp.avviso }
                     Errore {
@@ -237,11 +237,11 @@ Flickable {
             }
             Row {
                 spacing: 10
-                Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.pc_generate"); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12 }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.pc_generate"); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
                 Tendina { id: lunghezza; width: 90; voci: [16, 20, 24, 32, 40, 64].map(n => ({ id: String(n), text: String(n) })); valore: "24"; onScelto: v => valore = v }
-                Pulsante { id: simboli; implicitHeight: 28; dimensione: 11; accento: true; contorno: !accento; testo: Core.tr("ui.pc_simboli"); onPremuto: accento = !accento }
+                Pulsante { id: simboli; implicitHeight: Core.alto(28); dimensione: 11; accento: true; contorno: !accento; testo: Core.tr("ui.pc_simboli"); onPremuto: accento = !accento }
                 Pulsante {
-                    implicitHeight: 30; dimensione: 12; accento: true
+                    implicitHeight: Core.alto(30); dimensione: 12; accento: true
                     testo: imp.inCorso === "nuova" ? "…" : Core.tr("ui.pc_aggiungi")
                     onPremuto: {
                         const n = nomeVoce.testo.trim()
@@ -284,7 +284,7 @@ Flickable {
                     Riga { width: parent.width; text: (kc.k.uids[0] || kc.k.keyid) + (kc.k.uids.length > 1 ? "  (+" + (kc.k.uids.length - 1) + ")" : "") }
                     Text {
                         width: parent.width; elide: Text.ElideRight
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                         color: kc.k.validity === "e" || kc.k.validity === "r" ? Core.c.critical : Core.c.dim_text
                         text: kc.k.keyid + "  ·  " + kc.k.algo + "  ·  " + imp.scade(kc.k)
                               + (kc.k.secret ? "  ·  " + Core.tr("ui.pc_tua") : kc.k.validity === "f" || kc.k.validity === "u" ? "  ·  " + Core.tr("ui.pc_verificata") : "")
@@ -294,42 +294,42 @@ Flickable {
                         visible: kc.aperta
                         width: parent.width
                         spacing: 8
-                        Text { text: imp.impronta(kc.k.fingerprint); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 13 }
+                        Text { text: imp.impronta(kc.k.fingerprint); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text") }
                         Repeater { model: kc.k.uids.slice(1); Nota { required property string modelData; text: modelData } }
                         Nota { visible: !!kc.k.revocation; width: parent.width; text: Core.tr("ui.pc_revoca", kc.k.revocation || "") }
                         Flow {
                             width: parent.width
                             spacing: 6
-                            Pulsante { implicitHeight: 26; dimensione: 11; contorno: true; testo: Core.tr("ui.pc_copia_pubblica"); onPremuto: imp.esegui(kc.k.fingerprint, ["keys", "copy", kc.k.fingerprint], () => imp.annuncia(kc.k.fingerprint, Core.tr("ui.pc_pubblica_copiata"))) }
-                            Pulsante { implicitHeight: 26; dimensione: 11; contorno: true; testo: Core.tr("ui.pc_esporta"); onPremuto: imp.esegui(kc.k.fingerprint, ["keys", "export", kc.k.fingerprint], d => imp.annuncia(kc.k.fingerprint, Core.tr("ui.pc_salvata", d ? d.file : ""))) }
+                            Pulsante { implicitHeight: Core.alto(26); dimensione: 11; contorno: true; testo: Core.tr("ui.pc_copia_pubblica"); onPremuto: imp.esegui(kc.k.fingerprint, ["keys", "copy", kc.k.fingerprint], () => imp.annuncia(kc.k.fingerprint, Core.tr("ui.pc_pubblica_copiata"))) }
+                            Pulsante { implicitHeight: Core.alto(26); dimensione: 11; contorno: true; testo: Core.tr("ui.pc_esporta"); onPremuto: imp.esegui(kc.k.fingerprint, ["keys", "export", kc.k.fingerprint], d => imp.annuncia(kc.k.fingerprint, Core.tr("ui.pc_salvata", d ? d.file : ""))) }
                             Pulsante {
                                 visible: kc.k.secret
-                                implicitHeight: 26; dimensione: 11; contorno: true
+                                implicitHeight: Core.alto(26); dimensione: 11; contorno: true
                                 testo: Core.tr("ui.pc_passphrase")
                                 onPremuto: imp.esegui(kc.k.fingerprint, ["keys", "passwd", kc.k.fingerprint], () => imp.annuncia(kc.k.fingerprint, Core.tr("ui.pc_passphrase_cambiata")))
                             }
                             Pulsante {
                                 visible: kc.k.secret
-                                implicitHeight: 26; dimensione: 11; contorno: true
+                                implicitHeight: Core.alto(26); dimensione: 11; contorno: true
                                 testo: Core.tr("ui.pc_copia_sicurezza")
                                 onPremuto: imp.esegui(kc.k.fingerprint, ["keys", "backup", kc.k.fingerprint], d => imp.annuncia(kc.k.fingerprint, Core.tr("ui.pc_copia_salvata", d ? d.file : "")))
                             }
                             Pulsante {
                                 visible: kc.k.secret
-                                implicitHeight: 26; dimensione: 11
+                                implicitHeight: Core.alto(26); dimensione: 11
                                 contorno: imp.daConfermare !== "pubblica:" + kc.k.fingerprint; accento: !contorno
                                 testo: imp.daConfermare === "pubblica:" + kc.k.fingerprint ? Core.tr("ui.pc_conferma") : Core.tr("ui.pc_pubblica")
                                 onPremuto: if (imp.conferma("pubblica:" + kc.k.fingerprint)) imp.esegui(kc.k.fingerprint, ["keys", "publish", kc.k.fingerprint], () => imp.annuncia(kc.k.fingerprint, Core.tr("ui.pc_pubblicata")))
                             }
                             Pulsante {
                                 visible: !kc.k.secret && kc.k.validity !== "f" && kc.k.validity !== "u"
-                                implicitHeight: 26; dimensione: 11
+                                implicitHeight: Core.alto(26); dimensione: 11
                                 contorno: imp.daConfermare !== "certifica:" + kc.k.fingerprint; accento: !contorno
                                 testo: imp.daConfermare === "certifica:" + kc.k.fingerprint ? Core.tr("ui.pc_impronta_giusta") : Core.tr("ui.pc_certifica")
                                 onPremuto: if (imp.conferma("certifica:" + kc.k.fingerprint)) imp.esegui(kc.k.fingerprint, ["keys", "certify", kc.k.fingerprint])
                             }
                             Pulsante {
-                                implicitHeight: 26; dimensione: 11; colore: Core.c.critical
+                                implicitHeight: Core.alto(26); dimensione: 11; colore: Core.c.critical
                                 contorno: imp.daConfermare !== "elimina:" + kc.k.fingerprint; accento: !contorno
                                 testo: imp.daConfermare === "elimina:" + kc.k.fingerprint ? Core.tr(kc.k.secret ? "ui.pc_conferma_segreta" : "ui.pc_conferma") : Core.tr("ui.pc_elimina")
                                 onPremuto: if (imp.conferma("elimina:" + kc.k.fingerprint)) imp.esegui(kc.k.fingerprint, ["keys", "delete", kc.k.fingerprint].concat(kc.k.secret ? ["--secret"] : []))
@@ -338,12 +338,12 @@ Flickable {
                         Row {
                             visible: kc.k.secret
                             spacing: 8
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.pc_nuova_scadenza"); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12 }
+                            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.pc_nuova_scadenza"); color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
                             Repeater {
                                 model: ["1y", "2y", "5y", "0"]
                                 Pulsante {
                                     required property string modelData
-                                    implicitHeight: 26; dimensione: 11; contorno: true
+                                    implicitHeight: Core.alto(26); dimensione: 11; contorno: true
                                     testo: modelData === "0" ? Core.tr("ui.pc_mai") : modelData === "1y" ? Core.tr("ui.pc_un_anno") : Core.tr("ui.pc_anni", parseInt(modelData))
                                     onPremuto: imp.esegui(kc.k.fingerprint, ["keys", "expire", kc.k.fingerprint, modelData])
                                 }
@@ -362,7 +362,7 @@ Flickable {
             CampoTesto { id: nomeChiave; width: 220; etichetta: Core.tr("ui.pc_nome_completo") }
             CampoTesto { id: emailChiave; width: 260; etichetta: "Email" }
             Pulsante {
-                implicitHeight: 30; dimensione: 12; accento: true
+                implicitHeight: Core.alto(30); dimensione: 12; accento: true
                 testo: imp.inCorso === "nuovachiave" ? "…" : Core.tr("ui.pc_crea_chiave")
                 onPremuto: imp.esegui("nuovachiave", ["keys", "new", nomeChiave.testo.trim(), emailChiave.testo.trim()], () => { nomeChiave.testo = ""; emailChiave.testo = ""; imp.annuncia("nuovachiave", Core.tr("ui.pc_chiave_creata")) })
             }
@@ -374,13 +374,13 @@ Flickable {
             spacing: 10
             CampoTesto { id: cercaChiave; width: 360; etichetta: Core.tr("ui.pc_cerca_chiave"); aiuto: "nome@esempio.it · impronta" }
             Pulsante {
-                implicitHeight: 30; dimensione: 12; contorno: true
+                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                 testo: imp.inCorso === "cerca" ? "…" : Core.tr("ui.pc_cerca")
                 onPremuto: imp.esegui("cerca", ["keys", "search", cercaChiave.testo.trim()], d => imp.annuncia("cerca", Core.tr("ui.pc_importate", d ? d.imported : 0)))
             }
             CampoTesto { id: fileChiave; width: 360; etichetta: Core.tr("ui.pc_importa_file"); aiuto: "~/Scaricati/chiave.asc" }
             Pulsante {
-                implicitHeight: 30; dimensione: 12; contorno: true
+                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                 testo: imp.inCorso === "importa" ? "…" : Core.tr("ui.pc_importa")
                 onPremuto: {
                     const p = fileChiave.testo.trim().replace(/^~(?=\/)/, Quickshell.env("HOME"))
@@ -402,7 +402,7 @@ Flickable {
         Row {
             spacing: 10
             Nota { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.pc_ssh") }
-            Pulsante { implicitHeight: 26; dimensione: 11; contorno: true; testo: "SSH"; onPremuto: Core.sezione = "ssh" }
+            Pulsante { implicitHeight: Core.alto(26); dimensione: 11; contorno: true; testo: "SSH"; onPremuto: Core.sezione = "ssh" }
         }
         Item { width: 1; height: 10 }
     }

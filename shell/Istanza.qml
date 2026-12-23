@@ -56,7 +56,7 @@ Rectangle {
                 wrapMode: Text.Wrap
                 text: Core.tr("ui.istanza_testo", ist.c ? ist.c.name : "", ist.dove, ist.qui, ist.dove)
                 color: Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: 13
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
             }
             Text {
                 width: parent.width
@@ -64,7 +64,7 @@ Rectangle {
                 text: ist.conf.separable ? Core.tr("ui.istanza_aiuto_separabile", ist.dove, ist.qui, ist.qui, ist.dove)
                                           : Core.tr("ui.istanza_aiuto", ist.dove, ist.qui)
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 11
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
             }
             // ricorda la scelta per questa app
             Item {
@@ -83,14 +83,14 @@ Rectangle {
                             visible: ist.ricorda
                             text: "✓"
                             color: Core.c.background
-                            font.pixelSize: 12; font.bold: true
+                            font.pixelSize: Core.px(12, "titles"); font.bold: true
                         }
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Core.tr("ui.istanza_ricorda")
                         color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: 12
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                     }
                 }
                 MouseArea {

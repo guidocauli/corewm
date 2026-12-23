@@ -87,7 +87,7 @@ Item {
                 : fa.fine === "errore" ? fa.erroreFine
                 : fa.lavoro >= 0 ? (fa.modo === "comprimi" ? Core.tr("ui.fm_comprimi") : Core.tr("ui.fm_estrai")) + "…" : ""
             color: fa.fine === "errore" ? Core.c.critical : fa.fine === "fatto" ? Core.c.accent : Core.c.text
-            font.family: Core.fontTitoli; font.pixelSize: 15; font.letterSpacing: 1
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(15, "titles"); font.letterSpacing: 1
         }
         Coda { width: parent.width; visible: fa.fine === "" }
         Row {

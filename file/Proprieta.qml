@@ -122,14 +122,14 @@ Item {
                     elide: Text.ElideMiddle
                     text: pr.una ? pr.prima.name : Core.trN("ui.fm_n_elementi", pr.voci.length)
                     color: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: 15; font.bold: true
+                    font.family: Core.fontMono; font.pixelSize: Core.px(15, "text"); font.bold: true
                 }
                 Text {
                     width: parent.width
                     elide: Text.ElideLeft
                     text: (pr.luogo ? pr.luogo + ":" : "") + (pr.prima ? (pr.prima.path.replace(/\/[^\/]*$/, "") || "/") : "")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
             }
         }
@@ -145,7 +145,7 @@ Item {
                     required property var modelData
                     visible: modelData.id === "tag" ? pr.conTag
                              : modelData.id === "generale" || modelData.id === "permissions" || (pr.una && (modelData.id === "acl" || !pr.prima.dir))
-                    implicitHeight: 28; dimensione: 11
+                    implicitHeight: Core.alto(28); dimensione: 11
                     testo: Core.tr(modelData.t)
                     accento: pr.scheda === modelData.id
                     onPremuto: {
@@ -203,7 +203,7 @@ Item {
                             text: index === 0 ? modelData.toUpperCase() : modelData
                             color: index === 0 ? Core.c.dim_text : Core.c.text
                             font.family: index === 0 ? Core.fontTitoli : Core.fontMono
-                            font.pixelSize: index === 0 ? 10 : 12
+                            font.pixelSize: Core.px(index === 0 ? 10 : 12, index === 0 ? "titles" : "text")
                             font.letterSpacing: index === 0 ? 2 : 0
                         }
                     }
@@ -228,7 +228,7 @@ Item {
                             required property string modelData
                             required property int index
                             width: index % 4 === 0 ? 120 : 90
-                            height: 26
+                            height: Core.alto(26)
                             readonly property bool casella: modelData.indexOf(":") > 0
                             readonly property int chi: casella ? Number(modelData[0]) : 0
                             readonly property int quale: casella ? Number(modelData.slice(2)) : 0
@@ -237,7 +237,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: parent.modelData ? Core.tr(parent.modelData).toUpperCase() : ""
                                 color: Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
                             }
                             Rectangle {
                                 visible: parent.casella
@@ -279,11 +279,11 @@ Item {
                             Text {
                                 text: Core.tr("ui.fm_ricorsivo")
                                 color: Core.c.text
-                                font.family: Core.fontMono; font.pixelSize: 12
+                                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                             }
                         }
                         Pulsante {
-                            implicitHeight: 30; dimensione: 11
+                            implicitHeight: Core.alto(30); dimensione: 11
                             accento: pr.modo !== pr.modoIniziale || pr.ricorsivo
                             testo: Core.tr("ui.fm_applica")
                             onPremuto: pr.applicaModo()
@@ -295,7 +295,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_permessi_aiuto")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 10
+                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                 }
             }
 
@@ -319,7 +319,7 @@ Item {
                             id: testoAcl
                             text: pr.erroreAcl || pr.acl || Core.tr("ui.fm_calcolo")
                             color: pr.erroreAcl ? Core.c.critical : Core.c.text
-                            font.family: Core.fontMono; font.pixelSize: 12
+                            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                         }
                     }
                 }
@@ -333,14 +333,14 @@ Item {
                     }
                     Pulsante {
                         anchors.top: parent.top; anchors.topMargin: 20
-                        implicitHeight: 32; dimensione: 11
+                        implicitHeight: Core.alto(32); dimensione: 11
                         testo: Core.tr("ui.fm_aggiungi")
                         onPremuto: Core.richiesta("setacl", { place: pr.luogo, path: pr.prima.path, entry: voceAcl.testo, recursive: pr.ricorsivo },
                             () => { voceAcl.testo = ""; pr.caricaAcl() }, e => pr.erroreAcl = e)
                     }
                     Pulsante {
                         anchors.top: parent.top; anchors.topMargin: 20
-                        implicitHeight: 32; dimensione: 11
+                        implicitHeight: Core.alto(32); dimensione: 11
                         colore: Core.c.critical
                         testo: Core.tr("ui.fm_togli")
                         onPremuto: Core.richiesta("setacl", { place: pr.luogo, path: pr.prima.path, entry: "-x:" + voceAcl.testo.replace(/:[rwxX-]*$/, ""), recursive: pr.ricorsivo },
@@ -360,7 +360,7 @@ Item {
                         model: ["md5", "sha1", "sha256", "sha512"]
                         Pulsante {
                             required property string modelData
-                            implicitHeight: 28; dimensione: 11
+                            implicitHeight: Core.alto(28); dimensione: 11
                             testo: modelData.toUpperCase()
                             accento: pr.algoritmo === modelData && (pr.somma !== "" || pr.calcolo)
                             onPremuto: pr.calcola(modelData)
@@ -379,7 +379,7 @@ Item {
                         wrapMode: Text.WrapAnywhere
                         text: pr.calcolo ? Core.tr("ui.fm_calcolo") : (pr.somma || Core.tr("ui.fm_scegli_algoritmo"))
                         color: pr.somma ? Core.c.text : Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 12
+                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     }
                 }
                 Row {
@@ -391,7 +391,7 @@ Item {
                     }
                     Pulsante {
                         anchors.top: parent.top; anchors.topMargin: 20
-                        implicitHeight: 32; dimensione: 11
+                        implicitHeight: Core.alto(32); dimensione: 11
                         enabled: pr.somma !== ""
                         testo: Core.tr("ui.fm_copia")
                         onPremuto: Core.copiaTesto(pr.somma)
@@ -401,7 +401,7 @@ Item {
                     visible: confronto.testo.trim() !== "" && pr.somma !== ""
                     text: confronto.testo.trim().toLowerCase() === pr.somma ? "✓ " + Core.tr("ui.fm_coincide") : "✕ " + Core.tr("ui.fm_non_coincide")
                     color: confronto.testo.trim().toLowerCase() === pr.somma ? Core.c.accent : Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: 12; font.bold: true
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); font.bold: true
                 }
             }
             // --- tag (Core:Index) ---
@@ -430,7 +430,7 @@ Item {
                                    + (d.lang ? "  ·  " + d.lang : "") + (d.title ? "\n" + d.title : "")
                         }
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                     // gruppi di tag: utente, automatici, argomenti, nascosti
                     Repeater {
@@ -446,7 +446,7 @@ Item {
                             Text {
                                 text: Core.tr(gruppoTag.modelData.t).toUpperCase()
                                 color: Core.c.dim_text
-                                font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
                             }
                             Flow {
                                 width: parent.width
@@ -460,7 +460,7 @@ Item {
                                         readonly property color tinta: gruppoTag.modelData.tipo === "user" ? Core.c.accent
                                             : gruppoTag.modelData.tipo === "topic" ? Core.c.maintenance : Core.c.text
                                         width: nomeChip.implicitWidth + azioneChip.implicitWidth + 22
-                                        height: 24; radius: 3
+                                        height: Core.alto(24); radius: 3
                                         color: Core.alfa(chip.tinta, nascosto ? 0.04 : 0.12)
                                         border.width: 1
                                         border.color: Core.alfa(chip.tinta, nascosto ? 0.25 : 0.6)
@@ -469,7 +469,7 @@ Item {
                                             x: 8; anchors.verticalCenter: parent.verticalCenter
                                             text: "#" + chip.modelData.tag
                                             color: chip.nascosto ? Core.c.dim_text : chip.tinta
-                                            font.family: Core.fontMono; font.pixelSize: 11
+                                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                                             font.strikeout: chip.nascosto
                                         }
                                         Text {
@@ -477,7 +477,7 @@ Item {
                                             anchors { left: nomeChip.right; leftMargin: 6; verticalCenter: parent.verticalCenter }
                                             text: chip.nascosto ? "↺" : "✕"
                                             color: areaChip.containsMouse ? (chip.nascosto ? Core.c.accent : Core.c.critical) : Core.c.dim_text
-                                            font.pixelSize: 11
+                                            font.pixelSize: Core.px(11, "titles")
                                             MouseArea {
                                                 id: areaChip
                                                 anchors { fill: parent; margins: -5 }
@@ -504,7 +504,7 @@ Item {
                         Pulsante {
                             id: aggiungiTag
                             anchors.top: parent.top; anchors.topMargin: 20
-                            implicitHeight: 32; dimensione: 11; accento: true
+                            implicitHeight: Core.alto(32); dimensione: 11; accento: true
                             testo: Core.tr("ui.fm_app_aggiungi")
                             onPremuto: { pr.tagFatto("tag-add", nuovoTag.testo); nuovoTag.testo = "" }
                         }
@@ -512,7 +512,7 @@ Item {
                             id: togliTag
                             visible: !pr.una
                             anchors.top: parent.top; anchors.topMargin: 20
-                            implicitHeight: 32; dimensione: 11
+                            implicitHeight: Core.alto(32); dimensione: 11
                             testo: Core.tr("ui.fm_app_togli")
                             onPremuto: { pr.tagFatto("tag-remove", nuovoTag.testo); nuovoTag.testo = "" }
                         }
@@ -528,7 +528,7 @@ Item {
                                 required property var modelData
                                 text: "#" + modelData.tag + " (" + modelData.count + ")"
                                 color: areaSugg.containsMouse ? Core.c.accent : Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: 11
+                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                                 MouseArea {
                                     id: areaSugg
                                     anchors.fill: parent
@@ -549,14 +549,14 @@ Item {
                         wrapMode: Text.Wrap
                         text: Core.tr("ui.fm_tag_aiuto")
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 10
+                        font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                     }
                     // parole più usate
                     Text {
                         visible: !!pr.infoIndice && pr.infoIndice.words.length > 0
                         text: Core.tr("ui.fm_tag_parole").toUpperCase()
                         color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
                     }
                     Text {
                         visible: !!pr.infoIndice && pr.infoIndice.words.length > 0
@@ -564,7 +564,7 @@ Item {
                         wrapMode: Text.Wrap
                         text: !pr.infoIndice ? "" : pr.infoIndice.words.map(w => w.word + "\u00a0" + w.count).join("   ·   ")
                         color: Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                 }
             }
@@ -572,7 +572,7 @@ Item {
         Row {
             id: piede
             anchors { right: parent.right; bottom: parent.bottom; margins: 16 }
-            Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.chiudi"); accento: true; onPremuto: pr.chiudi() }
+            Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.chiudi"); accento: true; onPremuto: pr.chiudi() }
         }
     }
 }

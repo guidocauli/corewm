@@ -325,7 +325,7 @@ Rectangle {
         for (const r of (elenco.model || [])) m = Math.max(m, misuraTitolo.advanceWidth(r.title || ""))
         return Math.max(340, Math.min(Math.max(340, width / 2 - raggioEst - distacco - 20), Math.ceil(m) + 100))
     }
-    FontMetrics { id: misuraTitolo; font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold }
+    FontMetrics { id: misuraTitolo; font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(16, "menu", "titles"); font.weight: Font.Bold }
     // sottomenu aperto nello spicchio ("recenti" in File); "" nessuno
     property string sottomenu: ""
     // dissolvenza delle righe: cambiando spicchio compaiono piano; entrando o
@@ -405,13 +405,13 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatDateTime(orologio.date, "hh:mm")
                     color: Core.c.critical
-                    font.family: Core.fontTitoli; font.pixelSize: 26; font.weight: Font.Bold
+                    font.family: Core.fam("menu", "titles"); font.pixelSize: Math.min(28, Core.px(26, "menu", "titles")); font.weight: Font.Bold
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: orologio.date.toLocaleDateString(Qt.locale(Core.lingua), "ddd d MMM").toUpperCase()
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 12
+                    font.family: Core.fam("menu", "titles"); font.pixelSize: Math.min(13, Core.px(12, "menu", "titles"))
                 }
             }
             // etichette
@@ -449,14 +449,15 @@ Rectangle {
                         minimumPixelSize: 9
                         text: Core.tr(anello.spicchi[index].key)
                         color: parent.attivo ? Core.c.background : Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: parent.icona !== "" ? 11 : 15; font.weight: Font.Bold
+                        // l'esagono ha una misura fissa: qui il testo cresce poco
+                        font.family: Core.fam("menu", "titles"); font.pixelSize: Math.min(parent.icona !== "" ? 12 : 17, Core.px(parent.icona !== "" ? 11 : 15, "menu", "titles")); font.weight: Font.Bold
                         font.letterSpacing: 1
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: anello.spicchi[index].tasto
                         color: parent.attivo ? Core.c.background : Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fam("menu", "text"); font.pixelSize: Math.min(12, Core.px(11, "menu", "text"))
                     }
                 }
             }
@@ -530,7 +531,7 @@ Rectangle {
                 required property var modelData
                 required property int index
                 readonly property bool attiva: ListView.isCurrentItem
-                width: anello.largElenco; height: 52
+                width: anello.largElenco; height: Core.alto(52, "menu")
 
                 Shape {
                     anchors.fill: parent
@@ -593,7 +594,7 @@ Rectangle {
                         elide: Text.ElideRight
                         text: riga.modelData.title
                         color: riga.attiva ? Core.c.background : (riga.modelData.pericolo ? Core.c.critical : Core.c.text)
-                        font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold
+                        font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(16, "menu", "titles"); font.weight: Font.Bold
                     }
                     Text {
                         id: dettaglio
@@ -602,7 +603,7 @@ Rectangle {
                         elide: Text.ElideMiddle
                         text: riga.modelData.dettaglio || ""
                         color: riga.attiva ? Core.c.background : Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(11, "menu", "text")
                     }
                     Rectangle {
                         visible: riga.modelData.value >= 0
@@ -712,7 +713,7 @@ Rectangle {
                         anchors.centerIn: parent
                         text: String(cellaDock.modelData.title || "?").replace(/^[‹+\s]+/, "").charAt(0).toUpperCase()
                         color: cellaDock.attiva ? Core.c.background : Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: 22; font.weight: Font.Bold
+                        font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(22, "menu", "titles"); font.weight: Font.Bold
                     }
                     // valore: una barra sottile in basso
                     Rectangle {
@@ -762,7 +763,7 @@ Rectangle {
             visible: velo > 0.01 && mostrata !== null
             opacity: velo * lampo * barraDock.opacity
             width: Math.max(testoDock.implicitWidth, dettaglioDock.implicitWidth) + 28
-            height: dettaglioDock.text ? 46 : 30
+            height: Core.alto(dettaglioDock.text ? 46 : 30, "menu")
             x: Math.max(8, Math.min(anello.width - width - 8, centro - width / 2))
             y: anello.versoAlto ? barraDock.y - height - 4 : barraDock.y + barraDock.height + 4
             smusso: 7
@@ -785,7 +786,7 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: etichettaDock.mostrata ? etichettaDock.mostrata.title : ""
                     color: etichettaDock.mostrata && etichettaDock.mostrata.pericolo ? Core.c.critical : Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: 14; font.weight: Font.Bold
+                    font.family: Core.fam("menu", "titles"); font.pixelSize: Core.px(14, "menu", "titles"); font.weight: Font.Bold
                 }
                 Text {
                     id: dettaglioDock
@@ -793,7 +794,7 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: etichettaDock.mostrata ? (etichettaDock.mostrata.dettaglio || "") : ""
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(11, "menu", "text")
                 }
             }
         }
@@ -807,14 +808,14 @@ Rectangle {
                  : Core.tr("ui.nessun_risultato")
             width: anello.largElenco; wrapMode: Text.WordWrap
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(12, "menu", "text")
         }
 
         // --- ricerca ---
         Smussato {
             id: campoRicerca
             x: anello.cx - width / 2; y: anello.cimaRicerca
-            width: 420; height: 38
+            width: 420; height: Core.alto(38, "menu")
             riempimento: Core.c.surface
             linea: ricerca.activeFocus ? Core.c.accent : Core.c.inactive_line
             smusso: 8
@@ -824,7 +825,7 @@ Rectangle {
                 verticalAlignment: TextInput.AlignVCenter
                 color: Core.c.text
                 selectionColor: Core.alfa(Core.c.accent, 0.4)
-                font.family: Core.fontMono; font.pixelSize: 14
+                font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(14, "menu", "text")
                 clip: true
                 onTextChanged: elenco.currentIndex = 0
 
@@ -894,13 +895,13 @@ Rectangle {
         }
         Text {
             anchors.horizontalCenter: campoRicerca.horizontalCenter
-            y: campoRicerca.y + 46
+            y: campoRicerca.y + campoRicerca.height + 8
             // con uno spicchio scelto: che cosa fa il suo clic
             text: anello.scelto >= 0 && !ricerca.text
                   ? Core.tr("ui.spicchio_clic", Core.tr("ui.azione_" + anello.spicchi[anello.scelto].id))
                   : Core.tr("ui.anello_suggerimento")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fam("menu", "text"); font.pixelSize: Core.px(11, "menu", "text")
         }
     }
 

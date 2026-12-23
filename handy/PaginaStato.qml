@@ -24,7 +24,7 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.avvisoTesti
             color: Core.c.maintenance
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
 
         // --- preparazione -------------------------------------------------------
@@ -34,7 +34,7 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: Core.tr("ui.hd_preparazione_aiuto")
             color: Core.c.text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
         Row {
             visible: !Core.pronto || Core.inPreparazione
@@ -64,7 +64,7 @@ Flickable {
                     wrapMode: Text.WrapAnywhere
                     text: Core.registroPreparazione
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
             }
         }
@@ -86,7 +86,7 @@ Flickable {
                   + (pag.v.listening ? "  ·  " + Core.tr("ui.hd_in_ascolto") : "")
                   + (pag.v.last_action ? "  ·  " + Core.tr("ui.hd_ultima", Core.nomeGesto(pag.v.last_action), pag.v.last_action_ago) : "")
             color: pag.fresco && pag.v.listening ? Core.c.accent : Core.c.text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
         // perché un gesto visto non fa l'azione: non in ascolto, gesto senza
         // azione (o spento), azione non riuscita
@@ -104,14 +104,14 @@ Flickable {
             width: col.width; wrapMode: Text.WordWrap
             text: motivo
             color: Core.c.maintenance
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
         // registrazione per la diagnosi: i punti delle mani, non le immagini
         Row {
             visible: Core.acceso
             spacing: 10
             Pulsante {
-                implicitHeight: 28; dimensione: 11
+                implicitHeight: Core.alto(28); dimensione: 11
                 enabled: !Core.registrando
                 testo: Core.tr(Core.registrando ? "ui.hd_registrando" : "ui.hd_registra")
                 onPremuto: Core.registra(15)
@@ -121,7 +121,7 @@ Flickable {
                 visible: Core.faseRegistra === ""
                 text: Core.fileRegistrazione ? Core.tr("ui.hd_registrato", Core.fileRegistrazione) : Core.tr("ui.hd_registra_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             // il conto alla rovescia, in grande
             Text {
@@ -129,7 +129,7 @@ Flickable {
                 visible: Core.faseRegistra !== ""
                 text: Core.tr(Core.faseRegistra === "prepara" ? "ui.hd_registra_preparati" : "ui.hd_registra_resta", Core.contoRegistra)
                 color: Core.faseRegistra === "registra" ? Core.c.accent : Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 18
+                font.family: Core.fontMono; font.pixelSize: Core.px(18, "text")
             }
         }
         Text {
@@ -138,7 +138,7 @@ Flickable {
                   + (pag.v.read_failures ? "  ·  " + Core.tr("ui.hd_letture_fallite", pag.v.read_failures, pag.v.reopens) : "")
                   + (pag.v.tracking_resets ? "  ·  " + Core.tr("ui.hd_reset_tracciamento", pag.v.tracking_resets) : "")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
 
         // --- webcam e anteprima ------------------------------------------------------
@@ -146,13 +146,13 @@ Flickable {
         Row {
             spacing: 10
             Tendina {
-                width: 340; height: 32
+                width: 340; height: Core.alto(32)
                 voci: Core.webcam.length ? Core.webcam : [{ id: String(Core.conf.gesti.camera), text: String(Core.conf.gesti.camera) }]
                 valore: String(Core.conf.gesti.camera)
                 vuoto: Core.tr("ui.hd_nessuna_webcam")
                 onScelto: id => Core.imposta("gesti", "camera", id)
             }
-            Pulsante { implicitHeight: 32; dimensione: 11; testo: Core.tr("ui.hd_cerca_webcam"); onPremuto: Core.cercaWebcam() }
+            Pulsante { implicitHeight: Core.alto(32); dimensione: 11; testo: Core.tr("ui.hd_cerca_webcam"); onPremuto: Core.cercaWebcam() }
         }
         // perché manca o non si legge: permessi, telecamere MIPI, nessun nodo
         Repeater {
@@ -162,7 +162,7 @@ Flickable {
                 width: col.width; wrapMode: Text.WordWrap
                 text: Core.tr("ui.hd_consiglio_" + modelData)
                 color: modelData === "perm" || Core.webcam.length === 0 ? Core.c.maintenance : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
         }
         // la webcam integrata accesa o spenta dal firmware: dipende dal modello
@@ -176,13 +176,13 @@ Flickable {
                                 Core.tr(Core.potenza.on ? "ui.hd_power_on" : "ui.hd_power_off"))
                       : Core.tr("ui.hd_power_modulo")
                 color: Core.potenza.on ? Core.c.text : Core.c.maintenance
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             Row {
                 spacing: 10
                 visible: !!Core.potenza.backend
                 Pulsante {
-                    implicitHeight: 30; dimensione: 11
+                    implicitHeight: Core.alto(30); dimensione: 11
                     enabled: !!Core.potenza.writable
                     testo: Core.tr(Core.potenza.on ? "ui.hd_power_spegni" : "ui.hd_power_accendi")
                     onPremuto: Core.webcamIntegrata(!Core.potenza.on)
@@ -199,7 +199,7 @@ Flickable {
                 spacing: 10
                 visible: (!!Core.potenza.backend && !Core.potenza.writable) || !!Core.potenza.module
                 Pulsante {
-                    implicitHeight: 30; dimensione: 11
+                    implicitHeight: Core.alto(30); dimensione: 11
                     testo: Core.tr("ui.hd_power_permesso")
                     onPremuto: Core.permessoWebcam()
                 }
@@ -207,7 +207,7 @@ Flickable {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "sudo corewm-handy power rule"
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
             }
             Text {
@@ -215,14 +215,14 @@ Flickable {
                 width: parent.width; wrapMode: Text.WordWrap
                 text: Core.tr("ui.hd_power_permesso_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             Text {
                 visible: Core.erroreWebcam !== ""
                 width: parent.width; wrapMode: Text.WordWrap
                 text: Core.tr("ui.hd_power_errore", Core.erroreWebcam)
                 color: Core.c.maintenance
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
         }
         Interruttore {
@@ -254,7 +254,7 @@ Flickable {
                     text: Core.faseRegistra === "prepara" ? Core.tr("ui.hd_registra_preparati", Core.contoRegistra)
                                                           : "● " + Core.contoRegistra + " s"
                     color: Core.faseRegistra === "registra" ? Core.c.accent : Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 16
+                    font.family: Core.fontMono; font.pixelSize: Core.px(16, "text")
                 }
             }
             Image {
@@ -282,7 +282,7 @@ Flickable {
             text: Core.tr("ui.hd_come_testo")
             color: Core.c.text
             lineHeight: 1.3
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
     }
 }

@@ -165,7 +165,7 @@ Item {
             delegate: Smussato {
                 id: vs
                 required property var modelData
-                width: elenco.width; height: 44
+                width: elenco.width; height: Core.alto(44)
                 smusso: 6
                 riempimento: pag.scelto === modelData.name ? Core.alfa(Core.c.accent, 0.2) : Core.c.surface
                 linea: modelData.running > 0 ? Core.c.accent : Core.c.inactive_line
@@ -174,7 +174,7 @@ Item {
                     width: parent.width - 20; elide: Text.ElideRight
                     text: (vs.modelData.running > 0 ? "▶ " : "") + vs.modelData.name
                     color: vs.modelData.running > 0 ? Core.c.accent : Core.c.text
-                    font.family: Core.fontTitoli; font.pixelSize: 13; font.bold: true
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles"); font.bold: true
                 }
                 Text {
                     x: 10; y: 24
@@ -184,7 +184,7 @@ Item {
                            vs.modelData.autostart ? Core.tr("ui.mo_sc_avvio") : "", vs.modelData.shortcut || "",
                            vs.modelData.output ? "⎚ " + vs.modelData.output : ""].filter(x => x).join(" · ")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 10
+                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                 }
                 MouseArea { anchors.fill: parent; onClicked: pag.apri(vs.modelData.name) }
             }
@@ -192,9 +192,9 @@ Item {
         Flow {
             width: parent.width
             spacing: 6
-            Pulsante { implicitHeight: 28; dimensione: 11; testo: Core.tr("ui.mo_sc_nuovo"); onPremuto: pag.nuovo() }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; testo: Core.tr("ui.mo_sc_nuovo"); onPremuto: pag.nuovo() }
             Pulsante {
-                implicitHeight: 28; dimensione: 11
+                implicitHeight: Core.alto(28); dimensione: 11
                 testo: Core.tr("ui.mo_sc_da_attuale")
                 onPremuto: {
                     let n = Core.tr("ui.mo_sc_disposizione"), k = 2
@@ -208,9 +208,9 @@ Item {
             spacing: 6
             readonly property var s: Core.scenari.find(x => x.name === pag.scelto) || null
             opacity: s ? 1 : 0.4
-            Pulsante { implicitHeight: 28; dimensione: 11; accento: true; testo: Core.tr("ui.mo_sc_avvia"); onPremuto: if (pag.scelto) Core.esegui(["scenario", pag.scelto], () => Core.caricaScenari()) }
-            Pulsante { implicitHeight: 28; dimensione: 11; testo: Core.tr("ui.mo_sc_passa"); onPremuto: if (pag.scelto) Core.esegui(["scenario-switch", pag.scelto], () => Core.caricaScenari()) }
-            Pulsante { implicitHeight: 28; dimensione: 11; colore: Core.c.critical; contorno: true; testo: Core.tr("ui.mo_sc_termina"); onPremuto: if (pag.scelto) Core.esegui(["scenario-stop", pag.scelto], () => Core.caricaScenari()) }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; accento: true; testo: Core.tr("ui.mo_sc_avvia"); onPremuto: if (pag.scelto) Core.esegui(["scenario", pag.scelto], () => Core.caricaScenari()) }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; testo: Core.tr("ui.mo_sc_passa"); onPremuto: if (pag.scelto) Core.esegui(["scenario-switch", pag.scelto], () => Core.caricaScenari()) }
+            Pulsante { implicitHeight: Core.alto(28); dimensione: 11; colore: Core.c.critical; contorno: true; testo: Core.tr("ui.mo_sc_termina"); onPremuto: if (pag.scelto) Core.esegui(["scenario-stop", pag.scelto], () => Core.caricaScenari()) }
         }
     }
     // dopo «dalla disposizione attuale»: si apre quando l'elenco è aggiornato
@@ -222,7 +222,7 @@ Item {
         visible: !pag.bozza
         text: Core.tr("ui.mo_sc_scegli")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
     }
     Flickable {
         BarraScorrimento {}
@@ -268,7 +268,7 @@ Item {
                 }
                 Column {
                     spacing: 5
-                    Text { text: Core.tr("ui.mo_sc_al_monitor"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                    Text { text: Core.tr("ui.mo_sc_al_monitor"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                     Tendina {
                         width: 220; latoIcona: 0
                         valore: pag.bozza ? pag.bozza.output : ""
@@ -281,13 +281,13 @@ Item {
             // --- mappa: monitor e spazio ---
             Row {
                 spacing: 6
-                Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.mo_sc_spazio"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.mo_sc_spazio"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                 Repeater {
                     model: 7
                     Pulsante {
                         required property int index
                         readonly property int n: (pag.bozza ? pag.bozza.steps : []).filter(s => parseInt(s.workspace) === index + 1).length
-                        implicitHeight: 26; implicitWidth: 52; dimensione: 11
+                        implicitHeight: Core.alto(26); implicitWidth: 52; dimensione: 11
                         accento: pag.spazio === index + 1
                         testo: (index + 1) + (n ? " · " + n : "")
                         onPremuto: pag.spazio = index + 1
@@ -304,10 +304,10 @@ Item {
             Row {
                 spacing: 6
                 Titoletto { width: 120; testo: "ui.mo_sc_passi_titolo" }
-                Pulsante { implicitHeight: 26; dimensione: 11; testo: "+ " + Core.tr("ui.mo_sc_tipo_app"); onPremuto: pag.aggiungiPasso("app") }
-                Pulsante { implicitHeight: 26; dimensione: 11; testo: "+ " + Core.tr("ui.mo_sc_tipo_host"); onPremuto: pag.aggiungiPasso("host") }
-                Pulsante { implicitHeight: 26; dimensione: 11; testo: "+ " + Core.tr("ui.mo_sc_tipo_comando"); onPremuto: pag.aggiungiPasso("command") }
-                Pulsante { implicitHeight: 26; dimensione: 11; testo: "+ " + Core.tr("ui.mo_sc_tipo_pausa"); onPremuto: pag.aggiungiPasso("pause") }
+                Pulsante { implicitHeight: Core.alto(26); dimensione: 11; testo: "+ " + Core.tr("ui.mo_sc_tipo_app"); onPremuto: pag.aggiungiPasso("app") }
+                Pulsante { implicitHeight: Core.alto(26); dimensione: 11; testo: "+ " + Core.tr("ui.mo_sc_tipo_host"); onPremuto: pag.aggiungiPasso("host") }
+                Pulsante { implicitHeight: Core.alto(26); dimensione: 11; testo: "+ " + Core.tr("ui.mo_sc_tipo_comando"); onPremuto: pag.aggiungiPasso("command") }
+                Pulsante { implicitHeight: Core.alto(26); dimensione: 11; testo: "+ " + Core.tr("ui.mo_sc_tipo_pausa"); onPremuto: pag.aggiungiPasso("pause") }
             }
             Repeater {
                 model: pag.bozza ? pag.bozza.steps : []
@@ -316,7 +316,7 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property var q: pag.scomponi(modelData.placement)
-                    width: colEd.width; height: 32
+                    width: colEd.width; height: Core.alto(32)
                     smusso: 5
                     riempimento: pag.passo === index ? Core.alfa(Core.c.accent, 0.18) : Core.c.surface
                     linea: pag.passo === index ? Core.c.accent : Core.c.inactive_line
@@ -325,7 +325,7 @@ Item {
                         width: parent.width - 330; elide: Text.ElideRight
                         text: (rp.index + 1) + ".  " + pag.titolo(rp.modelData)
                         color: Core.c.text
-                        font.family: Core.fontMono; font.pixelSize: 12
+                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     }
                     Text {
                         anchors { right: comandiRiga.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
@@ -333,16 +333,16 @@ Item {
                                rp.q.monitor || "", Core.tr("ui.mo_sc_modo_" + rp.q.modo),
                                rp.modelData.wait && rp.modelData.wait !== "seconds" ? Core.tr("ui.mo_sc_attende", Core.tr("ui.mo_sc_att_" + rp.modelData.wait)) : ""].filter(x => x).join(" · ")
                         color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 10
+                        font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                     }
                     MouseArea { anchors.fill: parent; onClicked: { pag.passo = rp.index; const w = parseInt(rp.modelData.workspace); if (w > 0) pag.spazio = w } }
                     Row {
                         id: comandiRiga
                         anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                         spacing: 4
-                        Pulsante { implicitHeight: 24; implicitWidth: 30; dimensione: 11; testo: "↑"; onPremuto: pag.sposta(rp.index, -1) }
-                        Pulsante { implicitHeight: 24; implicitWidth: 30; dimensione: 11; testo: "↓"; onPremuto: pag.sposta(rp.index, 1) }
-                        Pulsante { implicitHeight: 24; implicitWidth: 30; dimensione: 11; colore: Core.c.critical; testo: "✕"; onPremuto: pag.togli(rp.index) }
+                        Pulsante { implicitHeight: Core.alto(24); implicitWidth: 30; dimensione: 11; testo: "↑"; onPremuto: pag.sposta(rp.index, -1) }
+                        Pulsante { implicitHeight: Core.alto(24); implicitWidth: 30; dimensione: 11; testo: "↓"; onPremuto: pag.sposta(rp.index, 1) }
+                        Pulsante { implicitHeight: Core.alto(24); implicitWidth: 30; dimensione: 11; colore: Core.c.critical; testo: "✕"; onPremuto: pag.togli(rp.index) }
                     }
                 }
             }
@@ -360,11 +360,11 @@ Item {
         anchors { left: editor.left; bottom: parent.bottom }
         spacing: 8
         visible: !!pag.bozza
-        Pulsante { implicitHeight: 30; dimensione: 12; accento: pag.modificata; testo: Core.tr("ui.mo_salva"); onPremuto: pag.salva() }
-        Pulsante { implicitHeight: 30; dimensione: 12; testo: Core.tr("ui.mo_sc_salva_prova"); onPremuto: pag.salva(() => Core.esegui(["scenario", pag.bozza.name], () => Core.caricaScenari())) }
-        Pulsante { implicitHeight: 30; dimensione: 12; contorno: true; testo: Core.tr("ui.mo_sc_annulla"); onPremuto: if (pag.nomeOriginale) pag.apri(pag.nomeOriginale); else pag.bozza = null }
+        Pulsante { implicitHeight: Core.alto(30); dimensione: 12; accento: pag.modificata; testo: Core.tr("ui.mo_salva"); onPremuto: pag.salva() }
+        Pulsante { implicitHeight: Core.alto(30); dimensione: 12; testo: Core.tr("ui.mo_sc_salva_prova"); onPremuto: pag.salva(() => Core.esegui(["scenario", pag.bozza.name], () => Core.caricaScenari())) }
+        Pulsante { implicitHeight: Core.alto(30); dimensione: 12; contorno: true; testo: Core.tr("ui.mo_sc_annulla"); onPremuto: if (pag.nomeOriginale) pag.apri(pag.nomeOriginale); else pag.bozza = null }
         Pulsante {
-            implicitHeight: 30; dimensione: 12
+            implicitHeight: Core.alto(30); dimensione: 12
             visible: !!pag.bozza && pag.bozza.local && pag.nomeOriginale !== ""
             colore: Core.c.critical; contorno: true
             testo: Core.tr("ui.mo_sc_elimina")
@@ -375,7 +375,7 @@ Item {
             visible: !!pag.bozza && !pag.bozza.local && pag.nomeOriginale !== ""
             text: Core.tr("ui.mo_sc_scritto_a_mano")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 10
+            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
         }
     }
 }

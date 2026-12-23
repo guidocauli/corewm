@@ -15,7 +15,7 @@ Item {
     property real fattore: 1
     property string unita: ""
     signal cambiato(real v)
-    implicitHeight: 46
+    implicitHeight: Core.alto(46)
     activeFocusOnTab: true
 
     function imposta(v) {
@@ -31,18 +31,18 @@ Item {
         id: nome
         text: r.etichetta
         color: r.activeFocus ? Core.c.accent : Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 1
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
     }
     Text {
         anchors { right: parent.right; baseline: nome.baseline }
         text: (r.valore * r.fattore).toFixed(r.decimali) + r.unita
         color: Core.c.text
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
     }
     Item {
         id: traccia
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 22
+        height: Core.alto(22)
         readonly property real frazione: r.massimo > r.minimo ? (r.valore - r.minimo) / (r.massimo - r.minimo) : 0
         Rectangle {
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
@@ -57,7 +57,7 @@ Item {
         }
         Rectangle {
             id: maniglia
-            width: 12; height: 18
+            width: 12; height: Core.alto(18)
             anchors.verticalCenter: parent.verticalCenter
             x: traccia.frazione * (traccia.width - width)
             color: area.pressed || r.activeFocus ? Core.c.accent : Core.c.text

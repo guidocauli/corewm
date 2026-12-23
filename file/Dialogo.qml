@@ -104,7 +104,7 @@ Item {
             Text {
                 text: d.titolo.toUpperCase()
                 color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
             }
             Text {
                 visible: d.testo !== ""
@@ -112,7 +112,7 @@ Item {
                 wrapMode: Text.Wrap
                 text: d.testo
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             Text {
                 visible: d.nomi.length > 0
@@ -122,7 +122,7 @@ Item {
                 elide: Text.ElideRight
                 text: d.nomi.slice(0, 12).join("\n") + (d.nomi.length > 12 ? "\n…" : "")
                 color: Core.c.maintenance
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             CampoTesto {
                 id: campoTesto
@@ -138,7 +138,7 @@ Item {
                     model: d.bottoni.slice().reverse()
                     Pulsante {
                         required property var modelData
-                        implicitHeight: 32; dimensione: 12
+                        implicitHeight: Core.alto(32); dimensione: 12
                         testo: modelData.text
                         accento: !!modelData.accent
                         colore: modelData.pericolo ? Core.c.critical : Core.c.accent

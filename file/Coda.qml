@@ -34,7 +34,7 @@ Column {
             id: riga
             required property var modelData
             width: coda.width
-            height: 44
+            height: Core.alto(44)
             smusso: 6
             readonly property var a: modelData.progress
             readonly property real frazione: a.bytes_total > 0 ? a.bytes_done / a.bytes_total : (a.total > 0 ? a.done / a.total : 0)
@@ -56,7 +56,7 @@ Column {
                 elide: Text.ElideMiddle
                 text: riga.modelData.description
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             Text {
                 x: 12; y: 22
@@ -81,11 +81,11 @@ Column {
                     return t
                 }
                 color: riga.errore ? Core.c.critical : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 10
+                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
             }
             Pulsante {
                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                implicitHeight: 26; dimensione: 10
+                implicitHeight: Core.alto(26); dimensione: 10
                 testo: riga.corre ? Core.tr("ui.annulla") : Core.tr("ui.fm_togli")
                 colore: riga.corre ? Core.c.critical : Core.c.accent
                 onPremuto: riga.corre ? Core.annullaLavoro(riga.modelData.id) : Core.togliLavoro(riga.modelData.id)

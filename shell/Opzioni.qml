@@ -109,13 +109,13 @@ FloatingWindow {
     // --- pezzi riusati ---------------------------------------------------------
     component Titolo: Text {
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2
     }
     component Aiuto: Text {
         width: parent ? parent.width : 0
         wrapMode: Text.WordWrap
         color: Core.alfa(Core.c.dim_text, 0.8)
-        font.family: Core.fontMono; font.pixelSize: 10
+        font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
     }
     component Campo: Smussato {
         id: cornice
@@ -125,7 +125,7 @@ FloatingWindow {
         property bool errore: false
         signal invio()
         signal modificato()
-        height: 34; smusso: 7
+        height: Core.alto(34); smusso: 7
         riempimento: Core.c.surface
         linea: errore ? Core.c.critical : (dentro.activeFocus ? Core.c.accent : Core.c.inactive_line)
         TextInput {
@@ -134,7 +134,7 @@ FloatingWindow {
             verticalAlignment: TextInput.AlignVCenter
             color: Core.c.text
             selectionColor: Core.alfa(Core.c.accent, 0.4)
-            font.family: Core.fontMono; font.pixelSize: 13
+            font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
             clip: true
             activeFocusOnTab: true
             Keys.onReturnPressed: cornice.invio()
@@ -150,7 +150,7 @@ FloatingWindow {
     }
     // scelta a gettoni: piccoli pulsanti, uno acceso
     component Gettone: Pulsante {
-        implicitHeight: 26
+        implicitHeight: Core.alto(26)
         dimensione: 12
     }
 
@@ -169,21 +169,21 @@ FloatingWindow {
         Item {
             id: anteprima
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20; topMargin: 16 }
-            height: 46
+            height: Core.alto(46)
             Text {
                 id: titoloAnteprima
                 text: Core.tr("ui.opz_anteprima")
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
             }
             Rectangle {
                 anchors { left: parent.left; right: parent.right; top: titoloAnteprima.bottom; topMargin: 4 }
-                height: 26
+                height: Core.alto(26)
                 color: Core.c.surface
                 border.width: opzioni.statoAnteprima || opzioni.colore ? 2 : 1
                 border.color: opzioni.statoAnteprima || opzioni.colore ? opzioni.coloreAnteprima : Core.c.inactive_line
                 Etichetta {
-                    x: 0; y: 0; height: 26
+                    x: 0; y: 0; height: Core.alto(26)
                     testo: "root@" + (opzioni.h.name || "host") + ": ~"
                     dimensione: 12
                 }
@@ -196,7 +196,7 @@ FloatingWindow {
                         text: (opzioni.statoAnteprima ? Core.tr("ui.legenda_" + opzioni.statoAnteprima) : "").toUpperCase()
                               + (campoTipo.testo ? "  ·  " + campoTipo.testo.toUpperCase() : "")
                         color: opzioni.coloreAnteprima
-                        font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 1
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
                     }
                 }
             }
@@ -305,7 +305,7 @@ FloatingWindow {
                                 id: tassello
                                 required property var modelData
                                 readonly property bool scelto: campoColore.testo.trim().toLowerCase() === String(modelData).toLowerCase()
-                                width: 30; height: 26
+                                width: 30; height: Core.alto(26)
                                 Hex {
                                     anchors.fill: parent
                                     riempimento: tassello.modelData === "" ? "transparent" : tassello.modelData
@@ -317,7 +317,7 @@ FloatingWindow {
                                     anchors.centerIn: parent
                                     text: "A"
                                     color: Core.c.dim_text
-                                    font.family: Core.fontTitoli; font.pixelSize: 11; font.bold: true
+                                    font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.bold: true
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -374,7 +374,7 @@ FloatingWindow {
                         Campo { id: campoChiave; width: parent.width - sfoglia.width - 6; suggerimento: Core.tr("ui.campo_chiave"); onInvio: opzioni.salva() }
                         Pulsante {
                             id: sfoglia
-                            implicitWidth: 44; implicitHeight: 34
+                            implicitWidth: 44; implicitHeight: Core.alto(34)
                             testo: "…"
                             onPremuto: sceltaChiave.apri(campoChiave.testo.trim() ? campoChiave.testo.trim().replace(/\/[^\/]*$/, "") : "~/.ssh",
                                                         Core.tr("ui.ssh_scegli_chiave"), p => campoChiave.testo = p)
@@ -411,7 +411,7 @@ FloatingWindow {
                                 wrapMode: TextEdit.Wrap
                                 color: Core.c.text
                                 selectionColor: Core.alfa(Core.c.accent, 0.4)
-                                font.family: Core.fontMono; font.pixelSize: 12
+                                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                                 activeFocusOnTab: true
                             }
                         }
@@ -432,7 +432,7 @@ FloatingWindow {
             anchors { right: parent.right; bottom: parent.bottom; margins: 22 }
             text: Core.tr("ui.opz_tasti")
             color: Core.alfa(Core.c.dim_text, 0.8)
-            font.family: Core.fontMono; font.pixelSize: 10
+            font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
         }
     }
 

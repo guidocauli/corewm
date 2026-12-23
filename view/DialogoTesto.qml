@@ -48,7 +48,7 @@ Item {
             id: col
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
             spacing: 12
-            Text { text: d.titolo; color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1 }
+            Text { text: d.titolo; color: Core.c.accent; font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1 }
             CampoTesto {
                 id: uno
                 width: parent.width
@@ -65,7 +65,7 @@ Item {
                 onInvio: d.conferma()
                 Keys.onEscapePressed: d.chiudi()
             }
-            Text { visible: d.errore !== ""; width: parent.width; wrapMode: Text.Wrap; text: d.errore; color: Core.c.critical; font.family: Core.fontTitoli; font.pixelSize: 12 }
+            Text { visible: d.errore !== ""; width: parent.width; wrapMode: Text.Wrap; text: d.errore; color: Core.c.critical; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles") }
             Row {
                 anchors.right: parent.right
                 spacing: 8

@@ -36,14 +36,14 @@ Item {
         spacing: 6
         readonly property bool espansa: ed.aperto === chiave
         Item {
-            width: riga.width; height: 30
+            width: riga.width; height: Core.alto(30)
             Rectangle {
                 anchors.fill: parent
                 color: area.containsMouse || riga.espansa ? Core.alfa(Core.c.accent, 0.12) : "transparent"
             }
             Rectangle {
                 id: campione
-                x: 6; width: 40; height: 22
+                x: 6; width: 40; height: Core.alto(22)
                 anchors.verticalCenter: parent.verticalCenter
                 color: Core.valido(riga.valore) ? riga.valore : "transparent"
                 border.color: Core.c.inactive_line; border.width: 1
@@ -52,13 +52,13 @@ Item {
                 anchors { left: campione.right; leftMargin: 12; verticalCenter: parent.verticalCenter }
                 text: riga.nome
                 color: Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: 13
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
             }
             Text {
                 anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                 text: riga.valore || Core.tr("ui.in_nessuno")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             MouseArea {
                 id: area
@@ -86,7 +86,7 @@ Item {
         anchors.centerIn: parent
         text: Core.tr("ui.in_ed_carico")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 13
+        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
     }
 
     // --- modulo a sinistra ----------------------------------------------------
@@ -114,7 +114,7 @@ Item {
                     onScelto: s => { if (Core.modificata && s !== Core.bozzaOrigine) ed.inSospeso = s; else if (s !== Core.bozzaOrigine) Core.apriNellEditor(s) }
                 }
                 Pulsante {
-                    implicitHeight: 34; dimensione: 12
+                    implicitHeight: Core.alto(34); dimensione: 12
                     testo: Core.tr("ui.in_ed_attivo")
                     onPremuto: { if (Core.modificata) ed.inSospeso = Core.attivo; else Core.apriNellEditor(Core.attivo) }
                 }
@@ -126,16 +126,16 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr("ui.in_ed_perdi")
                     color: Core.c.maintenance
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 Pulsante {
-                    implicitHeight: 28; dimensione: 11
+                    implicitHeight: Core.alto(28); dimensione: 11
                     colore: Core.c.critical; accento: true
                     testo: Core.tr("ui.in_ed_apri_comunque")
                     onPremuto: { const s = ed.inSospeso; ed.inSospeso = ""; Core.apriNellEditor(s) }
                 }
                 Pulsante {
-                    implicitHeight: 28; dimensione: 11
+                    implicitHeight: Core.alto(28); dimensione: 11
                     testo: Core.tr("ui.in_annulla")
                     onPremuto: ed.inSospeso = ""
                 }
@@ -146,7 +146,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_ed_di_serie")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
 
             Titoletto { width: parent.width; testo: "ui.in_ed_dati" }
@@ -185,7 +185,7 @@ Item {
                     model: [["dark", "ui.in_ed_scuro"], ["light", "ui.in_ed_chiaro"]]
                     Pulsante {
                         required property var modelData
-                        implicitHeight: 30; dimensione: 12
+                        implicitHeight: Core.alto(30); dimensione: 12
                         accento: ed.b && ed.b.scheme === modelData[0]
                         testo: Core.tr(modelData[1])
                         onPremuto: Core.metti(null, "scheme", modelData[0])
@@ -197,7 +197,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_ed_schema_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
 
             Titoletto { width: parent.width; testo: "ui.in_ed_derivazione" }
@@ -206,7 +206,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_ed_derivazione_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             RigaColore {
                 chiave: "primary"
@@ -275,7 +275,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: Core.tr("ui.in_ed_durata_aiuto")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             Interruttore {
                 testo: Core.tr("ui.in_ed_particelle")
@@ -290,7 +290,7 @@ Item {
                 Column {
                     width: (parent.width - 10) / 2
                     spacing: 5
-                    Text { text: Core.tr("ui.in_ed_car_titoli"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                    Text { text: Core.tr("ui.in_ed_car_titoli"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                     Tendina {
                         width: parent.width
                         voci: ed.famiglie
@@ -302,7 +302,7 @@ Item {
                 Column {
                     width: (parent.width - 10) / 2
                     spacing: 5
-                    Text { text: Core.tr("ui.in_ed_car_mono"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                    Text { text: Core.tr("ui.in_ed_car_mono"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                     Tendina {
                         width: parent.width
                         voci: ed.famiglie
@@ -346,17 +346,17 @@ Item {
                 required property var modelData
                 readonly property real valore: ed.b ? Core.contrasto(ed.b.colors[modelData[0]], ed.b.colors[modelData[1]]) : 0
                 readonly property bool basso: valore < modelData[2]
-                width: destra.width; height: 18
+                width: destra.width; height: Core.alto(18)
                 Text {
                     text: Core.tr(parent.modelData[3])
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Text {
                     anchors.right: parent.right
                     text: parent.valore.toFixed(1) + ":1" + (parent.basso ? "  " + Core.tr("ui.in_ct_basso") : "")
                     color: parent.basso ? Core.c.maintenance : Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
             }
         }
@@ -366,32 +366,32 @@ Item {
             wrapMode: Text.WordWrap
             text: Core.modificata ? Core.tr("ui.in_ed_modificato") : (Core.bozzaDi ? Core.tr("ui.in_ed_salvato_come", Core.bozzaDi) : "")
             color: Core.modificata ? Core.c.maintenance : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
         Flow {
             width: parent.width
             spacing: 8
             Pulsante {
                 visible: Core.bozzaDi !== ""
-                implicitHeight: 32; dimensione: 12
+                implicitHeight: Core.alto(32); dimensione: 12
                 accento: Core.modificata
                 testo: Core.tr("ui.in_ed_salva")
                 onPremuto: Core.salvaBozza(false, false)
             }
             Pulsante {
-                implicitHeight: 32; dimensione: 12
+                implicitHeight: Core.alto(32); dimensione: 12
                 accento: Core.modificata && Core.bozzaDi === ""
                 testo: Core.tr("ui.in_ed_salva_nuovo")
                 onPremuto: Core.salvaBozza(true, false)
             }
             Pulsante {
-                implicitHeight: 32; dimensione: 12
+                implicitHeight: Core.alto(32); dimensione: 12
                 testo: Core.tr(Core.bozzaDi !== "" ? "ui.in_ed_salva_applica" : "ui.in_ed_salva_nuovo_applica")
                 onPremuto: Core.salvaBozza(false, true)
             }
             Pulsante {
                 visible: Core.modificata
-                implicitHeight: 32; dimensione: 12
+                implicitHeight: Core.alto(32); dimensione: 12
                 testo: Core.tr("ui.in_ed_ripristina")
                 onPremuto: Core.apriNellEditor(Core.bozzaOrigine)
             }

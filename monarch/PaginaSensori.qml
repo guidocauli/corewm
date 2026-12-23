@@ -24,7 +24,7 @@ Flickable {
             visible: !!pag.s && pag.chip.length === 0 && pag.s.batteries.length === 0 && pag.s.gpus.length === 0
             text: Core.tr("ui.mo_nessun_sensore")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
         Repeater {
             model: pag.chip

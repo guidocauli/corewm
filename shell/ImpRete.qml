@@ -156,17 +156,17 @@ Flickable {
     }
     component Riga: Text {
         color: Core.c.text
-        font.family: Core.fontMono; font.pixelSize: 13
+        font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
         elide: Text.ElideRight
     }
     component Nota: Text {
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 11
+        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         wrapMode: Text.WordWrap
     }
     component Errore: Text {
         color: Core.c.critical
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         wrapMode: Text.WordWrap
     }
 
@@ -190,7 +190,7 @@ Flickable {
             width: col.width
             visible: imp.stato !== null && !imp.disponibile
             color: Core.c.text
-            font.pixelSize: 13
+            font.pixelSize: Core.px(13, "titles")
             text: Core.tr("ui.rete_assente") + (imp.stato && imp.stato.error ? "\n" + imp.stato.error : "")
         }
         Riga {
@@ -239,7 +239,7 @@ Flickable {
                     id: pulsDisp
                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     visible: ["ethernet", "wifi"].indexOf(disp.modelData.type) >= 0 && disp.modelData.state !== "unavailable"
-                    implicitHeight: 28; dimensione: 12; contorno: true
+                    implicitHeight: Core.alto(28); dimensione: 12; contorno: true
                     testo: imp.inCorso === disp.modelData.device ? "…"
                          : Core.tr(disp.modelData.state === "connected" ? "ui.rete_scollega" : "ui.rete_collega")
                     onPremuto: imp.esegui(disp.modelData.device, ["device", disp.modelData.device, disp.modelData.state === "connected" ? "off" : "on"])
@@ -253,7 +253,7 @@ Flickable {
             visible: imp.disponibile && imp.stato.wifi_hw
             spacing: 10
             Pulsante {
-                implicitHeight: 30; dimensione: 12
+                implicitHeight: Core.alto(30); dimensione: 12
                 accento: imp.disponibile && imp.stato.wifi
                 contorno: !accento
                 testo: Core.tr(imp.disponibile && imp.stato.wifi ? "ui.rete_wifi_acceso" : "ui.rete_wifi_spento")
@@ -261,13 +261,13 @@ Flickable {
             }
             Pulsante {
                 visible: imp.disponibile && imp.stato.wifi
-                implicitHeight: 30; dimensione: 12; contorno: true
+                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                 testo: Core.tr(imp.scansione ? "ui.rete_cerco" : "ui.rete_cerca")
                 onPremuto: imp.cercaReti(true)
             }
             Pulsante {
                 visible: imp.disponibile && imp.stato.wifi
-                implicitHeight: 30; dimensione: 12; contorno: true
+                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                 testo: Core.tr("ui.rete_nascosta")
                 onPremuto: { imp.nascostaAperta = !imp.nascostaAperta; if (imp.nascostaAperta) Qt.callLater(() => campoNascosta.input.forceActiveFocus()) }
             }
@@ -289,7 +289,7 @@ Flickable {
                 spacing: 10
                 Pulsante {
                     id: connettiNascosta
-                    implicitHeight: 30; dimensione: 12; accento: true
+                    implicitHeight: Core.alto(30); dimensione: 12; accento: true
                     testo: imp.inCorso === "nascosta" ? Core.tr("ui.rete_collegamento") : Core.tr("ui.rete_connetti")
                     onPremuto: {
                         const n = campoNascosta.testo.trim()
@@ -297,7 +297,7 @@ Flickable {
                         imp.esegui("nascosta", ["connect", n, "--hidden"].concat(campoPwNascosta.testo ? ["--password-stdin"] : []), campoPwNascosta.testo)
                     }
                 }
-                Pulsante { implicitHeight: 30; dimensione: 12; contorno: true; testo: Core.tr("ui.annulla"); onPremuto: imp.nascostaAperta = false }
+                Pulsante { implicitHeight: Core.alto(30); dimensione: 12; contorno: true; testo: Core.tr("ui.annulla"); onPremuto: imp.nascostaAperta = false }
             }
             Errore { width: col.width; visible: imp.erroreDi === "nascosta" && imp.errore !== ""; text: imp.errore }
         }
@@ -324,7 +324,7 @@ Flickable {
                     anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 10; top: parent.top; topMargin: 8 }
                     spacing: 8
                     Item {
-                        width: parent.width; height: 28
+                        width: parent.width; height: Core.alto(28)
                         Segnale { id: seg; valore: rw.modelData.signal; anchors.verticalCenter: parent.verticalCenter; height: 13 }
                         Column {
                             anchors { left: seg.right; leftMargin: 12; right: azioniRw.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -348,7 +348,7 @@ Flickable {
                             spacing: 8
                             Pulsante {
                                 visible: !rw.apertaQui
-                                implicitHeight: 28; dimensione: 12
+                                implicitHeight: Core.alto(28); dimensione: 12
                                 accento: !rw.modelData.in_use
                                 contorno: rw.modelData.in_use
                                 testo: imp.inCorso === rw.modelData.ssid ? Core.tr("ui.rete_collegamento")
@@ -380,7 +380,7 @@ Flickable {
                             Pulsante {
                                 id: mostra
                                 anchors.bottom: parent.bottom
-                                implicitHeight: 34; dimensione: 12; contorno: !accento
+                                implicitHeight: Core.alto(34); dimensione: 12; contorno: !accento
                                 testo: Core.tr("ui.rete_mostra")
                                 onPremuto: accento = !accento
                             }
@@ -389,7 +389,7 @@ Flickable {
                             spacing: 10
                             Pulsante {
                                 id: vai
-                                implicitHeight: 30; dimensione: 12; accento: true
+                                implicitHeight: Core.alto(30); dimensione: 12; accento: true
                                 testo: imp.inCorso === rw.modelData.ssid ? Core.tr("ui.rete_collegamento") : Core.tr("ui.rete_connetti")
                                 onPremuto: {
                                     if (!campoRw.testo) { campoRw.errore = true; return }
@@ -397,7 +397,7 @@ Flickable {
                                 }
                             }
                             Pulsante {
-                                implicitHeight: 30; dimensione: 12; contorno: true
+                                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
                                 testo: Core.tr("ui.annulla")
                                 onPremuto: imp.aperta = ""
                             }
@@ -445,25 +445,25 @@ Flickable {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             spacing: 6
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11; contorno: true
+                                implicitHeight: Core.alto(28); dimensione: 11; contorno: true
                                 testo: imp.inCorso === cs.modelData.uuid ? "…" : Core.tr(cs.modelData.active ? "ui.rete_disattiva" : "ui.rete_attiva_ora")
                                 onPremuto: imp.esegui(cs.modelData.uuid, [cs.modelData.active ? "down" : "up", cs.modelData.uuid])
                             }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11
+                                implicitHeight: Core.alto(28); dimensione: 11
                                 accento: cs.modelData.autoconnect; contorno: !accento
                                 testo: Core.tr("ui.rete_auto")
                                 onPremuto: imp.esegui(cs.modelData.uuid, ["autoconnect", cs.modelData.uuid, cs.modelData.autoconnect ? "off" : "on"])
                             }
                             Pulsante {
                                 visible: ["wifi", "ethernet"].indexOf(cs.modelData.type) >= 0
-                                implicitHeight: 28; dimensione: 11
+                                implicitHeight: Core.alto(28); dimensione: 11
                                 accento: cs.ipQui; contorno: !accento
                                 testo: "IPv4 · DNS"
                                 onPremuto: cs.ipQui ? (imp.ipAperto = "") : imp.leggiIp(cs.modelData.uuid)
                             }
                             Pulsante {
-                                implicitHeight: 28; dimensione: 11
+                                implicitHeight: Core.alto(28); dimensione: 11
                                 accento: imp.daDimenticare === cs.modelData.uuid
                                 colore: Core.c.critical
                                 contorno: !accento
@@ -494,7 +494,7 @@ Flickable {
         Nota { width: col.width; visible: imp.disponibile; text: Core.tr("ui.rete_vpn_aiuto") }
         Pulsante {
             visible: imp.disponibile
-            implicitHeight: 30; dimensione: 12; contorno: true
+            implicitHeight: Core.alto(30); dimensione: 12; contorno: true
             testo: imp.inCorso === "vpn" ? "…" : Core.tr("ui.rete_vpn_importa")
             onPremuto: sceltaFile.apri("~", Core.tr("ui.rete_vpn_scegli"), p => imp.esegui("vpn", ["vpn-import", p]),
                                        n => /\.(conf|ovpn)$/i.test(n))
@@ -510,7 +510,7 @@ Flickable {
                 model: ["none", "manual", "auto"]
                 Pulsante {
                     required property string modelData
-                    implicitHeight: 28; dimensione: 11
+                    implicitHeight: Core.alto(28); dimensione: 11
                     accento: imp.proxyModo === modelData; contorno: !accento
                     testo: Core.tr("ui.rete_proxy_" + modelData)
                     onPremuto: imp.proxyModo = modelData
@@ -528,7 +528,7 @@ Flickable {
         CampoTesto { id: pxPac; visible: imp.proxyModo === "auto"; width: Math.min(col.width, 420); etichetta: Core.tr("ui.rete_proxy_pac"); aiuto: "http://wpad.example.lan/wpad.dat" }
         CampoTesto { id: pxNo; visible: imp.proxyModo !== "none"; width: Math.min(col.width, 420); etichetta: Core.tr("ui.rete_proxy_esclusi"); aiuto: "localhost, 127.0.0.1, .example.lan" }
         Pulsante {
-            implicitHeight: 30; dimensione: 12; accento: true
+            implicitHeight: Core.alto(30); dimensione: 12; accento: true
             testo: imp.inCorso === "proxy" ? "…" : Core.tr("ui.rete_proxy_applica")
             onPremuto: {
                 let a = ["proxy-set", imp.proxyModo]
@@ -599,15 +599,15 @@ Flickable {
             Row {
                 visible: !!imp.ip
                 spacing: 8
-                Pulsante { implicitHeight: 28; dimensione: 11; accento: !ed.manuale; contorno: !accento; testo: Core.tr("ui.rete_ip_auto"); onPremuto: ed.manuale = false }
-                Pulsante { implicitHeight: 28; dimensione: 11; accento: ed.manuale; contorno: !accento; testo: Core.tr("ui.rete_ip_manuale"); onPremuto: ed.manuale = true }
+                Pulsante { implicitHeight: Core.alto(28); dimensione: 11; accento: !ed.manuale; contorno: !accento; testo: Core.tr("ui.rete_ip_auto"); onPremuto: ed.manuale = false }
+                Pulsante { implicitHeight: Core.alto(28); dimensione: 11; accento: ed.manuale; contorno: !accento; testo: Core.tr("ui.rete_ip_manuale"); onPremuto: ed.manuale = true }
             }
             CampoTesto { id: indirizzi; visible: !!imp.ip && ed.manuale; width: Math.min(ed.width, 420); etichetta: Core.tr("ui.rete_indirizzi"); aiuto: "192.168.1.20/24" }
             CampoTesto { id: gw; visible: !!imp.ip && ed.manuale; width: Math.min(ed.width, 420); etichetta: Core.tr("ui.rete_gateway_campo") }
             CampoTesto { id: dns; visible: !!imp.ip; width: Math.min(ed.width, 420); etichetta: "DNS"; aiuto: Core.tr("ui.rete_dns_aiuto") }
             Pulsante {
                 visible: !!imp.ip
-                implicitHeight: 28; dimensione: 11
+                implicitHeight: Core.alto(28); dimensione: 11
                 accento: ed.dnsAuto; contorno: !accento
                 testo: Core.tr("ui.rete_dns_auto")
                 onPremuto: ed.dnsAuto = !ed.dnsAuto
@@ -616,7 +616,7 @@ Flickable {
                 visible: !!imp.ip
                 spacing: 10
                 Pulsante {
-                    implicitHeight: 30; dimensione: 12; accento: true
+                    implicitHeight: Core.alto(30); dimensione: 12; accento: true
                     testo: imp.inCorso === ed.uuid ? "…" : Core.tr("ui.salva")
                     onPremuto: {
                         let a = ["ipv4-set", ed.uuid, "--method", ed.manuale ? "manual" : "auto", "--dns", dns.testo.replace(/\s+/g, ""), "--dns-auto", ed.dnsAuto ? "on" : "off"]
@@ -624,7 +624,7 @@ Flickable {
                         imp.esegui(ed.uuid, a)
                     }
                 }
-                Pulsante { implicitHeight: 30; dimensione: 12; contorno: true; testo: Core.tr("ui.annulla"); onPremuto: imp.ipAperto = "" }
+                Pulsante { implicitHeight: Core.alto(30); dimensione: 12; contorno: true; testo: Core.tr("ui.annulla"); onPremuto: imp.ipAperto = "" }
             }
         }
     }

@@ -79,7 +79,7 @@ Item {
         id: sfogliaBtn
         anchors.right: parent.right
         y: campo.etichetta ? campo.children[0].height + campo.spacing : 0
-        height: 34
+        height: Core.alto(34)
         dimensione: 12
         testo: Core.tr("ui.sfoglia")
         onPremuto: cp.sfoglia()

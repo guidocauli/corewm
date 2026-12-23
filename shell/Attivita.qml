@@ -594,7 +594,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: tassello.primo ? String(tassello.primo.appId || tassello.primo.title || "?").charAt(0).toUpperCase() : ""
                         color: tassello.attiva ? Core.c.accent : Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: attivita.aIcone ? 20 : 13; font.bold: true
+                        font.family: Core.fam("bar", "titles"); font.pixelSize: Core.px(attivita.aIcone ? 20 : 13, "bar", "titles"); font.bold: true
                     }
                     // cassetto: tre righe (un cassetto chiuso) o le icone che contiene
                     Item {
@@ -633,8 +633,8 @@ Item {
                             text: tassello.scritta + (tassello.inAvvio ? attivita.puntini : "")
                             elide: Text.ElideRight
                             color: tassello.attiva ? Core.c.text : tassello.tutteRidotte ? Core.alfa(Core.c.dim_text, 0.7) : Core.c.dim_text
-                            font.family: Core.fontMono
-                            font.pixelSize: 12
+                            font.family: Core.fam("bar", "text")
+                            font.pixelSize: Core.px(12, "bar", "text")
                             font.italic: tassello.tutteRidotte || tassello.cassetto || tassello.inAvvio
                         }
                     }
@@ -653,7 +653,7 @@ Item {
                             anchors.centerIn: parent
                             text: tassello.gruppo.length
                             color: tassello.attiva ? Core.c.background : Core.c.text
-                            font.family: Core.fontMono; font.pixelSize: attivita.aIcone ? 9 : 10; font.bold: true
+                            font.family: Core.fam("bar", "text"); font.pixelSize: Core.px(attivita.aIcone ? 9 : 10, "bar", "text"); font.bold: true
                         }
                     }
                     // linea inferiore piena sulla finestra attiva, dal taglio in giù
@@ -690,7 +690,7 @@ Item {
                             anchors.centerIn: parent
                             text: tassello.altroSpazio
                             color: Core.c.accent
-                            font.family: Core.fontMono; font.pixelSize: 9; font.bold: true
+                            font.family: Core.fam("bar", "text"); font.pixelSize: Core.px(9, "bar", "text"); font.bold: true
                         }
                     }
                     // stati in alto a destra: non risponde, tastiera catturata,
@@ -722,7 +722,7 @@ Item {
                             anchors.centerIn: parent
                             text: tassello.contatore > 99 ? "99+" : tassello.contatore
                             color: Core.c.background
-                            font.family: Core.fontMono; font.pixelSize: 8; font.bold: true
+                            font.family: Core.fam("bar", "text"); font.pixelSize: Core.px(8, "bar", "text"); font.bold: true
                         }
                     }
                     // avanzamento pubblicato dall'app (download, copia…)
@@ -743,7 +743,7 @@ Item {
                         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: -2 }
                         text: attivita.puntini
                         color: Core.c.accent
-                        font.family: Core.fontMono; font.pixelSize: 10; font.bold: true
+                        font.family: Core.fam("bar", "text"); font.pixelSize: Core.px(10, "bar", "text"); font.bold: true
                     }
                     // richiesta di attenzione: bordo critico che si accende tre volte,
                     // poi resta (niente animazione continua)

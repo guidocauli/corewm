@@ -88,7 +88,7 @@ Item {
                 anchors { right: parent.right; bottom: parent.bottom; margins: 4 }
                 text: parent.modelData.nome
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 10
+                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
             }
         }
     }
@@ -97,7 +97,7 @@ Item {
         visible: m.finestre.length === 0 && !!m.pagina.bozza
         text: Core.tr("ui.mo_sc_mappa_vuota", m.pagina.spazio)
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 11
+        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
     }
     Repeater {
         model: m.finestre
@@ -117,13 +117,13 @@ Item {
                 elide: Text.ElideRight
                 text: (fin.modelData.indice + 1) + " " + fin.modelData.titolo
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 10
+                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
             }
             Text {
                 anchors { left: parent.left; bottom: parent.bottom; margins: 4 }
                 text: Core.tr("ui.mo_sc_modo_" + fin.modelData.q.modo) + (fin.modelData.attuale ? " · " + Core.tr("ui.mo_sc_sp_attuale") : "")
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 9
+                font.family: Core.fontMono; font.pixelSize: Core.px(9, "text")
             }
             MouseArea {
                 id: area

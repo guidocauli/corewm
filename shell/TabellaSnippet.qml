@@ -21,14 +21,14 @@ Column {
         property alias input: inp
         property string suggerimento: ""
         signal invio()
-        height: 34; smusso: 6
+        height: Core.alto(34); smusso: 6
         riempimento: Core.c.surface
         linea: inp.activeFocus ? Core.c.accent : Core.c.inactive_line
         TextInput {
             id: inp
             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
             verticalAlignment: TextInput.AlignVCenter
-            color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 12
+            color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             clip: true; selectByMouse: true
             Keys.onReturnPressed: campo.invio()
             Keys.onEnterPressed: campo.invio()
@@ -45,7 +45,7 @@ Column {
                 width: modelData[0]
                 text: Core.tr(modelData[1]).toUpperCase()
                 color: Core.c.dim_text
-                font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
             }
         }
     }
@@ -54,7 +54,7 @@ Column {
         visible: tab.voci.length === 0
         text: Core.tr("ui.snippet_nessuno")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
     }
     Repeater {
         model: tab.voci
@@ -62,7 +62,7 @@ Column {
             id: riga
             required property var modelData
             spacing: 8
-            Text { width: tab.cNome; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: riga.modelData.name; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: 13 }
+            Text { width: tab.cNome; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: riga.modelData.name; color: Core.c.text; font.family: Core.fontMono; font.pixelSize: Core.px(13, "text") }
             // il comando si corregge sul posto (Invio salva)
             Campo {
                 id: cmdRiga
@@ -71,7 +71,7 @@ Column {
                 onInvio: if (testo.trim()) Core.salvaConfig("snippet." + riga.modelData.name, testo.trim())
             }
             Pulsante {
-                width: tab.cAzioni; implicitHeight: 34; dimensione: 11
+                width: tab.cAzioni; implicitHeight: Core.alto(34); dimensione: 11
                 anchors.verticalCenter: parent.verticalCenter
                 testo: Core.tr("ui.togli")
                 onPremuto: Core.salvaConfig("snippet." + riga.modelData.name, "")
@@ -85,7 +85,7 @@ Column {
         Campo { id: cmdNuovo; width: tab.cCmd; suggerimento: "journalctl -u nginx -f"; onInvio: aggiungi.premuto() }
         Pulsante {
             id: aggiungi
-            width: tab.cAzioni; implicitHeight: 34; dimensione: 11
+            width: tab.cAzioni; implicitHeight: Core.alto(34); dimensione: 11
             accento: /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(nomeNuovo.testo.trim()) && cmdNuovo.testo.trim() !== ""
             testo: Core.tr("ui.fonte_aggiungi")
             onPremuto: {

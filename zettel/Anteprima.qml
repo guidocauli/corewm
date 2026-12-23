@@ -62,7 +62,7 @@ Item {
                     Text {
                         required property var modelData
                         text: "≈ " + modelData; color: Core.c.dim_text
-                        font.family: Core.fontTitoli; font.pixelSize: 12
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                         topPadding: 3; bottomPadding: 3
                     }
                 }
@@ -70,10 +70,10 @@ Item {
                     model: ap.dati.tags
                     Rectangle {
                         required property var modelData
-                        width: tt.implicitWidth + 14; height: 22
+                        width: tt.implicitWidth + 14; height: Core.alto(22)
                         color: Core.alfa(Core.coloreTag(modelData), 0.15)
                         border.width: 1; border.color: Core.alfa(Core.coloreTag(modelData), 0.5)
-                        Text { id: tt; anchors.centerIn: parent; text: "#" + parent.modelData; color: Core.coloreTag(parent.modelData); font.family: Core.fontMono; font.pixelSize: 12 }
+                        Text { id: tt; anchors.centerIn: parent; text: "#" + parent.modelData; color: Core.coloreTag(parent.modelData); font.family: Core.fontMono; font.pixelSize: Core.px(12, "text") }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ap.seguiTag(parent.modelData) }
                     }
                 }

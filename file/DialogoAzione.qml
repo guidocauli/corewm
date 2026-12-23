@@ -70,7 +70,7 @@ Item {
             Text {
                 text: Core.tr(d.azione ? "ui.fm_azione_modifica" : "ui.fm_azione_nuova").toUpperCase()
                 color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
             }
             CampoTesto {
                 id: nome; width: parent.width; mono: false
@@ -110,7 +110,7 @@ Item {
                         required property var modelData
                         visible: !(modelData[0] === "cartelle" && d.azione && d.azione.builtin)
                         text: (d[modelData[0]] ? "☑ " : "☐ ") + Core.tr(modelData[1])
-                        color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: 13
+                        color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: d[parent.modelData[0]] = !d[parent.modelData[0]] }
                     }
                 }
@@ -119,13 +119,13 @@ Item {
                 visible: d.root
                 width: parent.width; wrapMode: Text.Wrap
                 text: Core.tr("ui.fm_azione_root_aiuto")
-                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+                color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             Row {
                 anchors.right: parent.right
                 spacing: 8
-                Pulsante { testo: Core.tr("ui.annulla"); dimensione: 12; implicitHeight: 32; onPremuto: d.chiudi() }
-                Pulsante { testo: Core.tr("ui.fm_azione_salva"); dimensione: 12; implicitHeight: 32; accento: true; onPremuto: d.conferma_() }
+                Pulsante { testo: Core.tr("ui.annulla"); dimensione: 12; implicitHeight: Core.alto(32); onPremuto: d.chiudi() }
+                Pulsante { testo: Core.tr("ui.fm_azione_salva"); dimensione: 12; implicitHeight: Core.alto(32); accento: true; onPremuto: d.conferma_() }
             }
         }
     }

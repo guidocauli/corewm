@@ -55,12 +55,12 @@ Item {
             Keys.onEscapePressed: d.chiudi()
             Text {
                 text: d.progetto ? Core.tr("ui.pj_modifica_progetto") : Core.tr("ui.pj_nuovo_progetto"); color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
             }
             CampoTesto { id: nome; width: parent.width; mono: false; etichetta: Core.tr("ui.pj_nome"); onInvio: d.salva(); input.Keys.onEscapePressed: d.chiudi() }
             Column {
                 width: parent.width; spacing: 5
-                Text { text: Core.tr("ui.pj_descrizione"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+                Text { text: Core.tr("ui.pj_descrizione"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
                 Smussato {
                     width: parent.width; height: 80; smusso: 7
                     riempimento: Core.c.surface; linea: descr.activeFocus ? Core.c.accent : Core.c.inactive_line
@@ -69,7 +69,7 @@ Item {
                         anchors { fill: parent; margins: 10 }
                         wrapMode: TextEdit.Wrap; clip: true
                         color: Core.c.text; selectionColor: Core.alfa(Core.c.accent, 0.4); selectByMouse: true
-                        font.family: Core.fontTitoli; font.pixelSize: 13
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                         Keys.onEscapePressed: d.chiudi()
                     }
                 }
@@ -79,20 +79,20 @@ Item {
                 CampoTesto { id: inizio; width: (parent.width - 12) / 2; etichetta: Core.tr("ui.pj_inizio"); aiuto: Core.tr("ui.pj_data_aiuto"); onInvio: d.salva() }
                 CampoTesto { id: fine; width: (parent.width - 12) / 2; etichetta: Core.tr("ui.pj_scadenza"); onInvio: d.salva() }
             }
-            Text { text: Core.tr("ui.pj_stato"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+            Text { text: Core.tr("ui.pj_stato"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
             Flow {
                 width: parent.width; spacing: 6
                 Repeater {
                     model: ["active", "onhold", "done", "archived"]
                     Pulsante {
                         required property string modelData
-                        testo: Core.tr("ui.pj_stato_" + modelData); dimensione: 11; height: 28
+                        testo: Core.tr("ui.pj_stato_" + modelData); dimensione: 11; height: Core.alto(28)
                         accento: d.stato === modelData
                         onPremuto: d.stato = modelData
                     }
                 }
             }
-            Text { text: Core.tr("ui.pj_colore"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 2 }
+            Text { text: Core.tr("ui.pj_colore"); color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 2 }
             Row {
                 spacing: 8
                 Repeater {
@@ -103,7 +103,7 @@ Item {
                         color: modelData || "transparent"
                         border.width: d.colore === modelData ? 3 : 1
                         border.color: d.colore === modelData ? Core.c.text : Core.c.inactive_line
-                        Text { anchors.centerIn: parent; rotation: -45; visible: !parent.modelData; text: "A"; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11 }
+                        Text { anchors.centerIn: parent; rotation: -45; visible: !parent.modelData; text: "A"; color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: d.colore = parent.modelData }
                     }
                 }

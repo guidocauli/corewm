@@ -31,8 +31,28 @@ Singleton {
     })
     readonly property var c: tema.colors
     readonly property var forme: tema.shapes
-    readonly property string fontTitoli: tema.fonts.titles
-    readonly property string fontMono: tema.fonts.mono
+    // i caratteri scelti per zona (Impostazioni → Aspetto → Caratteri,
+    // [fonts] di corewm.toml): {zona: {family, size}}; assente = la zona di base
+    readonly property var zone: tema.zones || ({})
+    readonly property string fontTitoli: fam("titles", "")
+    readonly property string fontMono: fam("text", "")
+    function fam(z, base) {
+        const f = (zone[z] && zone[z].family) || (base && zone[base] && zone[base].family)
+        return f || ((base || z) === "text" ? tema.fonts.mono : tema.fonts.titles)
+    }
+    // quanto la zona è più grande o più piccola del corpo di partenza (12)
+    function fattore(z, base) {
+        const n = (zone[z] && zone[z].size) || (base && zone[base] && zone[base].size) || 12
+        return Math.max(9, Math.min(18, n)) / 12
+    }
+    // un corpo pensato per 12, nella zona
+    function px(n, z, base) { return Math.max(7, Math.round(n * fattore(z || "titles", base || ""))) }
+    // una colonna fissa di etichette: cresce con il testo, fino a metà in più
+    function largo(n) { return Math.round(n * Math.max(1, Math.min(1.5, fattore("titles", "")))) }
+    // l'altezza di una riga con testo: cresce con il testo, non si riduce
+    function alto(n, z) {
+        return Math.round(n * Math.max(1, z ? Math.max(fattore(z, "titles"), fattore(z, "text")) : Math.max(fattore("titles", ""), fattore("text", ""))))
+    }
     readonly property int anim: forme.animation_ms
     property var testi: ({})
     property string lingua: "it"
@@ -101,12 +121,12 @@ Singleton {
         folders_first: "true", dual: "false", preview: "false", thumbnails: "true", click: "double", confirm: "true",
         trash: "true", date: "relative", sizes: "readable", col_size: "true", col_date: "true",
         col_permissions: "true", col_owner: "false", col_type: "false", sidebar: "true",
-        separate_process: "false", font: "", font_size: "12", preview_width: "" })
+        separate_process: "false", font: "", font_size: "", preview_width: "" })
     function opz(k) { const v = (config.file || {})[k]; return (v === undefined || v === "") ? serie[k] : v }
     // carattere e corpo di elenchi, colonne, icone e barra dei percorsi
     // ([file] font e font_size); il resto dell'interfaccia segue il tema
     readonly property string carattere: opz("font") || fontMono
-    readonly property int corpo: Math.max(8, Math.min(32, Number(opz("font_size")) || 12))
+    readonly property int corpo: Math.max(8, Math.min(32, Number(opz("font_size")) || px(12, "text")))
     // testi secondari (dimensioni, date, nomi sotto le icone): un punto in meno
     readonly property int corpoPiccolo: Math.max(8, corpo - 1)
     function opzSi(k) { return opz(k) === "true" }

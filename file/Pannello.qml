@@ -751,16 +751,16 @@ FocusScope {
         id: testa
         x: 6; y: 6
         width: parent.width - 12
-        height: 30
+        height: Core.alto(30)
         spacing: 4
         Pulsante {
             id: bottoneLuogo
-            implicitHeight: 30; dimensione: 12
+            implicitHeight: Core.alto(30); dimensione: 12
             implicitWidth: pan.stretto ? 40 : Math.min(170, pan.width * 0.3, Math.max(80, misuraLuogo.advanceWidth + 40))
             accento: pan.luogo !== ""
             testo: (pan.luogo === "" ? "⌂" : "⇄") + (pan.stretto ? "" : " " + pan.nomeLuogo)
             onPremuto: finestra.menuLuoghi(pan, bottoneLuogo)
-            TextMetrics { id: misuraLuogo; font.pixelSize: 12; font.family: Core.fontTitoli; text: "⇄ " + pan.nomeLuogo }
+            TextMetrics { id: misuraLuogo; font.pixelSize: Core.px(12, "titles"); font.family: Core.fontTitoli; text: "⇄ " + pan.nomeLuogo }
         }
         Pulsante { visible: !pan.stretto; implicitHeight: 30; implicitWidth: 30; dimensione: 13; testo: "‹"; onPremuto: pan.torna(); opacity: pan.indietro.length ? 1 : 0.4 }
         Pulsante { visible: !pan.stretto; implicitHeight: 30; implicitWidth: 30; dimensione: 13; testo: "›"; onPremuto: pan.prosegui(); opacity: pan.avanti.length ? 1 : 0.4 }
@@ -770,7 +770,7 @@ FocusScope {
         Smussato {
             id: barraPercorso
             width: testa.width - x
-            height: 30; smusso: 6
+            height: Core.alto(30); smusso: 6
             riempimento: Core.c.background
             linea: campoPercorso.activeFocus ? Core.c.accent : Core.c.inactive_line
             property bool modifica: false
@@ -849,7 +849,7 @@ FocusScope {
                                 x: separatore.width + 1
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: nomePezzo.width + 6
-                                height: 22
+                                height: Core.alto(22)
                                 radius: 3
                                 color: pezzo.sopra ? Core.alfa(Core.c.accent, 0.16) : "transparent"
                                 border.width: pezzo.sopra ? 1 : 0
@@ -886,7 +886,7 @@ FocusScope {
                         text: /\sin:\/$/.test(pan.testoRicerca) ? Core.tr("ui.fm_risultati_indice", pan.testoRicerca.replace(/\s+in:\/$/, ""))
                                                                  : Core.tr("ui.fm_risultati", pan.testoRicerca, pan.percorso)
                         color: Core.c.accent
-                        font.family: Core.fontMono; font.pixelSize: 12
+                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     }
                 }
             }
@@ -1050,14 +1050,14 @@ FocusScope {
             Item {
                 required property var modelData
                 width: modelData.larg || Math.max(120, intestazione.width - pan.largFisse)
-                height: 22
+                height: Core.alto(22)
                 Text {
                     x: modelData.id === "name" ? pan.latoIcona + 14 : 6
                     anchors.verticalCenter: parent.verticalCenter
                     text: Core.tr(parent.modelData.key).toUpperCase()
                           + (pan.ordine === parent.modelData.id || (parent.modelData.id === "date" && pan.ordine === "date") ? (pan.decrescente ? " ▾" : " ▴") : "")
                     color: pan.ordine === parent.modelData.id ? Core.c.accent : Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 10; font.letterSpacing: 2
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(10, "titles"); font.letterSpacing: 2
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -1195,7 +1195,7 @@ FocusScope {
                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     text: "›"
                     color: riga.scelta ? Core.c.accent : Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 13
+                    font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
                 }
                 MouseArea {
                     id: areaRiga
@@ -1471,7 +1471,7 @@ FocusScope {
         Item {
             id: anteprimaTrascina
             x: -width - 50; y: 0
-            width: Math.min(260, 56 + nomeTrascina.implicitWidth + 14); height: 52
+            width: Math.min(260, 56 + nomeTrascina.implicitWidth + 14); height: Core.alto(52)
             property var voce: null
             property int quanti: 0
             visible: voce !== null
@@ -1493,7 +1493,7 @@ FocusScope {
                 elide: Text.ElideMiddle
                 text: anteprimaTrascina.voce ? (anteprimaTrascina.quanti > 1 ? Core.tr("ui.fm_n_elementi", anteprimaTrascina.quanti) : anteprimaTrascina.voce.name) : ""
                 color: Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             // più file: il numero in un esagono sull'icona
             Hex {
@@ -1505,7 +1505,7 @@ FocusScope {
                     anchors.centerIn: parent
                     text: anteprimaTrascina.quanti > 99 ? "99+" : anteprimaTrascina.quanti
                     color: Core.c.background
-                    font.family: Core.fontMono; font.pixelSize: 10; font.weight: Font.Bold
+                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text"); font.weight: Font.Bold
                 }
             }
         }
@@ -1520,14 +1520,14 @@ FocusScope {
                 : pan.inRicerca ? (pan.lavoroRicerca >= 0 || pan.cercaIndice ? Core.tr("ui.fm_cerco") : Core.tr("ui.fm_nessun_risultato"))
                 : Core.tr("ui.fm_vuota")
             color: pan.erroreCartella ? Core.c.critical : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
         Text {
             visible: pan.caricamento
             anchors.centerIn: parent
             text: Core.tr("ui.fm_carico", pan.nomeLuogo)
             color: Core.c.accent
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
     }
 

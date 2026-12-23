@@ -44,14 +44,14 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.sc_personali_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 11
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
         }
         Repeater {
             model: imp.personali
             Smussato {
                 id: sp
                 required property var modelData
-                width: col.width; height: 40; smusso: 6
+                width: col.width; height: Core.alto(40); smusso: 6
                 riempimento: Core.c.surface
                 linea: Core.c.inactive_line
                 Text {
@@ -59,19 +59,19 @@ Flickable {
                     width: 200; elide: Text.ElideRight
                     text: sp.modelData.tasti
                     color: Core.c.accent
-                    font.family: Core.fontMono; font.pixelSize: 13; font.weight: Font.Bold
+                    font.family: Core.fontMono; font.pixelSize: Core.px(13, "text"); font.weight: Font.Bold
                 }
                 Text {
                     x: 220; anchors.verticalCenter: parent.verticalCenter
                     width: sp.width - 220 - togli.width - 24; elide: Text.ElideRight
                     text: sp.modelData.value === "-" ? Core.tr("ui.sc_liberata") : sp.modelData.value
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 Pulsante {
                     id: togli
                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    implicitHeight: 26; dimensione: 12
+                    implicitHeight: Core.alto(26); dimensione: 12
                     colore: Core.c.critical
                     testo: Core.tr("ui.togli")
                     onPremuto: Core.salvaConfig("shortcuts." + sp.modelData.tasti, "")
@@ -89,7 +89,7 @@ Flickable {
             width: col.width; wrapMode: Text.Wrap
             text: Core.tr("ui.sc_valore_aiuto")
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
 
         Titoletto { width: col.width; testo: "ui.sc_serie" }
@@ -107,13 +107,13 @@ Flickable {
                         width: 150
                         text: parent.modelData[0]
                         color: Core.c.accent
-                        font.family: Core.fontMono; font.pixelSize: 12
+                        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     }
                     Text {
                         width: parent.width - 158; elide: Text.ElideRight
                         text: Core.tr("ui." + parent.modelData[1])
                         color: Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: 12
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
                     }
                 }
             }

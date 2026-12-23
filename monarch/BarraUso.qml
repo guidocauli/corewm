@@ -8,7 +8,7 @@ Item {
     property string etichetta: ""
     property string testo: ""
     property color colore: Core.coloreUso(valore)
-    implicitHeight: 34
+    implicitHeight: Core.alto(34)
     Testo {
         id: et
         anchors { left: parent.left; top: parent.top }
@@ -16,14 +16,14 @@ Item {
         elide: Text.ElideRight
         text: b.etichetta
         color: Core.c.dim_text
-        font.family: Core.fontTitoli; font.pixelSize: 11; font.letterSpacing: 1
+        font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles"); font.letterSpacing: 1
     }
     Testo {
         id: val
         anchors { right: parent.right; top: parent.top }
         text: b.testo
         color: Core.c.text
-        font.family: Core.fontMono; font.pixelSize: 11
+        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
     }
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }

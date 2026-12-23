@@ -9,7 +9,7 @@ Item {
     property string opzione: ""
     readonly property bool acceso: Core.opz(opzione) === "true"
     implicitWidth: 52
-    implicitHeight: 26
+    implicitHeight: Core.alto(26)
     activeFocusOnTab: true
     function alterna() {
         const n = acceso ? "false" : "true"

@@ -150,7 +150,7 @@ Item {
             wrapMode: Text.Wrap
             text: riga.etichetta
             color: Core.c.dim_text
-            font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 1
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
         }
         Item {
             id: posto
@@ -163,7 +163,7 @@ Item {
         id: sw
         property bool acceso: false
         signal cambiato()
-        width: 52; height: 26
+        width: 52; height: Core.alto(26)
         Rectangle {
             anchors.fill: parent; radius: 13
             color: sw.acceso ? Core.alfa(Core.c.accent, 0.25) : Core.c.background
@@ -191,7 +191,7 @@ Item {
             text: (d.cifra && d.modo === "comprimi" ? Core.tr("ui.fm_arc_titolo_cifra")
                    : d.modo === "comprimi" ? Core.tr("ui.fm_arc_titolo_comprimi") : Core.tr("ui.fm_arc_titolo_estrai")).toUpperCase()
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
         }
         Flickable {
             BarraScorrimento {}
@@ -214,7 +214,7 @@ Item {
                     text: d.percorsi.map(d.nomeDi).join(", ")
                           + (d.modo === "comprimi" && d.misura ? "  ·  " + Core.trN("ui.fm_n_elementi", d.misura.file + d.misura.folders) + ", " + Core.misura(d.misura.byte) : "")
                     color: Core.c.text
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
 
                 // ---------------------------------------------- comprimi
@@ -243,7 +243,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_arc_cifra_nota")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 11
+                    font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 }
                 Riga {
                     visible: d.modo === "comprimi" && !d.cifra
@@ -264,7 +264,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_arc_mancano", Core.formatiArchivio.filter(f => !f.available).map(f => f.ext + " (" + f.tool + ")").join(", "))
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 10
+                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                 }
                 Riga {
                     visible: d.modo === "comprimi"
@@ -328,7 +328,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: Core.tr(["ui.fm_arc_debole", "ui.fm_arc_discreta", "ui.fm_arc_robusta"][d.forza]) + "  ·  ~" + d.bitPassword + " bit"
                             color: [Core.c.critical, Core.c.maintenance, Core.c.accent][d.forza]
-                            font.family: Core.fontMono; font.pixelSize: 11
+                            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                         }
                     }
                 }
@@ -339,7 +339,7 @@ Item {
                     wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_arc_consiglio")
                     color: Core.c.dim_text
-                    font.family: Core.fontMono; font.pixelSize: 10
+                    font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                 }
                 Riga {
                     visible: d.modo === "comprimi" && !d.cifra && d.formato === "7z" && password.testo !== ""
@@ -385,12 +385,12 @@ Item {
                     visible: d.modo === "estrai" && d.percorsi.length === 1
                     text: d.elenco ? Core.tr("ui.fm_arc_contenuto", d.elenco.count, Core.misura(d.elenco.size)) : Core.tr("ui.fm_arc_leggo")
                     color: Core.c.dim_text
-                    font.family: Core.fontTitoli; font.pixelSize: 12; font.letterSpacing: 1
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles"); font.letterSpacing: 1
                 }
                 Smussato {
                     visible: d.modo === "estrai" && !!d.elenco && d.elenco.entries.length > 0
                     width: parent.width
-                    height: Math.min(220, (d.elenco ? d.elenco.entries.length : 0) * 22 + 10)
+                    height: Math.min(220, (d.elenco ? d.elenco.entries.length : 0) * Core.alto(22) + 10)
                     smusso: 6
                     riempimento: Core.c.background
                     linea: Core.c.inactive_line
@@ -404,20 +404,20 @@ Item {
                         delegate: Item {
                             required property var modelData
                             width: contenuto.width
-                            height: 22
+                            height: Core.alto(22)
                             Text {
                                 anchors { left: parent.left; leftMargin: 6; right: misuraVoce.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                                 elide: Text.ElideMiddle
                                 text: parent.modelData.name + (parent.modelData.dir ? "/" : "")
                                 color: parent.modelData.dir ? Core.c.accent : Core.c.text
-                                font.family: Core.fontMono; font.pixelSize: 11
+                                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                             }
                             Text {
                                 id: misuraVoce
                                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                                 text: parent.modelData.dir ? "" : Core.misura(parent.modelData.size)
                                 color: Core.c.dim_text
-                                font.family: Core.fontMono; font.pixelSize: 10
+                                font.family: Core.fontMono; font.pixelSize: Core.px(10, "text")
                             }
                         }
                     }
@@ -429,16 +429,16 @@ Item {
                     wrapMode: Text.Wrap
                     text: d.errore
                     color: Core.c.critical
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
             }
         }
         Row {
             anchors { right: parent.right; bottom: parent.bottom; margins: 18 }
             spacing: 8
-            Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.chiudi() }
+            Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.chiudi() }
             Pulsante {
-                implicitHeight: 32; dimensione: 12; accento: true
+                implicitHeight: Core.alto(32); dimensione: 12; accento: true
                 testo: d.modo === "estrai" ? Core.tr("ui.fm_estrai") : d.cifra ? Core.tr("ui.fm_cifra") : Core.tr("ui.fm_comprimi")
                 onPremuto: d.conferma_()
             }
@@ -471,24 +471,24 @@ Item {
                 Text {
                     text: Core.tr("ui.fm_arc_sostituire_titolo").toUpperCase()
                     color: Core.c.critical
-                    font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
+                    font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: Core.tr("ui.fm_arc_sostituire_testo", cartella.testo.trim() || (d.percorsi.length ? d.percorsi[0].replace(/\/[^\/]*$/, "") : ""))
-                    color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: 13
+                    color: Core.c.text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: d.daSostituire.slice(0, 12).join("\n") + (d.daSostituire.length > 12 ? "\n" + Core.tr("ui.fm_arc_e_altri", d.daSostituire.length - 12) : "")
-                    color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 12
+                    color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                 }
                 Row {
                     anchors.right: parent.right
                     spacing: 8
-                    Pulsante { implicitHeight: 32; dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.daSostituire = [] }
+                    Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.daSostituire = [] }
                     Pulsante {
-                        implicitHeight: 32; dimensione: 12; colore: Core.c.critical; accento: true
+                        implicitHeight: Core.alto(32); dimensione: 12; colore: Core.c.critical; accento: true
                         testo: Core.tr("ui.fm_arc_sostituisci")
                         onPremuto: { d.daSostituire = []; d.conferma_(true) }
                     }

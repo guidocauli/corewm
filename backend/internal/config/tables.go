@@ -21,7 +21,7 @@ import (
 )
 
 // Tabelle sono i nomi delle sezioni a chiavi libere.
-var Tables = []string{"input", "workspaces", "shortcuts", "ssh", "notifications", "file", "wallpapers", "instances", "notification_colors", "theme_colors", "rules", "services", "power", "audio", "accessibility", "tunnel", "snippet"}
+var Tables = []string{"input", "workspaces", "shortcuts", "ssh", "notifications", "file", "wallpapers", "instances", "notification_colors", "theme_colors", "rules", "services", "power", "audio", "accessibility", "fonts", "tunnel", "snippet"}
 
 // LivelliNotifiche sono i livelli (come le priorità di syslog) a cui si può
 // dare un colore del titolo.
@@ -315,6 +315,12 @@ func ValidateTable(table, key, value string) (string, string, error) {
 			return "", "", err
 		}
 		return key, strings.TrimSpace(value), nil
+	case "fonts":
+		v, err := ValidateFonts(key, value)
+		if err != nil {
+			return "", "", err
+		}
+		return key, v, nil
 	case "rules":
 		if key == "" || strings.ContainsAny(key, " \n\"=") {
 			return "", "", i18n.Errorf("rules: the app id or the title (with * and ?)")
@@ -507,6 +513,8 @@ func (g *General) table(name string) *map[string]string {
 		return &g.Audio
 	case "accessibility":
 		return &g.Accessibility
+	case "fonts":
+		return &g.Fonts
 	case "tunnel":
 		return &g.Tunnel
 	case "snippet":
@@ -547,6 +555,8 @@ func (l *locale) table(name string) *map[string]string {
 		return &l.Audio
 	case "accessibility":
 		return &l.Accessibility
+	case "fonts":
+		return &l.Fonts
 	case "tunnel":
 		return &l.Tunnel
 	case "snippet":

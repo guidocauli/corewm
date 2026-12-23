@@ -34,8 +34,28 @@ Singleton {
     })
     readonly property var c: tema.colors
     readonly property var forme: tema.shapes
-    readonly property string fontTitoli: tema.fonts.titles
-    readonly property string fontMono: tema.fonts.mono
+    // i caratteri scelti per zona (Impostazioni → Aspetto → Caratteri,
+    // [fonts] di corewm.toml): {zona: {family, size}}; assente = la zona di base
+    readonly property var zone: tema.zones || ({})
+    readonly property string fontTitoli: fam("titles", "")
+    readonly property string fontMono: fam("text", "")
+    function fam(z, base) {
+        const f = (zone[z] && zone[z].family) || (base && zone[base] && zone[base].family)
+        return f || ((base || z) === "text" ? tema.fonts.mono : tema.fonts.titles)
+    }
+    // quanto la zona è più grande o più piccola del corpo di partenza (12)
+    function fattore(z, base) {
+        const n = (zone[z] && zone[z].size) || (base && zone[base] && zone[base].size) || 12
+        return Math.max(9, Math.min(18, n)) / 12
+    }
+    // un corpo pensato per 12, nella zona
+    function px(n, z, base) { return Math.max(7, Math.round(n * fattore(z || "titles", base || ""))) }
+    // una colonna fissa di etichette: cresce con il testo, fino a metà in più
+    function largo(n) { return Math.round(n * Math.max(1, Math.min(1.5, fattore("titles", "")))) }
+    // l'altezza di una riga con testo: cresce con il testo, non si riduce
+    function alto(n, z) {
+        return Math.round(n * Math.max(1, z ? Math.max(fattore(z, "titles"), fattore(z, "text")) : Math.max(fattore("titles", ""), fattore("text", ""))))
+    }
     readonly property int anim: forme.animation_ms
     property var testi: ({})
     property string lingua: "it"

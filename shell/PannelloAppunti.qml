@@ -123,7 +123,7 @@ Item {
             Pulsante {
                 id: svuotaBtn
                 anchors.bottom: filtro.bottom
-                implicitHeight: 34
+                implicitHeight: Core.alto(34)
                 dimensione: 11
                 colore: Core.c.critical
                 enabled: pannello.voci.length > 0
@@ -145,7 +145,7 @@ Item {
             id: voce
             required property var modelData
             readonly property bool scelta: pannello.scelta !== null && pannello.scelta.id === modelData.id
-            width: elenco.width; height: 32
+            width: elenco.width; height: Core.alto(32)
             color: scelta ? Core.alfa(Core.c.accent, 0.25) : area.containsMouse ? Core.alfa(Core.c.accent, 0.12) : "transparent"
             border.color: scelta ? Core.c.accent : "transparent"
             border.width: 1
@@ -155,7 +155,7 @@ Item {
                 textFormat: Text.PlainText
                 text: voce.modelData.segreto ? "••••••••••••" : voce.modelData.text
                 color: voce.modelData.segreto ? Core.c.maintenance : voce.modelData.binario ? Core.c.dim_text : Core.c.text
-                font.family: Core.fontMono; font.pixelSize: 13
+                font.family: Core.fontMono; font.pixelSize: Core.px(13, "text")
             }
             MouseArea {
                 id: area
@@ -175,7 +175,7 @@ Item {
         wrapMode: Text.Wrap
         text: Core.tr(pannello.senzaCliphist ? "ui.appunti_senza_cliphist" : "ui.appunti_vuoto")
         color: Core.c.dim_text
-        font.family: Core.fontMono; font.pixelSize: 12
+        font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
     }
 
     // la voce scelta: contenuto intero, modificabile
@@ -208,7 +208,7 @@ Item {
                     selectByMouse: true
                     color: Core.c.text
                     selectionColor: Core.alfa(Core.c.accent, 0.4)
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     onTextChanged: if (pannello.caricato) pannello.modificato = text !== pannello.contenuto
                     onCursorRectangleChanged: {
                         if (cursorRectangle.y < scorre.contentY) scorre.contentY = cursorRectangle.y
@@ -223,7 +223,7 @@ Item {
                 text: !pannello.scelta ? "" : pannello.scelta.binario ? Core.tr("ui.appunti_binario")
                     : "••••••••••••"
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
         }
         Flow {

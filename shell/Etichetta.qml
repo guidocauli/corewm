@@ -11,7 +11,7 @@ Item {
     property int dimensione: 15
     // angolo in alto a sinistra tagliato, per stare a filo dello smusso di un pannello
     property real taglio: 0
-    implicitHeight: 26
+    implicitHeight: Core.alto(26)
     implicitWidth: misura.advanceWidth + t.font.letterSpacing * t.text.length + 48
 
     TextMetrics { id: misura; font: t.font; text: t.text }
@@ -43,7 +43,7 @@ Item {
         elide: Text.ElideRight
         color: etichetta.colore
         font.family: Core.fontTitoli
-        font.pixelSize: etichetta.dimensione
+        font.pixelSize: Core.px(etichetta.dimensione, "titles")
         font.weight: Font.Bold
         font.letterSpacing: 2
     }

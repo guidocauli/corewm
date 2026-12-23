@@ -125,7 +125,7 @@ Item {
     Rectangle {
         id: barra
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 54
+        height: Core.alto(54)
         color: Core.c.surface
         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Core.c.inactive_line }
         Row {
@@ -133,13 +133,13 @@ Item {
             anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
             spacing: 6
             Pulsante {
-                testo: "◧"; dimensione: 14; width: 36; height: 32
+                testo: "◧"; dimensione: 14; width: 36; height: Core.alto(32)
                 accento: f.laterale
                 visible: f.width >= 760
                 onPremuto: Core.salvaUi("sidebar", !Core.ui.sidebar)
             }
-            Pulsante { testo: "◀"; dimensione: 13; width: 36; height: 32; opacity: Core.posStoria > 0 ? 1 : 0.4; onPremuto: Core.indietro() }
-            Pulsante { testo: "▶"; dimensione: 13; width: 36; height: 32; opacity: Core.posStoria < Core.storia.length - 1 ? 1 : 0.4; onPremuto: Core.avanti() }
+            Pulsante { testo: "◀"; dimensione: 13; width: 36; height: Core.alto(32); opacity: Core.posStoria > 0 ? 1 : 0.4; onPremuto: Core.indietro() }
+            Pulsante { testo: "▶"; dimensione: 13; width: 36; height: Core.alto(32); opacity: Core.posStoria < Core.storia.length - 1 ? 1 : 0.4; onPremuto: Core.avanti() }
         }
         // il titolo della nota (clic: rinomina) e la cartella
         Item {
@@ -150,7 +150,7 @@ Item {
                 elide: Text.ElideRight
                 text: f.vistaGrafo ? Core.tr("ui.zk_grafo") : Core.notaCorrente ? Core.notaCorrente.title : "Core:Zettel"
                 color: Core.c.text
-                font.family: Core.fontTitoli; font.pixelSize: 18; font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(18, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
                 MouseArea {
                     anchors.fill: parent
                     enabled: !!Core.notaCorrente && !f.vistaGrafo
@@ -167,12 +167,12 @@ Item {
                 elide: Text.ElideMiddle
                 text: f.vistaGrafo ? Core.info.dir : ""
                 color: Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
             }
             Briciole {
                 visible: !f.vistaGrafo && !!Core.corrente
                 anchors { left: parent.left; right: parent.right; top: titolo.bottom; topMargin: -2 }
-                height: 18
+                height: Core.alto(18)
                 dimensione: 11
                 readonly property var cartelle: Core.corrente.indexOf("/") > 0 ? Core.corrente.split("/").slice(0, -1) : []
                 voci: [Core.info.dir.replace(/\/+$/, "").replace(/.*\//, "") || "vault"].concat(cartelle)
@@ -193,7 +193,7 @@ Item {
                 model: [["edit", "ui.zk_modifica", "✎"], ["split", "ui.zk_diviso", "◫"], ["preview", "ui.zk_anteprima", "◉"]]
                 Pulsante {
                     required property var modelData
-                    testo: destra.stretta ? modelData[2] : Core.tr(modelData[1]); dimensione: destra.stretta ? 14 : 12; height: 32
+                    testo: destra.stretta ? modelData[2] : Core.tr(modelData[1]); dimensione: destra.stretta ? 14 : 12; height: Core.alto(32)
                     width: destra.stretta ? 36 : implicitWidth
                     accento: !f.vistaGrafo && f.modo === modelData[0]
                     onPremuto: { f.vistaGrafo = false; Core.salvaUi("mode", modelData[0]) }
@@ -201,20 +201,20 @@ Item {
             }
             Item { width: 6; height: 1 }
             Pulsante {
-                testo: destra.stretta ? "⬡" : Core.tr("ui.zk_grafo"); dimensione: destra.stretta ? 15 : 12; height: 32
+                testo: destra.stretta ? "⬡" : Core.tr("ui.zk_grafo"); dimensione: destra.stretta ? 15 : 12; height: Core.alto(32)
                 width: destra.stretta ? 36 : implicitWidth
                 accento: f.vistaGrafo
                 onPremuto: f.vistaGrafo = !f.vistaGrafo
             }
             Item { width: 6; height: 1 }
-            Pulsante { testo: destra.stretta ? "+" : "+ " + Core.tr("ui.zk_nota"); dimensione: destra.stretta ? 15 : 12; height: 32; width: destra.stretta ? 36 : implicitWidth; accento: true; onPremuto: f.nuova("") }
+            Pulsante { testo: destra.stretta ? "+" : "+ " + Core.tr("ui.zk_nota"); dimensione: destra.stretta ? 15 : 12; height: Core.alto(32); width: destra.stretta ? 36 : implicitWidth; accento: true; onPremuto: f.nuova("") }
             Pulsante {
-                testo: "◨"; dimensione: 14; width: 36; height: 32
+                testo: "◨"; dimensione: 14; width: 36; height: Core.alto(32)
                 visible: f.width >= 1000
                 accento: f.pannello
                 onPremuto: Core.salvaUi("panel", !Core.ui.panel)
             }
-            Pulsante { testo: "≡"; dimensione: 15; width: 40; height: 32; onPremuto: menu.visible = !menu.visible }
+            Pulsante { testo: "≡"; dimensione: 15; width: 40; height: Core.alto(32); onPremuto: menu.visible = !menu.visible }
         }
     }
 
@@ -248,19 +248,19 @@ Item {
                 ]
                 Rectangle {
                     required property var modelData
-                    width: voci.width; height: 32
+                    width: voci.width; height: Core.alto(32)
                     opacity: modelData[2] ? 1 : 0.4
                     color: am.containsMouse && modelData[2] ? Core.alfa(Core.c.accent, 0.15) : "transparent"
                     Text {
                         anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 10 }
                         text: (parent.modelData.length > 4 ? (parent.modelData[4] ? "☑ " : "☐ ") : "") + Core.tr(parent.modelData[0])
                         color: parent.modelData[0] === "ui.zk_elimina" ? Core.c.critical : Core.c.text
-                        font.family: Core.fontTitoli; font.pixelSize: 13
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                     }
                     Text {
                         anchors { verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 10 }
                         text: parent.modelData[1]; color: Core.c.dim_text
-                        font.family: Core.fontMono; font.pixelSize: 11
+                        font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                     }
                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: if (parent.modelData[2]) { menu.visible = false; parent.modelData[3]() } }
                 }
@@ -280,14 +280,14 @@ Item {
         Text {
             anchors { left: parent.left; leftMargin: 14; right: bottoniConflitto.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
             text: Core.tr("ui.zk_conflitto"); elide: Text.ElideRight
-            color: Core.c.maintenance; font.family: Core.fontTitoli; font.pixelSize: 12
+            color: Core.c.maintenance; font.family: Core.fontTitoli; font.pixelSize: Core.px(12, "titles")
         }
         Row {
             id: bottoniConflitto
             anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
             spacing: 6
-            Pulsante { testo: Core.tr("ui.zk_ricarica"); dimensione: 11; height: 28; onPremuto: Core.ricaricaDaDisco() }
-            Pulsante { testo: Core.tr("ui.zk_sovrascrivi"); dimensione: 11; height: 28; colore: Core.c.maintenance; accento: true; onPremuto: Core.salva(true) }
+            Pulsante { testo: Core.tr("ui.zk_ricarica"); dimensione: 11; height: Core.alto(28); onPremuto: Core.ricaricaDaDisco() }
+            Pulsante { testo: Core.tr("ui.zk_sovrascrivi"); dimensione: 11; height: Core.alto(28); colore: Core.c.maintenance; accento: true; onPremuto: Core.salva(true) }
         }
     }
 
@@ -365,12 +365,12 @@ Item {
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 text: "CORE:ZETTEL"; color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: 22; font.weight: Font.Bold; font.letterSpacing: 4
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(22, "titles"); font.weight: Font.Bold; font.letterSpacing: 4
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: Core.note.length ? Core.trN("ui.zk_vuoto_scegli", Core.note.length) : Core.tr("ui.zk_vuoto_nuovo")
-                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: 13
+                color: Core.c.dim_text; font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -382,7 +382,7 @@ Item {
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: Core.tr("ui.zk_aiuto_tasti")
-                color: Core.alfa(Core.c.dim_text, 0.8); font.family: Core.fontMono; font.pixelSize: 11
+                color: Core.alfa(Core.c.dim_text, 0.8); font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 topPadding: 10
             }
         }
@@ -409,7 +409,7 @@ Item {
     Rectangle {
         id: stato
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 28
+        height: Core.alto(28)
         color: Core.c.surface
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Core.c.inactive_line }
         Text {
@@ -417,7 +417,7 @@ Item {
             elide: Text.ElideRight
             text: Core.errore || Core.avviso || Core.info.dir
             color: Core.errore ? Core.c.critical : Core.avviso ? Core.c.accent : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             MouseArea { anchors.fill: parent; enabled: Core.errore !== ""; onClicked: Core.errore = "" }
         }
         Text {
@@ -433,7 +433,7 @@ Item {
                 return t
             }
             color: Core.conflitto ? Core.c.maintenance : Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 12
+            font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
         }
     }
 

@@ -9,6 +9,7 @@ package compat
 import (
 	"bytes"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -45,6 +46,8 @@ type Schema struct {
 	Values bool
 	// Fn: traduzione propria dei valori testuali (vince su Values).
 	Fn func(string) string
+	// Text: la voce è un testo; un numero scritto senza virgolette vale lo stesso.
+	Text bool
 }
 
 // V è lo schema di una voce con valore enumerato.
@@ -116,6 +119,14 @@ func translateValue(v any, s *Schema) any {
 		return l
 	case string:
 		return s.value(x)
+	case int64:
+		if s != nil && s.Text {
+			return strconv.FormatInt(x, 10)
+		}
+	case float64:
+		if s != nil && s.Text {
+			return strconv.FormatFloat(x, 'f', -1, 64)
+		}
 	}
 	return v
 }

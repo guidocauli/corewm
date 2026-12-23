@@ -54,7 +54,7 @@ Item {
             text: d.titolo.toUpperCase()
             elide: Text.ElideRight
             color: Core.c.accent
-            font.family: Core.fontTitoli; font.pixelSize: 14; font.bold: true; font.letterSpacing: 3
+            font.family: Core.fontTitoli; font.pixelSize: Core.px(14, "titles"); font.bold: true; font.letterSpacing: 3
         }
         Text {
             id: sotto
@@ -62,7 +62,7 @@ Item {
             text: d.mostrato ? d.mostrato.description : ""
             elide: Text.ElideMiddle
             color: Core.c.dim_text
-            font.family: Core.fontMono; font.pixelSize: 11
+            font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
         Rectangle {
             anchors { left: parent.left; right: parent.right; top: sotto.bottom; bottom: piede.top; margins: 18; topMargin: 12; bottomMargin: 12 }
@@ -88,7 +88,7 @@ Item {
                     text: d.mostrato ? (d.mostrato.output || "") : ""
                     color: Core.c.text
                     selectionColor: Core.alfa(Core.c.accent, 0.4)
-                    font.family: Core.fontMono; font.pixelSize: 12
+                    font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
                     textFormat: TextEdit.PlainText
                 }
             }
@@ -96,7 +96,7 @@ Item {
         Item {
             id: piede
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 18 }
-            height: 34
+            height: Core.alto(34)
             Text {
                 anchors { left: parent.left; right: bottoni.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                 elide: Text.ElideRight
@@ -105,7 +105,7 @@ Item {
                       : d.mostrato.state === "cancelled" ? Core.tr("ui.fm_azione_annullata")
                       : (d.mostrato.error || Core.tr("ui.fm_azione_errore"))
                 color: d.mostrato && d.mostrato.state === "error" ? Core.c.critical : d.mostrato && d.mostrato.state === "done" ? Core.c.accent : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 12
+                font.family: Core.fontMono; font.pixelSize: Core.px(12, "text")
             }
             Row {
                 id: bottoni
@@ -113,13 +113,13 @@ Item {
                 spacing: 8
                 Pulsante {
                     visible: d.inCorso
-                    testo: Core.tr("ui.annulla"); dimensione: 12; implicitHeight: 32
+                    testo: Core.tr("ui.annulla"); dimensione: 12; implicitHeight: Core.alto(32)
                     colore: Core.c.critical; contorno: true
                     onPremuto: Core.annullaLavoro(d.lavoro)
                 }
                 Pulsante {
                     visible: !d.inCorso
-                    testo: Core.tr("ui.chiudi"); dimensione: 12; implicitHeight: 32; accento: true
+                    testo: Core.tr("ui.chiudi"); dimensione: 12; implicitHeight: Core.alto(32); accento: true
                     onPremuto: d.chiudi()
                 }
             }

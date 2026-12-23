@@ -48,7 +48,7 @@ Item {
             spacing: 12
             Text {
                 text: Core.tr("ui.ed_apri_host"); color: Core.c.accent
-                font.family: Core.fontTitoli; font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 1
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(16, "titles"); font.weight: Font.Bold; font.letterSpacing: 1
             }
             CampoTesto {
                 id: campoHost

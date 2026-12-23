@@ -134,7 +134,7 @@ FocusScope {
         readonly property bool scelta: Core.selezionata === tid
         readonly property bool chiusa: t.status === "done" || t.status === "cancelled"
         readonly property int rientro: el.albero ? t.level * 22 : 0
-        width: lista.width; height: 40
+        width: lista.width; height: Core.alto(40)
         color: scelta ? Core.alfa(Core.c.accent, el.activeFocus ? 0.18 : 0.1) : rm.containsMouse ? Core.alfa(Core.c.accent, 0.06) : "transparent"
         Rectangle { visible: r.scelta; width: 3; height: parent.height; color: Core.c.accent }
         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14 } height: 1; color: Core.alfa(Core.c.inactive_line, 0.5) }
@@ -153,7 +153,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             visible: el.albero && r.t.children > 0
             text: el.piegati[r.tid] ? "▸" : "▾"
-            color: Core.c.dim_text; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter
+            color: Core.c.dim_text; font.pixelSize: Core.px(12, "titles"); horizontalAlignment: Text.AlignHCenter
             MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: el.piega(r.t, !el.piegati[r.tid]) }
         }
         // casella: chiusa / riaperta
@@ -167,7 +167,7 @@ FocusScope {
             border.color: r.t.status === "doing" ? Core.c.accent : r.t.status === "waiting" ? Core.c.maintenance
                           : r.t.priority === 3 ? Core.c.critical : r.chiusa ? Core.coloriStato.done : Core.c.dim_text
             Text { anchors.centerIn: parent; text: r.t.status === "done" ? "✓" : r.t.status === "cancelled" ? "–" : r.t.status === "doing" ? "•" : r.t.status === "waiting" ? "…" : ""
-                   color: r.t.status === "done" ? Core.c.background : Core.c.accent; font.pixelSize: 11; font.bold: true }
+                   color: r.t.status === "done" ? Core.c.background : Core.c.accent; font.pixelSize: Core.px(11, "titles"); font.bold: true }
             MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: Core.chiudi(r.t) }
         }
         Text {
@@ -175,7 +175,7 @@ FocusScope {
             anchors { left: casella.right; leftMargin: 10; verticalCenter: parent.verticalCenter }
             visible: el.albero
             text: r.t.wbs || ""
-            color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: 11
+            color: Core.c.dim_text; font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
         }
         // titolo (o il campo per cambiarlo)
         Item {
@@ -190,7 +190,7 @@ FocusScope {
                 elide: Text.ElideRight
                 color: r.chiusa ? Core.c.dim_text : Core.c.text
                 font.strikeout: r.t.status === "cancelled"
-                font.family: Core.fontTitoli; font.pixelSize: 13
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                 font.weight: r.t.children > 0 && el.albero ? Font.Bold : Font.Normal
             }
             Row {
@@ -198,19 +198,19 @@ FocusScope {
                 anchors { left: titolo.right; leftMargin: 8; verticalCenter: parent.verticalCenter }
                 spacing: 5
                 visible: el.inModifica !== r.tid
-                Text { visible: !!r.t.blocked; text: "⛓"; color: Core.c.maintenance; font.pixelSize: 12 }
-                Text { visible: !!r.t.repeat; text: "↻"; color: Core.c.dim_text; font.pixelSize: 12 }
-                Text { visible: r.t.priority > 0 && r.t.priority < 3 && !r.chiusa; text: "!".repeat(r.t.priority); color: Core.c.maintenance; font.family: Core.fontMono; font.pixelSize: 12; font.bold: true }
+                Text { visible: !!r.t.blocked; text: "⛓"; color: Core.c.maintenance; font.pixelSize: Core.px(12, "text") }
+                Text { visible: !!r.t.repeat; text: "↻"; color: Core.c.dim_text; font.pixelSize: Core.px(12, "text") }
+                Text { visible: r.t.priority > 0 && r.t.priority < 3 && !r.chiusa; text: "!".repeat(r.t.priority); color: Core.c.maintenance; font.family: Core.fontMono; font.pixelSize: Core.px(12, "text"); font.bold: true }
                 Repeater {
                     model: (r.t.tags || []).slice(0, 3)
-                    Text { required property string modelData; text: "#" + modelData; color: Core.alfa(Core.coloreDi(modelData), 0.9); font.family: Core.fontMono; font.pixelSize: 11 }
+                    Text { required property string modelData; text: "#" + modelData; color: Core.alfa(Core.coloreDi(modelData), 0.9); font.family: Core.fontMono; font.pixelSize: Core.px(11, "text") }
                 }
             }
             Loader {
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
                 active: el.inModifica === r.tid
                 sourceComponent: Smussato {
-                    height: 30; smusso: 6
+                    height: Core.alto(30); smusso: 6
                     riempimento: Core.c.surface; linea: Core.c.accent
                     TextInput {
                         id: ti
@@ -218,7 +218,7 @@ FocusScope {
                         verticalAlignment: TextInput.AlignVCenter
                         text: r.t.title
                         color: Core.c.text; selectionColor: Core.alfa(Core.c.accent, 0.4)
-                        font.family: Core.fontTitoli; font.pixelSize: 13
+                        font.family: Core.fontTitoli; font.pixelSize: Core.px(13, "titles")
                         clip: true; selectByMouse: true
                         Component.onCompleted: { forceActiveFocus(); selectAll() }
                         function fine(salva) {
@@ -246,14 +246,14 @@ FocusScope {
                 text: r.t.project_name || ""
                 width: Math.min(implicitWidth, 150); elide: Text.ElideRight
                 color: Core.alfa(r.t.project_color || Core.coloreDi(r.t.project || ""), 0.9)
-                font.family: Core.fontTitoli; font.pixelSize: 11
+                font.family: Core.fontTitoli; font.pixelSize: Core.px(11, "titles")
                 anchors.verticalCenter: parent.verticalCenter
             }
             Text {
                 visible: r.t.hours > 0 && lista.width > 520
                 text: Core.ore(r.t.hours) + (r.t.estimate > 0 ? "/" + Core.ore(r.t.estimate) : "")
                 color: r.t.estimate > 0 && r.t.hours > r.t.estimate ? Core.c.maintenance : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 anchors.verticalCenter: parent.verticalCenter
             }
             Item {
@@ -270,7 +270,7 @@ FocusScope {
                 text: Core.dataBreve(r.t.due)
                 width: 70; horizontalAlignment: Text.AlignRight
                 color: r.t.overdue ? Core.c.critical : r.t.due === Core.oggiIso(0) ? Core.c.maintenance : Core.c.dim_text
-                font.family: Core.fontMono; font.pixelSize: 11
+                font.family: Core.fontMono; font.pixelSize: Core.px(11, "text")
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
