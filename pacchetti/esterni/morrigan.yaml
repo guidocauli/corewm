@@ -22,16 +22,16 @@ contents:
     dst: /usr/bin/morrigan
     file_info: {mode: 0755}
   - src: ${MORRIGAN_DIR}/morrigan-gui
-    dst: /usr/bin/morrigan-gui
+    dst: /usr/lib/morrigan/morrigan-gui   # fuori dal PATH: la apre «morrigan»
     file_info: {mode: 0755}
   - src: ${MORRIGAN_DIR}/io.github.guidocauli.morrigan.desktop
     dst: /usr/share/applications/io.github.guidocauli.morrigan.desktop
     file_info: {mode: 0644}
   - src: ${MORRIGAN_DIR}/morrigan.svg
-    dst: /usr/share/icons/hicolor/scalable/apps/morrigan.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/io.github.guidocauli.morrigan.svg
     file_info: {mode: 0644}
   - src: ${MORRIGAN_DIR}/morrigan.png
-    dst: /usr/share/pixmaps/morrigan.png
+    dst: /usr/share/icons/hicolor/256x256/apps/io.github.guidocauli.morrigan.png
     file_info: {mode: 0644}
   - src: ${MORRIGAN_DIR}/README.md
     dst: /usr/share/doc/morrigan/README.md
@@ -42,35 +42,67 @@ contents:
   - src: ${MORRIGAN_DIR}/LICENSE
     dst: /usr/share/licenses/morrigan/LICENSE
     file_info: {mode: 0644}
+# riga di comando e interfaccia in un pacchetto solo (nella release di
+# Morrigan sono due: morrigan e morrigan-gui)
+provides: [morrigan-gui]
+conflicts: [morrigan-gui]
+replaces: [morrigan-gui]
 scripts:
   postinstall: pacchetti/file/app.postinst
 overrides:
   deb:
     depends:
+      - nmap
       - libgl1
       - libx11-6
+      - libxcursor1
+      - libxrandr2
+      - libxinerama1
+      - libxi6
+      - libxxf86vm1
+      - libxkbcommon0
       - libwayland-client0
     recommends:
-      - nmap
       - arp-scan
+      - pkexec
+      - iproute2
       - libnotify-bin
+      - libwayland-cursor0
+      - libwayland-egl1
   rpm:
     depends:
+      - nmap
       - libglvnd-glx
       - libX11
+      - libXcursor
+      - libXrandr
+      - libXinerama
+      - libXi
+      - libXxf86vm
+      - libxkbcommon
       - libwayland-client
     recommends:
-      - nmap
       - arp-scan
+      - polkit
+      - iproute
       - libnotify
+      - libwayland-cursor
+      - libwayland-egl
   archlinux:
     depends:
+      - nmap
       - libglvnd
       - libx11
+      - libxcursor
+      - libxrandr
+      - libxinerama
+      - libxi
+      - libxxf86vm
+      - libxkbcommon
       - wayland
     recommends:
-      - "nmap: port scan"
       - "arp-scan: LAN discovery"
+      - "polkit: scans with privileges"
       - "libnotify: notifications"
 archlinux:
   scripts:

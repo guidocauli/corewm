@@ -319,7 +319,7 @@ dependencies = [
 
 [[package]]
 name = "corewm-ion"
-version = "2026.12.17"
+version = "2026.12.18"
 dependencies = [
  "ab_glyph",
  "serde_json",
