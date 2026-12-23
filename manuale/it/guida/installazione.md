@@ -13,12 +13,29 @@ Tutte le vie, i requisiti e l'aggiornamento.
 
 Il modo più semplice: il repository firmato di Core:WM per Debian e Ubuntu (APT), Fedora e RHEL (DNF) e Arch (pacman), amd64 e arm64. Il pacchetto `corewm-suite` installa tutto alla stessa versione (ION, shell, Core:File, Core:Cal, Core:Zettel, Core:Project, Core:Edit, Core:view, Seraph, Morrigan e ptscry) e da lì in poi la suite si aggiorna con il resto del sistema, anche da *Impostazioni → Aggiornamenti*.
 
+Aggiungere il repository e la sua chiave (APT, DNF o pacman, riconosciuto da solo):
+
 ```
-curl -fsSLO https://guidocauli.github.io/corewm/corewm-repo.sh
-sudo sh corewm-repo.sh --install
+curl -fsSL https://guidocauli.github.io/corewm/corewm-repo.sh | bash
 ```
 
-Lo script riconosce la distribuzione, mette la chiave del repository (quella scaricata vale solo con l'impronta `8AFCCEA31F7A420AA11AB89FE144AF3920548A09`), aggiunge il repository e installa `corewm-suite`. I comandi per farlo a mano sono nella [pagina del repository](https://guidocauli.github.io/corewm/repo/).
+oppure, in un colpo solo, anche installare la suite:
+
+```
+curl -fsSL https://guidocauli.github.io/corewm/corewm-repo.sh | bash -s -- --install
+```
+
+Con zsh è lo stesso, `| zsh` e `| zsh -s -- --install`. I privilegi li chiede lo script, con `sudo`. Per togliere il repository: `--remove`.
+
+Per leggerlo prima di avviarlo:
+
+```
+curl -fsSLO https://guidocauli.github.io/corewm/corewm-repo.sh
+less corewm-repo.sh
+sh corewm-repo.sh
+```
+
+Lo script riconosce la distribuzione, mette la chiave del repository (quella scaricata vale solo con l'impronta `8AFCCEA31F7A420AA11AB89FE144AF3920548A09`), aggiunge il repository e, con `--install`, installa `corewm-suite`. Si può riavviare quando si vuole: aggiunge solo ciò che manca e corregge un indirizzo diverso. Senza `--install`, la suite si installa poi con `sudo apt install corewm-suite`, `sudo dnf install corewm-suite` o `sudo pacman -Syu corewm-suite`. I comandi per farlo a mano sono nella [pagina del repository](https://guidocauli.github.io/corewm/repo/).
 
 Seraph diventa la schermata di accesso se greetd ha ancora la configurazione della distribuzione; un altro greeter o display manager già in uso resta com'è (vedi [Seraph](../app/seraph.md)). Quickshell va installato a parte dove la distribuzione non lo ha (Debian, Ubuntu, RHEL). Togliendo `corewm-suite` si toglie anche il repository; i componenti restano.
 

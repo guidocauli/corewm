@@ -23,9 +23,12 @@
 <code>corewm-suite</code> installa tutto alla stessa versione e da lì in poi la suite si aggiorna con il resto del sistema.</p>
 
 <h2>Installazione</h2>
-<pre>curl -fsSLO https://guidocauli.github.io/corewm/corewm-repo.sh
-sudo sh corewm-repo.sh --install</pre>
-<p class="nota">Lo script configura il repository (la chiave scaricata vale solo con l'impronta qui sotto) e installa <code>corewm-suite</code>.</p>
+<p>Il repository e la sua chiave, in APT, DNF o pacman:</p>
+<pre>curl -fsSL https://guidocauli.github.io/corewm/corewm-repo.sh | bash</pre>
+<p>Anche la suite, in un colpo solo:</p>
+<pre>curl -fsSL https://guidocauli.github.io/corewm/corewm-repo.sh | bash -s -- --install</pre>
+<p class="nota">Con zsh: <code>| zsh</code> e <code>| zsh -s -- --install</code>. I privilegi li chiede lo script (sudo); la chiave scaricata vale solo con
+l'impronta qui sotto. <code>--remove</code> toglie il repository. <a href="../corewm-repo.sh">Leggi lo script</a>.</p>
 
 <h2>A mano</h2>
 <pre># Debian, Ubuntu

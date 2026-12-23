@@ -122,6 +122,22 @@ jobs:
           sudo apt-get install -s corewm-suite
           sudo rm -f /etc/apt/sources.list.d/corewm.sources
 
+      # lo stesso su Fedora e Arch, dalla pipe come nel manuale. Un problema
+      # di Docker Hub non deve fermare la pubblicazione: resta un avviso
+      - name: Prova con dnf e pacman
+        if: steps.corewm.outputs.repo == '1'
+        continue-on-error: true
+        run: |
+          prova() {
+            docker run --rm --network host -e COREWM_REPO_BASE=http://localhost:8765 "$1" bash -ec "
+              curl -fsSL http://localhost:8765/corewm-repo.sh | bash
+              $2" || { echo "::warning::corewm-repo.sh: prova fallita su $1"; return 1; }
+          }
+          esito=0
+          prova fedora:latest 'dnf -q repoquery --repo=corewm corewm-suite | grep corewm-suite' || esito=1
+          prova archlinux:latest 'pacman -Sy >/dev/null && pacman -Si corewm-suite | grep Version' || esito=1
+          exit $esito
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: manuale/sito

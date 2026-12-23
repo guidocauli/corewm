@@ -6,6 +6,10 @@ Desktop tiling per Linux pensato per tecnici e sistemisti, con l'estetica di Nex
 
 Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland scritto da zero in Rust su Smithay; la **shell** in Quickshell (barra, anello, linguette, pannelli); **corewmctl**, il backend in Go che legge configurazione, host, temi e scenari. Si avvia da TTY o dai greeter (GDM, SDDM, LightDM, greetd) con la sessione **Core:WM**. Dalla 0.6 Sway non serve più.
 
+## Novità della prossima versione
+
+- **Repository con un comando**: `curl -fsSL https://guidocauli.github.io/corewm/corewm-repo.sh | bash` (o `| zsh`) aggiunge il repository e la chiave ad APT, DNF o pacman; con `| bash -s -- --install` installa anche la suite. Chiede i privilegi da solo, legge le risposte dal terminale, e un download interrotto non esegue niente.
+
 ## Novità della 2026.12.18
 
 - **Testo su HiDPI e 4K**: niente più frange colorate ai lati delle lettere e tratti disuguali alle scale frazionarie (1,25, 1,5…): la shell e le app disegnano il testo con FreeType in scala di grigi, alla misura fisica del monitor. CoreHack Mono 1.1 ha il tratto un po' più pieno e un **Bold** vero (prima il grassetto era simulato e quasi uguale al normale).
@@ -601,12 +605,21 @@ Il carattere predefinito è **CoreHack Mono**, incluso nel pacchetto: `make inst
 
 **Dal repository** (dalla 2026.12.16, il modo più semplice): repository firmato per Debian e Ubuntu (APT), Fedora e RHEL (DNF) e Arch (pacman), amd64 e arm64. `corewm-suite` installa tutto alla stessa versione, con Morrigan e ptscry, e poi si aggiorna con il sistema (anche da Impostazioni → Aggiornamenti):
 
+Aggiungere il repository e la sua chiave (APT, DNF o pacman, riconosciuto da solo):
+
 ```
-curl -fsSLO https://guidocauli.github.io/corewm/corewm-repo.sh
-sudo sh corewm-repo.sh --install
+curl -fsSL https://guidocauli.github.io/corewm/corewm-repo.sh | bash
 ```
 
-Lo script riconosce la famiglia, mette la chiave (quella scaricata vale solo con l'impronta `8AFCCEA31F7A420AA11AB89FE144AF3920548A09`), aggiunge il repository (`/etc/apt/sources.list.d/corewm.sources`, `/etc/yum.repos.d/corewm.repo` o la sezione `[corewm]` di `/etc/pacman.conf`) e installa la suite; i comandi a mano sono su https://guidocauli.github.io/corewm/repo/. Seraph viene installato ma non attivato. Togliendo `corewm-suite` si toglie anche il repository (i componenti restano). Quickshell va installato a parte dove la distribuzione non lo ha.
+oppure, in un colpo solo, anche installare la suite:
+
+```
+curl -fsSL https://guidocauli.github.io/corewm/corewm-repo.sh | bash -s -- --install
+```
+
+Con zsh è lo stesso, `| zsh` e `| zsh -s -- --install`. I privilegi li chiede lo script, con `sudo`. Per togliere il repository: `--remove`.
+
+Lo script riconosce la famiglia, mette la chiave (quella scaricata vale solo con l'impronta `8AFCCEA31F7A420AA11AB89FE144AF3920548A09`), aggiunge il repository (`/etc/apt/sources.list.d/corewm.sources`, `/etc/yum.repos.d/corewm.repo` o la sezione `[corewm]` di `/etc/pacman.conf`) e, con `--install`, installa la suite; i comandi a mano sono su https://guidocauli.github.io/corewm/repo/. Seraph diventa il greeter solo se greetd ha ancora la configurazione della distribuzione. Togliendo `corewm-suite` si toglie anche il repository (i componenti restano). Quickshell va installato a parte dove la distribuzione non lo ha.
 
 **Con l'installatore** (dai sorgenti o dal pacchetto con i binari):
 
