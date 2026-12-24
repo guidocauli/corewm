@@ -304,4 +304,5 @@ if qs ipc -p "$QML/shell.qml" call handy "${SEZIONE:-show}" >/dev/null 2>&1; the
     exit 0
 fi
 export COREWM_CTL COREWM_HANDY_BIN="$SE" COREWM_HANDY_SEZIONE="${SEZIONE:-}"
-exec qs -p "$QML/shell.qml"
+# l'app_id della finestra (Quickshell 0.3): icona e nome nella barra
+QS_APP_ID=corewm-handy exec qs -p "$QML/shell.qml"

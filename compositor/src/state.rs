@@ -800,11 +800,14 @@ impl CoreWm {
         with_states(t.wl_surface(), |s| {
             let d = s.data_map.get::<XdgToplevelSurfaceData>().unwrap().lock().unwrap();
             let mut app = d.app_id.clone().unwrap_or_default();
-            // le app di Core:WM in Quickshell (Core:File, Morrigan) dichiarano
-            // tutte org.quickshell: vale l'identità ricavata all'avvio
-            if app == "org.quickshell" {
+            // le app di Core:WM in Quickshell (Core:File, Morrigan) possono
+            // dichiarare tutte org.quickshell: vale l'identità ricavata
+            // all'avvio, e se manca quella del titolo
+            if app == "org.quickshell" || app == "quickshell" || app.is_empty() {
                 if let Some(AppIdCoreWm(a)) = s.data_map.get::<AppIdCoreWm>() {
                     app = a.clone();
+                } else if let Some(a) = (!app.is_empty()).then(|| app_id_dal_titolo(d.title.as_deref().unwrap_or_default())).flatten() {
+                    app = a.to_string();
                 }
             }
             (d.title.clone().unwrap_or_default(), app)
@@ -3879,16 +3882,63 @@ pub struct AppIdCoreWm(pub String);
 /// ai programmi avviati da quelle app.
 pub fn app_id_quickshell(pid: i32) -> Option<String> {
     let riga = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
+    identita_da_argomenti(&riga).or_else(|| {
+        // Quickshell riavviato senza argomenti: l'identità che il lanciatore
+        // gli ha dato (vale solo per un processo di Quickshell)
+        let comm = std::fs::read_to_string(format!("/proc/{pid}/comm")).ok()?;
+        if !matches!(comm.trim(), "qs" | "quickshell" | ".quickshell-wra") {
+            return None;
+        }
+        let env = std::fs::read(format!("/proc/{pid}/environ")).ok()?;
+        let v = env.split(|b| *b == 0).find_map(|r| r.strip_prefix(b"QS_APP_ID="))?;
+        let v = std::str::from_utf8(v).ok()?;
+        (v.starts_with("corewm-") || v == "morrigan").then(|| v.to_string())
+    })
+}
+
+fn identita_da_argomenti(riga: &[u8]) -> Option<String> {
     let argomenti: Vec<&[u8]> = riga.split(|b| *b == 0).collect();
-    let i = argomenti.iter().position(|a| *a == b"-p" || *a == b"--path")?;
-    let p = std::path::Path::new(std::str::from_utf8(argomenti.get(i + 1)?).ok()?);
+    let percorso = argomenti.iter().enumerate().find_map(|(i, a)| {
+        if *a == b"-p" || *a == b"--path" {
+            argomenti.get(i + 1).copied()
+        } else {
+            a.strip_prefix(b"--path=")
+        }
+    });
+    let Some(percorso) = percorso else {
+        // la shell stessa (qs -c corewm): le sue finestre sono le Impostazioni
+        // e i comandi su più host
+        let i = argomenti.iter().position(|a| *a == b"-c" || *a == b"--config")?;
+        return (*argomenti.get(i + 1)? == b"corewm").then(|| "corewm-settings".to_string());
+    };
+    let p = std::path::Path::new(std::str::from_utf8(percorso).ok()?);
     let p = if p.extension().map(|e| e == "qml").unwrap_or(false) { p.parent()? } else { p };
     let nome = p.file_name()?.to_str()?;
     let padre = p.parent()?.file_name()?.to_str()?;
     if padre != "corewm" || nome.is_empty() || !nome.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
         return None;
     }
-    Some(format!("corewm-{nome}"))
+    // il selettore dei file non ha un .desktop suo
+    Some(if nome == "scegli" { "corewm-file".into() } else if nome == "cal" { "corewm-calendar".into() } else { format!("corewm-{nome}") })
+}
+
+/// L'app di Core:WM dal titolo della finestra ("… — Core:File").
+fn app_id_dal_titolo(titolo: &str) -> Option<&'static str> {
+    if titolo.starts_with("Core:WM — ") {
+        return Some("corewm-settings");
+    }
+    match titolo.rsplit(" — ").next()?.trim() {
+        "Core:File" => Some("corewm-file"),
+        "Core:Cal" => Some("corewm-calendar"),
+        "Core:Edit" => Some("corewm-edit"),
+        "Core:view" => Some("corewm-view"),
+        "Core:Zettel" => Some("corewm-zettel"),
+        "Core:Project" => Some("corewm-project"),
+        "Core:handy" => Some("corewm-handy"),
+        "Inti" => Some("corewm-inti"),
+        "Monarch" => Some("corewm-monarch"),
+        _ => None,
+    }
 }
 
 #[derive(Default)]
@@ -4017,6 +4067,28 @@ mod test_app_id {
     fn app_id_del_processo_corrente() {
         // il processo dei test non è Quickshell: nessuna identità
         assert_eq!(super::app_id_quickshell(std::process::id() as i32), None);
+    }
+
+    #[test]
+    fn identita_dagli_argomenti() {
+        let f = |a: &[&str]| super::identita_da_argomenti(a.join("\0").as_bytes());
+        assert_eq!(f(&["qs", "-p", "/usr/share/corewm/file/shell.qml"]).as_deref(), Some("corewm-file"));
+        assert_eq!(f(&["qs", "--path=/usr/share/corewm/edit"]).as_deref(), Some("corewm-edit"));
+        assert_eq!(f(&["qs", "-p", "/usr/share/corewm/cal/shell.qml"]).as_deref(), Some("corewm-calendar"));
+        assert_eq!(f(&["qs", "-p", "/usr/share/corewm/scegli/shell.qml"]).as_deref(), Some("corewm-file"));
+        assert_eq!(f(&["qs", "-c", "corewm"]).as_deref(), Some("corewm-settings"));
+        assert_eq!(f(&["qs", "-c", "altra"]), None);
+        assert_eq!(f(&["qs", "-p", "/home/x/altra/shell.qml"]), None);
+        assert_eq!(f(&["qs"]), None);
+        assert_eq!(f(&["qs", "-p"]), None);
+    }
+
+    #[test]
+    fn identita_dal_titolo() {
+        assert_eq!(super::app_id_dal_titolo("Pixel di Guido — Core:File"), Some("corewm-file"));
+        assert_eq!(super::app_id_dal_titolo("Core:WM — Impostazioni"), Some("corewm-settings"));
+        assert_eq!(super::app_id_dal_titolo("Monarch"), Some("corewm-monarch"));
+        assert_eq!(super::app_id_dal_titolo("Un'altra cosa"), None);
     }
 }
 

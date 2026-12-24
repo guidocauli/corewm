@@ -2,157 +2,303 @@
 package bt
 
 import (
+	"bufio"
+	"encoding/json"
 	"errors"
+	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
-type finto struct {
-	risposte     map[string]string
-	errori       map[string]bool
-	chiamate     []string
-	risposteDate []string
+// guscio: la shell finta che ascolta l'agente
+type guscio struct {
+	t   *testing.T
+	in  *io.PipeWriter
+	ch  chan Domanda
+	esc chan error
 }
 
-func (f *finto) installa(t *testing.T) {
-	vi := EseguiInterattivo
-	EseguiInterattivo = func(risposta func(string) string, args ...string) (string, error) {
-		out, err := Esegui(args...)
-		for _, r := range strings.Split(out, "\n") {
-			if w := risposta(strings.TrimSpace(r)); w != "" {
-				f.risposteDate = append(f.risposteDate, w)
+func avviaGuscio(t *testing.T) *guscio {
+	t.Helper()
+	ir, iw := io.Pipe()
+	or, ow := io.Pipe()
+	g := &guscio{t, iw, make(chan Domanda, 16), make(chan error, 1)}
+	go func() { g.esc <- Agente(ir, ow); ow.Close() }()
+	go func() {
+		sc := bufio.NewScanner(or)
+		for sc.Scan() {
+			var d Domanda
+			if json.Unmarshal(sc.Bytes(), &d) != nil {
+				t.Error("riga strana:", sc.Text())
 			}
+			g.ch <- d
 		}
-		return out, err
-	}
-	t.Cleanup(func() { EseguiInterattivo = vi })
-	v := Esegui
-	Esegui = func(args ...string) (string, error) {
-		k := strings.Join(args, " ")
-		f.chiamate = append(f.chiamate, k)
-		// la chiave più lunga che fa da prefisso
-		best := ""
-		for p := range f.risposte {
-			if strings.HasPrefix(k, p) && len(p) > len(best) {
-				best = p
-			}
+	}()
+	t.Cleanup(func() {
+		iw.Close()
+		select {
+		case <-g.esc:
+		case <-time.After(3 * time.Second):
+			t.Error("l'agente non finisce con lo stdin chiuso")
 		}
-		var err error
-		if f.errori[best] {
-			err = errors.New("exit status 1")
-		}
-		return pulisci(f.risposte[best]), err
-	}
-	t.Cleanup(func() { Esegui = v })
+	})
+	return g
 }
 
-const show = "Controller 00:1A:7D:DA:71:13 (public)\n\tName: pc\n\tAlias: guido-pc\n\tPowered: yes\n\tPowerState: on\n\tDiscoverable: no\n\tDiscovering: no\n"
+func (g *guscio) aspetta(tipo string) Domanda {
+	g.t.Helper()
+	select {
+	case d := <-g.ch:
+		if d.Tipo != tipo {
+			g.t.Fatalf("atteso %s, arrivato %+v", tipo, d)
+		}
+		return d
+	case <-time.After(4 * time.Second):
+		g.t.Fatalf("nessuna domanda %s", tipo)
+	}
+	return Domanda{}
+}
 
-const devices = "Device AA:BB:CC:DD:EE:01 WH-1000XM4\nDevice AA:BB:CC:DD:EE:02 MX Master 3\nDevice 11:22:33:44:55:66 11-22-33-44-55-66\nDevice AA:BB:CC:DD:EE:03 JBL Flip 5\n"
+func (g *guscio) rispondi(id int, si bool, v string) {
+	b, _ := json.Marshal(Risposta{ID: id, Si: si, Valore: v})
+	g.in.Write(append(b, '\n'))
+}
 
-const infoCuffie = "Device AA:BB:CC:DD:EE:01 (public)\n\tName: WH-1000XM4\n\tAlias: Cuffie Guido\n\tIcon: audio-headset\n\tPaired: yes\n\tTrusted: yes\n\tConnected: yes\n\tUUID: Audio Sink                (0000110b-0000-1000-8000-00805f9b34fb)\n\tBattery Percentage: 0x46 (70)\n"
+func (f *bluezFinto) aspettaAgente(t *testing.T) {
+	t.Helper()
+	for range 60 {
+		f.mu.Lock()
+		ok := f.default_ != ""
+		f.mu.Unlock()
+		if ok {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatal("agente non registrato")
+}
 
-const infoMouse = "Device AA:BB:CC:DD:EE:02 (random)\n\tName: MX Master 3\n\tAlias: MX Master 3\n\tIcon: input-mouse\n\tPaired: yes\n\tTrusted: yes\n\tConnected: no\n"
+func (f *bluezFinto) fatte() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return strings.Join(f.chiamate, "|")
+}
 
-func TestAdattatore(t *testing.T) {
-	f := &finto{risposte: map[string]string{"show": "\x1b[0;94m" + show}}
-	f.installa(t)
-	a, err := LeggiAdattatore()
-	if err != nil || !a.Presente || a.Nome != "guido-pc" || !a.Acceso || a.MAC != "00:1A:7D:DA:71:13" {
+func TestStato(t *testing.T) {
+	f := conFinto(t)
+	f.vicini()
+	a, l, err := Stato()
+	if err != nil || !a.Presente || !a.Acceso || a.Nome != "guido-pc" || a.Visibile {
 		t.Fatalf("%+v %v", a, err)
 	}
-	f.risposte["show"] = "No default controller available\n"
-	if a, _ := LeggiAdattatore(); a.Presente {
-		t.Error("senza adattatore")
+	if len(l) != 5 || l[0].MAC != macCuff || !l[0].Connesso || l[0].Batteria != 70 || !l[0].Audio || l[1].Batteria != -1 {
+		t.Fatalf("%+v", l)
+	}
+	if err := Visibile(true, 0); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.fatte(); !strings.Contains(s, "PairableTimeout=@u 180") || !f.prop(hci, iAdattatore, "Pairable") || !f.prop(hci, iAdattatore, "Discoverable") {
+		t.Errorf("visibile: %s", s)
+	}
+	if err := Visibile(false, 0); err != nil || f.prop(hci, iAdattatore, "Discoverable") || f.prop(hci, iAdattatore, "Pairable") {
+		t.Error("non torna invisibile", err)
+	}
+	if err := Collega(macCuff, false); err != nil || f.prop(dev(macCuff), iDispositivo, "Connected") {
+		t.Error("disconnetti", err)
+	}
+	if err := Collega(macTel, true); err == nil {
+		t.Error("connessione senza profili riuscita")
+	}
+	if err := Rimuovi(macCuff); err != nil {
+		t.Error(err)
+	}
+	if err := Rimuovi(macCuff); err == nil {
+		t.Error("tolto due volte")
+	}
+	if Rimuovi("AA:BB") == nil || Fida("x", true) == nil {
+		t.Error("indirizzo non valido accettato")
 	}
 }
 
-func TestDispositivi(t *testing.T) {
-	f := &finto{risposte: map[string]string{
-		"devices":                devices,
-		"devices Paired":         "Device AA:BB:CC:DD:EE:01 WH-1000XM4\nDevice AA:BB:CC:DD:EE:02 MX Master 3\n",
-		"devices Connected":      "Device AA:BB:CC:DD:EE:01 WH-1000XM4\n",
-		"info AA:BB:CC:DD:EE:01": infoCuffie,
-		"info AA:BB:CC:DD:EE:02": infoMouse,
-	}}
-	f.installa(t)
-	l, err := Dispositivi()
+func TestAbbinaTelefono(t *testing.T) {
+	f := conFinto(t)
+	g := avviaGuscio(t)
+	f.aspettaAgente(t)
+	// il telefono non è in elenco: lo ricerca da sé
+	type esito struct {
+		avviso string
+		err    error
+	}
+	ch := make(chan esito, 1)
+	abbina := func(mac string) { a, e := Abbina(mac, nil); ch <- esito{a, e} }
+	go abbina(macTel)
+	d := g.aspetta(Conferma)
+	if d.Codice != "042913" || d.Nome != "Pixel di Guido" || d.MAC != macTel || d.Icona != "phone" {
+		t.Errorf("%+v", d)
+	}
+	g.rispondi(d.ID, true, "")
+	// la connessione senza profili non è un abbinamento fallito
+	if e := <-ch; e.err != nil || e.avviso != "" {
+		t.Errorf("%+v", e)
+	}
+	if !f.prop(dev(macTel), iDispositivo, "Trusted") || !f.prop(dev(macTel), iDispositivo, "Paired") {
+		t.Error("non abbinato o non fidato")
+	}
+	if !strings.Contains(f.fatte(), "pair pairable=si") || f.prop(hci, iAdattatore, "Pairable") {
+		t.Errorf("abbinabile solo durante: %s", f.fatte())
+	}
+	// già abbinato: nessuna domanda
+	go abbina(macTel)
+	if e := <-ch; e.err != nil {
+		t.Error(e.err)
+	}
+	// rifiutato qui
+	_ = Rimuovi(macTel)
+	go abbina(macTel)
+	g.rispondi(g.aspetta(Conferma).ID, false, "")
+	if e := <-ch; e.err == nil {
+		t.Error("rifiutato, ma abbinato")
+	}
+	// rifiutato là
+	go abbina(macNo)
+	if e := <-ch; e.err == nil {
+		t.Error("rifiutato dal dispositivo, ma abbinato")
+	}
+}
+
+func TestAbbinaCodici(t *testing.T) {
+	f := conFinto(t)
+	g := avviaGuscio(t)
+	f.aspettaAgente(t)
+	ch := make(chan error, 1)
+	var avviso string
+	go func() { _, e := Abbina(macTast, nil); ch <- e }()
+	d := g.aspetta(Mostra) // una volta sola, anche se BlueZ la ripete
+	if d.Codice != "002913" {
+		t.Errorf("%+v", d)
+	}
+	if x := g.aspetta(Fine); x.ID != d.ID {
+		t.Errorf("chiude %+v", x)
+	}
+	if e := <-ch; e != nil {
+		t.Error(e)
+	}
+	go func() { a, e := Abbina(macVecch, nil); avviso = a; ch <- e }()
+	g.rispondi(g.aspetta(ChiediPIN).ID, true, "0000")
+	if e := <-ch; e != nil || avviso == "" {
+		t.Errorf("PIN: %v, avviso %q", e, avviso)
+	}
+	_ = Rimuovi(macVecch)
+	go func() { _, e := Abbina(macVecch, nil); ch <- e }()
+	g.rispondi(g.aspetta(ChiediPIN).ID, true, "")
+	if e := <-ch; e == nil {
+		t.Error("PIN vuoto accettato")
+	}
+	// tastiera: rinuncia mentre si aspetta il codice
+	_ = Rimuovi(macTast)
+	go func() { _, e := Abbina(macTast, nil); ch <- e }()
+	g.rispondi(g.aspetta(Mostra).ID, false, "")
+	<-ch
+	if !strings.Contains(f.fatte(), "cancelpairing") {
+		t.Error("abbinamento non annullato")
+	}
+}
+
+// chiesto dal telefono, e BlueZ che ci ripensa
+func TestInArrivo(t *testing.T) {
+	f := conFinto(t)
+	g := avviaGuscio(t)
+	f.aspettaAgente(t)
+	f.vicini()
+	go f.abbina("", dev(macTel))
+	g.rispondi(g.aspetta(Conferma).ID, true, "")
+	for i := 0; !f.prop(dev(macTel), iDispositivo, "Trusted"); i++ {
+		if i > 60 {
+			t.Fatal("abbinato dal telefono ma non fidato")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	// un servizio chiesto da chi non è fidato
+	a := f.agente("")
+	ch := make(chan error, 1)
+	go func() {
+		ch <- a.Call(iAgente+".AuthorizeService", 0, dev(macVecch), "0000110b-0000-1000-8000-00805f9b34fb").Err
+	}()
+	d := g.aspetta(Servizio)
+	if d.Servizio != "audio" {
+		t.Errorf("%+v", d)
+	}
+	g.rispondi(d.ID, false, "")
+	if <-ch == nil {
+		t.Error("servizio rifiutato, ma concesso")
+	}
+	go func() { ch <- a.Call(iAgente+".RequestAuthorization", 0, dev(macNo)).Err }()
+	d = g.aspetta(Consenti)
+	a.Call(iAgente+".Cancel", 0)
+	if x := g.aspetta(Fine); x.ID != d.ID || <-ch == nil {
+		t.Error("annullata male")
+	}
+	// una risposta in ritardo non fa danni
+	g.rispondi(d.ID, true, "")
+	g.in.Write([]byte("non è JSON\n"))
+	// fuori intervallo
+	go func() { var n uint32; ch <- a.Call(iAgente+".RequestPasskey", 0, dev(macNo)).Store(&n) }()
+	g.rispondi(g.aspetta(ChiediNum).ID, true, "1234567")
+	if <-ch == nil {
+		t.Error("codice di 7 cifre accettato")
+	}
+}
+
+// BlueZ che parte dopo la shell
+func TestBluezDopo(t *testing.T) {
+	busFinto(t)
+	if _, _, err := Stato(); err == nil {
+		t.Fatal("stato senza BlueZ")
+	} else {
+		var e *ErrBluez
+		if !errors.As(err, &e) {
+			t.Errorf("%T %v", err, err)
+		}
+	}
+	avviaGuscio(t)
+	time.Sleep(200 * time.Millisecond)
+	b, err := apri()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(l) != 4 {
-		t.Fatalf("%+v", l)
-	}
-	c := l[0]
-	if c.Nome != "Cuffie Guido" || !c.Connesso || !c.Audio || c.Batteria != 70 || c.Icona != "audio-headset" {
-		t.Errorf("connesso prima: %+v", c)
-	}
-	if l[1].Nome != "MX Master 3" || !l[1].Abbinato || l[1].Connesso || l[1].Audio || l[1].Batteria != -1 {
-		t.Errorf("poi gli abbinati: %+v", l[1])
-	}
-	if l[2].Nome != "JBL Flip 5" || l[2].Abbinato {
-		t.Errorf("poi quelli con un nome: %+v", l[2])
-	}
-	if !l[3].SoloMAC || l[3].Nome != "11:22:33:44:55:66" {
-		t.Errorf("infine senza nome: %+v", l[3])
-	}
-	for _, k := range f.chiamate {
-		if strings.HasPrefix(k, "info AA:BB:CC:DD:EE:03") || strings.HasPrefix(k, "info 11:") {
-			t.Error("dettagli anche per chi non è abbinato:", k)
-		}
-	}
-}
-
-func TestAzioni(t *testing.T) {
-	f := &finto{risposte: map[string]string{
-		"--agent KeyboardDisplay --timeout 45 pair": "Attempting to pair with AA:BB:CC:DD:EE:03\nPairing successful\n",
-		"trust":                "Changing AA:BB:CC:DD:EE:03 trust succeeded\n",
-		"--timeout 20 connect": "Attempting to connect to AA:BB:CC:DD:EE:03\nConnection successful\n",
-	}}
-	f.installa(t)
-	if err := Abbina("AA:BB:CC:DD:EE:03", nil); err != nil {
+	defer b.chiudi()
+	f, err := avviaFinto(b.c)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(f.chiamate, "|"); got != "--agent KeyboardDisplay --timeout 45 pair AA:BB:CC:DD:EE:03|trust AA:BB:CC:DD:EE:03|--timeout 20 connect AA:BB:CC:DD:EE:03" {
-		t.Errorf("%s", got)
+	f.aspettaAgente(t)
+}
+
+func TestMotivi(t *testing.T) {
+	v := radice
+	defer func() { radice = v }()
+	radice = t.TempDir()
+	if Installato() {
+		t.Error("installato")
 	}
-	// tastiera: il codice da digitare; telefono: la conferma
-	f.risposte["--agent KeyboardDisplay --timeout 45 pair"] = "Attempting to pair\n[agent] Passkey: 482913\nPairing successful\n"
-	visto := ""
-	if err := Abbina("AA:BB:CC:DD:EE:03", func(c string) { visto = c }); err != nil || visto != "482913" {
-		t.Errorf("codice %q %v", visto, err)
+	d := filepath.Join(radice, "usr/lib/systemd/system")
+	os.MkdirAll(d, 0o755)
+	os.WriteFile(filepath.Join(d, "bluetooth.service"), nil, 0o644)
+	if !Installato() {
+		t.Error("non installato")
 	}
-	f.risposteDate = nil
-	f.risposte["--agent KeyboardDisplay --timeout 45 pair"] = "[agent] Confirm passkey 123456 (yes/no): \nPairing successful\n"
-	if err := Abbina("AA:BB:CC:DD:EE:03", nil); err != nil || len(f.risposteDate) != 1 || f.risposteDate[0] != "yes" {
-		t.Errorf("conferma %v %v", f.risposteDate, err)
+	os.MkdirAll(filepath.Join(radice, "proc/sys/kernel"), 0o755)
+	os.WriteFile(filepath.Join(radice, "proc/sys/kernel/osrelease"), []byte("6.18.1-arch1-1\n"), 0o644)
+	if m, x := perche(); m != "kernel" || x != "6.18.1-arch1-1" {
+		t.Error(m, x)
 	}
-	f.risposteDate = nil
-	f.risposte["--agent KeyboardDisplay --timeout 45 pair"] = "[agent] Enter PIN code: \nPairing successful\n"
-	if err := Abbina("AA:BB:CC:DD:EE:03", nil); err != nil || len(f.risposteDate) != 1 || f.risposteDate[0] != "0000" {
-		t.Errorf("pin %v %v", f.risposteDate, err)
+	if r := rigaFirmware("Bluetooth: hci0: Found device firmware: intel/a.sfi\nBluetooth: hci0: Failed to load Intel firmware file intel/ibt-0041-0041.sfi (-2)\n"); !strings.Contains(r, "ibt-0041") {
+		t.Error(r)
 	}
-	// errore nel testo, codice 0
-	f.risposte["--agent KeyboardDisplay --timeout 45 pair"] = "Attempting to pair with AA:BB:CC:DD:EE:03\nFailed to pair: org.bluez.Error.AuthenticationFailed\n"
-	if err := Abbina("AA:BB:CC:DD:EE:03", nil); err == nil || !strings.Contains(err.Error(), "pairing") && !strings.Contains(err.Error(), "abbinamento") {
-		t.Errorf("errore: %v", err)
-	}
-	// già abbinato: si va avanti
-	f.risposte["--agent KeyboardDisplay --timeout 45 pair"] = "Failed to pair: org.bluez.Error.AlreadyExists\n"
-	if err := Abbina("AA:BB:CC:DD:EE:03", nil); err != nil {
-		t.Errorf("già abbinato: %v", err)
-	}
-	f.risposte["--timeout 20 connect"] = "Failed to connect: org.bluez.Error.Failed br-connection-page-timeout\n"
-	if err := Collega("AA:BB:CC:DD:EE:03", true); err == nil {
-		t.Error("connessione fallita")
-	}
-	if err := Rimuovi("AA:BB:CC:DD:EE"); err == nil {
-		t.Error("indirizzo non valido accettato")
-	}
-	if err := Collega("aa:bb:cc:dd:ee:ff; reboot", true); err == nil {
-		t.Error("indirizzo non valido accettato")
-	}
-	if NomeAudio("aa:bb:cc:dd:ee:01") != "AA_BB_CC_DD_EE_01" {
-		t.Error("nome audio")
+	if r := rigaFirmware("Bluetooth: hci0: Found device firmware: intel/a.sfi\nBluetooth: hci0: Firmware loaded in 12 usecs"); r != "" {
+		t.Error(r)
 	}
 }

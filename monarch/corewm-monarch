@@ -42,4 +42,5 @@ if [ "$1" != space ] && [ -z "$NOMEHOST" ] && qs ipc -p "$QML/shell.qml" call mo
     exit 0
 fi
 export COREWM_CTL MONARCH_HOST="$NOMEHOST" MONARCH_SEZIONE="${1:-}" MONARCH_SPAZIO="$SPAZIO"
-exec qs -p "$QML/shell.qml"
+# l'app_id della finestra (Quickshell 0.3): icona e nome nella barra
+QS_APP_ID=corewm-monarch exec qs -p "$QML/shell.qml"

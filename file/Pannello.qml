@@ -109,6 +109,8 @@ FocusScope {
             avanti = []
         }
         esciRicerca()
+        // le miniature di un telefono ancora in coda non servono più
+        if (lento && p !== percorso) Core.richiesta("thumbs_stop", { path: percorso }, null, () => {})
         luogo = nuovoLuogo
         caricamento = true
         erroreCartella = ""
@@ -1355,7 +1357,7 @@ FocusScope {
                     // sa leggere si caricano direttamente
                     readonly property string url: Core.urlMiniatura(cella.modelData, pan.latoIcona)
                     property int tentativo: 0
-                    property bool diretta: cella.modelData.mime === "image/svg+xml" || url === ""
+                    property bool diretta: cella.modelData.mime === "image/svg+xml" || (url === "" && !pan.lento)
                     source: !cella.immagine ? ""
                           : diretta ? "file://" + cella.modelData.path
                           : url + (tentativo ? "?" + tentativo : "")
@@ -1363,7 +1365,7 @@ FocusScope {
                         if (tentativo === 0) Core.chiediMiniatura(cella.modelData.path, pan.latoIcona)
                         else diretta = !pan.lento
                     }
-                    onUrlChanged: { tentativo = 0; diretta = cella.modelData.mime === "image/svg+xml" || url === "" }
+                    onUrlChanged: { tentativo = 0; diretta = cella.modelData.mime === "image/svg+xml" || (url === "" && !pan.lento) }
                     Connections {
                         target: Core
                         enabled: miniatura.status === Image.Error && !miniatura.diretta

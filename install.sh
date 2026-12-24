@@ -278,7 +278,6 @@ pactl|libpulse|pulseaudio-utils|pulseaudio-utils|0
 amixer|alsa-utils|alsa-utils|alsa-utils|0
 pkexec|polkit|pkexec|polkit|0
 nmcli|networkmanager|network-manager|NetworkManager|0
-bluetoothctl|bluez-utils|bluez|bluez|0
 libexec:bluetooth/bluetoothd|bluez|bluez|bluez|0
 timedatectl|systemd|systemd|systemd|0
 useradd|shadow|passwd|shadow-utils|0

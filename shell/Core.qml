@@ -1022,6 +1022,30 @@ Singleton {
         return pb.some(s => !s.paused && !s.mute && ((info && info.pid && s.pid === info.pid)
             || (app && (String(s.icon || "").toLowerCase() === app || String(s.app || "").toLowerCase() === app))))
     }
+    // --- Bluetooth: le domande degli abbinamenti (corewmctl bt agent), in
+    // fila; il processo dorme finché BlueZ non chiede qualcosa
+    property var btDomande: []
+    function btRispondi(id, si, valore) {
+        procBt.write(JSON.stringify({ id: id, ok: si, value: valore || "" }) + "\n")
+        btDomande = btDomande.filter(d => d.id !== id)
+    }
+    Process {
+        id: procBt
+        command: [root.ctl, "bt", "agent"]
+        running: true
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: riga => {
+                let d = null
+                try { d = JSON.parse(riga) } catch (e) { return }
+                const altre = root.btDomande.filter(x => x.id !== d.id)
+                root.btDomande = d.type === "cancel" ? altre : altre.concat([d])
+            }
+        }
+        onExited: { root.btDomande = []; riavvioBt.start() }
+    }
+    Timer { id: riavvioBt; interval: 30000; onTriggered: procBt.running = true }
+
     // terminale sganciabile (sessione ptscry mostrata da quella finestra)
     function ptyDelTask(info) {
         if (!info || !info.pid || !pty.enabled) return null

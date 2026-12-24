@@ -64,4 +64,5 @@ if [ -z "$DIR" ]; then
 fi
 export COREWM_ZK_START_DIR="$DIR" COREWM_ZK_OPEN="$NOTA"
 [ -n "$NUOVO" ] && export COREWM_ZK_NEW="+$NUOVA"
-exec qs -p "$QML/shell.qml"
+# l'app_id della finestra (Quickshell 0.3): icona e nome nella barra
+QS_APP_ID=corewm-zettel exec qs -p "$QML/shell.qml"

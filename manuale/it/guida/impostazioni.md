@@ -63,3 +63,13 @@ corewmctl print drivers-for lpd://192.168.1.20/lp --model "HP LaserJet 4250"
 corewmctl print add Ufficio ipp://192.168.1.20/ipp/print   # senza driver
 corewmctl print set Ufficio socket://192.168.1.20:9100 --ppd modello.ppd
 ```
+
+## Bluetooth
+
+*Impostazioni → Bluetooth* accende l'adattatore, cerca e abbina i dispositivi e mostra quelli abbinati con stato e batteria. Tutto passa dalla GUI:
+
+- **Dal computer**: *Cerca dispositivi*, poi *Abbina*. Su un telefono va tenuta aperta la schermata Bluetooth delle impostazioni.
+- **Dall'altro dispositivo**: *Visibile* rende il computer visibile e abbinabile per tre minuti.
+- **Codici e consensi** compaiono in una finestra sopra le altre: il codice da confrontare con quello del telefono, quello da digitare su una tastiera, il PIN dei dispositivi vecchi, la richiesta di un dispositivo che vuole connettersi. Senza risposta la richiesta scade.
+
+Un dispositivo abbinato si ricollega da solo; *Si ricollega* lo disattiva. Se il servizio Bluetooth non è attivo o manca BlueZ, la pagina ha il pulsante per attivarlo o installarlo. Se manca l'adattatore, dice quando la causa è un kernel aggiornato senza riavviare o un firmware mancante.

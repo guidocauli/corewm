@@ -110,4 +110,5 @@ elif [ -n "$RETE" ]; then
 elif [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file open "$D" >/dev/null 2>&1; then
     exit 0
 fi
-exec qs -p "$QML/shell.qml"
+# l'app_id della finestra (Quickshell 0.3): icona e nome nella barra
+QS_APP_ID=corewm-file exec qs -p "$QML/shell.qml"

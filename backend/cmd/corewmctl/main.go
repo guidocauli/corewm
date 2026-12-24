@@ -80,6 +80,9 @@ func main() {
 		fmt.Println(fm.RispostaAskpass(domanda))
 		return
 	}
+	// l'identità di finestra dell'app che ci ha avviati non passa ai programmi
+	// che lanciamo noi
+	_ = os.Unsetenv("QS_APP_ID")
 	setLanguage()
 	args := os.Args[1:]
 	var rest []string

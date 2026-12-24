@@ -593,7 +593,14 @@ func (m NetMount) DoUnmount() error {
 	p := MountPoint(m.Name)
 	for _, c := range [][]string{{"fusermount3", "-u", p}, {"fusermount", "-u", p}, {"umount", p}} {
 		if _, err := exec.LookPath(c[0]); err == nil {
-			if out, err := exec.Command(c[0], c[1:]...).CombinedOutput(); err != nil {
+			out, err := exec.Command(c[0], c[1:]...).CombinedOutput()
+			if err != nil && mounted(p) && soloCoreFile(p) && c[0] != "umount" {
+				// lo tengono solo le letture di Core:File (elenchi,
+				// miniature): si stacca adesso, e il collegamento si chiude
+				// con l'ultima
+				out, err = exec.Command(c[0], "-uz", p).CombinedOutput()
+			}
+			if err != nil {
 				return errors.New(strings.TrimSpace(string(out)))
 			}
 			_ = os.Remove(p)

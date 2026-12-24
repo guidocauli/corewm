@@ -21,6 +21,10 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - **Volumi nella barra** (componente `volumes`): unità rimovibili, volumi di rete e dischi con lo spazio occupato; un clic li connette e li apre, il pulsante a destra smonta o espelle. Se un volume è in uso dice da quale programma (`corewmctl volumes`)
 - **Core:File, volumi di rete**: connessione a SMB, NFS, SFTP e iSCSI per una volta sola, come segnalibro, da riconnettere all'accesso o da montare all'avvio del sistema. Un server che non risponde non ferma né l'accesso né l'avvio. Le password si possono salvare nel portachiavi
 - **Core:Link, il telefono Android in Core:File via Bluetooth**: un'app per il telefono e Core:File lo monta come un volume, con copie, trascinamento, miniature delle foto e, a scelta, riconnessione automatica. Il canale è cifrato, ogni computer va consentito sul telefono e l'app non ha accesso a Internet
+- **Bluetooth tutto dalla GUI**: codici da confrontare o da digitare, PIN e consensi compaiono in una finestra di Core:WM, anche quando l'abbinamento parte dal telefono (pulsante *Visibile* in Impostazioni → Bluetooth, per 3 minuti). La pagina riconosce il servizio non attivo o BlueZ mancante, con il pulsante per attivarlo o installarlo, e i casi del kernel aggiornato senza riavvio e del firmware mancante. `bluetoothctl` (`bluez-utils`) non serve più
+- Bluetooth: un abbinamento riuscito con la connessione non riuscita risultava fallito; con l'adattatore non abbinabile l'abbinamento non si conservava: corretti
+- Core:File: un telefono (o un volume sshfs) letto solo da Core:File si smonta subito, senza risultare «in uso da corewmctl»; le miniature in coda si fermano uscendo dalla cartella. Copie in corso e altri programmi lo tengono ancora montato
+- Barra: le finestre delle app di Core:WM e delle Impostazioni hanno la propria icona, non quella di Quickshell
 - Volumi nella barra: a volte un montaggio o uno smontaggio non aggiornava l'elenco: corretto. Se un volume cade (telefono lontano, server spento), i pannelli di Core:File che erano dentro tornano alla home
 - Core:File: le miniature delle foto scattate in verticale erano coricate: corretto
 - Impostazioni → Bluetooth: nelle finestre strette i pulsanti coprivano il nome del dispositivo: corretto
@@ -630,7 +634,7 @@ Uso delle dipendenze facoltative:
 | `xdg-desktop-portal-wlr`, `xdg-desktop-portal-gtk` | Condivisione dello schermo, selettori di file, schema chiaro/scuro alle app |
 | `wlr-randr` | Configurazione dei monitor |
 | `networkmanager` (Debian: `network-manager`, Fedora: `NetworkManager`; + `networkmanager-openvpn` per OpenVPN) | Impostazioni → Rete: Wi‑Fi, cablata, VPN (`nmcli`) |
-| `bluez`, `bluez-utils` (Debian e Fedora: `bluez`) | Impostazioni → Bluetooth (`bluetoothctl`) |
+| `bluez` | Impostazioni → Bluetooth, telefoni in Core:File |
 | `systemd` | Impostazioni → Sistema: data e ora, lingua e formati (`timedatectl`, `localectl`) |
 | `shadow` (Debian: `passwd`, Fedora: `shadow-utils`), `polkit` | Impostazioni → Sistema: utenti (`useradd`, `chpasswd`, `gpasswd`), con autorizzazione `pkexec` |
 | `pacman-contrib` (Arch) | Impostazioni → Aggiornamenti: controllo senza toccare i database di pacman (`checkupdates`) |

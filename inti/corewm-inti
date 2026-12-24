@@ -20,4 +20,5 @@ if qs ipc -p "$QML/shell.qml" call inti open "${1:-}" "${2:-}" >/dev/null 2>&1; 
     exit 0
 fi
 export COREWM_CTL INTI_SEZIONE="${1:-}" INTI_TEMA="${2:-}"
-exec qs -p "$QML/shell.qml"
+# l'app_id della finestra (Quickshell 0.3): icona e nome nella barra
+QS_APP_ID=corewm-inti exec qs -p "$QML/shell.qml"

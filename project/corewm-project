@@ -45,4 +45,5 @@ elif qs ipc -p "$QML/shell.qml" call project open "$PROG" >/dev/null 2>&1; then
     exit 0
 fi
 export COREWM_PROJ_OPEN="$PROG" COREWM_PROJ_CAPTURE="$CATTURA"
-exec qs -p "$QML/shell.qml"
+# l'app_id della finestra (Quickshell 0.3): icona e nome nella barra
+QS_APP_ID=corewm-project exec qs -p "$QML/shell.qml"

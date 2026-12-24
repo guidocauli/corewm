@@ -14,7 +14,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -245,6 +247,48 @@ func TestTelefonoVero(t *testing.T) {
 	if err := java.Wait(); err != nil {
 		t.Fatal(err)
 	}
+	// Core:File sta leggendo la cartella: si smonta lo stesso, e il
+	// collegamento si chiude con l'ultima lettura
+	if p, err = m.DoMount(""); err != nil {
+		t.Fatal(err)
+	}
+	letta, err := os.Open(p + "/DCIM")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Scollega(f); err != nil || mounted(p) {
+		t.Fatal("occupato da noi, e non si smonta:", err)
+	}
+	letta.Close()
+	if err := java.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	// un altro programma, o una scrittura: no
+	if p, err = m.DoMount(""); err != nil {
+		t.Fatal(err)
+	}
+	s := exec.Command("sleep", "30")
+	s.Dir = p
+	if err := s.Start(); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Scollega(f); err == nil || !strings.Contains(err.Error(), "sleep") {
+		t.Fatal("occupato da sleep:", err)
+	}
+	_ = s.Process.Kill()
+	_ = s.Wait()
+	w, err := os.Create(p + "/nuovo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Scollega(f); err == nil {
+		t.Fatal("smontato durante una scrittura")
+	}
+	w.Close()
+	if err := m.Scollega(f); err != nil {
+		t.Fatal(err)
+	}
+	_ = java.Wait()
 	// di nuovo, e poi il telefono si allontana: il volume si smonta da sé
 	if p, err = m.DoMount(""); err != nil {
 		t.Fatal(err)
@@ -314,5 +358,72 @@ func TestInizioSoloEXIF(t *testing.T) {
 		if err != nil || len(b) != c.lungo || string(b) != c.dentro[:c.lungo] {
 			t.Errorf("letti %d di %d: %v", len(b), c.lungo, err)
 		}
+	}
+}
+
+// la coda delle miniature: prima le ultime chieste, e si ferma per cartella
+func TestCodaLenta(t *testing.T) {
+	d := t.TempDir()
+	var mu sync.Mutex
+	visti := map[string]int{}
+	c := &codaLenta{manda: func(_ int, p, _ string) { mu.Lock(); visti[p]++; mu.Unlock() }}
+	var a, b []string
+	for i := range 40 {
+		a = append(a, filepath.Join(d, "a", strconv.Itoa(i)))
+		b = append(b, filepath.Join(d, "b", strconv.Itoa(i)))
+	}
+	c.metti(1, a, 128)
+	c.metti(2, b, 128)
+	c.ferma(filepath.Join(d, "a"), false)
+	c.metti(3, a[:3], 128)
+	c.ferma(d, true)
+	for i := 0; ; i++ {
+		c.mu.Lock()
+		fine := c.attivi == 0 && len(c.pila) == 0
+		c.mu.Unlock()
+		if fine {
+			break
+		}
+		if i > 200 {
+			t.Fatal("la coda non finisce")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	// ognuna ha una risposta, fatta o lasciata perdere
+	for i, p := range append(a, b...) {
+		if n := visti[p]; n != 1 && !(i < 3 && n == 2) {
+			t.Errorf("%s: %d risposte", p, n)
+		}
+	}
+}
+
+func TestLetturaDiServizio(t *testing.T) {
+	d := t.TempDir()
+	p := filepath.Join(d, "f")
+	if err := os.WriteFile(p, make([]byte, 1<<20), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if soloCoreFile(d) {
+		t.Error("libero, ma risulta occupato da noi")
+	}
+	dir, _ := os.Open(d)
+	defer dir.Close()
+	f, _ := os.Open(p)
+	defer f.Close()
+	_, _ = f.Read(make([]byte, 60000))
+	if !soloCoreFile(d) {
+		t.Error("cartella e inizio di un file: letture di servizio")
+	}
+	_, _ = f.Seek(500000, 0)
+	if soloCoreFile(d) {
+		t.Error("copia in corso, ma non conta")
+	}
+	_, _ = f.Seek(0, 0)
+	w, _ := os.OpenFile(p, os.O_WRONLY, 0)
+	defer w.Close()
+	if soloCoreFile(d) {
+		t.Error("scrittura in corso, ma non conta")
 	}
 }

@@ -44,4 +44,5 @@ else
     qs ipc -p "$QML/shell.qml" call view open "$FILE" >/dev/null 2>&1 && exit 0
 fi
 export COREWM_VIEW_OPEN="$FILE" COREWM_VIEW_EDIT="$EDIT"
-exec qs -p "$QML/shell.qml"
+# l'app_id della finestra (Quickshell 0.3): icona e nome nella barra
+QS_APP_ID=corewm-view exec qs -p "$QML/shell.qml"

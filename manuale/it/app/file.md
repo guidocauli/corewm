@@ -70,11 +70,11 @@ Tre modi: nessuna, chiesta a ogni connessione, salvata. Quelle salvate stanno ne
 Android non apre i propri file via Bluetooth: serve **Core:Link**, un'app per Android 8 o più recente (`corelink-VERSIONE.apk`, tra i file della [release](https://github.com/guidocauli/corewm/releases)).
 
 1. **Sul telefono**: installare l'APK, dare i permessi che chiede (accesso ai file, dispositivi vicini, notifiche) e premere *Avvia*.
-2. **Abbinamento**, una volta sola: *Impostazioni → Bluetooth* di Core:WM.
+2. **Abbinamento**, una volta sola, in *Impostazioni → Bluetooth* di Core:WM. Dal telefono: premere *Visibile* e, nella schermata Bluetooth del telefono, scegliere il computer. Dal computer: *Cerca dispositivi* e *Abbina*, tenendo aperta la schermata Bluetooth del telefono. In entrambi i casi il codice compare in una finestra: se è uguale a quello del telefono, confermare su tutti e due.
 3. **In Core:File** il telefono compare nel gruppo *Host*: un clic lo connette e lo apre. Si può partire anche dal pulsante *File* di *Impostazioni → Bluetooth* o dal componente Volumi della barra.
 4. **La prima volta** il telefono chiede se consentire il computer: va confermato entro un minuto. Dall'app si revoca quando si vuole.
 
-Da lì è un volume come gli altri: si copia, si trascina, si rinomina e si aprono i file dalle app. Il menu ha *Smonta* e *Riconnetti automaticamente*, che lo rimonta ogni volta che si connette. Nell'app: *Sola lettura* e avvio con il telefono.
+Da lì è un volume come gli altri: si copia, si trascina, si rinomina e si aprono i file dalle app. Il menu ha *Smonta* (non durante una copia) e *Riconnetti automaticamente*, che lo rimonta ogni volta che si connette. Nell'app: *Sola lettura* e avvio con il telefono.
 
 - **Velocità**: il Bluetooth trasporta di solito tra 100 e 250 KB al secondo, cioè da 15 a 40 secondi per una foto di 4 MB. Per molti gigabyte conviene il cavo USB.
 - **Miniature** solo per le foto che ne contengono una, come quelle della fotocamera; le anteprime degli altri file non si caricano.

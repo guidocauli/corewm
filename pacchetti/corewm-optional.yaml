@@ -46,7 +46,6 @@ overrides:
       - polkit
       - networkmanager
       - bluez
-      - bluez-utils
       - shadow
       - systemd
       - cups

@@ -1,43 +1,32 @@
-// Package bt: il Bluetooth di Core:WM su BlueZ (bluetoothctl): adattatore,
+// Package bt: il Bluetooth di Core:WM su BlueZ (D-Bus): adattatore,
 // dispositivi abbinati e nelle vicinanze, ricerca, abbinamento, connessione.
+// Le domande dell'abbinamento (codici, conferme) le fa l'agente: agente.go.
 //
 // Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
-//
-// bluetoothctl non sempre esce con un codice d'errore quando un'operazione
-// fallisce: si guarda anche il testo («Failed to …», «not available»).
-// L'abbinamento usa l'agente KeyboardDisplay: conferma da solo le richieste
-// (telefoni: «Confirm passkey», servizi: «Authorize service») e passa il
-// codice da digitare (tastiere: «Passkey: 123456») a chi l'ha chiesto, che lo
-// mostra; i vecchi dispositivi con PIN fisso ricevono 0000.
 package bt
 
 import (
-	"bufio"
+	"context"
 	"errors"
-	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/godbus/dbus/v5"
 
 	"corewm/internal/i18n"
 )
 
-// Esegui lancia bluetoothctl; nei test se ne mette uno finto.
-var Esegui = func(args ...string) (string, error) {
-	cmd := exec.Command("bluetoothctl", args...)
-	cmd.Env = append(os.Environ(), "LC_ALL=C")
-	out, err := cmd.CombinedOutput()
-	return pulisci(string(out)), err
-}
-
-// i colori e i prompt che bluetoothctl mette anche senza terminale
-var codiciANSI = regexp.MustCompile(`\x1b\[[0-9;?]*[A-Za-z]|\x01|\x02|\r`)
-
-func pulisci(s string) string { return codiciANSI.ReplaceAllString(s, "") }
+const (
+	iAdattatore  = "org.bluez.Adapter1"
+	iDispositivo = "org.bluez.Device1"
+	iBatteria    = "org.bluez.Battery1"
+	iProprieta   = "org.freedesktop.DBus.Properties"
+)
 
 var macRe = regexp.MustCompile(`^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$`)
 
@@ -49,56 +38,180 @@ func MACValido(m string) error {
 	return nil
 }
 
-// fallito: il testo di un errore di bluetoothctl, o ""
-func fallito(out string) string {
-	for _, r := range strings.Split(out, "\n") {
-		r = strings.TrimSpace(r)
-		l := strings.ToLower(r)
-		if strings.HasPrefix(l, "failed") || strings.Contains(l, "not available") || strings.HasPrefix(l, "no default controller") ||
-			strings.Contains(l, "org.bluez.error") {
-			return r
-		}
+// --- BlueZ non c'è -------------------------------------------------------------------
+
+// Perché BlueZ non risponde
+const (
+	MancaBluez    = "missing"  // non installato
+	ServizioFermo = "inactive" // installato, bluetooth.service non attivo
+	NonRisponde   = "error"
+)
+
+// ErrBluez: BlueZ non risponde, e perché.
+type ErrBluez struct{ Motivo string }
+
+func (e *ErrBluez) Error() string {
+	switch e.Motivo {
+	case MancaBluez:
+		return i18n.Sprintf("BlueZ is not installed (package bluez)")
+	case ServizioFermo:
+		return i18n.Sprintf("the Bluetooth service is not running")
 	}
-	return ""
+	return i18n.Sprintf("the Bluetooth service does not answer")
 }
 
-// esito: errore se bluetoothctl ha fallito (codice o testo)
-func esito(out string, err error) error {
-	if m := fallito(out); m != "" {
-		return errors.New(traduci(m))
-	}
-	if err != nil {
-		if s := strings.TrimSpace(out); s != "" {
-			return errors.New(traduci(s))
+// radice dei file di sistema (nei test un'altra)
+var radice = "/"
+
+// Installato: c'è l'unità di BlueZ.
+func Installato() bool {
+	for _, d := range []string{"usr/lib/systemd/system", "lib/systemd/system", "etc/systemd/system"} {
+		if _, err := os.Stat(filepath.Join(radice, d, "bluetooth.service")); err == nil {
+			return true
 		}
+	}
+	return false
+}
+
+// erroreBus: il servizio che non c'è diventa un *ErrBluez
+func erroreBus(err error) error {
+	var e dbus.Error
+	if errors.As(err, &e) {
+		switch e.Name {
+		case "org.freedesktop.DBus.Error.ServiceUnknown", "org.freedesktop.DBus.Error.NameHasNoOwner":
+			if Installato() {
+				return &ErrBluez{ServizioFermo}
+			}
+			return &ErrBluez{MancaBluez}
+		}
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return &ErrBluez{NonRisponde}
+	}
+	return traduci(err)
+}
+
+// traduci: gli errori più comuni di BlueZ in parole
+func traduci(err error) error {
+	var e dbus.Error
+	if !errors.As(err, &e) {
 		return err
 	}
-	return nil
-}
-
-// traduci: i messaggi più comuni di BlueZ in parole
-func traduci(m string) string {
+	testo := ""
+	if len(e.Body) > 0 {
+		testo, _ = e.Body[0].(string)
+	}
+	ha := func(l ...string) bool {
+		for _, s := range l {
+			if strings.Contains(e.Name, s) || strings.Contains(testo, s) {
+				return true
+			}
+		}
+		return false
+	}
 	switch {
-	case strings.Contains(m, "AuthenticationFailed") || strings.Contains(m, "AuthenticationRejected"):
-		return i18n.Sprintf("the device refused the pairing: put it in pairing mode and try again")
-	case strings.Contains(m, "ConnectionAttemptFailed") || strings.Contains(m, "Page Timeout") || strings.Contains(m, "page-timeout"):
-		return i18n.Sprintf("the device does not answer: is it on and nearby?")
-	case strings.Contains(m, "AlreadyExists"):
-		return i18n.Sprintf("the device is already paired")
-	case strings.Contains(m, "No default controller"):
-		return i18n.Sprintf("no Bluetooth adapter")
-	case strings.Contains(m, "br-connection-profile-unavailable"):
-		return i18n.Sprintf("no supported profile: for audio devices PipeWire's Bluetooth support is needed")
+	case ha("AuthenticationCanceled"):
+		return i18n.Errorf("pairing cancelled")
+	case ha("AuthenticationTimeout"):
+		return i18n.Errorf("no confirmation in time: pair again and confirm on both sides")
+	case ha("AuthenticationFailed", "AuthenticationRejected"):
+		return i18n.Errorf("the device refused the pairing: put it in pairing mode and try again")
+	case ha("key-missing", "br-connection-key-missing"):
+		return i18n.Errorf("the device no longer knows this computer: remove the pairing on both sides and pair again")
+	case ha("ConnectionAttemptFailed", "Page Timeout", "page-timeout", "Host is down", "host-down"):
+		return i18n.Errorf("the device does not answer: is it on and nearby?")
+	case ha("AlreadyExists"):
+		return i18n.Errorf("the device is already paired")
+	case ha("profile-unavailable"):
+		return i18n.Errorf("no supported profile: for audio devices PipeWire's Bluetooth support is needed")
+	case ha("NotReady", "adapter-not-powered"):
+		return i18n.Errorf("the Bluetooth adapter is off")
+	case ha("InProgress"):
+		return i18n.Errorf("another Bluetooth operation is in progress: try again shortly")
+	case ha("Blocked") || ha("rfkill"):
+		return i18n.Errorf("the Bluetooth radio is blocked (airplane mode)")
+	case testo != "":
+		return errors.New(testo)
 	}
-	return m
+	return errors.New(e.Name)
 }
 
-// Disponibile: c'è bluetoothctl e risponde (BlueZ attivo).
-func Disponibile() error {
-	if _, err := exec.LookPath("bluetoothctl"); err != nil {
-		return i18n.Errorf("bluetoothctl not found: BlueZ is needed")
+// --- il bus --------------------------------------------------------------------------
+
+type interfacce = map[string]map[string]dbus.Variant
+type oggetti map[dbus.ObjectPath]interfacce
+
+type bus struct{ c *dbus.Conn }
+
+func apri() (*bus, error) {
+	c, err := dbus.ConnectSystemBus()
+	if err != nil {
+		// senza il bus di sistema non c'è neanche BlueZ
+		return nil, &ErrBluez{NonRisponde}
 	}
-	return nil
+	return &bus{c}, nil
+}
+
+func (b *bus) chiudi() { b.c.Close() }
+
+func (b *bus) chiama(p dbus.ObjectPath, metodo string, entro time.Duration, args ...any) *dbus.Call {
+	ctx, fine := context.WithTimeout(context.Background(), entro)
+	defer fine()
+	return b.c.Object(bluez, p).CallWithContext(ctx, metodo, dbus.FlagNoAutoStart, args...)
+}
+
+func (b *bus) oggetti() (oggetti, error) {
+	var o oggetti
+	if err := b.chiama("/", "org.freedesktop.DBus.ObjectManager.GetManagedObjects", 5*time.Second).Store(&o); err != nil {
+		return nil, erroreBus(err)
+	}
+	return o, nil
+}
+
+func (b *bus) imposta(p dbus.ObjectPath, i, nome string, v any) error {
+	return b.chiama(p, iProprieta+".Set", 15*time.Second, i, nome, dbus.MakeVariant(v)).Err
+}
+
+func testo(m map[string]dbus.Variant, k string) string { v, _ := m[k].Value().(string); return v }
+func vero(m map[string]dbus.Variant, k string) bool    { v, _ := m[k].Value().(bool); return v }
+
+// adattatore: quello acceso, altrimenti il primo ("" senza)
+func (o oggetti) adattatore() dbus.ObjectPath {
+	var l []string
+	for p, i := range o {
+		if i[iAdattatore] != nil {
+			l = append(l, string(p))
+		}
+	}
+	sort.Strings(l)
+	for _, p := range l {
+		if vero(o[dbus.ObjectPath(p)][iAdattatore], "Powered") {
+			return dbus.ObjectPath(p)
+		}
+	}
+	if len(l) == 0 {
+		return ""
+	}
+	return dbus.ObjectPath(l[0])
+}
+
+// dispositivo con quell'indirizzo: abbinato su un adattatore qualsiasi, o
+// visto da quello in uso
+func (o oggetti) dispositivo(mac string) dbus.ObjectPath {
+	ad, trovato := o.adattatore(), dbus.ObjectPath("")
+	for p, i := range o {
+		d := i[iDispositivo]
+		if d == nil || !strings.EqualFold(testo(d, "Address"), mac) {
+			continue
+		}
+		if vero(d, "Paired") {
+			return p
+		}
+		if strings.HasPrefix(string(p), string(ad)+"/") {
+			trovato = p
+		}
+	}
+	return trovato
 }
 
 // --- adattatore ------------------------------------------------------------------
@@ -111,59 +224,124 @@ type Adattatore struct {
 	Visibile  bool   `json:"discoverable"`
 	InRicerca bool   `json:"discovering"`
 	Bloccato  bool   `json:"blocked,omitempty"` // rfkill: si sblocca con «acceso»
+	// senza adattatore, il motivo se si capisce: kernel | firmware
+	Motivo    string `json:"reason,omitempty"`
+	Dettaglio string `json:"detail,omitempty"`
 }
 
-func campi(out string) map[string]string {
-	m := map[string]string{}
-	for _, r := range strings.Split(out, "\n") {
-		r = strings.TrimSpace(r)
-		if i := strings.Index(r, ": "); i > 0 {
-			k := r[:i]
-			if _, ok := m[k]; !ok {
-				m[k] = strings.TrimSpace(r[i+2:])
+// Stato: l'adattatore e i dispositivi che BlueZ conosce (abbinati e visti
+// nella ricerca), in una domanda sola.
+func Stato() (*Adattatore, []Dispositivo, error) {
+	b, err := apri()
+	if err != nil {
+		return nil, nil, err
+	}
+	defer b.chiudi()
+	o, err := b.oggetti()
+	if err != nil {
+		return nil, nil, err
+	}
+	p := o.adattatore()
+	if p == "" {
+		a := &Adattatore{}
+		a.Motivo, a.Dettaglio = perche()
+		return a, []Dispositivo{}, nil
+	}
+	m := o[p][iAdattatore]
+	a := &Adattatore{Presente: true, MAC: testo(m, "Address"), Nome: testo(m, "Alias"), Acceso: vero(m, "Powered"),
+		Visibile: vero(m, "Discoverable"), InRicerca: vero(m, "Discovering"), Bloccato: strings.Contains(testo(m, "PowerState"), "blocked")}
+	return a, dispositiviDi(o, p), nil
+}
+
+// perche: BlueZ è attivo ma il kernel non gli dà adattatori
+func perche() (motivo, dettaglio string) {
+	if b, err := os.ReadFile(filepath.Join(radice, "proc/sys/kernel/osrelease")); err == nil {
+		v := strings.TrimSpace(string(b))
+		_, e1 := os.Stat(filepath.Join(radice, "usr/lib/modules", v))
+		_, e2 := os.Stat(filepath.Join(radice, "lib/modules", v))
+		if v != "" && os.IsNotExist(e1) && os.IsNotExist(e2) {
+			// aggiornato senza riavviare: i moduli del kernel in uso non ci sono più
+			return "kernel", v
+		}
+	}
+	ctx, fine := context.WithTimeout(context.Background(), 3*time.Second)
+	defer fine()
+	out, _ := exec.CommandContext(ctx, "journalctl", "-k", "-b", "-o", "cat", "--no-pager", "-q", "-g", "^Bluetooth: hci").Output()
+	if r := rigaFirmware(string(out)); r != "" {
+		return "firmware", r
+	}
+	return "", ""
+}
+
+var firmwareRe = regexp.MustCompile(`(?i)(failed to load|direct firmware load|firmware file .*not found|no firmware|failed to request).*`)
+
+// rigaFirmware: l'ultima lamentela del kernel per un firmware mancante
+func rigaFirmware(s string) string {
+	r := ""
+	for _, l := range strings.Split(s, "\n") {
+		if strings.Contains(strings.ToLower(l), "firmware") || strings.Contains(l, "patch") {
+			if firmwareRe.MatchString(l) {
+				r = strings.TrimSpace(l)
 			}
 		}
 	}
-	return m
+	return r
 }
 
-// LeggiAdattatore: l'adattatore predefinito.
-func LeggiAdattatore() (*Adattatore, error) {
-	out, err := Esegui("show")
-	if strings.Contains(out, "No default controller") {
-		return &Adattatore{}, nil
+// conAdattatore apre il bus e trova l'adattatore
+func conAdattatore(f func(b *bus, o oggetti, ad dbus.ObjectPath) error) error {
+	b, err := apri()
+	if err != nil {
+		return err
 	}
-	if err != nil && !strings.Contains(out, "Controller ") {
-		return nil, esito(out, err)
+	defer b.chiudi()
+	o, err := b.oggetti()
+	if err != nil {
+		return err
 	}
-	a := &Adattatore{Presente: true}
-	for _, r := range strings.Split(out, "\n") {
-		if strings.HasPrefix(r, "Controller ") {
-			if f := strings.Fields(r); len(f) > 1 {
-				a.MAC = f[1]
-			}
-			break
-		}
+	ad := o.adattatore()
+	if ad == "" {
+		return i18n.Errorf("no Bluetooth adapter")
 	}
-	c := campi(out)
-	a.Nome = c["Alias"]
-	if a.Nome == "" {
-		a.Nome = c["Name"]
-	}
-	a.Acceso, a.Visibile, a.InRicerca = c["Powered"] == "yes", c["Discoverable"] == "yes", c["Discovering"] == "yes"
-	if s := c["PowerState"]; strings.Contains(s, "off-blocked") {
-		a.Bloccato = true
-	}
-	return a, nil
+	return f(b, o, ad)
 }
 
 // Accendi accende o spegne l'adattatore.
 func Accendi(si bool) error {
-	v := "off"
-	if si {
-		v = "on"
-	}
-	return esito(Esegui("power", v))
+	return conAdattatore(func(b *bus, _ oggetti, ad dbus.ObjectPath) error {
+		var err error
+		// appena sbloccata la radio l'adattatore può metterci un momento
+		for range 5 {
+			if err = b.imposta(ad, iAdattatore, "Powered", si); err == nil {
+				return nil
+			}
+			time.Sleep(400 * time.Millisecond)
+		}
+		return traduci(err)
+	})
+}
+
+// Visibile per n secondi agli altri dispositivi, che possono chiedere
+// l'abbinamento (lo conferma l'utente); no: subito invisibile.
+func Visibile(si bool, secondi int) error {
+	return conAdattatore(func(b *bus, _ oggetti, ad dbus.ObjectPath) error {
+		if si {
+			if secondi < 30 || secondi > 600 {
+				secondi = 180
+			}
+			for _, k := range []string{"DiscoverableTimeout", "PairableTimeout"} {
+				if err := b.imposta(ad, iAdattatore, k, uint32(secondi)); err != nil {
+					return traduci(err)
+				}
+			}
+		}
+		for _, k := range []string{"Pairable", "Discoverable"} {
+			if err := b.imposta(ad, iAdattatore, k, si); err != nil {
+				return traduci(err)
+			}
+		}
+		return nil
+	})
 }
 
 // --- dispositivi ---------------------------------------------------------------------
@@ -180,64 +358,45 @@ type Dispositivo struct {
 	SoloMAC  bool   `json:"unnamed"` // senza nome (solo l'indirizzo): di solito non interessa
 }
 
-// elenco: righe «Device MAC Nome» → MAC → nome
-func elenco(out string) map[string]string {
-	m := map[string]string{}
-	for _, r := range strings.Split(out, "\n") {
-		r = strings.TrimSpace(r)
-		if !strings.HasPrefix(r, "Device ") {
-			continue
-		}
-		f := strings.SplitN(r[len("Device "):], " ", 2)
-		if len(f) == 0 || !macRe.MatchString(f[0]) {
-			continue
-		}
-		n := ""
-		if len(f) > 1 {
-			n = strings.TrimSpace(f[1])
-		}
-		m[strings.ToUpper(f[0])] = n
-	}
-	return m
-}
-
 // senzaNome: BlueZ dà come nome l'indirizzo con i trattini
 func senzaNome(mac, nome string) bool {
 	return nome == "" || strings.EqualFold(strings.ReplaceAll(nome, "-", ":"), mac)
 }
 
-var batteriaRe = regexp.MustCompile(`\((\d+)\)`)
+func descrivi(i interfacce) Dispositivo {
+	m := i[iDispositivo]
+	d := Dispositivo{MAC: strings.ToUpper(testo(m, "Address")), Nome: testo(m, "Alias"), Icona: testo(m, "Icon"), Batteria: -1,
+		Abbinato: vero(m, "Paired"), Fidato: vero(m, "Trusted"), Connesso: vero(m, "Connected")}
+	if d.SoloMAC = senzaNome(d.MAC, d.Nome); d.SoloMAC {
+		d.Nome = d.MAC
+	}
+	if d.Icona == "" {
+		// la classe c'è anche quando BlueZ non ne ricava un'icona
+		if cl, _ := m["Class"].Value().(uint32); cl>>8&0x1F == 2 {
+			d.Icona = "phone"
+		}
+	}
+	if v, ok := i[iBatteria]["Percentage"].Value().(byte); ok {
+		d.Batteria = int(v)
+	}
+	d.Audio = strings.HasPrefix(d.Icona, "audio-")
+	if uu, _ := m["UUIDs"].Value().([]string); d.Icona != "phone" && d.Icona != "computer" {
+		for _, u := range uu {
+			d.Audio = d.Audio || strings.HasPrefix(strings.ToLower(u), "0000110b-")
+		}
+	}
+	return d
+}
 
-// Dispositivi: tutti quelli che BlueZ conosce (abbinati e visti nella
-// ricerca), con stato; i dettagli (icona, batteria) solo per abbinati e
-// connessi, per non lanciare un processo per ogni dispositivo visto.
-func Dispositivi() ([]Dispositivo, error) {
-	out, err := Esegui("devices")
-	if err := esito(out, err); err != nil {
-		return nil, err
-	}
-	tutti := elenco(out)
-	abbinati, connessi := map[string]string{}, map[string]string{}
-	if o, err := Esegui("devices", "Paired"); err == nil && fallito(o) == "" {
-		abbinati = elenco(o)
-	}
-	if o, err := Esegui("devices", "Connected"); err == nil && fallito(o) == "" {
-		connessi = elenco(o)
-	}
-	l := make([]Dispositivo, 0, len(tutti))
-	for mac, nome := range tutti {
-		d := Dispositivo{MAC: mac, Nome: nome, Batteria: -1, SoloMAC: senzaNome(mac, nome)}
-		_, d.Abbinato = abbinati[mac]
-		_, d.Connesso = connessi[mac]
-		if d.Abbinato || d.Connesso {
-			dettagliDi(&d)
+func dispositiviDi(o oggetti, ad dbus.ObjectPath) []Dispositivo {
+	l := []Dispositivo{}
+	for p, i := range o {
+		if i[iDispositivo] == nil || !strings.HasPrefix(string(p), string(ad)+"/") || MACValido(testo(i[iDispositivo], "Address")) != nil {
+			continue
 		}
-		if d.SoloMAC {
-			d.Nome = mac
-		}
-		l = append(l, d)
+		l = append(l, descrivi(i))
 	}
-	sort.SliceStable(l, func(i, j int) bool {
+	sort.Slice(l, func(i, j int) bool {
 		a, b := l[i], l[j]
 		if a.Connesso != b.Connesso {
 			return a.Connesso
@@ -248,163 +407,167 @@ func Dispositivi() ([]Dispositivo, error) {
 		if a.SoloMAC != b.SoloMAC {
 			return !a.SoloMAC
 		}
-		return strings.ToLower(a.Nome) < strings.ToLower(b.Nome)
+		if x, y := strings.ToLower(a.Nome), strings.ToLower(b.Nome); x != y {
+			return x < y
+		}
+		return a.MAC < b.MAC
 	})
-	return l, nil
+	return l
 }
 
-func dettagliDi(d *Dispositivo) {
-	out, err := Esegui("info", d.MAC)
-	if err != nil && fallito(out) != "" {
-		return
-	}
-	c := campi(out)
-	if n := c["Alias"]; n != "" && !senzaNome(d.MAC, n) {
-		d.Nome, d.SoloMAC = n, false
-	}
-	d.Icona = c["Icon"]
-	d.Abbinato = d.Abbinato || c["Paired"] == "yes"
-	d.Fidato = c["Trusted"] == "yes"
-	d.Connesso = d.Connesso || c["Connected"] == "yes"
-	if b := batteriaRe.FindStringSubmatch(c["Battery Percentage"]); b != nil {
-		d.Batteria, _ = strconv.Atoi(b[1])
-	}
-	d.Audio = strings.HasPrefix(d.Icona, "audio-") || strings.Contains(out, "Audio Sink") || strings.Contains(out, "0000110b-")
-}
-
-// Cerca: ricerca dei dispositivi vicini per qualche secondo (BlueZ li
-// tiene poi in elenco).
+// Cerca: ricerca dei dispositivi vicini per qualche secondo. BlueZ dimentica
+// presto quelli non abbinati: per abbinarli dopo, Abbina li ricerca.
 func Cerca(secondi int) error {
 	if secondi < 3 || secondi > 60 {
 		secondi = 10
 	}
-	out, err := Esegui("--timeout", strconv.Itoa(secondi), "scan", "on")
-	if m := fallito(out); m != "" && !strings.Contains(m, "InProgress") {
-		return errors.New(traduci(m))
-	}
-	_ = err // bluetoothctl esce con un codice anche quando il tempo scade
-	return nil
+	return conAdattatore(func(b *bus, _ oggetti, ad dbus.ObjectPath) error {
+		if err := b.chiama(ad, iAdattatore+".StartDiscovery", 15*time.Second).Err; err != nil && !strings.Contains(err.Error(), "InProgress") {
+			return traduci(err)
+		}
+		time.Sleep(time.Duration(secondi) * time.Second)
+		_ = b.chiama(ad, iAdattatore+".StopDiscovery", 5*time.Second).Err
+		return nil
+	})
 }
 
-// EseguiInterattivo lancia bluetoothctl leggendone l'uscita riga per riga:
-// risposta(riga) dice che cosa scrivergli («» = niente). Nei test se ne mette
-// uno finto.
-var EseguiInterattivo = func(risposta func(string) string, args ...string) (string, error) {
-	cmd := exec.Command("bluetoothctl", args...)
-	cmd.Env = append(os.Environ(), "LC_ALL=C")
-	in, err := cmd.StdinPipe()
-	if err != nil {
+// quanto si cerca un dispositivo che BlueZ ha già dimenticato, e quanto si
+// aspettano le conferme dell'abbinamento
+var (
+	attesaRicerca     = 25 * time.Second
+	attesaAbbinamento = 90 * time.Second
+)
+
+// Abbina: abbinamento, fiducia (si ricollega da solo) e connessione. Le
+// domande vanno all'agente di chiede (per il terminale), o con nil a quello
+// di default: la shell di Core:WM. Se l'abbinamento riesce e la connessione
+// no, avviso dice perché: non è un abbinamento fallito.
+func Abbina(mac string, chiede Chiede) (avviso string, err error) {
+	if err := MACValido(mac); err != nil {
 		return "", err
 	}
-	out, err := cmd.StdoutPipe()
-	if err != nil {
-		return "", err
-	}
-	cmd.Stderr = cmd.Stdout
-	if err := cmd.Start(); err != nil {
-		return "", err
-	}
-	var tutto strings.Builder
-	// le domande dell'agente non finiscono con un a capo: si legge a pezzi
-	r := bufio.NewReader(out)
-	buf := make([]byte, 4096)
-	var riga strings.Builder
-	for {
-		n, e := r.Read(buf)
-		for _, b := range buf[:n] {
-			tutto.WriteByte(b)
-			riga.WriteByte(b)
-			t := pulisci(riga.String())
-			// fine riga, o una domanda dell'agente che aspetta la risposta
-			// sulla stessa riga (le altre righe con «:» si aspettano intere)
-			domanda := strings.HasSuffix(t, "(yes/no): ") || strings.Contains(strings.ToLower(t), "pin code:")
-			if b == '\n' || domanda {
-				if w := risposta(strings.TrimSpace(t)); w != "" {
-					io.WriteString(in, w+"\n")
-				}
-				riga.Reset()
+	err = conAdattatore(func(b *bus, o oggetti, ad dbus.ObjectPath) error {
+		if !vero(o[ad][iAdattatore], "Powered") {
+			return i18n.Errorf("the Bluetooth adapter is off")
+		}
+		p := o.dispositivo(mac)
+		if p == "" {
+			var err error
+			if p, o, err = b.ritrova(ad, mac); err != nil {
+				return err
 			}
 		}
-		if e != nil {
-			break
+		if chiede != nil {
+			a := nuovoAgente(b, chiede)
+			if err := a.registra(false); err != nil {
+				return traduci(err)
+			}
 		}
-	}
-	in.Close()
-	err = cmd.Wait()
-	return pulisci(tutto.String()), err
+		if !vero(o[p][iDispositivo], "Paired") {
+			// con l'adattatore non abbinabile il kernel fa un abbinamento
+			// che non si conserva: vale fino alla prima disconnessione
+			if !vero(o[ad][iAdattatore], "Pairable") {
+				if err := b.imposta(ad, iAdattatore, "Pairable", true); err != nil {
+					return traduci(err)
+				}
+				defer func() { _ = b.imposta(ad, iAdattatore, "Pairable", false) }()
+			}
+			// la ricerca in corso rallenta o fa fallire la connessione
+			_ = b.chiama(ad, iAdattatore+".StopDiscovery", 5*time.Second).Err
+			if err := b.chiama(p, iDispositivo+".Pair", attesaAbbinamento).Err; err != nil && !strings.Contains(err.Error(), "AlreadyExists") {
+				if errors.Is(err, context.DeadlineExceeded) {
+					_ = b.chiama(p, iDispositivo+".CancelPairing", 5*time.Second).Err
+					return i18n.Errorf("no confirmation in time: pair again and confirm on both sides")
+				}
+				return traduci(err)
+			}
+		}
+		if err := b.imposta(p, iDispositivo, "Trusted", true); err != nil {
+			return traduci(err)
+		}
+		// un telefono non ha bisogno di restare connesso: ai suoi file ci si
+		// collega quando si aprono
+		tel := descrivi(o[p]).Icona == "phone"
+		var e error
+		for i := range 2 {
+			// subito dopo l'abbinamento a volte il dispositivo sta ancora
+			// negoziando: un secondo tentativo
+			if i > 0 {
+				time.Sleep(2 * time.Second)
+			}
+			if e = b.chiama(p, iDispositivo+".Connect", 25*time.Second).Err; e == nil || tel || strings.Contains(e.Error(), "AlreadyConnected") {
+				return nil
+			}
+		}
+		avviso = i18n.Sprintf("paired, but not connected: %s", i18n.Msg(traduci(e).Error()))
+		return nil
+	})
+	return avviso, err
 }
 
-var passkeyRe = regexp.MustCompile(`(?i)passkey:?\s*(\d{4,6})`)
+// ritrova un dispositivo che BlueZ ha dimenticato (dopo una trentina di
+// secondi senza vederlo): lo cerca finché ricompare
+func (b *bus) ritrova(ad dbus.ObjectPath, mac string) (dbus.ObjectPath, oggetti, error) {
+	if err := b.chiama(ad, iAdattatore+".StartDiscovery", 15*time.Second).Err; err != nil && !strings.Contains(err.Error(), "InProgress") {
+		return "", nil, traduci(err)
+	}
+	for fine := time.Now().Add(attesaRicerca); time.Now().Before(fine); time.Sleep(500 * time.Millisecond) {
+		o, err := b.oggetti()
+		if err != nil {
+			return "", nil, err
+		}
+		if p := o.dispositivo(mac); p != "" {
+			return p, o, nil
+		}
+	}
+	_ = b.chiama(ad, iAdattatore+".StopDiscovery", 5*time.Second).Err
+	return "", nil, i18n.Errorf("the device is no longer in sight: put it in pairing mode (on a phone, keep its Bluetooth settings open) and try again")
+}
 
-// Abbina: abbinamento, fiducia (si ricollega da solo) e connessione.
-// codice, se non è nil, riceve il codice da digitare sul dispositivo.
-func Abbina(mac string, codice func(string)) error {
+func conDispositivo(mac string, f func(b *bus, ad, p dbus.ObjectPath) error) error {
 	if err := MACValido(mac); err != nil {
 		return err
 	}
-	risposta := func(r string) string {
-		l := strings.ToLower(r)
-		switch {
-		case strings.Contains(l, "confirm passkey") || strings.Contains(l, "authorize service") || strings.Contains(l, "(yes/no)"):
-			if m := passkeyRe.FindStringSubmatch(r); m != nil && codice != nil {
-				codice(m[1])
-			}
-			return "yes"
-		case strings.Contains(l, "enter pin code"):
-			return "0000"
-		case strings.Contains(l, "passkey") && !strings.Contains(l, "confirm"):
-			if m := passkeyRe.FindStringSubmatch(r); m != nil && codice != nil {
-				codice(m[1])
-			}
+	return conAdattatore(func(b *bus, o oggetti, ad dbus.ObjectPath) error {
+		p := o.dispositivo(mac)
+		if p == "" {
+			return i18n.Errorf("unknown Bluetooth device: %s", mac)
 		}
-		return ""
-	}
-	if err := esito(EseguiInterattivo(risposta, "--agent", "KeyboardDisplay", "--timeout", "45", "pair", mac)); err != nil &&
-		!strings.Contains(err.Error(), i18n.Sprintf("the device is already paired")) {
-		return err
-	}
-	if err := esito(Esegui("trust", mac)); err != nil {
-		return err
-	}
-	// la connessione subito dopo l'abbinamento a volte fallisce la prima
-	// volta (il dispositivo sta ancora negoziando): un secondo tentativo
-	if err := Collega(mac, true); err != nil {
-		time.Sleep(2 * time.Second)
-		return Collega(mac, true)
-	}
-	return nil
+		return f(b, ad, p)
+	})
 }
 
 // Collega connette o disconnette un dispositivo abbinato.
 func Collega(mac string, si bool) error {
-	if err := MACValido(mac); err != nil {
-		return err
-	}
-	a := "disconnect"
-	if si {
-		a = "connect"
-	}
-	return esito(Esegui("--timeout", "20", a, mac))
+	return conDispositivo(mac, func(b *bus, _, p dbus.ObjectPath) error {
+		if !si {
+			return traduci(b.chiama(p, iDispositivo+".Disconnect", 10*time.Second).Err)
+		}
+		err := b.chiama(p, iDispositivo+".Connect", 25*time.Second).Err
+		if errors.Is(err, context.DeadlineExceeded) {
+			return i18n.Errorf("the device does not answer: is it on and nearby?")
+		}
+		if err != nil && strings.Contains(err.Error(), "AlreadyConnected") {
+			return nil
+		}
+		return traduci(err)
+	})
 }
 
 // Rimuovi: dimentica un dispositivo (abbinamento compreso).
 func Rimuovi(mac string) error {
-	if err := MACValido(mac); err != nil {
-		return err
-	}
-	return esito(Esegui("remove", mac))
+	return conDispositivo(mac, func(b *bus, _, p dbus.ObjectPath) error {
+		// l'adattatore del dispositivo, che può non essere quello in uso
+		ad := p[:strings.LastIndexByte(string(p), '/')]
+		return traduci(b.chiama(ad, iAdattatore+".RemoveDevice", 10*time.Second, p).Err)
+	})
 }
 
 // Fida: il dispositivo si ricollega da solo (trust) o no.
 func Fida(mac string, si bool) error {
-	if err := MACValido(mac); err != nil {
-		return err
-	}
-	a := "untrust"
-	if si {
-		a = "trust"
-	}
-	return esito(Esegui(a, mac))
+	return conDispositivo(mac, func(b *bus, _, p dbus.ObjectPath) error {
+		return traduci(b.imposta(p, iDispositivo, "Trusted", si))
+	})
 }
 
 // NomeAudio: il pezzo che PipeWire e PulseAudio mettono nel nome del

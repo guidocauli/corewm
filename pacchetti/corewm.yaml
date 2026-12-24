@@ -252,7 +252,6 @@ overrides:
       - "polkit: privileged actions"
       - "networkmanager: network settings (nmcli)"
       - "bluez: Bluetooth service"
-      - "bluez-utils: Bluetooth settings (bluetoothctl)"
       - "shadow: users (useradd, chpasswd, gpasswd)"
       - "systemd: date, time, language (timedatectl, localectl)"
       - "cups: printers and print queue (CUPS)"

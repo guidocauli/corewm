@@ -72,6 +72,9 @@ ShellRoot {
         onStatusChanged: if (status === Loader.Error) Core.agentePolkitEsterno()
     }
 
+    // codici e consensi degli abbinamenti Bluetooth
+    Bluetooth {}
+
     // Comandi per ION, scorciatoie e script:  qs -c corewm ipc call <bersaglio> <funzione> [argomento]
     // accessibilità: Mod+Alt+S (lettore), Mod+Alt+K (tastiera a schermo)
     IpcHandler {

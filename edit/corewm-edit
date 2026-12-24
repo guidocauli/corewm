@@ -64,4 +64,5 @@ if qs ipc -p "$QML/shell.qml" call edit open "" >/dev/null 2>&1; then
     exit 0
 fi
 export COREWM_EDIT_OPEN="$FILE" COREWM_EDIT_REMOTE="$REMOTO" COREWM_EDIT_NEW="$NUOVO"
-exec qs -p "$QML/shell.qml"
+# l'app_id della finestra (Quickshell 0.3): icona e nome nella barra
+QS_APP_ID=corewm-edit exec qs -p "$QML/shell.qml"

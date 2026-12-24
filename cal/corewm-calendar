@@ -58,4 +58,5 @@ elif qs ipc -p "$QML/shell.qml" call cal open "$D" >/dev/null 2>&1; then
     exit 0
 fi
 export COREWM_CAL_NEW="$NUOVO"
-exec qs -p "$QML/shell.qml"
+# l'app_id della finestra (Quickshell 0.3): icona e nome nella barra
+QS_APP_ID=corewm-calendar exec qs -p "$QML/shell.qml"

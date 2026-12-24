@@ -211,36 +211,86 @@ type Occupante struct {
 // ChiLoUsa: i processi dell'utente con la cartella di lavoro o un file aperto
 // dentro un volume (gli altri non si possono guardare)
 func ChiLoUsa(punto string) []Occupante {
+	var l []Occupante
+	for _, o := range occupanti(punto) {
+		if o.PID != os.Getpid() {
+			l = append(l, o.Occupante)
+		}
+	}
+	return l
+}
+
+type occupante struct {
+	Occupante
+	// di servizio: corewmctl che elenca cartelle o legge miniature, non una
+	// copia né un file aperto in scrittura
+	servizio bool
+}
+
+// soloCoreFile: il volume è occupato, ma solo da letture di servizio nostre
+func soloCoreFile(punto string) bool {
+	l := occupanti(punto)
+	for _, o := range l {
+		if !o.servizio {
+			return false
+		}
+	}
+	return len(l) > 0
+}
+
+// lavoraSu: il descrittore è un file in scrittura o letto oltre l'inizio (una
+// copia); le cartelle e l'inizio delle foto sono letture di servizio
+func lavoraSu(fdinfo string) bool {
+	b, err := os.ReadFile(fdinfo)
+	if err != nil {
+		return false // chiuso nel frattempo
+	}
+	pos, flags := int64(0), int64(0)
+	for _, r := range strings.Split(string(b), "\n") {
+		k, v, _ := strings.Cut(r, ":")
+		switch k {
+		case "pos":
+			pos, _ = strconv.ParseInt(strings.TrimSpace(v), 10, 64)
+		case "flags":
+			flags, _ = strconv.ParseInt(strings.TrimSpace(v), 8, 64)
+		}
+	}
+	if flags&syscall.O_DIRECTORY != 0 {
+		return false
+	}
+	return flags&syscall.O_ACCMODE != syscall.O_RDONLY || pos > 128<<10
+}
+
+func occupanti(punto string) []occupante {
 	if punto == "" {
 		return nil
 	}
 	dentro := func(p string) bool { return p == punto || strings.HasPrefix(p, strings.TrimRight(punto, "/")+"/") }
-	var l []Occupante
+	var l []occupante
 	ents, _ := os.ReadDir("/proc")
 	for _, e := range ents {
 		pid, err := strconv.Atoi(e.Name())
-		if err != nil || pid == os.Getpid() {
+		if err != nil {
 			continue
 		}
 		b := "/proc/" + e.Name()
-		usa := false
+		usa, lavora := false, false
 		for _, x := range []string{"cwd", "root"} {
 			if p, err := os.Readlink(b + "/" + x); err == nil && dentro(p) {
 				usa = true
 			}
 		}
-		if !usa {
-			fd, _ := os.ReadDir(b + "/fd")
-			for _, f := range fd {
-				if p, err := os.Readlink(b + "/fd/" + f.Name()); err == nil && dentro(p) {
-					usa = true
-					break
-				}
+		fd, _ := os.ReadDir(b + "/fd")
+		for _, f := range fd {
+			if p, err := os.Readlink(b + "/fd/" + f.Name()); err == nil && dentro(p) {
+				usa = true
+				lavora = lavora || lavoraSu(b+"/fdinfo/"+f.Name())
 			}
 		}
 		if usa {
 			n, _ := os.ReadFile(b + "/comm")
-			l = append(l, Occupante{pid, strings.TrimSpace(string(n))})
+			nome := strings.TrimSpace(string(n))
+			l = append(l, occupante{Occupante{pid, nome}, !lavora && (nome == "corewmctl" || pid == os.Getpid())})
 		}
 	}
 	return l
@@ -248,7 +298,13 @@ func ChiLoUsa(punto string) []Occupante {
 
 // ConChiLoUsa aggiunge all'errore di uno smontaggio i programmi che lo impediscono
 func ConChiLoUsa(punto string, err error) error {
-	l := ChiLoUsa(punto)
+	var l []Occupante
+	for _, o := range occupanti(punto) {
+		// le nostre letture non lo impediscono: conta chi c'è oltre a loro
+		if !o.servizio {
+			l = append(l, o.Occupante)
+		}
+	}
 	if len(l) == 0 {
 		return err
 	}

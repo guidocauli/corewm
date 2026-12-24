@@ -24,6 +24,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 )
@@ -269,6 +270,70 @@ func MakeThumbs(ctx context.Context, paths []string, side int, done func(p, out 
 	}
 	close(work)
 	wg.Wait()
+}
+
+// codaLenta: le miniature delle foto di un telefono via Bluetooth, due alla
+// volta e dalle ultime chieste (quelle che si stanno guardando); uscendo
+// dalla cartella le altre si lasciano perdere.
+type codaLenta struct {
+	mu     sync.Mutex
+	pila   []fotoLenta
+	attivi int
+	manda  func(id int, p, out string)
+}
+
+type fotoLenta struct {
+	id   int
+	p    string
+	side int
+}
+
+func (c *codaLenta) metti(id int, paths []string, side int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for i := len(paths) - 1; i >= 0; i-- {
+		c.pila = append(c.pila, fotoLenta{id, paths[i], side})
+	}
+	for ; c.attivi < 2 && c.attivi < len(c.pila); c.attivi++ {
+		go c.lavora()
+	}
+}
+
+func (c *codaLenta) lavora() {
+	for {
+		c.mu.Lock()
+		if len(c.pila) == 0 {
+			c.attivi--
+			c.mu.Unlock()
+			return
+		}
+		f := c.pila[len(c.pila)-1]
+		c.pila = c.pila[:len(c.pila)-1]
+		c.mu.Unlock()
+		out, err := MakeThumb(f.p, f.side)
+		if err != nil {
+			out = ""
+		}
+		c.manda(f.id, f.p, out)
+	}
+}
+
+// ferma le miniature di una cartella (tutto: anche delle sue sottocartelle)
+func (c *codaLenta) ferma(dir string, tutto bool) {
+	c.mu.Lock()
+	var resta, via []fotoLenta
+	for _, f := range c.pila {
+		if filepath.Dir(f.p) == dir || tutto && strings.HasPrefix(f.p, dir+"/") {
+			via = append(via, f)
+		} else {
+			resta = append(resta, f)
+		}
+	}
+	c.pila = resta
+	c.mu.Unlock()
+	for _, f := range via {
+		c.manda(f.id, f.p, "")
+	}
 }
 
 // le miniature fatte più di un mese fa si buttano (una volta per avvio; se

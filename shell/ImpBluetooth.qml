@@ -21,7 +21,7 @@ Flickable {
     property string errore: ""
     property string erroreDi: ""
     property string daDimenticare: ""
-    property string codice: ""          // da digitare sul dispositivo in abbinamento
+    property string avviso: ""          // riuscito, ma con qualcosa da sapere
     readonly property bool visibile: Core.impostazioniAperte && Core.sezione === "bluetooth"
     readonly property bool disponibile: !!(stato && stato.available)
     readonly property var adattatore: disponibile ? stato.adapter : null
@@ -33,7 +33,7 @@ Flickable {
         id: procStato
         command: [Core.ctl, "--json", "bt", "status"]
         stdout: StdioCollector {
-            onStreamFinished: { try { imp.stato = JSON.parse(text) } catch (e) { imp.stato = { available: false, error: "" } } }
+            onStreamFinished: { try { imp.stato = JSON.parse(text) } catch (e) { imp.stato = { available: false, reason: "error", error: "" } } }
         }
     }
     function aggiorna() { if (!procStato.running) procStato.running = true }
@@ -45,7 +45,7 @@ Flickable {
 
     Process {
         id: procCerca
-        command: [Core.ctl, "--json", "bt", "scan", "12"]
+        command: [Core.ctl, "--json", "bt", "scan", "30"]
         onExited: { imp.cercando = false; imp.aggiorna() }
     }
     function cerca() {
@@ -60,13 +60,11 @@ Flickable {
         stderr: StdioCollector {
             onStreamFinished: if (text.trim()) { imp.errore = text.trim().replace(/^corewmctl:\s*/, ""); imp.erroreDi = procAzione.di }
         }
-        // l'abbinamento di una tastiera manda il codice da digitare mentre aspetta
         stdout: SplitParser {
-            onRead: riga => { try { const d = JSON.parse(riga); if (d.passkey) imp.codice = d.passkey } catch (e) { } }
+            onRead: riga => { try { imp.avviso = JSON.parse(riga).warning || "" } catch (e) { } }
         }
         onExited: (esito, st) => {
             if (esito === 0 && imp.erroreDi === procAzione.di) imp.errore = ""
-            imp.codice = ""
             imp.inCorso = ""
             procStato.running = false
             procStato.running = true
@@ -76,10 +74,22 @@ Flickable {
         if (procAzione.running) return
         errore = ""
         erroreDi = ""
+        avviso = ""
         inCorso = di
         procAzione.di = di
         procAzione.command = [Core.ctl, "--json", "bt"].concat(argv)
         procAzione.running = true
+    }
+
+    // l'abbinamento in corso si ferma chiudendo chi l'ha chiesto
+    function ferma() { if (procAzione.running) procAzione.running = false }
+    // BlueZ mancante: si installa, poi si attiva
+    Connections {
+        target: Core
+        function onPkgFinito() {
+            if (Core.pkgEsito === "bluetooth") imp.esegui("enable", ["enable"])
+            else if (Core.pkgErrore !== "" && imp.visibile) { imp.errore = Core.pkgErrore; imp.erroreDi = "enable" }
+        }
     }
 
     // il tipo dal nome dell'icona di BlueZ
@@ -124,10 +134,29 @@ Flickable {
             width: col.width
             visible: imp.stato !== null && (!imp.disponibile || !imp.adattatore.present)
             color: Core.c.text; font.pixelSize: Core.px(13, "titles")
-            text: !imp.disponibile ? Core.tr("ui.bt_assente") + (imp.stato && imp.stato.error ? "\n" + imp.stato.error : "")
-                                   : Core.tr("ui.bt_nessun_adattatore")
+            text: {
+                if (!imp.stato) return ""
+                if (!imp.disponibile) return imp.stato.reason === "missing" ? Core.tr("ui.bt_manca") : imp.stato.reason === "inactive" ? Core.tr("ui.bt_servizio_fermo") : imp.stato.error
+                const a = imp.adattatore
+                return a.reason === "kernel" ? Core.tr("ui.bt_no_kernel", a.detail) : a.reason === "firmware" ? Core.tr("ui.bt_no_firmware") + "\n" + a.detail : Core.tr("ui.bt_nessun_adattatore")
+            }
         }
-        Row {
+        Pulsante {
+            readonly property bool manca: !!imp.stato && imp.stato.reason === "missing"
+            readonly property bool installo: Core.pkgInCorso === "bluetooth"
+            visible: !!imp.stato && !imp.disponibile
+            implicitHeight: Core.alto(30); dimensione: 12; accento: true
+            testo: Core.tr(installo ? "ui.bt_installo" : imp.inCorso === "enable" ? "ui.bt_attivo_in_corso" : manca ? "ui.bt_installa" : "ui.bt_attiva")
+            onPremuto: {
+                if (installo || imp.inCorso !== "") return
+                imp.errore = ""
+                if (manca) Core.pkgOpera("bluetooth", ["install", "bluez"])
+                else imp.esegui("enable", ["enable"])
+            }
+        }
+        Errore { width: col.width; visible: imp.erroreDi === "enable" && imp.errore !== ""; text: imp.errore }
+        Flow {
+            width: col.width
             visible: !!(imp.adattatore && imp.adattatore.present)
             spacing: 12
             Pulsante {
@@ -136,12 +165,21 @@ Flickable {
                 testo: imp.inCorso === "power" ? "…" : Core.tr(imp.acceso ? "ui.bt_acceso" : "ui.bt_spento")
                 onPremuto: imp.esegui("power", ["power", imp.acceso ? "off" : "on"])
             }
+            // gli altri dispositivi vedono il computer e possono chiedere l'abbinamento
+            Pulsante {
+                visible: imp.acceso
+                implicitHeight: Core.alto(30); dimensione: 12
+                accento: !!imp.adattatore && imp.adattatore.discoverable; contorno: !accento
+                testo: imp.inCorso === "visible" ? "…" : Core.tr(accento ? "ui.bt_visibile_si" : "ui.bt_visibile")
+                onPremuto: imp.esegui("visible", ["visible", accento ? "off" : "on"])
+            }
             Riga {
-                anchors.verticalCenter: parent.verticalCenter
+                height: Core.alto(30); verticalAlignment: Text.AlignVCenter
                 text: imp.adattatore ? imp.adattatore.name + "  ·  " + imp.adattatore.address : ""
             }
         }
-        Errore { width: col.width; visible: imp.erroreDi === "power" && imp.errore !== ""; text: imp.errore }
+        Errore { width: col.width; visible: (imp.erroreDi === "power" || imp.erroreDi === "visible") && imp.errore !== ""; text: imp.errore }
+        Nota { width: col.width; visible: imp.acceso; text: imp.adattatore ? Core.tr("ui.bt_visibile_aiuto", imp.adattatore.name) : "" }
 
         // --- abbinati ----------------------------------------------------------
         Titoletto { width: col.width; testo: "ui.bt_abbinati"; visible: imp.acceso }
@@ -236,6 +274,8 @@ Flickable {
                 }
             }
         }
+        Nota { width: col.width; visible: imp.avviso !== ""; color: Core.c.maintenance; text: imp.avviso }
+        Nota { width: col.width; visible: imp.abbinati.some(d => d.icon === "phone"); text: Core.tr("ui.bt_link_aiuto") }
         Timer { id: annulla; interval: 4000; onTriggered: imp.daDimenticare = "" }
 
         // --- vicini ------------------------------------------------------------
@@ -281,23 +321,22 @@ Flickable {
                         Column {
                             anchors { left: icDv.right; leftMargin: 12; right: abb.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                             Riga { width: parent.width; text: dv.modelData.name }
-                            Nota { width: parent.width; visible: !dv.modelData.unnamed; text: dv.modelData.address }
+                            Nota {
+                                width: parent.width; elide: Text.ElideRight; wrapMode: Text.NoWrap
+                                visible: !dv.modelData.unnamed || imp.inCorso === dv.modelData.address
+                                text: imp.inCorso === dv.modelData.address ? Core.tr("ui.bt_abbino") : [imp.tipo(dv.modelData.icon), dv.modelData.address].filter(x => x).join("  ·  ")
+                            }
                         }
                         Pulsante {
                             id: abb
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             implicitHeight: Core.alto(28); dimensione: 11; accento: true
-                            testo: imp.inCorso === dv.modelData.address ? Core.tr("ui.bt_abbino") : Core.tr("ui.bt_abbina")
-                            onPremuto: imp.esegui(dv.modelData.address, ["pair", dv.modelData.address])
+                            // durante l'abbinamento lo annulla
+                            readonly property bool qui: imp.inCorso === dv.modelData.address
+                            opacity: imp.inCorso !== "" && !qui ? 0.4 : 1
+                            testo: Core.tr(qui ? "ui.bt_annulla" : "ui.bt_abbina")
+                            onPremuto: if (qui) imp.ferma(); else imp.esegui(dv.modelData.address, ["pair", dv.modelData.address])
                         }
-                    }
-                    Text {
-                        width: parent.width
-                        visible: imp.codice !== "" && imp.inCorso === dv.modelData.address
-                        wrapMode: Text.WordWrap
-                        color: Core.c.accent
-                        font.family: Core.car(14, "text"); font.pixelSize: Core.px(14, "text"); font.hintingPreference: Core.nitido(14, "text"); font.letterSpacing: Core.passo(14, "text"); font.bold: true
-                        text: Core.tr("ui.bt_digita_codice", imp.codice)
                     }
                     Errore { width: parent.width; visible: imp.erroreDi === dv.modelData.address && imp.errore !== ""; text: imp.errore }
                 }

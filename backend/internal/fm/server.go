@@ -113,10 +113,15 @@ type Server struct {
 	remotes   map[string]*Remote
 	jobs      map[int]*Job
 	following int
+	lente     *codaLenta // miniature dai telefoni
 }
 
 func NewServer(envVal Environment, out io.Writer) *Server {
-	return &Server{envVal: envVal, out: out, remotes: map[string]*Remote{}, jobs: map[int]*Job{}}
+	s := &Server{envVal: envVal, out: out, remotes: map[string]*Remote{}, jobs: map[int]*Job{}}
+	s.lente = &codaLenta{manda: func(id int, p, out string) {
+		s.send(map[string]any{"event": "thumb", "id": id, "path": p, "thumb": out})
+	}}
+	return s
 }
 
 func (s *Server) send(v any) {
@@ -326,12 +331,20 @@ func (s *Server) op(r Request) (any, error) {
 		if r.Place != "" {
 			return nil, i18n.Errorf("thumbnails only for local files")
 		}
+		if len(r.Paths) > 0 && Lento(r.Paths[0]) {
+			s.lente.metti(r.ID, r.Paths, r.Side)
+			return map[string]int{"count": len(r.Paths)}, nil
+		}
 		ctx, stop := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer stop()
 		MakeThumbs(ctx, r.Paths, r.Side, func(p, out string) {
 			s.send(map[string]any{"event": "thumb", "id": r.ID, "path": p, "thumb": out})
 		})
 		return map[string]int{"count": len(r.Paths)}, nil
+	case "thumbs_stop":
+		// si è usciti dalla cartella di un telefono
+		s.lente.ferma(r.Path, false)
+		return true, nil
 	case "dnd_mods":
 		// i tasti premuti al rilascio di un trascinamento: su Wayland Qt non
 		// li dà alla destinazione, ION li annota (fuori da ION: nessuno)
@@ -963,6 +976,7 @@ func (s *Server) op(r Request) (any, error) {
 		} else if m.gvfs() {
 			point, _ = localPath(m.URI())
 		}
+		s.lente.ferma(point, true)
 		if err := m.DoUnmount(); err != nil {
 			return nil, ConChiLoUsa(point, err)
 		}
