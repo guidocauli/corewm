@@ -9,6 +9,9 @@ import QtQuick
 
 Item {
     id: ed
+    // finestra stretta: modulo e anteprima uno alla volta
+    readonly property bool stretto: width < 560
+    property bool guarda: false
     readonly property var b: Core.bozza
     // colore aperto nel selettore (uno alla volta)
     property string aperto: ""
@@ -89,12 +92,21 @@ Item {
         font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
     }
 
+    Row {
+        id: scelteVista
+        visible: ed.stretto && !!ed.b
+        spacing: 6
+        Pulsante { implicitHeight: Core.alto(30); dimensione: 12; accento: !ed.guarda; testo: Core.tr("ui.in_sez_editor"); onPremuto: ed.guarda = false }
+        Pulsante { implicitHeight: Core.alto(30); dimensione: 12; accento: ed.guarda; testo: Core.tr("ui.in_ed_vedi_salva"); onPremuto: ed.guarda = true }
+    }
+
     // --- modulo a sinistra ----------------------------------------------------
     Flickable {
         BarraScorrimento {}
         id: scorri
-        visible: !!ed.b
-        anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: destra.left; rightMargin: 24 }
+        visible: !!ed.b && !(ed.stretto && ed.guarda)
+        anchors { left: parent.left; top: ed.stretto ? scelteVista.bottom : parent.top; topMargin: ed.stretto ? 12 : 0; bottom: parent.bottom
+                  right: ed.stretto ? parent.right : scorriDestra.left; rightMargin: ed.stretto ? 0 : 24 }
         contentHeight: modulo.height + 20
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -105,10 +117,11 @@ Item {
             spacing: 10
 
             Titoletto { width: parent.width; testo: "ui.in_ed_partenza" }
-            Row {
+            Flow {
+                width: parent.width
                 spacing: 10
                 Tendina {
-                    width: 300
+                    width: Math.min(300, parent.width)
                     voci: Core.temi.map(t => ({ id: t.name, text: (t.title || t.name) + (t.user ? "" : " · " + Core.tr("ui.in_di_serie")) }))
                     valore: Core.bozzaOrigine
                     onScelto: s => { if (Core.modificata && s !== Core.bozzaOrigine) ed.inSospeso = s; else if (s !== Core.bozzaOrigine) Core.apriNellEditor(s) }
@@ -119,11 +132,13 @@ Item {
                     onPremuto: { if (Core.modificata) ed.inSospeso = Core.attivo; else Core.apriNellEditor(Core.attivo) }
                 }
             }
-            Row {
+            Flow {
                 visible: ed.inSospeso !== ""
+                width: parent.width
                 spacing: 10
                 Text {
-                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, parent.width); wrapMode: Text.WordWrap
+                    height: Math.max(Core.alto(28), implicitHeight); verticalAlignment: Text.AlignVCenter
                     text: Core.tr("ui.in_ed_perdi")
                     color: Core.c.maintenance
                     font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
@@ -326,74 +341,82 @@ Item {
     Timer { interval: 0; running: true; onTriggered: ed.riempi() }
 
     // --- anteprima e salvataggio a destra ---------------------------------------
-    Column {
-        id: destra
-        visible: !!ed.b
-        anchors { right: parent.right; top: parent.top }
-        width: Math.min(460, ed.width * 0.45)
-        spacing: 10
-        Titoletto { width: parent.width; testo: "ui.in_ed_anteprima" }
-        Anteprima {
-            width: parent.width; height: 320
-            t: ed.b
-        }
-        // contrasti WCAG: 4,5 per il testo, 3 per testo secondario e accento
-        Repeater {
-            model: [["text", "background", 4.5, "ui.in_ct_testo"], ["dim_text", "background", 3, "ui.in_ct_secondario"],
-                    ["accent", "background", 3, "ui.in_ct_accento"], ["text", "panel", 4.5, "ui.in_ct_pannello"],
-                    ["critical", "background", 3, "ui.in_ct_critico"]]
-            Item {
-                required property var modelData
-                readonly property real valore: ed.b ? Core.contrasto(ed.b.colors[modelData[0]], ed.b.colors[modelData[1]]) : 0
-                readonly property bool basso: valore < modelData[2]
-                width: destra.width; height: Core.alto(18)
-                Text {
-                    text: Core.tr(parent.modelData[3])
-                    color: Core.c.dim_text
-                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
+    Flickable {
+        BarraScorrimento {}
+        id: scorriDestra
+        visible: !!ed.b && (!ed.stretto || ed.guarda)
+        anchors { right: parent.right; top: ed.stretto ? scelteVista.bottom : parent.top; topMargin: ed.stretto ? 12 : 0; bottom: parent.bottom }
+        width: ed.stretto ? ed.width : Math.min(460, ed.width * 0.45)
+        contentHeight: destra.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        Column {
+            id: destra
+            width: scorriDestra.width - (scorriDestra.contentHeight > scorriDestra.height ? 12 : 0)
+            spacing: 10
+            Titoletto { width: parent.width; testo: "ui.in_ed_anteprima" }
+            Anteprima {
+                width: parent.width; height: 320
+                t: ed.b
+            }
+            // contrasti WCAG: 4,5 per il testo, 3 per testo secondario e accento
+            Repeater {
+                model: [["text", "background", 4.5, "ui.in_ct_testo"], ["dim_text", "background", 3, "ui.in_ct_secondario"],
+                        ["accent", "background", 3, "ui.in_ct_accento"], ["text", "panel", 4.5, "ui.in_ct_pannello"],
+                        ["critical", "background", 3, "ui.in_ct_critico"]]
+                Item {
+                    required property var modelData
+                    readonly property real valore: ed.b ? Core.contrasto(ed.b.colors[modelData[0]], ed.b.colors[modelData[1]]) : 0
+                    readonly property bool basso: valore < modelData[2]
+                    width: destra.width; height: Core.alto(18)
+                    Text {
+                        text: Core.tr(parent.modelData[3])
+                        color: Core.c.dim_text
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
+                    }
+                    Text {
+                        anchors.right: parent.right
+                        text: parent.valore.toFixed(1) + ":1" + (parent.basso ? "  " + Core.tr("ui.in_ct_basso") : "")
+                        color: parent.basso ? Core.c.maintenance : Core.c.text
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
+                    }
                 }
-                Text {
-                    anchors.right: parent.right
-                    text: parent.valore.toFixed(1) + ":1" + (parent.basso ? "  " + Core.tr("ui.in_ct_basso") : "")
-                    color: parent.basso ? Core.c.maintenance : Core.c.text
-                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
+            }
+            Item { width: 1; height: 4 }
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: Core.modificata ? Core.tr("ui.in_ed_modificato") : (Core.bozzaDi ? Core.tr("ui.in_ed_salvato_come", Core.bozzaDi) : "")
+                color: Core.modificata ? Core.c.maintenance : Core.c.dim_text
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
+            }
+            Flow {
+                width: parent.width
+                spacing: 8
+                Pulsante {
+                    visible: Core.bozzaDi !== ""
+                    implicitHeight: Core.alto(32); dimensione: 12
+                    accento: Core.modificata
+                    testo: Core.tr("ui.in_ed_salva")
+                    onPremuto: Core.salvaBozza(false, false)
                 }
-            }
-        }
-        Item { width: 1; height: 4 }
-        Text {
-            width: parent.width
-            wrapMode: Text.WordWrap
-            text: Core.modificata ? Core.tr("ui.in_ed_modificato") : (Core.bozzaDi ? Core.tr("ui.in_ed_salvato_come", Core.bozzaDi) : "")
-            color: Core.modificata ? Core.c.maintenance : Core.c.dim_text
-            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
-        }
-        Flow {
-            width: parent.width
-            spacing: 8
-            Pulsante {
-                visible: Core.bozzaDi !== ""
-                implicitHeight: Core.alto(32); dimensione: 12
-                accento: Core.modificata
-                testo: Core.tr("ui.in_ed_salva")
-                onPremuto: Core.salvaBozza(false, false)
-            }
-            Pulsante {
-                implicitHeight: Core.alto(32); dimensione: 12
-                accento: Core.modificata && Core.bozzaDi === ""
-                testo: Core.tr("ui.in_ed_salva_nuovo")
-                onPremuto: Core.salvaBozza(true, false)
-            }
-            Pulsante {
-                implicitHeight: Core.alto(32); dimensione: 12
-                testo: Core.tr(Core.bozzaDi !== "" ? "ui.in_ed_salva_applica" : "ui.in_ed_salva_nuovo_applica")
-                onPremuto: Core.salvaBozza(false, true)
-            }
-            Pulsante {
-                visible: Core.modificata
-                implicitHeight: Core.alto(32); dimensione: 12
-                testo: Core.tr("ui.in_ed_ripristina")
-                onPremuto: Core.apriNellEditor(Core.bozzaOrigine)
+                Pulsante {
+                    implicitHeight: Core.alto(32); dimensione: 12
+                    accento: Core.modificata && Core.bozzaDi === ""
+                    testo: Core.tr("ui.in_ed_salva_nuovo")
+                    onPremuto: Core.salvaBozza(true, false)
+                }
+                Pulsante {
+                    implicitHeight: Core.alto(32); dimensione: 12
+                    testo: Core.tr(Core.bozzaDi !== "" ? "ui.in_ed_salva_applica" : "ui.in_ed_salva_nuovo_applica")
+                    onPremuto: Core.salvaBozza(false, true)
+                }
+                Pulsante {
+                    visible: Core.modificata
+                    implicitHeight: Core.alto(32); dimensione: 12
+                    testo: Core.tr("ui.in_ed_ripristina")
+                    onPremuto: Core.apriNellEditor(Core.bozzaOrigine)
+                }
             }
         }
     }

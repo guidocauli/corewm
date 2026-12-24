@@ -7,6 +7,8 @@ import QtQuick
 
 Item {
     id: pag
+    // finestra stretta: i filtri uno sotto l'altro
+    readonly property bool stretto: width < 560
     property string scheda: "history"
     readonly property var schede: [
         { id: "history", key: "ui.in_nt_storico" },
@@ -39,8 +41,9 @@ Item {
         return d.toDateString() === oggi.toDateString() ? Qt.formatTime(d, "hh:mm") : Qt.formatDateTime(d, "dd/MM hh:mm")
     }
 
-    Row {
+    Flow {
         id: testa
+        width: parent.width
         spacing: 6
         Repeater {
             model: pag.schede
@@ -59,20 +62,22 @@ Item {
         id: vistaStorico
         visible: pag.scheda === "history"
         anchors { left: parent.left; right: parent.right; top: testa.bottom; topMargin: 14; bottom: parent.bottom }
-        Row {
+        Grid {
             id: filtri
+            columns: pag.stretto ? 1 : pag.width < 820 ? 2 : 4
+            verticalItemAlignment: Grid.AlignBottom
             width: parent.width
             spacing: 10
             CampoTesto {
                 id: ricerca
-                width: Math.max(200, parent.width - appScelta.width - critiche.width - svuota.width - 3 * 10)
+                width: pag.stretto ? parent.width : filtri.columns === 2 ? parent.width - appScelta.width - 10 : Math.max(200, parent.width - appScelta.width - critiche.width - svuota.width - 3 * 10)
                 etichetta: Core.tr("ui.in_nt_cerca")
                 onModificato: attesaRicerca.restart()
                 onInvio: pag.cerca()
             }
             Column {
                 id: appScelta
-                width: 230
+                width: pag.stretto ? parent.width : 230
                 spacing: 5
                 Text { text: Core.tr("ui.in_nt_app"); color: Core.c.dim_text; font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2) }
                 Tendina {
@@ -84,15 +89,12 @@ Item {
             }
             Interruttore {
                 id: critiche
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 5
                 testo: Core.tr("ui.in_nt_solo_critiche")
                 acceso: pag.soloCritiche
                 onCambiato: v => { pag.soloCritiche = v; pag.cerca() }
             }
             Pulsante {
                 id: svuota
-                anchors.bottom: parent.bottom
                 implicitHeight: Core.alto(34); dimensione: 11
                 colore: Core.c.critical
                 accento: pag.confermaSvuota
@@ -221,7 +223,7 @@ Item {
                 spacing: 10
                 CampoTesto {
                     id: nuovaApp
-                    width: 280
+                    width: Math.min(280, colRegole.width - aggiungi.width - 10)
                     etichetta: Core.tr("ui.in_nt_aggiungi_app")
                     onInvio: aggiungi.premuto()
                 }
@@ -423,7 +425,7 @@ Item {
                 spacing: 10
                 CampoTesto {
                     id: orario
-                    width: 220
+                    width: Math.min(220, colDnd.width - salvaOrario.width - 10)
                     etichetta: Core.tr("ui.in_nt_orario")
                     testo: ((Core.config.services || {}).do_not_disturb) || ""
                     onInvio: salvaOrario.premuto()

@@ -70,11 +70,13 @@ Item {
                     anchors.centerIn: parent
                     width: parent.width - 4
                     horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                    // colonne strette: solo l'iniziale del giorno
-                    text: (v.larg < 70 ? Core.giornoBreve(parent.g.getDay()).charAt(0) : Core.giornoBreve(parent.g.getDay())).toUpperCase() + " " + parent.g.getDate()
+                    // colonne strette: solo l'iniziale del giorno; strettissime, su due righe
+                    readonly property bool dueRighe: v.larg < 45
+                    readonly property int mis: dueRighe ? 11 : 13
+                    elide: dueRighe ? Text.ElideNone : Text.ElideRight
+                    text: (v.larg < 70 ? Core.giornoBreve(parent.g.getDay()).charAt(0) : Core.giornoBreve(parent.g.getDay())).toUpperCase() + (dueRighe ? "\n" : " ") + parent.g.getDate()
                     color: parent.oggi ? Core.c.accent : Core.c.text
-                    font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles", "", 1)
+                    font.family: Core.car(mis, "titles"); font.pixelSize: Core.px(mis, "titles"); font.hintingPreference: Core.nitido(mis, "titles"); font.letterSpacing: Core.passo(mis, "titles", "", dueRighe ? 0 : 1)
                     font.weight: parent.oggi ? Font.Bold : Font.Normal
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { v.finestra.giorno = parent.g; v.finestra.vista = "day" } }

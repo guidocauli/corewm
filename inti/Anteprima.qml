@@ -58,6 +58,7 @@ Rectangle {
     // finestra attiva
     Smussato {
         id: attiva
+        clip: true
         x: ap.fessura; y: barra.height + ap.fessura
         width: (ap.width - 3 * ap.fessura) * 0.62
         height: ap.height - barra.height - 2 * ap.fessura

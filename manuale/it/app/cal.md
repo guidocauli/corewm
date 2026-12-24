@@ -5,7 +5,7 @@ Calendario, attività e promemoria. Lavora sui file del tuo disco e si sincroniz
 ## La finestra
 
 - **Viste**: mese, settimana, giorno e agenda (++m++, ++s++, ++g++, ++a++); ++arrow-left++ e ++arrow-right++ vanno avanti e indietro, ++t++ torna a oggi.
-- **A sinistra**: il mese piccolo e i calendari, da mostrare o nascondere, con nome e colore. ++ctrl+b++ (o ◧) nasconde la barra laterale.
+- **A sinistra**: il mese piccolo e i calendari, da mostrare o nascondere, con nome e colore. ++ctrl+b++ (o ◧) nasconde la barra laterale. In una finestra stretta calendario e attività si vedono uno alla volta, a tutta larghezza; viste, ricerca e nuova attività sono nel menu ≡.
 - **A destra**: le attività, con aggiunta veloce, scadenze, priorità e completamento. ++ctrl+t++ apre e chiude il pannello; chiuso, resta una linguetta sul bordo con il numero delle attività. Il bordo si trascina per allargarlo.
 - **Eventi**: ++n++ ne crea uno. Nella settimana e nel giorno si spostano trascinandoli (15 minuti per passo, anche da un giorno all'altro) e si allungano dal bordo in basso.
 - **Ricerca** in tutti i calendari: ++ctrl+f++. ++ctrl+k++ apre *Vai a…* su viste, calendari e comandi.

@@ -29,13 +29,21 @@ Item {
     readonly property bool minima: width < 820
     property bool cercaAperta: false
     readonly property bool campoVisibile: !minima || cercaAperta || cerca !== ""
-    function apriRicerca() { cercaAperta = true; Qt.callLater(() => campoCerca.input.forceActiveFocus()) }
+    function apriRicerca() { attivitaSopra = false; cercaAperta = true; Qt.callLater(() => campoCerca.input.forceActiveFocus()) }
     readonly property bool laterale: Core.ui.sidebar && width >= 860
-    readonly property bool attivitaAperte: !!Core.ui.tasks
+    // una colonna: calendario e attività uno alla volta, a tutta larghezza (le
+    // attività si aprono al bisogno, la preferenza salvata non cambia); viste,
+    // ricerca e nuova attività passano nel menu ≡
+    readonly property bool singola: width < 560
+    property bool attivitaSopra: false
+    onSingolaChanged: attivitaSopra = false
+    readonly property bool attivitaAperte: singola ? attivitaSopra : !!Core.ui.tasks
     // larghezza delle attività: quella scelta, dentro i limiti della finestra
     property real larghezzaTrascinata: -1
-    readonly property real larghezzaAttivita: Math.round(Math.max(220, Math.min(larghezzaTrascinata > 0 ? larghezzaTrascinata : Core.ui.tasks_width, width * 0.45)))
-    function alternaAttivita() { Core.salvaUi("tasks", !attivitaAperte) }
+    readonly property real larghezzaAttivita: singola ? width : Math.round(Math.max(220, Math.min(larghezzaTrascinata > 0 ? larghezzaTrascinata : Core.ui.tasks_width, width * 0.45)))
+    function alternaAttivita() { if (singola) attivitaSopra = !attivitaSopra; else Core.salvaUi("tasks", !attivitaAperte) }
+
+    function mostraVista(v) { vista = v; attivitaSopra = false }
 
     // il giorno cambia a mezzanotte (anche con la finestra aperta per giorni)
     Timer {
@@ -175,6 +183,7 @@ Item {
         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Core.c.inactive_line }
         Row {
             id: sinistra
+            visible: !(f.singola && f.campoVisibile)
             anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
             spacing: 6
             Pulsante {
@@ -184,25 +193,30 @@ Item {
                 onPremuto: Core.salvaUi("sidebar", !Core.ui.sidebar)
             }
             Pulsante { testo: "◀"; dimensione: 13; width: 36; height: Core.alto(32); onPremuto: f.sposta(-1) }
-            Pulsante { testo: f.compatta ? "●" : Core.tr("ui.cal_oggi"); dimensione: 13; height: Core.alto(32); width: f.compatta ? 36 : implicitWidth; onPremuto: f.vai("") }
+            Pulsante { visible: !f.singola; testo: f.compatta ? "●" : Core.tr("ui.cal_oggi"); dimensione: 13; height: Core.alto(32); width: f.compatta ? 36 : implicitWidth; onPremuto: f.vai("") }
             Pulsante { testo: "▶"; dimensione: 13; width: 36; height: Core.alto(32); onPremuto: f.sposta(1) }
         }
         // il titolo del periodo: nello spazio libero, rimpicciolito se serve
         Text {
-            anchors { left: sinistra.right; leftMargin: 14; right: destra.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+            anchors { left: sinistra.right; leftMargin: f.singola ? 8 : 14; right: destra.left; rightMargin: f.singola ? 8 : 12; verticalCenter: parent.verticalCenter }
+            visible: sinistra.visible
             elide: Text.ElideRight
-            fontSizeMode: Text.HorizontalFit
+            // una colonna: su due righe, più piccolo
+            readonly property int mis: f.singola ? 13 : 19
+            fontSizeMode: f.singola ? Text.FixedSize : Text.HorizontalFit
+            wrapMode: f.singola ? Text.WordWrap : Text.NoWrap
+            maximumLineCount: f.singola ? 2 : 1
             minimumPixelSize: 13
             text: f.titolo
             color: Core.c.text
-            font.family: Core.car(19, "titles"); font.pixelSize: Core.px(19, "titles"); font.hintingPreference: Core.nitido(19, "titles"); font.letterSpacing: Core.passo(19, "titles", "", 1); font.weight: Font.Bold
+            font.family: Core.car(mis, "titles"); font.pixelSize: Core.px(mis, "titles"); font.hintingPreference: Core.nitido(mis, "titles"); font.letterSpacing: Core.passo(mis, "titles", "", f.singola ? 0 : 1); font.weight: Font.Bold
         }
         Row {
             id: destra
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             spacing: 6
             Repeater {
-                model: f.minima && f.campoVisibile ? [] : [["month", "ui.cal_mese"], ["week", "ui.cal_settimana"], ["day", "ui.cal_giorno"], ["agenda", "ui.cal_agenda"]]
+                model: f.singola || (f.minima && f.campoVisibile) ? [] : [["month", "ui.cal_mese"], ["week", "ui.cal_settimana"], ["day", "ui.cal_giorno"], ["agenda", "ui.cal_agenda"]]
                 Pulsante {
                     required property var modelData
                     testo: f.compatta ? Core.tr(modelData[1]).charAt(0) : Core.tr(modelData[1]); dimensione: 12; height: Core.alto(32)
@@ -213,7 +227,7 @@ Item {
             }
             Item { width: 8; height: 1 }
             Pulsante {
-                visible: !f.campoVisibile
+                visible: !f.campoVisibile && !f.singola
                 testo: "⌕"; dimensione: 15; width: 36; height: Core.alto(32)
                 onPremuto: f.apriRicerca()
             }
@@ -239,12 +253,12 @@ Item {
             }
             Item { width: 8; height: 1 }
             Pulsante { testo: f.compatta ? "+" : "+ " + Core.tr("ui.cal_evento"); dimensione: f.compatta ? 15 : 12; height: Core.alto(32); width: f.compatta ? 36 : implicitWidth; accento: true; onPremuto: f.nuovo("event") }
-            Pulsante { testo: f.compatta ? "+☐" : "+ " + Core.tr("ui.cal_attivita_1"); dimensione: 12; height: Core.alto(32); width: f.compatta ? 40 : implicitWidth; onPremuto: f.nuovo("todo") }
+            Pulsante { visible: !f.singola; testo: f.compatta ? "+☐" : "+ " + Core.tr("ui.cal_attivita_1"); dimensione: 12; height: Core.alto(32); width: f.compatta ? 40 : implicitWidth; onPremuto: f.nuovo("todo") }
             Pulsante {
                 id: pSync
                 testo: Core.sincronizzando ? "…" : "⟳"
                 dimensione: 15; width: 40; height: Core.alto(32)
-                visible: Core.account.length > 0
+                visible: Core.account.length > 0 && !f.singola
                 onPremuto: if (!Core.sincronizzando) Core.sincronizza("")
             }
             Pulsante { testo: "≡"; dimensione: 15; width: 40; height: Core.alto(32); onPremuto: menu.visible = !menu.visible }
@@ -269,20 +283,29 @@ Item {
             id: voci
             anchors { fill: parent; margins: 8 }
             Repeater {
-                model: [
+                // [chiave, azione, acceso]
+                model: (f.singola ? [
+                    ["ui.cal_oggi", () => f.vai("")],
+                    ["ui.cal_mese", () => f.mostraVista("month"), f.vista === "month"],
+                    ["ui.cal_settimana", () => f.mostraVista("week"), f.vista === "week"],
+                    ["ui.cal_giorno", () => f.mostraVista("day"), f.vista === "day"],
+                    ["ui.cal_agenda", () => f.mostraVista("agenda"), f.vista === "agenda"],
+                    ["ui.cal_cerca", () => f.apriRicerca()],
+                    ["ui.cal_nuova_attivita", () => f.nuovo("todo")]
+                ].concat(Core.account.length ? [["ui.cal_sincronizza", () => { if (!Core.sincronizzando) Core.sincronizza("") }]] : []) : []).concat([
                     [f.attivitaAperte ? "ui.cal_nascondi_attivita" : "ui.cal_mostra_attivita", () => f.alternaAttivita()],
                     ["ui.cal_account", () => account.apri()],
                     ["ui.cal_importa", () => file.apri("import")],
                     ["ui.cal_esporta", () => file.apri("export")],
                     ["ui.cal_nuovo_calendario", () => laterale.nuovoCalendario()]
-                ]
+                ])
                 Rectangle {
                     required property var modelData
                     width: voci.width; height: Core.alto(32)
                     color: am.containsMouse ? Core.alfa(Core.c.accent, 0.15) : "transparent"
                     Text {
                         anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 10 }
-                        text: Core.tr(modelData[0]); color: Core.c.text
+                        text: Core.tr(modelData[0]); color: modelData[2] ? Core.c.accent : Core.c.text
                         font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
                     }
                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: { menu.visible = false; modelData[1]() } }
@@ -303,6 +326,7 @@ Item {
     Rectangle { visible: f.laterale; anchors { left: laterale.right; top: barra.bottom; bottom: stato.top } width: 1; color: Core.c.inactive_line }
     Item {
         id: centro
+        visible: !(f.singola && f.attivitaAperte)
         anchors { left: laterale.right; leftMargin: f.laterale ? 1 : 0; right: f.attivitaAperte ? attivita.left : linguetta.left; rightMargin: 1; top: barra.bottom; bottom: stato.top }
         clip: true
         VistaMese {
@@ -333,7 +357,7 @@ Item {
     // bordo delle attività: trascinato cambia la larghezza (doppio clic: quella di default)
     MouseArea {
         id: maniglia
-        visible: f.attivitaAperte
+        visible: f.attivitaAperte && !f.singola
         anchors { top: barra.bottom; bottom: stato.top; horizontalCenter: attivita.left }
         width: 8
         z: 5

@@ -11,6 +11,8 @@ import Quickshell.Io
 
 Item {
     id: pag
+    // finestra stretta: il monitor si sceglie da una tendina
+    readonly property bool stretto: width < 560
     Component.onCompleted: { Core.caricaUscite(); scegli("all") }
 
     // monitor scelto e bozza della sua voce
@@ -99,8 +101,18 @@ Item {
     }
 
     // --- monitor a sinistra -------------------------------------------------------
+    Tendina {
+        id: tendinaMonitor
+        visible: pag.stretto
+        z: 5
+        width: parent.width; height: Core.alto(30)
+        voci: ["all"].concat(Core.uscite.map(u => u.name)).map(n => ({ id: n, text: n === "all" ? Core.tr("ui.in_sf_tutti") : n }))
+        valore: pag.monitor
+        onScelto: n => pag.scegli(n)
+    }
     Column {
         id: colMonitor
+        visible: !pag.stretto
         width: 250
         spacing: 10
         Titoletto { width: parent.width; testo: "ui.in_sf_monitor" }
@@ -149,7 +161,7 @@ Item {
     Flickable {
         BarraScorrimento {}
         id: scorri
-        anchors { left: colMonitor.right; leftMargin: 24; right: parent.right; top: parent.top; bottom: parent.bottom }
+        anchors { left: pag.stretto ? parent.left : colMonitor.right; leftMargin: pag.stretto ? 0 : 24; right: parent.right; top: pag.stretto ? tendinaMonitor.bottom : parent.top; topMargin: pag.stretto ? 12 : 0; bottom: parent.bottom }
         contentHeight: modulo.height + 20
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -307,16 +319,17 @@ Item {
                 visible: pag.bozza.tipo === "immagine" || pag.bozza.tipo === "cartella"
                 width: parent.width
                 spacing: 8
-                Row {
+                Grid {
+                    columns: pag.stretto ? 1 : 2
+                    verticalItemAlignment: Grid.AlignBottom
                     spacing: 10
                     CampoTesto {
                         id: cartella
-                        width: Math.min(modulo.width - 140, 520)
+                        width: pag.stretto ? modulo.width : Math.min(modulo.width - 140, 520)
                         etichetta: Core.tr("ui.in_sf_cartella_imm")
                         onInvio: vista.folder = Core.urlCartella(pag.espandi(testo.trim()))
                     }
                     Pulsante {
-                        anchors.bottom: parent.bottom
                         implicitHeight: Core.alto(34); dimensione: 11
                         testo: Core.tr("ui.in_sf_sfoglia")
                         // cartella a rotazione: si sceglie la cartella; immagine:
@@ -381,7 +394,7 @@ Item {
                     id: griglia
                     width: parent.width
                     height: Math.min(Math.ceil(count / Math.max(1, Math.floor(width / cellWidth))) * cellHeight, 520)
-                    cellWidth: 176; cellHeight: 120
+                    cellWidth: Math.min(176, Math.max(110, Math.floor(width / 2))); cellHeight: 120
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     interactive: contentHeight > height

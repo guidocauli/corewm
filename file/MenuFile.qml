@@ -44,7 +44,7 @@ Item {
             metroTasti.text = e.tasti || ""
             w = Math.max(w, metro.advanceWidth + metroTasti.advanceWidth + (e.icon ? 24 : 0) + (e.spunta ? 20 : 0) + 64)
         }
-        larghezza = Math.min(460, w)
+        larghezza = Math.min(460, w, m.width - 8)
         altezza = h
         voci = v
         scelta = -1

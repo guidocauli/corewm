@@ -38,6 +38,8 @@ Le *Opzioni* (stile Thunar) scelgono vista, misura delle icone, colonne visibili
 
 ## Host remoti e montaggi
 
+Il primo pulsante in alto (o ++f9++) mostra e nasconde la barra laterale. In una finestra stretta si apre sopra i file e si chiude scegliendo un luogo; i pulsanti che non ci stanno passano nel menu **…**.
+
 Nella barra laterale il gruppo *Host* ha gli host SFTP dell'inventario di Core:WM e i montaggi salvati.
 
 - **Host SFTP**: le stesse chiavi, porta, host di passaggio e opzioni SSH del terminale. Dal menu dell'host: montaggio **sshfs** e terminale sull'host.

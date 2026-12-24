@@ -17,6 +17,16 @@ Item {
     property var attivo: sinistro
     // vista Dischi e file system al posto dei pannelli
     property bool mostraDischi: false
+    // finestra stretta (una colonna di ION): la barra laterale non sta accanto
+    // ai file, si apre sopra con il pulsante ☰ (o F9) e si chiude scegliendo
+    readonly property bool stretta: width < 560
+    property bool lateraleSopra: false
+    onStrettaChanged: lateraleSopra = false
+    function alternaLaterale() {
+        if (suggerito) nascondiSuggerimento(suggerito.el)
+        if (stretta) lateraleSopra = !lateraleSopra
+        else Core.salvaConfig("file.sidebar", Core.opzSi("sidebar") ? "false" : "true")
+    }
     readonly property var altro: attivo === sinistro ? destro : sinistro
     property string cartellaCestino: ""
     property string _luoghi: ""
@@ -342,7 +352,8 @@ Item {
         if (ctrl && e.key === Qt.Key_Q) { Qt.quit(); return true }
         if (ctrl && e.key === Qt.Key_W) { Qt.quit(); return true }
         if (e.key === Qt.Key_F3) { fin.alternaAnteprima(); return true }
-        if (e.key === Qt.Key_F9) { Core.salvaConfig("file.sidebar", Core.opzSi("sidebar") ? "false" : "true"); return true }
+        if (e.key === Qt.Key_F9) { alternaLaterale(); return true }
+        if (e.key === Qt.Key_Escape && lateraleSopra) { lateraleSopra = false; return true }
         if (ctrl && e.key === Qt.Key_U) { Core.salvaConfig("file.dual", doppio ? "false" : "true"); return true }
         if (ctrl && e.key === Qt.Key_1) { Core.salvaConfig("file.view", "icons"); return true }
         if (ctrl && e.key === Qt.Key_2) { Core.salvaConfig("file.view", "list"); return true }
@@ -453,13 +464,22 @@ Item {
         Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Core.alfa(Core.c.accent, 0.35) }
         Item {
             anchors { left: parent.left; leftMargin: 8; right: destra.left; rightMargin: 8; top: parent.top; bottom: parent.bottom }
+            id: sinistra
+            // quanti pulsanti ci stanno: gli altri passano nel menu «…»
+            readonly property var bottoni: [tLat, tVista, tNuova, tastoOrdine, tAnteprima, tNascosti, tDischi, tDoppio]
+            readonly property int posti: Math.floor((width + riga.spacing) / (38 + riga.spacing))
+            readonly property var fuori: posti >= bottoni.length ? [] : bottoni.slice(Math.max(0, posti - 1))
             clip: true
             Row {
+                id: riga
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
-                Tasto { icona: "new-folder"; suggerimento: Core.tr("ui.fm_sugg_nuova_cartella"); onPremuto: fin.attivo.nuovaCartella() }
-                Tasto { icona: "double"; accento: fin.doppio; suggerimento: Core.tr("ui.fm_sugg_doppio"); onPremuto: Core.salvaConfig("file.dual", fin.doppio ? "false" : "true") }
+                Tasto { id: tLat; visible: sinistra.fuori.indexOf(tLat) < 0; icona: "sidebar"; accento: laterale.visible; suggerimento: Core.tr("ui.fm_opz_laterale"); onPremuto: fin.alternaLaterale() }
+                Tasto { id: tNuova; visible: sinistra.fuori.indexOf(tNuova) < 0; icona: "new-folder"; suggerimento: Core.tr("ui.fm_sugg_nuova_cartella"); onPremuto: fin.attivo.nuovaCartella() }
+                Tasto { id: tDoppio; visible: sinistra.fuori.indexOf(tDoppio) < 0; icona: "double"; accento: fin.doppio; suggerimento: Core.tr("ui.fm_sugg_doppio"); onPremuto: Core.salvaConfig("file.dual", fin.doppio ? "false" : "true") }
                 Tasto {
+                    id: tVista
+                    visible: sinistra.fuori.indexOf(tVista) < 0
                     icona: "vista-" + Core.opz("view")
                     suggerimento: Core.tr("ui.fm_sugg_vista", Core.tr("ui.fm_vista_" + Core.opz("view")))
                     onPremuto: {
@@ -469,21 +489,36 @@ Item {
                 }
                 Tasto {
                     id: tastoOrdine
+                    visible: sinistra.fuori.indexOf(tastoOrdine) < 0
                     icona: "sort"
                     suggerimento: Core.tr("ui.fm_sugg_ordine", Core.tr("ui.fm_ord_" + Core.opz("order")),
                                           Core.tr(Core.opzSi("descending") ? "ui.fm_decrescente" : "ui.fm_crescente"))
                     onPremuto: fin.menuOrdine(tastoOrdine)
                 }
-                Tasto { icona: "disks"; accento: fin.mostraDischi; suggerimento: Core.tr("ui.fm_sugg_dischi"); onPremuto: fin.mostraDischi = !fin.mostraDischi }
-                Tasto { icona: "hidden"; accento: Core.opzSi("hidden"); suggerimento: Core.tr("ui.fm_sugg_nascosti"); onPremuto: Core.salvaConfig("file.hidden", Core.opzSi("hidden") ? "false" : "true") }
+                Tasto { id: tDischi; visible: sinistra.fuori.indexOf(tDischi) < 0; icona: "disks"; accento: fin.mostraDischi; suggerimento: Core.tr("ui.fm_sugg_dischi"); onPremuto: fin.mostraDischi = !fin.mostraDischi }
+                Tasto { id: tNascosti; visible: sinistra.fuori.indexOf(tNascosti) < 0; icona: "hidden"; accento: Core.opzSi("hidden"); suggerimento: Core.tr("ui.fm_sugg_nascosti"); onPremuto: Core.salvaConfig("file.hidden", Core.opzSi("hidden") ? "false" : "true") }
                 // nella vista a colonne l'anteprima è già l'ultima colonna: il pannello
                 // separato non si accende una seconda volta
                 Tasto {
+                    id: tAnteprima
+                    visible: sinistra.fuori.indexOf(tAnteprima) < 0
                     icona: "preview"
                     accento: fin.anteprimaVisibile
                     opacity: fin.vistaColonne ? 0.4 : 1
                     suggerimento: Core.tr(fin.vistaColonne ? "ui.fm_sugg_anteprima_colonne" : "ui.fm_sugg_anteprima")
                     onPremuto: fin.alternaAnteprima()
+                }
+                Tasto {
+                    id: tAltro
+                    visible: sinistra.fuori.length > 0
+                    testo: "…"
+                    implicitWidth: 38
+                    onPremuto: fin.menuSotto(sinistra.fuori.map(b => ({
+                        text: b.suggerimento, active: () => b.accento,
+                        spunta: [tAnteprima, tNascosti, tDischi, tDoppio].indexOf(b) >= 0,
+                        // l'ordine apre a sua volta un menu, sotto lo stesso pulsante
+                        azione: () => b === tastoOrdine ? Qt.callLater(fin.menuOrdine, tAltro) : b.premuto()
+                    })), tAltro)
                 }
             }
         }
@@ -492,7 +527,7 @@ Item {
             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
             spacing: 6
             Smussato {
-                width: Math.max(150, Math.min(280, barra.width * 0.28)); height: Core.alto(30); smusso: 6
+                width: Math.max(fin.stretta ? 96 : 150, Math.min(280, barra.width * 0.28)); height: Core.alto(30); smusso: 6
                 riempimento: Core.c.background
                 linea: campoCerca.activeFocus ? Core.c.accent : Core.c.inactive_line
                 TextInput {
@@ -539,14 +574,24 @@ Item {
 
         Laterale {
             id: laterale
-            visible: Core.opzSi("sidebar")
-            width: visible ? 200 : 0
+            visible: fin.stretta ? fin.lateraleSopra : Core.opzSi("sidebar")
+            width: 200
+            z: fin.stretta ? 8 : 0
             anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
             finestra: fin
         }
+        // un clic fuori chiude la barra laterale aperta sopra i file
+        Rectangle {
+            visible: fin.lateraleSopra
+            z: 7
+            anchors { fill: parent; margins: -6 }
+            color: Core.alfa(Core.c.background, 0.6)
+            MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onPressed: fin.lateraleSopra = false; onWheel: w => w.accepted = true }
+        }
         Item {
             id: pannelli
-            anchors { left: laterale.right; leftMargin: laterale.visible ? 6 : 0; top: parent.top; bottom: parent.bottom
+            readonly property bool accanto: laterale.visible && !fin.stretta
+            anchors { left: parent.left; leftMargin: accanto ? laterale.width + 6 : 0; top: parent.top; bottom: parent.bottom
                       right: anteprima.left; rightMargin: anteprima.visible ? 6 : 0 }
             Pannello {
                 id: sinistro
@@ -634,7 +679,8 @@ Item {
         readonly property var scelte: pan.selezionate()
         readonly property real pesoScelte: scelte.reduce((s, v) => s + (v.dir ? 0 : v.size), 0)
         Text {
-            anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+            anchors { left: parent.left; leftMargin: 10; right: libero.visible ? libero.left : parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+            elide: Text.ElideRight
             text: {
                 const p = stato.pan
                 let t = Core.trN("ui.fm_n_elementi", p.elenco.length)
@@ -653,6 +699,8 @@ Item {
             anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
             property string testo: ""
             text: testo
+            // stretta: contano gli elementi scelti
+            visible: !fin.stretta || stato.scelte.length === 0
             color: Core.c.dim_text
             font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
         }

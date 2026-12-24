@@ -36,6 +36,8 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Core:Edit, Core:Calendar e Core:Zettel: anche loro aprono i `file://` con accenti e simboli
 - Linguetta Audio più larga: la barra di scorrimento non copre più valori e pulsanti
 - Barra: il pulsante del menu è un esagono vuoto con il bordo spesso e il prompt al centro, con il gradiente dei pulsanti; un'icona `bar-ring` personale resta al suo posto
+- Finestre strette (una colonna di ION): in Core:File la barra laterale si apre sopra i file con il pulsante dedicato o F9 e i comandi che non ci stanno passano nel menu «…»; Core:Calendar mostra calendario o attività a tutta larghezza, con viste e ricerca nel menu; Inti impila sezioni, moduli e anteprima
+- Core:File: pulsante per la barra laterale; nella barra di stato i testi non si sovrappongono più
 
 ## Novità della 2026.12.20
 

@@ -48,6 +48,7 @@ Smussato {
         return p.luogo === "" && p.percorso === v.path
     }
     function apri(v, tipo, altro) {
+        finestra.lateraleSopra = false
         tipo = tipoDi(v, tipo)
         if (tipo === "disks") { finestra.mostraDischi = true; return }
         if (tipo === "mount") { finestra.apriMount(v.mount, altro); return }

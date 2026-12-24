@@ -34,12 +34,14 @@ Item {
             font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
         }
         // esportazione: percorso modificabile
-        Row {
+        Grid {
+            columns: pag.width < 560 ? 1 : 3
+            verticalItemAlignment: Grid.AlignBottom
             visible: pag.daEsportare !== ""
             spacing: 8
             CampoPercorso {
                 id: percorso
-                width: Math.min(pag.width - 220, 620)
+                width: pag.width < 560 ? pag.width : Math.min(pag.width - 220, 620)
                 modo: "destinazione"
                 nomeDefault: pag.daEsportare + ".toml"
                 etichetta: Core.tr("ui.in_esporta_in", Core.nomeTema(pag.daEsportare))
@@ -47,14 +49,12 @@ Item {
             }
             Pulsante {
                 id: esporta
-                anchors.bottom: parent.bottom
                 implicitHeight: Core.alto(34); dimensione: 12
                 accento: true
                 testo: Core.tr("ui.in_esporta")
                 onPremuto: { Core.esportaTema(pag.daEsportare, percorso.testo); pag.daEsportare = "" }
             }
             Pulsante {
-                anchors.bottom: parent.bottom
                 implicitHeight: Core.alto(34); dimensione: 12
                 testo: Core.tr("ui.in_annulla")
                 onPremuto: pag.daEsportare = ""
@@ -80,7 +80,7 @@ Item {
                     id: scheda
                     required property var modelData
                     readonly property bool attivo: Core.attivo === modelData.name
-                    width: 276; height: 254
+                    width: Math.min(276, scorri.width); height: 254
                     riempimento: Core.c.surface
                     linea: attivo ? Core.c.accent : Core.c.inactive_line
                     Anteprima {

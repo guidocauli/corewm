@@ -29,8 +29,21 @@ Item {
         return ""
     }
 
+    // finestra stretta: al posto del menu, una tendina in alto
+    readonly property bool stretta: width > 0 && width < 640
+    Tendina {
+        id: barra
+        visible: fin.stretta
+        x: 16; y: 12; z: 6
+        width: fin.width - 32; height: Core.alto(30)
+        voci: fin.sezioni.map(s => ({ id: s.id, text: Core.tr(s.key) }))
+        valore: Core.sezione
+        onScelto: s => Core.sezione = s
+    }
+
     Column {
         id: menu
+        visible: !fin.stretta
         x: 16; y: 18
         width: 200
         spacing: 4
@@ -102,7 +115,7 @@ Item {
     }
     Briciole {
         id: briciole
-        anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: parent.top; topMargin: 14 }
+        anchors { left: fin.stretta ? parent.left : menu.right; leftMargin: fin.stretta ? 16 : 24; right: parent.right; rightMargin: fin.stretta ? 16 : 24; top: fin.stretta ? barra.bottom : parent.top; topMargin: fin.stretta ? 6 : 14 }
         height: Core.alto(26)
         cronologia: cron
         voci: ["Inti", fin.nomeSezione]
@@ -112,7 +125,7 @@ Item {
 
     Item {
         id: contenuto
-        anchors { left: menu.right; leftMargin: 24; right: parent.right; rightMargin: 24; top: briciole.bottom; topMargin: 8; bottom: stato.top; bottomMargin: 8 }
+        anchors { left: fin.stretta ? parent.left : menu.right; leftMargin: fin.stretta ? 16 : 24; right: parent.right; rightMargin: fin.stretta ? 16 : 24; top: briciole.bottom; topMargin: 8; bottom: stato.top; bottomMargin: 8 }
         Loader {
             anchors.fill: parent
             source: fin.file[Core.sezione] || fin.file.themes
@@ -125,7 +138,7 @@ Item {
         height: Core.alto(26)
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Core.c.inactive_line }
         Text {
-            anchors { left: parent.left; leftMargin: 224; right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: 3 }
+            anchors { left: parent.left; leftMargin: fin.stretta ? 0 : 224; right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: 3 }
             elide: Text.ElideRight
             text: Core.errore || Core.avviso
             color: Core.errore ? Core.c.critical : Core.c.dim_text
