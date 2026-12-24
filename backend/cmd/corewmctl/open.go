@@ -4,8 +4,11 @@
 // con l'app predefinita (mimeapps.list), come xdg-open, ma passando dal
 // controllo delle istanze: se quell'app tiene una sola istanza ed è già
 // aperta su un'altra console, la shell chiede se chiuderla là o aprirla qui
-// con un profilo separato. Senza un'app predefinita (o fuori da Core:WM) si
-// passa all'xdg-open del sistema.
+// con un profilo separato. Un file senza app predefinita va a un'app che
+// dichiara il suo tipo o, se non ce n'è, alla scelta dell'app di Core:File;
+// un URL senza app all'xdg-open del sistema. Un file non va mai al browser
+// come ripiego: Firefox ripassa al sistema i tipi che non sa mostrare, e il
+// sistema a Firefox, con una scheda nuova a ogni giro.
 
 package main
 
@@ -20,6 +23,7 @@ import (
 	"strings"
 
 	"corewm/internal/comp"
+	"corewm/internal/desktop"
 	"corewm/internal/fm"
 	"corewm/internal/i18n"
 	"corewm/internal/mime"
@@ -86,6 +90,19 @@ func openWithSystem(arg string) error {
 	return detached(x, arg)
 }
 
+// chooseApp: nessuna app per il tipo, la sceglie l'utente in Core:File. Chi
+// chiama xdg-open di solito non mostra gli errori: senza Core:File, notifica.
+func chooseApp(p, kind string) error {
+	if f, err := exec.LookPath("corewm-file"); err == nil && !jsonOut && (os.Getenv("WAYLAND_DISPLAY") != "" || os.Getenv("DISPLAY") != "") {
+		return detached(f, "--open-with", p, kind)
+	}
+	err := i18n.Errorf("no application for %s (%s)", filepath.Base(p), kind)
+	if n, e := exec.LookPath("notify-send"); e == nil && !jsonOut {
+		_ = detached(n, "-a", "Core:WM", "-i", "dialog-error", i18n.Msg(err.Error()))
+	}
+	return err
+}
+
 // chiediAllaShell: il conflitto va alla shell di Core:WM, che mostra la
 // finestra di scelta; falso se la shell non risponde.
 func askShell(id string, file []string, c *conflictErr) bool {
@@ -119,8 +136,13 @@ func openWith(args []string) error {
 		}
 	}
 	id := ""
-	if kind != "" {
+	switch {
+	case strings.HasPrefix(kind, "x-scheme-handler/"):
 		id = mime.Default(kind)
+	case kind != "":
+		if id = mime.ForFile(desktop.All(), kind); id == "" {
+			return chooseApp(target, kind)
+		}
 	}
 	if id == "" {
 		return openWithSystem(arg)

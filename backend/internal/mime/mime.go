@@ -101,6 +101,60 @@ func Default(kind string) string {
 	return ""
 }
 
+// ForFile: l'app che apre un file di quel tipo: la predefinita, altrimenti la
+// prima compatibile (dichiarata, associata, di un tipo padre), o "". Un
+// browser vale solo per ciò che sa mostrare, anche se è il predefinito: il
+// resto lo ripasserebbe al sistema, cioè a sé stesso, all'infinito.
+func ForFile(allOf []*desktop.Entry, kind string) string {
+	byID := map[string]*desktop.Entry{}
+	for _, v := range allOf {
+		byID[v.ID] = v
+	}
+	good := func(id string) bool {
+		v := byID[id]
+		if v == nil {
+			var err error
+			if v, err = desktop.Find(id); err != nil {
+				return false
+			}
+		}
+		return !isBrowser(v) || Declares(v, kind) || browserShows(kind)
+	}
+	for _, k := range []string{kind, Canonical(kind)} {
+		if id := Default(k); id != "" && good(id) {
+			return id
+		}
+	}
+	for _, a := range Compatible(allOf, kind) {
+		if v := byID[a.ID]; v != nil && (!isBrowser(v) || a.Reason == ReasonDeclared || browserShows(kind)) {
+			return a.ID
+		}
+	}
+	return ""
+}
+
+func isBrowser(v *desktop.Entry) bool {
+	for _, c := range v.Categories {
+		if c == "WebBrowser" {
+			return true
+		}
+	}
+	return Declares(v, "x-scheme-handler/http")
+}
+
+// browserShows: i tipi che ogni browser apre da sé in una scheda
+func browserShows(kind string) bool {
+	switch kind {
+	case "text/html", "application/xhtml+xml", "text/plain", "text/css", "text/xml", "text/javascript",
+		"application/xml", "application/json", "application/pdf",
+		"image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/bmp", "image/avif", "image/x-icon", "image/vnd.microsoft.icon",
+		"audio/mpeg", "audio/ogg", "audio/flac", "audio/wav", "audio/x-wav", "audio/webm", "audio/mp4", "audio/aac",
+		"video/mp4", "video/webm", "video/ogg":
+		return true
+	}
+	return false
+}
+
 // App che dichiarano di saper aprire almeno uno dei tipi.
 type App struct {
 	ID    string `json:"id"`

@@ -24,6 +24,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Volumi nella barra: a volte un montaggio o uno smontaggio non aggiornava l'elenco: corretto. Se un volume cade (telefono lontano, server spento), i pannelli di Core:File che erano dentro tornano alla home
 - Core:File: le miniature delle foto scattate in verticale erano coricate: corretto
 - Impostazioni → Bluetooth: nelle finestre strette i pulsanti coprivano il nome del dispositivo: corretto
+- **Aprire un file senza un'app** (`xdg-open`, `core-open`): con un MIDI o un altro tipo senza applicazione, il file finiva a Firefox, che lo ripassava al sistema aprendo schede all'infinito. Ora si apre con un'app che dichiara il tipo o, se non c'è, con la finestra di scelta (`corewm-file --open-with FILE`)
 - Core:File: un volume SMB con l'utente nell'indirizzo risultava sempre scollegato, e la password chiesta da GVfs poteva finire nella risposta sbagliata: corretti
 
 ## Novità della 2026.12.20

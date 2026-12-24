@@ -7,6 +7,7 @@
 #   corewm-file --extract-to DIR FILE…     procedura con DIR come cartella di arrivo
 #   corewm-file --compress FILE…           procedura di creazione di un archivio
 #   corewm-file --connect [NOME]           connessione a un volume di rete (o a uno salvato)
+#   corewm-file --open-with FILE [TIPO]    con quale applicazione aprire il file
 # Le procedure degli archivi aprono una finestra piccola di Core:File (con
 # l'avanzamento), non il file manager: le usano le altre app e xdg
 # (corewm-file-archive.desktop, il programma per gli archivi).
@@ -18,13 +19,15 @@ uso() {
     echo "       corewm-file --extract-to DIR FILE…   extraction dialog with DIR as destination"
     echo "       corewm-file --compress FILE…         create-archive dialog"
     echo "       corewm-file --connect [NAME]         connect to a network volume (or to a saved one)"
+    echo "       corewm-file --open-with FILE [TYPE]  choose the application for a file"
 }
-MODO="" DEST="" RETE=""
+MODO="" DEST="" RETE="" APP="" TIPO=""
 case "$1" in
     -h|--help) uso; exit 0 ;;
     -v|--version) echo "corewm-file @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
     --extract|--extract-here|--compress) MODO="${1#--}"; shift ;;
     --connect) RETE="${2:--}"; shift; [ $# -gt 0 ] && shift ;;
+    --open-with) APP="$2"; TIPO="$3"; [ -n "$APP" ] || { uso >&2; exit 2; }; shift $# ;;
     --extract-to) MODO="extract-to"; DEST="$2"; shift 2 || { uso >&2; exit 2; } ;;
     --extract-to=*) MODO="extract-to"; DEST="${1#--extract-to=}"; shift ;;
     --*) uso >&2; exit 2 ;;
@@ -56,6 +59,11 @@ if [ -n "$MODO" ]; then
 "
     done
     [ -n "$DEST" ] && DEST="$(assoluto "$DEST")"
+fi
+if [ -n "$APP" ]; then
+    a="$(assoluto "$APP")"
+    [ -e "$a" ] || { echo "corewm-file: $APP: not found" >&2; exit 1; }
+    APP="$a"
 fi
 QML="${COREWM_FILE_QML:-@QML@}"
 : "${COREWM_CTL:=@CTL@}"
@@ -93,6 +101,9 @@ UNICO=1
 if [ -n "$MODO" ]; then
     [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file archive "$MODO" "$P" "$DEST" >/dev/null 2>&1 && exit 0
     export COREWM_FILE_ARCHIVE_MODE="$MODO" COREWM_FILE_ARCHIVE_PATHS="$P" COREWM_FILE_ARCHIVE_DIR="$DEST"
+elif [ -n "$APP" ]; then
+    [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file openWith "$APP" "$TIPO" >/dev/null 2>&1 && exit 0
+    export COREWM_FILE_OPEN_WITH="$APP" COREWM_FILE_OPEN_TYPE="$TIPO"
 elif [ -n "$RETE" ]; then
     [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file network "$RETE" >/dev/null 2>&1 && exit 0
     export COREWM_FILE_NETWORK="$RETE"

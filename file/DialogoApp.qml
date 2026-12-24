@@ -13,6 +13,7 @@ import Quickshell.Io
 Item {
     id: d
     property bool aperto: false
+    property bool daAprire: false  // scelta un'app, apre anche i file (core-open)
     property var finestra
     property var pan: null
     property var voci: []          // file scelti (stesso tipo)
@@ -60,8 +61,9 @@ Item {
     readonly property var altre: filtra(info && tutte ? (info.others || []) : [])
     readonly property var visibili: compatibili.concat(altre)
     readonly property var app: visibili.find(a => a.id === scelta) || null
-    // la ricerca nasconde la selezione: passa alla prima visibile
-    onVisibiliChanged: if (aperto && info && !app && visibili.length) scelta = visibili[0].id
+    // la ricerca nasconde la selezione: passa alla prima visibile (mai a
+    // un'app qualsiasi che nessuno ha cercato)
+    onVisibiliChanged: if (aperto && info && !app && visibili.length) scelta = compatibili.length || filtro.trim() !== "" ? visibili[0].id : ""
 
     function motivo(a) {
         switch (a.reason) {
@@ -151,6 +153,8 @@ Item {
                     const c = r.candidate.find(a => d.senza(a.id) === r.current)
                     d.scelta = c ? c.id : (r.candidate.length ? r.candidate[0].id : "")
                 }
+                // nessuna compatibile per il file da aprire: tutte le altre
+                if (d.daAprire && r && r.candidate.length === 0 && !d.tutte) d.tutte = true
                 if (f) f(r)
                 return
             }
@@ -166,8 +170,8 @@ Item {
     // frecce: selezione nell'elenco (risalgono anche dal campo di ricerca)
     Keys.onUpPressed: sposta(-1)
     Keys.onDownPressed: sposta(1)
-    Keys.onReturnPressed: assegna(false)
-    Keys.onEnterPressed: assegna(false)
+    Keys.onReturnPressed: assegna(daAprire)
+    Keys.onEnterPressed: assegna(daAprire)
     // una lettera scritta con il fuoco sull'elenco va nella ricerca
     Keys.onPressed: e => {
         if (e.text && e.text.length === 1 && e.text >= " " && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
@@ -229,7 +233,7 @@ Item {
                     d.finestra.menu([{ text: Core.tr("ui.fm_app_togli") + "…", pericolo: true, azione: () => d.togliCustom(riga.modelData) }], p.x, p.y)
                 }
             }
-            onDoubleClicked: d.assegna(false)
+            onDoubleClicked: d.assegna(d.daAprire)
         }
         Row {
             id: lato
@@ -266,9 +270,12 @@ Item {
     }
 
     Smussato {
+        id: riquadro
+        // in una colonna stretta le righe si dividono
+        readonly property bool stretto: width < 520
         anchors.centerIn: parent
-        width: Math.min(parent.width - 40, 640)
-        height: Math.min(parent.height - 40, 720)
+        width: Math.min(parent.width - (d.daAprire ? 16 : 40), 640)
+        height: Math.min(parent.height - (d.daAprire ? 16 : 40), 720)
         riempimento: Core.c.surface
         linea: Core.alfa(Core.c.accent, 0.8)
         Column {
@@ -277,6 +284,8 @@ Item {
             width: parent.width - 40
             spacing: 6
             Text {
+                width: parent.width
+                elide: Text.ElideRight
                 text: Core.tr("ui.fm_app_titolo").toUpperCase()
                 color: Core.c.accent
                 font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles", "", 3); font.bold: true
@@ -298,12 +307,12 @@ Item {
                 font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
             }
             Item { width: 1; height: 4 }
-            Row {
+            Flow {
                 width: parent.width
                 spacing: 12
                 CampoTesto {
                     id: cerca
-                    width: parent.width - interruttore.width - testoTutte.implicitWidth - 24
+                    width: riquadro.stretto ? parent.width : parent.width - interruttore.width - testoTutte.implicitWidth - 24
                     etichetta: ""
                     onModificato: d.filtro = testo
                     Text {
@@ -314,29 +323,33 @@ Item {
                         color: Core.c.dim_text
                         font: cerca.input.font
                     }
-                    onInvio: d.assegna(false)
+                    onInvio: d.assegna(d.daAprire)
                 }
                 Text {
                     id: testoTutte
-                    anchors.verticalCenter: parent.verticalCenter
+                    height: riquadro.stretto ? interruttore.height : cerca.height
+                    verticalAlignment: Text.AlignVCenter
                     text: Core.tr("ui.fm_app_tutte")
                     color: Core.c.text
                     font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                 }
-                Rectangle {
-                    id: interruttore
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 52; height: Core.alto(26); radius: 13
-                    color: d.tutte ? Core.alfa(Core.c.accent, 0.25) : Core.c.background
-                    border.width: 1
-                    border.color: d.tutte ? Core.c.accent : Core.c.inactive_line
+                Item {
+                    width: interruttore.width; height: testoTutte.height
                     Rectangle {
-                        width: 18; height: 18; radius: 9; y: 4
-                        x: d.tutte ? parent.width - width - 4 : 4
-                        color: d.tutte ? Core.c.accent : Core.c.dim_text
-                        Behavior on x { NumberAnimation { duration: Core.anim } }
+                        id: interruttore
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 52; height: Core.alto(26); radius: 13
+                        color: d.tutte ? Core.alfa(Core.c.accent, 0.25) : Core.c.background
+                        border.width: 1
+                        border.color: d.tutte ? Core.c.accent : Core.c.inactive_line
+                        Rectangle {
+                            width: 18; height: 18; radius: 9; y: 4
+                            x: d.tutte ? parent.width - width - 4 : 4
+                            color: d.tutte ? Core.c.accent : Core.c.dim_text
+                            Behavior on x { NumberAnimation { duration: Core.anim } }
+                        }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: d.tutte = !d.tutte }
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: d.tutte = !d.tutte }
                 }
             }
         }
@@ -391,15 +404,16 @@ Item {
                 }
                 Item {
                     width: parent.width
-                    height: Core.alto(34)
+                    height: Core.alto(34) * (riquadro.stretto ? 2 : 1)
                     Text {
-                        anchors.verticalCenter: parent.verticalCenter
+                        height: Core.alto(34)
+                        verticalAlignment: Text.AlignVCenter
                         text: Core.tr("ui.fm_app_terminale")
                         color: Core.c.text
                         font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
                     }
                     Row {
-                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        anchors { right: parent.right; bottom: parent.bottom; bottomMargin: 2 }
                         spacing: 12
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
@@ -434,17 +448,27 @@ Item {
             }
             Item {
                 width: parent.width
-                height: Core.alto(32)
+                height: scelte.height
                 Pulsante {
+                    id: togliDef
                     visible: !!d.info && d.info.current !== ""
                     implicitHeight: Core.alto(32); dimensione: 12
                     testo: Core.tr("ui.fm_app_togli_default")
                     onPremuto: d.togliDefault()
                 }
-                Row {
+                // da destra: assegna, una volta, annulla
+                Flow {
+                    id: scelte
                     anchors.right: parent.right
+                    width: parent.width - (togliDef.visible ? togliDef.width + 8 : 0)
+                    layoutDirection: Qt.RightToLeft
                     spacing: 8
-                    Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.chiudi() }
+                    Pulsante {
+                        implicitHeight: Core.alto(32); dimensione: 12; accento: true
+                        opacity: d.app ? 1 : 0.4
+                        testo: Core.tr(d.daAprire ? "ui.fm_app_assegna_apri" : "ui.fm_app_assegna")
+                        onPremuto: d.assegna(d.daAprire)
+                    }
                     Pulsante {
                         visible: d.voci.length > 0
                         implicitHeight: Core.alto(32); dimensione: 12
@@ -452,12 +476,7 @@ Item {
                         testo: Core.tr("ui.fm_app_apri_una_volta")
                         onPremuto: d.apriUnaVolta()
                     }
-                    Pulsante {
-                        implicitHeight: Core.alto(32); dimensione: 12; accento: true
-                        opacity: d.app ? 1 : 0.4
-                        testo: Core.tr("ui.fm_app_assegna")
-                        onPremuto: d.assegna(false)
-                    }
+                    Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.annulla"); onPremuto: d.chiudi() }
                 }
             }
         }

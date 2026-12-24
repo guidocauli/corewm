@@ -34,6 +34,8 @@ Le *Opzioni* (stile Thunar) scelgono vista, misura delle icone, colonne visibili
 - **Apri con** elenca le app compatibili secondo xdg: quelle che dichiarano il tipo, quelle associate, quelle con un jolly (`image/*`) e quelle di un tipo padre (`text/x-python` → `text/plain`).
 - **Altra applicazione…** sceglie l'app di Default per un tipo MIME: mostra il tipo, la scelta attuale e perché ogni app è compatibile; *Tutte le applicazioni* elenca anche le altre. Un'**applicazione custom** (nome, comando con `%f`, `%F` o `%u`, terminale) diventa un `.desktop` dell'utente associato al tipo; la ✕ la toglie con le sue associazioni. Da terminale: `corewmctl default-get TIPO --all`, `corewmctl app-custom`, `corewmctl app-custom-remove`.
 
+- **Un file senza un'app**: aprendolo, anche con `xdg-open` o da un altro programma, compare la stessa scelta in una finestra piccola. *Assegna e apri* la ricorda, *Apri una volta* no. Un browser riceve solo i tipi che sa mostrare.
+
 ## Host remoti e montaggi
 
 Nella barra laterale il gruppo *Host* ha gli host SFTP dell'inventario di Core:WM e i montaggi salvati.
@@ -163,6 +165,7 @@ Nella ricerca: `#tag` o `tag:nome`, `type:pdf`, `type:code`, `in:CARTELLA`. L'ag
 | Comando | Cosa fa |
 | --- | --- |
 | `corewm-file [CARTELLA \| HOST:/CARTELLA]` | apre Core:File lì |
+| `corewm-file --open-with FILE [TIPO]` | sceglie l'applicazione con cui aprire un file |
 | `corewm-file --extract …`, `--extract-here …`, `--extract-to …`, `--compress …` | le procedure degli archivi in una finestra piccola |
 | `corewm-index status`, `update [--full]`, `search`, `tags`, `folder-add`, `service` | l'indice dei documenti |
 

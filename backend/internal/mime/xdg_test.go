@@ -150,3 +150,39 @@ func TestAppDiPartenza(t *testing.T) {
 		t.Errorf("la scelta dell'utente: %q", v)
 	}
 }
+
+// Firefox non deve ricevere come ripiego ciò che non sa mostrare: lo
+// ripasserebbe a xdg-open, all'infinito
+func TestForFileBrowser(t *testing.T) {
+	conf, data := ambiente(t)
+	app := filepath.Join(data, "applications")
+	scrivi := func(p, testo string) {
+		t.Helper()
+		if err := os.WriteFile(p, []byte(testo), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	scrivi(filepath.Join(app, "firefox.desktop"), "[Desktop Entry]\nType=Application\nName=Firefox\nExec=sh %u\nCategories=Network;WebBrowser;\nMimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;\n")
+	scrivi(filepath.Join(data, "mime", "aliases"), "audio/x-midi audio/midi\ntext/x-python3 text/x-python\n")
+	liste := filepath.Join(conf, "mimeapps.list")
+	prova := func(kind, atteso string) {
+		t.Helper()
+		if id := ForFile(desktop.All(), kind); id != atteso {
+			t.Errorf("%s: %q invece di %q", kind, id, atteso)
+		}
+	}
+	prova("audio/midi", "")
+	prova("text/html", "firefox.desktop")
+	prova("text/plain", "ed.desktop")
+	prova("text/x-python", "py.desktop")
+	// predefinito per tutto, anche per ciò che non sa aprire
+	scrivi(liste, "[Default Applications]\naudio/midi=firefox.desktop;\nimage/png=firefox.desktop;\napplication/x-boh=firefox.desktop;\n")
+	prova("audio/midi", "")
+	prova("audio/x-midi", "")
+	prova("application/x-boh", "")
+	prova("image/png", "firefox.desktop")
+	// un lettore che lo dichiara vince, anche con il nome alternativo del tipo
+	scrivi(filepath.Join(app, "lettore.desktop"), "[Desktop Entry]\nType=Application\nName=Lettore\nExec=sh %f\nMimeType=audio/x-midi;\n")
+	prova("audio/midi", "lettore.desktop")
+	prova("audio/x-midi", "lettore.desktop")
+}
