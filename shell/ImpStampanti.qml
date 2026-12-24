@@ -1,7 +1,9 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 // Impostazioni → Stampanti (corewmctl print, scan): stampanti di CUPS con
-// stato, coda, default, opzioni, pagina di prova; aggiungere (dispositivi
-// trovati o indirizzo, IPP Everywhere o driver), sospendere, togliere;
+// stato, coda, default, opzioni, pagina di prova; aggiungere (stampanti
+// trovate o indirizzo; di ciascuna le connessioni possibili e i driver per il
+// modello, anche da pacchetti da installare o da un PPD), cambiare connessione
+// e driver, sospendere, togliere;
 // scanner SANE con modo, risoluzione, sorgente e formato. Aggiungere,
 // togliere e sospendere chiedono l'autorizzazione (polkit).
 import QtQuick
@@ -28,8 +30,15 @@ Flickable {
     property string daTogliere: ""
     property string avviso: ""
     // aggiunta
-    property var dispositivi: null
+    property var dispositivi: null           // stampanti trovate, con le connessioni
+    property var scelto: null
+    property string connessione: ""          // l'indirizzo scelto
     property var drivers: []
+    property bool cercatoTesto: false        // drivers viene da una ricerca per testo
+    property string ppd: ""                  // file PPD scelto a mano
+    property var pacchetti: null             // pacchetti con altri driver
+    property string erroreDriver: ""
+    property string modifica: ""             // coda di cui si cambia la connessione
     // scanner
     property var scanner: null
     property var opzScanner: null
@@ -51,22 +60,53 @@ Flickable {
     Lettura {
         id: procStampanti
         command: [Core.ctl, "--json", "print", "printers"]
-        fatto: d => { imp.stampanti = d; imp.senzaCups = false }
+        onExited: if (imp.ancora) { imp.ancora = false; Qt.callLater(imp.aggiorna) }
+        fatto: d => {
+            // si ricostruisce l'elenco solo se è cambiato: i campi aperti restano
+            if (JSON.stringify(d) !== JSON.stringify(imp.stampanti)) imp.stampanti = d
+            imp.senzaCups = false
+        }
         fallito: e => { if (e.indexOf("CUPS") >= 0) imp.senzaCups = true; else { imp.errore = e; imp.erroreDi = "stato" } }
     }
-    Lettura { id: procLavori; command: [Core.ctl, "--json", "print", "jobs"]; fatto: d => imp.lavori = d }
+    Lettura { id: procLavori; command: [Core.ctl, "--json", "print", "jobs"]; fatto: d => { if (JSON.stringify(d) !== JSON.stringify(imp.lavori)) imp.lavori = d } }
     Lettura { id: procOpzioni; fatto: d => imp.opzioni = d; fallito: e => { imp.errore = e; imp.erroreDi = imp.aperta } }
     Lettura {
         id: procDispositivi
-        command: [Core.ctl, "--json", "print", "devices"]
         onStarted: imp.inCorso = "dispositivi"
-        fatto: d => imp.dispositivi = d
+        fatto: d => {
+            imp.dispositivi = d
+            // una sola stampante, o quella che si sta modificando: già aperta
+            if (d.length === 1 && d[0].host !== "" || imp.modifica && d.length) imp.scegliApparecchio(d[0])
+        }
         fallito: e => { imp.errore = e; imp.erroreDi = "aggiungi" }
-        onExited: imp.inCorso = ""
+        onExited: if (imp.inCorso === "dispositivi") imp.inCorso = ""
     }
-    // autoScegli: dopo la scelta di un dispositivo non IPP, il primo driver trovato
-    property bool autoScegli: false
-    Lettura { id: procDriver; fatto: d => { imp.drivers = d; if (imp.autoScegli && d.length > 1) driver.valore = d[1].name; imp.autoScegli = false }; fallito: e => { imp.errore = e; imp.erroreDi = "aggiungi" } }
+    Lettura {
+        id: procDriver
+        fatto: d => {
+            imp.drivers = d
+            const c = d.find(x => x.recommended) || (imp.cercatoTesto && d.length === 1 ? d[0] : null)
+            driver.valore = c ? c.name : ""
+        }
+        fallito: e => { imp.drivers = []; imp.erroreDriver = e }
+    }
+    Lettura { id: procPacchetti; fatto: d => imp.pacchetti = d }
+    Process {
+        id: procPPD
+        command: [Core.ctl, "choose", "--title", Core.tr("ui.st_ppd_scegli"), "--filter", "PPD:*.ppd,*.ppd.gz,*.PPD"]
+        stdout: StdioCollector { onStreamFinished: { const f = text.split("\n")[0]; if (f) imp.ppd = f } }
+    }
+    // i driver appena installati compaiono subito
+    Connections {
+        target: Core
+        function onPkgFinito() {
+            if (Core.pkgEsito !== "stampa-driver" && Core.pkgErrore === "") return
+            if (!imp.scelto) return
+            imp.erroreDriver = Core.pkgEsito === "stampa-driver" ? "" : Core.pkgErrore
+            imp.cercaDriverPer()
+            imp.cercaPacchetti()
+        }
+    }
     Lettura {
         id: procScanner
         command: [Core.ctl, "--json", "scan", "devices"]
@@ -77,9 +117,13 @@ Flickable {
     }
     Lettura { id: procOpzScanner; fatto: d => imp.opzScanner = d; fallito: e => { imp.errore = e; imp.erroreDi = "scan" } }
 
-    function aggiorna() {
-        procStampanti.running = false; procStampanti.running = true
-        procLavori.running = false; procLavori.running = true
+    // una lettura in corso non si interrompe: lpstat può metterci qualche
+    // secondo, e ricominciando ogni volta non finirebbe mai. ancora: dopo
+    // un'azione, un'altra lettura appena finisce quella in corso
+    property bool ancora: false
+    function aggiorna(dopoAzione) {
+        if (procStampanti.running) { if (dopoAzione) ancora = true } else procStampanti.running = true
+        if (!procLavori.running) procLavori.running = true
     }
     onVisibileChanged: if (visibile) aggiorna()
     Component.onCompleted: if (visibile) aggiorna()
@@ -98,7 +142,7 @@ Flickable {
         onExited: codice => {
             if (codice === 0 && procAzione.poi) procAzione.poi(outAzione.text)
             imp.inCorso = ""
-            imp.aggiorna()
+            imp.aggiorna(true)
         }
     }
     function esegui(di, argv, poi) {
@@ -122,9 +166,95 @@ Flickable {
         procOpzioni.command = [Core.ctl, "--json", "print", "options", aperta]
         procOpzioni.running = false; procOpzioni.running = true
     }
+    // testo "": tutti i dispositivi (autorizzazione); altrimenti un host o un indirizzo
+    function cercaApparecchi(testo) {
+        testo = testo.trim()
+        if (testo.startsWith("-")) return
+        errore = ""; erroreDi = ""; avviso = ""
+        dispositivi = null; scelto = null; connessione = ""
+        procDispositivi.running = false
+        procDispositivi.command = [Core.ctl, "--json", "print", "discover"].concat(testo ? [testo] : [])
+        procDispositivi.running = true
+    }
+    function scegliApparecchio(a) {
+        scelto = a
+        ppd = ""; cercaDrv.testo = ""; erroreDriver = ""
+        nome.testo = nomeDa(a.model || a.name)
+        descrNuova.testo = a.name || a.model || ""
+        luogoNuovo.testo = a.location || ""
+        const c = a.connections.find(x => x.recommended) || a.connections[0]
+        scegliConnessione(c ? c.uri : "")
+        cercaPacchetti()
+    }
+    function scegliConnessione(u) {
+        connessione = u
+        cercaDriverPer()
+    }
+    function _leggiDriver(argv, testo) {
+        procDriver.running = false
+        drivers = []; driver.valore = ""; erroreDriver = ""
+        cercatoTesto = testo
+        procDriver.command = [Core.ctl, "--json", "print"].concat(argv)
+        procDriver.running = true
+    }
+    // i driver per la stampante e la connessione scelte
+    function cercaDriverPer() {
+        if (!scelto || !connessione) return
+        const c = scelto.connections.find(x => x.uri === connessione)
+        _leggiDriver(["drivers-for", connessione, "--make", scelto.make, "--model", scelto.model, "--languages", scelto.languages.join(",")]
+                     .concat(c && c.driverless ? ["--driverless"] : []), false)
+    }
+    // i driver che contengono il testo; senza testo, di nuovo quelli proposti
     function cercaDriver(t) {
-        procDriver.command = [Core.ctl, "--json", "print", "drivers"].concat(t.trim() ? t.trim().split(/\s+/) : [])
-        procDriver.running = false; procDriver.running = true
+        if (!t.trim()) { cercaDriverPer(); return }
+        _leggiDriver(["drivers"].concat(t.trim().split(/\s+/)), true)
+    }
+    function cercaPacchetti() {
+        procPacchetti.running = false
+        pacchetti = null
+        procPacchetti.command = [Core.ctl, "--json", "print", "driver-packages"].concat(scelto && scelto.make && !scelto.make.startsWith("-") ? [scelto.make] : [])
+        procPacchetti.running = true
+    }
+    function nomeTipo(k) { return Core.tr("ui.st_con_" + k) }
+    function nomeConnessione(c) {
+        return nomeTipo(c.kind) + (c.by_name ? " · " + Core.tr("ui.st_con_nome") : "") + (c.driverless ? " · " + Core.tr("ui.st_con_senza_driver") : "")
+               + (c.recommended ? "  — " + Core.tr("ui.st_consigliato") : "")
+    }
+    function dettaglioDriver(d) {
+        return (d.kind ? Core.tr("ui.st_drv_" + d.kind) : "") + (d.recommended ? " · " + Core.tr("ui.st_consigliato") : "")
+    }
+    readonly property string notaDriver: {
+        if (procDriver.running || !scelto) return ""
+        if (drivers.length === 0) return Core.tr("ui.st_drv_vuoto")
+        if (cercatoTesto || drivers.some(d => d.kind === "model" || d.kind === "driverless" && d.recommended)) return ""
+        return Core.tr("ui.st_drv_solo_generici")
+    }
+    function modificaCoda(p) {
+        azzera()
+        modifica = p.name
+        indirizzo.testo = p.uri
+        cercaApparecchi(p.uri)
+        tVai.restart()
+    }
+    function azzera() {
+        procDispositivi.running = false; procDriver.running = false
+        modifica = ""; scelto = null; connessione = ""; dispositivi = null; drivers = []; ppd = ""; pacchetti = null
+        indirizzo.testo = ""; cercaDrv.testo = ""; nome.testo = ""; descrNuova.testo = ""; luogoNuovo.testo = ""
+        erroreDriver = ""
+        if (erroreDi === "aggiungi") { errore = ""; erroreDi = "" }
+    }
+    Timer { id: tVai; interval: 50; onTriggered: imp.contentY = Math.max(0, Math.min(titoloAggiungi.y - 12, imp.contentHeight - imp.height)) }
+    function salvaCoda() {
+        const drv = ppd ? ["--ppd", ppd] : [driver.valore]
+        if (modifica) {
+            const n = modifica
+            esegui("aggiungi", ["set", n, connessione].concat(drv), () => { azzera(); avviso = Core.tr("ui.st_cambiata", n) })
+            return
+        }
+        let a = ["add", nome.testo.trim(), connessione].concat(drv)
+        if (descrNuova.testo.trim()) a = a.concat(["--description", descrNuova.testo.trim()])
+        if (luogoNuovo.testo.trim()) a = a.concat(["--location", luogoNuovo.testo.trim()])
+        esegui("aggiungi", a, () => { azzera(); avviso = Core.tr("ui.st_aggiunta") })
     }
     // un nome di coda dal nome del dispositivo: lettere, cifre, _ . -
     function nomeDa(s) {
@@ -191,16 +321,23 @@ Flickable {
                 required property var modelData
                 readonly property var p: modelData
                 width: col.width
-                height: colP.implicitHeight + 16
+                // l'altezza si prende a disposizione finita: Flow la cambia
+                // mentre si dispone, e la cornice resterebbe quella di prima
+                height: Core.alto(90)
+                function adatta() { height = colP.implicitHeight + 16 }
                 riempimento: p.default ? Core.alfa(Core.c.accent, 0.08) : Core.c.surface
                 Column {
                     id: colP
-                    x: 12; y: 8; width: parent.width - 24
+                    x: 12; y: 8; width: sp.width - 24
+                    onImplicitHeightChanged: Qt.callLater(sp.adatta)
+                    Component.onCompleted: Qt.callLater(sp.adatta)
                     spacing: 8
-                    Item {
-                        width: parent.width; height: Core.alto(40)
+                    Column {
+                        id: testata
+                        width: sp.width - 24
+                        spacing: 8
                         Column {
-                            anchors { left: parent.left; right: bottoni.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            width: sp.width - 24
                             Riga {
                                 width: parent.width
                                 text: (sp.p.description || sp.p.name) + (sp.p.default ? "  · " + Core.tr("ui.st_default") : "")
@@ -213,9 +350,8 @@ Flickable {
                                       + (sp.p.location ? "  ·  " + sp.p.location : "") + "  ·  " + sp.p.uri
                             }
                         }
-                        Row {
-                            id: bottoni
-                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        Flow {
+                            width: sp.width - 24
                             spacing: 6
                             Pulsante {
                                 implicitHeight: Core.alto(28); dimensione: 11; contorno: true
@@ -233,6 +369,12 @@ Flickable {
                                 accento: imp.aperta === sp.p.name; contorno: !accento
                                 testo: Core.tr("ui.st_opzioni")
                                 onPremuto: imp.apriOpzioni(sp.p.name)
+                            }
+                            Pulsante {
+                                implicitHeight: Core.alto(28); dimensione: 11
+                                accento: imp.modifica === sp.p.name; contorno: !accento
+                                testo: Core.tr("ui.st_connessione_driver")
+                                onPremuto: imp.modificaCoda(sp.p)
                             }
                             Pulsante {
                                 implicitHeight: Core.alto(28); dimensione: 11; contorno: true
@@ -287,6 +429,7 @@ Flickable {
                             }
                         }
                     }
+                    Errore { width: parent.width; visible: !!sp.p.missing_filter; text: Core.tr("ui.st_senza_filtro") }
                     Errore { width: parent.width; visible: imp.erroreDi === sp.p.name && imp.errore !== ""; text: imp.errore }
                 }
             }
@@ -322,80 +465,151 @@ Flickable {
         Errore { width: col.width; visible: imp.erroreDi === "coda" && imp.errore !== ""; text: imp.errore }
 
         // --- aggiungi ---
-        Titoletto { width: col.width; testo: "ui.st_aggiungi"; visible: !imp.senzaCups }
+        Titoletto { id: titoloAggiungi; width: col.width; testo: imp.modifica ? "ui.st_modifica" : "ui.st_aggiungi"; visible: !imp.senzaCups }
         Column {
             width: col.width
             spacing: 10
             visible: !imp.senzaCups
-            Nota { width: parent.width; text: Core.tr("ui.st_aggiungi_aiuto") }
+            Nota { width: parent.width; text: Core.tr(imp.modifica ? "ui.st_modifica_aiuto" : "ui.st_aggiungi_aiuto") }
             Pulsante {
-                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
-                testo: imp.inCorso === "dispositivi" ? "…" : Core.tr("ui.st_cerca_dispositivi")
-                onPremuto: if (!procDispositivi.running) { imp.errore = ""; procDispositivi.running = true }
-            }
-            Nota { width: parent.width; visible: !!imp.dispositivi && imp.dispositivi.length === 0; text: Core.tr("ui.st_nessun_dispositivo") }
-            Repeater {
-                model: imp.dispositivi || []
-                Rectangle {
-                    required property var modelData
-                    width: col.width; height: Core.alto(34)
-                    color: uri.testo === modelData.uri ? Core.alfa(Core.c.accent, 0.12) : (mDisp.containsMouse ? Core.alfa(Core.c.accent, 0.06) : "transparent")
-                    Text {
-                        anchors { left: parent.left; leftMargin: 8; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                        elide: Text.ElideRight
-                        font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); color: Core.c.text
-                        text: (modelData.model || modelData.info || modelData.uri) + "   " + modelData.class + " · " + modelData.uri
-                    }
-                    MouseArea {
-                        id: mDisp
-                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            uri.testo = modelData.uri
-                            if (!nome.testo) nome.testo = imp.nomeDa(modelData.model || modelData.info)
-                            if (!descrNuova.testo) descrNuova.testo = modelData.model || modelData.info || ""
-                            if (!luogoNuovo.testo) luogoNuovo.testo = modelData.location || ""
-                            // le stampanti di rete IPP non hanno bisogno di driver
-                            if (/^(ipps?|dnssd):/.test(modelData.uri)) driver.valore = "everywhere"
-                            else {
-                                driver.valore = "everywhere"
-                                const m = modelData.model_id || modelData.model || ""
-                                if (m) { cercaDrv.testo = m.split(" ").slice(0, 3).join(" "); imp.autoScegli = true; imp.cercaDriver(cercaDrv.testo) }
-                            }
-                        }
-                    }
-                }
-            }
-            Flow {
-                width: parent.width
-                spacing: 10
-                CampoTesto { id: nome; width: 220; etichetta: Core.tr("ui.st_nome"); aiuto: "HP_LaserJet" }
-                CampoTesto { id: uri; width: 360; etichetta: Core.tr("ui.st_indirizzo"); aiuto: "ipp://192.168.1.20/ipp/print" }
-                CampoTesto { id: descrNuova; width: 240; etichetta: Core.tr("ui.st_descrizione") }
-                CampoTesto { id: luogoNuovo; width: 200; etichetta: Core.tr("ui.st_luogo") }
+                visible: !imp.modifica
+                implicitHeight: Core.alto(34); dimensione: 12; contorno: true
+                testo: Core.tr(imp.inCorso === "dispositivi" ? "ui.st_ricerca" : "ui.st_cerca_dispositivi")
+                onPremuto: imp.cercaApparecchi("")
             }
             Row {
+                id: rigaIndirizzo
                 spacing: 10
-                CampoTesto { id: cercaDrv; width: 220; etichetta: Core.tr("ui.st_cerca_driver"); aiuto: "hp laserjet"; onInvio: imp.cercaDriver(testo) }
-                Column {
-                    spacing: 4
-                    Nota { text: Core.tr("ui.st_driver") }
-                    Tendina {
-                        id: driver
-                        width: 420
-                        voci: (imp.drivers.length ? imp.drivers : [{ name: "everywhere", description: "IPP Everywhere (driverless)" }]).map(d => ({ id: d.name, text: d.description }))
-                        valore: "everywhere"
-                        onScelto: v => valore = v
-                    }
+                CampoTesto { id: indirizzo; width: Math.min(360, col.width - bRileva.width - bLascia.width - 20); etichetta: Core.tr("ui.st_indirizzo"); onInvio: imp.cercaApparecchi(testo) }
+                Pulsante {
+                    id: bRileva
+                    anchors.bottom: parent.bottom
+                    implicitHeight: Core.alto(34); dimensione: 12; contorno: true
+                    testo: Core.tr("ui.st_rileva")
+                    onPremuto: imp.cercaApparecchi(indirizzo.testo)
+                }
+                Pulsante {
+                    id: bLascia
+                    anchors.bottom: parent.bottom
+                    visible: imp.modifica !== "" || !!imp.scelto
+                    implicitHeight: Core.alto(34); dimensione: 12; contorno: true
+                    testo: Core.tr("ui.st_lascia")
+                    onPremuto: imp.azzera()
                 }
             }
-            Pulsante {
-                implicitHeight: Core.alto(30); dimensione: 12; accento: true
-                testo: imp.inCorso === "aggiungi" ? "…" : Core.tr("ui.st_aggiungi_pulsante")
-                onPremuto: {
-                    let a = ["add", nome.testo.trim(), uri.testo.trim(), driver.valore || "everywhere"]
-                    if (descrNuova.testo.trim()) a = a.concat(["--description", descrNuova.testo.trim()])
-                    if (luogoNuovo.testo.trim()) a = a.concat(["--location", luogoNuovo.testo.trim()])
-                    imp.esegui("aggiungi", a, () => { nome.testo = ""; uri.testo = ""; descrNuova.testo = ""; luogoNuovo.testo = ""; cercaDrv.testo = ""; imp.drivers = []; driver.valore = "everywhere"; imp.dispositivi = null; imp.avviso = Core.tr("ui.st_aggiunta") })
+            Nota { width: parent.width; visible: imp.inCorso !== "dispositivi" && !!imp.dispositivi && imp.dispositivi.length === 0; text: Core.tr("ui.st_nessun_dispositivo") }
+            Repeater {
+                model: imp.modifica ? [] : imp.dispositivi || []
+                Rectangle {
+                    id: rigaApp
+                    required property var modelData
+                    readonly property bool scelta: imp.scelto === modelData
+                    width: col.width; height: Core.alto(44)
+                    color: scelta ? Core.alfa(Core.c.accent, 0.12) : (mDisp.containsMouse ? Core.alfa(Core.c.accent, 0.06) : "transparent")
+                    Column {
+                        anchors { left: parent.left; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        spacing: 2
+                        Riga { width: parent.width; text: rigaApp.modelData.name || rigaApp.modelData.model }
+                        Nota {
+                            width: parent.width; wrapMode: Text.NoWrap; elide: Text.ElideRight
+                            text: [rigaApp.modelData.model !== rigaApp.modelData.name ? rigaApp.modelData.model : "", rigaApp.modelData.location, rigaApp.modelData.host,
+                                   rigaApp.modelData.connections.map(c => imp.nomeTipo(c.kind)).filter((x, i, l) => l.indexOf(x) === i).join(", ")].filter(x => x).join("  ·  ")
+                        }
+                    }
+                    MouseArea { id: mDisp; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: imp.scegliApparecchio(rigaApp.modelData) }
+                }
+            }
+
+            // --- connessione, driver e nome dell'apparecchio scelto ---
+            Column {
+                width: parent.width
+                spacing: 10
+                visible: !!imp.scelto
+                Titoletto { width: parent.width; testo: "ui.st_connessione" }
+                Repeater {
+                    model: imp.scelto ? imp.scelto.connections : []
+                    Rectangle {
+                        id: rigaConn
+                        required property var modelData
+                        readonly property bool scelta: imp.connessione === modelData.uri
+                        width: col.width; height: Core.alto(44)
+                        color: scelta ? Core.alfa(Core.c.accent, 0.12) : (mConn.containsMouse ? Core.alfa(Core.c.accent, 0.06) : "transparent")
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.name: imp.nomeConnessione(modelData)
+                        Rectangle {
+                            id: pallino
+                            anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                            width: 12; height: 12; radius: 6; color: "transparent"
+                            border { width: 1; color: rigaConn.scelta ? Core.c.accent : Core.c.dim_text }
+                            Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: Core.c.accent; visible: rigaConn.scelta }
+                        }
+                        Column {
+                            anchors { left: pallino.right; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            spacing: 2
+                            Riga { width: parent.width; text: imp.nomeConnessione(rigaConn.modelData) }
+                            Nota { width: parent.width; wrapMode: Text.NoWrap; elide: Text.ElideMiddle; text: rigaConn.modelData.uri }
+                        }
+                        MouseArea { id: mConn; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: imp.scegliConnessione(rigaConn.modelData.uri) }
+                    }
+                }
+                Titoletto { width: parent.width; testo: "ui.st_driver" }
+                Flow {
+                    width: parent.width
+                    spacing: 10
+                    Column {
+                        spacing: 5
+                        Nota { text: imp.ppd ? Core.tr("ui.st_driver_ppd") : Core.tr(imp.cercatoTesto ? "ui.st_driver_trovati" : "ui.st_driver_scelto", imp.drivers.length) }
+                        Tendina {
+                            id: driver
+                            width: Math.min(460, col.width)
+                            enabled: !imp.ppd; opacity: enabled ? 1 : 0.5
+                            vuoto: Core.tr(procDriver.running ? "ui.st_ricerca" : "ui.st_driver_nessuno")
+                            voci: imp.drivers.map(d => ({ id: d.name, text: d.description, dettaglio: imp.dettaglioDriver(d) }))
+                            onScelto: v => valore = v
+                        }
+                    }
+                    CampoTesto { id: cercaDrv; width: 220; etichetta: Core.tr("ui.st_cerca_driver"); onInvio: imp.cercaDriver(testo) }
+                }
+                Nota { width: parent.width; visible: !imp.ppd && imp.notaDriver !== ""; text: imp.notaDriver }
+                Flow {
+                    width: parent.width
+                    spacing: 10
+                    Pulsante {
+                        visible: !!imp.pacchetti && imp.pacchetti.missing.length > 0
+                        implicitHeight: Core.alto(30); dimensione: 12; contorno: true
+                        testo: Core.tr(Core.pkgInCorso === "stampa-driver" ? "ui.st_driver_installo" : "ui.st_driver_installa")
+                        onPremuto: if (Core.pkgInCorso === "") Core.pkgOpera("stampa-driver", ["install"].concat(imp.pacchetti.missing))
+                    }
+                    Pulsante {
+                        implicitHeight: Core.alto(30); dimensione: 12; contorno: true
+                        testo: Core.tr(imp.ppd ? "ui.st_ppd_togli" : "ui.st_ppd_scegli")
+                        onPremuto: { if (imp.ppd) imp.ppd = ""; else if (!procPPD.running) procPPD.running = true }
+                    }
+                    Nota { visible: imp.ppd !== ""; height: Core.alto(30); verticalAlignment: Text.AlignVCenter; text: imp.ppd.replace(/^.*\//, "") }
+                }
+                Nota {
+                    width: parent.width
+                    visible: !!imp.pacchetti && (imp.pacchetti.missing.length > 0 || imp.pacchetti.aur.length > 0)
+                    text: !imp.pacchetti ? "" : [imp.pacchetti.missing.length ? Core.tr("ui.st_driver_pacchetti", imp.pacchetti.missing.join(", ")) : "",
+                                                 imp.pacchetti.aur.length ? Core.tr("ui.st_driver_aur", imp.pacchetti.aur.join(", ")) : ""].filter(x => x).join("\n")
+                }
+                Nota { width: parent.width; visible: Core.pkgInCorso === "stampa-driver"; wrapMode: Text.NoWrap; elide: Text.ElideRight; text: Core.pkgContaRighe >= 0 && Core.pkgRighe.length ? Core.pkgRighe[Core.pkgRighe.length - 1] : "" }
+                Errore { width: parent.width; visible: imp.erroreDriver !== ""; text: imp.erroreDriver }
+                Titoletto { width: parent.width; testo: "ui.st_nome"; visible: !imp.modifica }
+                Flow {
+                    width: parent.width
+                    spacing: 10
+                    visible: !imp.modifica
+                    CampoTesto { id: nome; width: 220; etichetta: Core.tr("ui.st_nome_coda") }
+                    CampoTesto { id: descrNuova; width: 240; etichetta: Core.tr("ui.st_descrizione") }
+                    CampoTesto { id: luogoNuovo; width: 200; etichetta: Core.tr("ui.st_luogo") }
+                }
+                Pulsante {
+                    readonly property bool pronto: imp.connessione !== "" && (imp.ppd !== "" || driver.attuale !== null) && (imp.modifica !== "" || nome.testo.trim() !== "")
+                    implicitHeight: Core.alto(30); dimensione: 12; accento: true
+                    enabled: pronto; opacity: pronto ? 1 : 0.5
+                    testo: imp.inCorso === "aggiungi" ? "…" : Core.tr(imp.modifica ? "ui.st_applica" : "ui.st_aggiungi_pulsante")
+                    onPremuto: imp.salvaCoda()
                 }
             }
             Errore { width: parent.width; visible: imp.erroreDi === "aggiungi" && imp.errore !== ""; text: imp.errore }

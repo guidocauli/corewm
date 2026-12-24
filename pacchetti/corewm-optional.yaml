@@ -50,6 +50,12 @@ overrides:
       - shadow
       - systemd
       - cups
+      - foomatic-db-engine
+      - foomatic-db-ppds
+      - foomatic-db-nonfree-ppds
+      - gutenprint
+      - foomatic-db-gutenprint-ppds
+      - nss-mdns
       - sane
       - pass
       - gnome-keyring
@@ -68,6 +74,7 @@ overrides:
       - networkmanager-openvpn
       - sane-airscan
       - cups-pdf
+      - hplip
       - keepassxc
       - rclone
       - orca

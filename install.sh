@@ -288,6 +288,7 @@ exiftool|perl-image-exiftool|libimage-exiftool-perl|perl-Image-ExifTool|0
 heif-dec|libheif|libheif-examples|libheif-tools|0
 lpstat|cups|cups-client|cups-client|0
 cupsd|cups|cups|cups|0
+ippfind|cups|cups-ipp-utils|cups-ipptool|0
 lpq|cups|cups-bsd|cups-client|0
 scanimage|sane|sane-utils|sane-backends|0
 pass|pass|pass|pass|0

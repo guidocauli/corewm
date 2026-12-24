@@ -94,6 +94,14 @@ overrides:
       - cups
       - cups-client
       - cups-bsd
+      # connessioni e driver delle stampanti: ippfind, i nomi .local, il
+      # database OpenPrinting (foomatic) e Gutenprint
+      - cups-ipp-utils
+      - cups-filters
+      - libnss-mdns
+      - foomatic-db-compressed-ppds
+      - openprinting-ppds
+      - printer-driver-gutenprint
       - sane-utils
       - pass
       - gnome-keyring
@@ -115,6 +123,8 @@ overrides:
       - flatpak
       - network-manager-openvpn
       - sane-airscan
+      - printer-driver-all
+      - hplip
       - printer-driver-cups-pdf
       - keepassxc
       - rclone
@@ -166,6 +176,12 @@ overrides:
       - systemd
       - cups
       - cups-client
+      - cups-ipptool
+      - cups-filters
+      - nss-mdns
+      - foomatic
+      - foomatic-db-ppds
+      - gutenprint-cups
       - sane-backends
       - pass
       - gnome-keyring
@@ -189,6 +205,8 @@ overrides:
       - flatpak
       - NetworkManager-openvpn
       - sane-airscan
+      - hplip
+      - splix
       - cups-pdf
       - keepassxc
       - rclone
@@ -238,6 +256,12 @@ overrides:
       - "shadow: users (useradd, chpasswd, gpasswd)"
       - "systemd: date, time, language (timedatectl, localectl)"
       - "cups: printers and print queue (CUPS)"
+      - "foomatic-db-engine: printer drivers (OpenPrinting database)"
+      - "foomatic-db-ppds: printer drivers (OpenPrinting database)"
+      - "foomatic-db-nonfree-ppds: printer drivers (OpenPrinting database)"
+      - "gutenprint: printer drivers"
+      - "foomatic-db-gutenprint-ppds: printer drivers (Gutenprint)"
+      - "nss-mdns: network names (.local) of printers"
       - "sane: scanners (scanimage)"
       - "pass: passwords in Settings → Keyring"
       - "gnome-keyring: secret service for app passwords"
@@ -261,6 +285,7 @@ overrides:
       - "networkmanager-openvpn: OpenVPN connections"
       - "sane-airscan: network scanners (eSCL, WSD)"
       - "cups-pdf: print to PDF"
+      - "hplip: HP printers and scanners"
       - "keepassxc: password manager and secret service"
       - "rclone: backups to cloud storage and remote services"
       - "orca: screen reader (Settings → Accessibility)"

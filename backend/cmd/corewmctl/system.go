@@ -19,6 +19,7 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"os"
@@ -186,4 +187,27 @@ func comeRoot(sotto string, args []string) error {
 		os.Exit(ee.ExitCode())
 	}
 	return err
+}
+
+// uscitaComeRoot: come comeRoot, ma con l'uscita (JSON) al chiamante e dati
+// sullo stdin.
+func uscitaComeRoot(dati []byte, sotto string, args ...string) ([]byte, error) {
+	self, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := exec.LookPath("pkexec"); err != nil {
+		return nil, i18n.Errorf("pkexec not found: polkit is needed")
+	}
+	c := exec.Command("pkexec", append([]string{self, "--json", sotto}, args...)...)
+	c.Stdin, c.Stderr = bytes.NewReader(dati), os.Stderr
+	out, err := c.Output()
+	var ee *exec.ExitError
+	if errors.As(err, &ee) {
+		if ee.ExitCode() == 126 || ee.ExitCode() == 127 {
+			return nil, i18n.Errorf("authorization denied")
+		}
+		os.Exit(ee.ExitCode()) // il motivo è già sullo stderr
+	}
+	return out, err
 }

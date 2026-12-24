@@ -97,7 +97,7 @@ Device: uri = ipp://HP%20LaserJet._ipp._tcp.local/
 func TestDriver(t *testing.T) {
 	out := "everywhere IPP Everywhere\nlsb/usr/cups-pdf/CUPS-PDF_opt.ppd Generic CUPS-PDF Printer (w/ options)\ndrv:///sample.drv/epson9.ppd Epson 9-Pin Series\ndrv:///hp/hpcups.drv/hp-laserjet_pro_m404.ppd HP LaserJet Pro M404, hpcups\n"
 	d := filtraDriver(out, "hp laserjet", 50)
-	if len(d) != 2 || d[0].Nome != "everywhere" || !strings.Contains(d[1].Nome, "m404") {
+	if len(d) != 1 || !strings.Contains(d[0].Nome, "m404") {
 		t.Fatalf("%+v", d)
 	}
 	if d := filtraDriver(out, "", 2); len(d) != 2 {

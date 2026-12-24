@@ -34,3 +34,32 @@ Il corpo è quello del testo normale: gli altri testi della zona mantengono le p
 Alle scale maggiori del 100% CoreHack Mono, il carattere di partenza, è disegnato sui pixel del monitor: il testo resta nitido anche al 125% o al 150%. Gli altri caratteri a quelle scale possono sembrare un po' più morbidi.
 
 Dalla riga di comando: `corewmctl fonts`, `corewmctl fonts list --mono`, `corewmctl fonts set text "JetBrains Mono" 13`, `corewmctl fonts reset`.
+
+## Stampanti
+
+*Cerca in rete e USB* elenca le stampanti (chiede l'autorizzazione); in alternativa si scrive l'indirizzo IP o il nome di una stampante e si preme *Rileva*. Ogni stampante compare una volta, con tutte le connessioni che accetta:
+
+| Connessione | Quando usarla |
+|---|---|
+| IPP, *senza driver* | la scelta consigliata: la stampante accetta IPP Everywhere e non serve nessun driver |
+| IPP cifrato (TLS) | come sopra, con la connessione cifrata |
+| *nome in rete* | segue la stampante anche se cambia indirizzo IP; è la consigliata se il nome `.local` si risolve su questo computer |
+| JetDirect (porta 9100) | stampanti senza IPP Everywhere: serve un driver |
+| LPD | stampanti vecchie o server di stampa: serve un driver |
+| USB | stampante collegata al computer: serve un driver |
+
+**Driver.** L'elenco dipende dal modello e dalla connessione: prima quelli *per questo modello*, poi quelli di un *modello simile*, infine i *generici*, che funzionano solo se la stampante supporta il linguaggio indicato (PostScript, PCL, PDF). *Cerca driver* cerca per testo fra tutti quelli installati.
+
+- **Installa altri driver** installa dai repository della distribuzione il database OpenPrinting (foomatic), Gutenprint e i pacchetti della marca. Su Arch alcuni driver (per esempio `brlaser` per Brother) sono solo in AUR: la pagina li indica.
+- **File PPD…** usa un PPD scaricato dal sito del produttore.
+
+**Connessione**, sulla riga di una stampante già configurata, ne cambia connessione e driver: nome della coda, lavori e impostazioni restano. Per esempio, passa da LPD a IPP una stampante aggiunta con la connessione sbagliata.
+
+Da terminale:
+
+```sh
+corewmctl print discover 192.168.1.20                      # le connessioni di una stampante
+corewmctl print drivers-for lpd://192.168.1.20/lp --model "HP LaserJet 4250"
+corewmctl print add Ufficio ipp://192.168.1.20/ipp/print   # senza driver
+corewmctl print set Ufficio socket://192.168.1.20:9100 --ppd modello.ppd
+```

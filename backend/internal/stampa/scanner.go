@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"corewm/internal/i18n"
 )
@@ -57,10 +59,16 @@ func leggiScanner(out string) []Scanner {
 	return r
 }
 
-var dispositivoValido = regexp.MustCompile(`^[A-Za-z0-9_][^\s'"\\]{0,255}$`)
-
-// DispositivoValido: un nome di dispositivo SANE (backend:…) senza sorprese.
-func DispositivoValido(d string) bool { return dispositivoValido.MatchString(d) }
+// DispositivoValido: un nome di dispositivo SANE (backend:…). Quelli di
+// airscan portano il nome in rete dello scanner, con spazi, parentesi e
+// virgolette ("airscan:e0:HP OfficeJet (Ufficio)"): va bene tutto ciò che
+// si stampa, purché non sembri un'opzione di scanimage (la shell non c'è).
+func DispositivoValido(d string) bool {
+	if d == "" || len(d) > 512 || d[0] == '-' || d[0] == ' ' || !utf8.ValidString(d) {
+		return false
+	}
+	return strings.IndexFunc(d, unicode.IsControl) < 0
+}
 
 // LeggiOpzioniScanner: modo, risoluzioni e sorgenti (scanimage -A).
 func LeggiOpzioniScanner(ctx context.Context, dispositivo string) (OpzioniScanner, error) {

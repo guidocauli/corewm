@@ -11,14 +11,18 @@ package stampa
 import (
 	"bufio"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"corewm/internal/i18n"
 )
@@ -34,6 +38,8 @@ type Stampante struct {
 	Accetta     bool   `json:"accepting"`
 	Default     bool   `json:"default"`
 	Lavori      int    `json:"jobs"`
+	// SenzaFiltro: al driver manca un programma (cups-missing-filter): non stampa
+	SenzaFiltro bool `json:"missing_filter"`
 }
 
 // Lavoro: un lavoro in coda.
@@ -65,12 +71,17 @@ type Dispositivo struct {
 	// dall'IEEE 1284 device-id: marca e modello, per cercare il driver
 	Marca     string `json:"make,omitempty"`
 	ModelloID string `json:"model_id,omitempty"`
+	DeviceID  string `json:"device_id,omitempty"`
 }
 
 // Driver: un driver o PPD (lpinfo -m).
 type Driver struct {
 	Nome        string `json:"name"`
 	Descrizione string `json:"description"`
+	// Tipo: driverless, model (proprio il modello), similar (stessa serie),
+	// generic; "" nelle ricerche per testo
+	Tipo        string `json:"kind,omitempty"`
+	Consigliato bool   `json:"recommended,omitempty"`
 }
 
 var trova = exec.LookPath
@@ -127,13 +138,19 @@ func Stampanti(ctx context.Context) ([]Stampante, error) {
 	if len(s) == 0 {
 		return []Stampante{}, nil
 	}
-	v, _ := esegui(ctx, "lpstat", "-v")
-	uri := leggiURI(v)
-	a, _ := esegui(ctx, "lpstat", "-a")
-	accetta := leggiAccetta(a)
-	d, _ := esegui(ctx, "lpstat", "-d")
-	def := leggiDefault(d)
-	o, _ := esegui(ctx, "lpstat", "-o")
+	// insieme: con Avahi ogni lpstat cerca anche le stampanti in rete, circa
+	// un secondo ciascuno
+	var v, a, d, o string
+	var wg sync.WaitGroup
+	for arg, esito := range map[string]*string{"-v": &v, "-a": &a, "-d": &d, "-o": &o} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			*esito, _ = esegui(ctx, "lpstat", arg)
+		}()
+	}
+	wg.Wait()
+	uri, accetta, def := leggiURI(v), leggiAccetta(a), leggiDefault(d)
 	lavori := map[string]int{}
 	for _, l := range leggiLavori(o, "") {
 		lavori[l.Stampante]++
@@ -186,6 +203,8 @@ func leggiStampanti(out string) []Stampante {
 			cur.Descrizione = strings.TrimSpace(v)
 		} else if v, ok := strings.CutPrefix(t, "Location: "); ok {
 			cur.Luogo = strings.TrimSpace(v)
+		} else if v, ok := strings.CutPrefix(t, "Alerts: "); ok {
+			cur.SenzaFiltro = strings.Contains(v, "cups-missing-filter")
 		} else if t == "Location:" {
 			cur.Luogo = ""
 		}
@@ -433,6 +452,7 @@ func leggiDispositivi(out string) []Dispositivo {
 		case "location":
 			cur.Luogo = v
 		case "device-id":
+			cur.DeviceID = v
 			for _, c := range strings.Split(v, ";") {
 				k, x, _ := strings.Cut(c, ":")
 				switch strings.ToUpper(strings.TrimSpace(k)) {
@@ -470,8 +490,7 @@ func pesoClasse(c string) int {
 }
 
 // Drivers: i driver che contengono il testo (tutte le parole, senza
-// distinguere maiuscole); "everywhere" (IPP Everywhere, senza driver) è
-// sempre il primo.
+// distinguere maiuscole).
 func Drivers(ctx context.Context, testo string, max int) ([]Driver, error) {
 	out, err := esegui(ctx, "lpinfo", "-m")
 	if err != nil {
@@ -482,12 +501,12 @@ func Drivers(ctx context.Context, testo string, max int) ([]Driver, error) {
 
 func filtraDriver(out, testo string, max int) []Driver {
 	parole := strings.Fields(strings.ToLower(testo))
-	r := []Driver{{Nome: "everywhere", Descrizione: "IPP Everywhere (driverless)"}}
+	r := []Driver{}
 	sc := bufio.NewScanner(strings.NewReader(out))
 	sc.Buffer(make([]byte, 64*1024), 1024*1024)
 	for sc.Scan() {
 		n, d, ok := strings.Cut(sc.Text(), " ")
-		if !ok || n == "everywhere" {
+		if !ok || strings.HasPrefix(n, "driverless") {
 			continue
 		}
 		l := strings.ToLower(n + " " + d)
@@ -514,42 +533,158 @@ func testoValido(s string) bool {
 	return len(s) <= 127 && !strings.ContainsAny(s, "\n\r\x00")
 }
 
-// Aggiungi una stampante (da root): lpadmin -E con indirizzo e driver
-// ("everywhere" per le stampanti di rete IPP senza driver). Se lpadmin
-// non riesce, la coda appena creata si toglie.
-func Aggiungi(ctx context.Context, nome, uri, driver, descrizione, luogo string) error {
-	if err := controllaNome(nome); err != nil {
+// Coda: una coda da creare o da cambiare. Il driver è un nome di lpinfo -m
+// ("everywhere": nessun driver, solo con IPP) oppure il contenuto di un PPD.
+type Coda struct {
+	Nome, URI, Driver, Descrizione, Luogo string
+	PPD                                   []byte
+}
+
+func (q *Coda) controlla() error {
+	if err := controllaNome(q.Nome); err != nil {
 		return err
 	}
-	if !uriValido.MatchString(uri) {
-		return i18n.Errorf("invalid device address: %s", uri)
+	if !uriValido.MatchString(q.URI) {
+		return i18n.Errorf("invalid device address: %s", q.URI)
 	}
-	if driver == "" {
-		driver = "everywhere"
+	if strings.HasPrefix(q.Driver, "-") || strings.ContainsAny(q.Driver, " \n\t") {
+		return i18n.Errorf("invalid driver: %s", q.Driver)
 	}
-	if strings.HasPrefix(driver, "-") || strings.ContainsAny(driver, " \n\t") {
-		return i18n.Errorf("invalid driver: %s", driver)
+	if q.Driver == "" && len(q.PPD) == 0 {
+		if !ammetteSenzaDriver(q.URI) {
+			return i18n.Errorf("this connection needs a driver: choose one, or use an IPP connection")
+		}
+		q.Driver = "everywhere"
 	}
-	if !testoValido(descrizione) || !testoValido(luogo) {
+	if q.Driver == "everywhere" && !ammetteSenzaDriver(q.URI) {
+		return i18n.Errorf("IPP Everywhere works only over IPP: with this connection choose a driver")
+	}
+	if !testoValido(q.Descrizione) || !testoValido(q.Luogo) {
 		return i18n.Errorf("description and location: at most 127 characters, on one line")
 	}
-	if esiste(ctx, nome) {
-		return i18n.Errorf("a printer named %s already exists", nome)
+	return nil
+}
+
+const massimoPPD = 8 << 20
+
+// LeggiPPD: un file PPD, anche compresso con gzip, controllato.
+func LeggiPPD(r io.Reader) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, massimoPPD+1))
+	if err != nil {
+		return nil, err
 	}
-	arg := []string{"-p", nome, "-E", "-v", uri, "-m", driver}
-	if descrizione != "" {
-		arg = append(arg, "-D", descrizione)
+	if len(b) > 2 && b[0] == 0x1f && b[1] == 0x8b {
+		z, err := gzip.NewReader(bytes.NewReader(b))
+		if err != nil {
+			return nil, err
+		}
+		if b, err = io.ReadAll(io.LimitReader(z, massimoPPD+1)); err != nil {
+			return nil, err
+		}
 	}
-	if luogo != "" {
-		arg = append(arg, "-L", luogo)
+	if len(b) > massimoPPD || !bytes.HasPrefix(bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")), []byte("*PPD-Adobe:")) {
+		return nil, i18n.Errorf("not a PPD file")
 	}
-	if _, err := esegui(ctx, "lpadmin", arg...); err != nil {
-		if esiste(ctx, nome) {
-			_, _ = esegui(ctx, "lpadmin", "-x", nome)
+	return b, nil
+}
+
+// argDriver: -m DRIVER o -P FILE; togli cancella il file temporaneo.
+func (q *Coda) argDriver() (arg []string, togli func(), err error) {
+	if len(q.PPD) == 0 {
+		return []string{"-m", q.Driver}, func() {}, nil
+	}
+	f, err := os.CreateTemp("", "corewm-*.ppd")
+	if err != nil {
+		return nil, nil, err
+	}
+	togli = func() { os.Remove(f.Name()) }
+	_, err = f.Write(q.PPD)
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		togli()
+		return nil, nil, err
+	}
+	return []string{"-P", f.Name()}, togli, nil
+}
+
+// Aggiungi una stampante (da root): lpadmin -E con indirizzo e driver. Se
+// lpadmin non riesce, la coda appena creata si toglie.
+func Aggiungi(ctx context.Context, q Coda) error {
+	if err := q.controlla(); err != nil {
+		return err
+	}
+	if esiste(ctx, q.Nome) {
+		return i18n.Errorf("a printer named %s already exists", q.Nome)
+	}
+	drv, togli, err := q.argDriver()
+	if err != nil {
+		return err
+	}
+	defer togli()
+	arg := append([]string{"-p", q.Nome, "-E", "-v", q.URI}, drv...)
+	if q.Descrizione != "" {
+		arg = append(arg, "-D", q.Descrizione)
+	}
+	if q.Luogo != "" {
+		arg = append(arg, "-L", q.Luogo)
+	}
+	if err := lpadmin(ctx, arg); err != nil {
+		if esiste(ctx, q.Nome) {
+			_, _ = esegui(ctx, "lpadmin", "-x", q.Nome)
 		}
 		return err
 	}
 	return nil
+}
+
+// Cambia connessione e driver di una stampante (da root): coda, lavori e
+// descrizione restano. Se non riesce torna l'indirizzo di prima.
+func Cambia(ctx context.Context, q Coda) error {
+	if err := q.controlla(); err != nil {
+		return err
+	}
+	if !esiste(ctx, q.Nome) {
+		return i18n.Errorf("no printer named %s", q.Nome)
+	}
+	v, _ := esegui(ctx, "lpstat", "-v", q.Nome)
+	prima := leggiURI(v)[q.Nome]
+	drv, togli, err := q.argDriver()
+	if err != nil {
+		return err
+	}
+	defer togli()
+	if err := lpadmin(ctx, append([]string{"-p", q.Nome, "-v", q.URI}, drv...)); err != nil {
+		if prima != "" && prima != q.URI {
+			_, _ = esegui(ctx, "lpadmin", "-p", q.Nome, "-v", prima)
+		}
+		return err
+	}
+	return nil
+}
+
+// lpadmin con un tempo massimo (con "everywhere" interroga la stampante) e
+// senza l'avviso, che non è un errore, sui driver destinati a sparire.
+func lpadmin(ctx context.Context, arg []string) error {
+	ctx, fine := context.WithTimeout(ctx, 60*time.Second)
+	defer fine()
+	_, err := esegui(ctx, "lpadmin", arg...)
+	if err != nil {
+		if ctx.Err() != nil {
+			return i18n.Errorf("the printer does not answer")
+		}
+		var righe []string
+		for _, r := range strings.Split(err.Error(), "\n") {
+			if !strings.Contains(r, "deprecated and will stop working") {
+				righe = append(righe, r)
+			}
+		}
+		if len(righe) > 0 {
+			return errors.New(strings.Join(righe, "\n"))
+		}
+	}
+	return err
 }
 
 func esiste(ctx context.Context, nome string) bool {
