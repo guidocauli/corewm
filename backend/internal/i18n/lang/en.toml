@@ -155,6 +155,7 @@ System
   launch ID [--action A] [FILE] start an app from its .desktop (Exec, Terminal, actions)
   launch-log TAG [SINCE]        last lines written by an app started by Core:WM (journal)
   proc PID                      CPU and memory of a process and its children (taskbar)
+  terminal-info PID…            command, ssh host and folder of terminals (task sub-bar)
   launcher-entries              progress, counters and attention published by apps (follows)
                                 if open in another session: --takeover closes it there,
                                 --separate opens it here with a profile of its own
@@ -967,6 +968,16 @@ opt_anteprime = "TASK PREVIEWS"
 opt_anteprime_aiuto = "Hovering a task shows a thumbnail of the window with title and workspace; a group or a drawer shows a row of thumbnails."
 opt_ritardo_anteprime = "PREVIEW DELAY"
 opt_ritardo_anteprime_aiuto = "How long the pointer rests on a task before the preview appears."
+task_sottobarra = "Group sub-bar"
+opt_sottobarra = "TASK SUB-BAR"
+opt_sottobarra_aiuto = "Tasks grouped by application; hovering a group shows its windows in a row next to the bar, most recent first. Click on the group: last used one; wheel: one after another. Amber border: production host or alert word."
+opt_ritardo_sottobarra = "SUB-BAR DELAY"
+opt_ritardo_sottobarra_aiuto = "Time on the group before it opens. With a sub-bar already open, moving to another group is immediate."
+ritardo_0 = "Immediate"
+ritardo_80 = "80 ms"
+ritardo_200 = "200 ms"
+opt_parole_avviso = "ALERT WORDS IN TITLES"
+opt_parole_avviso_aiuto = "Comma separated (prod, error). With the sub-bar on, a title containing one of them turns the group amber."
 ritardo_150 = "150 ms"
 ritardo_500 = "500 ms"
 ritardo_1000 = "1 s"

@@ -7,6 +7,7 @@
 pragma Singleton
 
 import QtQuick
+import "Titolo.js" as Titolo
 import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
@@ -1226,8 +1227,100 @@ Singleton {
     readonly property string monitorAttivo: { const a = spazi.find(x => x.active); return a && a.output ? a.output : "" }
     // la finestra di ION di un task della barra (wlr-foreign-toplevel non dà
     // id né pid): stessa app e stesso titolo, o l'unica di quell'app
+    // Le coppie si fissano alla comparsa, nell'ordine di creazione (lo stesso
+    // dalle due parti): due terminali con lo stesso titolo non si confondono.
+    property var ionDi: ({})
+    function _appUguale(t, x) { return String(t.appId || "").toLowerCase() === String(x.app || "").toLowerCase() }
+    function abbinaTask() {
+        const vive = {}, prese = {}, r = {}
+        for (const x of taskIon) vive[x.id] = x
+        const libere = []
+        for (const k of _idTask) {
+            const x = vive[ionDi[k.id]]
+            if (x && !prese[x.id] && _appUguale(k.t, x)) { r[k.id] = x.id; prese[x.id] = true }
+            else libere.push(k)
+        }
+        const ion = taskIon.slice().sort((a, b) => a.id - b.id)
+        for (const conTitolo of [true, false]) for (const k of libere) {
+            if (r[k.id] !== undefined) continue
+            const x = ion.find(y => !prese[y.id] && _appUguale(k.t, y) && (!conTitolo || y.title === (k.t.title || "")))
+            if (x) { r[k.id] = x.id; prese[x.id] = true }
+        }
+        if (JSON.stringify(r) !== JSON.stringify(ionDi)) ionDi = r
+    }
+    on_IdTaskChanged: abbinaTask()
+    // dalla più recente per uso; quelle che ION non ha ancora detto, in fondo
+    function perUso(ts) {
+        const u = t => { const x = infoTask(t); return x && x.used ? x.used : 0 }
+        return ts.map((t, i) => ({ t: t, u: u(t), i: i })).sort((a, b) => (b.u - a.u) || (a.i - b.i)).map(x => x.t)
+    }
+
+    // --- sottobarra dei task ([bar] subbar, subbar_delay, alert_words) ----------------
+    readonly property bool sottobarra: ((config.bar || {}).subbar || "") === "on"
+    readonly property int ritardoSottobarra: { const v = (config.bar || {}).subbar_delay; return v === undefined || v === null ? 80 : Number(v) }
+    readonly property var paroleAvviso: (config.bar || {}).alert_words || []
+    // che cosa c'è nei terminali: pid → { command, dir, user, host, root }.
+    // Si rilegge all'apertura della sottobarra e, al più ogni 5 s, quando
+    // cambiano i terminali o i loro titoli
+    property var terminali: ({})
+    property string _terminaliDi: ""
+    property real _terminaliAlle: 0
+    function leggiTerminali() {
+        if (procTerminali.running) return
+        const p = taskIon.filter(x => x.pid > 1 && eTerminale(x.app)).map(x => String(x.pid)).filter((x, i, l) => l.indexOf(x) === i)
+        if (!p.length) { if (Object.keys(terminali).length) terminali = ({}); return }
+        _terminaliAlle = Date.now()
+        procTerminali.command = [ctl, "--json", "terminal-info"].concat(p)
+        procTerminali.running = true
+    }
+    Process {
+        id: procTerminali
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let d = {}
+                try { d = JSON.parse(text) || {} } catch (e) { return }
+                if (JSON.stringify(d) !== JSON.stringify(root.terminali)) root.terminali = d
+            }
+        }
+    }
+    Timer { id: attesaTerminali; onTriggered: root.leggiTerminali() }
+    function _terminaliCambiati() {
+        if (!sottobarra) return
+        const k = JSON.stringify(taskIon.filter(x => eTerminale(x.app)).map(x => [x.id, x.title]))
+        if (k === _terminaliDi) return
+        _terminaliDi = k
+        if (!attesaTerminali.running) { attesaTerminali.interval = Math.max(400, 5000 - (Date.now() - _terminaliAlle)); attesaTerminali.start() }
+    }
+    onSottobarraChanged: _terminaliCambiati()
+    function hostInventario_(nome) {
+        const n = String(nome || "").toLowerCase()
+        return n ? hosts.find(x => x.name.toLowerCase() === n || String(x.address || "").toLowerCase() === n)
+            || hosts.find(x => x.name.split(".")[0].toLowerCase() === n.split(".")[0] && !/^\d+\./.test(n)) || null : null
+    }
+    // come si presenta una finestra nella sottobarra: { utente, host, testo,
+    // sotto, root, h (inventario), avviso }
+    function vistaTask(t, info) {
+        const a = app(t.appId), nome = a && a.name ? a.name : (t.appId || "")
+        const parola = Titolo.segnala(t.title, paroleAvviso)
+        if (!eTerminale(t.appId)) return { utente: "", host: "", testo: Titolo.applicazione(t.title, nome) || nome, sotto: nome, root: false, h: null, avviso: parola }
+        const v = Titolo.terminale(t.title)
+        const p = info ? terminali[info.pid] : null
+        // dentro ssh il titolo lo scrive l'host: se lo dice, è più preciso
+        const utente = v.utente || (p && p.user) || "", host = v.host || (p && p.host) || ""
+        const h = hostInventario_(p && p.host ? p.host : host) || hostInventario_(host)
+        // i terminali sganciabili e i multiplatori mostrano il titolo di dentro
+        const cmd = p && !p.host && p.command && !/^(ptscry|tmux|screen|zellij)\b/.test(p.command) ? p.command : ""
+        const dir = (p && p.dir) || ""
+        // con l'host in vista conta che cosa ci gira; senza, il titolo distingue
+        // le finestre e il comando va sotto
+        const testo = (host ? cmd || v.testo : v.testo || cmd) || dir || (p && p.host ? "ssh" : "")
+        return { utente: utente, host: host ? host.replace(/^([A-Za-z][\w-]*)\..*$/, "$1") : "", testo: testo || nome, sotto: cmd && cmd !== testo ? cmd : dir && dir !== testo ? dir : nome,
+                 root: utente === "root" || !!(p && p.root), h: h, avviso: parola || !!(h && (h.environment === "production" || h.state === "production")) }
+    }
     function infoTask(t) {
         if (!t) return null
+        const mio = ionDi[idTask(t)]
+        if (mio !== undefined) { const x = taskIon.find(y => y.id === mio); if (x) return x }
         const app = String(t.appId || "").toLowerCase()
         const l = taskIon.filter(x => String(x.app || "").toLowerCase() === app)
         if (l.length === 1) return l[0]
@@ -1251,7 +1344,7 @@ Singleton {
                     const sp = d.workspaces || []
                     if (JSON.stringify(sp) !== JSON.stringify(root.spazi)) { root.spazi = sp; root.giroSpazi++ }
                     const tk = d.tasks || []
-                    if (JSON.stringify(tk) !== JSON.stringify(root.taskIon)) root.taskIon = tk
+                    if (JSON.stringify(tk) !== JSON.stringify(root.taskIon)) { root.taskIon = tk; root.abbinaTask(); root._terminaliCambiati() }
                     const t = d.keyboard || { layouts: [], active: 0 }
                     if (JSON.stringify(t) !== JSON.stringify(root.tastiera)) root.tastiera = t
                 } catch (e) { console.warn("corewm: stato di ION non valido", e) }

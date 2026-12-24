@@ -98,8 +98,9 @@ Item {
     }
     // finestre fuori dai cassetti (quelle nei cassetti stanno nel loro tassello)
     readonly property var libere: finestre.filter(t => (Core.cassettoTask, Core.cassettoDi(t) === ""))
-    // in "auto" si raggruppa quando i tasselli non starebbero nemmeno come icone
-    readonly property bool raggruppa: modo === "always" || modo === "category" || modo === "host" || modo === "environment"
+    // in "auto" si raggruppa quando i tasselli non starebbero nemmeno come
+    // icone; con la sottobarra sempre
+    readonly property bool raggruppa: modo === "auto" && Core.sottobarra || modo === "always" || modo === "category" || modo === "host" || modo === "environment"
         || (modo === "auto" && (libere.length + Core.cassetti.length) * (minimo + spazio) - spazio > width)
 
     // categoria dell'app (voce .desktop) per il raggruppamento per tipo
@@ -176,8 +177,22 @@ Item {
         }
     }
     // la finestra successiva (o precedente) di un gruppo, ripristinandola se ridotta
+    // Con la sottobarra il giro è per uso, sull'ordine di quando è cominciato
+    // (come Alt+Tab): altrimenti si rimbalzerebbe tra le ultime due.
+    property var giro: null
+    Timer { id: fineGiro; interval: 1500; onTriggered: attivita.giro = null }
     function ciclaGruppo(ws, verso) {
         if (!ws.length) return
+        if (Core.sottobarra) {
+            const stesso = giro && giro.lista.some(t => ws.indexOf(t) >= 0)
+            const l = stesso ? giro.lista.filter(t => ws.indexOf(t) >= 0) : Core.perUso(ws)
+            let i = stesso ? l.indexOf(giro.ora) : l.findIndex(t => t.activated)
+            i = i < 0 ? (verso > 0 ? 0 : l.length - 1) : (i + verso + l.length) % l.length
+            giro = { lista: l, ora: l[i] }
+            fineGiro.restart()
+            l[i].activate()
+            return
+        }
         const i = ws.findIndex(t => t.activated)
         const t = ws[((i < 0 ? (verso > 0 ? -1 : 0) : i) + verso + ws.length) % ws.length]
         t.activate()
@@ -364,12 +379,13 @@ Item {
     }
     // menu del vuoto della barra: aspetto, raggruppamento, cassetti
     function vociBarra() {
+        const s = { text: Core.tr("ui.task_sottobarra"), spunta: Core.sottobarra, azione: () => Core.salvaConfig("bar.subbar", Core.sottobarra ? "" : "on") }
         const g = m => ({ text: Core.tr("ui.task_raggruppa_" + m), spunta: attivita.modo === m, azione: () => Core.salvaConfig("group_tasks", m) })
         return [
             { text: Core.tr("ui.task_stile_tasselli"), spunta: !attivita.aIcone, azione: () => Core.salvaConfig("bar.tasks", "") },
             { text: Core.tr("ui.task_stile_icone"), spunta: attivita.aIcone, azione: () => Core.salvaConfig("bar.tasks", "icons") },
             { separatore: true },
-            g("auto"), g("always"), g("category"), g("host"), g("environment"), g("never"),
+            g("auto"), g("always"), g("category"), g("host"), g("environment"), g("never"), s,
             { separatore: true },
             { text: Core.tr("ui.task_nuovo_cassetto"), azione: () => Core.nuovoCassetto() },
             ...(Core.ordineTask.length ? [{ text: Core.tr("ui.task_ordine_apertura"), azione: () => Core.riordinaTask([]) }] : [])
@@ -406,7 +422,42 @@ Item {
     }
 
     // anteprime delle finestre al passaggio sui task ([bar] previews)
-    AnteprimaTask { id: anteprima }
+    AnteprimaTask { id: anteprima; onVisibleChanged: if (!visible) attivita.anteprimaSotto = false }
+
+    // --- sottobarra di un gruppo ([bar] subbar) -------------------------------------
+    property bool anteprimaSotto: false   // l'anteprima è di un tassello della sottobarra
+    SottoBarra {
+        id: barraGruppo
+        attivita: attivita
+        occupata: menuSotto.visible || (attivita.anteprimaSotto && anteprima.visible)
+        onSosta: (ancora, t) => {
+            if (!ancora || menuSotto.visible) return
+            if (Core.anteprimeTask) { attivita.anteprimaSotto = true; anteprima.entra(ancora, [t]) }
+            else if (attivita.suggeritore) attivita.suggeritore.suggerisci(ancora, t.title || attivita.nomeApp(t))
+        }
+        onLasciata: {
+            if (attivita.anteprimaSotto) { if (visible) anteprima.esce(); else anteprima.chiudi() }
+            if (attivita.suggeritore) attivita.suggeritore.nascondi()
+        }
+        onFinestraChiusa: anteprima.chiudi()
+        onMenuChiesto: (ancora, t) => {
+            anteprima.chiudi()
+            const v = Core.vistaTask(t, Core.infoTask(t))
+            const rifai = aperto => { menuSotto.voci = attivita.vociFinestra(t, v.h, aperto, rifai) }
+            menuSotto.sopra = ancora
+            rifai(false)
+            menuSotto.alterna()
+            if (menuSotto.visible) attivita.leggiRecenti(t, rifai)
+        }
+        onScelta: t => t.activate()
+    }
+    MenuNext { id: menuSotto; versoIlBasso: Core.barraInAlto; larghezza: 220 }
+    // il gruppo aperto cambia (finestre nuove o chiuse) o sparisce
+    onVociChanged: {
+        if (!barraGruppo.visible) return
+        const v = voci.find(x => x.id === barraGruppo.chiave)
+        if (v) barraGruppo.aggiorna(v.windows); else barraGruppo.chiudi()
+    }
 
     // il vuoto della barra: menu con aspetto, raggruppamento e cassetti
     MouseArea {
@@ -464,6 +515,10 @@ Item {
                     readonly property var info: !multiplo && infos.length ? infos[0] : null
                     readonly property var lanciatore: !cassetto && primo ? (Core.vociLauncher, Core.launcherDi(primo)) : null
                     readonly property bool urgente: infos.some(i => i && i.urgent) || !!(lanciatore && lanciatore.urgent)
+                    // con la sottobarra: il gruppo ha i suoi modi (hover, clic, rotella)
+                    readonly property bool conSotto: Core.sottobarra && gruppo.length > 1
+                    // un host di produzione o una parola di [bar] alert_words nel gruppo
+                    readonly property bool avviso: Core.sottobarra && !cassetto && gruppo.some((t, k) => (Core.terminali, Core.vistaTask(t, infos[k]).avviso))
                     readonly property bool bloccata: infos.some(i => i && i.hung)
                     readonly property bool catturata: infos.some(i => i && i.captured)
                     readonly property bool suona: !cassetto && gruppo.some((t, k) => Core.suonaTask(t, infos[k]))
@@ -488,6 +543,7 @@ Item {
                     // non risponde, normale (l'ambiente è nella striscia in basso)
                     readonly property color tinta: bersaglio ? Core.c.accent
                         : urgente ? Core.c.critical
+                        : avviso ? Core.c.maintenance
                         : attiva ? Core.c.accent : sopra ? Core.alfa(Core.c.accent, 0.7)
                         : bloccata ? Core.alfa(Core.c.dim_text, 0.8) : Core.c.inactive_line
                     width: attivita.larghezza
@@ -527,10 +583,10 @@ Item {
                         }
                     }
                     Rectangle {
-                        visible: attivita.aIcone && (tassello.attiva || tassello.multiplo || (tassello.cassetto && tassello.gruppo.length > 0))
+                        visible: attivita.aIcone && (tassello.attiva || tassello.avviso || tassello.multiplo || (tassello.cassetto && tassello.gruppo.length > 0))
                         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 }
-                        width: tassello.attiva ? 16 : 6; height: 2
-                        color: tassello.attiva ? Core.c.accent : Core.alfa(Core.c.dim_text, 0.8)
+                        width: tassello.attiva || tassello.avviso ? 16 : 6; height: 2
+                        color: tassello.avviso ? Core.c.maintenance : tassello.attiva ? Core.c.accent : Core.alfa(Core.c.dim_text, 0.8)
                     }
                     Shape {
                         visible: !attivita.aIcone
@@ -793,7 +849,17 @@ Item {
                         // sotto Wayland Qt dà anche la rotella del mouse come touchpad
                         acceptedDevices: PointerDevice.AllDevices
                         enabled: tassello.multiplo
-                        onWheel: ev => { attivita.ciclaGruppo(tassello.gruppo, ev.angleDelta.y < 0 ? 1 : -1); ev.accepted = true }
+                        // a scatti (120): il touchpad manda tanti passi piccoli
+                        property real accumulo: 0
+                        onWheel: ev => {
+                            ev.accepted = true
+                            if (tassello.conSotto) barraGruppo.sospendi(tassello.modelData.id)
+                            if (accumulo * ev.angleDelta.y < 0) accumulo = 0
+                            accumulo += ev.angleDelta.y
+                            if (Math.abs(accumulo) < 120) return
+                            attivita.ciclaGruppo(tassello.gruppo, accumulo < 0 ? 1 : -1)
+                            accumulo = 0
+                        }
                     }
                     // suggerimento con le risorse del processo, quando arrivano
                     Connections {
@@ -823,13 +889,17 @@ Item {
                         // trascinamento: oltre 8 px con il tasto sinistro premuto
                         property real inizioX: 0
                         property bool mosso: false
-                        onPressed: m => { inizioX = m.x; mosso = false; anteprima.chiudi() }
+                        onPressed: m => {
+                            inizioX = m.x; mosso = false; anteprima.chiudi()
+                            if (m.button === Qt.RightButton) { barraGruppo.chiudi(); if (tassello.conSotto) barraGruppo.sospesa = tassello.modelData.id }
+                        }
                         // le app in avvio non si trascinano
                         onPositionChanged: m => {
                             if (!(pressed && (m.buttons & Qt.LeftButton))) return
                             if (!mosso && !tassello.inAvvio && Math.abs(m.x - inizioX) > 8) {
                                 mosso = true
                                 if (attivita.suggeritore) attivita.suggeritore.nascondi(tassello)
+                                barraGruppo.chiudi()
                                 attivita.iniziaTrascina(tassello.modelData)
                             }
                             if (mosso) attivita.xTrascina = tassello.mapToItem(riga, m.x, 0).x
@@ -837,6 +907,11 @@ Item {
                         onReleased: m => { if (mosso) attivita.fineTrascina() }
                         onCanceled: { if (mosso) { attivita.trascinato = ""; attivita.vociTrascinate = [] } mosso = false }
                         onContainsMouseChanged: {
+                            if (tassello.conSotto) {
+                                if (containsMouse && attivita.trascinato === "" && !menu.visible) { anteprima.chiudi(); barraGruppo.entra(tassello, tassello.gruppo, tassello.modelData.id) }
+                                else barraGruppo.esce()
+                                return
+                            }
                             // con le anteprime niente suggerimento: titolo e spazio sono nel riquadro
                             if (Core.anteprimeTask) {
                                 if (containsMouse && attivita.trascinato === "" && tassello.gruppo.length) anteprima.entra(tassello, tassello.gruppo)
@@ -866,7 +941,7 @@ Item {
                                         { separatore: true },
                                         { text: Core.tr("ui.task_elimina_cassetto"), pericolo: true, azione: () => Core.eliminaCassetto(tassello.modelData.nome) }]
                                     menu.alterna()
-                                } else if (mouse.button === Qt.LeftButton) contenuto.alterna()
+                                } else if (mouse.button === Qt.LeftButton) { barraGruppo.chiudi(); barraGruppo.sospesa = tassello.modelData.id; contenuto.alterna() }
                             } else if (mouse.button === Qt.MiddleButton) {
                                 if (!tassello.multiplo) g[0].close()
                             } else if (mouse.button === Qt.RightButton) {
@@ -876,6 +951,11 @@ Item {
                                 menu.alterna()
                                 // i file recenti dell'app arrivano dopo: il menu si rifà
                                 if (!tassello.multiplo && menu.visible) attivita.leggiRecenti(g[0], rifai)
+                            } else if (tassello.conSotto) {
+                                // l'ultima usata in primo piano; se il gruppo ha già il
+                                // fuoco, apre o chiude la sottobarra
+                                if (tassello.attiva) barraGruppo.alterna(tassello, g, tassello.modelData.id)
+                                else { barraGruppo.chiudi(); barraGruppo.sospesa = tassello.modelData.id; Core.perUso(g)[0].activate() }
                             } else if (tassello.multiplo) {
                                 menu.voci = attivita.vociGruppo(tassello.modelData)
                                 menu.alterna()

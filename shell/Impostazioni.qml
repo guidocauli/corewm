@@ -225,6 +225,10 @@ FloatingWindow {
                           valori: [{ id: "on", text: "ui.attivo" }, { id: "off", text: "ui.disattivo" }] },
                         { key: "bar.preview_delay", label: "ui.opt_ritardo_anteprime", aiuto: "ui.opt_ritardo_anteprime_aiuto", predefinito: "500",
                           valori: [{ id: "150", text: "ui.ritardo_150" }, { id: "500", text: "ui.ritardo_500" }, { id: "1000", text: "ui.ritardo_1000" }] },
+                        { key: "bar.subbar", label: "ui.opt_sottobarra", aiuto: "ui.opt_sottobarra_aiuto", predefinito: "off",
+                          valori: [{ id: "on", text: "ui.attivo" }, { id: "off", text: "ui.disattivo" }] },
+                        { key: "bar.subbar_delay", label: "ui.opt_ritardo_sottobarra", aiuto: "ui.opt_ritardo_sottobarra_aiuto", predefinito: "80", zero: true,
+                          valori: [{ id: "0", text: "ui.ritardo_0" }, { id: "80", text: "ui.ritardo_80" }, { id: "200", text: "ui.ritardo_200" }] },
                         { key: "group_tasks", label: "ui.opt_raggruppa", aiuto: "ui.opt_raggruppa_aiuto", predefinito: "auto",
                           valori: [{ id: "auto", text: "ui.raggruppa_auto" }, { id: "always", text: "ui.raggruppa_sempre" },
                                    { id: "category", text: "ui.raggruppa_categoria" }, { id: "never", text: "ui.raggruppa_mai" }] },
@@ -244,7 +248,7 @@ FloatingWindow {
                             // chiavi di una tabella (bar.tasks) o semplici
                             const k = modelData.key.split(".")
                             const v = k.length > 1 ? (Core.config[k[0]] || {})[k[1]] : Core.config[modelData.key]
-                            return (v === undefined || v === null || v === "" || v === 0) ? modelData.predefinito : String(v)
+                            return (v === undefined || v === null || v === "" || (v === 0 && !modelData.zero)) ? modelData.predefinito : String(v)
                         }
                         Text {
                             text: Core.tr(scelta.modelData.label)
@@ -273,6 +277,7 @@ FloatingWindow {
                         }
                     }
                 }
+                CampoConfig { width: colGen.width; chiave: "bar.alert_words"; etichetta: Core.tr("ui.opt_parole_avviso"); aiuto: Core.tr("ui.opt_parole_avviso_aiuto") }
                 // cassetti dei task: nome modificabile, elimina, nuovo
                 Column {
                     width: colGen.width

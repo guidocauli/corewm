@@ -8,6 +8,8 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 
 ## Novità della prossima versione
 
+- **Sottobarra dei task** (Impostazioni → Generale, menu della barra o `[bar] subbar = "on"`): task raggruppati per applicazione e, passando sopra un gruppo, le sue finestre in fila accanto alla barra, dalla più recente. Per i terminali si leggono utente, host e comando in esecuzione. Clic sul gruppo: l'ultima usata; rotella: una dopo l'altra. Bordo rosso se una finestra chiede attenzione, ambra con un host di produzione o una parola di `alert_words`
+- Terminali con lo stesso titolo: la barra e le anteprime non li confondono più
 - **Monarch, host remoti**: risorse, processi, servizi e sensori di un host dell'inventario via ssh, senza installare niente sull'host; azioni con `sudo`, conferma sugli host di produzione (`corewm-monarch --host NOME`)
 - **Monarch, Log**: i log di più macchine insieme e in ordine di tempo, dal journal o da un file, con filtro immediato (anche regex), pausa, dettaglio e salvataggio
 - Monarch nelle finestre strette: due caselle in alto al posto del menu

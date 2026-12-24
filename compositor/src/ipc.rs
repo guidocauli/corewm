@@ -223,6 +223,8 @@ fn finestre(st: &CoreWm) -> Value {
                     "group": f.gruppo,
                     "active": attiva.as_ref() == Some(&f.window),
                     "urgent": f.urgente,
+                    // ordine d'uso: più alto, più recente (sottobarra dei task)
+                    "used": f.uso,
                     // il client non risponde al ping da più di 5 s
                     "hung": st.non_risponde(&f.window),
                     "tile": { "x": f.tessera.x, "y": f.tessera.y, "width": f.tessera.w, "height": f.tessera.h },

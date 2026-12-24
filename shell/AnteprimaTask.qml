@@ -35,7 +35,7 @@ PopupWindow {
     // la barra chiama queste due
     function entra(item, tl) {
         sulTask = true
-        if (sopra === item && visible) { chiusura.stop(); return }
+        if (sopra === item && visible && finestre.length === tl.length && tl.every((t, i) => t === finestre[i])) { chiusura.stop(); return }
         sopra = item
         finestre = tl
         apertura.restart()
@@ -56,7 +56,11 @@ PopupWindow {
             const info = ant.finestre.length === 1 ? Core.infoTask(ant.finestre[0]) : null
             Core.leggiProc(info ? info.pid : 0)
             proc.command = [Core.ctl, "--json", "thumbnail", "--size", (ant.latoL * 2) + "x" + (ant.latoA * 2)]
-                .concat(ant.finestre.slice(0, 8).map(t => (t.appId || "") + "\t" + (t.title || "")))
+                .concat(ant.finestre.slice(0, 8).map(t => {
+                    // per numero: con titoli uguali app e titolo non bastano
+                    const x = Core.infoTask(t)
+                    return x ? String(x.id) : (t.appId || "") + "\t" + (t.title || "")
+                }))
             proc.running = false
             proc.running = true
         }

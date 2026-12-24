@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -170,6 +171,13 @@ type Bar struct {
 	// RingClick: il clic sull'esagono della barra apre l'anello ("" o "hex")
 	// o il menu classico a elenco con sottomenu ("classic").
 	RingClick string `toml:"ring_click,omitempty" json:"ring_click"`
+	// Subbar: i task raggruppati e, passando sopra un gruppo, una sottobarra
+	// con le sue finestre ("on"; "" = no).
+	Subbar string `toml:"subbar,omitempty" json:"subbar"`
+	// SubbarDelay: dopo quanto si apre, in ms (nil = 80; 0 = subito).
+	SubbarDelay *int `toml:"subbar_delay,omitempty" json:"subbar_delay"`
+	// AlertWords: parole del titolo che segnalano un task (di serie nessuna).
+	AlertWords []string `toml:"alert_words,omitempty" json:"alert_words"`
 }
 
 // ComponentiBarra sono i pezzi che si possono mettere nella barra.
@@ -249,7 +257,22 @@ func (b Bar) Normalize() Bar {
 	if b.RingClick == "classic" {
 		clic = "classic"
 	}
-	return Bar{Left: clean(b.Left), Center: clean(b.Center), Right: clean(b.Right), Launchers: launchers, Resources: res,
+	sotto := ""
+	if b.Subbar == "on" {
+		sotto = "on"
+	}
+	attesa := b.SubbarDelay
+	if attesa != nil {
+		n := min(max(*attesa, 0), 2000)
+		attesa = &n
+	}
+	var parole []string
+	for _, p := range b.AlertWords {
+		if p = strings.TrimSpace(p); p != "" && !slices.ContainsFunc(parole, func(x string) bool { return strings.EqualFold(x, p) }) {
+			parole = append(parole, p)
+		}
+	}
+	return Bar{Subbar: sotto, SubbarDelay: attesa, AlertWords: parole, Left: clean(b.Left), Center: clean(b.Center), Right: clean(b.Right), Launchers: launchers, Resources: res,
 		Tasks: tasks, Drawers: drawers, Position: pos, Previews: prev, PreviewDelay: ritardo, RingClick: clic}
 }
 
@@ -343,7 +366,7 @@ type locale struct {
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "bar.tasks", "bar.drawers", "bar.position", "bar.previews", "bar.preview_delay", "bar.ring_click", "icons", "app_icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "accessibility.KEY", "fonts.ZONE", "fonts.ZONE_size", "tunnel.NAME", "snippet.NAME"}
+var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "bar.tasks", "bar.drawers", "bar.position", "bar.previews", "bar.preview_delay", "bar.ring_click", "bar.subbar", "bar.subbar_delay", "bar.alert_words", "icons", "app_icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "accessibility.KEY", "fonts.ZONE", "fonts.ZONE_size", "tunnel.NAME", "snippet.NAME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -432,6 +455,15 @@ func Load() (General, error) {
 	}
 	if readOne.Bar.PreviewDelay != 0 {
 		g.Bar.PreviewDelay = readOne.Bar.PreviewDelay
+	}
+	if readOne.Bar.Subbar != "" {
+		g.Bar.Subbar = readOne.Bar.Subbar
+	}
+	if readOne.Bar.SubbarDelay != nil {
+		g.Bar.SubbarDelay = readOne.Bar.SubbarDelay
+	}
+	if readOne.Bar.AlertWords != nil {
+		g.Bar.AlertWords = readOne.Bar.AlertWords
 	}
 	if readOne.Bar.RingClick != "" {
 		g.Bar.RingClick = readOne.Bar.RingClick
@@ -537,6 +569,9 @@ func Load() (General, error) {
 		g.Bar.Previews = loc.Bar.Previews
 		g.Bar.PreviewDelay = loc.Bar.PreviewDelay
 		g.Bar.RingClick = loc.Bar.RingClick
+		g.Bar.Subbar = loc.Bar.Subbar
+		g.Bar.SubbarDelay = loc.Bar.SubbarDelay
+		g.Bar.AlertWords = loc.Bar.AlertWords
 		if loc.Bar.Drawers != nil {
 			g.Bar.Drawers = loc.Bar.Drawers
 		}
@@ -886,7 +921,18 @@ func Set(key, value string, headerLine ...string) error {
 		}
 		n := l.Bar.Normalize()
 		l.Bar = &n
-	case "bar.tasks", "bar.drawers", "bar.position", "bar.previews", "bar.preview_delay", "bar.ring_click":
+	case "bar.tasks", "bar.drawers", "bar.position", "bar.previews", "bar.preview_delay", "bar.ring_click", "bar.subbar", "bar.subbar_delay", "bar.alert_words":
+		if key == "bar.subbar" && value != "" && value != "on" && value != "off" {
+			return i18n.Errorf("bar.subbar: on or off")
+		}
+		var attesa *int
+		if key == "bar.subbar_delay" && value != "" {
+			n, err := strconv.Atoi(value)
+			if err != nil || n < 0 || n > 2000 {
+				return i18n.Errorf("bar.subbar_delay: milliseconds from 0 to 2000")
+			}
+			attesa = &n
+		}
 		if key == "bar.tasks" && value != "" && value != "tiles" && value != "icons" {
 			return i18n.Errorf("bar.tasks: tiles or icons")
 		}
@@ -921,6 +967,12 @@ func Set(key, value string, headerLine ...string) error {
 			l.Bar.PreviewDelay = ritardo
 		case "bar.ring_click":
 			l.Bar.RingClick = value
+		case "bar.subbar":
+			l.Bar.Subbar = value
+		case "bar.subbar_delay":
+			l.Bar.SubbarDelay = attesa
+		case "bar.alert_words":
+			l.Bar.AlertWords = strings.Split(value, ",")
 		}
 		if key == "bar.tasks" {
 			l.Bar.Tasks = value

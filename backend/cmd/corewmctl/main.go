@@ -963,7 +963,7 @@ func run(cmd string, args []string) error {
 			for _, w := range st.Windows {
 				tasks = append(tasks, map[string]any{"id": w.ID, "pid": w.PID, "app": w.App, "title": w.Title,
 					"workspace": w.Space, "monitor": w.Monitor, "urgent": w.Urgent, "captured": w.Captured,
-					"hung": w.Hung, "minimized": w.Minimized})
+					"hung": w.Hung, "minimized": w.Minimized, "used": w.Used})
 			}
 			b, _ := json.Marshal(map[string]any{"workspaces": st.Workspaces, "keyboard": st.Keyboard, "tasks": tasks})
 			if string(b) != lastOne {
@@ -1104,6 +1104,9 @@ func run(cmd string, args []string) error {
 
 	case "launch-log":
 		return cmdLaunchLog(args)
+
+	case "terminal-info":
+		return cmdTerminalInfo("/proc", args)
 
 	case "proc":
 		return cmdProc(args)

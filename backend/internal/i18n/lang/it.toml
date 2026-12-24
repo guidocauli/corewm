@@ -155,6 +155,7 @@ Sistema
   launch ID [--action A] [FILE] lancia un'app dal suo .desktop (Exec, Terminal, azioni)
   launch-log TAG [SINCE]        ultime righe scritte da un'app avviata da Core:WM (journal)
   proc PID                      CPU e memoria di un processo e dei suoi figli (barra)
+  terminal-info PID…            comando, host ssh e cartella dei terminali (sottobarra dei task)
   launcher-entries              avanzamento, contatori e attenzione pubblicati dalle app (segue)
                                 se è aperta in un'altra sessione: --takeover la chiude là,
                                 --separate la apre qui con un profilo a parte
@@ -968,6 +969,16 @@ opt_anteprime = "ANTEPRIME DEI TASK"
 opt_anteprime_aiuto = "Passando sopra un task, una miniatura della finestra con titolo e spazio di lavoro; su un gruppo o un cassetto una riga di miniature."
 opt_ritardo_anteprime = "RITARDO DELLE ANTEPRIME"
 opt_ritardo_anteprime_aiuto = "Tempo di permanenza sul task prima che compaia l'anteprima."
+task_sottobarra = "Sottobarra dei gruppi"
+opt_sottobarra = "SOTTOBARRA DEI TASK"
+opt_sottobarra_aiuto = "Task raggruppati per applicazione; passando sopra un gruppo, le sue finestre in fila accanto alla barra, dalla più recente. Clic sul gruppo: l'ultima usata; rotella: una dopo l'altra. Bordo ambra: host di produzione o parola di avviso."
+opt_ritardo_sottobarra = "RITARDO DELLA SOTTOBARRA"
+opt_ritardo_sottobarra_aiuto = "Tempo sul gruppo prima dell'apertura. Con una sottobarra già aperta, passare a un altro gruppo è immediato."
+ritardo_0 = "Immediato"
+ritardo_80 = "80 ms"
+ritardo_200 = "200 ms"
+opt_parole_avviso = "PAROLE DI AVVISO NEI TITOLI"
+opt_parole_avviso_aiuto = "Separate da virgole (prod, error). Con la sottobarra attiva, un titolo che ne contiene una colora il gruppo di ambra."
 ritardo_150 = "150 ms"
 ritardo_500 = "500 ms"
 ritardo_1000 = "1 s"
@@ -4531,3 +4542,5 @@ hd_consiglio_nocapture = "Ci sono nodi /dev/video ma nessuno cattura video (solo
 "connection to %s closed" = "connessione a %s chiusa"
 "the log ended" = "il log è terminato"
 "--host needs a host name" = "--host vuole il nome di un host"
+"bar.subbar: on or off" = "bar.subbar: on o off"
+"bar.subbar_delay: milliseconds from 0 to 2000" = "bar.subbar_delay: millisecondi da 0 a 2000"

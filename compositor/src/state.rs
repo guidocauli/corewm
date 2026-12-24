@@ -2350,11 +2350,7 @@ impl CoreWm {
             }
         }
         if let Some(w) = &w {
-            self.giro_uso += 1;
-            let uso = self.giro_uso;
-            if let Some(f) = self.finestra_mut(w) {
-                f.uso = uso;
-            }
+            self.segna_uso(w);
             if let Some(f) = self.finestra(w) {
                 let (n, id) = (f.spazio, f.id);
                 self.ultima.insert(n, id);
@@ -2398,6 +2394,19 @@ impl CoreWm {
         }
     }
 
+    /// La finestra è ora la più recente per uso (il numero cresce solo se non
+    /// lo era già: la barra riceve lo stato quando cambia).
+    fn segna_uso(&mut self, w: &Window) {
+        if self.finestra(w).map(|f| f.uso != 0 && f.uso == self.giro_uso).unwrap_or(true) {
+            return;
+        }
+        self.giro_uso += 1;
+        let uso = self.giro_uso;
+        if let Some(f) = self.finestra_mut(w) {
+            f.uso = uso;
+        }
+    }
+
     pub fn imposta_fuoco(&mut self, w: Option<Window>) {
         if self.blocco.is_some() {
             self.fuoco_al_blocco();
@@ -2405,6 +2414,8 @@ impl CoreWm {
         }
         let serial = SERIAL_COUNTER.next_serial();
         if let Some(w) = &w {
+            // anche il fuoco che torna da sé (chiusura, cambio di spazio) è uso
+            self.segna_uso(w);
             let (sopra, spazio, affiancata) = self
                 .finestra(w)
                 .map(|f| (f.fluttuante || f.massimizzata, f.spazio, !f.fluttuante && !f.massimizzata && !f.schermo_intero))

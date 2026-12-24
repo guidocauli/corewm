@@ -61,6 +61,8 @@ type Window struct {
 	// risponde al ping da più di 5 s
 	Captured bool `json:"captured,omitempty"`
 	Hung     bool `json:"hung,omitempty"`
+	// Used: ordine d'uso, più alto più recente
+	Used uint64 `json:"used,omitempty"`
 }
 
 // Rect: rettangolo in coordinate globali.
