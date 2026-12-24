@@ -4759,3 +4759,5 @@ hd_consiglio_nocapture = "Ci sono nodi /dev/video ma nessuno cattura video (solo
 "does %s show the code %s? [y/n] " = "%s mostra il codice %s? [s/n] "
 "allow %s? [y/n] " = "consentire %s? [s/n] "
 "PIN or code of %s: " = "PIN o codice di %s: "
+"the device refused the connection" = "il dispositivo ha rifiutato la connessione"
+"paired only until it disconnects: remove it and pair again" = "abbinato solo fino alla disconnessione: rimuoverlo e ripetere l'abbinamento"

@@ -76,6 +76,8 @@ Flickable {
         erroreDi = ""
         avviso = ""
         inCorso = di
+        // la ricerca in corso rallenta l'abbinamento: la ferma solo chi l'ha avviata
+        if (argv[0] === "pair" && procCerca.running) procCerca.running = false
         procAzione.di = di
         procAzione.command = [Core.ctl, "--json", "bt"].concat(argv)
         procAzione.running = true

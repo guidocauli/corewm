@@ -25,7 +25,7 @@ const (
 	iGestore     = "org.bluez.AgentManager1"
 	viaAgente    = dbus.ObjectPath("/it/guidocauli/corewm/bluetooth")
 	viaGestore   = dbus.ObjectPath("/org/bluez")
-	durataAvviso = 90 * time.Second
+	durataAvviso = 90 * time.Second // BlueZ rinuncia prima, dopo 60, e chiama Cancel
 )
 
 // Tipi di domanda
@@ -113,7 +113,7 @@ func (a *agente) registra(predefinito bool) error {
 // presenta l'agente a BlueZ (di nuovo, se BlueZ è ripartito)
 func (a *agente) presenta(predefinito bool) error {
 	if err := a.b.chiama(viaGestore, iGestore+".RegisterAgent", 10*time.Second, viaAgente, "KeyboardDisplay").Err; err != nil &&
-		!strings.Contains(err.Error(), "AlreadyExists") {
+		!nomeErrore(err, "org.bluez.Error.AlreadyExists") {
 		return err
 	}
 	if !predefinito {

@@ -106,6 +106,9 @@ func TestStato(t *testing.T) {
 	if err := Visibile(false, 0); err != nil || f.prop(hci, iAdattatore, "Discoverable") || f.prop(hci, iAdattatore, "Pairable") {
 		t.Error("non torna invisibile", err)
 	}
+	if err := Collega(macCuff, true); err != nil {
+		t.Error("già connesso non è un errore:", err)
+	}
 	if err := Collega(macCuff, false); err != nil || f.prop(dev(macCuff), iDispositivo, "Connected") {
 		t.Error("disconnetti", err)
 	}
@@ -127,6 +130,12 @@ func TestAbbinaTelefono(t *testing.T) {
 	f := conFinto(t)
 	g := avviaGuscio(t)
 	f.aspettaAgente(t)
+	time.Sleep(50 * time.Millisecond)
+	// finito il tempo di «Visibile», e BlueZ occupato a cambiarla
+	f.metti(hci, iAdattatore, "Pairable", false)
+	f.mu.Lock()
+	f.busy = 2
+	f.mu.Unlock()
 	// il telefono non è in elenco: lo ricerca da sé
 	type esito struct {
 		avviso string
@@ -188,9 +197,22 @@ func TestAbbinaCodici(t *testing.T) {
 	}
 	go func() { a, e := Abbina(macVecch, nil); avviso = a; ch <- e }()
 	g.rispondi(g.aspetta(ChiediPIN).ID, true, "0000")
-	if e := <-ch; e != nil || avviso == "" {
+	if e := <-ch; e != nil || !strings.Contains(avviso, "PipeWire") {
 		t.Errorf("PIN: %v, avviso %q", e, avviso)
 	}
+	// chiavi non conservate
+	_ = Rimuovi(macVecch)
+	f.mu.Lock()
+	f.effimero = true
+	f.mu.Unlock()
+	go func() { a, e := Abbina(macVecch, nil); avviso = a; ch <- e }()
+	g.rispondi(g.aspetta(ChiediPIN).ID, true, "0000")
+	if e := <-ch; e != nil || !strings.Contains(avviso, "until it disconnects") && !strings.Contains(avviso, "fino alla disconnessione") {
+		t.Errorf("non conservato: %v, avviso %q", e, avviso)
+	}
+	f.mu.Lock()
+	f.effimero = false
+	f.mu.Unlock()
 	_ = Rimuovi(macVecch)
 	go func() { _, e := Abbina(macVecch, nil); ch <- e }()
 	g.rispondi(g.aspetta(ChiediPIN).ID, true, "")

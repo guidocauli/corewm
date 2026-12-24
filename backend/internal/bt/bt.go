@@ -118,15 +118,18 @@ func traduci(err error) error {
 		return i18n.Errorf("the device refused the pairing: put it in pairing mode and try again")
 	case ha("key-missing", "br-connection-key-missing"):
 		return i18n.Errorf("the device no longer knows this computer: remove the pairing on both sides and pair again")
-	case ha("ConnectionAttemptFailed", "Page Timeout", "page-timeout", "Host is down", "host-down"):
+	case ha("ConnectionAttemptFailed", "Page Timeout", "page-timeout", "connection-timeout", "Host is down", "host-down"):
 		return i18n.Errorf("the device does not answer: is it on and nearby?")
 	case ha("AlreadyExists"):
 		return i18n.Errorf("the device is already paired")
-	case ha("profile-unavailable"):
+	// il testo fino a BlueZ 5.8x, il nome org.bluez.Error.BREDR.ProfileUnavailable dopo
+	case ha("profile-unavailable", "ProfileUnavailable"):
 		return i18n.Errorf("no supported profile: for audio devices PipeWire's Bluetooth support is needed")
 	case ha("NotReady", "adapter-not-powered"):
 		return i18n.Errorf("the Bluetooth adapter is off")
-	case ha("InProgress"):
+	case ha("connection-refused", "aborted-by-remote", "abort-by-remote"):
+		return i18n.Errorf("the device refused the connection")
+	case ha("InProgress", "Error.Busy", "connection-busy"):
 		return i18n.Errorf("another Bluetooth operation is in progress: try again shortly")
 	case ha("Blocked") || ha("rfkill"):
 		return i18n.Errorf("the Bluetooth radio is blocked (airplane mode)")
@@ -169,7 +172,27 @@ func (b *bus) oggetti() (oggetti, error) {
 }
 
 func (b *bus) imposta(p dbus.ObjectPath, i, nome string, v any) error {
-	return b.chiama(p, iProprieta+".Set", 15*time.Second, i, nome, dbus.MakeVariant(v)).Err
+	var err error
+	for range 10 {
+		err = b.chiama(p, iProprieta+".Set", 15*time.Second, i, nome, dbus.MakeVariant(v)).Err
+		// BlueZ sta già cambiando quella proprietà: per esempio Pairable,
+		// che accende da sé quando si presenta un agente
+		if err == nil || !nomeErrore(err, "org.bluez.Error.Busy") {
+			return err
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	return err
+}
+
+func nomeErrore(err error, nome string) bool {
+	var e dbus.Error
+	return errors.As(err, &e) && e.Name == nome
+}
+
+// giaConnesso: Connect su chi lo è già (nome dell'errore, o il suo testo)
+func giaConnesso(err error) bool {
+	return err != nil && (strings.Contains(err.Error(), "already-connected") || nomeErrore(err, "org.bluez.Error.AlreadyConnected"))
 }
 
 func testo(m map[string]dbus.Variant, k string) string { v, _ := m[k].Value().(string); return v }
@@ -422,7 +445,7 @@ func Cerca(secondi int) error {
 		secondi = 10
 	}
 	return conAdattatore(func(b *bus, _ oggetti, ad dbus.ObjectPath) error {
-		if err := b.chiama(ad, iAdattatore+".StartDiscovery", 15*time.Second).Err; err != nil && !strings.Contains(err.Error(), "InProgress") {
+		if err := b.chiama(ad, iAdattatore+".StartDiscovery", 15*time.Second).Err; err != nil && !nomeErrore(err, "org.bluez.Error.InProgress") {
 			return traduci(err)
 		}
 		time.Sleep(time.Duration(secondi) * time.Second)
@@ -464,17 +487,18 @@ func Abbina(mac string, chiede Chiede) (avviso string, err error) {
 			}
 		}
 		if !vero(o[p][iDispositivo], "Paired") {
-			// con l'adattatore non abbinabile il kernel fa un abbinamento
-			// che non si conserva: vale fino alla prima disconnessione
+			// Pairable (per il kernel "bondable") regola le richieste in
+			// arrivo, ma senza le chiavi possono non essere conservate
 			if !vero(o[ad][iAdattatore], "Pairable") {
 				if err := b.imposta(ad, iAdattatore, "Pairable", true); err != nil {
 					return traduci(err)
 				}
 				defer func() { _ = b.imposta(ad, iAdattatore, "Pairable", false) }()
 			}
-			// la ricerca in corso rallenta o fa fallire la connessione
+			// la nostra ricerca (ritrova) rallenta la connessione; quella di
+			// un altro programma può fermarla solo lui
 			_ = b.chiama(ad, iAdattatore+".StopDiscovery", 5*time.Second).Err
-			if err := b.chiama(p, iDispositivo+".Pair", attesaAbbinamento).Err; err != nil && !strings.Contains(err.Error(), "AlreadyExists") {
+			if err := b.chiama(p, iDispositivo+".Pair", attesaAbbinamento).Err; err != nil && !nomeErrore(err, "org.bluez.Error.AlreadyExists") {
 				if errors.Is(err, context.DeadlineExceeded) {
 					_ = b.chiama(p, iDispositivo+".CancelPairing", 5*time.Second).Err
 					return i18n.Errorf("no confirmation in time: pair again and confirm on both sides")
@@ -484,6 +508,13 @@ func Abbina(mac string, chiede Chiede) (avviso string, err error) {
 		}
 		if err := b.imposta(p, iDispositivo, "Trusted", true); err != nil {
 			return traduci(err)
+		}
+		// "Bonded" (da BlueZ 5.66): le chiavi sono state conservate
+		if x, err := b.oggetti(); err == nil {
+			if v, c := x[p][iDispositivo]["Bonded"]; c && v.Value() == false {
+				avviso = i18n.Sprintf("paired only until it disconnects: remove it and pair again")
+				return nil
+			}
 		}
 		// un telefono non ha bisogno di restare connesso: ai suoi file ci si
 		// collega quando si aprono
@@ -495,7 +526,7 @@ func Abbina(mac string, chiede Chiede) (avviso string, err error) {
 			if i > 0 {
 				time.Sleep(2 * time.Second)
 			}
-			if e = b.chiama(p, iDispositivo+".Connect", 25*time.Second).Err; e == nil || tel || strings.Contains(e.Error(), "AlreadyConnected") {
+			if e = b.chiama(p, iDispositivo+".Connect", 25*time.Second).Err; e == nil || tel || giaConnesso(e) {
 				return nil
 			}
 		}
@@ -508,7 +539,7 @@ func Abbina(mac string, chiede Chiede) (avviso string, err error) {
 // ritrova un dispositivo che BlueZ ha dimenticato (dopo una trentina di
 // secondi senza vederlo): lo cerca finché ricompare
 func (b *bus) ritrova(ad dbus.ObjectPath, mac string) (dbus.ObjectPath, oggetti, error) {
-	if err := b.chiama(ad, iAdattatore+".StartDiscovery", 15*time.Second).Err; err != nil && !strings.Contains(err.Error(), "InProgress") {
+	if err := b.chiama(ad, iAdattatore+".StartDiscovery", 15*time.Second).Err; err != nil && !nomeErrore(err, "org.bluez.Error.InProgress") {
 		return "", nil, traduci(err)
 	}
 	for fine := time.Now().Add(attesaRicerca); time.Now().Before(fine); time.Sleep(500 * time.Millisecond) {
@@ -547,7 +578,7 @@ func Collega(mac string, si bool) error {
 		if errors.Is(err, context.DeadlineExceeded) {
 			return i18n.Errorf("the device does not answer: is it on and nearby?")
 		}
-		if err != nil && strings.Contains(err.Error(), "AlreadyConnected") {
+		if giaConnesso(err) {
 			return nil
 		}
 		return traduci(err)
