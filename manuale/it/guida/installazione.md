@@ -41,7 +41,7 @@ Seraph diventa la schermata di accesso se greetd ha ancora la configurazione del
 
 ### Arch: le dipendenze facoltative
 
-Pacman elenca i pacchetti facoltativi ma non li installa. `corewm-optional` li chiede tutti insieme:
+Pacman elenca i pacchetti facoltativi ma non li installa. `corewm-optional` (dalla 2026.12.21) li chiede tutti insieme:
 
 ```
 sudo pacman -S corewm-optional

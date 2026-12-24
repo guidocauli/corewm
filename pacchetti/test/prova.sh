@@ -41,7 +41,14 @@ done
 if [ "$modo" = torna ]; then
     [ ${#installati[@]} -gt 0 ] || errore "nessun componente di Core:WM installato"
     pacman -Sl corewm >/dev/null 2>&1 || errore "il repository corewm non è configurato"
-    exec "${SUDO[@]}" pacman -S "${installati[@]/#/corewm/}"
+    # un pacchetto nuovo può non esserci ancora nelle versioni pubblicate
+    pubblicati=()
+    for c in "${installati[@]}"; do
+        if pacman -Si "corewm/$c" >/dev/null 2>&1; then pubblicati+=("corewm/$c")
+        else echo "$c non è ancora pubblicato: resta quello di prova (per toglierlo: pacman -R $c)"; fi
+    done
+    [ ${#pubblicati[@]} -gt 0 ] || errore "nessuno dei componenti installati è nel repository"
+    exec "${SUDO[@]}" pacman -S "${pubblicati[@]}"
 fi
 
 sha256sum --quiet -c SHA256SUMS || errore "pacchetti rovinati: scaricare di nuovo l'archivio"
