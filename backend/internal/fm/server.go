@@ -931,7 +931,7 @@ func (s *Server) op(r Request) (any, error) {
 		err := ComeRoot(map[string]string{"iscsi_targets": "iscsi-targets", "iscsi_volumes": "iscsi-volumes"}[r.Op], RichiestaRoot{Mount: *r.Mount, Password: r.Text}, &out)
 		return out, err
 	case "mount_remove":
-		return s.removeMount(r.Name)
+		return s.removeMount(r.Name, r.Text == "keep")
 	case "mount_open":
 		m, err := s.findMount(r.Name)
 		if err != nil {
@@ -967,7 +967,7 @@ func (s *Server) op(r Request) (any, error) {
 			return nil, ConChiLoUsa(point, err)
 		}
 		if m.Temporary {
-			_, _ = s.removeMount(m.Name)
+			_, _ = s.removeMount(m.Name, false)
 		}
 		return map[string]string{"path": point}, nil
 	case "disks":
@@ -1165,6 +1165,16 @@ func (s *Server) preview(r Request) (any, error) {
 		return map[string]any{"type": "folder"}, nil
 	}
 	t, _ := Kind(path.Base(p), false, false, i.Mode())
+	if f.Local() && Lento(p) && (strings.HasPrefix(t, "image/") || t == "application/pdf" || ArchiveKind(path.Base(p)) != "") {
+		// delle foto si legge la miniatura che hanno dentro; il resto andrebbe
+		// letto intero, e via Bluetooth ci vuole troppo
+		if t == "image/jpeg" {
+			if m, err := MakeThumb(p, 256); err == nil {
+				return map[string]any{"type": "image", "local": m}, nil
+			}
+		}
+		return map[string]any{"type": "text", "text": i18n.Msg("No preview over Bluetooth: open the file or copy it to the computer."), "mime": t}, nil
+	}
 	if strings.HasPrefix(t, "image/") && i.Size() < 40<<20 {
 		locale := p
 		if !f.Local() {
@@ -1311,6 +1321,7 @@ func (s *Server) places() map[string]any {
 		}
 	}
 	mounts := []map[string]any{}
+	var connessi map[string]bool
 	var roots []string
 	for _, m := range all {
 		if m.m.gvfs() {
@@ -1319,8 +1330,17 @@ func (s *Server) places() map[string]any {
 		}
 	}
 	for _, m := range all {
-		on, _ := m.m.Mounted(roots)
+		on, punto := m.m.Mounted(roots)
 		v := m.m.Mappa()
+		if m.m.Type == "phone" {
+			if connessi == nil {
+				connessi = telefoniConnessi()
+			}
+			v["connected"] = connessi[m.m.Address]
+			if on {
+				v["at"] = punto
+			}
+		}
 		v["uri"], v["mounted"], v["saved"] = m.m.URI(), on, m.saved
 		if m.m.gvfs() {
 			if p := puntiGVfs.leggi(m.m.URI(), on); p != "" {
@@ -1354,7 +1374,7 @@ func networkFS(t string) bool {
 
 type knownMount struct {
 	m     NetMount
-	saved bool // false: un host FTP di Core:WM
+	saved bool // false: un host FTP di Core:WM o un telefono abbinato
 }
 
 // allMounts: i montaggi salvati e gli host FTP di Core:WM (stesso nome: vince il salvato).
@@ -1384,6 +1404,9 @@ func (s *Server) allMounts() ([]knownMount, error) {
 			}
 			l = append(l, knownMount{m: m})
 		}
+	}
+	for _, m := range telefoniNuovi(saved) {
+		l = append(l, knownMount{m: m})
 	}
 	return l, err
 }
@@ -1450,10 +1473,17 @@ func (s *Server) saveMount(old string, m *NetMount, password string) (any, error
 	if prima != nil && prima.SavePassword && (!m.SavePassword || m.Sistema() || prima.Name != m.Name) {
 		_ = segreti.Togli(prima.Name)
 	}
-	return m, SaveMounts(s.envVal.MountsFile, out)
+	if err := SaveMounts(s.envVal.MountsFile, out); err != nil {
+		return nil, err
+	}
+	if m.Type == "phone" && m.Auto == "login" {
+		AvviaSorveglianza()
+	}
+	return m, nil
 }
 
-func (s *Server) removeMount(name string) (any, error) {
+// removeMount toglie un montaggio salvato; resta: senza smontarlo.
+func (s *Server) removeMount(name string, resta bool) (any, error) {
 	l, err := LoadMounts(s.envVal.MountsFile)
 	if err != nil {
 		return nil, err
@@ -1472,7 +1502,7 @@ func (s *Server) removeMount(name string) (any, error) {
 				}
 				continue
 			}
-			if on, _ := x.Mounted(gvfsMounts()); on {
+			if on, _ := x.Mounted(gvfsMounts()); on && !resta {
 				if err := x.DoUnmount(); err != nil {
 					return nil, err
 				}

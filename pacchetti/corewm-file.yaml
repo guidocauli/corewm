@@ -31,6 +31,8 @@ overrides:
     recommends:
       - quickshell
       - "sshfs"
+      # i telefoni via Bluetooth (Core:Link)
+      - "bluez"
       - "acl"
       - "libglib2.0-bin"
       - "poppler-utils"
@@ -67,6 +69,7 @@ overrides:
     recommends:
       - quickshell
       - "fuse-sshfs"
+      - "bluez"
       - "acl"
       - "glib2"
       - "poppler-utils"
@@ -99,7 +102,8 @@ overrides:
       - corewm-common
       - quickshell
     recommends:
-      - "sshfs: hosts via sshfs"
+      - "sshfs: hosts via sshfs, Android phones over Bluetooth"
+      - "bluez: Android phones over Bluetooth (Core:Link)"
       - "acl: ACL"
       - "glib2: trash (gio)"
       - "poppler: PDF preview"

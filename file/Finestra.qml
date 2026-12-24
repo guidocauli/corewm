@@ -34,6 +34,17 @@ Item {
         Core.richiesta("places", {}, d => {
             const j = JSON.stringify(d)
             if (j === fin._luoghi) return       // uguali: niente da ridisegnare
+            // un volume smontato da altri o caduto (il telefono lontano, il NAS
+            // spento): i pannelli che erano dentro tornano a casa
+            const su = {}
+            for (const m of d.mounts || []) if (m.mounted && m.at) su[m.at] = true
+            for (const m of fin.luoghi.mounts || []) {
+                if (!m.mounted || !m.at || su[m.at]) continue
+                let c = false
+                for (const p of [sinistro, destro])
+                    if (p.luogo === "" && (p.percorso === m.at || p.percorso.indexOf(m.at + "/") === 0)) { p.vai("", Core.home); c = true }
+                if (c) fin.avviso(Core.tr("ui.fm_mount_caduto", m.name))
+            }
             fin._luoghi = j
             fin.luoghi = d
             fin.cartellaCestino = d.trash
@@ -184,7 +195,8 @@ Item {
         if (!rete || Core.testi["ui.annulla"] === undefined) return      // i testi non sono ancora arrivati
         const n = rete
         if (n === "-") { rete = ""; dialogoMount.apri(null); return }
-        const m = (luoghi.mounts || []).find(x => x.name === n)
+        // un telefono anche con il suo indirizzo Bluetooth
+        const m = (luoghi.mounts || []).find(x => x.name === n || (x.type === "phone" && x.address === n.toUpperCase()))
         if (m) { rete = ""; apriMount(m, false) }
     }
     onLuoghiChanged: if (rete) Qt.callLater(apriRete)
@@ -199,7 +211,7 @@ Item {
                                    pw => fin.apriMount(m, altro, pw))
             return
         }
-        avviso(Core.tr("ui.fm_mount_in_corso", m.name), true)
+        avviso(Core.tr(m.type === "phone" && !m.mounted ? "ui.fm_telefono_in_corso" : "ui.fm_mount_in_corso", m.name), true)
         Core.richiesta("mount_open", { name: m.name, text: password || "" }, d => {
             avvisi.visible = false                  // «Connessione…» non serve più
             fin.caricaLuoghi()
@@ -263,6 +275,13 @@ Item {
         if (modo === "estrai") dialogoArchivio.estrai(pan, voci)
         else if (modo === "cifra") dialogoArchivio.cifraVoci(pan, voci)
         else dialogoArchivio.comprimi(pan, voci)
+    }
+    // un telefono da ricollegare da solo: salvato con auto = login; tolto il
+    // segno, non resta nulla di salvato (l'elenco lo mostra comunque)
+    function telefonoAuto(m) {
+        const fatto = () => fin.caricaLuoghi()
+        if (m.auto === "login") Core.richiesta("mount_remove", { name: m.name, text: "keep" }, fatto, e => fin.avviso(e))
+        else Core.richiesta("mount_save", { name: m.saved ? m.name : "", mount: { name: m.name, type: "phone", address: m.address, path: m.path || "", auto: "login" } }, fatto, e => fin.avviso(e))
     }
     function modificaMount(m) { dialogoMount.apri(m) }
     // formattazione di un rimovibile (vista Dischi, barra laterale)

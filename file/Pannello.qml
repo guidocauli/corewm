@@ -91,11 +91,13 @@ FocusScope {
     // il volume di rete (GVfs) in cui si trova la cartella: si mostra il suo
     // nome al posto del percorso interno di GVfs
     readonly property var volumeRete: {
-        if (luogo !== "" || percorso.indexOf("/gvfs/") < 0) return null
+        if (luogo !== "" || (percorso.indexOf("/gvfs/") < 0 && percorso.indexOf("/corewm/mounts/") < 0)) return null
         for (const m of finestra ? finestra.luoghi.mounts || [] : [])
             if (m.at && (percorso === m.at || percorso.indexOf(m.at + "/") === 0)) return m
         return null
     }
+    // via Bluetooth i file interi non si leggono per mostrarli
+    readonly property bool lento: volumeRete !== null && volumeRete.type === "phone"
     readonly property string nomeCartella: nelCestino ? Core.tr("ui.fm_cestino") : volumeRete && percorso === volumeRete.at ? volumeRete.name : (percorso.replace(/^.*\//, "") || "/")
     readonly property string nomeLuogo: luogo === "" ? Core.tr("ui.fm_questo_pc") : luogo
     readonly property bool nelCestino: luogo === "" && finestra && percorso === finestra.cartellaCestino
@@ -1331,6 +1333,7 @@ FocusScope {
                 readonly property bool scelta: !!pan.selezione[modelData.path]
                 readonly property bool immagine: Core.opzSi("thumbnails") && pan.luogo === "" && !modelData.dir
                                                  && /^image\/(png|jpeg|gif|webp|bmp|svg)/.test(modelData.mime) && modelData.size < 30000000
+                                                 && (!pan.lento || modelData.mime === "image/jpeg")
                 Rectangle {
                     anchors { fill: parent; margins: 3 }
                     radius: 3
@@ -1358,7 +1361,7 @@ FocusScope {
                           : url + (tentativo ? "?" + tentativo : "")
                     onStatusChanged: if (status === Image.Error && cella.immagine && !diretta) {
                         if (tentativo === 0) Core.chiediMiniatura(cella.modelData.path, pan.latoIcona)
-                        else diretta = true
+                        else diretta = !pan.lento
                     }
                     onUrlChanged: { tentativo = 0; diretta = cella.modelData.mime === "image/svg+xml" || url === "" }
                     Connections {

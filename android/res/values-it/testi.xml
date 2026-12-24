@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Core:Link — Guido Cauli <guido.cauli@gmail.com> -->
+<resources>
+    <string name="sottotitolo">I file di questo telefono in Core:File, via Bluetooth</string>
+    <string name="stato">STATO</string>
+    <string name="fermo">Fermo</string>
+    <string name="fermo_nota">Premere Avvia per rendere i file disponibili ai computer abbinati.</string>
+    <string name="attesa">Attivo, in attesa di un computer</string>
+    <string name="attesa_nota">In Core:File, sul computer, questo telefono è nell\'elenco dei dispositivi.</string>
+    <string name="spento">Il Bluetooth è spento</string>
+    <string name="spento_nota">Attivarlo: il servizio riparte da solo.</string>
+    <string name="connesso">Connesso: %1$s</string>
+    <string name="connesso_nota">Inviati %1$s, ricevuti %2$s</string>
+    <string name="niente_bt">Questo dispositivo non ha il Bluetooth</string>
+    <string name="errore">Servizio non avviato: %1$s</string>
+    <string name="avvia">Avvia</string>
+    <string name="ferma">Ferma</string>
+    <string name="permessi">PERMESSI</string>
+    <string name="perm_bt">Bluetooth: accettare le connessioni dei computer abbinati</string>
+    <string name="perm_file">File: accesso alla memoria del telefono</string>
+    <string name="perm_notifiche">Notifiche: richieste dei computer nuovi</string>
+    <string name="concedi">Concedi</string>
+    <string name="opzioni">OPZIONI</string>
+    <string name="sola_lettura">Sola lettura</string>
+    <string name="sola_lettura_nota">I computer non possono modificare né eliminare i file. Vale dalla prossima connessione.</string>
+    <string name="all_accensione">Avvio con il telefono</string>
+    <string name="all_accensione_nota">Il servizio parte all\'accensione del telefono.</string>
+    <string name="computer">COMPUTER AUTORIZZATI</string>
+    <string name="nessun_computer">Nessuno. Alla prima connessione di un computer il telefono chiede conferma.</string>
+    <string name="revoca">Revoca</string>
+    <string name="abbina">Abbina un computer</string>
+    <string name="richiesta">Consentire l\'accesso ai file?</string>
+    <string name="richiesta_testo">%1$s chiede di accedere ai file di questo telefono via Bluetooth.</string>
+    <string name="consenti">Consenti</string>
+    <string name="rifiuta">Rifiuta</string>
+    <string name="interna">Memoria interna</string>
+    <string name="canale_stato">Stato del servizio</string>
+    <string name="canale_richieste">Richieste di accesso</string>
+</resources>

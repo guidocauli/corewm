@@ -6,6 +6,8 @@
 #   - corewm-X.Y.Z-linux-amd64.tar.gz      sorgenti + bin/ compilati (x86_64)
 #   - corewm-X.Y.Z-linux-arm64.tar.gz      sorgenti + bin/ compilati (aarch64)
 #   - i loro .sha256
+#   - corelink-X.Y.Z.apk (Android), se ci sono i secret CORELINK_CHIAVE
+#     (la chiave .p12 in base64) e CORELINK_PAROLA
 #   - i pacchetti delle distribuzioni, divisi per componente (pacchetti/):
 #     .deb (Debian, Ubuntu), .rpm (Fedora, RHEL), .pkg.tar.zst (Arch),
 #     con SHA256SUMS-linux-ARCH, e corewm-suite (metapacchetto, architettura all)
@@ -171,6 +173,27 @@ jobs:
           pattern: corewm-linux-*
           merge-multiple: true
 
+      # l'app Android (Core:Link): solo con la chiave di firma nei secret
+      - name: Core:Link per Android
+        env:
+          CORELINK_CHIAVE: ${{ secrets.CORELINK_CHIAVE }}
+          CORELINK_PAROLA: ${{ secrets.CORELINK_PAROLA }}
+        run: |
+          if [ -z "$CORELINK_CHIAVE" ] || [ -z "$CORELINK_PAROLA" ]; then
+            echo "::notice::niente secret CORELINK_CHIAVE e CORELINK_PAROLA: la release non avrà l'APK di Core:Link"
+            exit 0
+          fi
+          umask 077
+          t="$(mktemp -d)"
+          trap 'rm -rf "$t"' EXIT
+          printf %s "$CORELINK_CHIAVE" | base64 -d > "$t/chiave.p12"
+          printf %s "$CORELINK_PAROLA" > "$t/parola"
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;35.0.0" >/dev/null || true
+          CHIAVE="$t/chiave.p12" PAROLA="$t/parola" bash android/compila.sh "${TAG#v}" dist
+          chmod 644 dist/corelink-*.apk
+          echo "- \`corelink-${TAG#v}.apk\`: Core:Link per Android 8 o più recente, i file del telefono in Core:File via Bluetooth." >> dist/note.md
+
       - name: Pubblicazione
         env:
           GH_TOKEN: ${{ github.token }}
@@ -179,6 +202,7 @@ jobs:
           ls -la dist
           # gli artefatti tengono la cartella pacchetti/ (radice comune: dist)
           file_release=(dist/corewm-*.tar.gz dist/corewm-*.tar.gz.sha256 dist/pacchetti/*.deb dist/pacchetti/*.rpm dist/pacchetti/*.pkg.tar.zst dist/pacchetti/SHA256SUMS-linux-*)
+          for a in dist/corelink-*.apk; do [ -f "$a" ] && file_release+=("$a"); done
           if gh release view "$TAG" >/dev/null 2>&1; then
             # release già creata (a mano o da un giro precedente): si aggiornano i file
             gh release upload "$TAG" "${file_release[@]}" --clobber

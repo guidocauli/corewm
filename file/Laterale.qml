@@ -26,7 +26,7 @@ Smussato {
                                                         kind: "removable", dev: r }))) },
         { title: "ui.fm_volumi", type: "volume", entries: dati.volumes || [] },
         { title: "ui.fm_host", type: "net", entries: (dati.host || []).map(h => ({ name: h.name, path: "", icon: "network-server", kind: "host", host: h }))
-            .concat((dati.mounts || []).map(m => ({ name: m.name, path: "", icon: m.type === "fuse" ? "drive-harddisk" : "folder-remote", kind: "mount", mount: m }))) }
+            .concat((dati.mounts || []).map(m => ({ name: m.name, path: "", icon: m.type === "phone" ? "phone" : m.type === "fuse" ? "drive-harddisk" : "folder-remote", kind: "mount", mount: m }))) }
     ]
     // il tipo di una voce: nel gruppo degli host è quello della voce
     function tipoDi(v, tipo) { return tipo === "net" || (tipo === "disks" && v.kind) ? v.kind : tipo }
@@ -96,7 +96,10 @@ Smussato {
             voci.push({ separatore: true })
             if (m.mounted) voci.push({ text: Core.tr("ui.fm_mount_smonta"), azione: () => f.chiudiMount(m) })
             else voci.push({ text: Core.tr("ui.fm_mount_monta"), azione: () => f.apriMount(m, false) })
-            if (m.saved) {
+            if (m.type === "phone") {
+                // si ricollega da solo ogni volta che il telefono si connette
+                voci.push({ text: (m.auto === "login" ? "✓ " : "") + Core.tr("ui.fm_telefono_auto"), azione: () => f.telefonoAuto(m) })
+            } else if (m.saved) {
                 voci.push({ text: Core.tr("ui.fm_mount_modifica") + "…", azione: () => f.modificaMount(m) })
                 voci.push({ text: Core.tr("ui.fm_mount_rimuovi"), pericolo: true, azione: () => f.togliMount(m) })
             }
@@ -230,7 +233,7 @@ Smussato {
                             Text {
                                 id: tipoVoce
                                 anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
-                                text: voce.modelData.kind === "mount" ? (voce.modelData.mount.failed ? "! " : voce.modelData.mount.auto ? "↻ " : "") + voce.modelData.mount.type.toUpperCase()
+                                text: voce.modelData.kind === "mount" ? (voce.modelData.mount.failed ? "! " : voce.modelData.mount.auto ? "↻ " : "") + (voce.modelData.mount.type === "phone" ? "BT" : voce.modelData.mount.type.toUpperCase())
                                     : voce.modelData.kind === "host" ? "SFTP"
                                     : voce.modelData.kind === "removable" ? voce.modelData.dev.fs.toUpperCase() : ""
                                 color: voce.modelData.kind === "mount" && voce.modelData.mount.failed ? Core.c.maintenance : Core.c.dim_text

@@ -152,7 +152,12 @@ Flickable {
                 id: da
                 required property var modelData
                 width: col.width
-                height: colDa.implicitHeight + 16
+                // dopo la disposizione: cambiata durante, la colonna non si riordina
+                readonly property real serve: testaDa.height + (erroreDa.visible ? erroreDa.height + 6 : 0) + 16
+                function misura() { height = serve }
+                height: 52
+                onServeChanged: Qt.callLater(misura)
+                Component.onCompleted: misura()
                 smusso: 7
                 riempimento: modelData.connected ? Core.alfa(Core.c.accent, 0.10) : Core.c.surface
                 linea: modelData.connected ? Core.c.accent : Core.c.inactive_line
@@ -161,10 +166,14 @@ Flickable {
                     anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 10; top: parent.top; topMargin: 8 }
                     spacing: 6
                     Item {
-                        width: parent.width; height: 36
-                        Icona { id: icDa; lato: 22; anchors.verticalCenter: parent.verticalCenter; source: imp.iconaDi(da.modelData.icon) }
+                        id: testaDa
+                        // senza spazio per il nome i pulsanti vanno sotto
+                        readonly property bool sotto: width - azDa.largo < 300
+                        width: parent.width; height: sotto ? 42 + azDa.height : 36
+                        Icona { id: icDa; lato: 22; y: 7; source: imp.iconaDi(da.modelData.icon) }
                         Column {
-                            anchors { left: icDa.right; leftMargin: 12; right: azDa.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            x: 34; y: (36 - height) / 2
+                            width: testaDa.width - x - (testaDa.sotto ? 0 : azDa.width + 10)
                             Riga { width: parent.width; font.bold: da.modelData.connected; text: da.modelData.name }
                             Nota {
                                 width: parent.width
@@ -174,10 +183,25 @@ Flickable {
                                        da.modelData.address].filter(x => x).join("  ·  ")
                             }
                         }
-                        Row {
+                        Flow {
                             id: azDa
-                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            // larghezza su una riga sola
+                            readonly property real largo: {
+                                let l = 0
+                                for (const p of children) if (p.visible) l += p.width + spacing
+                                return Math.max(0, l - spacing)
+                            }
+                            width: testaDa.sotto ? testaDa.width - x : largo
+                            x: testaDa.sotto ? 34 : testaDa.width - largo
+                            y: testaDa.sotto ? 42 : (36 - height) / 2
                             spacing: 6
+                            Pulsante {
+                                // i file del telefono in Core:File (app Core:Link)
+                                visible: da.modelData.icon === "phone"
+                                implicitHeight: Core.alto(28); dimensione: 11; contorno: true
+                                testo: Core.tr("ui.bt_file")
+                                onPremuto: Core.connettiVolume(da.modelData.address)
+                            }
                             Pulsante {
                                 visible: da.modelData.audio && da.modelData.connected
                                 implicitHeight: Core.alto(28); dimensione: 11; contorno: true
@@ -208,7 +232,7 @@ Flickable {
                             }
                         }
                     }
-                    Errore { width: parent.width; visible: imp.erroreDi === da.modelData.address && imp.errore !== ""; text: imp.errore }
+                    Errore { id: erroreDa; width: parent.width; visible: imp.erroreDi === da.modelData.address && imp.errore !== ""; text: imp.errore }
                 }
             }
         }

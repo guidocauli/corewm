@@ -77,13 +77,13 @@ func TestMountSaveRemove(t *testing.T) {
 	if err != nil || len(l) != 1 || l[0].Name != "nas2" || !l[0].AskPassword {
 		t.Fatalf("dopo la modifica: %+v %v", l, err)
 	}
-	if _, err := s.removeMount("nas2"); err != nil {
+	if _, err := s.removeMount("nas2", false); err != nil {
 		t.Fatal(err)
 	}
 	if l, _ := LoadMounts(f); len(l) != 0 {
 		t.Errorf("non rimosso: %+v", l)
 	}
-	if _, err := s.removeMount("nessuno"); err == nil {
+	if _, err := s.removeMount("nessuno", false); err == nil {
 		t.Error("rimosso un montaggio inesistente")
 	}
 }

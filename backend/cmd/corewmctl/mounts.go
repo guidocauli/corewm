@@ -5,6 +5,7 @@
 //	mounts list                    i montaggi salvati, con lo stato
 //	mounts connect|disconnect NOME [--password-stdin]
 //	mounts auto                    ricollega quelli "all'accesso" (la sessione)
+//	mounts phones                  ricollega i telefoni quando si connettono
 //	mounts system-apply|system-remove|iscsi-targets|iscsi-volumes
 //	                               da root, con la richiesta JSON su stdin
 //	volumes [--follow]             dischi, volumi rimovibili e di rete
@@ -13,6 +14,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -33,7 +35,7 @@ import (
 func fileMontaggi() string { return filepath.Join(config.Dir(), "mounts.toml") }
 
 func cmdMounts(args []string) error {
-	if err := atLeast(args, 1, "mounts list|connect NAME|disconnect NAME|auto"); err != nil {
+	if err := atLeast(args, 1, "mounts list|connect NAME|disconnect NAME|auto|phones"); err != nil {
 		return err
 	}
 	switch args[0] {
@@ -79,22 +81,27 @@ func cmdMounts(args []string) error {
 			return nil
 		}
 		defer b.Close()
-		// finché c'è la sessione grafica che l'ha avviato
-		s := os.Getenv("WAYLAND_DISPLAY")
-		if s != "" && !filepath.IsAbs(s) {
-			s = filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), s)
-		}
-		ancora := func() bool {
-			if s == "" {
-				return true
-			}
-			_, err := os.Stat(s)
-			return err == nil
+		ancora := sessioneViva()
+		if fm.TelefoniDaRicollegare(fileMontaggi()) {
+			fm.AvviaSorveglianza()
 		}
 		return fm.Ricollega(fileMontaggi(), ancora, func(m fm.NetMount, err error) {
 			fmt.Fprintf(os.Stderr, "%s: %s\n", m.Name, i18n.Msg(err.Error()))
 			_ = detached("notify-send", "-a", "Core:WM", "-i", "folder-remote", i18n.Sprintf("%s was not reconnected", m.Name), i18n.Msg(err.Error()))
 		}, time.Sleep)
+	case "phones":
+		// i telefoni salvati si ricollegano quando si connettono via
+		// Bluetooth; resta in ascolto finché ce n'è uno (lo avviano "auto" e
+		// Core:File)
+		b := fm.BloccoUnico("corewm-mounts-phones.lock")
+		if b == nil {
+			return nil
+		}
+		defer b.Close()
+		viva := sessioneViva()
+		return fm.SorvegliaTelefoni(fileMontaggi(), func() bool { return viva() && fm.TelefoniDaRicollegare(fileMontaggi()) }, func(m fm.NetMount, err error) {
+			fmt.Fprintf(os.Stderr, "%s: %s\n", m.Name, i18n.Msg(err.Error()))
+		})
 	case "system-apply", "system-remove", "iscsi-targets", "iscsi-volumes":
 		if os.Geteuid() != 0 {
 			return i18n.Errorf("mounts %s: administrator only (Core:File asks for authorization)", args[0])
@@ -122,7 +129,22 @@ func cmdMounts(args []string) error {
 		}
 		return printJSON(l)
 	}
-	return i18n.Errorf("usage: corewmctl %s", "mounts list|connect NAME|disconnect NAME|auto")
+	return i18n.Errorf("usage: corewmctl %s", "mounts list|connect NAME|disconnect NAME|auto|phones")
+}
+
+// sessioneViva: finché c'è la sessione grafica che ha avviato il programma
+func sessioneViva() func() bool {
+	s := os.Getenv("WAYLAND_DISPLAY")
+	if s != "" && !filepath.IsAbs(s) {
+		s = filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), s)
+	}
+	return func() bool {
+		if s == "" {
+			return true
+		}
+		_, err := os.Stat(s)
+		return err == nil
+	}
 }
 
 // chi ha chiesto con pkexec: i file dei volumi SMB sono suoi
@@ -179,12 +201,14 @@ func cmdVolumes(args []string) error {
 // montaggi (POLLPRI), il kernel dei dispositivi (uevent), inotify di
 // mounts.toml. Un gruppo di avvisi vicini vale per uno.
 func seguiVolumi(cambiato func() error) error {
-	f, err := os.Open("/proc/self/mountinfo")
+	// non con os.Open: Go lo metterebbe anche nel suo epoll, che a volte
+	// consuma l'avviso prima della nostra poll
+	f, err := unix.Open("/proc/self/mountinfo", unix.O_RDONLY|unix.O_CLOEXEC, 0)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	fds := []unix.PollFd{{Fd: int32(f.Fd()), Events: unix.POLLPRI | unix.POLLERR}, {Fd: 0, Events: unix.POLLIN}, {Fd: -1}, {Fd: -1}}
+	defer unix.Close(f)
+	fds := []unix.PollFd{{Fd: int32(f), Events: unix.POLLPRI | unix.POLLERR}, {Fd: 0, Events: unix.POLLIN}, {Fd: -1}, {Fd: -1}}
 	if s, err := unix.Socket(unix.AF_NETLINK, unix.SOCK_DGRAM|unix.SOCK_CLOEXEC|unix.SOCK_NONBLOCK, unix.NETLINK_KOBJECT_UEVENT); err == nil {
 		if unix.Bind(s, &unix.SockaddrNetlink{Family: unix.AF_NETLINK, Groups: 1}) == nil {
 			fds[2] = unix.PollFd{Fd: int32(s), Events: unix.POLLIN}
@@ -232,8 +256,9 @@ func seguiVolumi(cambiato func() error) error {
 				if n <= 0 || err != nil {
 					break
 				}
-				// dei dispositivi interessano solo quelli a blocchi
-				conta = conta || i == 3 || contieneBlocco(buf[:n])
+				// dei dispositivi interessano quelli a blocchi e le
+				// connessioni Bluetooth (i telefoni)
+				conta = conta || i == 3 || contiene(buf[:n], "SUBSYSTEM=block") || contiene(buf[:n], "SUBSYSTEM=bluetooth")
 			}
 		}
 		if !conta {
@@ -247,12 +272,4 @@ func seguiVolumi(cambiato func() error) error {
 	}
 }
 
-func contieneBlocco(b []byte) bool {
-	const s = "SUBSYSTEM=block"
-	for i := 0; i+len(s) <= len(b); i++ {
-		if string(b[i:i+len(s)]) == s {
-			return true
-		}
-	}
-	return false
-}
+func contiene(b []byte, s string) bool { return bytes.Contains(b, []byte(s)) }

@@ -156,7 +156,7 @@ Sistema
   launch-log TAG [SINCE]        ultime righe scritte da un'app avviata da Core:WM (journal)
   proc PID                      CPU e memoria di un processo e dei suoi figli (barra)
   wallpaper neon:TRAMA            sfondo a esagoni con i colori del tema (network, cells, horizon, nodes)
-  mounts list|connect NOME|disconnect NOME|auto
+  mounts list|connect NOME|disconnect NOME|auto|phones
                                 volumi di rete salvati in Core:File
   volumes [--follow]            dischi, volumi rimovibili e di rete; mount|unmount|eject DISPOSITIVO
   terminal-info PID…            comando, host ssh e cartella dei terminali (sottobarra dei task)
@@ -1691,6 +1691,9 @@ fm_mount_condivisione = "Condivisione"
 fm_mount_dominio = "Dominio"
 fm_mount_export = "Percorso esportato"
 fm_mount_in_corso = "Connessione a %s…"
+fm_mount_caduto = "%s non è più connesso"
+fm_telefono_in_corso = "Connessione a %s… Se richiesto, confermare sul telefono."
+fm_telefono_auto = "Riconnetti automaticamente"
 fm_mount_indirizzo = "Indirizzo"
 fm_mount_indirizzo_aiuto = "Nome dell'host o indirizzo IP"
 fm_mount_modifica = "Modifica montaggio"
@@ -3518,6 +3521,7 @@ bt_connesso = "connesso"
 bt_batteria = "batteria %d%%"
 bt_uscita_audio = "Uscita audio"
 bt_connetti = "Connetti"
+bt_file = "File"
 bt_disconnetti = "Disconnetti"
 bt_ricollega = "Si ricollega"
 bt_cerca = "Cerca dispositivi"
@@ -4693,3 +4697,11 @@ hd_consiglio_nocapture = "Ci sono nodi /dev/video ma nessuno cattura video (solo
 "the printer does not answer" = "la stampante non risponde"
 "%s does not answer as a printer (IPP, port 9100, LPD)" = "%s non risponde come stampante (IPP, porta 9100, LPD)"
 "usage: corewmctl print %s NAME URI [DRIVER] [--ppd FILE] [--description D] [--location L]" = "uso: corewmctl print %s NOME URI [DRIVER] [--ppd FILE] [--description D] [--location L]"
+"connection to %s already in progress: confirm on the phone" = "connessione a %s già in corso: confermare sul telefono"
+"%s does not offer its files: open Core:Link on the phone and press Start" = "%s non offre i suoi file: aprire Core:Link sul telefono e premere Avvia"
+"%s refused the connection: allow this computer in Core:Link" = "%s ha rifiutato la connessione: consentire questo computer in Core:Link"
+"no confirmation on %s: allow this computer in Core:Link and try again" = "nessuna conferma su %s: consentire questo computer in Core:Link e riprovare"
+"No preview over Bluetooth: open the file or copy it to the computer." = "Nessuna anteprima via Bluetooth: aprire il file o copiarlo sul computer."
+"no Bluetooth adapter, or it is off" = "nessun adattatore Bluetooth, o è spento"
+"the device refused the connection: remove the pairing on both sides and pair again" = "il dispositivo ha rifiutato la connessione: rimuovere l'abbinamento da entrambe le parti e ripeterlo"
+"the device is busy: try again shortly" = "il dispositivo è occupato: riprovare tra poco"

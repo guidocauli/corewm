@@ -149,7 +149,8 @@ func Ricollega(file string, ancora func() bool, avviso func(m NetMount, err erro
 	}
 	var coda []*prova
 	for _, m := range resta {
-		if m.Auto == "login" && !m.Sistema() {
+		// i telefoni si ricollegano quando si connettono (SorvegliaTelefoni)
+		if m.Auto == "login" && !m.Sistema() && m.Type != "phone" {
 			coda = append(coda, &prova{m: m})
 		}
 	}

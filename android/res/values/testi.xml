@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Core:Link — Guido Cauli <guido.cauli@gmail.com> -->
+<resources>
+    <string name="app" translatable="false">Core:Link</string>
+    <string name="sottotitolo">The files of this phone in Core:File, over Bluetooth</string>
+    <string name="stato">STATUS</string>
+    <string name="fermo">Stopped</string>
+    <string name="fermo_nota">Press Start to make the files available to the paired computers.</string>
+    <string name="attesa">Active, waiting for a computer</string>
+    <string name="attesa_nota">In Core:File, on the computer, this phone is in the list of devices.</string>
+    <string name="spento">Bluetooth is off</string>
+    <string name="spento_nota">Turn it on: the service restarts by itself.</string>
+    <string name="connesso">Connected: %1$s</string>
+    <string name="connesso_nota">Sent %1$s, received %2$s</string>
+    <string name="niente_bt">This device has no Bluetooth</string>
+    <string name="errore">Service not started: %1$s</string>
+    <string name="avvia">Start</string>
+    <string name="ferma">Stop</string>
+    <string name="permessi">PERMISSIONS</string>
+    <string name="perm_bt">Bluetooth: accept connections from paired computers</string>
+    <string name="perm_file">Files: access to the storage of the phone</string>
+    <string name="perm_notifiche">Notifications: requests from new computers</string>
+    <string name="concedi">Grant</string>
+    <string name="opzioni">OPTIONS</string>
+    <string name="sola_lettura">Read only</string>
+    <string name="sola_lettura_nota">Computers cannot change or delete files. Applies from the next connection.</string>
+    <string name="all_accensione">Start with the phone</string>
+    <string name="all_accensione_nota">The service starts when the phone is turned on.</string>
+    <string name="computer">ALLOWED COMPUTERS</string>
+    <string name="nessun_computer">None. At the first connection from a computer the phone asks for confirmation.</string>
+    <string name="revoca">Revoke</string>
+    <string name="abbina">Pair a computer</string>
+    <string name="richiesta">Allow access to the files?</string>
+    <string name="richiesta_testo">%1$s wants to access the files of this phone over Bluetooth.</string>
+    <string name="consenti">Allow</string>
+    <string name="rifiuta">Deny</string>
+    <string name="interna">Internal storage</string>
+    <string name="canale_stato">Service status</string>
+    <string name="canale_richieste">Access requests</string>
+</resources>

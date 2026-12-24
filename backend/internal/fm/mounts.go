@@ -36,6 +36,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"corewm/internal/bt"
 	"corewm/internal/i18n"
 )
 
@@ -74,7 +75,7 @@ type NetMount struct {
 }
 
 // MountTypes sono i tipi ammessi.
-var MountTypes = []string{"sftp", "smb", "nfs", "ftp", "webdav", "webdavs", "fuse", "iscsi"}
+var MountTypes = []string{"sftp", "smb", "nfs", "ftp", "webdav", "webdavs", "fuse", "iscsi", "phone"}
 
 var mountName = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} ._@-]{0,63}$`)
 
@@ -187,6 +188,17 @@ func (m *NetMount) Validate() error {
 			return i18n.Errorf("iscsi: choose the target and the volume")
 		}
 	}
+	if m.Type == "phone" {
+		// l'indirizzo è quello Bluetooth: niente porta, utente o password
+		if err := bt.MACValido(m.Address); err != nil {
+			return err
+		}
+		m.Address = strings.ToUpper(m.Address)
+		m.Port, m.User, m.AskPassword, m.SavePassword = 0, "", false, false
+		if m.Path != "" && !strings.HasPrefix(m.Path, "/") {
+			m.Path = "/" + m.Path
+		}
+	}
 	if m.Type == "smb" && strings.Trim(m.Path, "/") == "" {
 		return i18n.Errorf("smb: the share name is required (path)")
 	}
@@ -255,7 +267,9 @@ func (m NetMount) URI() string {
 }
 
 // gvfs: i tipi montati da GVfs
-func (m NetMount) gvfs() bool { return m.Type != "sftp" && m.Type != "fuse" && !m.Sistema() }
+func (m NetMount) gvfs() bool {
+	return m.Type != "sftp" && m.Type != "fuse" && m.Type != "phone" && !m.Sistema()
+}
 
 // MountPoint: dove montano sshfs e i comandi FUSE.
 func MountPoint(name string) string {
@@ -327,7 +341,6 @@ func (m NetMount) Mounted(roots []string) (bool, string) {
 	return false, ""
 }
 
-// localPath: la cartella locale di un URI GVfs (gio info → "local path:").
 // memoriaPunti: le cartelle dei volumi GVfs montati. Il percorso si chiede a gio
 // una volta per montaggio e in disparte: un server muto non ferma l'elenco.
 type memoriaPunti struct {
@@ -360,6 +373,7 @@ func (m *memoriaPunti) leggi(uri string, montato bool) string {
 	return p
 }
 
+// localPath: la cartella locale di un URI GVfs (gio info → "local path:").
 func localPath(uri string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -447,6 +461,8 @@ func (m NetMount) DoMount(password string) (string, error) {
 			}
 		}
 		return localPath(uri)
+	case m.Type == "phone":
+		return m.montaTelefono()
 	case m.Type == "sftp":
 		if _, err := exec.LookPath("sshfs"); err != nil {
 			return "", i18n.Errorf("sshfs is not installed (package sshfs)")

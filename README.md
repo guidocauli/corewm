@@ -20,6 +20,10 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - **Sfondi Neon** (Inti → Sfondi → Neon, `corewmctl wallpaper`): quattro trame di esagoni collegati (celle, rete, nodi, orizzonte) disegnate con i colori del tema alla risoluzione di ciascun monitor, 4K compreso; lato degli esagoni, luce e disegno a scelta. Sono immagini ferme: nessun carico a riposo
 - **Volumi nella barra** (componente `volumes`): unità rimovibili, volumi di rete e dischi con lo spazio occupato; un clic li connette e li apre, il pulsante a destra smonta o espelle. Se un volume è in uso dice da quale programma (`corewmctl volumes`)
 - **Core:File, volumi di rete**: connessione a SMB, NFS, SFTP e iSCSI per una volta sola, come segnalibro, da riconnettere all'accesso o da montare all'avvio del sistema. Un server che non risponde non ferma né l'accesso né l'avvio. Le password si possono salvare nel portachiavi
+- **Core:Link, il telefono Android in Core:File via Bluetooth**: un'app per il telefono e Core:File lo monta come un volume, con copie, trascinamento, miniature delle foto e, a scelta, riconnessione automatica. Il canale è cifrato, ogni computer va consentito sul telefono e l'app non ha accesso a Internet
+- Volumi nella barra: a volte un montaggio o uno smontaggio non aggiornava l'elenco: corretto. Se un volume cade (telefono lontano, server spento), i pannelli di Core:File che erano dentro tornano alla home
+- Core:File: le miniature delle foto scattate in verticale erano coricate: corretto
+- Impostazioni → Bluetooth: nelle finestre strette i pulsanti coprivano il nome del dispositivo: corretto
 - Core:File: un volume SMB con l'utente nell'indirizzo risultava sempre scollegato, e la password chiesta da GVfs poteva finire nella risposta sbagliata: corretti
 
 ## Novità della 2026.12.20
@@ -527,6 +531,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 | Tutte le app | `Super+P` o un clic sullo spicchio App: griglia a tutto schermo con ricerca, filtri per tipologia (categorie freedesktop) e ordine per tipologia o per nome; mostra le app secondo la specifica Desktop Entry (`corewmctl apps`: Hidden, NoDisplay, OnlyShowIn/NotShowIn, TryExec) e le avvia con `corewmctl launch`; clic destro = azioni del `.desktop` |
 | Spazi a nido d'ape | Tasto centrale tenuto o `Super+Esc`: il nido dei 7 spazi con le miniature; `Super+1…7` per spostarsi, con `Shift` si porta la finestra; `Super+Tab` le finestre in piccolo, `Super+Shift+Tab` il nido |
 | Core:File | File manager a uno o due pannelli: questa macchina e host via SFTP/sshfs, coda delle copie, cestino, anteprima, ricerca, permessi, ACL e checksum (`corewm-file`) |
+| Core:Link | App per Android: i file del telefono in Core:File via Bluetooth ([android/](android/LEGGIMI.md)) |
 | Core:Cal | Calendario, attività e promemoria: archivio locale `.ics`, CalDAV, Google, Microsoft 365, abbonamenti; todo.txt, CSV, Markdown, Org-mode (`corewm-calendar`) |
 | Core:Project | Progetti e attività in locale: raccolta, oggi, settimana, albero WBS, bacheca, dipendenze, ore, ricorrenze, scadenze in Core:Cal, JSON e CSV (`corewm-project`) |
 | Core:Edit | Editor di testo: menu, schede, colori della sintassi, cerca e sostituisci con espressioni regolari complete e anteprima, cerca nei file, file locali e sugli host via ssh con il controllo delle modifiche esterne, salvataggio come amministratore (`corewm-edit`) |

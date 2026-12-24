@@ -63,12 +63,30 @@ Tre modi: nessuna, chiesta a ogni connessione, salvata. Quelle salvate stanno ne
 
 *Cerca* elenca i target del server, *Elenca* i volumi di quello scelto; la connessione avviene solo a quel target. Il CHAP è facoltativo. Un volume iSCSI è un disco: montarlo in scrittura da due computer insieme lo danneggia, salvo file system per cluster. Un volume senza file system non viene formattato: va preparato prima.
 
+### Telefoni Android via Bluetooth
+
+Android non apre i propri file via Bluetooth: serve **Core:Link**, un'app per Android 8 o più recente (`corelink-VERSIONE.apk`, tra i file della [release](https://github.com/guidocauli/corewm/releases)).
+
+1. **Sul telefono**: installare l'APK, dare i permessi che chiede (accesso ai file, dispositivi vicini, notifiche) e premere *Avvia*.
+2. **Abbinamento**, una volta sola: *Impostazioni → Bluetooth* di Core:WM.
+3. **In Core:File** il telefono compare nel gruppo *Host*: un clic lo connette e lo apre. Si può partire anche dal pulsante *File* di *Impostazioni → Bluetooth* o dal componente Volumi della barra.
+4. **La prima volta** il telefono chiede se consentire il computer: va confermato entro un minuto. Dall'app si revoca quando si vuole.
+
+Da lì è un volume come gli altri: si copia, si trascina, si rinomina e si aprono i file dalle app. Il menu ha *Smonta* e *Riconnetti automaticamente*, che lo rimonta ogni volta che si connette. Nell'app: *Sola lettura* e avvio con il telefono.
+
+- **Velocità**: il Bluetooth trasporta di solito tra 100 e 250 KB al secondo, cioè da 15 a 40 secondi per una foto di 4 MB. Per molti gigabyte conviene il cavo USB.
+- **Miniature** solo per le foto che ne contengono una, come quelle della fotocamera; le anteprime degli altri file non si caricano.
+- **Cartelle**: memoria interna e schede SD, tranne `Android/data` e `Android/obb`, che Android chiude a tutte le app.
+- Se il telefono si allontana o si spegne, il volume si smonta da solo.
+- Se Android ferma l'app in secondo piano, va tolta dall'ottimizzazione della batteria.
+
 ### Da terminale
 
 ```sh
 corewmctl mounts list
 corewmctl mounts connect NOME
 corewmctl mounts disconnect NOME
+corewm-file --connect NOME     # apre Core:File e si connette; per un telefono anche l'indirizzo Bluetooth
 corewmctl volumes              # tutti i volumi, come nella barra
 ```
 
@@ -150,4 +168,4 @@ Nella ricerca: `#tag` o `tag:nome`, `type:pdf`, `type:code`, `in:CARTELLA`. L'ag
 
 ## Pacchetti
 
-`corewm-file`. Consigliati: `sshfs`, `acl`, `glib2` (gio, cestino), `poppler` (anteprima dei PDF), `gnupg` e `pinentry` (OpenPGP), `7zip`, `xz`, `zstd`, `bzip2` (archivi), `gvfs` con `gvfs-smb`, `gvfs-nfs` e `gvfs-fuse` (volumi di rete), `cifs-utils`, `nfs-utils` (Debian: `nfs-common`) e `polkit` (montaggi all'avvio del sistema), `open-iscsi` (Fedora: `iscsi-initiator-utils`), `gnome-keyring` (password salvate), `udisks2` (Dischi) e gli strumenti `mkfs` (`dosfstools`, `exfatprogs`, `ntfs-3g`, `e2fsprogs`, `btrfs-progs`, `xfsprogs`, `f2fs-tools`).
+`corewm-file`. Consigliati: `sshfs` e `bluez` (telefoni via Bluetooth), `acl`, `glib2` (gio, cestino), `poppler` (anteprima dei PDF), `gnupg` e `pinentry` (OpenPGP), `7zip`, `xz`, `zstd`, `bzip2` (archivi), `gvfs` con `gvfs-smb`, `gvfs-nfs` e `gvfs-fuse` (volumi di rete), `cifs-utils`, `nfs-utils` (Debian: `nfs-common`) e `polkit` (montaggi all'avvio del sistema), `open-iscsi` (Fedora: `iscsi-initiator-utils`), `gnome-keyring` (password salvate), `udisks2` (Dischi) e gli strumenti `mkfs` (`dosfstools`, `exfatprogs`, `ntfs-3g`, `e2fsprogs`, `btrfs-progs`, `xfsprogs`, `f2fs-tools`).

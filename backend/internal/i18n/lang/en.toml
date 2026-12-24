@@ -156,7 +156,7 @@ System
   launch-log TAG [SINCE]        last lines written by an app started by Core:WM (journal)
   proc PID                      CPU and memory of a process and its children (taskbar)
   wallpaper neon:PATTERN          hexagon wallpaper with the theme colours (network, cells, horizon, nodes)
-  mounts list|connect NAME|disconnect NAME|auto
+  mounts list|connect NAME|disconnect NAME|auto|phones
                                 network volumes saved in Core:File
   volumes [--follow]            disks, removable and network volumes; mount|unmount|eject DEVICE
   terminal-info PID…            command, ssh host and folder of terminals (task sub-bar)
@@ -1690,6 +1690,9 @@ fm_mount_condivisione = "Share"
 fm_mount_dominio = "Domain"
 fm_mount_export = "Exported path"
 fm_mount_in_corso = "Connecting to %s…"
+fm_mount_caduto = "%s is no longer connected"
+fm_telefono_in_corso = "Connecting to %s… If asked, confirm on the phone."
+fm_telefono_auto = "Reconnect automatically"
 fm_mount_indirizzo = "Address"
 fm_mount_indirizzo_aiuto = "Host name or IP address"
 fm_mount_modifica = "Edit mount"
@@ -3513,6 +3516,7 @@ bt_connesso = "connected"
 bt_batteria = "battery %d%%"
 bt_uscita_audio = "Audio output"
 bt_connetti = "Connect"
+bt_file = "Files"
 bt_disconnetti = "Disconnect"
 bt_ricollega = "Reconnects"
 bt_cerca = "Search devices"

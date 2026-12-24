@@ -9,6 +9,7 @@
 package fm
 
 import (
+	"bytes"
 	"context"
 	"crypto/md5"
 	"encoding/hex"
@@ -19,6 +20,7 @@ import (
 	_ "image/gif"
 	_ "image/jpeg"
 	"image/png"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -86,6 +88,42 @@ func reduce(dst *image.NRGBA, src image.Image) {
 	}
 }
 
+// raddrizza secondo l'orientamento EXIF: le foto dei telefoni sono quasi
+// sempre salvate di lato, con scritto come girarle.
+func raddrizza(m *image.NRGBA, orient int) *image.NRGBA {
+	if orient < 2 || orient > 8 {
+		return m
+	}
+	w, h := m.Bounds().Dx(), m.Bounds().Dy()
+	r := image.NewNRGBA(image.Rect(0, 0, w, h))
+	if orient >= 5 {
+		r = image.NewNRGBA(image.Rect(0, 0, h, w))
+	}
+	for y := range h {
+		for x := range w {
+			var a, b int
+			switch orient {
+			case 2:
+				a, b = w-1-x, y
+			case 3:
+				a, b = w-1-x, h-1-y
+			case 4:
+				a, b = x, h-1-y
+			case 5:
+				a, b = y, x
+			case 6:
+				a, b = h-1-y, x
+			case 7:
+				a, b = h-1-y, w-1-x
+			case 8:
+				a, b = y, w-1-x
+			}
+			copy(r.Pix[r.PixOffset(a, b):][:4], m.Pix[m.PixOffset(x, y):][:4])
+		}
+	}
+	return r
+}
+
 // lati delle miniature: 128 fino alle icone da 64 px, 256 oltre
 func thumbSide(side int) int {
 	if side <= 128 {
@@ -118,11 +156,26 @@ func MakeThumb(p string, side int) (string, error) {
 	if _, err := os.Stat(out); err == nil {
 		return out, nil
 	}
-	f, err := os.Open(p)
+	testa, err := inizio(p)
 	if err != nil {
 		return "", err
 	}
-	defer f.Close()
+	esif, orient := miniaturaEXIF(testa)
+	var f io.ReadSeeker
+	if Lento(p) {
+		// da un telefono via Bluetooth solo la miniatura dentro la foto
+		if esif == nil {
+			return "", fmt.Errorf("no embedded thumbnail")
+		}
+		f = bytes.NewReader(esif)
+	} else {
+		o, err := os.Open(p)
+		if err != nil {
+			return "", err
+		}
+		defer o.Close()
+		f = o
+	}
 	cfg, _, err := image.DecodeConfig(f)
 	if err != nil {
 		return "", err
@@ -153,6 +206,7 @@ func MakeThumb(p string, side int) (string, error) {
 	} else {
 		reduce(dst, src)
 	}
+	dst = raddrizza(dst, orient)
 	if err := os.MkdirAll(ThumbsDir(), 0o700); err != nil {
 		return "", err
 	}

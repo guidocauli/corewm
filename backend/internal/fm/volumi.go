@@ -39,7 +39,7 @@ type Volume struct {
 
 // Montaggi salvati, con il loro stato (per corewmctl e la barra)
 func Montaggi(file string) ([]map[string]any, error) {
-	l, err := LoadMounts(file)
+	l, err := conTelefoni(file)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +61,7 @@ func Montaggi(file string) ([]map[string]any, error) {
 
 // TrovaMontaggio salvato, per nome
 func TrovaMontaggio(file, nome string) (NetMount, error) {
-	l, err := LoadMounts(file)
+	l, err := conTelefoni(file)
 	if err != nil {
 		return NetMount{}, err
 	}
@@ -143,7 +143,8 @@ func Volumi(file string) ([]Volume, error) {
 		l = append(l, v)
 	}
 	// i montaggi salvati
-	salvati, err := LoadMounts(file)
+	// e i telefoni abbinati
+	salvati, err := conTelefoni(file)
 	if err != nil {
 		return nil, err
 	}
@@ -154,11 +155,24 @@ func Volumi(file string) ([]Volume, error) {
 			break
 		}
 	}
+	var connessi map[string]bool
 	for _, m := range salvati {
 		su, p := m.Mounted(radici)
+		if m.Type == "phone" {
+			if connessi == nil {
+				connessi = telefoniConnessi()
+			}
+			// nella barra solo i telefoni a portata; in Core:File tutti
+			if !su && !connessi[m.Address] {
+				continue
+			}
+		}
 		v := Volume{Tipo: "network", Nome: m.Name, Dettagl: m.Address, FS: m.Type, Salvato: m.Name, Auto: m.Auto, Chiedi: m.AskPassword && !m.SavePassword, Montato: su}
 		if s := strings.Trim(m.Path, "/"); s != "" {
 			v.Dettagl += "/" + s
+		}
+		if m.Type == "phone" {
+			v.Dettagl = "Bluetooth"
 		}
 		if m.Sistema() {
 			s := m.statoSistema()
@@ -172,8 +186,9 @@ func Volumi(file string) ([]Volume, error) {
 			if p != "" {
 				visti[p] = true
 				v.Totale, _, v.Usato = statfs(p)
-				// GVfs può non sapere lo spazio: non è un server muto
-				v.Muto = v.Totale == 0 && !m.gvfs()
+				// GVfs può non sapere lo spazio, e un telefono che sta copiando
+				// risponde tardi: non sono server muti
+				v.Muto = v.Totale == 0 && !m.gvfs() && m.Type != "phone"
 			}
 		}
 		l = append(l, v)

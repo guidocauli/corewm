@@ -141,7 +141,7 @@ PopupWindow {
                                     x: 8; anchors.verticalCenter: parent.verticalCenter
                                     lato: 22
                                     opacity: r.modelData.mounted ? 1 : 0.45
-                                    source: Quickshell.iconPath(r.modelData.kind === "removable" ? "drive-removable-media" : r.modelData.kind === "network" ? "folder-remote" : "drive-harddisk", true)
+                                    source: Quickshell.iconPath(r.modelData.kind === "removable" ? "drive-removable-media" : r.modelData.fs === "phone" ? "phone" : r.modelData.kind === "network" ? "folder-remote" : "drive-harddisk", true)
                                 }
                                 // stato: pieno montato, vuoto no, ambra se qualcosa non va
                                 Rectangle {
