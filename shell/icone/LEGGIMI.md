@@ -21,7 +21,7 @@ l'icona del tema.
 | `app-<id>` (es. `app-firefox`, `app-org.codeberg.dnkl.foot`) | quell'app: anello, barra, lanciatori |
 | `category-<categoria>` (es. `category-WebBrowser`, `category-TerminalEmulator`, `category-FileManager`, `category-TextEditor`) | app di quella categoria `.desktop` senza un'icona `app-` |
 | `tab-terminal`, `tab-notifications`, `tab-clipboard`, `tab-host`, `tab-notes` | linguette sul bordo destro |
-| `bar-ring` | anello nella barra |
+| `bar-ring` | pulsante del menu nella barra (senza, il prompt disegnato) |
 | `session-lock`, `session-switch-user`, `session-exit`, `session-suspend`, `session-reboot`, `session-poweroff` | pulsanti del menu di fine sessione |
 
 I nomi italiani delle versioni precedenti (`spicchio-app`, `sistema-cpu`, `linguetta-note`,

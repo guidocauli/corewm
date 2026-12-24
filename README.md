@@ -35,6 +35,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Core:view: barra che si adatta alla larghezza con il menu «…», pagine dei PDF centrate, recenti senza i file spariti, miniature in cache, aggiornamento quando il file cambia sul disco, errori in parole, copia locale dei file del telefono
 - Core:Edit, Core:Calendar e Core:Zettel: anche loro aprono i `file://` con accenti e simboli
 - Linguetta Audio più larga: la barra di scorrimento non copre più valori e pulsanti
+- Barra: il pulsante del menu è un esagono vuoto con il bordo spesso e il prompt al centro, con il gradiente dei pulsanti; un'icona `bar-ring` personale resta al suo posto
 
 ## Novità della 2026.12.20
 

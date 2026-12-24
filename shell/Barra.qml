@@ -178,14 +178,18 @@ PanelWindow {
         Item {
             id: pulsanteAnello
             implicitWidth: 44; implicitHeight: 38
-            Hex {
+            // una «bar-ring» nella cartella delle icone dell'utente resta la sua
+            readonly property string propria: Core.icone["bar-ring"] || ""
+            EsagonoMenu {
                 anchors.fill: parent
-                riempimento: areaAnello.containsMouse ? Core.c.accent : Core.c.critical
+                conSegno: pulsanteAnello.propria === ""
+                bordo: areaAnello.containsMouse ? Core.c.accent : Core.c.critical
+                segno: areaAnello.containsMouse ? Core.c.critical : Core.c.accent
             }
             Icona {
                 anchors.centerIn: parent
-                lato: 22
-                source: Core.icona("bar-ring")
+                lato: 19
+                source: pulsanteAnello.propria
             }
             MouseArea {
                 id: areaAnello
