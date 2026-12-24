@@ -51,7 +51,7 @@ Rectangle {
             Component.onCompleted: {
                 const f = lat.pdfVista.file
                 Core.chiedi(["page", f, String(index + 1), String(Math.round(lw * Screen.devicePixelRatio))], (ok, d) => {
-                    if (ok && f === lat.pdfVista.file) mp.sorgente = "file://" + d.path
+                    if (ok && f === lat.pdfVista.file) mp.sorgente = Core.urlDi(d.path)
                 })
             }
             Rectangle {
@@ -131,6 +131,27 @@ Rectangle {
         }
     }
 
+    // le miniature si chiedono due alla volta, dalle ultime comparse; quelle
+    // scorse via nel frattempo si saltano
+    property var fila: []
+    property var aVista: ({})
+    property int attive: 0
+    signal miniPronta(string p, string url)
+    function chiediMini(p) { aVista[p] = true; fila.push(p); Qt.callLater(avantiMini) }
+    function lasciaMini(p) { delete aVista[p] }
+    function avantiMini() {
+        while (attive < 2 && fila.length) {
+            const p = fila.pop()
+            if (!aVista[p]) continue
+            attive++
+            Core.chiedi(["thumb", p], (ok, d) => {
+                attive--
+                miniPronta(p, ok ? Core.urlDi(d.path) : p.indexOf("/corewm/mounts/") < 0 ? Core.urlDi(p) : "")
+                avantiMini()
+            })
+        }
+    }
+
     // --- immagini della cartella -----------------------------------------------------
     ListView {
         BarraScorrimento {}
@@ -140,7 +161,7 @@ Rectangle {
         clip: true
         spacing: 8
         cacheBuffer: 200
-        model: lat.pdf ? null : lat.cartella
+        model: lat.pdf || !lat.visible ? null : lat.cartella
         boundsBehavior: Flickable.StopAtBounds
         readonly property int corrente: lat.finestra.posizione
         onCorrenteChanged: if (corrente >= 0) positionViewAtIndex(corrente, ListView.Contain)
@@ -150,7 +171,12 @@ Rectangle {
             required property string filePath
             required property string fileName
             readonly property bool qui: index === lat.finestra.posizione
+            property string mini: ""
+            property bool chiesta: false
             width: immagini.width; height: 112
+            Component.onCompleted: lat.chiediMini(filePath)
+            Component.onDestruction: lat.lasciaMini(filePath)
+            Connections { target: lat; function onMiniPronta(p, url) { if (p === mi.filePath) { mi.mini = url; mi.chiesta = true } } }
             Rectangle {
                 anchors.fill: parent
                 color: mi.qui ? Core.alfa(Core.c.accent, 0.12) : "transparent"
@@ -163,11 +189,13 @@ Rectangle {
                 fillMode: Image.PreserveAspectFit
                 sourceSize.width: 256; sourceSize.height: 160
                 asynchronous: true; autoTransform: true; smooth: true
-                source: "file://" + encodeURI(mi.filePath).replace(/#/g, "%23").replace(/\?/g, "%3F")
+                // la miniatura in cache, comune a Core:File; ciò che il motore non
+                // sa ridurre (SVG, HEIC…) lo legge Qt, ma mai da un telefono
+                source: mi.mini
             }
             Text {
                 anchors.centerIn: mini
-                visible: mini.status === Image.Error
+                visible: mini.status === Image.Error || (mi.chiesta && mi.mini === "")
                 text: Core.estensione(mi.fileName).toUpperCase()
                 color: Core.c.dim_text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
             }

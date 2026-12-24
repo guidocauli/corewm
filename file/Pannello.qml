@@ -1359,7 +1359,7 @@ FocusScope {
                     property int tentativo: 0
                     property bool diretta: cella.modelData.mime === "image/svg+xml" || (url === "" && !pan.lento)
                     source: !cella.immagine ? ""
-                          : diretta ? "file://" + cella.modelData.path
+                          : diretta ? Core.urlDi(cella.modelData.path)
                           : url + (tentativo ? "?" + tentativo : "")
                     onStatusChanged: if (status === Image.Error && cella.immagine && !diretta) {
                         if (tentativo === 0) Core.chiediMiniatura(cella.modelData.path, pan.latoIcona)

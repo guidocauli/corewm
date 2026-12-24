@@ -103,3 +103,5 @@ overrides:
       - qpdf
       - perl-image-exiftool
       - libheif
+      - qt6-imageformats
+      - qt6-svg

@@ -65,6 +65,46 @@ func Esporta(src, dst string, qualita int) error {
 	})
 }
 
+// Taglia: il PNG ridotto all'angolo in alto a sinistra di l × a pixel, se è
+// largo quanto atteso; altrimenti resta com'è. Torna la larghezza trovata.
+func Taglia(file string, l, a, attesa int) (int, bool, error) {
+	f, err := os.Open(file)
+	if err != nil {
+		return 0, false, err
+	}
+	img, err := png.Decode(f)
+	f.Close()
+	if err != nil {
+		return 0, false, err
+	}
+	b := img.Bounds()
+	if l <= 0 || a <= 0 || b.Dx() != attesa || b.Dx() < l || b.Dy() < a {
+		return b.Dx(), false, nil
+	}
+	if b.Dx() == l && b.Dy() == a {
+		return l, true, nil
+	}
+	s, ok := img.(interface {
+		SubImage(image.Rectangle) image.Image
+	})
+	if !ok {
+		return b.Dx(), false, nil
+	}
+	parte := s.SubImage(image.Rect(b.Min.X, b.Min.Y, b.Min.X+l, b.Min.Y+a))
+	err = versoFile(file, func(tmp string) error {
+		o, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+		if err != nil {
+			return err
+		}
+		err = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(o, parte)
+		if e := o.Close(); err == nil {
+			err = e
+		}
+		return err
+	})
+	return b.Dx(), err == nil, err
+}
+
 // Lavoro: una cartella nuova per la copia di un documento in modifica.
 func Lavoro(file string) (string, error) {
 	base := filepath.Join(baseCache(), "lavoro")

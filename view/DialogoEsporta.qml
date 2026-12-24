@@ -38,7 +38,7 @@ Item {
         larghezza = l
         aperto = false
         const f = fatto, fm = formato, q = qualita, m = Qt.size(larghezza, altezza)
-        scelta.apriSalva(cartella, nome + "." + fm, Core.tr("ui.vw_esporta"), p => { if (p && f) f(p, fm, q, m); d.chiuso() })
+        scelta.apriSalva(cartella, nome + "." + fm, Core.tr("ui.vw_esporta"), p => { if (p && f) f(Core.espandi(p), fm, q, m); d.chiuso() })
     }
 
     Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.background, 0.7) }

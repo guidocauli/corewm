@@ -8,6 +8,9 @@
 //	corewmctl view search FILE.pdf TESTO    corrispondenze in tutto il documento
 //	corewmctl view outline FILE.pdf         indice e collegamenti
 //	corewmctl view exif FILE                dati EXIF di una foto
+//	corewmctl view thumb FILE               miniatura in cache (la stessa di Core:File)
+//	corewmctl view local FILE               il file, o la sua copia se sta su un telefono
+//	corewmctl view exist FILE…              quali ci sono ancora
 //	corewmctl view convert FILE             HEIC, AVIF, JPEG XL, RAW in PNG
 //	corewmctl view file FILE                misura e data di modifica
 //	corewmctl view export PNG DEST [QUALITÀ] immagine ritoccata in PNG o JPEG
@@ -30,14 +33,17 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 
+	"corewm/internal/fm"
 	"corewm/internal/i18n"
 	"corewm/internal/vista"
 )
 
-const viewForm = "view info|page|text|search|outline|exif|convert|file|export|workdir|copy|needs-password|pdf-… FILE …"
+const viewForm = "view info|page|text|search|outline|exif|thumb|local|exist|stat|crop|convert|file|export|workdir|copy|needs-password|pdf-… FILE …"
 
 func cmdView(args []string) error {
 	if len(args) < 2 {
@@ -82,6 +88,28 @@ func cmdView(args []string) error {
 		v, err = vista.LeggiStruttura(file)
 	case "exif":
 		v, err = vista.LeggiExif(file)
+	case "thumb":
+		var p string
+		p, err = fm.MakeThumb(file, 256)
+		v = map[string]string{"path": p}
+	case "local":
+		p := file
+		if fm.Lento(file) {
+			p, err = vista.CopiaLocale(file)
+		}
+		v = map[string]string{"path": p}
+	case "exist":
+		ci := []string{}
+		for _, p := range args[1:] {
+			// su un volume lento o caduto non si va a guardare
+			if fm.Lento(p) {
+				continue
+			}
+			if st, e := os.Stat(p); e == nil && !st.IsDir() {
+				ci = append(ci, p)
+			}
+		}
+		v = ci
 	case "file":
 		st, e := os.Stat(file)
 		if e != nil {
@@ -99,6 +127,20 @@ func cmdView(args []string) error {
 		}
 		err = vista.Esporta(file, args[2], q)
 		v = map[string]bool{"ok": err == nil}
+	case "stat":
+		_, e := os.Stat(file)
+		v = map[string]bool{"exists": e == nil}
+	case "crop":
+		if len(args) < 5 {
+			return i18n.Errorf("usage: corewmctl %s", viewForm)
+		}
+		l, _ := strconv.Atoi(args[2])
+		a, _ := strconv.Atoi(args[3])
+		attesa, _ := strconv.Atoi(args[4])
+		var w int
+		var fatto bool
+		w, fatto, err = vista.Taglia(file, l, a, attesa)
+		v = map[string]any{"width": w, "done": fatto}
 	case "workdir":
 		var p string
 		p, err = vista.Lavoro(file)
@@ -176,10 +218,41 @@ func cmdView(args []string) error {
 		if errors.Is(err, vista.ErrPassword) {
 			code = "password"
 		}
-		printJSON(map[string]string{"error": i18n.Sprintf(err.Error()), "code": code})
+		// (il testo può contenere dei %: non è un formato)
+		testo := i18n.Msg(err.Error())
+		if az != "pdf-compose" {
+			if t := erroreFile(file); t != "" {
+				testo = t
+			}
+		}
+		printJSON(map[string]string{"error": testo, "code": code})
 		os.Exit(1)
 	}
 	return printJSON(v)
+}
+
+// erroreFile: il file da leggere non c'è o non si apre, in parole; poppler e
+// gli altri strumenti direbbero «I/O Error» o «stat …: no such file»
+func erroreFile(p string) string {
+	f, err := os.Open(p)
+	if err == nil {
+		_, err = f.Read(make([]byte, 1))
+		f.Close()
+		if err == io.EOF {
+			return i18n.Sprintf("%s is empty", filepath.Base(p))
+		}
+	}
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, os.ErrNotExist):
+		return i18n.Sprintf("%s: file not found", p)
+	case errors.Is(err, os.ErrPermission):
+		return i18n.Sprintf("%s: permission denied", p)
+	case errors.Is(err, syscall.EIO), errors.Is(err, syscall.ENOTCONN), errors.Is(err, syscall.EHOSTDOWN), errors.Is(err, syscall.ETIMEDOUT), errors.Is(err, syscall.ESTALE):
+		return i18n.Sprintf("%s: the volume does not answer (disconnected?)", p)
+	}
+	return ""
 }
 
 func leggiStdin(v any) error {

@@ -242,7 +242,7 @@ Item {
                     ["ui.zk_salto", "Ctrl+O", true, () => salto.apri()],
                     ["ui.zk_rinomina", "F2", !!Core.notaCorrente, () => f.rinomina()],
                     ["ui.zk_copia_link", "", !!Core.notaCorrente, () => { Quickshell.clipboardText = "[[" + Core.nomeLinkDi(Core.corrente) + "]]"; Core.avviso = Core.tr("ui.zk_copiato") }],
-                    ["ui.zk_mostra_file", "", !!Core.notaCorrente, () => Qt.openUrlExternally("file://" + Core.percorso.slice(0, Core.percorso.lastIndexOf("/")))],
+                    ["ui.zk_mostra_file", "", !!Core.notaCorrente, () => Qt.openUrlExternally("file://" + encodeURI(Core.percorso.slice(0, Core.percorso.lastIndexOf("/"))).replace(/#/g, "%23").replace(/\?/g, "%3F"))],
                     ["ui.zk_grafo_orfane", "", true, () => Core.salvaUi("graph_orphans", !Core.ui.graph_orphans), !!Core.ui.graph_orphans],
                     ["ui.zk_elimina", "", !!Core.notaCorrente, () => f.elimina()]
                 ]

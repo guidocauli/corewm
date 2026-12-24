@@ -25,8 +25,18 @@ command -v "$COREWM_CAL" >/dev/null 2>&1 || COREWM_CAL=corewm-cal
 command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
 # senza Core:WM: tema di default
 command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=""
+# da file:///… al percorso (%C3%A8, %23, %25…); file://localhost/ compreso
+da_url() {
+    printf '%s\n' "${1#file://}" | sed 's|^localhost/|/|' | LC_ALL=C awk '{
+        s = $0; o = ""; h = "0123456789abcdef"
+        while (match(s, /%[0-9A-Fa-f][0-9A-Fa-f]/)) {
+            o = o substr(s, 1, RSTART - 1) sprintf("%c", (index(h, tolower(substr(s, RSTART + 1, 1))) - 1) * 16 + index(h, tolower(substr(s, RSTART + 2, 1))) - 1)
+            s = substr(s, RSTART + 3)
+        }
+        printf "%s", o s }'
+}
 case "$FILE" in
-    file://*) FILE="$(printf %s "${FILE#file://}" | sed 's/%20/ /g')" ;;
+    file://*) FILE="$(da_url "$FILE")" ;;
 esac
 if [ -n "$FILE" ]; then
     "$COREWM_CAL" import "$FILE" || exit 1

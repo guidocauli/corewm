@@ -7,11 +7,15 @@ corewm-view [FILE]
 corewm-view --edit FILE
 ```
 
-Si può anche trascinare un file sulla finestra.
+Si può anche trascinare un file sulla finestra. Senza file, Core:view propone gli ultimi aperti che ci sono ancora.
+
+Se il file cambia sul disco (un altro programma lo riscrive), la vista si aggiorna da sola; in un PDF resta alla stessa pagina. I file di un telefono collegato con Core:Link si copiano prima sul computer, una volta sola.
 
 ## La finestra
 
 In alto la barra: file, pagina, ingrandimento, rotazione, ricerca nei PDF, ispettore, presentazione. A sinistra le **miniature** (le immagini della cartella o le pagine del PDF) e l'indice dei PDF; a destra l'**ispettore**.
+
+In una finestra stretta i comandi che non stanno nella barra passano nel menu **…**, e l'ispettore prende il posto delle miniature.
 
 | Tasti | Cosa fanno |
 | --- | --- |
@@ -56,7 +60,7 @@ L'**ispettore** mostra file, dimensioni ed EXIF (con exiftool se c'è, altriment
 - **Oscura** e **pixella**, per le schermate da condividere.
 - Lo strumento *Sposta* sceglie un segno, lo sposta o lo cancella (++del++).
 
-Niente si scrive finché non salvi (sovrascrivere chiede conferma), esporti (PNG, JPEG, WebP, TIFF o BMP, con qualità e misura) o copi negli appunti.
+Niente si scrive finché non salvi (sovrascrivere chiede conferma, anche esportando), esporti (PNG, JPEG, WebP, TIFF o BMP, con qualità e misura) o copi negli appunti.
 
 **Schermate**: l'avviso che compare dopo una cattura ha *Annota*, che apre la schermata in Core:view già in modifica (`corewm-view --edit FILE`).
 
@@ -76,4 +80,4 @@ Le modifiche si fanno su una copia di lavoro e vanno nel file solo quando salvi.
 
 ## Pacchetti
 
-`corewm-view`. Consigliati: poppler (PDF), qpdf (collegamenti e modifiche dei PDF), exiftool (EXIF) e gli strumenti di libheif (HEIC); per AVIF, JPEG XL e RAW servono libavif, libjxl, darktable, ImageMagick o dcraw.
+`corewm-view`. Consigliati: poppler (PDF), qpdf (collegamenti e modifiche dei PDF), exiftool (EXIF) e gli strumenti di libheif (HEIC) e i moduli immagine di Qt (WebP, TIFF, SVG); per AVIF, JPEG XL e RAW servono libavif, libjxl, darktable, ImageMagick o dcraw.

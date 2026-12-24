@@ -151,7 +151,7 @@ Singleton {
     }
     // i recenti, dal più recente, al massimo 20
     function recente(percorso) {
-        const r = (ui.recent || []).filter(x => x !== percorso)
+        const r = (ui.recent || []).map(espandi).filter(x => x !== percorso)
         r.unshift(percorso)
         salvaUi("recent", r.slice(0, 20))
     }
@@ -200,6 +200,16 @@ Singleton {
         "cr2", "cr3", "nef", "nrw", "arw", "srf", "sr2", "dng", "orf", "rw2", "raf", "pef", "srw", "x3f", "erf", "kdc", "mrw", "3fr", "iiq"]
     function estensione(p) { const b = nomeBase(p); const i = b.lastIndexOf("."); return i > 0 ? b.slice(i + 1).toLowerCase() : "" }
     function tipoDi(p) { const e = estensione(p); return e === "pdf" ? "pdf" : estImmagini.indexOf(e) >= 0 ? "immagine" : "" }
+    // un percorso scelto o ricordato: il selettore abbrevia la home in ~
+    function espandi(p) { p = String(p || ""); return p === "~" ? home : p.indexOf("~/") === 0 ? home + p.slice(1) : p }
+    // l'indirizzo file:// di un percorso (#, ? e % compresi) e il contrario
+    function urlDi(p) { return "file://" + encodeURI(p).replace(/#/g, "%23").replace(/\?/g, "%3F") }
+    // FolderListModel legge l'indirizzo due volte: #, ? e % vanno protetti due volte
+    function urlCartella(p) { return /[#?%]/.test(p) ? urlDi(encodeURI(p).replace(/#/g, "%23").replace(/\?/g, "%3F")) : urlDi(p) }
+    function daUrl(u) {
+        u = String(u).replace(/^file:\/\/(localhost(?=\/))?/, "")
+        try { return decodeURIComponent(u) } catch (e) { return u }
+    }
     function nomeBase(p) { return p.slice(p.lastIndexOf("/") + 1) || p }
     function cartellaDi(p) { const i = p.lastIndexOf("/"); return i > 0 ? p.slice(0, i) : "/" }
     function mostra(p) { return p.indexOf(home + "/") === 0 ? "~" + p.slice(home.length) : p }

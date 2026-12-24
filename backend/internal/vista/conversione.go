@@ -8,6 +8,7 @@ package vista
 
 import (
 	"context"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,6 +17,41 @@ import (
 
 	"corewm/internal/i18n"
 )
+
+// CopiaLocale: il file copiato nella cache (una volta), per i volumi lenti:
+// un telefono via Bluetooth. L'estensione resta, dice il formato.
+func CopiaLocale(file string) (string, error) {
+	dir, err := Cartella(file)
+	if err != nil {
+		return "", err
+	}
+	dst := filepath.Join(dir, "locale"+strings.ToLower(filepath.Ext(file)))
+	if _, err := os.Stat(dst); err == nil {
+		return dst, nil
+	}
+	in, err := os.Open(file)
+	if err != nil {
+		return "", err
+	}
+	defer in.Close()
+	out, err := os.CreateTemp(dir, "copia-*")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(out.Name())
+	st, _ := in.Stat()
+	n, err := io.Copy(out, in)
+	if e := out.Close(); err == nil {
+		err = e
+	}
+	if err == nil && st != nil && n != st.Size() {
+		err = io.ErrUnexpectedEOF
+	}
+	if err != nil {
+		return "", err
+	}
+	return dst, os.Rename(out.Name(), dst)
+}
 
 // i RAW più comuni
 var estRaw = map[string]bool{".cr2": true, ".cr3": true, ".nef": true, ".nrw": true, ".arw": true, ".srf": true,

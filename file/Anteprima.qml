@@ -88,7 +88,7 @@ Smussato {
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             sourceSize: Qt.size(width * 2, height * 2)
-            source: ant.dati && ant.dati.type === "image" ? "file://" + ant.dati.local : ""
+            source: ant.dati && ant.dati.type === "image" ? Core.urlDi(ant.dati.local) : ""
         }
         // PDF: la pagina e sotto i comandi per scorrere
         Image {
@@ -98,7 +98,7 @@ Smussato {
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             cache: false
-            source: ant.pdf ? "file://" + ant.dati.local : ""
+            source: ant.pdf ? Core.urlDi(ant.dati.local) : ""
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.NoButton

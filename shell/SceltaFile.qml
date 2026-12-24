@@ -358,6 +358,10 @@ Item {
         if (host) return c
         return c === "~" ? home : c.indexOf("~/") === 0 ? home + c.slice(1) : c
     }
+    // indirizzo file:// di un percorso (con #, ? e %); per FolderListModel, che
+    // lo legge due volte, i caratteri speciali vanno protetti due volte
+    function urlDi(p) { return "file://" + encodeURI(p).replace(/#/g, "%23").replace(/\?/g, "%3F") }
+    function urlCartella(p) { return /[#?%]/.test(p) ? urlDi(urlDi(p).slice(7)) : urlDi(p) }
     function vai(c) {
         if (!c) return
         c = espandi(c).replace(/(.)\/+$/, "$1")
@@ -368,7 +372,7 @@ Item {
     function _mostra(c) {
         aperta = c
         if (host) _elencaHost(c)
-        else { _fermaHost(); cartelle.folder = "file://" + c }
+        else { _fermaHost(); cartelle.folder = urlCartella(c) }
         percorso.text = c
         selezionato = ""
         selezionati = []
@@ -958,7 +962,7 @@ Item {
                             asynchronous: true
                             cache: true
                             sourceSize: Qt.size(104, 96)
-                            source: cella.mini ? "file://" + cella.filePath : ""
+                            source: cella.mini ? sf.urlDi(cella.filePath) : ""
                         }
                         Icona {
                             visible: !mini.visible

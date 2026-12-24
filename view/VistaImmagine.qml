@@ -33,7 +33,7 @@ Item {
     readonly property real scalaVista: adatta ? scalaAdatta : scala
     signal cambiata()
 
-    onFileChanged: { errore = ""; convertendo = false; sorgente = file ? "file://" + encodeURI(file).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""; adatta = true; rotazione = 0; specchio = false }
+    onFileChanged: { errore = ""; convertendo = false; sorgente = file ? Core.urlDi(file) : ""; adatta = true; rotazione = 0; specchio = false }
 
     // ingrandisci di un fattore, tenendo fermo il punto (coordinate della vista)
     function zoom(f, px, py) {
@@ -131,7 +131,7 @@ Item {
         Core.chiedi(["convert", f], (ok, d) => {
             if (f !== v.file) return
             convertendo = false
-            if (ok) sorgente = "file://" + d.path
+            if (ok) sorgente = Core.urlDi(d.path)
             else errore = d.error
         })
     }

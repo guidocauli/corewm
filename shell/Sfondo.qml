@@ -121,7 +121,7 @@ PanelWindow {
     // --- immagini della cartella ------------------------------------------------
     FolderListModel {
         id: elenco
-        folder: sfondo.cartella ? "file://" + sfondo.base : ""
+        folder: sfondo.cartella ? Core.urlCartella(sfondo.base) : ""
         nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp", "*.PNG", "*.JPG", "*.JPEG", "*.WEBP"]
         showDirs: false
         sortField: FolderListModel.Name
@@ -137,7 +137,7 @@ PanelWindow {
             if (n > 1 && i === indice) i = (i + 1) % n
             indice = i
         } else indice = inizio && indice < 0 ? 0 : (indice + 1) % n
-        corrente = "file://" + elenco.get(indice, "filePath")
+        corrente = Core.urlDi(elenco.get(indice, "filePath"))
     }
     onCartellaChanged: { indice = -1; corrente = "" }
     onBaseChanged: indice = -1
@@ -148,7 +148,7 @@ PanelWindow {
         onTriggered: sfondo.prossima(false)
     }
 
-    readonly property string percorso: neon ? (disegnato ? "file://" + disegnato : "") : cartella ? corrente : (base ? "file://" + base : "")
+    readonly property string percorso: neon ? (disegnato ? "file://" + disegnato : "") : cartella ? corrente : (base ? Core.urlDi(base) : "")
 
     // due immagini: la nuova si carica in quella libera, compare sopra la
     // vecchia (in dissolvenza) e poi la vecchia si libera

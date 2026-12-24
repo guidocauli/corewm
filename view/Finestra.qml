@@ -13,6 +13,7 @@
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
+import Quickshell.Io
 
 FocusScope {
     id: f
@@ -25,6 +26,7 @@ FocusScope {
 
     // --- modifica ----------------------------------------------------------------------
     property bool modifica: false
+    readonly property bool stretta: width < 640
     property string strumento: "sposta"
     property color colore: "#ff2b4d"
     property int livello: 2
@@ -121,14 +123,25 @@ FocusScope {
         if (pdf) {
             sceltaFile.apriSalva(Core.cartellaDi(file), Core.nomeBase(file), Core.tr("ui.vw_salva_come"), p => {
                 if (!p) return
+                p = Core.espandi(p)
                 if (!/\.pdf$/i.test(p)) p += ".pdf"
-                salvaPdf(p, () => { f.file = p; Core.recente(p); f.leggiDati() })
+                seLibero(p, () => salvaPdf(p, () => { f.file = p; Core.recente(p); f.leggiDati() }))
             })
             return
         }
         dialogoEsporta.apri(Core.nomeBase(file), Core.cartellaDi(file), editor.misuraFinale, (p, fm, q, m) => {
             if (!/\.[a-z0-9]+$/i.test(p) || Core.estensione(p) !== fm && !(fm === "jpg" && Core.estensione(p) === "jpeg")) p += "." + fm
-            salvaImmagine(p, fm, q, m)
+            seLibero(p, () => salvaImmagine(p, fm, q, m))
+        })
+    }
+    // prima di scrivere su un file che c'è già si chiede
+    function seLibero(p, poi) {
+        Core.chiedi(["stat", p], (ok, d) => {
+            if (!ok || !d.exists) { poi(); return }
+            conferma.chiedi(Core.tr("ui.vw_esiste_titolo"), Core.tr("ui.vw_esiste_testo", Core.mostra(p)), [
+                { testo: Core.tr("ui.vw_annulla") },
+                { testo: Core.tr("ui.vw_sovrascrivi"), accento: true, azione: poi }
+            ])
         })
     }
     function tmpPng() { return (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/corewm-view-" + Date.now() + ".png" }
@@ -150,7 +163,7 @@ FocusScope {
             modifica = false
             editor.azzera()
             // l'originale è cambiato: si rilegge
-            if (stesso) { immagine.file = ""; Qt.callLater(() => { immagine.file = dest; f.leggiDati() }) }
+            if (stesso) f.rileggi()
             if (poi) poi()
         }
         if (fm === "png" || fm === "jpg") {
@@ -237,6 +250,8 @@ FocusScope {
         const nome = Core.nomeBase(file).replace(/\.pdf$/i, "") + "-" + (sc.length === 1 ? sc[0] : sc[0] + "-" + sc[sc.length - 1]) + ".pdf"
         sceltaFile.apriSalva(Core.cartellaDi(file), nome, Core.tr("ui.vw_estrai"), p => {
             if (!p) return
+            p = Core.espandi(p)
+            if (!/\.pdf$/i.test(p)) p += ".pdf"
             Core.chiediCon(["pdf-compose", p], composizione(sc.map(n => ({ file: lavoro, page: n, rot: 0 }))), (ok, d) => {
                 if (ok) Core.avviso = Core.tr("ui.vw_salvato", Core.nomeBase(p)); else Core.errore = d.error
             })
@@ -247,6 +262,7 @@ FocusScope {
         sceltaFile.tipi = [{ nome: "PDF", modelli: ["*.pdf"] }]
         sceltaFile.apri(Core.cartellaDi(file), Core.tr(inFondo ? "ui.vw_unisci" : "ui.vw_inserisci"), p => {
             if (!p) return
+            p = Core.espandi(p)
             Core.chiedi(["info", p], (ok, d) => {
                 if (!ok) { Core.errore = d.error; return }
                 const altre = d.pages.map((x, i) => ({ file: p, page: i + 1, rot: 0 }))
@@ -319,7 +335,7 @@ FocusScope {
     // aprire un altro file: prima le modifiche in sospeso
     function apri(p) {
         if (!p) return
-        if (p.indexOf("file://") === 0) p = decodeURIComponent(p.slice(7))
+        p = p.indexOf("file://") === 0 ? Core.daUrl(p) : Core.espandi(p)
         if (!Core.tipoDi(p)) { Core.errore = Core.tr("ui.vw_formato", Core.nomeBase(p)); return }
         if (modifica && p !== file) { esciModifica(() => f.apri(p)); return }
         modifica = false
@@ -328,19 +344,57 @@ FocusScope {
         Core.recente(p)
         password = ""; passwordSalvata = ""
         lavoro = ""; lavoroBase = ""; salvatoLavoro = ""; pila = []; futuro = []; campi = []; annotazioni = []; pagineScelte = []
-        immagine.file = pdf ? "" : p
-        if (pdf) apriPdf(p)
-        else pdfVista.file = ""
         dati = ({})
-        leggiDati()
+        locale = ""
+        attesa = ""
+        immagine.file = ""; pdfVista.file = ""
         f.forceActiveFocus()
-    }
-    // un PDF con la password si apre decifrato in una copia di lavoro
-    function apriPdf(p) {
-        pdfVista.file = ""
-        Core.chiedi(["needs-password", p], (ok, d) => {
+        // montati: un telefono via Bluetooth si copia prima sul computer, ogni
+        // pagina o ingrandimento lo rileggerebbe
+        if (p.indexOf("/corewm/mounts/") < 0) { mostraFile(p, p); return }
+        tAttesa.restart()
+        Core.chiedi(["local", p], (ok, d) => {
             if (p !== f.file) return
-            if (!ok || !d.password) { lavoroBase = p; pdfVista.file = p; return }
+            tAttesa.stop(); attesa = ""
+            if (!ok) { Core.errore = d.error; attesa = d.error; return }
+            mostraFile(p, d.path)
+        })
+    }
+    property string locale: ""                   // da dove si legge: il file, o la sua copia
+    property string attesa: ""
+    Timer { id: tAttesa; interval: 400; onTriggered: f.attesa = Core.tr("ui.vw_copia_locale") }
+    function mostraFile(p, da) {
+        locale = da
+        if (pdf) apriPdf(p, da)
+        else immagine.file = da
+        leggiDati()
+    }
+    // il file cambia sul disco (un altro programma): si rilegge, alla stessa pagina
+    FileView {
+        path: f.file && f.file.indexOf("/corewm/mounts/") < 0 ? f.file : ""
+        preload: false; watchChanges: true; printErrors: false
+        onFileChanged: tCambiato.restart()
+    }
+    Timer {
+        id: tCambiato
+        interval: 400
+        onTriggered: {
+            if (!f.file || f.modifica || f.presentazione) return
+            const p = f.file
+            // (cancellato: resta ciò che si vede)
+            Core.chiedi(["exist", p], (ok, d) => {
+                if (!ok || !d.length || p !== f.file || f.modifica) return
+                if (f.pdf && pdfVista.file === p) { pdfVista.sostituisci(p); f.leggiDati() }
+                else if (!f.pdf) f.rileggi()
+            })
+        }
+    }
+    function rileggi() { const p = file; modifica = false; apri(p) }
+    // un PDF con la password si apre decifrato in una copia di lavoro
+    function apriPdf(p, da) {
+        Core.chiedi(["needs-password", da], (ok, d) => {
+            if (p !== f.file) return
+            if (!ok || !d.password) { lavoroBase = da; pdfVista.file = da; return }
             chiediPassword(p, "")
         })
     }
@@ -349,7 +403,7 @@ FocusScope {
             Core.chiedi(["workdir", p], (ok, d) => {
                 if (!ok) { Core.errore = d.error; return }
                 const out = d.path
-                Core.chiediCon(["pdf-decrypt", p, out], pw, (ok2, e) => {
+                Core.chiediCon(["pdf-decrypt", locale || p, out], pw, (ok2, e) => {
                     if (p !== f.file) return
                     if (!ok2) { e.code === "password" ? chiediPassword(p, Core.tr("ui.vw_password_errata")) : (Core.errore = e.error); return }
                     password = pw; passwordSalvata = pw
@@ -362,19 +416,19 @@ FocusScope {
     function leggiDati() {
         const p = file
         Core.chiedi(["file", p], (ok, d) => { if (ok && p === f.file) dati = Object.assign({}, dati, { file: d }) })
-        if (!pdf) Core.chiedi(["exif", p], (ok, d) => { if (ok && p === f.file) dati = Object.assign({}, dati, { exif: d }) })
+        if (!pdf) Core.chiedi(["exif", locale || p], (ok, d) => { if (ok && p === f.file) dati = Object.assign({}, dati, { exif: d }) })
     }
 
     // le immagini della stessa cartella, per ← →
     FolderListModel {
         id: cartella
-        folder: f.file && !f.pdf ? "file://" + Core.cartellaDi(f.file) : ""
+        folder: f.file && !f.pdf ? Core.urlCartella(Core.cartellaDi(f.file)) : ""
         nameFilters: Core.estImmagini.map(e => "*." + e)
         caseSensitive: false
         showDirs: false
         sortField: FolderListModel.Name
     }
-    readonly property int posizione: { cartella.count; return cartella.indexOf("file://" + file) }
+    readonly property int posizione: { cartella.count; return cartella.indexOf(Core.urlDi(file)) }
     function vicina(n) {
         if (pdf) { pdfVista.avanti(n); return }
         if (modifica) return
@@ -397,7 +451,7 @@ FocusScope {
     function copia() {
         const t = pdf ? pdfVista.testoSelezionato() : ""
         if (t) { Quickshell.execDetached(["wl-copy", "--", t]); Core.avviso = Core.tr("ui.vw_copiato") }
-        else if (!pdf && file) { Quickshell.execDetached(["sh", "-c", "wl-copy < \"$1\"", "sh", file]); Core.avviso = Core.tr("ui.vw_immagine_copiata") }
+        else if (!pdf && file) { Quickshell.execDetached(["sh", "-c", "wl-copy < \"$1\"", "sh", locale || file]); Core.avviso = Core.tr("ui.vw_immagine_copiata") }
     }
     function cestino() {
         if (pdf || !file) return
@@ -541,13 +595,21 @@ FocusScope {
             id: sinistra
             anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
             spacing: 6
-            Pulsante { testo: "☰"; dimensione: 13; accento: Core.ui.sidebar; onPremuto: Core.salvaUi("sidebar", !Core.ui.sidebar) }
-            Pulsante { testo: "‹"; dimensione: 14; onPremuto: f.vicina(-1) }
-            Pulsante { testo: "›"; dimensione: 14; onPremuto: f.vicina(1) }
+            Pulsante { testo: "☰"; visible: f.file !== "" && f.width >= 640; dimensione: 13; accento: laterale.visible
+                onPremuto: {
+                    // l'ispettore ne occupa il posto: si scambiano
+                    if (Core.ui.sidebar && !laterale.visible) Core.salvaUi("inspector", false)
+                    else Core.salvaUi("sidebar", !Core.ui.sidebar)
+                }
+            }
+            Pulsante { visible: f.file !== ""; testo: "‹"; dimensione: 14; onPremuto: f.vicina(-1) }
+            Pulsante { visible: f.file !== ""; testo: "›"; dimensione: 14; onPremuto: f.vicina(1) }
         }
         Text {
             anchors { left: sinistra.right; leftMargin: 14; right: destra.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
             elide: Text.ElideMiddle
+            // (stretta: il nome è già nella barra del titolo)
+            visible: width > 90
             text: !f.file ? "Core:view" : (f.modificato ? "• " : "") + Core.nomeBase(f.file) + (f.pdf && pdfVista.pagine ? "  ·  " + Core.tr("ui.vw_pagina_di", pdfVista.corrente, pdfVista.pagine)
                   : !f.pdf && cartella.count > 1 && f.posizione >= 0 ? "  ·  " + (f.posizione + 1) + "/" + cartella.count : "")
             color: Core.c.text; font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles")
@@ -556,26 +618,74 @@ FocusScope {
             id: destra
             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
             spacing: 6
-            readonly property bool largo: f.width >= 900
-            Pulsante { visible: destra.largo; testo: "−"; dimensione: 14; onPremuto: f.zoom(1 / 1.2) }
-            Pulsante {
-                testo: Math.round(f.percento) + "%"; dimensione: 12
+            // in ordine d'importanza: quelli che non ci stanno passano nel menu «…»
+            readonly property var bottoni: [bModifica, bApri, bCerca, bIsp, bPerc, bMeno, bPiu, bAdatta, bPres, bSx, bDx]
+            readonly property var fuori: {
+                let posto = f.width - sinistra.width - (f.stretta ? 30 : 190), tot = 0
+                const out = [], ci = bottoni.filter(b => b.serve)
+                for (const b of ci) tot += b.implicitWidth + spacing
+                if (tot <= posto) return out
+                posto -= bApri.implicitWidth + spacing     // «…» (più stretto)
+                for (const b of ci) {
+                    if (out.length || b.implicitWidth + spacing > posto) out.push(b)
+                    else posto -= b.implicitWidth + spacing
+                }
+                return out
+            }
+            component Voce: Pulsante {
+                property bool serve: true
+                property string nome: testo
+                visible: serve && destra.fuori.indexOf(this) < 0
+            }
+            Voce { id: bMeno; serve: f.file !== ""; nome: Core.tr("ui.vw_riduci"); testo: "−"; dimensione: 14; onPremuto: f.zoom(1 / 1.2) }
+            Voce {
+                id: bPerc
+                serve: f.file !== ""; nome: Core.tr("ui.vw_adatta"); testo: Math.round(f.percento) + "%"; dimensione: 12
                 onPremuto: f.adattaVista()
             }
-            Pulsante { visible: destra.largo; testo: "+"; dimensione: 14; onPremuto: f.zoom(1.2) }
-            Pulsante {
-                visible: f.pdf && destra.largo
+            Voce { id: bPiu; serve: f.file !== ""; nome: Core.tr("ui.vw_ingrandisci"); testo: "+"; dimensione: 14; onPremuto: f.zoom(1.2) }
+            Voce {
+                id: bAdatta
+                serve: f.pdf
                 testo: Core.tr(pdfVista.adatta === "pagina" ? "ui.vw_adatta_pagina" : "ui.vw_adatta_larghezza"); dimensione: 12
                 accento: pdfVista.adatta !== ""
                 onPremuto: pdfVista.imposta(pdfVista.adatta === "larghezza" ? "pagina" : "larghezza")
             }
-            Pulsante { visible: !f.pdf && !f.modifica && destra.largo; testo: "⟲"; dimensione: 14; onPremuto: immagine.ruota(-90) }
-            Pulsante { visible: !f.pdf && !f.modifica && destra.largo; testo: "⟳"; dimensione: 14; onPremuto: immagine.ruota(90) }
-            Pulsante { visible: f.file !== ""; testo: Core.tr("ui.vw_modifica_btn"); dimensione: 12; accento: f.modifica; onPremuto: f.modifica ? f.esciModifica() : f.entraModifica() }
-            Pulsante { visible: f.pdf && f.width >= 800; testo: Core.tr("ui.vw_cerca"); dimensione: 12; accento: ricerca.visible; onPremuto: ricerca.visible ? ricerca.chiudi() : ricerca.apri() }
-            Pulsante { visible: f.width >= 700; testo: "ⓘ"; dimensione: 13; accento: Core.ui.inspector; onPremuto: Core.salvaUi("inspector", !Core.ui.inspector) }
-            Pulsante { visible: f.width >= 760; testo: "▶"; dimensione: 12; onPremuto: f.avviaPresentazione(true) }
-            Pulsante { visible: f.width >= 600 || !f.file; testo: Core.tr("ui.vw_apri"); dimensione: 12; onPremuto: f.apriFile() }
+            Voce { id: bSx; serve: f.file !== "" && !f.pdf && !f.modifica; nome: Core.tr("ui.vw_ruota_sx"); testo: "⟲"; dimensione: 14; onPremuto: immagine.ruota(-90) }
+            Voce { id: bDx; serve: bSx.serve; nome: Core.tr("ui.vw_ruota_dx"); testo: "⟳"; dimensione: 14; onPremuto: immagine.ruota(90) }
+            Voce { id: bModifica; serve: f.file !== ""; testo: Core.tr("ui.vw_modifica_btn"); dimensione: 12; accento: f.modifica; onPremuto: f.modifica ? f.esciModifica() : f.entraModifica() }
+            Voce { id: bCerca; serve: f.pdf; testo: Core.tr("ui.vw_cerca"); dimensione: 12; accento: ricerca.visible; onPremuto: ricerca.visible ? ricerca.chiudi() : ricerca.apri() }
+            Voce { id: bIsp; serve: f.file !== "" && f.width >= 600; nome: Core.tr("ui.vw_informazioni"); testo: "ⓘ"; dimensione: 13; accento: Core.ui.inspector; onPremuto: Core.salvaUi("inspector", !Core.ui.inspector) }
+            Voce { id: bPres; serve: f.file !== ""; nome: Core.tr("ui.vw_presentazione"); testo: "▶"; dimensione: 12; onPremuto: f.avviaPresentazione(true) }
+            Voce { id: bApri; testo: Core.tr("ui.vw_apri"); dimensione: 12; onPremuto: f.apriFile() }
+            Pulsante { id: bAltro; visible: destra.fuori.length > 0; testo: "…"; dimensione: 13; accento: altro.aperto; onPremuto: altro.aperto = !altro.aperto }
+        }
+    }
+    // i comandi che non stanno nella barra
+    MouseArea { anchors.fill: parent; z: 58; visible: altro.visible; onPressed: altro.aperto = false }
+    Rectangle {
+        id: altro
+        property bool aperto: false
+        visible: aperto && destra.fuori.length > 0 && !f.presentazione
+        z: 59
+        anchors { right: parent.right; rightMargin: 8; top: testa.bottom; topMargin: 4 }
+        width: colAltro.width + 12; height: colAltro.height + 12
+        color: Core.c.background; border.color: Core.c.accent
+        Column {
+            id: colAltro
+            anchors.centerIn: parent
+            spacing: 4
+            width: Math.max(...destra.fuori.map(b => b.implicitWidth), 190 * Core.alto(100) / 100)
+            Repeater {
+                model: destra.fuori
+                Pulsante {
+                    required property var modelData
+                    width: colAltro.width
+                    dimensione: 12
+                    testo: modelData.nome; accento: modelData.accento
+                    onPremuto: { altro.aperto = false; modelData.premuto() }
+                }
+            }
         }
     }
 
@@ -627,8 +737,8 @@ FocusScope {
     // --- barra laterale: miniature e indice ----------------------------------------
     Laterale {
         id: laterale
-        // in una finestra stretta niente barra laterale e niente ispettore
-        visible: Core.ui.sidebar && !f.presentazione && f.file !== "" && f.width >= 640
+        // in una finestra stretta l'ispettore prende il posto della barra laterale
+        visible: Core.ui.sidebar && !f.presentazione && f.file !== "" && f.width >= (ispettore.visible ? 960 : 640)
         anchors { left: parent.left; top: strumenti.bottom; bottom: piede.top }
         width: visible ? (Core.ui.sidebar_width || 190) : 0
         finestra: f
@@ -694,7 +804,7 @@ FocusScope {
             Pulsante { testo: Core.tr("ui.vw_apri"); accento: true; dimensione: 13; onPremuto: f.apriFile() }
             Item { width: 1; height: 6 }
             Repeater {
-                model: (Core.ui.recent || []).slice(0, 10)
+                model: f.recenti
                 Text {
                     required property var modelData
                     width: parent.width; elide: Text.ElideMiddle
@@ -706,22 +816,44 @@ FocusScope {
                 }
             }
         }
+        Text {
+            anchors.centerIn: parent
+            visible: f.attesa !== "" && f.file !== ""
+            width: Math.min(implicitWidth, parent.width - 40); wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
+            text: f.attesa
+            color: Core.errore ? Core.c.critical : Core.c.dim_text
+            font.family: Core.car(14, "titles"); font.pixelSize: Core.px(14, "titles"); font.hintingPreference: Core.nitido(14, "titles"); font.letterSpacing: Core.passo(14, "titles")
+        }
         DropArea {
             anchors.fill: parent
-            onDropped: d => { if (d.hasUrls && d.urls.length) f.apri(String(d.urls[0])) }
+            onDropped: d => { if (!d.hasUrls || !d.urls.length) return
+                // il primo che si sa aprire
+                const l = d.urls.map(u => Core.daUrl(u))
+                f.apri(l.find(p => Core.tipoDi(p)) || l[0])
+            }
         }
     }
 
     // --- ispettore ----------------------------------------------------------------------
     Ispettore {
         id: ispettore
-        visible: Core.ui.inspector && !f.presentazione && f.file !== "" && f.width >= (laterale.visible ? 960 : 700)
+        visible: Core.ui.inspector && !f.presentazione && f.file !== "" && f.width >= 600
         anchors { right: parent.right; top: strumenti.bottom; bottom: piede.top }
         width: visible ? 290 : 0
         finestra: f
         immagine: immagine
         pdfVista: pdfVista
     }
+
+    // i recenti che ci sono ancora (chi è stato spostato non si propone)
+    property var recenti: []
+    function guardaRecenti() {
+        const l = (Core.ui.recent || []).map(Core.espandi)
+        if (!l.length) { recenti = []; return }
+        Core.chiedi(["exist"].concat(l), (ok, d) => { if (ok) recenti = d.filter(p => l.indexOf(p) >= 0).slice(0, 10) })
+    }
+    Connections { target: Core; function onUiProntaChanged() { if (!f.file) f.guardaRecenti() } }
+    onFileChanged: if (!file) guardaRecenti()
 
     // --- piede: messaggi ----------------------------------------------------------------
     Rectangle {

@@ -6,13 +6,23 @@
 # Una sola finestra: se Core:view è già avviato, gli si chiede di aprire il
 # file. FILE anche come file:///….
 VERSIONE="corewm-view @VERSIONE@ — Core:view — Guido Cauli <guido.cauli@gmail.com>"
+# da file:///… al percorso (%C3%A8, %23, %25…); file://localhost/ compreso
+da_url() {
+    printf '%s\n' "${1#file://}" | sed 's|^localhost/|/|' | LC_ALL=C awk '{
+        s = $0; o = ""; h = "0123456789abcdef"
+        while (match(s, /%[0-9A-Fa-f][0-9A-Fa-f]/)) {
+            o = o substr(s, 1, RSTART - 1) sprintf("%c", (index(h, tolower(substr(s, RSTART + 1, 1))) - 1) * 16 + index(h, tolower(substr(s, RSTART + 2, 1))) - 1)
+            s = substr(s, RSTART + 3)
+        }
+        printf "%s", o s }'
+}
 FILE="" EDIT=""
 while [ $# -gt 0 ]; do
     case "$1" in
         -h|--help) echo "$VERSIONE"; echo "usage: corewm-view [--edit] [FILE]"; exit 0 ;;
         --edit) EDIT=1 ;;
         -v|--version) echo "$VERSIONE"; exit 0 ;;
-        file://*) FILE="$(printf %s "${1#file://}" | sed 's/%20/ /g')" ;;
+        file://*) FILE="$(da_url "$1")" ;;
         --) shift; [ $# -gt 0 ] && FILE="$1"; break ;;
         *) FILE="$1" ;;
     esac
@@ -38,6 +48,9 @@ if [ -z "$QS_ICON_THEME" ]; then
     esiste_tema "$T" && export QS_ICON_THEME="$T"
 fi
 export COREWM_CTL
+# Qt rifiuta le immagini oltre 256 MB da aperte (le foto da 100-200 megapixel)
+: "${QT_IMAGEIO_MAXALLOC:=2048}"
+export QT_IMAGEIO_MAXALLOC
 if [ -n "$EDIT" ]; then
     qs ipc -p "$QML/shell.qml" call view edit "$FILE" >/dev/null 2>&1 && exit 0
 else

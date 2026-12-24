@@ -32,7 +32,8 @@ Item {
 
         Column {
             id: colonna
-            width: scorri.width
+            // lo spazio della barra di scorrimento: non copre valori e pulsanti
+            width: scorri.width - 14
             spacing: 10
 
             Text {

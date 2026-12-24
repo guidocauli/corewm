@@ -604,7 +604,7 @@ Rectangle {
             Image {
                 anchors.fill: parent
                 visible: an.dati !== null && an.dati.image === true
-                source: visible ? "file://" + an.dati.path : ""
+                source: visible ? Core.urlDi(an.dati.path) : ""
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 sourceSize: Qt.size(640, 640)

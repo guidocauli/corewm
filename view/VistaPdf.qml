@@ -74,7 +74,7 @@ Item {
     }
     function avanti(n) { vai(corrente + n) }
     function aggiornaCorrente() {
-        const i = lv.indexAt(lv.contentX + lv.width / 2, lv.contentY + lv.height / 3)
+        const i = lv.indexAt(1, lv.contentY + lv.height / 3)
         if (i >= 0) corrente = i + 1
     }
 
@@ -205,13 +205,19 @@ Item {
         flickableDirection: Flickable.HorizontalAndVerticalFlick
         boundsBehavior: Flickable.StopAtBounds
         onContentYChanged: v.aggiornaCorrente()
+        // la finestra si allarga o il documento cambia: niente pagine a metà
+        function rientra() { contentX = originX + Math.max(0, Math.min(contentWidth - width, contentX - originX)) }
+        onContentWidthChanged: Qt.callLater(rientra)
+        onWidthChanged: Qt.callLater(rientra)
         delegate: Item {
             id: pg
             required property int index
             readonly property var dim: v.info.pages[index]
             readonly property int numero: index + 1
             width: dim.w * v.scalaVista; height: dim.h * v.scalaVista
-            x: Math.max(20, (lv.contentWidth - width) / 2)
+            // al centro con una traslazione: ListView riporta x a 0
+            x: 0
+            transform: Translate { x: Math.max(20, (lv.contentWidth - pg.width) / 2) }
             readonly property int larghezza: Math.round(dim.w * v.scalaStabile * Screen.devicePixelRatio)
             property string pronta: ""
             property string richiesta: ""
@@ -223,7 +229,7 @@ Item {
                 onTriggered: {
                     const f = v.file, l = pg.larghezza
                     Core.chiedi(["page", f, String(pg.numero), String(l)], (ok, d) => {
-                        if (f === v.file && ok) pg.richiesta = "file://" + d.path
+                        if (f === v.file && ok) pg.richiesta = Core.urlDi(d.path)
                     })
                 }
             }

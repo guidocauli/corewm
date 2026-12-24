@@ -132,6 +132,11 @@ Item {
             x: (fl.contentWidth - width * ed.sc) / 2; y: (fl.contentHeight - height * ed.sc) / 2
             scale: ed.sc
             transformOrigin: Item.TopLeft
+            // il foglio da fotografare: grande quanto il ritaglio, tranne che in uscita
+            Item { id: foglio
+            property real extraL: 0
+            property real extraA: 0
+            width: taglio.width + extraL; height: taglio.height + extraA
             Item {
                 id: taglio
                 width: ed.visto.w; height: ed.visto.h
@@ -164,7 +169,7 @@ Item {
                                 id: effetto
                                 anchors.fill: parent
                                 visible: ed.st.reg.luce !== 0 || ed.st.reg.contrasto !== 0 || ed.st.reg.saturazione !== 0
-                                source: img
+                                source: visible ? img : null
                                 brightness: ed.st.reg.luce
                                 contrast: ed.st.reg.contrasto
                                 saturation: ed.st.reg.saturazione
@@ -249,6 +254,7 @@ Item {
                         }
                     }
                 }
+            }
             }
             // --- ritaglio: l'area scelta, il resto scurito, le maniglie ---
             Item {
@@ -407,17 +413,44 @@ Item {
     // --- uscita ------------------------------------------------------------------------
     // misura del risultato (il ritaglio)
     readonly property size misuraFinale: Qt.size(Math.round(taglioAttuale.w), Math.round(taglioAttuale.h))
-    // disegna il risultato in un PNG (misura: Qt.size, vuota = 1:1) e poi poi(percorso)
+    // Disegna il risultato in un file (misura: Qt.size, vuota = 1:1) e poi
+    // poi(percorso). Qt moltiplica la misura chiesta per la scala dello schermo:
+    // su uno schermo a 1,5× uscirebbe ingrandita. Si chiede quindi la misura
+    // divisa per la scala; quando non è intera, in PNG si fotografa un foglio un
+    // po' più grande, dove a un pixel dell'immagine ne corrisponde uno del file,
+    // e il motore taglia il bordo. (Gli altri formati li scrive Qt: ±1 pixel.)
     function disegna(percorso, misura, poi) {
         if (ritaglio) { proposta = null; strumentoFinito() }
         scelto = -1
-        Qt.callLater(() => {
-            const m = misura && misura.width > 0 ? misura : misuraFinale
-            const ok = taglio.grabToImage(r => {
-                const fatto = r.saveToFile(percorso)
-                poi(fatto ? percorso : "")
-            }, m)
-            if (!ok) poi("")
+        const m = misura && misura.width > 0 ? misura : misuraFinale
+        Qt.callLater(() => /\.png$/i.test(percorso) ? _esatto(percorso, m, Core.griglia.finestra || Screen.devicePixelRatio, true, poi)
+                                                    : _foto(percorso, Qt.size(Math.max(1, Math.round(m.width / (Core.griglia.finestra || Screen.devicePixelRatio))),
+                                                                              Math.max(1, Math.round(m.height / (Core.griglia.finestra || Screen.devicePixelRatio)))), poi))
+    }
+    function _foto(percorso, s, poi) {
+        const ok = foglio.grabToImage(r => { foglio.extraL = foglio.extraA = 0; poi(r.saveToFile(percorso) ? percorso : "") }, s)
+        if (!ok) { foglio.extraL = foglio.extraA = 0; poi("") }
+    }
+    // la misura da chiedere perché, per la scala, dia un numero intero di pixel
+    function _intero(n, scala) {
+        let s = Math.max(1, Math.ceil(n / scala - 0.001))
+        for (let i = 0; i < 240; i++, s++) if (Math.abs(s * scala - Math.round(s * scala)) < 0.002) return s
+        return Math.ceil(n / scala)
+    }
+    function _esatto(percorso, m, scala, ancora, poi) {
+        const s = Qt.size(_intero(m.width, scala), _intero(m.height, scala))
+        const pl = Math.round(s.width * scala), pa = Math.round(s.height * scala)
+        // il foglio in unità dell'immagine
+        foglio.extraL = pl * misuraFinale.width / m.width - taglio.width
+        foglio.extraA = pa * misuraFinale.height / m.height - taglio.height
+        _foto(percorso, s, p => {
+            if (!p) { poi(""); return }
+            Core.chiedi(["crop", p, String(m.width), String(m.height), String(pl)], (ok, d) => {
+                if (!ok) { poi(""); return }
+                // una versione di Qt che conta diversamente: si rifà con la sua scala
+                if (!d.done && ancora) { _esatto(percorso, m, d.width / s.width, false, poi); return }
+                poi(d.done ? p : "")
+            })
         })
     }
 }

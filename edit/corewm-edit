@@ -11,6 +11,16 @@ NL='
 '
 TAB="$(printf '\t')"
 FILE="" REMOTO="" NUOVO=""
+# da file:///… al percorso (%C3%A8, %23, %25…); file://localhost/ compreso
+da_url() {
+    printf '%s\n' "${1#file://}" | sed 's|^localhost/|/|' | LC_ALL=C awk '{
+        s = $0; o = ""; h = "0123456789abcdef"
+        while (match(s, /%[0-9A-Fa-f][0-9A-Fa-f]/)) {
+            o = o substr(s, 1, RSTART - 1) sprintf("%c", (index(h, tolower(substr(s, RSTART + 1, 1))) - 1) * 16 + index(h, tolower(substr(s, RSTART + 2, 1))) - 1)
+            s = substr(s, RSTART + 3)
+        }
+        printf "%s", o s }'
+}
 aggiungi() { if [ -z "$FILE" ]; then FILE="$1"; else FILE="$FILE$NL$1"; fi; }
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -22,7 +32,7 @@ while [ $# -gt 0 ]; do
         --host) [ $# -ge 3 ] || { echo "corewm-edit: --host HOST PATH" >&2; exit 2; }
                 aggiungi "$2$TAB$3"; shift 2 ;;
         --) shift; for a in "$@"; do aggiungi "$(realpath -m -- "$a")"; done; break ;;
-        file://*) aggiungi "$(printf %s "${1#file://}" | sed 's/%20/ /g')" ;;
+        file://*) aggiungi "$(da_url "$1")" ;;
         sftp://*|ssh://*)
             r="${1#*://}"; h="${r%%/*}"; p="/${r#*/}"
             h="${h##*@}"; h="${h%%:*}"

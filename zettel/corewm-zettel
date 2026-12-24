@@ -26,8 +26,18 @@ command -v "$COREWM_ZK" >/dev/null 2>&1 || COREWM_ZK=corewm-zk
 command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=corewmctl
 # senza Core:WM: tema di default
 command -v "$COREWM_CTL" >/dev/null 2>&1 || COREWM_CTL=""
+# da file:///… al percorso (%C3%A8, %23, %25…); file://localhost/ compreso
+da_url() {
+    printf '%s\n' "${1#file://}" | sed 's|^localhost/|/|' | LC_ALL=C awk '{
+        s = $0; o = ""; h = "0123456789abcdef"
+        while (match(s, /%[0-9A-Fa-f][0-9A-Fa-f]/)) {
+            o = o substr(s, 1, RSTART - 1) sprintf("%c", (index(h, tolower(substr(s, RSTART + 1, 1))) - 1) * 16 + index(h, tolower(substr(s, RSTART + 2, 1))) - 1)
+            s = substr(s, RSTART + 3)
+        }
+        printf "%s", o s }'
+}
 case "$NOTA" in
-    file://*) NOTA="$(printf %s "${NOTA#file://}" | sed 's/%20/ /g')" ;;
+    file://*) NOTA="$(da_url "$NOTA")" ;;
 esac
 # un file: la nota dentro il vault in uso, o la sua cartella come vault
 if [ -n "$NOTA" ] && [ -f "$NOTA" ]; then

@@ -69,7 +69,7 @@ Item {
         }
         FolderListModel {
             id: primaImm
-            folder: mini.o.tipo === "cartella" ? "file://" + pag.espandi(mini.o.percorso) : ""
+            folder: mini.o.tipo === "cartella" ? Core.urlCartella(pag.espandi(mini.o.percorso)) : ""
             nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp", "*.PNG", "*.JPG", "*.JPEG", "*.WEBP"]
             showDirs: false
         }
@@ -78,8 +78,8 @@ Item {
             asynchronous: true
             sourceSize: Qt.size(width * 2, height * 2)
             fillMode: Image.PreserveAspectCrop
-            source: mini.o.tipo === "immagine" ? "file://" + pag.espandi(mini.o.percorso)
-                  : mini.o.tipo === "cartella" && primaImm.count > 0 ? "file://" + primaImm.get(0, "filePath") : ""
+            source: mini.o.tipo === "immagine" ? Core.urlDi(pag.espandi(mini.o.percorso))
+                  : mini.o.tipo === "cartella" && primaImm.count > 0 ? Core.urlDi(primaImm.get(0, "filePath")) : ""
         }
         Neon { anchors.fill: parent; visible: mini.o.tipo === "neon"; voce: visible ? mini.voce : "" }
         Text {
@@ -313,7 +313,7 @@ Item {
                         id: cartella
                         width: Math.min(modulo.width - 140, 520)
                         etichetta: Core.tr("ui.in_sf_cartella_imm")
-                        onInvio: vista.folder = "file://" + pag.espandi(testo.trim())
+                        onInvio: vista.folder = Core.urlCartella(pag.espandi(testo.trim()))
                     }
                     Pulsante {
                         anchors.bottom: parent.bottom
@@ -322,7 +322,7 @@ Item {
                         // cartella a rotazione: si sceglie la cartella; immagine:
                         // un'immagine qualsiasi (conta anche la sua cartella)
                         onPremuto: pag.bozza.tipo === "cartella"
-                            ? scelta.apriCartella(cartella.testo || "~", "", p => { cartella.testo = p; vista.folder = "file://" + pag.espandi(p) })
+                            ? scelta.apriCartella(cartella.testo || "~", "", p => { cartella.testo = p; vista.folder = Core.urlCartella(pag.espandi(p)) })
                             : scelta.apri(cartella.testo || "~", Core.tr("ui.in_sf_scegli"),
                             p => { cartella.testo = pag.cartellaDi(p); if (pag.bozza.tipo === "immagine") { pag.metti("percorso", p); pag.applica() } },
                             n => /\.(png|jpe?g|webp|bmp)$/i.test(n))
@@ -387,7 +387,7 @@ Item {
                     interactive: contentHeight > height
                     model: FolderListModel {
                         id: vista
-                        folder: "file://" + pag.espandi(cartella.testo.trim())
+                        folder: Core.urlCartella(pag.espandi(cartella.testo.trim()))
                         nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp", "*.PNG", "*.JPG", "*.JPEG", "*.WEBP"]
                         showDirs: false
                         sortField: FolderListModel.Name
@@ -410,7 +410,7 @@ Item {
                                 // miniatura piccola: niente immagini intere in memoria
                                 sourceSize: Qt.size(320, 184)
                                 fillMode: Image.PreserveAspectCrop
-                                source: "file://" + cella.filePath
+                                source: Core.urlDi(cella.filePath)
                                 clip: true
                             }
                         }

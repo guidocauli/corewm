@@ -17,7 +17,8 @@ PanelWindow {
     visible: true
     readonly property bool aperto: Core.linguetta !== ""
     anchors { top: true; bottom: cassetto.aperto; right: true }
-    implicitWidth: cassetto.aperto ? 400 : 1
+    // l'audio ha a destra gli indicatori e la barra di scorrimento, affiancati
+    implicitWidth: !cassetto.aperto ? 1 : Core.linguetta === "audio" ? 424 : 400
     implicitHeight: 1
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: Core.linguettaFissa && aperto ? implicitWidth : 0

@@ -126,7 +126,7 @@ func InfoPDF(file string) (Info, error) {
 	inf := Info{Meta: map[string]string{}}
 	if presente("pdfinfo") {
 		inf.Programma = "poppler"
-		out, err := esegui(ctx, "pdfinfo", file)
+		out, err := esegui(ctx, "pdfinfo", "-isodates", file)
 		if err != nil {
 			return inf, err
 		}
@@ -202,6 +202,9 @@ func leggiMeta(out []byte, inf *Info) {
 		k, v := strings.TrimSpace(r[:i]), strings.TrimSpace(r[i+1:])
 		switch k {
 		case "Title", "Subject", "Keywords", "Author", "Creator", "Producer", "CreationDate", "ModDate", "Page size", "File size", "Tagged", "Form", "JavaScript", "Optimized":
+			if k == "CreationDate" || k == "ModDate" {
+				v = dataLocale(v)
+			}
 			if v != "" {
 				inf.Meta[k] = v
 			}
@@ -214,6 +217,17 @@ func leggiMeta(out []byte, inf *Info) {
 			inf.Versione = v
 		}
 	}
+}
+
+// dataLocale: da ISO 8601 (pdfinfo -isodates) all'ora di qui, come le altre
+// date dell'ispettore; ciò che non si capisce resta com'è
+func dataLocale(v string) string {
+	for _, f := range []string{time.RFC3339, "2006-01-02T15:04:05Z07"} {
+		if t, err := time.Parse(f, v); err == nil {
+			return t.Local().Format("2006-01-02 15:04")
+		}
+	}
+	return v
 }
 
 // --- pagine disegnate --------------------------------------------------------------

@@ -35,6 +35,10 @@ Singleton {
     readonly property var zone: tema.zones || ({})
     readonly property string fontTitoli: fam("titles", "")
     readonly property string fontMono: fam("text", "")
+    // indirizzo file:// di un percorso (con #, ? e %); per FolderListModel, che
+    // lo legge due volte, i caratteri speciali vanno protetti due volte
+    function urlDi(p) { return "file://" + encodeURI(p).replace(/#/g, "%23").replace(/\?/g, "%3F") }
+    function urlCartella(p) { return /[#?%]/.test(p) ? urlDi(urlDi(p).slice(7)) : urlDi(p) }
     function fam(z, base) {
         const f = (zone[z] && zone[z].family) || (base && zone[base] && zone[base].family)
         return f || ((base || z) === "text" ? tema.fonts.mono : tema.fonts.titles)

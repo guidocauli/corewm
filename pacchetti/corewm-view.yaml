@@ -32,6 +32,8 @@ overrides:
       - qpdf
       - libimage-exiftool-perl
       - libheif-examples
+      - qt6-image-formats-plugins
+      - qt6-svg-plugins
   rpm:
     depends:
       - fontconfig
@@ -42,6 +44,8 @@ overrides:
       - qpdf
       - perl-Image-ExifTool
       - libheif-tools
+      - qt6-qtimageformats
+      - qt6-qtsvg
   archlinux:
     depends:
       - quickshell
@@ -51,6 +55,8 @@ overrides:
       - "qpdf: PDF outline and links"
       - "perl-image-exiftool: all EXIF data"
       - "libheif: HEIC photos"
+      - "qt6-imageformats: WebP and TIFF images"
+      - "qt6-svg: SVG images"
 archlinux:
   scripts:
     # pacman: post_upgrade (gli aggiornamenti), come postinst per deb e rpm

@@ -30,6 +30,11 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Impostazioni → Bluetooth: nelle finestre strette i pulsanti coprivano il nome del dispositivo: corretto
 - **Aprire un file senza un'app** (`xdg-open`, `core-open`): con un MIDI o un altro tipo senza applicazione, il file finiva a Firefox, che lo ripassava al sistema aprendo schede all'infinito. Ora si apre con un'app che dichiara il tipo o, se non c'è, con la finestra di scelta (`corewm-file --open-with FILE`)
 - Core:File: un volume SMB con l'utente nell'indirizzo risultava sempre scollegato, e la password chiesta da GVfs poteva finire nella risposta sbagliata: corretti
+- **Core:view non apriva i file scelti con *Apri*** se stavano nella home (errore di stat o «I/O Error»): corretto, come il salvataggio e l'esportazione nella home. Si aprono anche i file passati come `file://` con accenti e simboli, le foto oltre i 64 megapixel e le cartelle con `#`, `%` o `?` nel nome, che risultavano vuote anche nella finestra di scelta dei file
+- Core:view: su uno schermo scalato (1,25×, 1,5×, 2×) l'immagine modificata si salvava ingrandita: corretto. Esportare su un file esistente ora chiede conferma
+- Core:view: barra che si adatta alla larghezza con il menu «…», pagine dei PDF centrate, recenti senza i file spariti, miniature in cache, aggiornamento quando il file cambia sul disco, errori in parole, copia locale dei file del telefono
+- Core:Edit, Core:Calendar e Core:Zettel: anche loro aprono i `file://` con accenti e simboli
+- Linguetta Audio più larga: la barra di scorrimento non copre più valori e pulsanti
 
 ## Novità della 2026.12.20
 
