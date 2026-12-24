@@ -376,10 +376,15 @@ pub fn esegui(st: &mut CoreWm, cmd: &str, r: &Value) -> Option<Value> {
         },
         "share-motion" => match (n("dx"), n("dy")) {
             (Some(dx), Some(dy)) => {
-                let Some(prima) = st.punto() else { return Some(errore("no pointer")) };
-                let p = st.dentro_le_uscite(prima + Point::from((dx, dy)));
+                if st.punto().is_none() {
+                    return Some(errore("no pointer"));
+                }
                 st.attivita_condivisa();
-                st.movimento(p, ms());
+                // come il mouse fisico: blocco, confine e moto relativo compresi
+                let t = ms();
+                st.moto_relativo((dx, dy).into(), (dx, dy).into(), t as u64 * 1000, t);
+                // dov'è davvero: fermo, se un gioco lo tiene bloccato
+                let p = st.punto().unwrap_or_default();
                 json!({ "ok": true, "x": p.x, "y": p.y })
             }
             _ => errore("dx and dy needed"),

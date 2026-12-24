@@ -410,55 +410,7 @@ impl CoreWm {
                 self.tasto_fisico(event.key_code(), event.state(), Event::time_msec(&event));
             }
             InputEvent::PointerMotion { event, .. } => {
-                let Some(p) = self.seat.get_pointer() else { return };
-                let prima = p.current_location();
-                let mut pos = self.dentro_le_uscite(prima + event.delta());
-                // puntatore bloccato o confinato da una VM o un gioco
-                let sotto_ora = match self.sotto(prima) {
-                    Sotto::Superficie(s, o, _) => Some((s, o)),
-                    _ => None,
-                };
-                let mut fermo = false;
-                if let Some((s, origine)) = &sotto_ora {
-                    smithay::wayland::pointer_constraints::with_pointer_constraint(s, &p, |c| {
-                        if let Some(c) = c.filter(|c| c.is_active()) {
-                            match &*c {
-                                smithay::wayland::pointer_constraints::PointerConstraint::Locked(_) => fermo = true,
-                                smithay::wayland::pointer_constraints::PointerConstraint::Confined(_) => {
-                                    let locale = (pos - *origine).to_i32_round();
-                                    // senza regione: tutta la superficie
-                                    let dentro = c.region().map(|r| r.contains(locale)).unwrap_or_else(|| {
-                                        smithay::backend::renderer::utils::with_renderer_surface_state(s, |st| {
-                                            st.view().map(|v| {
-                                                locale.x >= 0 && locale.y >= 0 && locale.x < v.dst.w && locale.y < v.dst.h
-                                            })
-                                        })
-                                        .flatten()
-                                        .unwrap_or(true)
-                                    });
-                                    if !dentro {
-                                        fermo = true;
-                                    }
-                                }
-                            }
-                        }
-                    });
-                }
-                if fermo {
-                    pos = prima;
-                }
-                p.relative_motion(
-                    self,
-                    sotto_ora,
-                    &smithay::input::pointer::RelativeMotionEvent {
-                        delta: event.delta(),
-                        delta_unaccel: event.delta_unaccel(),
-                        utime: event.time(),
-                    },
-                );
-                if !fermo {
-                    self.movimento(pos, event.time_msec());
-                }
+                self.moto_relativo(event.delta(), event.delta_unaccel(), event.time(), event.time_msec());
             }
             InputEvent::PointerMotionAbsolute { event, .. } => {
                 let Some(o) = self.uscita() else { return };
@@ -750,6 +702,63 @@ impl CoreWm {
                     t.cambia_console(n);
                 }
             }
+        }
+    }
+
+    /// Il puntatore si sposta di `delta`: mouse fisico o condiviso da un altro
+    /// computer. Rispetta il blocco e il confine chiesti da giochi e macchine
+    /// virtuali, che ricevono comunque il moto relativo. `utime` in microsecondi.
+    pub(crate) fn moto_relativo(&mut self, delta: Point<f64, Logical>, delta_puro: Point<f64, Logical>, utime: u64, tempo: u32) {
+        let Some(p) = self.seat.get_pointer() else { return };
+        let prima = p.current_location();
+        let mut pos = self.dentro_le_uscite(prima + delta);
+        // puntatore bloccato o confinato da una VM o un gioco
+        let sotto_ora = match self.sotto(prima) {
+            Sotto::Superficie(s, o, _) => Some((s, o)),
+            _ => None,
+        };
+        let mut fermo = false;
+        if let Some((s, origine)) = &sotto_ora {
+            // la misura si legge prima: with_pointer_constraint tiene bloccati i
+            // dati della superficie, chiederli di nuovo lì dentro ferma ION
+            let misura = smithay::backend::renderer::utils::with_renderer_surface_state(s, |st| st.view().map(|v| v.dst)).flatten();
+            smithay::wayland::pointer_constraints::with_pointer_constraint(s, &p, |c| {
+                if let Some(c) = c.filter(|c| c.is_active()) {
+                    match &*c {
+                        smithay::wayland::pointer_constraints::PointerConstraint::Locked(_) => fermo = true,
+                        smithay::wayland::pointer_constraints::PointerConstraint::Confined(_) => {
+                            let locale = (pos - *origine).to_i32_round();
+                            // senza regione: tutta la superficie
+                            let dentro = c.region().map(|r| r.contains(locale)).unwrap_or_else(|| {
+                                misura.is_none_or(|m| locale.x >= 0 && locale.y >= 0 && locale.x < m.w && locale.y < m.h)
+                            });
+                            if !dentro {
+                                fermo = true;
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        if fermo {
+            pos = prima;
+        }
+        p.relative_motion(
+            self,
+            sotto_ora,
+            &smithay::input::pointer::RelativeMotionEvent {
+                delta,
+                delta_unaccel: delta_puro,
+                utime,
+            },
+        );
+        if fermo {
+            // movimento() non viene chiamata: senza wl_pointer.frame i
+            // client (SDL3, sdl2-compat, Xwayland) non consegnano il
+            // moto relativo
+            p.frame(self);
+        } else {
+            self.movimento(pos, tempo);
         }
     }
 

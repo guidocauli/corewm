@@ -38,6 +38,9 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Barra: il pulsante del menu è un esagono vuoto con il bordo spesso e il prompt al centro, con il gradiente dei pulsanti; un'icona `bar-ring` personale resta al suo posto
 - Finestre strette (una colonna di ION): in Core:File la barra laterale si apre sopra i file con il pulsante dedicato o F9 e i comandi che non ci stanno passano nel menu «…»; Core:Calendar mostra calendario o attività a tutta larghezza, con viste e ricerca nel menu; Inti impila sezioni, moduli e anteprima
 - Core:File: pulsante per la barra laterale; nella barra di stato i testi non si sovrappongono più
+- Giochi e macchine virtuali con il puntatore bloccato (SDL3, sdl2-compat, Xwayland): la visuale non seguiva il mouse, ora sì
+- Un'app che confinava il puntatore alla propria finestra bloccava l'intera sessione: corretto
+- Mouse condiviso da un altro computer: rispetta il puntatore bloccato o confinato e invia il moto relativo, come il mouse fisico
 
 ## Novità della 2026.12.20
 
