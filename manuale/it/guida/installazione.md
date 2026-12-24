@@ -39,6 +39,18 @@ Lo script riconosce la distribuzione, mette la chiave del repository (quella sca
 
 Seraph diventa la schermata di accesso se greetd ha ancora la configurazione della distribuzione; un altro greeter o display manager già in uso resta com'è (vedi [Seraph](../app/seraph.md)). Quickshell va installato a parte dove la distribuzione non lo ha (Debian, Ubuntu, RHEL). Togliendo `corewm-suite` si toglie anche il repository; i componenti restano.
 
+### Arch: le dipendenze facoltative
+
+Pacman elenca i pacchetti facoltativi ma non li installa. `corewm-optional` li chiede tutti insieme:
+
+```
+sudo pacman -S corewm-optional
+```
+
+Sono quelli di tutte le funzioni di Core:WM e delle sue app (volumi di rete, stampanti, scanner, Bluetooth, backup, registrazione dello schermo e così via), dai repository ufficiali. Se manca un server audio, pacman chiede quale installare: *pipewire-pulse* è quello consigliato. I servizi installati non si attivano da soli: per esempio, per le stampanti serve `sudo systemctl enable --now cups.socket`, per il Bluetooth `sudo systemctl enable --now bluetooth`.
+
+Su Debian, Ubuntu e Fedora non serve: `apt` e `dnf` installano da soli i pacchetti raccomandati.
+
 ### Dall'installatore ai pacchetti
 
 Se Core:WM era installato con l'installatore dei sorgenti, i suoi file in `~/.local`, `/usr/local` e `/usr/share` vanno tolti prima: pacman si ferma con «esiste nel filesystem», e ciò che resta in `~/.local` coprirebbe i pacchetti. Da una console (++ctrl+alt+f3++), fuori dalla sessione Core:WM e senza riavviare a metà:

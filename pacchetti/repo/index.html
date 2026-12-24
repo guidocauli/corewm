@@ -44,7 +44,8 @@ sudo dnf install corewm-suite
 sudo pacman-key --add &lt;(curl -fsSL https://guidocauli.github.io/corewm/corewm-repo.asc)
 sudo pacman-key --lsign-key @IMPRONTA@
 printf '\n[corewm]\nSigLevel = Required\nServer = https://guidocauli.github.io/corewm/arch/$arch\n' | sudo tee -a /etc/pacman.conf
-sudo pacman -Syu corewm-suite</pre>
+sudo pacman -Syu corewm-suite
+sudo pacman -S corewm-optional   # facoltativo: tutte le dipendenze opzionali</pre>
 
 <h2>Chiave</h2>
 <p><a href="../corewm-repo.asc">corewm-repo.asc</a> — Core:WM repository &lt;guido.cauli@gmail.com&gt;<br>

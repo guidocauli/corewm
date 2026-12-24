@@ -8,6 +8,7 @@
 #                            (se non ce n'è nessuno: desktop, Core:File,
 #                            Core:Edit, Core:view)
 #   ./prova.sh --tutto       tutti i componenti
+#   ./prova.sh --facoltativi anche corewm-optional: tutte le dipendenze facoltative
 #   ./prova.sh --controlla   dice che cosa farebbe e cerca i conflitti
 #   ./prova.sh --sovrascrivi installa anche sopra i file lasciati in /usr da
 #                            un'installazione senza pacman
@@ -15,22 +16,24 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 errore() { echo "prova.sh: $*" >&2; exit 1; }
-modo=aggiorna tutto=0 sovrascrivi=0
+modo=aggiorna tutto=0 facoltativi=0 sovrascrivi=0
 for a; do
     case "$a" in
         --tutto) tutto=1 ;;
+        --facoltativi) facoltativi=1 ;;
         --controlla) modo=controlla ;;
         --sovrascrivi) sovrascrivi=1 ;;
         --torna) modo=torna ;;
-        -h|--help) sed -n '3,16s/^# \{0,1\}//p' "$0"; exit 0 ;;
+        -h|--help) sed -n '3,17s/^# \{0,1\}//p' "$0"; exit 0 ;;
         *) errore "opzione sconosciuta: $a (--help)" ;;
     esac
 done
 command -v pacman >/dev/null || errore "serve pacman: i pacchetti sono per Arch e derivate"
 if [ "$(id -u)" = 0 ]; then SUDO=(); else SUDO=(sudo); fi
 COMPONENTI=(corewm-common corewm corewm-file corewm-cal corewm-zettel corewm-project corewm-edit corewm-view corewm-seraph corewm-suite)
+OPTIONAL=corewm-optional   # tutte le dipendenze facoltative: solo se chiesto o già installato
 installati=()
-for c in "${COMPONENTI[@]}"; do
+for c in "${COMPONENTI[@]}" "$OPTIONAL"; do
     # -Qq trova anche chi "fornisce" il nome: conta solo il pacchetto stesso
     if [ "$(pacman -Qq "$c" 2>/dev/null || true)" = "$c" ]; then installati+=("$c"); fi
 done
@@ -45,6 +48,9 @@ sha256sum --quiet -c SHA256SUMS || errore "pacchetti rovinati: scaricare di nuov
 scelti=("${installati[@]}")
 if [ "$tutto" = 1 ]; then scelti=("${COMPONENTI[@]}")
 elif [ ${#scelti[@]} -eq 0 ]; then scelti=(corewm-common corewm corewm-file corewm-edit corewm-view); fi
+if [ "$facoltativi" = 1 ] || [[ " ${installati[*]} " == *" $OPTIONAL "* ]]; then
+    if [[ " ${scelti[*]} " != *" $OPTIONAL "* ]]; then scelti+=("$OPTIONAL"); fi
+fi
 file=()
 for c in "${scelti[@]}"; do
     f=$(compgen -G "$c-[0-9]*.pkg.tar.zst" | head -1 || true)

@@ -1,0 +1,99 @@
+# pacchetti/corewm-optional.yaml — Core:WM — Guido Cauli <guido.cauli@gmail.com>
+# nfpm: pacchetti/componi.sh (solo Arch)
+# Metapacchetto: pacman elenca le dipendenze facoltative ma non le installa;
+# questo le chiede tutte insieme. Su Debian e Fedora non serve: apt e dnf
+# installano da soli i pacchetti raccomandati.
+# componi.sh controlla che ogni facoltativo degli altri .yaml sia anche qui.
+# Niente nomi di AUR: pacman non installerebbe il pacchetto.
+name: corewm-optional
+arch: all
+platform: linux
+version: ${VERSIONE}
+release: 1
+section: metapackages
+priority: optional
+maintainer: Guido Cauli <guido.cauli@gmail.com>
+vendor: Guido Cauli
+homepage: https://github.com/guidocauli/corewm
+license: GPL-3.0-only
+description: |
+  All the optional dependencies of Core:WM and its apps in one package
+overrides:
+  archlinux:
+    depends:
+      # pulse-native-provider: pipewire-pulse (che porta wireplumber) o
+      # pulseaudio, quello già in uso. I due sono in conflitto fra loro
+      # desktop
+      - pulse-native-provider
+      - foot
+      - wl-clipboard
+      - cliphist
+      - swayidle
+      - grim
+      - xdg-utils
+      - xdg-user-dirs
+      - btop
+      - xdg-desktop-portal-wlr
+      - xdg-desktop-portal-gtk
+      - glib2
+      - dconf
+      - openssh
+      - iputils
+      - libnotify
+      - libpulse
+      - wlr-randr
+      - udisks2
+      - polkit
+      - networkmanager
+      - bluez
+      - bluez-utils
+      - shadow
+      - systemd
+      - cups
+      - sane
+      - pass
+      - gnome-keyring
+      - restic
+      - at-spi2-core
+      - pacman-contrib
+      - xwayland-satellite
+      - wf-recorder
+      - ffmpeg
+      - zbar
+      - qrencode
+      - nmap
+      - arp-scan
+      - alsa-utils
+      - flatpak
+      - networkmanager-openvpn
+      - sane-airscan
+      - cups-pdf
+      - keepassxc
+      - rclone
+      - orca
+      # Core:File
+      - sshfs
+      - acl
+      - poppler
+      - gnupg
+      - pinentry
+      - 7zip
+      - xz
+      - zstd
+      - bzip2
+      - gvfs-smb
+      - gvfs-nfs
+      - cifs-utils
+      - nfs-utils
+      - open-iscsi
+      - dosfstools
+      - exfatprogs
+      - ntfs-3g
+      - e2fsprogs
+      - btrfs-progs
+      - xfsprogs
+      - f2fs-tools
+      # Core:view
+      - qpdf
+      - perl-image-exiftool
+      - libheif
