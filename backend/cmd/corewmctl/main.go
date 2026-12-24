@@ -47,7 +47,8 @@ import (
 	"corewm/internal/themes"
 )
 
-const version = "2026.12.20"
+// (make pacchetti-test ci mette la versione di prova)
+var version = "2026.12.20"
 
 const credits = "Guido Cauli <guido.cauli@gmail.com>"
 

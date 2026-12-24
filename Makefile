@@ -1,5 +1,15 @@
 # Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 VERSIONE  := 2026.12.20
+# make pacchetti-test TEST=N: la prossima versione, in prova (2026.12.21-testN);
+# BASE= per un'altra. Nei pacchetti Arch il trattino non si può usare e
+# 2026.12.21testN sta tra 2026.12.20 e 2026.12.21: si installa sopra la
+# versione pubblicata e la prossima release la sostituisce da sé.
+PUBBLICATA := $(VERSIONE)
+ifneq ($(TEST),)
+BASE      ?= $(shell echo $(PUBBLICATA) | awk -F. '{ print $$1 "." $$2 "." $$3 + 1 }')
+VERSIONE  := $(BASE)-test$(TEST)
+export COREWM_VERSIONE := $(VERSIONE)
+endif
 PREFIX    ?= $(HOME)/.local
 CONFIG    ?= $(HOME)/.config
 SHELLDIR  := $(CONFIG)/quickshell/corewm
@@ -36,7 +46,7 @@ CAL_LDFLAGS := -X corewm/internal/cal.GoogleClientID=$(COREWM_GOOGLE_CLIENT_ID) 
 # mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
 export GOTOOLCHAIN ?= auto
 
-.PHONY: all build test test-shell prova-edit install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files edit-files view-files monarch-files inti-files scegli-files handy-files dist dist-bin pacchetti repo clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
+.PHONY: all build test test-shell prova-edit install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files edit-files view-files monarch-files inti-files scegli-files handy-files dist dist-bin pacchetti pacchetti-test repo clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
 
 all: build
 
@@ -46,7 +56,7 @@ PRECOMPILATO := $(wildcard bin/.precompilato)
 
 ifeq ($(PRECOMPILATO),)
 build:
-	cd backend && go build -trimpath -ldflags "-s -w" -o ../bin/corewmctl ./cmd/corewmctl
+	cd backend && go build -trimpath -ldflags "-s -w -X main.version=$(VERSIONE)" -o ../bin/corewmctl ./cmd/corewmctl
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-index ./cmd/corewm-index
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE) $(CAL_LDFLAGS)" -o ../bin/corewm-cal ./cmd/corewm-cal
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-zk ./cmd/corewm-zk
@@ -482,6 +492,14 @@ dist-bin: build comp
 # in dist/pacchetti/ (serve nfpm; vedi pacchetti/componi.sh)
 pacchetti: build comp
 	bash pacchetti/componi.sh $(ARCH)
+
+# pacchetti Arch di prova, in un archivio con lo script che li installa:
+# dist/corewm-VERSIONE-testN-arch-x86_64.tar.gz (vedi pacchetti/test/)
+pacchetti-test:
+	@case "$(TEST)" in ''|*[!0-9]*) echo "make pacchetti-test TEST=N (un numero)"; exit 1;; esac
+	CGO_ENABLED=0 $(MAKE) build comp PREFIX=/usr
+	bash pacchetti/componi.sh $(ARCH) archlinux
+	bash pacchetti/test/archivio.sh $(ARCH)
 
 # il repository firmato (APT, DNF, pacman) in dist/repo, con Morrigan e
 # ptscry dalle loro release: serve la chiave privata (COREWM_REPO_KEY o

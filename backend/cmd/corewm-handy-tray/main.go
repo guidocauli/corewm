@@ -344,7 +344,8 @@ func temaIcone() string {
 	if d := os.Getenv("COREWM_HANDY_ICONS"); d != "" {
 		return d
 	}
-	if cartellaIcone != "" {
+	// nei pacchetti può esserci quella della macchina che ha compilato
+	if fi, err := os.Stat(cartellaIcone); err == nil && fi.IsDir() {
 		return cartellaIcone
 	}
 	return filepath.Join(filepath.Dir(seStesso()), "..", "share", "icons")

@@ -23,7 +23,14 @@ cd "$(dirname "$0")/.."
 
 ARCH="${1:-$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')}"
 FORMATI="${2:-deb,rpm,archlinux}"
-VERSIONE="$(sed -n 's/^VERSIONE *:= *//p' Makefile)"
+# i programmi dicono 2026.12.21-test1, il pacchetto Arch 2026.12.21test1 (make
+# pacchetti-test passa COREWM_VERSIONE)
+VERSIONE_APP="${COREWM_VERSIONE:-$(sed -n 's/^VERSIONE *:= *\([0-9]\)/\1/p' Makefile | head -1)}"
+VERSIONE="$VERSIONE_APP"
+if [[ "$VERSIONE" == *-test* ]]; then
+    [ "$FORMATI" = archlinux ] || { echo "le versioni di prova sono solo per Arch" >&2; exit 1; }
+    VERSIONE="${VERSIONE/-test/test}"
+fi
 NFPM="${NFPM:-$(command -v nfpm || echo "$HOME/go/bin/nfpm")}"
 STAGE="dist/stage"
 OUT="dist/pacchetti"
@@ -36,7 +43,7 @@ done
 rm -rf "$STAGE" "$OUT"
 mkdir -p "$OUT"
 radice() { echo "$STAGE/$1"; }
-m() { make -s --no-print-directory "$@" PREFIX=/usr >/dev/null; }
+m() { make -s --no-print-directory "$@" PREFIX=/usr VERSIONE="$VERSIONE_APP" >/dev/null; }
 
 # corewm-common
 R=$(radice corewm-common)
@@ -59,7 +66,7 @@ install -m644 shell/*.qml shell/*.js "$R/etc/xdg/quickshell/corewm/"
 install -m644 shell/icone/LEGGIMI.md "$R/etc/xdg/quickshell/corewm/icone/"
 for f in shell/icone/*.svg shell/icone/*.png; do [ -e "$f" ] && install -m644 "$f" "$R/etc/xdg/quickshell/corewm/icone/"; done
 install -m644 shell/sfondi/* "$R/etc/xdg/quickshell/corewm/sfondi/"
-sed 's|@CTL@|/usr/bin/corewmctl|; s|@VERSIONE@|'"$VERSIONE"'|' apri/core-open > "$R/usr/bin/core-open"
+sed 's|@CTL@|/usr/bin/corewmctl|; s|@VERSIONE@|'"$VERSIONE_APP"'|' apri/core-open > "$R/usr/bin/core-open"
 chmod 755 "$R/usr/bin/core-open"
 install -d "$R/usr/share/corewm/bin"
 sed 's|@COREOPEN@|/usr/bin/core-open|' apri/xdg-open > "$R/usr/share/corewm/bin/xdg-open"

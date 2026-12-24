@@ -369,7 +369,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
         return v;
     }
     match cmd {
-        "version" => json!({ "ok": true, "program": "corewm-ion", "version": env!("CARGO_PKG_VERSION") }),
+        "version" => json!({ "ok": true, "program": "corewm-ion", "version": crate::VERSIONE }),
         "workspaces" => json!({ "ok": true, "workspaces": spazi(st) }),
         "lock" => json!({
             "ok": true,
@@ -500,7 +500,7 @@ fn esegui(st: &mut CoreWm, r: &Value) -> Value {
         },
         "reload" => {
             let aggiornato = st.ricarica_tutto();
-            json!({ "ok": true, "ion_updated": aggiornato, "version": env!("CARGO_PKG_VERSION") })
+            json!({ "ok": true, "ion_updated": aggiornato, "version": crate::VERSIONE })
         }
         // miniatura di una finestra in PNG (anteprime dei task): si disegna al
         // prossimo fotogramma; il file compare quando è pronto

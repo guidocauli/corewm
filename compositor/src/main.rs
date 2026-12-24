@@ -39,7 +39,11 @@ use smithay::reexports::{
 
 use state::{CoreWm, Modificatore};
 
-const VERSIONE: &str = env!("CARGO_PKG_VERSION");
+// COREWM_VERSIONE: la versione dei pacchetti di prova (make pacchetti-test)
+pub const VERSIONE: &str = match option_env!("COREWM_VERSIONE") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
 const CREDITI: &str = "Guido Cauli <guido.cauli@gmail.com>";
 
 /// Variabile d'ambiente con il nome inglese, o quello italiano delle
