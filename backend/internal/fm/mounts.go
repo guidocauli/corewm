@@ -11,7 +11,10 @@
 //	fuse            un comando FUSE qualsiasi (rclone mount, s3fs…) con
 //	                {point} al posto del punto di montaggio
 //
-// Le password non si salvano mai: si chiedono al montaggio.
+//	iscsi           un volume a blocchi (open-iscsi), sempre di sistema
+//
+// Le password non stanno mai in mounts.toml: si chiedono al montaggio o
+// stanno nel portachiavi della sessione (save_password).
 
 package fm
 
@@ -27,6 +30,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -51,10 +55,26 @@ type NetMount struct {
 	// IdentityFile (sftp): la chiave privata da usare, solo quella
 	// (IdentitiesOnly); "" = chiavi di default, agente e ~/.ssh/config
 	IdentityFile string `toml:"identity_file,omitempty" json:"identity_file"`
+	// Auto: "" a mano, "login" all'accesso (nella sessione), "boot"
+	// all'avvio del sistema (unità di systemd, per tutti gli utenti: avvio.go)
+	Auto string `toml:"auto,omitempty" json:"auto"`
+	// SavePassword: la password sta nel portachiavi della sessione
+	SavePassword bool `toml:"save_password,omitempty" json:"save_password"`
+	// Temporary: "solo per ora", si toglie smontandolo
+	Temporary bool `toml:"temporary,omitempty" json:"temporary"`
+	// Per i montaggi di sistema: cartella ("" = /mnt/NOME), sola lettura,
+	// opzioni in più, attesa senza limiti se il server sparisce
+	Point    string `toml:"point,omitempty" json:"point"`
+	ReadOnly bool   `toml:"read_only,omitempty" json:"read_only"`
+	Options  string `toml:"options,omitempty" json:"options"`
+	Wait     bool   `toml:"wait,omitempty" json:"wait"`
+	// iSCSI: il target (IQN) e l'UUID del file system da montare
+	Target string `toml:"target,omitempty" json:"target"`
+	Volume string `toml:"volume,omitempty" json:"volume"`
 }
 
 // MountTypes sono i tipi ammessi.
-var MountTypes = []string{"sftp", "smb", "nfs", "ftp", "webdav", "webdavs", "fuse"}
+var MountTypes = []string{"sftp", "smb", "nfs", "ftp", "webdav", "webdavs", "fuse", "iscsi"}
 
 var mountName = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} ._@-]{0,63}$`)
 
@@ -84,7 +104,7 @@ func SaveMounts(file string, l []NetMount) error {
 	}
 	sort.Slice(l, func(i, j int) bool { return strings.ToLower(l[i].Name) < strings.ToLower(l[j].Name) })
 	var b bytes.Buffer
-	b.WriteString("# Core:File — montaggi salvati (Guido Cauli <guido.cauli@gmail.com>)\n# Le password non si salvano: si chiedono al montaggio.\n\n")
+	b.WriteString("# Core:File — montaggi salvati (Guido Cauli <guido.cauli@gmail.com>)\n# Le password non stanno qui: si chiedono al montaggio o sono nel portachiavi.\n\n")
 	if err := toml.NewEncoder(&b).Encode(mountFile{NetMount: l}); err != nil {
 		return err
 	}
@@ -121,6 +141,10 @@ func (m *NetMount) Validate() error {
 		return i18n.Errorf("port out of range")
 	}
 	m.IdentityFile = strings.TrimSpace(m.IdentityFile)
+	m.Point, m.Options, m.Target, m.Volume = strings.TrimSpace(m.Point), strings.TrimSpace(m.Options), strings.TrimSpace(m.Target), strings.TrimSpace(m.Volume)
+	if err := m.controllaAuto(); err != nil {
+		return err
+	}
 	if strings.ContainsAny(m.Address+m.User+m.Domain+m.Path+m.IdentityFile, "\n\r") {
 		return i18n.Errorf("fields must be on one line")
 	}
@@ -151,6 +175,18 @@ func (m *NetMount) Validate() error {
 	if m.Address == "" || strings.ContainsAny(m.Address, " /@") {
 		return i18n.Errorf("address: a host name or IP, without user or path")
 	}
+	if strings.HasPrefix(m.Address, "-") || strings.HasPrefix(m.User, "-") {
+		return i18n.Errorf("address: a host name or IP, without user or path")
+	}
+	if m.Type == "iscsi" {
+		m.Path, m.AskPassword, m.SavePassword = "", false, false
+		if !iqn.MatchString(m.Target) {
+			return i18n.Errorf("iscsi: invalid target name: %s", m.Target)
+		}
+		if !uuidFS.MatchString(m.Volume) {
+			return i18n.Errorf("iscsi: choose the target and the volume")
+		}
+	}
 	if m.Type == "smb" && strings.Trim(m.Path, "/") == "" {
 		return i18n.Errorf("smb: the share name is required (path)")
 	}
@@ -162,6 +198,42 @@ func (m *NetMount) Validate() error {
 	}
 	if m.Type != "smb" {
 		m.Domain = ""
+	}
+	return nil
+}
+
+// controllaAuto: ricollegamento e opzioni di sistema
+func (m *NetMount) controllaAuto() error {
+	if m.Auto != "" && m.Auto != "login" && m.Auto != "boot" {
+		return i18n.Errorf("reconnection: empty, login or boot")
+	}
+	if m.Type != "iscsi" {
+		m.Target, m.Volume = "", ""
+	} else if m.Auto == "login" {
+		m.Auto = "boot"
+	}
+	if m.Auto == "boot" && m.Type != "smb" && m.Type != "nfs" && m.Type != "iscsi" {
+		return i18n.Errorf("%s: connection at system startup is available for SMB, NFS and iSCSI", m.Type)
+	}
+	if m.Type == "nfs" || m.Type == "fuse" {
+		m.SavePassword = false
+	}
+	if !m.Sistema() {
+		m.Point, m.ReadOnly, m.Options, m.Wait = "", false, "", false
+		if m.Auto == "login" && m.AskPassword && !m.SavePassword {
+			return i18n.Errorf("to reconnect at login the password must be saved in the keyring")
+		}
+	} else {
+		m.AskPassword, m.SavePassword, m.Temporary = false, false, false
+		if err := controllaPunto(m.Punto()); err != nil {
+			return err
+		}
+		if err := controllaOpzioni(m.Options); err != nil {
+			return err
+		}
+	}
+	if m.Auto != "" {
+		m.Temporary = false
 	}
 	return nil
 }
@@ -183,7 +255,7 @@ func (m NetMount) URI() string {
 }
 
 // gvfs: i tipi montati da GVfs
-func (m NetMount) gvfs() bool { return m.Type != "sftp" && m.Type != "fuse" }
+func (m NetMount) gvfs() bool { return m.Type != "sftp" && m.Type != "fuse" && !m.Sistema() }
 
 // MountPoint: dove montano sshfs e i comandi FUSE.
 func MountPoint(name string) string {
@@ -194,6 +266,13 @@ func MountPoint(name string) string {
 	return filepath.Join(d, "corewm", "mounts", name)
 }
 
+// gio con i testi in inglese: si leggono, e tradotti cambiano
+func gio(ctx context.Context, args ...string) *exec.Cmd {
+	c := exec.CommandContext(ctx, "gio", args...)
+	c.Env = append(os.Environ(), "LC_ALL=C.UTF-8", "LANGUAGE=")
+	return c
+}
+
 // gvfsMounts: radici dei montaggi GVfs attivi (gio mount -l), con lo schema.
 func gvfsMounts() []string {
 	if _, err := exec.LookPath("gio"); err != nil {
@@ -201,17 +280,14 @@ func gvfsMounts() []string {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "gio", "mount", "-l").Output()
+	out, err := gio(ctx, "mount", "-l").Output()
 	if err != nil {
 		return nil
 	}
 	var l []string
 	for _, r := range strings.Split(string(out), "\n") {
-		// "NetMount(0): media su nas -> smb://nas/media/"
-		if !strings.HasPrefix(strings.TrimSpace(r), "NetMount(") {
-			continue
-		}
-		if _, u, ok := strings.Cut(r, " -> "); ok {
+		// "Mount(0): media su nas -> smb://nas/media/"
+		if _, u, ok := strings.Cut(r, " -> "); ok && strings.Contains(u, "://") {
 			l = append(l, strings.TrimSpace(u))
 		}
 	}
@@ -236,6 +312,9 @@ func underRoot(uri, root string) bool {
 
 // Mounted dice se il montaggio è attivo e dove.
 func (m NetMount) Mounted(roots []string) (bool, string) {
+	if m.Sistema() {
+		return mounted(m.Punto()), m.Punto()
+	}
 	if !m.gvfs() {
 		p := MountPoint(m.Name)
 		return mounted(p), p
@@ -249,8 +328,42 @@ func (m NetMount) Mounted(roots []string) (bool, string) {
 }
 
 // localPath: la cartella locale di un URI GVfs (gio info → "local path:").
+// memoriaPunti: le cartelle dei volumi GVfs montati. Il percorso si chiede a gio
+// una volta per montaggio e in disparte: un server muto non ferma l'elenco.
+type memoriaPunti struct {
+	sync.Mutex
+	punti  map[string]string
+	chiede map[string]bool
+}
+
+var puntiGVfs = memoriaPunti{punti: map[string]string{}, chiede: map[string]bool{}}
+
+// leggi: la cartella di uri, o "" se non è montato o non si sa ancora.
+func (m *memoriaPunti) leggi(uri string, montato bool) string {
+	m.Lock()
+	defer m.Unlock()
+	if !montato {
+		delete(m.punti, uri)
+		return ""
+	}
+	p, c := m.punti[uri]
+	if !c && !m.chiede[uri] {
+		m.chiede[uri] = true
+		go func() {
+			p, _ := localPath(uri)
+			m.Lock()
+			m.punti[uri] = p
+			delete(m.chiede, uri)
+			m.Unlock()
+		}()
+	}
+	return p
+}
+
 func localPath(uri string) (string, error) {
-	out, err := exec.Command("gio", "info", "-a", "standard::name", uri).CombinedOutput()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	out, err := gio(ctx, "info", "-a", "standard::name", uri).CombinedOutput()
 	if err != nil {
 		return "", errors.New(strings.TrimSpace(string(out)))
 	}
@@ -264,18 +377,58 @@ func localPath(uri string) (string, error) {
 
 // gioAnswers: le risposte alle domande di gio mount (utente, dominio, password).
 func gioAnswers(m NetMount, password string) string {
+	// l'utente sta già nell'URI: gio lo chiede solo se manca (e lì una riga
+	// vuota lascia la sua proposta)
+	u := ""
+	if m.User == "" {
+		u = "\n"
+	}
 	switch m.Type {
 	case "smb":
-		return m.User + "\n" + m.Domain + "\n" + password + "\n"
+		return u + m.Domain + "\n" + password + "\n"
 	case "ftp", "webdav", "webdavs":
-		return m.User + "\n" + password + "\n"
+		return u + password + "\n"
 	}
 	return ""
+}
+
+// erroreGio: il motivo, senza le domande e gli avvisi di GVfs; l'accesso
+// negato si dice con parole sue (gio ripete solo la domanda)
+func erroreGio(out string, err error) error {
+	domande, motivo := 0, ""
+	for _, r := range strings.Split(out, "\n") {
+		r = strings.TrimSpace(r)
+		if strings.HasPrefix(r, "Authentication Required") {
+			domande++
+		}
+		if i := strings.Index(r, "gio: "); i >= 0 {
+			motivo = r[i+5:]
+			// "smb://…/: Failed to mount…": l'indirizzo c'è già nel nome
+			if _, dopo, ok := strings.Cut(motivo, "/: "); ok {
+				motivo = dopo
+			}
+		}
+	}
+	if domande > 1 || strings.Contains(motivo, "Permission denied") {
+		return i18n.Errorf("access denied: wrong user or password")
+	}
+	if strings.Contains(motivo, "doesn’t implement mount") || strings.Contains(motivo, "doesn't implement mount") || strings.Contains(motivo, "not supported") {
+		return i18n.Errorf("GVfs cannot open this kind of address: install its module (gvfs-smb, gvfs-nfs; gvfs-backends on Debian) and log in again")
+	}
+	if motivo != "" {
+		return errors.New(motivo)
+	}
+	if s := strings.TrimSpace(out); s != "" {
+		return errors.New(ultimaRiga(s, err))
+	}
+	return err
 }
 
 // DoMount monta (se serve) e dà la cartella locale.
 func (m NetMount) DoMount(password string) (string, error) {
 	switch {
+	case m.Sistema():
+		return m.montaSistema()
 	case m.gvfs():
 		if _, err := exec.LookPath("gio"); err != nil {
 			return "", i18n.Errorf("gio is not installed (package glib2 / libglib2.0-bin and gvfs)")
@@ -284,14 +437,13 @@ func (m NetMount) DoMount(password string) (string, error) {
 		if ok, _ := m.Mounted(gvfsMounts()); !ok {
 			ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 			defer cancel()
-			c := exec.CommandContext(ctx, "gio", "mount", uri)
+			c := gio(ctx, "mount", uri)
 			c.Stdin = strings.NewReader(gioAnswers(m, password))
 			if out, err := c.CombinedOutput(); err != nil {
-				msg := strings.TrimSpace(string(out))
-				if msg == "" {
-					msg = err.Error()
+				if ctx.Err() != nil {
+					return "", i18n.Errorf("timed out connecting to %s", m.Address)
 				}
-				return "", errors.New(msg)
+				return "", erroreGio(string(out), err)
 			}
 		}
 		return localPath(uri)
@@ -410,10 +562,15 @@ func (m NetMount) DoMount(password string) (string, error) {
 
 // DoUnmount smonta.
 func (m NetMount) DoUnmount() error {
+	if m.Sistema() {
+		return m.smontaSistema()
+	}
 	if m.gvfs() {
-		out, err := exec.Command("gio", "mount", "-u", m.URI()).CombinedOutput()
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		out, err := gio(ctx, "mount", "-u", m.URI()).CombinedOutput()
 		if err != nil {
-			return errors.New(strings.TrimSpace(string(out)))
+			return erroreGio(string(out), err)
 		}
 		return nil
 	}

@@ -8,6 +8,8 @@
 //   "PERCORSO[|modo]"                      immagine; modo fill (predefinito),
 //                                          fit, stretch, center, tile
 //   "CARTELLA/[|modo][|every=MIN][|shuffle]"  immagini della cartella a turno
+//   "neon:TRAMA[|cell=N][|seed=N][|glow=N]"  trama a esagoni con i colori del
+//                                          tema (network, cells, horizon, nodes)
 //   "theme"                                solo il colore di fondo del tema
 //   "default"                              lo sfondo di serie (anche se "all" dice altro)
 // Senza voce c'è lo sfondo di serie (sfondi/corewm-griglia.png, affiancato).
@@ -20,6 +22,7 @@ import QtQuick
 import QtQuick.Shapes
 import Qt.labs.folderlistmodel
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 
 PanelWindow {
@@ -35,9 +38,28 @@ PanelWindow {
     }
     readonly property bool tinta: voce.indexOf("#") === 0
     readonly property bool sfumata: voce.indexOf("gradient:") === 0
+    // al neon: la disegna corewmctl wallpaper alla misura dello schermo, con i
+    // colori del tema; se cambiano, un altro disegno prende il posto di questo
+    readonly property bool neon: voce.indexOf("neon:") === 0
+    property string disegnato: ""
+    readonly property string richiesta: neon && width > 0 && height > 0
+        ? [voce, "--size", Math.round(width * modelData.devicePixelRatio) + "x" + Math.round(height * modelData.devicePixelRatio),
+           "--colors", [Core.c.background, Core.c.panel, Core.c.inactive_line, Core.c.accent, Core.c.critical].join(",")].join("\n") : ""
+    // la misura arriva in più passi all'avvio: si aspetta che stia ferma
+    onRichiestaChanged: if (neon) attesaNeon.restart(); else disegnato = ""
+    Timer {
+        id: attesaNeon
+        interval: 120
+        onTriggered: { procNeon.running = false; procNeon.command = [Core.ctl, "wallpaper"].concat(sfondo.richiesta.split("\n")); procNeon.running = true }
+    }
+    Process {
+        id: procNeon
+        stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (p && sfondo.neon) sfondo.disegnato = p } }
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("corewm: sfondo:", text.trim()) }
+    }
     readonly property var parti: voce.split("|")
     readonly property string base: {
-        if (!voce || tinta || sfumata) return ""
+        if (!voce || tinta || sfumata || neon) return ""
         let p = parti[0]
         if (p.indexOf("~/") === 0) p = (Quickshell.env("HOME") || "") + p.slice(1)
         return p.replace(/^file:\/\//, "")
@@ -126,7 +148,7 @@ PanelWindow {
         onTriggered: sfondo.prossima(false)
     }
 
-    readonly property string percorso: cartella ? corrente : (base ? "file://" + base : "")
+    readonly property string percorso: neon ? (disegnato ? "file://" + disegnato : "") : cartella ? corrente : (base ? "file://" + base : "")
 
     // due immagini: la nuova si carica in quella libera, compare sopra la
     // vecchia (in dissolvenza) e poi la vecchia si libera

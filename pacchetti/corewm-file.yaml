@@ -15,7 +15,8 @@ description: |
   Core:File, the file manager of Core:WM: one or two panes, SFTP/sshfs
   hosts, copy queue, trash, preview, search, permissions, ACL, archives,
   OpenPGP, disks and mounts (mount, unmount, eject and format removable
-  drives). Also works without the Core:WM desktop.
+  drives), network volumes (SMB, NFS, SFTP, iSCSI) reconnected at login or
+  mounted at boot without blocking it. Also works without the Core:WM desktop.
 contents:
   - src: dist/stage/corewm-file
     dst: /
@@ -41,6 +42,10 @@ overrides:
       - "bzip2"
       - "gvfs-backends"
       - "gvfs-fuse"
+      - "cifs-utils"
+      - "open-iscsi"
+      - "pkexec"
+      - "gnome-keyring"
       - "udisks2"
       - "util-linux"
       - "openssh-client"
@@ -51,6 +56,10 @@ overrides:
       - "btrfs-progs"
       - "xfsprogs"
       - "f2fs-tools"
+    suggests:
+      # montaggi NFS di sistema. Solo suggerito: porta con sé rpcbind, un
+      # servizio in ascolto sulla rete (gli NFS «al volo» passano da GVfs)
+      - "nfs-common"
   rpm:
     depends:
       - corewm-common = ${VERSIONE}-1
@@ -70,6 +79,11 @@ overrides:
       - "gvfs-smb"
       - "gvfs-nfs"
       - "gvfs-fuse"
+      - "cifs-utils"
+      - "nfs-utils"
+      - "iscsi-initiator-utils"
+      - "polkit"
+      - "gnome-keyring"
       - "udisks2"
       - "util-linux"
       - "openssh-clients"
@@ -97,6 +111,11 @@ overrides:
       - "bzip2: tar.bz2"
       - "gvfs-smb: SMB mounts"
       - "gvfs-nfs: NFS mounts"
+      - "cifs-utils: SMB mounts at boot (system mounts)"
+      - "nfs-utils: NFS mounts at boot (system mounts)"
+      - "open-iscsi: iSCSI volumes"
+      - "polkit: system mounts"
+      - "gnome-keyring: saved passwords of the network mounts"
       - "udisks2: disks without root"
       - "dosfstools: format FAT32"
       - "exfatprogs: format exFAT"

@@ -336,7 +336,7 @@ Singleton {
     }
     // voce di [wallpapers] → { tipo, colore, da, a, angolo, percorso, modo, ogni, aCaso }
     function leggiSfondo(v) {
-        const o = { tipo: "serie", colore: "#000000", da: "#000000", a: "#19f0ff", angolo: 0, percorso: "", modo: "fill", ogni: 30, aCaso: false }
+        const o = { tipo: "serie", colore: "#000000", da: "#000000", a: "#19f0ff", angolo: 0, percorso: "", modo: "fill", ogni: 30, aCaso: false, trama: "network", cella: 46, seme: 1, luce: 100 }
         v = String(v || "")
         const nomi = { riempi: "fill", adatta: "fit", estendi: "stretch", centra: "center", affianca: "tile" }
         if (!v) return o
@@ -346,6 +346,18 @@ Singleton {
         if (v.indexOf("gradient:") === 0) {
             const p = v.slice(9).split(",")
             o.tipo = "sfumatura"; o.da = p[0] || o.da; o.a = p[1] || o.a; o.angolo = Number(p[2] || 0)
+            return o
+        }
+        if (v.indexOf("neon:") === 0) {
+            const p = v.slice(5).split("|")
+            o.tipo = "neon"; o.trama = p[0]
+            for (const x of p.slice(1)) {
+                const n = Number(x.split("=")[1])
+                if (isNaN(n)) continue
+                if (x.indexOf("cell=") === 0) o.cella = n
+                else if (x.indexOf("seed=") === 0) o.seme = n
+                else if (x.indexOf("glow=") === 0) o.luce = n
+            }
             return o
         }
         const parti = v.split("|")
@@ -359,12 +371,19 @@ Singleton {
         }
         return o
     }
+    function voceNeon(t, cella, seme, luce) {
+        return "neon:" + t + (Math.round(cella) !== 46 ? "|cell=" + Math.round(cella) : "") + (Math.round(seme) !== 1 ? "|seed=" + Math.round(seme) : "")
+            + (Math.round(luce) !== 100 ? "|glow=" + Math.round(luce) : "")
+    }
+    // le trame al neon: identificativo e nome
+    readonly property var trameNeon: ["cells", "network", "nodes", "horizon"]
     // per un monitor lo sfondo di serie va scritto ("default"): la voce vuota
     // vorrebbe dire "come tutti i monitor"
     function scriviSfondo(o, monitor) {
         switch (o.tipo) {
         case "serie": return monitor && monitor !== "all" ? "default" : ""
         case "tema": return "theme"
+        case "neon": return voceNeon(o.trama, o.cella, o.seme, o.luce)
         case "tinta": return o.colore
         case "sfumatura": return "gradient:" + o.da + "," + o.a + (o.angolo ? "," + Math.round(o.angolo) : "")
         case "immagine": return o.percorso + (o.modo !== "fill" ? "|" + o.modo : "")

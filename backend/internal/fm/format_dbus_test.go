@@ -27,6 +27,15 @@ func (u *udisksFinto) annota(s string) {
 	u.mu.Unlock()
 }
 
+// prendi: le chiamate arrivate finora, e si riparte da zero.
+func (u *udisksFinto) prendi() []string {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	l := u.chiamate
+	u.chiamate = nil
+	return l
+}
+
 func opzioni(m map[string]dbus.Variant) string {
 	out := []string{}
 	for _, k := range []string{"label", "take-ownership", "update-partition-type"} {
@@ -106,11 +115,11 @@ func TestFormatDBus(t *testing.T) {
 
 	prova := func(dev string, spec FormatSpec, attese ...string) {
 		t.Helper()
-		u.chiamate = nil
+		u.prendi()
 		if err := FormatDevice(p, dev, spec); err != nil {
 			t.Fatalf("%s: %v", dev, err)
 		}
-		if got := strings.Join(u.chiamate, " | "); got != strings.Join(attese, " | ") {
+		if got := strings.Join(u.prendi(), " | "); got != strings.Join(attese, " | ") {
 			t.Fatalf("%s:\n%s\n%s", dev, got, strings.Join(attese, " | "))
 		}
 	}
@@ -126,14 +135,16 @@ func TestFormatDBus(t *testing.T) {
 		"resolve /dev/sdc", "format ntfs label=Film")
 
 	// autorizzazione negata da polkit
+	u.mu.Lock()
 	u.nega = true
+	u.mu.Unlock()
 	if err := FormatDevice(p, "/dev/sdb1", FormatSpec{FS: "vfat"}); err == nil || !strings.Contains(err.Error(), "not authorized") {
 		t.Fatalf("negata: %v", err)
 	}
 	// strumento mancante: errore con il pacchetto, prima di udisks
 	findTool = func(string) bool { return false }
-	u.chiamate = nil
-	if err := FormatDevice(p, "/dev/sdb1", FormatSpec{FS: "f2fs"}); err == nil || !strings.Contains(err.Error(), "f2fs-tools") || len(u.chiamate) > 0 {
-		t.Fatalf("mancante: %v %v", err, u.chiamate)
+	u.prendi()
+	if err := FormatDevice(p, "/dev/sdb1", FormatSpec{FS: "f2fs"}); err == nil || !strings.Contains(err.Error(), "f2fs-tools") || len(u.prendi()) > 0 {
+		t.Fatalf("mancante: %v %v", err, "udisks chiamato")
 	}
 }

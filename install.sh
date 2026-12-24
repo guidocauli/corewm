@@ -254,6 +254,9 @@ libexec:gvfsd|gvfs|gvfs|gvfs|0
 libexec:gvfsd-fuse|gvfs|gvfs-fuse|gvfs-fuse|0
 libexec:gvfsd-smb|gvfs-smb|gvfs-backends|gvfs-smb|0
 libexec:gvfsd-nfs|gvfs-nfs|gvfs-backends|gvfs-nfs|0
+mount.cifs|cifs-utils|cifs-utils|cifs-utils|0
+mount.nfs|nfs-utils||nfs-utils|0
+iscsiadm|open-iscsi|open-iscsi|iscsi-initiator-utils|0
 pdftoppm|poppler|poppler-utils|poppler-utils|0
 wf-recorder|wf-recorder|wf-recorder|wf-recorder|0
 ffmpeg|ffmpeg|ffmpeg|ffmpeg-free|0

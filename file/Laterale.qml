@@ -230,10 +230,10 @@ Smussato {
                             Text {
                                 id: tipoVoce
                                 anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
-                                text: voce.modelData.kind === "mount" ? voce.modelData.mount.type.toUpperCase()
+                                text: voce.modelData.kind === "mount" ? (voce.modelData.mount.failed ? "! " : voce.modelData.mount.auto ? "↻ " : "") + voce.modelData.mount.type.toUpperCase()
                                     : voce.modelData.kind === "host" ? "SFTP"
                                     : voce.modelData.kind === "removable" ? voce.modelData.dev.fs.toUpperCase() : ""
-                                color: Core.c.dim_text
+                                color: voce.modelData.kind === "mount" && voce.modelData.mount.failed ? Core.c.maintenance : Core.c.dim_text
                                 font.family: Core.car(9, "text"); font.pixelSize: Core.px(9, "text"); font.hintingPreference: Core.nitido(9, "text"); font.letterSpacing: Core.passo(9, "text")
                             }
                             Rectangle {

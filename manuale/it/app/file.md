@@ -39,10 +39,38 @@ Le *Opzioni* (stile Thunar) scelgono vista, misura delle icone, colonne visibili
 Nella barra laterale il gruppo *Host* ha gli host SFTP dell'inventario di Core:WM e i montaggi salvati.
 
 - **Host SFTP**: le stesse chiavi, porta, host di passaggio e opzioni SSH del terminale. Dal menu dell'host: montaggio **sshfs** e terminale sull'host.
-- **Montaggi** (pulsante `+` del gruppo *Host*): SMB/CIFS, NFS, SFTP (sshfs), FTP, WebDAV e comandi FUSE (rclone, s3fs…). Il menu li monta, li smonta, li modifica e li toglie dalla lista. SMB, NFS, FTP e WebDAV passano da GVfs (`gio mount`), senza privilegi. Le password non si salvano: si possono chiedere a ogni montaggio.
+- **Volumi di rete** (pulsante `+` del gruppo *Host*, *Connetti a un volume di rete* dal componente Volumi della barra, o `corewm-file --connect`): SMB/CIFS, NFS, SFTP (sshfs), iSCSI, FTP, WebDAV e comandi FUSE (rclone, s3fs…). Il menu li connette, li smonta, li modifica e li toglie dalla lista.
 - **Chiave SSH per un montaggio SFTP**: si sceglie tra quelle di `~/.ssh` (con tipo, protezione e presenza nell'agente) o un altro file, e si usa solo quella. Se è protetta, la passphrase si chiede al montaggio e non finisce né in un file né sulla riga di comando. Un host sconosciuto non viene accettato.
 
-I montaggi stanno in `~/.config/corewm/mounts.toml`.
+I montaggi stanno in `~/.config/corewm/mounts.toml`; le password mai.
+
+### Quando si connette
+
+| Scelta | Cosa fa |
+| --- | --- |
+| Solo ora | si connette e non lascia traccia tra i segnalibri |
+| Segnalibro | resta nella barra laterale e si connette a richiesta |
+| Segnalibro, all'accesso | Core:WM lo riconnette a ogni accesso, in secondo piano: la sessione parte comunque, e se il server non risponde ci si riprova finché torna, sempre più di rado (al massimo ogni cinque minuti) |
+| Segnalibro, all'avvio del sistema | montaggio di sistema per tutti gli utenti (SMB, NFS e iSCSI) |
+
+I montaggi **all'avvio del sistema** sono unità `.mount` e `.automount` di systemd e chiedono l'autorizzazione di un amministratore. L'avvio non attende la rete: il volume si monta al primo accesso alla cartella (`/mnt/NOME`, se non se ne sceglie un'altra) e si smonta dopo dieci minuti senza uso. Se il server non c'è, chi apre la cartella riceve un errore entro qualche secondo e il resto del sistema non si ferma. Con *Attesa illimitata del server* i programmi restano invece in attesa finché il server torna: serve a non perdere le scritture in corso.
+
+### Password
+
+Tre modi: nessuna, chiesta a ogni connessione, salvata. Quelle salvate stanno nel **portachiavi** (GNOME Keyring o un altro servizio dei segreti); quelle dei montaggi di sistema in `/etc/corewm/mounts`, leggibile solo da root.
+
+### iSCSI
+
+*Cerca* elenca i target del server, *Elenca* i volumi di quello scelto; la connessione avviene solo a quel target. Il CHAP è facoltativo. Un volume iSCSI è un disco: montarlo in scrittura da due computer insieme lo danneggia, salvo file system per cluster. Un volume senza file system non viene formattato: va preparato prima.
+
+### Da terminale
+
+```sh
+corewmctl mounts list
+corewmctl mounts connect NOME
+corewmctl mounts disconnect NOME
+corewmctl volumes              # tutti i volumi, come nella barra
+```
 
 ## Archivi
 
@@ -122,4 +150,4 @@ Nella ricerca: `#tag` o `tag:nome`, `type:pdf`, `type:code`, `in:CARTELLA`. L'ag
 
 ## Pacchetti
 
-`corewm-file`. Consigliati: `sshfs`, `acl`, `glib2` (gio, cestino), `poppler` (anteprima dei PDF), `gnupg` e `pinentry` (OpenPGP), `7zip`, `xz`, `zstd`, `bzip2` (archivi), `gvfs` con `gvfs-smb`, `gvfs-nfs` e `gvfs-fuse` (montaggi), `udisks2` (Dischi) e gli strumenti `mkfs` (`dosfstools`, `exfatprogs`, `ntfs-3g`, `e2fsprogs`, `btrfs-progs`, `xfsprogs`, `f2fs-tools`).
+`corewm-file`. Consigliati: `sshfs`, `acl`, `glib2` (gio, cestino), `poppler` (anteprima dei PDF), `gnupg` e `pinentry` (OpenPGP), `7zip`, `xz`, `zstd`, `bzip2` (archivi), `gvfs` con `gvfs-smb`, `gvfs-nfs` e `gvfs-fuse` (volumi di rete), `cifs-utils`, `nfs-utils` (Debian: `nfs-common`) e `polkit` (montaggi all'avvio del sistema), `open-iscsi` (Fedora: `iscsi-initiator-utils`), `gnome-keyring` (password salvate), `udisks2` (Dischi) e gli strumenti `mkfs` (`dosfstools`, `exfatprogs`, `ntfs-3g`, `e2fsprogs`, `btrfs-progs`, `xfsprogs`, `f2fs-tools`).

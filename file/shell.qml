@@ -4,6 +4,7 @@
 // Il file manager di Core:WM: un'app a sé (finestre normali, in tiling
 // come le altre), con il motore in corewmctl fm-serve.
 //   corewm-file [CARTELLA | HOST:CARTELLA]
+//   corewm-file --connect [NOME]
 //   corewm-file --extract | --extract-here | --extract-to DIR | --compress FILE…
 // Più finestre nello stesso processo: corewm-file, se Core:File è già
 // avviato, gli chiede una finestra nuova (qs ipc call file open CARTELLA,
@@ -20,7 +21,7 @@ ShellRoot {
     property var finestre: {
         const m = Quickshell.env("COREWM_FILE_ARCHIVE_MODE") || ""
         if (m) return [{ n: 1, cartella: "", archivi: radice.leggiArchivi(m, Quickshell.env("COREWM_FILE_ARCHIVE_PATHS") || "", Quickshell.env("COREWM_FILE_ARCHIVE_DIR") || "") }]
-        return [{ n: 1, cartella: Quickshell.env("COREWM_FILE_DIR") || "" }]
+        return [{ n: 1, cartella: Quickshell.env("COREWM_FILE_DIR") || "", rete: Quickshell.env("COREWM_FILE_NETWORK") || "" }]
     }
     property int prossima: 2
     function leggiArchivi(modo, percorsi, cartella) {
@@ -28,8 +29,8 @@ ShellRoot {
                 : ({ extract: "estrai", "extract-here": "estrai-qui", "extract-to": "estrai", compress: "comprimi" })[modo] || "estrai"
         return { modo: m, percorsi: percorsi.split("\n").filter(x => x !== ""), cartella: cartella }
     }
-    function apri(cartella) {
-        finestre = finestre.concat([{ n: prossima, cartella: cartella || "" }])
+    function apri(cartella, rete) {
+        finestre = finestre.concat([{ n: prossima, cartella: cartella || "", rete: rete || "" }])
         prossima++
     }
     function apriArchivi(modo, percorsi, cartella) {
@@ -45,6 +46,8 @@ ShellRoot {
         target: "file"
         // una finestra nuova nella cartella (vuoto: la home)
         function open(dir: string): void { radice.apri(dir) }
+        // un volume di rete: il montaggio salvato con quel nome, "-" uno nuovo
+        function network(name: string): void { radice.apri("", name || "-") }
         // archivi: modo extract | extract-here | extract-to | compress, i
         // percorsi uno per riga, la cartella di arrivo (vuota: accanto)
         function archive(mode: string, paths: string, dir: string): void { radice.apriArchivi(mode, paths, dir) }
@@ -71,6 +74,7 @@ ShellRoot {
                 id: cFile
                 Finestra {
                     iniziale: finestra.modelData.cartella
+                    rete: finestra.modelData.rete || ""
                     onTitolo: t => finestra.title = t
                 }
             }

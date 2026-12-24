@@ -177,6 +177,18 @@ Item {
         voci.push({ separatore: true }, { text: Core.tr("ui.fm_mount_nuovo") + "…", azione: () => dialogoMount.apri(null) })
         menuSotto(voci, chi)
     }
+    // dalla barra (corewm-file --connect [NOME]): la connessione a un volume
+    // nuovo o il montaggio salvato; "-" = nuovo
+    property string rete: ""
+    function apriRete() {
+        if (!rete || Core.testi["ui.annulla"] === undefined) return      // i testi non sono ancora arrivati
+        const n = rete
+        if (n === "-") { rete = ""; dialogoMount.apri(null); return }
+        const m = (luoghi.mounts || []).find(x => x.name === n)
+        if (m) { rete = ""; apriMount(m, false) }
+    }
+    onLuoghiChanged: if (rete) Qt.callLater(apriRete)
+    Connections { target: Core; function onTestiChanged() { if (fin.rete) Qt.callLater(fin.apriRete) } }
     // un montaggio salvato: si monta (chiedendo la password se serve) e si apre
     // nel pannello attivo, o nell'altro (altro: true) o in quello indicato
     function apriMount(m, altro, password) {
@@ -189,6 +201,7 @@ Item {
         }
         avviso(Core.tr("ui.fm_mount_in_corso", m.name), true)
         Core.richiesta("mount_open", { name: m.name, text: password || "" }, d => {
+            avvisi.visible = false                  // «Connessione…» non serve più
             fin.caricaLuoghi()
             fin.mostraDischi = false
             if (altro === true) fin.apriNellAltro(fin.attivo, "", d.path)

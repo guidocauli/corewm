@@ -34,6 +34,7 @@ import (
 
 	"corewm/internal/comp"
 	"corewm/internal/i18n"
+	"corewm/internal/segreti"
 	"corewm/internal/ssh"
 )
 
@@ -920,7 +921,15 @@ func (s *Server) op(r Request) (any, error) {
 		// le chiavi di ~/.ssh per i montaggi SFTP (protette, nell'agente)
 		return ssh.Keys()
 	case "mount_save":
-		return s.saveMount(r.Name, r.Mount)
+		return s.saveMount(r.Name, r.Mount, r.Text)
+	case "iscsi_targets", "iscsi_volumes":
+		// da root: la password (CHAP) passa su stdin
+		if r.Mount == nil {
+			return nil, i18n.Errorf("mount data missing")
+		}
+		var out json.RawMessage
+		err := ComeRoot(map[string]string{"iscsi_targets": "iscsi-targets", "iscsi_volumes": "iscsi-volumes"}[r.Op], RichiestaRoot{Mount: *r.Mount, Password: r.Text}, &out)
+		return out, err
 	case "mount_remove":
 		return s.removeMount(r.Name)
 	case "mount_open":
@@ -928,7 +937,13 @@ func (s *Server) op(r Request) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		p, err := m.DoMount(r.Text)
+		pw := r.Text
+		if pw == "" && m.SavePassword && !m.Sistema() {
+			if pw, err = segreti.Leggi(m.Name, true); err != nil {
+				return nil, err
+			}
+		}
+		p, err := m.DoMount(pw)
 		if err != nil {
 			return nil, err
 		}
@@ -943,10 +958,18 @@ func (s *Server) op(r Request) (any, error) {
 		}
 		// la cartella locale prima di smontare: i pannelli lì dentro se ne vanno
 		point := MountPoint(m.Name)
-		if m.gvfs() {
+		if m.Sistema() {
+			point = m.Punto()
+		} else if m.gvfs() {
 			point, _ = localPath(m.URI())
 		}
-		return map[string]string{"path": point}, m.DoUnmount()
+		if err := m.DoUnmount(); err != nil {
+			return nil, ConChiLoUsa(point, err)
+		}
+		if m.Temporary {
+			_, _ = s.removeMount(m.Name)
+		}
+		return map[string]string{"path": point}, nil
 	case "disks":
 		return Disks()
 	case "mount_device":
@@ -1249,6 +1272,13 @@ func (s *Server) places() map[string]any {
 			fromRemovable[x.Mount] = true
 		}
 	}
+	all, _ := s.allMounts()
+	systemPoints := map[string]bool{}
+	for _, m := range all {
+		if m.m.Sistema() {
+			systemPoints[m.m.Punto()] = true
+		}
+	}
 	volumes := []map[string]string{}
 	if b, err := os.ReadFile("/proc/self/mounts"); err == nil {
 		for _, r := range strings.Split(string(b), "\n") {
@@ -1258,7 +1288,7 @@ func (s *Server) places() map[string]any {
 			}
 			point := decode(strings.ReplaceAll(c[1], `\040`, " "))
 			// i montaggi salvati stanno nel gruppo degli host
-			if strings.Contains(point, "/corewm/mounts/") || fromRemovable[point] {
+			if c[2] == "autofs" || strings.Contains(point, "/corewm/mounts/") || fromRemovable[point] || systemPoints[point] {
 				continue
 			}
 			network := networkFS(c[2])
@@ -1281,7 +1311,6 @@ func (s *Server) places() map[string]any {
 		}
 	}
 	mounts := []map[string]any{}
-	all, _ := s.allMounts()
 	var roots []string
 	for _, m := range all {
 		if m.m.gvfs() {
@@ -1291,10 +1320,14 @@ func (s *Server) places() map[string]any {
 	}
 	for _, m := range all {
 		on, _ := m.m.Mounted(roots)
-		mounts = append(mounts, map[string]any{"name": m.m.Name, "type": m.m.Type, "address": m.m.Address, "port": m.m.Port,
-			"path": m.m.Path, "user": m.m.User, "domain": m.m.Domain, "command": m.m.Command, "ask_password": m.m.AskPassword,
-			"identity_file": m.m.IdentityFile,
-			"uri":           m.m.URI(), "mounted": on, "saved": m.saved})
+		v := m.m.Mappa()
+		v["uri"], v["mounted"], v["saved"] = m.m.URI(), on, m.saved
+		if m.m.gvfs() {
+			if p := puntiGVfs.leggi(m.m.URI(), on); p != "" {
+				v["at"] = p // per mostrare il nome del volume al posto del percorso di GVfs
+			}
+		}
+		mounts = append(mounts, v)
 	}
 	s.mu.Lock()
 	linked := []string{}
@@ -1369,7 +1402,7 @@ func (s *Server) findMount(name string) (NetMount, error) {
 }
 
 // saveMount aggiunge o sostituisce (old: il nome di prima, "" per uno nuovo).
-func (s *Server) saveMount(old string, m *NetMount) (any, error) {
+func (s *Server) saveMount(old string, m *NetMount, password string) (any, error) {
 	if m == nil {
 		return nil, i18n.Errorf("mount data missing")
 	}
@@ -1381,10 +1414,12 @@ func (s *Server) saveMount(old string, m *NetMount) (any, error) {
 		return nil, err
 	}
 	out := []NetMount{}
+	var prima *NetMount
 	for _, x := range l {
 		if x.Name == old {
+			prima = &x
 			// cambiando nome o tipo, il vecchio montaggio si stacca
-			if x.Name != m.Name || x.Type != m.Type {
+			if (x.Name != m.Name || x.Type != m.Type || x.Sistema() != m.Sistema()) && !x.Sistema() {
 				if on, _ := x.Mounted(gvfsMounts()); on {
 					_ = x.DoUnmount()
 				}
@@ -1397,6 +1432,24 @@ func (s *Server) saveMount(old string, m *NetMount) (any, error) {
 		out = append(out, x)
 	}
 	out = append(out, *m)
+	if err := cambiaSistema(prima, m, password); err != nil {
+		return nil, err
+	}
+	// la password nel portachiavi, mai nel file
+	if m.SavePassword && !m.Sistema() {
+		if password != "" {
+			if err := segreti.Metti(m.Name, password); err != nil {
+				return nil, err
+			}
+		} else if prima != nil && prima.SavePassword && prima.Name != m.Name {
+			if pw, err := segreti.Leggi(prima.Name, true); err == nil && pw != "" {
+				_ = segreti.Metti(m.Name, pw)
+			}
+		}
+	}
+	if prima != nil && prima.SavePassword && (!m.SavePassword || m.Sistema() || prima.Name != m.Name) {
+		_ = segreti.Togli(prima.Name)
+	}
 	return m, SaveMounts(s.envVal.MountsFile, out)
 }
 
@@ -1410,6 +1463,15 @@ func (s *Server) removeMount(name string) (any, error) {
 	for _, x := range l {
 		if x.Name == name {
 			found = true
+			if x.SavePassword {
+				_ = segreti.Togli(x.Name)
+			}
+			if x.Sistema() {
+				if err := cambiaSistema(&x, nil, ""); err != nil {
+					return nil, err
+				}
+				continue
+			}
 			if on, _ := x.Mounted(gvfsMounts()); on {
 				if err := x.DoUnmount(); err != nil {
 					return nil, err
@@ -1488,7 +1550,7 @@ func mounted(p string) bool {
 		return false
 	}
 	for _, r := range strings.Split(string(b), "\n") {
-		if c := strings.Fields(r); len(c) > 1 && decode(strings.ReplaceAll(c[1], `\040`, " ")) == p {
+		if c := strings.Fields(r); len(c) > 2 && c[2] != "autofs" && decode(strings.ReplaceAll(c[1], `\040`, " ")) == p {
 			return true
 		}
 	}

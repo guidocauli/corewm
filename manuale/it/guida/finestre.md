@@ -40,3 +40,13 @@ corewmctl config-set bar.subbar on
 | `subbar` | `on` o `off` (Default) |
 | `subbar_delay` | attesa prima dell'apertura in ms, da 0 a 2000 (Default 80) |
 | `alert_words` | parole di avviso nei titoli, per esempio `["prod", "error"]` (Default nessuna) |
+
+## I volumi nella barra
+
+Il componente **Volumi** mostra quante unità rimovibili e di rete sono connesse. Il clic apre l'elenco: rimovibili, rete, dischi, con lo spazio occupato.
+
+- **Clic su un volume**: lo connette, se serve, e lo apre in Core:File. Se la password non è salvata, la chiede Core:File.
+- **Pulsante a destra**: *Connetti*, *Smonta* o *Espelli*. Se il volume è in uso, compare il programma che lo occupa.
+- **Connetti a un volume di rete**: la finestra di Core:File per aggiungerne uno.
+
+I dischi di sistema si vedono ma non si smontano da qui. Il componente si toglie o si sposta nelle impostazioni della barra, come gli altri della barra.

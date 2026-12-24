@@ -468,7 +468,39 @@ func ParseMountinfo(payload string, removables map[string]bool, space func(strin
 }
 
 // statfs: totale, libero (per l'utente) e usato in byte
+// statfs: un volume di rete col server sparito può non rispondere mai: si
+// aspetta al massimo un secondo, e finché la domanda è in corso non se ne fa
+// un'altra (ogni attesa occupa un thread)
 func statfs(p string) (uint64, uint64, uint64) {
+	statfsInCorso.Lock()
+	if statfsInCorso.m[p] {
+		statfsInCorso.Unlock()
+		return 0, 0, 0
+	}
+	statfsInCorso.m[p] = true
+	statfsInCorso.Unlock()
+	r := make(chan [3]uint64, 1)
+	go func() {
+		a, b, c := statfsDiretto(p)
+		statfsInCorso.Lock()
+		delete(statfsInCorso.m, p)
+		statfsInCorso.Unlock()
+		r <- [3]uint64{a, b, c}
+	}()
+	select {
+	case v := <-r:
+		return v[0], v[1], v[2]
+	case <-time.After(time.Second):
+		return 0, 0, 0
+	}
+}
+
+var statfsInCorso = struct {
+	sync.Mutex
+	m map[string]bool
+}{m: map[string]bool{}}
+
+func statfsDiretto(p string) (uint64, uint64, uint64) {
 	var st syscall.Statfs_t
 	if err := syscall.Statfs(p, &st); err != nil {
 		return 0, 0, 0

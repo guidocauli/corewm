@@ -918,7 +918,7 @@ FloatingWindow {
         Item {
             id: sb
             readonly property var zone: ["left", "center", "right"]
-            readonly property var tutti: ["ring", "workspaces", "launchers", "tray", "task", "alarm", "resources", "keyboard", "audio", "network", "clock"]
+            readonly property var tutti: ["ring", "workspaces", "launchers", "tray", "task", "alarm", "resources", "keyboard", "audio", "volumes", "network", "clock"]
             readonly property var b: {
                 const x = Core.config.bar || {}
                 return { left: x.left || [], center: x.center || [], right: x.right || [], launchers: x.launchers || [] }

@@ -40,6 +40,7 @@ Uno sfondo per tutti i monitor e, se serve, uno per ciascuno, con l'anteprima:
 | Tipo | Cosa fa |
 | --- | --- |
 | Default | la griglia di Core:WM; per un monitor, la rimette anche se *Tutti i monitor* dice altro |
+| Neon | trame di esagoni collegati, disegnate con i colori del tema (vedi sotto) |
 | Colore del tema | solo il colore di fondo del tema attivo: cambia con il tema |
 | Tinta unita | un colore a scelta |
 | Sfumatura | lineare fra due colori: 0° dall'alto in basso, 90° da sinistra a destra |
@@ -47,6 +48,21 @@ Uno sfondo per tutti i monitor e, se serve, uno per ciascuno, con l'anteprima:
 | Cartella a rotazione | le immagini PNG, JPEG, WebP e BMP di una cartella a intervalli, in ordine di nome o a caso, con una breve dissolvenza |
 
 Fra un cambio e l'altro della rotazione non c'è nessun ridisegno.
+
+### Neon
+
+Quattro trame: **Celle**, **Rete**, **Nodi** e **Orizzonte**. Si regolano il lato degli esagoni e l'intensità della luce; *Altro disegno* cambia la disposizione. Ogni monitor ha la sua immagine, disegnata alla sua risoluzione (anche 4K e con la scala frazionaria), e quando cambia il tema cambia anche lo sfondo. L'immagine si calcola una volta e resta in `~/.cache/corewm/sfondi`.
+
+In `corewm.toml`, e da terminale per ottenere un PNG:
+
+```toml
+[wallpapers]
+all = "neon:cells|cell=46|seed=1|glow=100"   # network, cells, nodes, horizon
+```
+
+```sh
+corewmctl wallpaper "neon:horizon" --size 3840x2160 --out sfondo.png
+```
 
 ## Notifiche
 

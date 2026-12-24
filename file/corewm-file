@@ -6,6 +6,7 @@
 #   corewm-file --extract-here FILE…       estrae accanto all'archivio, subito
 #   corewm-file --extract-to DIR FILE…     procedura con DIR come cartella di arrivo
 #   corewm-file --compress FILE…           procedura di creazione di un archivio
+#   corewm-file --connect [NOME]           connessione a un volume di rete (o a uno salvato)
 # Le procedure degli archivi aprono una finestra piccola di Core:File (con
 # l'avanzamento), non il file manager: le usano le altre app e xdg
 # (corewm-file-archive.desktop, il programma per gli archivi).
@@ -16,12 +17,14 @@ uso() {
     echo "       corewm-file --extract-here FILE…     extract next to the archive, at once"
     echo "       corewm-file --extract-to DIR FILE…   extraction dialog with DIR as destination"
     echo "       corewm-file --compress FILE…         create-archive dialog"
+    echo "       corewm-file --connect [NAME]         connect to a network volume (or to a saved one)"
 }
-MODO="" DEST=""
+MODO="" DEST="" RETE=""
 case "$1" in
     -h|--help) uso; exit 0 ;;
     -v|--version) echo "corewm-file @VERSIONE@ — Guido Cauli <guido.cauli@gmail.com>"; exit 0 ;;
     --extract|--extract-here|--compress) MODO="${1#--}"; shift ;;
+    --connect) RETE="${2:--}"; shift; [ $# -gt 0 ] && shift ;;
     --extract-to) MODO="extract-to"; DEST="$2"; shift 2 || { uso >&2; exit 2; } ;;
     --extract-to=*) MODO="extract-to"; DEST="${1#--extract-to=}"; shift ;;
     --*) uso >&2; exit 2 ;;
@@ -90,6 +93,9 @@ UNICO=1
 if [ -n "$MODO" ]; then
     [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file archive "$MODO" "$P" "$DEST" >/dev/null 2>&1 && exit 0
     export COREWM_FILE_ARCHIVE_MODE="$MODO" COREWM_FILE_ARCHIVE_PATHS="$P" COREWM_FILE_ARCHIVE_DIR="$DEST"
+elif [ -n "$RETE" ]; then
+    [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file network "$RETE" >/dev/null 2>&1 && exit 0
+    export COREWM_FILE_NETWORK="$RETE"
 elif [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file open "$D" >/dev/null 2>&1; then
     exit 0
 fi

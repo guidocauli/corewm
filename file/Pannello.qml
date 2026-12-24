@@ -88,7 +88,15 @@ FocusScope {
     function selezionate() { return elenco.filter(v => selezione[v.path]) }
     // solo la selezione esplicita (le frecce selezionano muovendo il cursore)
     function percorsiSelezionati() { return selezionate().map(v => v.path) }
-    readonly property string nomeCartella: nelCestino ? Core.tr("ui.fm_cestino") : (percorso.replace(/^.*\//, "") || "/")
+    // il volume di rete (GVfs) in cui si trova la cartella: si mostra il suo
+    // nome al posto del percorso interno di GVfs
+    readonly property var volumeRete: {
+        if (luogo !== "" || percorso.indexOf("/gvfs/") < 0) return null
+        for (const m of finestra ? finestra.luoghi.mounts || [] : [])
+            if (m.at && (percorso === m.at || percorso.indexOf(m.at + "/") === 0)) return m
+        return null
+    }
+    readonly property string nomeCartella: nelCestino ? Core.tr("ui.fm_cestino") : volumeRete && percorso === volumeRete.at ? volumeRete.name : (percorso.replace(/^.*\//, "") || "/")
     readonly property string nomeLuogo: luogo === "" ? Core.tr("ui.fm_questo_pc") : luogo
     readonly property bool nelCestino: luogo === "" && finestra && percorso === finestra.cartellaCestino
 
@@ -822,9 +830,10 @@ FocusScope {
                     height: parent.height
                     Repeater {
                         model: {
-                            const p = pan.inRicerca ? [] : pan.percorso.split("/").filter(x => x !== "")
-                            const l = [{ name: "/", path: "/" }]
-                            let acc = ""
+                            const v = pan.inRicerca ? null : pan.volumeRete
+                            const p = pan.inRicerca ? [] : pan.percorso.slice(v ? v.at.length : 0).split("/").filter(x => x !== "")
+                            const l = [v ? { name: v.name, path: v.at } : { name: "/", path: "/" }]
+                            let acc = v ? v.at : ""
                             for (const x of p) { acc += "/" + x; l.push({ name: x, path: acc }) }
                             if (pan.nelCestino) return [{ name: pan.nomeCartella, path: pan.percorso }]
                             return l
@@ -841,7 +850,7 @@ FocusScope {
                             Text {
                                 id: separatore
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: pezzo.index > 1 ? " ›" : ""
+                                text: pezzo.index > (pan.volumeRete ? 0 : 1) ? " ›" : ""
                                 color: Core.c.dim_text
                                 font.family: Core.griglia.nome(Core.carattere, Core.corpo); font.pixelSize: Core.corpo; font.hintingPreference: Core.griglia.nitido(Core.carattere, Core.corpo); font.letterSpacing: Core.griglia.passo(Core.carattere, Core.corpo)
                             }

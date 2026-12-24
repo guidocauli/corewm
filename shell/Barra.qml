@@ -30,7 +30,7 @@ PanelWindow {
         return {
             left: b.left || ["ring", "workspaces", "launchers"],
             center: b.center || ["task"],
-            right: b.right || ["tray", "alarm", "resources", "keyboard", "audio", "network", "clock"],
+            right: b.right || ["tray", "alarm", "resources", "keyboard", "audio", "volumes", "network", "clock"],
             launchers: b.launchers || []
         }
     }
@@ -163,7 +163,7 @@ PanelWindow {
                 Layout.alignment: Qt.AlignVCenter
                 sourceComponent: ({
                     ring: cAnello, workspaces: cSpazi, launchers: cLanciatori, tray: cTray, task: cTask,
-                    alarm: cAllarme, resources: cRisorse, keyboard: cTastiera, audio: cAudio, network: cRete, clock: cOra
+                    alarm: cAllarme, resources: cRisorse, keyboard: cTastiera, audio: cAudio, volumes: cVolumi, network: cRete, clock: cOra
                 })[modelData] || null
             }
         }
@@ -852,6 +852,41 @@ PanelWindow {
                         ? barra.suggerisci(tunnelAttivi, Core.tr("ui.sugg_tunnel", tunnelAttivi.attivi.map(t => t.name + " (" + t.type + " " + t.spec + ")").join(", ")))
                         : barra.nascondi(tunnelAttivi)
                 }
+            }
+        }
+    }
+
+    // volumi: quanti rimovibili e di rete sono montati; clic: l'elenco
+    Component {
+        id: cVolumi
+        Item {
+            id: vol
+            readonly property var fuori: Core.volumi.filter(v => v.kind !== "disk" && v.mounted)
+            readonly property bool male: Core.volumi.some(v => v.stuck || v.failed)
+            implicitWidth: rigaVol.implicitWidth; implicitHeight: 24
+            Component.onCompleted: Core.usaVolumi++
+            Component.onDestruction: Core.usaVolumi--
+            Row {
+                id: rigaVol
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 5
+                Icona { anchors.verticalCenter: parent.verticalCenter; lato: 16; source: Core.icona("bar-volumes") }
+                Text {
+                    visible: vol.fuori.length > 0 || vol.male
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: vol.male ? "!" : vol.fuori.length
+                    color: vol.male ? Core.c.maintenance : Core.c.accent
+                    font.family: Core.car(12, "bar", "text"); font.pixelSize: Core.px(12, "bar", "text"); font.hintingPreference: Core.nitido(12, "bar", "text"); font.letterSpacing: Core.passo(12, "bar", "text"); font.bold: true
+                }
+            }
+            Volumi { id: elencoVolumi; sopra: vol }
+            MouseArea {
+                anchors { fill: parent; margins: -4 }
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: { barra.nascondi(vol); elencoVolumi.alterna() }
+                onContainsMouseChanged: containsMouse && !elencoVolumi.visible
+                    ? barra.suggerisci(vol, vol.fuori.length ? vol.fuori.map(v => "● " + v.name).join("\n") : Core.tr("ui.comp_volumes")) : barra.nascondi(vol)
             }
         }
     }

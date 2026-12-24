@@ -113,6 +113,7 @@ Singleton {
         "sector-system": ["utilities-system-monitor", "computer"],
         "sector-scenarios": ["folder-projects", "view-app-grid"],
         "sector-settings": ["preferences-system", "system-settings"],
+        "bar-volumes": ["drive-multidisk", "drive-harddisk"],
         "system-cpu": ["cpu", "indicator-cpufreq", "computer", "system"],
         "system-memory": ["media-memory"],
         "system-disk": ["drive-harddisk"],
@@ -778,6 +779,48 @@ Singleton {
     function apriMonitor() { if (monitorMonarch) apriMonarch("system"); else esegui(["term", config.monitor]) }
     // Monarch: risorse, processi, servizi, inventario e scenari (sezione)
     function apriMonarch(sezione) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-monarch")].concat(sezione ? [sezione] : [])) }
+    // --- volumi (componente "volumes" della barra) ------------------------------------
+    // corewmctl aspetta gli avvisi del kernel: nessun lavoro finché non cambia
+    // qualcosa. Gira solo se il componente è in una barra; una riga su stdin
+    // fa rileggere gli spazi liberi (all'apertura dell'elenco)
+    property var volumi: []
+    property int usaVolumi: 0
+    onUsaVolumiChanged: if (usaVolumi > 0 && !procVolumi.running) procVolumi.running = true; else if (usaVolumi === 0) fermaVolumi.restart()
+    Timer { id: fermaVolumi; interval: 2000; onTriggered: if (root.usaVolumi === 0) procVolumi.running = false }
+    function aggiornaVolumi() { if (procVolumi.running) procVolumi.write("\n") }
+    Process {
+        id: procVolumi
+        command: [root.ctl, "volumes", "--follow"]
+        stdinEnabled: true
+        stdout: SplitParser { onRead: r => { try { root.volumi = JSON.parse(r) || [] } catch (e) {} } }
+        onExited: if (root.usaVolumi > 0) riparteVolumi.start()
+    }
+    Timer { id: riparteVolumi; interval: 5000; onTriggered: if (root.usaVolumi > 0) procVolumi.running = true }
+    Component {
+        id: cVolumiFai
+        Process {
+            property var poi: null
+            property string uscita: ""
+            property string male: ""
+            stdout: StdioCollector { id: so }
+            stderr: StdioCollector { id: se }
+            onExited: c => {
+                const ok = c === 0, t = (ok ? so.text : se.text.replace(/^corewmctl:\s*/, "")).trim()
+                if (poi) poi(ok, t)
+                Qt.callLater(destroy)
+            }
+        }
+    }
+    function volumiFai(argv, poi) { cVolumiFai.createObject(root, { command: [ctl].concat(argv), poi: poi }).running = true }
+    function apriCartella(p) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-file"), p]) }
+    // la connessione in Core:File: a un volume nuovo o a uno salvato
+    function connettiVolume(nome) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-file"), "--connect"].concat(nome ? [nome] : [])) }
+    function byteLeggibili(n) {
+        const u = ["B", "KB", "MB", "GB", "TB", "PB"]
+        let i = 0
+        while (n >= 1000 && i < 5) { n /= 1000; i++ }
+        return (n < 10 && i > 0 ? n.toFixed(1) : Math.round(n)) + " " + u[i]
+    }
     // le risorse di un host, via ssh
     function apriMonarchHost(nome) { Quickshell.execDetached([ctl.replace(/corewmctl$/, "corewm-monarch"), "--host", nome, "system"]) }
     // Inti: temi ed editor dei temi (sezione, tema da aprire nell'editor)

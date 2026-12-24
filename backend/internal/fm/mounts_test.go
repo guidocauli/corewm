@@ -63,14 +63,14 @@ func TestMountSaveRemove(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "mounts.toml")
 	s := NewServer(Environment{MountsFile: f}, io.Discard)
 	m := &NetMount{Name: "nas", Type: "smb", Address: "nas.lan", Path: "media"}
-	if _, err := s.saveMount("", m); err != nil {
+	if _, err := s.saveMount("", m, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.saveMount("", &NetMount{Name: "nas", Type: "nfs", Address: "a", Path: "/e"}); err == nil {
+	if _, err := s.saveMount("", &NetMount{Name: "nas", Type: "nfs", Address: "a", Path: "/e"}, ""); err == nil {
 		t.Error("nome doppio accettato")
 	}
 	// modifica con cambio di nome
-	if _, err := s.saveMount("nas", &NetMount{Name: "nas2", Type: "smb", Address: "nas.lan", Path: "media", AskPassword: true}); err != nil {
+	if _, err := s.saveMount("nas", &NetMount{Name: "nas2", Type: "smb", Address: "nas.lan", Path: "media", AskPassword: true}, ""); err != nil {
 		t.Fatal(err)
 	}
 	l, err := LoadMounts(f)

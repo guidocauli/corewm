@@ -7,6 +7,7 @@
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
+import Quickshell.Io
 
 Item {
     id: pag
@@ -38,6 +39,19 @@ Item {
     // colore aperto nel selettore: "colore", "da", "a"
     property string aperto: ""
 
+    // --- miniatura di uno sfondo al neon, con i colori del tema ------------------
+    component Neon: Item {
+        id: nn
+        property string voce: ""
+        readonly property string richiesta: voce ? [voce, "--size", "480x270", "--colors",
+            [Core.c.background, Core.c.panel, Core.c.inactive_line, Core.c.accent, Core.c.critical].join(",")].join("\n") : ""
+        onRichiestaChanged: attesa.restart()
+        Component.onCompleted: attesa.restart()
+        Timer { id: attesa; interval: 150; onTriggered: { p.running = false; if (nn.richiesta) { p.command = [Core.ctl, "wallpaper"].concat(nn.richiesta.split("\n")); p.running = true } else imNeon.source = "" } }
+        Process { id: p; stdout: StdioCollector { onStreamFinished: { const f = text.trim(); if (f) imNeon.source = "file://" + f } } }
+        Image { id: imNeon; anchors.fill: parent; asynchronous: true; smooth: true; mipmap: true; fillMode: Image.PreserveAspectCrop }
+    }
+
     // --- anteprima di una voce, in piccolo (ferma) ------------------------------
     component Mini: Rectangle {
         id: mini
@@ -67,6 +81,7 @@ Item {
             source: mini.o.tipo === "immagine" ? "file://" + pag.espandi(mini.o.percorso)
                   : mini.o.tipo === "cartella" && primaImm.count > 0 ? "file://" + primaImm.get(0, "filePath") : ""
         }
+        Neon { anchors.fill: parent; visible: mini.o.tipo === "neon"; voce: visible ? mini.voce : "" }
         Text {
             visible: mini.o.tipo === "serie" || mini.o.tipo === "tema"
             anchors.centerIn: parent
@@ -150,7 +165,7 @@ Item {
                 width: parent.width
                 spacing: 8
                 Repeater {
-                    model: [["serie", "ui.in_sf_serie"], ["tema", "ui.in_sf_tema"], ["tinta", "ui.in_sf_tinta"],
+                    model: [["serie", "ui.in_sf_serie"], ["neon", "ui.in_sf_neon"], ["tema", "ui.in_sf_tema"], ["tinta", "ui.in_sf_tinta"],
                             ["sfumatura", "ui.in_sf_sfumatura"], ["immagine", "ui.in_sf_immagine"], ["cartella", "ui.in_sf_cartella"]]
                     Pulsante {
                         required property var modelData
@@ -173,6 +188,45 @@ Item {
                 text: Core.tr("ui.in_sf_aiuto_" + pag.bozza.tipo)
                 color: Core.c.dim_text
                 font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
+            }
+
+            // trame al neon: un clic sceglie e applica
+            Column {
+                visible: pag.bozza.tipo === "neon"
+                width: parent.width
+                spacing: 10
+                Flow {
+                    width: parent.width
+                    spacing: 10
+                    Repeater {
+                        model: Core.trameNeon
+                        Item {
+                            id: tn
+                            required property string modelData
+                            readonly property bool scelta: pag.bozza.trama === modelData
+                            width: Math.min(256, (modulo.width - 10) / 2); height: width * 9 / 16 + 24
+                            Neon {
+                                width: parent.width; height: parent.height - 24
+                                voce: pag.bozza.tipo === "neon" ? Core.voceNeon(tn.modelData, pag.bozza.cella, pag.bozza.seme, pag.bozza.luce) : ""
+                                Rectangle { anchors.fill: parent; color: "transparent"; border.width: tn.scelta ? 2 : 1; border.color: tn.scelta ? Core.c.accent : an.containsMouse ? Core.alfa(Core.c.accent, 0.5) : Core.c.inactive_line }
+                            }
+                            Text {
+                                anchors { left: parent.left; bottom: parent.bottom }
+                                text: Core.tr("ui.in_sf_neon_" + tn.modelData)
+                                color: tn.scelta ? Core.c.accent : Core.c.text
+                                font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles")
+                            }
+                            MouseArea { id: an; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { pag.metti("trama", tn.modelData); pag.applica() } }
+                        }
+                    }
+                }
+                Regolatore { width: Math.min(parent.width, 480); etichetta: Core.tr("ui.in_sf_neon_cella"); minimo: 20; massimo: 120; passo: 2; valore: pag.bozza.cella; onCambiato: v => pag.metti("cella", v) }
+                Regolatore { width: Math.min(parent.width, 480); etichetta: Core.tr("ui.in_sf_neon_luce"); minimo: 30; massimo: 200; passo: 5; unita: "%"; valore: pag.bozza.luce; onCambiato: v => pag.metti("luce", v) }
+                Row {
+                    spacing: 8
+                    Pulsante { implicitHeight: Core.alto(32); dimensione: 12; testo: Core.tr("ui.in_sf_neon_altro"); onPremuto: pag.metti("seme", pag.bozza.seme % 9999 + 1) }
+                    Pulsante { implicitHeight: Core.alto(32); dimensione: 12; accento: true; testo: Core.tr("ui.in_applica"); onPremuto: pag.applica() }
+                }
             }
 
             // tinta unita

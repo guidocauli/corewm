@@ -177,6 +177,8 @@ pub fn avvia(ciclo: &LoopHandle<'static, Dati>, st: &mut CoreWm, shell: String) 
     // che D-Bus e systemd hanno ricevuto l'ambiente; COREWM_AUTOSTART=0 lo salta
     if std::env::var("COREWM_AUTOSTART").as_deref() != Ok("0") {
         st.esegui("sleep 1; \"${COREWM_CTL:-corewmctl}\" autostart");
+        // i volumi di rete "all'accesso", senza far aspettare nessuno
+        st.esegui("sleep 2; \"${COREWM_CTL:-corewmctl}\" mounts auto");
         // le finestre dell'ultima sessione ([servizi] sessione = "ripristina")
         st.esegui("sleep 3; \"${COREWM_CTL:-corewmctl}\" session-restore");
     }

@@ -15,6 +15,7 @@ import (
 
 	"corewm/internal/compat"
 	"corewm/internal/i18n"
+	"corewm/internal/sfondi"
 
 	"corewm/internal/keymap"
 	"corewm/internal/tunnel"
@@ -651,6 +652,10 @@ func ValidateWallpaper(v string) error {
 			}
 		}
 		return nil
+	}
+	if strings.HasPrefix(v, "neon:") {
+		_, err := sfondi.Leggi(v)
+		return err
 	}
 	parts := strings.Split(v, "|")
 	path := parts[0]

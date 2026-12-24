@@ -1106,6 +1106,15 @@ func run(cmd string, args []string) error {
 	case "launch-log":
 		return cmdLaunchLog(args)
 
+	case "mounts":
+		return cmdMounts(args)
+
+	case "volumes":
+		return cmdVolumes(args)
+
+	case "wallpaper":
+		return cmdWallpaper(dir, args)
+
 	case "terminal-info":
 		return cmdTerminalInfo("/proc", args)
 
