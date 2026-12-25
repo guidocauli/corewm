@@ -1491,8 +1491,10 @@ impl CoreWm {
                 }
             }
         }
-        // spazi con finestre massimizzate: la tessera con il fuoco va sopra
-        // di loro, altrimenti resterebbe nascosta (Mod+frecce, task manager)
+        // spazi con finestre massimizzate: si sta sopra in ordine d'uso, anche
+        // le tessere (altrimenti resterebbero nascoste). Conta l'uso e non il
+        // fuoco: un menu, una linguetta o un dialogo prendono la tastiera, e
+        // la tessera non deve finire per questo sotto l'altra
         let attiva_ora = self.attiva();
         let con_massimizzate: Vec<u32> = self
             .finestre
@@ -1500,6 +1502,14 @@ impl CoreWm {
             .filter(|f| f.massimizzata && !f.minimizzata && (f.fluttuante || self.disposizione_di(f.spazio) != Disposizione::Colonne))
             .map(|f| f.spazio)
             .collect();
+        let mut in_testa: Vec<(u64, Window)> = self
+            .finestre
+            .iter()
+            .filter(|f| con_massimizzate.contains(&f.spazio) && !f.minimizzata && (f.fluttuante || self.copre_massimizzate(f)))
+            // mai usata: appena aperta, resta davanti
+            .map(|f| (if f.uso == 0 { u64::MAX } else { f.uso }, f.window.clone()))
+            .collect();
+        in_testa.sort_by_key(|(uso, _)| *uso);
         for i in 0..self.finestre.len() {
             // fuori dalla vista della striscia (a colonne anche una massimizzata)
             let sopra_striscia = self.finestre[i].massimizzata && self.disposizione_di(self.finestre[i].spazio) != Disposizione::Colonne;
@@ -1605,7 +1615,7 @@ impl CoreWm {
                 Z_SCHERMO_INTERO
             } else if f.fluttuante
                 || (f.massimizzata && self.disposizione_di(f.spazio) != Disposizione::Colonne)
-                || (attiva_ora.as_ref() == Some(&f.window) && con_massimizzate.contains(&f.spazio))
+                || in_testa.iter().any(|(_, w)| w == &f.window)
             {
                 Z_FLUTTUANTI
             } else {
@@ -1621,16 +1631,12 @@ impl CoreWm {
                 self.space.raise_element(w, false);
             }
         }
-        // la finestra con il fuoco, se sta sopra le tessere (fluttuante,
-        // massimizzata, o tessera sopra le massimizzate), resta in cima al suo
-        // piano anche se era appena tornata in vista
-        if let Some(w) = attiva_ora.clone() {
-            let in_cima = self
-                .finestra(&w)
-                .map(|f| f.fluttuante || con_massimizzate.contains(&f.spazio))
-                .unwrap_or(false);
-            if in_cima && self.space.elements().any(|e| e == &w) {
-                self.space.raise_element(&w, false);
+        // con finestre massimizzate vale l'ordine d'uso; la fluttuante con il
+        // fuoco resta in cima al suo piano anche se era appena tornata in vista
+        let fluttuante_attiva = attiva_ora.filter(|w| self.finestra(w).map(|f| f.fluttuante).unwrap_or(false));
+        for w in in_testa.iter().map(|(_, w)| w).chain(fluttuante_attiva.iter()) {
+            if self.space.elements().any(|e| e == w) {
+                self.space.raise_element(w, false);
             }
         }
         self.aggiorna_scala_superfici();
@@ -2397,6 +2403,17 @@ impl CoreWm {
         }
     }
 
+    /// Una finestra che non fluttua, usata dopo una massimizzata del suo
+    /// spazio che la coprirebbe: le sta sopra.
+    fn copre_massimizzate(&self, f: &Finestra) -> bool {
+        let a_colonne = self.disposizione_di(f.spazio) == Disposizione::Colonne;
+        (f.massimizzata && !a_colonne)
+            || self
+                .finestre
+                .iter()
+                .any(|g| g.spazio == f.spazio && g.id != f.id && g.massimizzata && !g.minimizzata && (g.fluttuante || !a_colonne) && f.uso > g.uso)
+    }
+
     /// La finestra è ora la più recente per uso (il numero cresce solo se non
     /// lo era già: la barra riceve lo stato quando cambia).
     fn segna_uso(&mut self, w: &Window) {
@@ -2432,11 +2449,8 @@ impl CoreWm {
                     .iter()
                     .any(|g| g.spazio == spazio && g.massimizzata && !g.minimizzata && &g.window != w && (g.fluttuante || !a_colonne));
             if sopra_massimizzate {
+                // (le altre restano sopra quelle usate prima di loro: vedi disponi)
                 w.override_z_index(Z_FLUTTUANTI);
-                // le altre tessere tornano al loro piano
-                for g in self.finestre.iter().filter(|g| g.spazio == spazio && &g.window != w && !g.fluttuante && !g.massimizzata && !g.schermo_intero) {
-                    g.window.override_z_index(Z_TESSERE);
-                }
             }
             if sopra || sopra_massimizzate {
                 self.space.raise_element(w, true);

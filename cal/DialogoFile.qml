@@ -51,9 +51,9 @@ Item {
             })
         } else {
             const cals = calendario ? [calendario] : Core.visibili
-            Core.esegui(["export", "--output", p, "--format", formato || "ics"].concat(cals.length ? ["--calendar", cals.join(",")] : []), c => {
+            percorso.seLibero(() => Core.esegui(["export", "--output", p, "--format", formato || "ics"].concat(cals.length ? ["--calendar", cals.join(",")] : []), c => {
                 if (c === 0) d.esito = Core.tr("ui.cal_esportato", p)
-            })
+            }))
         }
     }
 

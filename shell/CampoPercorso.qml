@@ -60,13 +60,26 @@ Item {
             const nome = t && !t.endsWith("/") ? t.replace(/.*\//, "") : nomeDefault
             _sf.apriSalva(t && !t.endsWith("/") ? cartellaDi(t) : (t || espandi(inizio)), nome, titolo, p => {
                 campo.testo = abbrevia(espandi(p))
+                cp._confermato = campo.testo
                 campo.input.forceActiveFocus()
                 cp.scelto(campo.testo)
             })
         }
         else _sf.apriCartella(da, titolo, fatto)
     }
-    Component.onDestruction: if (_sf) _sf.destroy()
+    // modo "destinazione": azione() se il percorso scritto è libero, o dopo la
+    // conferma (già data, se lo si è appena scelto con il selettore)
+    property string _confermato: ""
+    property var _sl: null
+    Component { id: cSl; SeLibero { onChiuso: campo.input.forceActiveFocus() } }
+    function seLibero(azione) {
+        const t = campo.testo, radice = cp.Window.contentItem
+        const fai = () => { cp._confermato = ""; azione() }
+        if (!t || t === _confermato || !radice) { fai(); return }
+        if (!_sl) _sl = cSl.createObject(radice)
+        _sl.chiedi(espandi(t), fai)
+    }
+    Component.onDestruction: { if (_sf) _sf.destroy(); if (_sl) _sl.destroy() }
 
     CampoTesto {
         id: campo

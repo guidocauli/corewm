@@ -5,6 +5,7 @@
 //   apri(cartella, titolo, fatto, filtroNomi)    un file da aprire
 //   apriCartella(cartella, titolo, fatto)        una cartella
 //   apriSalva(cartella, nome, titolo, fatto)     dove salvare un file
+//             (se il file c'è già chiede conferma: vedi SeLibero)
 //   multipli: true sceglie più file (Ctrl+clic, Maiusc+clic); fatto riceve
 //             allora un array
 //   tipi:     [{ nome, modelli: ["*.png", …] }] i tipi di file da mostrare
@@ -45,6 +46,9 @@ Item {
     property var selezionati: []
     property bool soloCartelle: false
     property bool salva: false
+    // salvando, chiede conferma prima di scegliere un file che esiste
+    property bool chiediEsistente: true
+    SeLibero { id: libero; onChiuso: nomeFile.forceActiveFocus() }
     property bool multipli: false
     property bool incorporato: false
     property var tipi: []
@@ -414,7 +418,10 @@ Item {
             const n = nomeFile.text.trim()
             if (!n) { nomeFile.forceActiveFocus(); return }
             const p = n.indexOf("/") === 0 || n.indexOf("~") === 0 ? espandi(n) : aperta.replace(/\/$/, "") + "/" + n
-            _fine([p])
+            // un file che c'è già: si chiede (le app che lo fanno da sé, con
+            // controlli loro, e gli host: chiediEsistente false)
+            if (host || !chiediEsistente) _fine([p])
+            else libero.chiedi(p, () => _fine([p]), d => { vai(d); nomeFile.text = "" })
             return
         }
         const l = multipli && selezionati.length > 0 ? selezionati : (selezionato ? [selezionato] : [])

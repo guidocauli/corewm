@@ -181,6 +181,9 @@ func Esporta(calendari []string, formato string) ([]byte, error) {
 				}
 			}
 		}
+		if len(cal.Children) == 0 {
+			return nil, i18n.Errorf("nothing to export: the calendar is empty")
+		}
 		aggiustaFusi(cal)
 		var b bytes.Buffer
 		err := ical.NewEncoder(&b).Encode(cal)

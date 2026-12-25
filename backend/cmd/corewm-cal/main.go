@@ -28,6 +28,7 @@ import (
 	"corewm/internal/cal"
 	"corewm/internal/config"
 	"corewm/internal/i18n"
+	"corewm/internal/testo"
 )
 
 var versione = "dev"
@@ -587,7 +588,9 @@ func run(cmd string, args []string) error {
 			_, err = os.Stdout.Write(b)
 			return err
 		}
-		return os.WriteFile(dest, b, 0o644)
+		// intero o niente: un disco pieno non rovina il file che c'era
+		_, err = testo.Scrivi(dest, b, "")
+		return err
 
 	case "accounts":
 		l := cal.StatiAccount()

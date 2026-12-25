@@ -1188,6 +1188,7 @@ Item {
     Conferma { id: conferma; anchors.fill: parent; onChiuso: if (f.ed) Qt.callLater(() => { if (f.libera) f.ed.prendiFuoco() }) }
     SceltaFile {
         id: sceltaFile
+        chiediEsistente: false      // vedi _dove
         property bool conHost: true
         consentiHost: conHost
         ospiti: Core.host

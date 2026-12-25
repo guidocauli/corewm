@@ -52,7 +52,7 @@ Item {
                 implicitHeight: Core.alto(34); dimensione: 12
                 accento: true
                 testo: Core.tr("ui.in_esporta")
-                onPremuto: { Core.esportaTema(pag.daEsportare, percorso.testo); pag.daEsportare = "" }
+                onPremuto: percorso.seLibero(() => { Core.esportaTema(pag.daEsportare, percorso.testo); pag.daEsportare = "" })
             }
             Pulsante {
                 implicitHeight: Core.alto(34); dimensione: 12

@@ -880,5 +880,5 @@ FocusScope {
     DialogoFirma { id: dialogoFirma; anchors.fill: parent; onChiuso: f.forceActiveFocus() }
     function chiediTesto(titolo, etichetta, poi) { dialogoTesto.chiedi(titolo, etichetta, "", poi) }
     function scegliFirma(poi) { dialogoFirma.scegli(poi) }
-    SceltaFile { id: sceltaFile; onVisibleChanged: if (!visible) f.forceActiveFocus() }
+    SceltaFile { id: sceltaFile; chiediEsistente: false; onVisibleChanged: if (!visible) f.forceActiveFocus() }
 }

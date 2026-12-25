@@ -64,6 +64,10 @@ func qpdf(args ...string) error {
 
 // scrivi in un temporaneo accanto a out, poi rinomina
 func versoFile(out string, fai func(tmp string) error) error {
+	// un collegamento simbolico resta tale, e restano i permessi
+	if r, err := filepath.EvalSymlinks(out); err == nil {
+		out = r
+	}
 	tmp := out + ".tmp-" + strconv.Itoa(os.Getpid())
 	if err := fai(tmp); err != nil {
 		os.Remove(tmp)
@@ -71,6 +75,9 @@ func versoFile(out string, fai func(tmp string) error) error {
 	}
 	if _, err := os.Stat(tmp); err != nil {
 		return i18n.Errorf("qpdf did not write the file")
+	}
+	if st, err := os.Stat(out); err == nil {
+		_ = os.Chmod(tmp, st.Mode().Perm())
 	}
 	return os.Rename(tmp, out)
 }

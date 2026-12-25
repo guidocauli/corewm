@@ -41,6 +41,10 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Giochi e macchine virtuali con il puntatore bloccato (SDL3, sdl2-compat, Xwayland): la visuale non seguiva il mouse, ora sì
 - Un'app che confinava il puntatore alla propria finestra bloccava l'intera sessione: corretto
 - Mouse condiviso da un altro computer: rispetta il puntatore bloccato o confinato e invia il moto relativo, come il mouse fisico
+- Due finestre massimizzate sovrapposte, una affiancata e una fluttuante: aprendo un menu, una linguetta o un dialogo dalla finestra davanti compariva quella dietro. Ora l'ordine è quello d'uso
+- **Salvare su un file esistente chiede conferma** nel selettore comune, quindi anche in Firefox e nelle altre app che lo usano attraverso il portale, e nelle esportazioni di Inti, Core:Calendar e Core:Project
+- Core:File: *Sostituisci* tiene l'originale da parte finché la copia non è riuscita, un file copiato a metà non resta, e un file non può più sostituire sé stesso attraverso una cartella collegata (si perdeva)
+- Le esportazioni di Core:Calendar e Core:Project scrivono il file per intero o per niente; Core:view mantiene permessi e collegamenti simbolici
 
 ## Novità della 2026.12.20
 

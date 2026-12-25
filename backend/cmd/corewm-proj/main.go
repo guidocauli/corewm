@@ -9,6 +9,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -18,6 +19,7 @@ import (
 	"corewm/internal/config"
 	"corewm/internal/i18n"
 	"corewm/internal/proj"
+	"corewm/internal/testo"
 )
 
 var versione = "dev"
@@ -467,18 +469,17 @@ func comando(ar *proj.Archivio, cmd string, a []string, opz map[string]string, f
 			}
 			return ar.EsportaJSON(os.Stdout)
 		}
-		f, err := os.Create(out)
+		// intero o niente: un errore a metà non rovina il file che c'era
+		var b bytes.Buffer
+		if strings.HasSuffix(strings.ToLower(out), ".csv") || strings.EqualFold(arg(0), "csv") {
+			err = ar.EsportaCSV(&b, pid)
+		} else {
+			err = ar.EsportaJSON(&b)
+		}
 		if err != nil {
 			return err
 		}
-		if strings.HasSuffix(strings.ToLower(out), ".csv") || strings.EqualFold(arg(0), "csv") {
-			err = ar.EsportaCSV(f, pid)
-		} else {
-			err = ar.EsportaJSON(f)
-		}
-		if e := f.Close(); err == nil {
-			err = e
-		}
+		_, err = testo.Scrivi(out, b.Bytes(), "")
 		return err
 
 	case "import":

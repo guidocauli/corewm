@@ -190,6 +190,21 @@ func (t *Transfer) Run(ctx context.Context) ([]string, error) {
 			return created, i18n.Errorf("%s: a folder cannot be placed inside itself", name)
 		}
 		dest := path.Join(t.Folder, name)
+		aside := ""
+		// finish: la copia è riuscita (via l'originale sostituito) o no (via
+		// ciò che si è scritto, e l'originale torna). Anche annullando.
+		finish := func(ok bool) {
+			if aside == "" {
+				return
+			}
+			free := context.WithoutCancel(ctx)
+			if ok {
+				_ = Delete(free, t.A, aside, nil)
+				return
+			}
+			_ = Delete(free, t.A, dest, nil)
+			_ = t.A.Rename(aside, dest)
+		}
 		if same && dest == p {
 			if t.Move {
 				continue // già lì
@@ -204,11 +219,19 @@ func (t *Transfer) Run(ctx context.Context) ([]string, error) {
 				t.state.BytesDone += b
 				continue
 			case Replace:
+				// lo stesso file, raggiunto da un'altra strada (una cartella
+				// collegata): sostituirlo vorrebbe dire perderlo
+				if sameFile(t.From, t.A, p, dest) {
+					return created, i18n.Errorf("%s: the source and the destination are the same file", name)
+				}
 				// ciò che si sostituisce non può contenere ciò che si copia
 				if same && strings.HasPrefix(p, dest+"/") {
 					return created, i18n.Errorf("%s: cannot replace a folder with something it contains", name)
 				}
-				if err := Delete(ctx, t.A, dest, nil); err != nil {
+				// l'originale si mette da parte: se la copia non riesce (disco
+				// pieno, annullata, volume caduto) torna al suo posto
+				aside = path.Join(t.Folder, FreeName(t.A, t.Folder, "."+name+".corewm-old"))
+				if err := t.A.Rename(dest, aside); err != nil {
 					return created, err
 				}
 			default:
@@ -221,14 +244,17 @@ func (t *Transfer) Run(ctx context.Context) ([]string, error) {
 				t.state.Done += c
 				t.state.BytesDone += b
 				t.advance(false)
+				finish(true)
 				created = append(created, dest)
 				continue
 			}
 			// altro disco: copia e poi elimina
 		}
 		if err := t.copyOf(ctx, p, dest); err != nil {
+			finish(false)
 			return created, err
 		}
+		finish(true)
 		created = append(created, dest)
 		if t.Move {
 			if err := Delete(ctx, t.From, p, nil); err != nil {
@@ -238,6 +264,19 @@ func (t *Transfer) Run(ctx context.Context) ([]string, error) {
 	}
 	t.advance(true)
 	return created, nil
+}
+
+// sameFile: i due percorsi sono lo stesso file del disco.
+func sameFile(from, a FS, p, dest string) bool {
+	if !from.Local() || !a.Local() {
+		return false
+	}
+	x, err := from.Lstat(p)
+	if err != nil {
+		return false
+	}
+	y, err := a.Lstat(dest)
+	return err == nil && os.SameFile(x, y)
 }
 
 func (t *Transfer) copyOf(ctx context.Context, from, a string) error {
@@ -287,17 +326,22 @@ func (t *Transfer) copyOf(ctx context.Context, from, a string) error {
 	if err != nil {
 		return err
 	}
+	// un file scritto a metà non resta: sembrerebbe buono
+	whole := false
+	defer func() {
+		if !whole {
+			out.Close()
+			_ = t.A.Remove(a)
+		}
+	}()
 	buf := make([]byte, 256*1024)
 	for {
 		if ctx.Err() != nil {
-			out.Close()
-			t.A.Remove(a)
 			return ctx.Err()
 		}
 		n, err := in.Read(buf)
 		if n > 0 {
 			if _, werr := out.Write(buf[:n]); werr != nil {
-				out.Close()
 				return werr
 			}
 			t.state.BytesDone += int64(n)
@@ -307,13 +351,13 @@ func (t *Transfer) copyOf(ctx context.Context, from, a string) error {
 			break
 		}
 		if err != nil {
-			out.Close()
 			return err
 		}
 	}
 	if err := out.Close(); err != nil {
 		return err
 	}
+	whole = true
 	_ = t.A.Chmod(a, i.Mode().Perm())
 	_ = t.A.Chtimes(a, i.ModTime())
 	t.state.Done++

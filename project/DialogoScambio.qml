@@ -38,7 +38,7 @@ Item {
     function vai() {
         const p = percorso.espandi(percorso.testo)
         if (!p) { percorso.errore = true; return }
-        if (modo === "export") Core.esporta(p, formato === "csv" && soloProgetto ? Core.progettoVista : "", ok => { if (ok) d.chiudi() })
+        if (modo === "export") percorso.seLibero(() => Core.esporta(p, formato === "csv" && soloProgetto ? Core.progettoVista : "", ok => { if (ok) d.chiudi() }))
         else Core.importa(p, ok => { if (ok) d.chiudi() })
     }
 
