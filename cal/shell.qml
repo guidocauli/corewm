@@ -12,6 +12,10 @@ import Quickshell
 import Quickshell.Io
 
 ShellRoot {
+    // un aggiornamento dei pacchetti sostituisce questi file uno alla volta:
+    // niente ricarica a metà (errori, e il lavoro aperto andrebbe perso); la
+    // versione nuova vale dalla prossima apertura
+    settings.watchFiles: false
     id: radice
     IpcHandler {
         target: "cal"

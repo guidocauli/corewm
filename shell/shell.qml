@@ -10,6 +10,22 @@ import Quickshell
 import Quickshell.Io
 
 ShellRoot {
+    // un aggiornamento dei pacchetti sostituisce questi file uno alla volta:
+    // non si ricarica a ogni file (a metà darebbe errore) ma una volta sola,
+    // quando shell.qml è cambiato e da qualche secondo non si muove più niente
+    settings.watchFiles: false
+    FileView {
+        path: Quickshell.shellPath("shell.qml")
+        preload: false; watchChanges: true; printErrors: false
+        onFileChanged: { ricarica.prove = 0; ricarica.restart() }
+    }
+    Timer { id: ricarica; property int prove: 0; interval: 4000; onTriggered: Quickshell.reload(false) }
+    Connections {
+        target: Quickshell
+        // ancora a metà: resta la shell di prima e si riprova, qualche volta
+        function onReloadFailed() { Quickshell.inhibitReloadPopup(); if (++ricarica.prove < 5) ricarica.restart() }
+        function onReloadCompleted() { Quickshell.inhibitReloadPopup() }
+    }
     // uno sfondo per schermo ([sfondi] in corewm.toml)
     Variants {
         model: Quickshell.screens

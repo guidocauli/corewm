@@ -45,6 +45,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - **Salvare su un file esistente chiede conferma** nel selettore comune, quindi anche in Firefox e nelle altre app che lo usano attraverso il portale, e nelle esportazioni di Inti, Core:Calendar e Core:Project
 - Core:File: *Sostituisci* tiene l'originale da parte finché la copia non è riuscita, un file copiato a metà non resta, e un file non può più sostituire sé stesso attraverso una cartella collegata (si perdeva)
 - Le esportazioni di Core:Calendar e Core:Project scrivono il file per intero o per niente; Core:view mantiene permessi e collegamenti simbolici
+- Aggiornare i pacchetti con le app aperte non mostra più «Config reload failed» e non le fa ripartire (in Core:Edit si poteva perdere il testo non salvato): la versione nuova vale dalla prossima apertura. La shell si ricarica una volta sola, ad aggiornamento finito
 
 ## Novità della 2026.12.20
 

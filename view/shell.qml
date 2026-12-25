@@ -13,6 +13,10 @@ import Quickshell
 import Quickshell.Io
 
 ShellRoot {
+    // un aggiornamento dei pacchetti sostituisce questi file uno alla volta:
+    // niente ricarica a metà (errori, e il lavoro aperto andrebbe perso); la
+    // versione nuova vale dalla prossima apertura
+    settings.watchFiles: false
     IpcHandler {
         target: "view"
         function open(file: string): void { finestra.visible = true; if (file) vista.apri(file) }

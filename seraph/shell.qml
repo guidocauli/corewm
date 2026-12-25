@@ -11,6 +11,10 @@ import Quickshell
 import Quickshell.Wayland
 
 ShellRoot {
+    // un aggiornamento dei pacchetti sostituisce questi file uno alla volta:
+    // niente ricarica a metà (errori, e il lavoro aperto andrebbe perso); la
+    // versione nuova vale dalla prossima apertura
+    settings.watchFiles: false
     // un pannello per monitor; l'accesso sta sul primo, gli altri mostrano l'ora
     Variants {
         model: Quickshell.screens
