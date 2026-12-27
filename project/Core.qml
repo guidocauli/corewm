@@ -147,35 +147,15 @@ Singleton {
     // ~/.config/corewm/project-ui.json: resta tra un avvio e l'altro
     readonly property var uiSerie: ({ sidebar: true, sidebar_width: 250, detail: true, detail_width: 380,
                                       view: "today", project: "", mode: "tree", closed: false })
-    property var ui: uiSerie
+    readonly property var ui: pref.valori
     readonly property string dirConfig: (Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/corewm"
-    FileView {
-        id: fileUi
-        path: root.dirConfig + "/project-ui.json"
-        printErrors: false
-        onLoaded: {
-            try { root.ui = Object.assign({}, root.uiSerie, JSON.parse(text())) } catch (e) {}
-            root.ricarica()
-        }
-        onLoadFailed: root.ricarica()
+    Preferenze {
+        id: pref
+        cartella: root.dirConfig; nome: "project-ui.json"; serie: root.uiSerie
+        onPronteChanged: root.ricarica()
     }
-    function salvaUi(k, v) {
-        if (ui[k] === v) return
-        const u = Object.assign({}, ui)
-        u[k] = v
-        ui = u
-        tUi.restart()
-    }
-    function salvaUiTutto(o) {
-        ui = Object.assign({}, ui, o)
-        tUi.restart()
-    }
-    Timer { id: tUi; interval: 600; onTriggered: { procDirUi.running = false; procDirUi.running = true } }
-    Process {
-        id: procDirUi
-        command: ["mkdir", "-p", root.dirConfig]
-        onExited: fileUi.setText(JSON.stringify(root.ui, null, 2) + "\n")
-    }
+    function salvaUi(k, v) { pref.salva(k, v) }
+    function salvaUiTutto(o) { pref.salvaTutte(o) }
 
     // --- il motore (corewm-proj serve) -------------------------------------------
     property int _seq: 0

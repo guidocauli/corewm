@@ -65,10 +65,11 @@ if [ -z "$QS_ICON_THEME" ]; then
 fi
 export COREWM_ZK COREWM_CTL
 # già avviato (e nella stessa cartella): apre la nota in quella finestra
+. "$QML/istanza.sh"
 if [ -z "$DIR" ]; then
     if [ -n "$NUOVO" ]; then
-        qs ipc -p "$QML/shell.qml" call zettel create "$NUOVA" >/dev/null 2>&1 && exit 0
-    elif qs ipc -p "$QML/shell.qml" call zettel open "$NOTA" >/dev/null 2>&1; then
+        chiama zettel create "$NUOVA" && exit 0
+    elif chiama zettel open "$NOTA"; then
         exit 0
     fi
 fi

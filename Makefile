@@ -35,7 +35,7 @@ COMUNI_MONARCH := InventarioHost
 # componenti della shell usati anche da Inti, oltre ai COMUNI
 COMUNI_INTI := Titoletto SelettoreColore
 # componenti della shell usati anche da Core:File
-COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina SceltaFile SeLibero CampoPercorso Briciole Cronologia VaiA BarraScorrimento Griglia
+COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina SceltaFile SeLibero Preferenze CampoPercorso Briciole Cronologia VaiA BarraScorrimento Griglia
 # client OAuth di Core:Cal per gli account normali di Google e Microsoft:
 # da oauth.env (fuori dal repository, vedi oauth.env.example) o dall'ambiente
 -include oauth.env
@@ -69,6 +69,7 @@ endif
 
 test:
 	sh tests/comuni.sh
+	sh tests/istanza.sh
 	python3 tests/handy_test.py
 	@if command -v node >/dev/null 2>&1; then node tests/sintassi_test.js && node tests/markdown_test.js && node tests/titolo_test.js; else echo "sintassi: node non c'è, prova saltata"; fi
 	bash tests/morrigan.sh
@@ -262,6 +263,7 @@ monarch-files:
 	install -d $(DESTDIR)$(MONARCHDIR)
 	install -m644 monarch/*.qml $(DESTDIR)$(MONARCHDIR)/
 	@for c in $(COMUNI) $(COMUNI_MONARCH); do install -m644 shell/$$c.qml $(DESTDIR)$(MONARCHDIR)/; done
+	install -m644 shell/istanza.sh $(DESTDIR)$(MONARCHDIR)/
 	sed 's|@QML@|$(MONARCHDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' monarch/corewm-monarch > $(DESTDIR)$(PREFIX)/bin/corewm-monarch
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-monarch
 	sed 's|^Exec=corewm-monarch|Exec=$(PREFIX)/bin/corewm-monarch|; s|^TryExec=corewm-monarch|TryExec=$(PREFIX)/bin/corewm-monarch|' \
@@ -274,6 +276,7 @@ handy-files:
 	install -d $(DESTDIR)$(HANDYDIR)
 	install -m644 handy/*.qml handy/handy.toml.esempio fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(HANDYDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(HANDYDIR)/; done
+	install -m644 shell/istanza.sh $(DESTDIR)$(HANDYDIR)/
 	sed 's|@VERSIONE@|$(VERSIONE)|' handy/handy.py > $(DESTDIR)$(HANDYDIR)/handy.py
 	sed 's|@QML@|$(HANDYDIR)|g; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@TRAY@|$(PREFIX)/bin/corewm-handy-tray|; s|@VERSIONE@|$(VERSIONE)|' handy/corewm-handy > $(DESTDIR)$(PREFIX)/bin/corewm-handy
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-handy
@@ -300,6 +303,7 @@ inti-files:
 	install -d $(DESTDIR)$(INTIDIR)
 	install -m644 inti/*.qml $(DESTDIR)$(INTIDIR)/
 	@for c in $(COMUNI) $(COMUNI_INTI); do install -m644 shell/$$c.qml $(DESTDIR)$(INTIDIR)/; done
+	install -m644 shell/istanza.sh $(DESTDIR)$(INTIDIR)/
 	sed 's|@QML@|$(INTIDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' inti/corewm-inti > $(DESTDIR)$(PREFIX)/bin/corewm-inti
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-inti
 	sed 's|^Exec=corewm-inti|Exec=$(PREFIX)/bin/corewm-inti|; s|^TryExec=corewm-inti|TryExec=$(PREFIX)/bin/corewm-inti|' \
@@ -328,6 +332,7 @@ file-files:
 	install -m644 file/*.qml file/*.js $(DESTDIR)$(FILEDIR)/
 	install -m644 file/icone/*.svg $(DESTDIR)$(FILEDIR)/icone/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(FILEDIR)/; done
+	install -m644 shell/istanza.sh $(DESTDIR)$(FILEDIR)/
 	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(FILEDIR)/
 	sed 's|@QML@|$(FILEDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@INDEX@|$(PREFIX)/bin/corewm-index|; s|@VERSIONE@|$(VERSIONE)|' file/corewm-file > $(DESTDIR)$(PREFIX)/bin/corewm-file
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-file
@@ -359,6 +364,7 @@ cal-files:
 	install -d $(DESTDIR)$(CALDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
 	install -m644 cal/*.qml $(DESTDIR)$(CALDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(CALDIR)/; done
+	install -m644 shell/istanza.sh $(DESTDIR)$(CALDIR)/
 	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(CALDIR)/
 	sed 's|@QML@|$(CALDIR)|; s|@CAL@|$(PREFIX)/bin/corewm-cal|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' cal/corewm-calendar > $(DESTDIR)$(PREFIX)/bin/corewm-calendar
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-calendar
@@ -385,6 +391,7 @@ zettel-files:
 	install -d $(DESTDIR)$(ZKDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
 	install -m644 zettel/*.qml $(DESTDIR)$(ZKDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(ZKDIR)/; done
+	install -m644 shell/istanza.sh $(DESTDIR)$(ZKDIR)/
 	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(ZKDIR)/
 	sed 's|@QML@|$(ZKDIR)|; s|@ZK@|$(PREFIX)/bin/corewm-zk|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' zettel/corewm-zettel > $(DESTDIR)$(PREFIX)/bin/corewm-zettel
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-zettel
@@ -411,6 +418,7 @@ project-files:
 	install -d $(DESTDIR)$(PROJDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
 	install -m644 project/*.qml $(DESTDIR)$(PROJDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(PROJDIR)/; done
+	install -m644 shell/istanza.sh $(DESTDIR)$(PROJDIR)/
 	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(PROJDIR)/
 	sed 's|@QML@|$(PROJDIR)|; s|@PROJ@|$(PREFIX)/bin/corewm-proj|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' project/corewm-project > $(DESTDIR)$(PREFIX)/bin/corewm-project
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-project
@@ -424,6 +432,7 @@ edit-files:
 	install -d $(DESTDIR)$(EDITDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
 	install -m644 edit/*.qml edit/*.js $(DESTDIR)$(EDITDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(EDITDIR)/; done
+	install -m644 shell/istanza.sh $(DESTDIR)$(EDITDIR)/
 	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(EDITDIR)/
 	sed 's|@QML@|$(EDITDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' edit/corewm-edit > $(DESTDIR)$(PREFIX)/bin/corewm-edit
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-edit
@@ -437,6 +446,7 @@ view-files:
 	install -d $(DESTDIR)$(VIEWDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
 	install -m644 view/*.qml $(DESTDIR)$(VIEWDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(VIEWDIR)/; done
+	install -m644 shell/istanza.sh $(DESTDIR)$(VIEWDIR)/
 	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(VIEWDIR)/
 	sed 's|@QML@|$(VIEWDIR)|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' view/corewm-view > $(DESTDIR)$(PREFIX)/bin/corewm-view
 	chmod 755 $(DESTDIR)$(PREFIX)/bin/corewm-view

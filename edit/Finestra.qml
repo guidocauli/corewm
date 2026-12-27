@@ -282,9 +282,11 @@ Item {
 
     // --- sessione: le schede dell'ultima volta (solo i file di questo computer) -----------
     property bool sessionePronta: false
+    // Core:Edit è aperto anche su un'altra console: le schede ricordate sono sue
+    readonly property bool altrove: !!Quickshell.env("COREWM_EDIT_ALTROVE")
     property bool _ripresa: false
     function salvaSessione() {
-        if (!sessionePronta) return
+        if (!sessionePronta || altrove) return
         const l = []
         let c = 0
         for (let i = 0; i < schede.count; i++) {
@@ -304,7 +306,7 @@ Item {
         for (const x of file) { const t = x.indexOf("\t"); if (t >= 0) apri(x.slice(0, t), x.slice(t + 1)); else apri("", x) }
         if (file.length === 0) nuova()
         const poi = () => {
-            const l = Core.ui.restore_session && file.length === 0 && !remoto && !nuovo ? Core.ui.session || [] : []
+            const l = Core.ui.restore_session && !altrove && file.length === 0 && !remoto && !nuovo ? Core.ui.session || [] : []
             const c = Core.ui.session_current || 0
             let mancano = l.length
             sessionePronta = l.length === 0

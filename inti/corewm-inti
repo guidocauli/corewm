@@ -15,7 +15,8 @@ if [ -z "$QS_ICON_THEME" ]; then
     [ -n "$T" ] && export QS_ICON_THEME="$T"
 fi
 # già aperto: si porta davanti, sulla sezione chiesta
-if qs ipc -p "$QML/shell.qml" call inti open "${1:-}" "${2:-}" >/dev/null 2>&1; then
+. "$QML/istanza.sh"
+if chiama inti open "${1:-}" "${2:-}"; then
     "$COREWM_CTL" window-focus --app corewm-inti >/dev/null 2>&1
     exit 0
 fi

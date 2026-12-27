@@ -59,12 +59,13 @@ if [ -z "$QS_ICON_THEME" ]; then
 fi
 export COREWM_CAL COREWM_CTL COREWM_CAL_DATE="$D"
 # già avviato: mostra la data (o apre il nuovo elemento) in quella finestra
+. "$QML/istanza.sh"
 if [ -n "$NUOVO" ]; then
-    if qs ipc -p "$QML/shell.qml" call cal open "$D" >/dev/null 2>&1; then
-        qs ipc -p "$QML/shell.qml" call cal add "$NUOVO" >/dev/null 2>&1
+    if chiama cal open "$D"; then
+        chiama cal add "$NUOVO"
         exit 0
     fi
-elif qs ipc -p "$QML/shell.qml" call cal open "$D" >/dev/null 2>&1; then
+elif chiama cal open "$D"; then
     exit 0
 fi
 export COREWM_CAL_NEW="$NUOVO"

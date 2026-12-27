@@ -46,6 +46,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Core:File: *Sostituisci* tiene l'originale da parte finché la copia non è riuscita, un file copiato a metà non resta, e un file non può più sostituire sé stesso attraverso una cartella collegata (si perdeva)
 - Le esportazioni di Core:Calendar e Core:Project scrivono il file per intero o per niente; Core:view mantiene permessi e collegamenti simbolici
 - Aggiornare i pacchetti con le app aperte non mostra più «Config reload failed» e non le fa ripartire (in Core:Edit si poteva perdere il testo non salvato): la versione nuova vale dalla prossima apertura. La shell si ricarica una volta sola, ad aggiornamento finito
+- **App di Core:WM su due console**: se un'app (Core:File, Core:Edit, Core:view, Core:Cal, Core:Project, Core:Zettel, Monarch, Inti, Core:handy) era aperta su un'altra console, avviarla apriva la finestra là. Ora ogni sessione ha la sua. Le preferenze delle finestre (`*-ui.json`) si scrivono solo per le chiavi cambiate, così due istanze non si cancellano recenti e firme a vicenda; le schede ricordate da Core:Edit restano quelle della prima istanza
 
 ## Novità della 2026.12.20
 

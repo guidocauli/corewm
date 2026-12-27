@@ -98,16 +98,17 @@ export COREWM_FILE_DIR="$D" COREWM_CTL COREWM_INDEX
 # file.separate_process = true per un processo per finestra
 UNICO=1
 [ "$("$COREWM_CTL" config-get file.separate_process 2>/dev/null)" = "true" ] && UNICO=0
+. "$QML/istanza.sh"
 if [ -n "$MODO" ]; then
-    [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file archive "$MODO" "$P" "$DEST" >/dev/null 2>&1 && exit 0
+    [ $UNICO = 1 ] && chiama file archive "$MODO" "$P" "$DEST" && exit 0
     export COREWM_FILE_ARCHIVE_MODE="$MODO" COREWM_FILE_ARCHIVE_PATHS="$P" COREWM_FILE_ARCHIVE_DIR="$DEST"
 elif [ -n "$APP" ]; then
-    [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file openWith "$APP" "$TIPO" >/dev/null 2>&1 && exit 0
+    [ $UNICO = 1 ] && chiama file openWith "$APP" "$TIPO" && exit 0
     export COREWM_FILE_OPEN_WITH="$APP" COREWM_FILE_OPEN_TYPE="$TIPO"
 elif [ -n "$RETE" ]; then
-    [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file network "$RETE" >/dev/null 2>&1 && exit 0
+    [ $UNICO = 1 ] && chiama file network "$RETE" && exit 0
     export COREWM_FILE_NETWORK="$RETE"
-elif [ $UNICO = 1 ] && qs ipc -p "$QML/shell.qml" call file open "$D" >/dev/null 2>&1; then
+elif [ $UNICO = 1 ] && chiama file open "$D"; then
     exit 0
 fi
 # l'app_id della finestra (Quickshell 0.3): icona e nome nella barra

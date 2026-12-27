@@ -126,29 +126,14 @@ Singleton {
     // --- preferenze della finestra -------------------------------------------
     readonly property var uiSerie: ({ sidebar: true, inspector: false, sidebar_width: 190, slideshow_s: 5,
                                       pdf_mode: "continuous", recent: [], width: 1180, height: 780 })
-    property var ui: uiSerie
+    readonly property var ui: pref.valori
     readonly property string dirConfig: (Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/corewm"
-    property bool uiPronta: false
-    FileView {
-        id: fileUi
-        path: root.dirConfig + "/view-ui.json"
-        printErrors: false
-        onLoaded: { try { root.ui = Object.assign({}, root.uiSerie, JSON.parse(text())) } catch (e) {} root.uiPronta = true }
-        onLoadFailed: root.uiPronta = true
+    readonly property bool uiPronta: pref.pronte
+    Preferenze {
+        id: pref
+        cartella: root.dirConfig; nome: "view-ui.json"; serie: root.uiSerie; condivise: ["recent", "signatures"]
     }
-    function salvaUi(k, v) {
-        if (ui[k] === v) return
-        const u = Object.assign({}, ui)
-        u[k] = v
-        ui = u
-        tUi.restart()
-    }
-    Timer { id: tUi; interval: 600; onTriggered: { procDirUi.running = false; procDirUi.running = true } }
-    Process {
-        id: procDirUi
-        command: ["mkdir", "-p", root.dirConfig]
-        onExited: fileUi.setText(JSON.stringify(root.ui, null, 2) + "\n")
-    }
+    function salvaUi(k, v) { pref.salva(k, v) }
     // i recenti, dal più recente, al massimo 20
     function recente(percorso) {
         const r = (ui.recent || []).map(espandi).filter(x => x !== percorso)

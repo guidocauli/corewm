@@ -29,15 +29,16 @@ if [ "$1" = space ]; then
     [ -n "$SPAZIO" ] && SPAZIO="$(cd "$SPAZIO" 2>/dev/null && pwd || echo "$SPAZIO")"
 fi
 # già aperto: si porta davanti, sulla sezione chiesta
-if [ "$1" = space ] && qs ipc -p "$QML/shell.qml" call monarch space "$SPAZIO" >/dev/null 2>&1; then
+. "$QML/istanza.sh"
+if [ "$1" = space ] && chiama monarch space "$SPAZIO"; then
     "$COREWM_CTL" window-focus --app corewm-monarch >/dev/null 2>&1
     exit 0
 fi
-if [ -n "$NOMEHOST" ] && [ "$1" != space ] && qs ipc -p "$QML/shell.qml" call monarch host "$NOMEHOST" "${1:-}" >/dev/null 2>&1; then
+if [ -n "$NOMEHOST" ] && [ "$1" != space ] && chiama monarch host "$NOMEHOST" "${1:-}"; then
     "$COREWM_CTL" window-focus --app corewm-monarch >/dev/null 2>&1
     exit 0
 fi
-if [ "$1" != space ] && [ -z "$NOMEHOST" ] && qs ipc -p "$QML/shell.qml" call monarch open "${1:-}" >/dev/null 2>&1; then
+if [ "$1" != space ] && [ -z "$NOMEHOST" ] && chiama monarch open "${1:-}"; then
     "$COREWM_CTL" window-focus --app corewm-monarch >/dev/null 2>&1
     exit 0
 fi

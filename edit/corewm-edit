@@ -61,18 +61,21 @@ if [ -z "$QS_ICON_THEME" ]; then
 fi
 export COREWM_CTL
 # già avviato: si chiede alla finestra aperta
-if qs ipc -p "$QML/shell.qml" call edit open "" >/dev/null 2>&1; then
+. "$QML/istanza.sh"
+if chiama edit open ""; then
     printf '%s\n' "$FILE" | while IFS= read -r x; do
         [ -n "$x" ] || continue
         case "$x" in
-            *"$TAB"*) qs ipc -p "$QML/shell.qml" call edit openRemote "${x%%"$TAB"*}" "${x#*"$TAB"}" >/dev/null 2>&1 ;;
-            *) qs ipc -p "$QML/shell.qml" call edit open "$x" >/dev/null 2>&1 ;;
+            *"$TAB"*) chiama edit openRemote "${x%%"$TAB"*}" "${x#*"$TAB"}" ;;
+            *) chiama edit open "$x" ;;
         esac
     done
-    [ -n "$NUOVO" ] && qs ipc -p "$QML/shell.qml" call edit create >/dev/null 2>&1
-    [ -n "$REMOTO" ] && qs ipc -p "$QML/shell.qml" call edit chooseHost >/dev/null 2>&1
+    [ -n "$NUOVO" ] && chiama edit create
+    [ -n "$REMOTO" ] && chiama edit chooseHost
     exit 0
 fi
+# aperto anche su un'altra console: le schede ricordate sono di quello
+export COREWM_EDIT_ALTROVE="$ALTROVE"
 export COREWM_EDIT_OPEN="$FILE" COREWM_EDIT_REMOTE="$REMOTO" COREWM_EDIT_NEW="$NUOVO"
 # l'app_id della finestra (Quickshell 0.3): icona e nome nella barra
 QS_APP_ID=corewm-edit exec qs -p "$QML/shell.qml"

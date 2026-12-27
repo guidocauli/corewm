@@ -140,27 +140,13 @@ Singleton {
     // ~/.config/corewm/zettel-ui.json: resta tra un avvio e l'altro
     readonly property var uiSerie: ({ sidebar: true, sidebar_width: 270, panel: true, panel_width: 320,
                                       mode: "split", split: 0.5, sort: "title", graph_orphans: false, local_depth: 1 })
-    property var ui: uiSerie
+    readonly property var ui: pref.valori
     readonly property string dirConfig: (Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/corewm"
-    FileView {
-        id: fileUi
-        path: root.dirConfig + "/zettel-ui.json"
-        printErrors: false
-        onLoaded: { try { root.ui = Object.assign({}, root.uiSerie, JSON.parse(text())) } catch (e) {} }
+    Preferenze {
+        id: pref
+        cartella: root.dirConfig; nome: "zettel-ui.json"; serie: root.uiSerie
     }
-    function salvaUi(k, v) {
-        if (ui[k] === v) return
-        const u = Object.assign({}, ui)
-        u[k] = v
-        ui = u
-        tUi.restart()
-    }
-    Timer { id: tUi; interval: 600; onTriggered: { procDirUi.running = false; procDirUi.running = true } }
-    Process {
-        id: procDirUi
-        command: ["mkdir", "-p", root.dirConfig]
-        onExited: fileUi.setText(JSON.stringify(root.ui, null, 2) + "\n")
-    }
+    function salvaUi(k, v) { pref.salva(k, v) }
 
     // --- il motore (corewm-zk serve) ---------------------------------------------
     property int _seq: 0

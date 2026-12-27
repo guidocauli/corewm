@@ -299,7 +299,8 @@ if [ -z "$QS_ICON_THEME" ]; then
     T="$("$COREWM_CTL" config-get icons 2>/dev/null)"
     [ -n "$T" ] && export QS_ICON_THEME="$T"
 fi
-if qs ipc -p "$QML/shell.qml" call handy "${SEZIONE:-show}" >/dev/null 2>&1; then
+. "$QML/istanza.sh"
+if chiama handy "${SEZIONE:-show}"; then
     "$COREWM_CTL" window-focus --app corewm-handy >/dev/null 2>&1
     exit 0
 fi

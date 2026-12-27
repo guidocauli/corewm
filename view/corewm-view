@@ -51,10 +51,11 @@ export COREWM_CTL
 # Qt rifiuta le immagini oltre 256 MB da aperte (le foto da 100-200 megapixel)
 : "${QT_IMAGEIO_MAXALLOC:=2048}"
 export QT_IMAGEIO_MAXALLOC
+. "$QML/istanza.sh"
 if [ -n "$EDIT" ]; then
-    qs ipc -p "$QML/shell.qml" call view edit "$FILE" >/dev/null 2>&1 && exit 0
+    chiama view edit "$FILE" && exit 0
 else
-    qs ipc -p "$QML/shell.qml" call view open "$FILE" >/dev/null 2>&1 && exit 0
+    chiama view open "$FILE" && exit 0
 fi
 export COREWM_VIEW_OPEN="$FILE" COREWM_VIEW_EDIT="$EDIT"
 # l'app_id della finestra (Quickshell 0.3): icona e nome nella barra

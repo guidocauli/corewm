@@ -39,9 +39,10 @@ if [ -z "$QS_ICON_THEME" ]; then
 fi
 export COREWM_PROJ COREWM_CTL
 # già avviato: si chiede alla finestra aperta
+. "$QML/istanza.sh"
 if [ -n "$CONCATTURA" ]; then
-    qs ipc -p "$QML/shell.qml" call project capture "$CATTURA" >/dev/null 2>&1 && exit 0
-elif qs ipc -p "$QML/shell.qml" call project open "$PROG" >/dev/null 2>&1; then
+    chiama project capture "$CATTURA" && exit 0
+elif chiama project open "$PROG"; then
     exit 0
 fi
 export COREWM_PROJ_OPEN="$PROG" COREWM_PROJ_CAPTURE="$CATTURA"

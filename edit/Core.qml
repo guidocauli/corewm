@@ -139,35 +139,19 @@ Singleton {
                                       wrap: false, md_view: "edit", split: 0.5, diff_space: false, diff_case: false,
                                       search_case: false, search_word: false, search_regex: false, search_extended: false,
                                       last_host: "", width: 1180, height: 780 })
-    property var ui: uiSerie
+    readonly property var ui: pref.valori
     readonly property string dirConfig: (Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/corewm"
-    property bool uiPronta: false
-    FileView {
-        id: fileUi
-        path: root.dirConfig + "/edit-ui.json"
-        printErrors: false
-        onLoaded: { try { root.ui = Object.assign({}, root.uiSerie, JSON.parse(text())) } catch (e) {} root.uiPronta = true }
-        onLoadFailed: root.uiPronta = true
+    readonly property bool uiPronta: pref.pronte
+    Preferenze {
+        id: pref
+        cartella: root.dirConfig; nome: "edit-ui.json"; serie: root.uiSerie; condivise: ["recent"]
     }
-    function salvaUi(k, v) {
-        if (ui[k] === v) return
-        const u = Object.assign({}, ui)
-        u[k] = v
-        ui = u
-        tUi.restart()
-    }
-    Timer { id: tUi; interval: 600; onTriggered: { procDirUi.running = false; procDirUi.running = true } }
-    Process {
-        id: procDirUi
-        command: ["mkdir", "-p", root.dirConfig]
-        onExited: fileUi.setText(JSON.stringify(root.ui, null, 2) + "\n")
-    }
+    function salvaUi(k, v) { pref.salva(k, v) }
     // le preferenze ancora da scrivere, e si esce: le scrive un processo a
     // sé, senza far aspettare la chiusura
     function scriviEsci() {
-        if (tUi.running || procDirUi.running) {
-            tUi.stop()
-            Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$1/edit-ui.json.tmp" && mv -f "$1/edit-ui.json.tmp" "$1/edit-ui.json"', "sh", dirConfig, JSON.stringify(ui, null, 2)])
+        if (pref.inAttesa) {
+            Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$1/edit-ui.json.tmp" && mv -f "$1/edit-ui.json.tmp" "$1/edit-ui.json"', "sh", dirConfig, pref.daScrivere()])
         }
         Qt.quit()
     }
