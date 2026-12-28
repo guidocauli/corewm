@@ -12,7 +12,11 @@ import Quickshell.Io
 
 Item {
     id: a
-    property bool attivo: true
+    // la finestra è cambiata (l'accesso segue il mouse): il fuoco torna al campo
+    function riprendiFuoco() {
+        if (utente !== "") campo.forceActiveFocus()
+        else if (altroUtente) campoNome.forceActiveFocus()
+    }
 
     // --- stato ------------------------------------------------------------------
     property string utente: ""
@@ -220,7 +224,7 @@ Item {
                 passwordCharacter: "●"
                 color: Core.c.text
                 font.family: Core.car(18, "text"); font.pixelSize: Core.px(18, "text"); font.hintingPreference: Core.nitido(18, "text"); font.letterSpacing: Core.passo(18, "text")
-                enabled: a.attivo && !a.inAttesa && !a.fermo && a.richiesta !== ""
+                enabled: !a.inAttesa && !a.fermo && a.richiesta !== ""
                 // niente copia della password, niente menu
                 selectByMouse: false
                 onTextChanged: if (text) a.errore = ""
@@ -285,6 +289,7 @@ Item {
     }
     Text {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 30 }
+        visible: parent.width > 1000   // su schermi stretti finirebbe sulla sessione
         text: "SERAPH · CORE:WM"
         color: Core.alfa(Core.c.dim_text, 0.6)
         font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles", "", 4)

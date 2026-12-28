@@ -1,7 +1,7 @@
 // Core:WM — Guido Cauli <guido.cauli@gmail.com> — Licenza GPL-3.0
 // Finestra unica dei pannelli a comparsa, una per schermo: menu delle
-// finestre e, sul monitor principale, anello, panoramica, elenco delle app,
-// ricerca, sessione, errore SSH, istanza. Ogni finestra della shell ha
+// finestre e, sul monitor sotto il puntatore, anello, panoramica, elenco
+// delle app, ricerca, sessione, errore SSH, istanza (Pannelli.qml). Ogni finestra della shell ha
 // il suo contesto grafico e il suo thread di disegno (decine di MB anche a
 // 1×1): una sola superficie per tutti ne risparmia sette.
 // Resta sempre sulla scena (1×1, trasparente, senza input né tastiera) e si
@@ -16,10 +16,13 @@ PanelWindow {
     required property var modelData
     screen: modelData
     visible: true
-    // l'interfaccia (anello, elenco delle app, ricerca…) solo sul monitor
-    // principale: quando cambia si ricrea sul nuovo, come prima le finestre
-    readonly property bool principale: Core.schermoUI === modelData
-    readonly property bool aperto: menu.aperto || (ui.item !== null && ui.item.aperto)
+    // i pannelli sono uno solo per tutti gli schermi: a pannelli chiusi
+    // passano, già pronti, nella finestra del monitor sotto il puntatore
+    readonly property bool ospita: Core.schermoPannelli === modelData
+    function ospitali() { if (ospita) Core.scenaPannelli = sv.contentItem }
+    onOspitaChanged: ospitali()
+    Component.onCompleted: ospitali()
+    readonly property bool aperto: menu.aperto || (sv.ospita && Core.pannelliAperti)
     anchors { top: true; left: true; bottom: sv.aperto; right: sv.aperto }
     implicitWidth: 1
     implicitHeight: 1
@@ -31,22 +34,6 @@ PanelWindow {
     mask: Region { width: sv.aperto ? sv.width : 0; height: sv.aperto ? sv.height : 0 }
     Binding { target: sv.contentItem; property: "visible"; value: sv.aperto }
 
-    Loader {
-        id: ui
-        active: sv.principale
-        sourceComponent: Item {
-            // pannelli nell'ordine di sovrapposizione (l'ultimo sta sopra)
-            readonly property bool aperto: anello.aperto || panoramica.aperto || lanciatore.aperto || ricerca.aperto
-                                           || sessione.aperto || errore.aperto || istanza.aperto
-            Anello { id: anello; schermo: sv.modelData }
-            Panoramica { id: panoramica; schermo: sv.modelData }
-            Lanciatore { id: lanciatore; schermo: sv.modelData }
-            Ricerca { id: ricerca; schermo: sv.modelData }
-            Sessione { id: sessione; schermo: sv.modelData }
-            ErroreSsh { id: errore; schermo: sv.modelData }
-            Istanza { id: istanza; schermo: sv.modelData }
-        }
-    }
     // menu contestuale delle finestre: su ogni schermo, sopra il resto
-    MenuFinestra { id: menu; schermo: sv.modelData }
+    MenuFinestra { id: menu; schermo: sv.modelData; z: 10 }
 }

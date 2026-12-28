@@ -45,7 +45,7 @@
 //   {"cmd":"share-cursor"} …           condivisione del mouse (vedi condivisione.rs)
 //   {"cmd":"version"}
 //   {"cmd":"subscribe"}                 da qui in poi una riga a ogni cambio:
-//                                       {"event":"state","workspaces":[…],"windows":[…]}
+//                                       {"event":"state","workspaces":[…],"windows":[…],"pointer":"DP-1"}
 
 use std::{
     io::{Read, Write},
@@ -235,7 +235,9 @@ fn finestre(st: &CoreWm) -> Value {
 }
 
 pub fn stato(st: &CoreWm) -> Value {
-    json!({ "event": "state", "workspaces": spazi(st), "windows": finestre(st), "keyboard": st.stato_layout() })
+    // il monitor sotto il puntatore: anello, elenco delle app e ricerca si aprono lì
+    let puntatore = st.seat.get_pointer().and_then(|p| st.uscita_sotto(p.current_location())).map(|o| o.name());
+    json!({ "event": "state", "workspaces": spazi(st), "windows": finestre(st), "keyboard": st.stato_layout(), "pointer": puntatore })
 }
 
 /// 2: stesso app_id; 1: stesso a meno del dominio ("org.mozilla.thunderbird"

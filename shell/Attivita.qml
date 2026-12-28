@@ -422,29 +422,18 @@ Item {
     }
 
     // anteprime delle finestre al passaggio sui task ([bar] previews)
-    AnteprimaTask { id: anteprima; onVisibleChanged: if (!visible) attivita.anteprimaSotto = false }
+    AnteprimaTask { id: anteprima }
 
     // --- sottobarra di un gruppo ([bar] subbar) -------------------------------------
-    property bool anteprimaSotto: false   // l'anteprima è di un tassello della sottobarra
     SottoBarra {
         id: barraGruppo
         attivita: attivita
-        occupata: menuSotto.visible || (attivita.anteprimaSotto && anteprima.visible)
-        onSosta: (ancora, t) => {
-            if (!ancora || menuSotto.visible) return
-            if (Core.anteprimeTask) { attivita.anteprimaSotto = true; anteprima.entra(ancora, [t]) }
-            else if (attivita.suggeritore) attivita.suggeritore.suggerisci(ancora, t.title || attivita.nomeApp(t))
-        }
-        onLasciata: {
-            if (attivita.anteprimaSotto) { if (visible) anteprima.esce(); else anteprima.chiudi() }
-            if (attivita.suggeritore) attivita.suggeritore.nascondi()
-        }
-        onFinestraChiusa: anteprima.chiudi()
+        occupata: menuSotto.visible
         onMenuChiesto: (ancora, t) => {
-            anteprima.chiudi()
             const v = Core.vistaTask(t, Core.infoTask(t))
             const rifai = aperto => { menuSotto.voci = attivita.vociFinestra(t, v.h, aperto, rifai) }
             menuSotto.sopra = ancora
+            menuSotto.titolo = t.title || attivita.nomeApp(t)
             rifai(false)
             menuSotto.alterna()
             if (menuSotto.visible) attivita.leggiRecenti(t, rifai)

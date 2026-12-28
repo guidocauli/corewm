@@ -22,6 +22,10 @@ Modifiche rispetto alla versione pubblicata:
   destinazione; ION la chiama quando cambiano i tasti modificatori. L'offerta
   attiva resta nei dati del seat (`CurrentDnd`) con le azioni chieste dalla
   destinazione (scelta di Core:WM, non una correzione: resta anche dopo).
+- `src/desktop/wayland/popup/manager.rs`: i popup con lo stesso genitore si
+  scorrono dal più recente, che sta quindi davanti sia nel disegno sia per i
+  clic. Prima era il contrario: un menu aperto accanto a un altro popup della
+  barra (la sottobarra dei task) restava coperto.
 - `src/lib.rs`: `#![allow(warnings)]`.
 
 Da togliere quando una versione di Smithay pubblicata conterrà le correzioni

@@ -38,6 +38,8 @@ ShellRoot {
         model: Quickshell.screens
         Sovrapposizione {}
     }
+    // anello, elenco delle app, ricerca…: uno solo, sul monitor del puntatore
+    Pannelli {}
 
     // una barra per schermo
     Variants {

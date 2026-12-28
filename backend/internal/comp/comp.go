@@ -78,6 +78,7 @@ type State struct {
 	Workspaces []Space   `json:"workspaces"`
 	Windows    []Window  `json:"windows"`
 	Keyboard   *Keyboard `json:"keyboard,omitempty"`
+	Pointer    string    `json:"pointer,omitempty"` // il monitor sotto il puntatore
 }
 
 // Keyboard: i layout di tastiera di ION e quello attivo.

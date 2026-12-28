@@ -179,6 +179,13 @@ impl CoreWm {
         // le zone esclusive (barra, linguette fissate) cambiano lo spazio delle tessere
         self.disponi();
         self.controlla_tastiera_livelli();
+        // Seraph compare sul monitor del puntatore: glielo si dice appena il
+        // suo pannello c'è, senza aspettare che il mouse si muova
+        if self.greeter {
+            if let Some(p) = self.seat.get_pointer().filter(|p| p.current_focus().is_none()) {
+                self.movimento(p.current_location(), crate::condivisione::ms());
+            }
+        }
     }
 }
 

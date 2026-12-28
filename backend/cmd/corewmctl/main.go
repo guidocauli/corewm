@@ -969,7 +969,7 @@ func run(cmd string, args []string) error {
 					"workspace": w.Space, "monitor": w.Monitor, "urgent": w.Urgent, "captured": w.Captured,
 					"hung": w.Hung, "minimized": w.Minimized, "used": w.Used})
 			}
-			b, _ := json.Marshal(map[string]any{"workspaces": st.Workspaces, "keyboard": st.Keyboard, "tasks": tasks})
+			b, _ := json.Marshal(map[string]any{"workspaces": st.Workspaces, "keyboard": st.Keyboard, "tasks": tasks, "pointer": st.Pointer})
 			if string(b) != lastOne {
 				lastOne = string(b)
 				os.Stdout.Write(append(b, '\n'))

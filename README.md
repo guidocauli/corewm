@@ -47,6 +47,11 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Le esportazioni di Core:Calendar e Core:Project scrivono il file per intero o per niente; Core:view mantiene permessi e collegamenti simbolici
 - Aggiornare i pacchetti con le app aperte non mostra più «Config reload failed» e non le fa ripartire (in Core:Edit si poteva perdere il testo non salvato): la versione nuova vale dalla prossima apertura. La shell si ricarica una volta sola, ad aggiornamento finito
 - **App di Core:WM su due console**: se un'app (Core:File, Core:Edit, Core:view, Core:Cal, Core:Project, Core:Zettel, Monarch, Inti, Core:handy) era aperta su un'altra console, avviarla apriva la finestra là. Ora ogni sessione ha la sua. Le preferenze delle finestre (`*-ui.json`) si scrivono solo per le chiavi cambiate, così due istanze non si cancellano recenti e firme a vicenda; le schede ricordate da Core:Edit restano quelle della prima istanza
+- **Sottobarra dei task**: ogni finestra ha icona, titolo, miniatura, spazio, stato, CPU e memoria, senza passarci sopra; il menu (clic destro) si apre al puntatore, con *Chiudi* in fondo
+- **Più monitor**: l'anello (Super), l'elenco delle app, la ricerca (Super+Spazio) e il menu di sessione si aprono sul monitor sotto il mouse. Anche Seraph segue il mouse, tenendo quello che si è già scritto
+- Seraph con più monitor apriva una sessione di greetd per ogni monitor: ora una sola
+- I menu della barra aperti accanto a un altro riquadro non restano più coperti
+- Ricerca su schermi piccoli: i dettagli non finiscono più sotto i pulsanti
 
 ## Novità della 2026.12.20
 

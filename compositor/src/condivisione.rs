@@ -81,7 +81,7 @@ const MASSIMO_ARRETRATO: usize = 64 * 1024;
 
 /// Millisecondi sullo stesso orologio di libinput (CLOCK_MONOTONIC), come gli
 /// eventi veri: i client confrontano i tempi (doppio clic).
-fn ms() -> u32 {
+pub(crate) fn ms() -> u32 {
     let t: std::time::Duration = Clock::<Monotonic>::new().now().into();
     t.as_millis() as u32
 }

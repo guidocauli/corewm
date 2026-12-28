@@ -363,6 +363,37 @@ Singleton {
     // Spostare da vive le superfici layer-shell le fa lampeggiare e, con
     // alcuni driver, sparire.
     property var schermoUI: null
+    // i pannelli a comparsa (anello, elenco delle app, ricerca, sessione…)
+    // si aprono sul monitor sotto il puntatore (lo dice ION; senza, sul
+    // principale) e finché uno è aperto non si spostano
+    property string monitorPuntatore: ""
+    property var schermoPannelli: null
+    property bool pannelliAperti: false   // da Pannelli.qml
+    property var scenaPannelli: null      // il contenuto della finestra che li ospita
+    function scegliSchermoPannelli() {
+        const s = Quickshell.screens
+        let nuovo = null, ancora = false
+        for (let i = 0; i < s.length; i++) {
+            if (s[i].name === monitorPuntatore) nuovo = s[i]
+            if (s[i] === schermoPannelli) ancora = true
+        }
+        // aperti: restano, se il loro monitor c'è ancora. Un monitor spento
+        // dalle Impostazioni resta nell'elenco, ma il puntatore non è più da
+        // nessuna parte
+        if (pannelliAperti && ancora && monitorPuntatore !== "") return
+        // il monitor non c'è più: si chiudono (spostarli da aperti toglie
+        // loro la tastiera), poi si sceglie il nuovo
+        if (pannelliAperti) {
+            anelloAperto = panoramicaAperta = lanciatoreAperto = ricercaAperta = sessioneAperta = false
+            erroreSsh = null; conflittoIstanza = null
+            if (pannelliAperti) return
+        }
+        nuovo = nuovo || schermoUI
+        if (nuovo !== schermoPannelli) schermoPannelli = nuovo
+    }
+    onMonitorPuntatoreChanged: scegliSchermoPannelli()
+    onSchermoUIChanged: scegliSchermoPannelli()
+    onPannelliApertiChanged: if (!pannelliAperti) scegliSchermoPannelli()
 
     // intensità del gradiente chiaro-scuro (corewm.toml gradiente: 0 = spento, 100 = di serie)
     readonly property real gradiente: (config.gradient === undefined || config.gradient === null ? 100 : Number(config.gradient)) / 100
@@ -464,7 +495,7 @@ Singleton {
     readonly property string misureSchermi: Quickshell.screens.map(x => x.name + " " + x.width + "x" + x.height).join()
     onMisureSchermiChanged: tScala.restart()
     Timer { id: tScala; interval: 400; onTriggered: procTema.avvia() }
-    Connections { target: Quickshell; function onScreensChanged() { root.scegliSchermoUI(); root.monitorCollegati() } }
+    Connections { target: Quickshell; function onScreensChanged() { root.scegliSchermoUI(); root.scegliSchermoPannelli(); root.monitorCollegati() } }
     // scenari da aprire quando si collega un monitor (output = nome): solo
     // per i monitor che arrivano dopo l'avvio della shell
     property var _monitorNoti: null
@@ -1416,6 +1447,7 @@ Singleton {
                     if (JSON.stringify(sp) !== JSON.stringify(root.spazi)) { root.spazi = sp; root.giroSpazi++ }
                     const tk = d.tasks || []
                     if (JSON.stringify(tk) !== JSON.stringify(root.taskIon)) { root.taskIon = tk; root.abbinaTask(); root._terminaliCambiati() }
+                    root.monitorPuntatore = d.pointer || ""
                     const t = d.keyboard || { layouts: [], active: 0 }
                     if (JSON.stringify(t) !== JSON.stringify(root.tastiera)) root.tastiera = t
                 } catch (e) { console.warn("corewm: stato di ION non valido", e) }

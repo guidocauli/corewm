@@ -11,17 +11,27 @@ import Quickshell
 import Quickshell.Wayland
 
 ShellRoot {
+    id: seraph
+    // il monitor dell'accesso: quello sotto il mouse; finché il mouse non si
+    // è fatto vedere (o se quel monitor si scollega) il primo
+    property var sotto: null
+    readonly property var scelto: {
+        const s = Quickshell.screens
+        for (let i = 0; i < s.length; i++) if (s[i] === sotto) return sotto
+        return s.length ? s[0] : null
+    }
+    property var scena: null          // il contenuto della finestra scelta
     // un aggiornamento dei pacchetti sostituisce questi file uno alla volta:
     // niente ricarica a metà (errori, e il lavoro aperto andrebbe perso); la
     // versione nuova vale dalla prossima apertura
     settings.watchFiles: false
-    // un pannello per monitor; l'accesso sta sul primo, gli altri mostrano l'ora
+    // un pannello per monitor: uno ha l'accesso, gli altri mostrano l'ora
     Variants {
         model: Quickshell.screens
         PanelWindow {
             id: schermo
             required property var modelData
-            readonly property bool principale: modelData === Quickshell.screens[0]
+            readonly property bool principale: modelData === seraph.scelto
             screen: modelData
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
@@ -36,15 +46,21 @@ ShellRoot {
                 opacity: 0.35
                 source: Qt.resolvedUrl("corewm-griglia.png")
             }
-            Accesso {
-                anchors.fill: parent
-                visible: schermo.principale
-                attivo: schermo.principale
-            }
+            HoverHandler { onHoveredChanged: if (hovered) seraph.sotto = schermo.modelData }
+            function ospita() { if (principale) seraph.scena = schermo.contentItem }
+            onPrincipaleChanged: ospita()
+            Component.onCompleted: ospita()
             Orologio {
                 anchors.centerIn: parent
                 visible: !schermo.principale
             }
         }
+    }
+    // uno solo per tutti i monitor (una sola sessione di greetd): segue il
+    // mouse con quello che si è già scritto
+    Accesso {
+        parent: seraph.scena
+        anchors.fill: parent
+        onParentChanged: if (parent) Qt.callLater(riprendiFuoco)
     }
 }

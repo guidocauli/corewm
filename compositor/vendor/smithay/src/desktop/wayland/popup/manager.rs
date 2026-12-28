@@ -290,6 +290,8 @@ impl PopupTree {
             .lock()
             .unwrap()
             .iter()
+            // Core:WM: dal più recente, che sta davanti (disegno e clic)
+            .rev()
             .filter(|node| node.surface.alive())
             .flat_map(|n| n.iter_popups_relative_to((0, 0)).map(|(p, l)| (p.clone(), l)))
             .collect::<Vec<_>>()
@@ -351,6 +353,7 @@ impl PopupNode {
         let relative_to = loc.into() + self.surface.location();
         self.children
             .iter()
+            .rev()
             .filter(|node| node.surface.alive())
             .flat_map(move |x| {
                 Box::new(x.iter_popups_relative_to(relative_to))

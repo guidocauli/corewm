@@ -533,6 +533,9 @@ Rectangle {
         Column {
             id: testa
             width: parent.width
+            // su schermi piccoli si taglia, senza finire sotto i pulsanti
+            height: Math.min(implicitHeight, an.height - azioni.height - 12)
+            clip: true
             spacing: 6
             Row {
                 spacing: 12
