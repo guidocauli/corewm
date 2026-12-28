@@ -123,6 +123,14 @@ impl XdgForeignState {
         self.exporter.clone()
     }
 
+    /// Core:WM: the surface exported with this handle, if still exported.
+    pub fn exported_surface(&self, handle: &str) -> Option<WlSurface> {
+        self.exported
+            .iter()
+            .find(|(k, _)| k.as_str() == handle)
+            .map(|(_, e)| e.exported_surface.clone())
+    }
+
     /// Returns the xdg_importer global.
     pub fn importer_global(&self) -> GlobalId {
         self.importer.clone()

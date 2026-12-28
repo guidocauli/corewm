@@ -15,6 +15,16 @@ Gestione delle finestre in ION.
 ## Fluttuanti, massimizzate, a schermo intero
 
 
+## Finestre di dialogo
+
+Conferme, richieste di salvataggio e scelta dei file non occupano una tessera. Si aprono agganciate alla finestra che le ha richieste, in alto al centro sotto la barra del titolo, e la seguono quando si sposta, si ridimensiona, passa a un altro spazio o si riduce nella barra. Nella barra dei task non compaiono come finestre a sé.
+
+- Con un dialogo modale aperto, un clic sulla finestra sotto riporta al dialogo.
+- Trascinando il dialogo dalla barra del titolo lo si sgancia; il pulsante ◇ lo riaggancia.
+- In *Impostazioni → Generale → Finestre di dialogo* si sceglie tra *Agganciate alla finestra* e *Libere* (al centro dello schermo).
+
+L'aggancio richiede che l'app dichiari a quale finestra appartiene il dialogo: GTK, Qt, Firefox e LibreOffice lo fanno. In caso contrario il dialogo si apre al centro.
+
 ## Più monitor
 
 L'anello, l'elenco delle app, la ricerca e il menu di sessione si aprono sul monitor in cui si trova il mouse; linguette e Impostazioni restano sul principale.

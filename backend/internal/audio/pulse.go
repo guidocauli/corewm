@@ -176,7 +176,7 @@ func (p *pulse) State() (State, error) {
 		if icon == "" {
 			icon = strings.ToLower(pr["application.process.binary"])
 		}
-		return Stream{ID: string(d.Index), App: app, Icon: icon, Title: pr["media.name"], Volume: d.Volume.percent(), Mute: d.Mute, Device: string(device), Paused: d.Corked, PID: atoiPid(pr["application.process.id"])}, true
+		return Stream{ID: string(d.Index), App: app, Icon: icon, Title: pr["media.name"], Volume: d.Volume.percent(), Mute: d.Mute, Device: string(device), Paused: d.Corked, PID: atoiPid(pr["application.process.id"]), Node: pr["node.name"]}, true
 	}
 	ins, err := p.list("sink-inputs")
 	if err != nil {

@@ -18,7 +18,7 @@ import (
 	"corewm/internal/i18n"
 )
 
-const audioForm = "audio [status [--follow]] | volume KIND ID VALUE [--max N] | mute KIND ID [on|off|toggle] | default output|input ID | move playback|record STREAM DEVICE | profile CARD PROFILE | port output|input ID PORT"
+const audioForm = "audio [status [--follow]] | volume KIND ID VALUE [--max N] | mute KIND ID [on|off|toggle] | default output|input ID | move playback|record STREAM DEVICE | profile CARD PROFILE | port output|input ID PORT | settings | eq on|off|set|live|preset|save|delete|rename | profiles | profile-save|profile-apply|profile-delete NAME | profile-rename OLD NEW | profile-auto NAME on|off"
 
 func cmdAudio(args []string) error {
 	if len(args) == 0 {
@@ -42,6 +42,16 @@ func cmdAudio(args []string) error {
 		}
 		printAudio(st)
 		return nil
+	}
+	switch args[0] {
+	case "settings":
+		return audioSettings()
+	case "eq":
+		return audioEQ(args[1:])
+	case "eq-run":
+		return audio.RunEQ()
+	case "profiles", "profile-save", "profile-apply", "profile-delete", "profile-rename", "profile-auto":
+		return audioProfiles(args[0], args[1:])
 	}
 	d, err := audio.Detect()
 	if err != nil {

@@ -15,6 +15,7 @@ mod colonne;
 mod condivisione;
 mod cursori;
 mod decor;
+mod dialoghi;
 mod alimentazione;
 mod elenco_wlr;
 mod handlers;

@@ -445,6 +445,17 @@ pub fn fumetto(testo: &str, tema: &Tema, carattere: Option<&FontArc>, scala: f32
     (pix.take(), (pw, ph))
 }
 
+/// Il pulsante della fluttuante su un dialogo: lo aggancia alla finestra che
+/// l'ha aperto o lo sgancia.
+pub fn testo_aggancio(staccata: bool, it: bool) -> &'static str {
+    match (staccata, it) {
+        (true, true) => "Aggancia alla finestra",
+        (true, false) => "Attach to window",
+        (false, true) => "Sgancia dalla finestra",
+        (false, false) => "Detach from window",
+    }
+}
+
 /// Il testo del suggerimento di un pulsante della barra.
 pub fn testo_pulsante(parte: Parte, fluttuante: bool, massimizzata: bool, it: bool) -> &'static str {
     match (parte, it) {

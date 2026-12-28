@@ -63,6 +63,8 @@ type Stream struct {
 	Paused bool   `json:"paused,omitempty"`
 	// PID: il processo dell'app (application.process.id), 0 se non si sa
 	PID int `json:"pid,omitempty"`
+	// Node: node.name di PipeWire (per riconoscere l'equalizzatore)
+	Node string `json:"-"`
 }
 
 // Profile è un profilo di una scheda (stereo analogico, HDMI, A2DP…).
@@ -90,6 +92,8 @@ type State struct {
 	Playback []Stream `json:"playback"`
 	Record   []Stream `json:"record"`
 	Cards    []Card   `json:"cards"`
+	// Equalizer: l'equalizzatore è acceso sull'uscita predefinita
+	Equalizer bool `json:"equalizer"`
 	// Error: perché non c'è un server o lo stato non si legge
 	Error string `json:"error,omitempty"`
 }
@@ -137,7 +141,7 @@ func Detect() (Driver, error) {
 		}
 		d, err := x.f()
 		if err == nil {
-			return d, nil
+			return &equalized{Driver: d}, nil
 		}
 		// il primo rigo basta (amixer e ALSA ne scrivono parecchi)
 		m := strings.TrimSpace(err.Error())

@@ -836,12 +836,18 @@ impl CoreWm {
                     // tessere: si sposta il confine tra la principale e la pila
                     self.imposta_rapporto(r0 + d.x / larghezza);
                 } else if modo == ModoTrascina::Ridimensiona {
+                    // un dialogo agganciato resta centrato sotto la barra:
+                    // si allarga dai due lati, in alto non si muove
+                    let (dx, bordi) = if self.e_agganciata(&w) { (d.x * 2.0, (bordi.0, bordi.1.max(0))) } else { (d.x, bordi) };
                     if let Some(f) = self.finestra_mut(&w) {
-                        f.geo_fluttuante = Some(ridimensiona(ini, bordi, d.x.round() as i32, d.y.round() as i32));
+                        f.geo_fluttuante = Some(ridimensiona(ini, bordi, dx.round() as i32, d.y.round() as i32));
                     }
                     self.disponi();
                 } else if fluttuante {
+                    let agganciata = self.e_agganciata(&w);
                     if let Some(f) = self.finestra_mut(&w) {
+                        // trascinato via: il dialogo si sgancia
+                        f.staccata |= agganciata;
                         f.geo_fluttuante = Some(Rett::new(ini.x + d.x.round() as i32, ini.y + d.y.round() as i32, ini.w, ini.h));
                     }
                     self.disponi();

@@ -26,6 +26,10 @@ Modifiche rispetto alla versione pubblicata:
   scorrono dal più recente, che sta quindi davanti sia nel disegno sia per i
   clic. Prima era il contrario: un menu aperto accanto a un altro popup della
   barra (la sottobarra dei task) restava coperto.
+- `src/wayland/xdg_foreign/mod.rs`: nuova funzione pubblica
+  `XdgForeignState::exported_surface(handle)`: ION trova la finestra che ha
+  chiesto un file al portale e vi aggancia il selettore di Core:WM (scelta di
+  Core:WM, non una correzione: resta anche dopo).
 - `src/lib.rs`: `#![allow(warnings)]`.
 
 Da togliere quando una versione di Smithay pubblicata conterrà le correzioni

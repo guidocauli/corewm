@@ -98,6 +98,7 @@ impl CompositorHandler for CoreWm {
             }
             if let Some(w) = self.window_di(&radice) {
                 w.on_commit();
+                self.misura_dialogo(&w);
                 self.controlla_misura(&w);
                 self.richiama_misura(&w);
                 let da_verificare = self.finestra(&w).map(|f| !f.verificata).unwrap_or(false);
@@ -142,6 +143,7 @@ impl CoreWm {
                 s.data_map.get::<XdgToplevelSurfaceData>().unwrap().lock().unwrap().initial_configure_sent
             });
             if !inviato {
+                self.prepara_dialogo(&w);
                 w.toplevel().unwrap().send_configure();
             }
         }
@@ -263,11 +265,24 @@ impl XdgShellHandler for CoreWm {
             bordo: 1,
             nata: std::time::Instant::now(),
             chiusura: None,
+            genitore: None,
+            staccata: false,
         });
         self.space.map_element(window, (0, 0), false);
         // il fuoco arriva al primo buffer: prima della configurazione alcuni
         // client (foot) non sono pronti a ricevere la tastiera
         self.disponi();
+    }
+
+    // genitore arrivato dopo la comparsa (o cambiato): la finestra è un
+    // dialogo, esce dal tiling e si aggancia
+    fn parent_changed(&mut self, superficie: ToplevelSurface) {
+        if superficie.parent().is_none() {
+            return;
+        }
+        if let Some(w) = self.window_di(superficie.wl_surface()) {
+            self.rendi_dialogo(&w);
+        }
     }
 
     // risposta al ping (state::controlla_ping): il client risponde di nuovo
@@ -284,7 +299,7 @@ impl XdgShellHandler for CoreWm {
             return;
         };
         // il genitore (per un dialogo) va letto prima che la superficie sparisca
-        let genitore = superficie.parent();
+        let genitore = superficie.parent().or_else(|| self.finestre[i].genitore.clone());
         let dove = self.space.element_location(&self.finestre[i].window);
         let f = self.finestre.remove(i);
         // chiusa dopo la nostra richiesta: l'istantanea svanisce al suo posto
@@ -514,11 +529,9 @@ impl XdgDialogHandler for CoreWm {
         if !modale {
             return;
         }
-        // un dialogo modale diventa fluttuante e prende il fuoco
+        // un dialogo modale esce dal tiling e prende il fuoco
         if let Some(w) = self.window_di(t.wl_surface()) {
-            if !self.finestra(&w).map(|f| f.fluttuante).unwrap_or(true) {
-                self.commuta_fluttuante(&w);
-            }
+            self.rendi_dialogo(&w);
         }
     }
 }

@@ -313,6 +313,8 @@ impl CoreWm {
 
     /// Manda una finestra in un altro spazio restando dove si è.
     pub fn manda_in(&mut self, w: &smithay::desktop::Window, n: u32) {
+        // un dialogo va con la sua finestra
+        let w = &self.radice_dialogo(w);
         let attivo = self.spazio_attivo();
         // con le righe la finestra resta sul suo monitor (o va su quello del nido)
         let monitor = self

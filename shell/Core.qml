@@ -1493,6 +1493,92 @@ Singleton {
     function audioSposta(tipo, flusso, dispositivo) { esegui(["audio", "move", tipo, String(flusso), String(dispositivo)]) }
     function audioProfilo(scheda, profilo) { esegui(["audio", "profile", String(scheda), profilo]) }
     function audioPorta(tipo, id, porta) { esegui(["audio", "port", tipo, String(id), porta]) }
+    // --- equalizzatore e profili audio (corewmctl audio settings) ---------------
+    property var audioImp: ({ eq: { enabled: false, preset: "flat", auto: true, preamp: 0, gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], output: "" },
+                              supported: false, reason: "", bands: [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000], max: 12, presets: [], profiles: [] })
+    property string audioScheda: "devices"    // sezione del pannello stretto
+    property bool audioIntero: false          // pannello a tutto schermo
+    property string audioErrore: ""
+    onLinguettaChanged: if (linguetta !== "audio") audioIntero = false
+    // i comandi partono uno alla volta, nell'ordine; quelli "dal vivo" (mentre
+    // si trascina una banda) si sostituiscono: conta solo l'ultimo
+    property var _codaAudio: []
+    property real _profiloAlle: 0
+    function audioFai(argv, vivo) {
+        _codaAudio = _codaAudio.filter(x => !x.vivo).concat([{ argv: argv, vivo: vivo }])
+        if (argv[1] === "profile-apply") _profiloAlle = Date.now()
+        if (!vivo) audioErrore = ""
+        _audioAvanti()
+    }
+    function _audioAvanti() {
+        if (procAudioFai.running || procAudioFai.finiti > 0 || !_codaAudio.length) return
+        const x = _codaAudio[0]
+        _codaAudio = _codaAudio.slice(1)
+        procAudioFai.vivo = x.vivo
+        procAudioFai.command = [ctl, "--json"].concat(x.argv)
+        procAudioFai.running = true
+    }
+    Process {
+        id: procAudioFai
+        property bool vivo: false
+        property int finiti: 0
+        // uscita e flussi finiscono in qualunque ordine
+        stdout: StdioCollector { id: uscitaAudioFai; onStreamFinished: procAudioFai.finito() }
+        stderr: StdioCollector { id: erroreAudioFai; onStreamFinished: procAudioFai.finito() }
+        onExited: finito()
+        function finito() {
+            if (++finiti < 3) return
+            finiti = 0
+            const e = erroreAudioFai.text.trim().replace(/^corewmctl:\s*/, "")
+            if (e && !vivo) root.audioErrore = e
+            else if (uscitaAudioFai.text.indexOf("\"missing\"") >= 0) {
+                try {
+                    const m = JSON.parse(uscitaAudioFai.text).missing || []
+                    if (m.length) root.audioErrore = root.tr("ui.audio_profilo_mancanti", m.join(", "))
+                } catch (x) {}
+            }
+            if (!vivo) root.leggiAudioImp()
+            Qt.callLater(root._audioAvanti)
+        }
+    }
+    property string _audioImp: ""
+    function leggiAudioImp() { if (procAudioImp.running) procAudioImp.ancora = true; else procAudioImp.running = true }
+    Process {
+        id: procAudioImp
+        property bool ancora: false
+        command: [root.ctl, "--json", "audio", "settings"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!text.trim()) return
+                // anche se uguale: chiude le modifiche in corso nel pannello
+                try { root.audioImp = JSON.parse(text) } catch (e) {}
+            }
+        }
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) root.audioErrore = text.trim().replace(/^corewmctl:\s*/, "") }
+        onExited: if (ancora) { ancora = false; riprovaAudioImp.start() }
+    }
+    Timer { id: riprovaAudioImp; interval: 50; onTriggered: procAudioImp.running = true }
+    // cambiato da un'altra console o da terminale
+    FileView {
+        path: root.dirConfig + "/audio.toml"
+        printErrors: false
+        watchChanges: true
+        onFileChanged: { reload(); attesaAudioImp.restart() }
+    }
+    Timer { id: attesaAudioImp; interval: 250; onTriggered: if (!procAudioFai.running && !root._codaAudio.length) root.leggiAudioImp() }
+    readonly property string _serverAudio: audio.server
+    on_ServerAudioChanged: leggiAudioImp()
+    // un profilo "automatico" si applica quando compare la sua uscita: non
+    // all'avvio, né mentre se ne sta applicando un altro
+    property var _usciteNote: null
+    onAudioChanged: {
+        if (!audio.server) { _usciteNote = null; return }
+        const ora = audio.outputs.map(d => d.name), prima = _usciteNote
+        _usciteNote = ora
+        if (prima === null || Date.now() - _profiloAlle < 5000) return
+        const p = audioImp.profiles.find(x => x.auto && x.output && ora.indexOf(x.output.name) >= 0 && prima.indexOf(x.output.name) < 0)
+        if (p) audioFai(["audio", "profile-apply", p.name], false)
+    }
     // tasti multimediali (da ION): raise, lower, mute, mic-mute
     function tastoAudio(azione) {
         if (!audio.server) return
@@ -2547,7 +2633,7 @@ Singleton {
     }
 
     // le app possono essere già lette quando Core nasce (ricarica della shell)
-    Component.onCompleted: { ricarica(); monitorCollegati(); if (appPronte) { salvaIconeApp.restart(); cercaIconeOriginali() } }
+    Component.onCompleted: { ricarica(); monitorCollegati(); leggiAudioImp(); esegui(["audio", "eq", "restore"]); if (appPronte) { salvaIconeApp.restart(); cercaIconeOriginali() } }
 
     // --- prova della shell (tests/shell.sh, COREWM_TEST_SHELL=1): si aprono
     // una dopo l'altra le parti caricate a richiesta, così i loro errori QML

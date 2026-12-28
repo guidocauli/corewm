@@ -978,7 +978,14 @@ fn fumetto_pulsante<R: Renderer + ImportAll + ImportMem>(
         crate::decor::Parte::Chiudi => chiudi,
         crate::decor::Parte::Titolo => return,
     };
-    let testo = crate::decor::testo_pulsante(parte, f.fluttuante, f.massimizzata, st.lingua.starts_with("it")).to_string();
+    let it = st.lingua.starts_with("it");
+    let dialogo = parte == crate::decor::Parte::Fluttua && f.fluttuante && !st.dialoghi_liberi && st.indice(&f.window).and_then(|i| st.indice_genitore(i)).is_some();
+    let testo = if dialogo {
+        crate::decor::testo_aggancio(f.staccata, it)
+    } else {
+        crate::decor::testo_pulsante(parte, f.fluttuante, f.massimizzata, it)
+    }
+    .to_string();
     let (bx, by) = (f.tessera.x + b.x + b.w / 2, f.tessera.y + b.y + b.h + 6);
     if !geo_o.contains((bx, by)) {
         return;

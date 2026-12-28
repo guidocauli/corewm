@@ -52,6 +52,12 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Seraph con più monitor apriva una sessione di greetd per ogni monitor: ora una sola
 - I menu della barra aperti accanto a un altro riquadro non restano più coperti
 - Ricerca su schermi piccoli: i dettagli non finiscono più sotto i pulsanti
+- **Pannello Audio**: larghezza regolabile trascinando il bordo sinistro (doppio clic: Default) e schermo intero con il pulsante o F11; largo, mostra due colonne. Quattro sezioni: dispositivi, mixer, equalizzatore, profili
+- **Equalizzatore** a dieci bande con preset, curva trascinabile, preamplificazione automatica e curve proprie. Usa PipeWire (`filter-chain`), si applica a tutto l'audio dell'uscita Default e si ripristina all'accesso; `corewmctl audio eq`
+- **Mixer** delle fonti: app in riproduzione e in registrazione con volume, muto e dispositivo di ciascuna
+- **Profili audio**: dispositivi, volumi, schede ed equalizzatore salvati insieme; un profilo può applicarsi da sé quando la sua uscita viene collegata; `corewmctl audio profiles`
+- Lettori multimediali: la barra di avanzamento non copre più i controlli; mostra i tempi e si trascina
+- **Finestre di dialogo agganciate**: conferme, salvataggi e scelta dei file non entrano mai nel tiling e stanno in alto al centro della finestra che li ha aperti, che seguono quando si sposta, si ridimensiona, cambia spazio o si riduce. Trascinando un dialogo lo si sgancia; il pulsante ◇ lo riaggancia. In Impostazioni → *Finestre di dialogo* (`dialogs = "free"`) si torna ai dialoghi al centro dello schermo. Vale anche per il selettore dei file aperto dalle app attraverso il portale
 
 ## Novità della 2026.12.20
 
@@ -906,6 +912,12 @@ Le app che disegnano la propria barra (GNOME/libadwaita, Chromium, GTK3 con GtkH
 
 ```toml
 decorations = "next"   # predefinito "auto"
+```
+
+I dialoghi (finestre con un genitore, `xdg_toplevel.set_parent`, xdg-foreign o xdg-dialog) stanno agganciati alla finestra che li ha aperti; con un dialogo modale aperto il fuoco va a lui. Un'app che non dichiara il genitore ha il dialogo al centro dello schermo. Per averli tutti al centro:
+
+```toml
+dialogs = "free"       # predefinito "attached"
 ```
 
 **Barra.** Le tre zone e i lanciatori:

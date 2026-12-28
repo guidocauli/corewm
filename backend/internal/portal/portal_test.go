@@ -208,3 +208,11 @@ func TestPlaces(t *testing.T) {
 		t.Fatalf("luoghi: %s", got)
 	}
 }
+
+func TestManicoWayland(t *testing.T) {
+	for in, vuole := range map[string]string{"wayland:abc": "abc", "x11:1a": "", "": "", "wayland:": ""} {
+		if h := manicoWayland(in); h != vuole {
+			t.Errorf("%q: %q, non %q", in, h, vuole)
+		}
+	}
+}

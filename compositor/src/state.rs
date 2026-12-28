@@ -144,6 +144,11 @@ pub struct Finestra {
     pub nata: std::time::Instant,
     /// Richiesta di chiusura inviata (l'app può chiedere conferma).
     pub chiusura: Option<std::time::Instant>,
+    /// Genitore dato dal portale (selettore dei file di Core:WM): il client
+    /// non può dichiararlo da sé.
+    pub genitore: Option<WlSurface>,
+    /// Dialogo sganciato dalla sua finestra (trascinato o con il pulsante).
+    pub staccata: bool,
 }
 
 /// La scelta del client sulle decorazioni.
@@ -381,6 +386,9 @@ pub struct CoreWm {
     /// decorazioni = "next" in corewm.toml: la barra Next anche alle app
     /// che se ne disegnano una (libadwaita), come prima.
     pub decorazioni_next: bool,
+    /// Dialoghi al centro dello schermo invece che agganciati alla finestra
+    /// che li ha aperti (dialogs = "free").
+    pub dialoghi_liberi: bool,
     /// Larghezza delle colonne nuove (frazione; 0 = automatica).
     pub larghezza_colonne: f64,
     /// Distanza tra le finestre (None = quella del tema) e dai bordi dello schermo.
@@ -667,6 +675,7 @@ impl CoreWm {
             regole: Vec::new(),
             posti: Vec::new(),
             decorazioni_next: false,
+            dialoghi_liberi: false,
             larghezza_colonne: crate::colonne::LARGHEZZA_NUOVA,
             fessura_config: None,
             margine: 0,
@@ -1350,7 +1359,7 @@ impl CoreWm {
         if n == 0 || n > SPAZI_MAX {
             return;
         }
-        let Some(w) = self.attiva() else {
+        let Some(w) = self.attiva().map(|w| self.radice_dialogo(&w)) else {
             self.vai(n);
             return;
         };
@@ -1383,6 +1392,9 @@ impl CoreWm {
         self.disponi_senza_moto();
         // durante un trascinamento la finestra segue il mouse senza ritardi
         if self.anim_ms > 0 && self.trascina.is_none() {
+            // un dialogo agganciato scorre con la colonna della sua finestra
+            let agganciate: Vec<u64> =
+                (0..self.finestre.len()).filter(|&i| self.agganciata(i).is_some()).map(|i| self.finestre[i].id).collect();
             let ora = std::time::Instant::now();
             let durata = std::time::Duration::from_millis(self.anim_ms as u64);
             let mut uscenti = false;
@@ -1391,19 +1403,20 @@ impl CoreWm {
                 if let Some(f) = self.finestre.iter_mut().find(|f| f.id == id) {
                     let stessa_riga = f.spazio == spazio && riga_visibile && !f.minimizzata && !f.schermo_intero && f.moto.scomparsa.is_none();
                     let dopo_visibile = !f.minimizzata && !f.fuori_vista && !f.schermo_intero;
+                    let nella_riga = !f.fluttuante || agganciate.contains(&f.id);
                     if visibile {
                         // solo se il posto è cambiato davvero: una disposizione
                         // rifatta uguale non riparte da capo
                         if dopo_visibile && f.tessera != finale && f.moto.scomparsa.is_none() {
                             f.moto.da = Some((r, ora));
-                        } else if f.fuori_vista && stessa_riga && f.tessera != finale && !f.fluttuante {
+                        } else if f.fuori_vista && stessa_riga && f.tessera != finale && nella_riga {
                             // esce dalla vista scorrendo con la riga: resta in
                             // scena per l'animazione, poi esce
                             f.moto.da = Some((r, ora));
                             f.uscente_fino = Some(ora + durata);
                             uscenti = true;
                         }
-                    } else if dopo_visibile && stessa_riga && !f.fluttuante && finale.w > 1 && f.tessera != finale {
+                    } else if dopo_visibile && stessa_riga && nella_riga && finale.w > 1 && f.tessera != finale {
                         // entra nella vista: parte dal suo posto nella riga di
                         // prima, così tutta la riga scorre insieme
                         f.moto.da = Some((finale, ora));
@@ -1419,6 +1432,7 @@ impl CoreWm {
 
     pub(crate) fn disponi_senza_moto(&mut self) {
         self.assegna_spazi();
+        self.allinea_dialoghi();
         // map_element porta in cima: si ricorda l'ordine per ripristinarlo
         let ordine: Vec<Window> = self.space.elements().cloned().collect();
         // le righe mostrate, poi quelle nascoste: anche queste hanno le tessere
@@ -1463,7 +1477,8 @@ impl CoreWm {
                 }
                 Disposizione::Colonne => {
                     let ids: Vec<u64> = affiancate.iter().map(|&i| self.finestre[i].id).collect();
-                    let fuoco = self.attiva().and_then(|w| self.finestra(&w).map(|f| f.id)).filter(|id| ids.contains(id));
+                    // un dialogo agganciato porta in vista la sua finestra
+                    let fuoco = self.id_attiva().filter(|id| ids.contains(id));
                     let pesi: HashMap<u64, f64> = affiancate.iter().map(|&i| (self.finestre[i].id, self.finestre[i].peso)).collect();
                     let fessura = self.fessura();
                     let larghezza_nuova = self.larghezza_colonne;
@@ -1510,10 +1525,18 @@ impl CoreWm {
             .map(|f| (if f.uso == 0 { u64::MAX } else { f.uso }, f.window.clone()))
             .collect();
         in_testa.sort_by_key(|(uso, _)| *uso);
-        for i in 0..self.finestre.len() {
+        // i genitori prima: i dialoghi agganciati prendono il posto da loro
+        for i in self.genitori_prima() {
+            let genitore = self.agganciata(i);
+            if self.finestre[i].fluttuante {
+                self.finestre[i].fuori_vista = genitore
+                    .map(|p| &self.finestre[p])
+                    .map(|p| p.fuori_vista && !p.massimizzata && !p.schermo_intero)
+                    .unwrap_or(false);
+            }
             // fuori dalla vista della striscia (a colonne anche una massimizzata)
             let sopra_striscia = self.finestre[i].massimizzata && self.disposizione_di(self.finestre[i].spazio) != Disposizione::Colonne;
-            let fuori = self.finestre[i].fuori_vista && !self.finestre[i].fluttuante && !sopra_striscia && !self.finestre[i].schermo_intero;
+            let fuori = self.finestre[i].fuori_vista && !sopra_striscia && !self.finestre[i].schermo_intero;
             // una finestra che si sta riducendo nella barra resta in scena
             // fino alla fine dell'animazione, alla sua ultima tessera
             let riducente = self.finestre[i].minimizzata && self.finestre[i].moto.riduzione.is_some() && self.visibile(self.finestre[i].spazio);
@@ -1547,6 +1570,17 @@ impl CoreWm {
                             g = Rett::new(0, 0, g.w.min(a.w), g.h.min(a.h)).centrato_in(&a);
                             self.finestre[i].geo_fluttuante = Some(g);
                         }
+                        // agganciato: in alto al centro della sua finestra
+                        // (senza lo scorrimento del cambio di spazio, che si
+                        // somma dopo)
+                        if let Some(p) = genitore {
+                            let mut posto = self.attacco(p);
+                            if let Some((dy, _, _)) = self.finestre[p].scivola.as_ref().filter(|(_, t, _)| *t > std::time::Instant::now()) {
+                                posto.y -= dy;
+                            }
+                            g = crate::dialoghi::posto(posto, a, g);
+                            self.finestre[i].geo_fluttuante = Some(g);
+                        }
                     }
                     self.finestre[i].tessera = g;
                 }
@@ -1574,8 +1608,10 @@ impl CoreWm {
             if let Some(t) = f.window.toplevel() {
                 let affiancata = !f.fluttuante && !f.schermo_intero && !f.massimizzata;
                 let (intero, massima) = (f.schermo_intero, f.massimizzata);
+                // dialogo appena dichiarato: la misura la sceglie il client
+                let sua = f.fluttuante && f.geo_fluttuante.is_none() && !intero && !massima;
                 t.with_pending_state(|s| {
-                    s.size = Some(Size::from((corpo.w, corpo.h)));
+                    s.size = if sua { None } else { Some(Size::from((corpo.w, corpo.h))) };
                     for st in [
                         xdg_toplevel::State::TiledLeft,
                         xdg_toplevel::State::TiledRight,
@@ -1605,7 +1641,7 @@ impl CoreWm {
             let figlio_di_intero = f
                 .window
                 .toplevel()
-                .and_then(|t| t.parent())
+                .and_then(|_| self.genitore_di(f))
                 .and_then(|p| self.finestre.iter().find(|g| g.window.toplevel().map(|t| t.wl_surface() == &p).unwrap_or(false)))
                 .map(|g| g.schermo_intero)
                 .unwrap_or(false);
@@ -1639,6 +1675,7 @@ impl CoreWm {
                 self.space.raise_element(w, false);
             }
         }
+        self.ordina_dialoghi();
         self.aggiorna_scala_superfici();
     }
 
@@ -1767,12 +1804,17 @@ impl CoreWm {
     /// dialoghi (genitore o dimensione fissa) si passa subito a fluttuante,
     /// nello spazio del genitore.
     pub fn verifica(&mut self, w: &Window) {
-        let Some(t) = w.toplevel() else { return };
-        let genitore = t.parent().and_then(|p| self.window_di(&p)).and_then(|g| self.finestra(&g).map(|f| f.spazio));
+        if w.toplevel().is_none() {
+            return;
+        }
+        let padre = self.finestra(w).and_then(|f| self.genitore_di(f));
+        let genitore = padre.as_ref().and_then(|p| self.window_di(p)).and_then(|g| self.finestra(&g).map(|f| f.spazio));
         let (_, app) = CoreWm::titolo(w);
         let (titolo, _) = CoreWm::titolo(w);
         let (min, max) = misure(w);
-        let dialogo = t.parent().is_some()
+        let dialogo = padre.is_some()
+            || crate::dialoghi::modale(w)
+            || crate::dialoghi::app_di_dialoghi(&app)
             || misura_fissa(min, max)
             || self.x11_senza_classe(w)
             || self.fluttuanti.iter().any(|r| corrisponde(r, &app) || corrisponde(r, &titolo))
@@ -1799,7 +1841,7 @@ impl CoreWm {
             None
         };
         let dialogo = match regola.as_ref().and_then(|r| r.fluttuante) {
-            Some(f) if t.parent().is_none() => f,
+            Some(f) if padre.is_none() => f,
             _ => dialogo,
         };
         let riga = regola.as_ref().filter(|r| r.spazio.is_some() || r.monitor.is_some()).map(|r| {
@@ -1831,8 +1873,9 @@ impl CoreWm {
                     f.scelta = true;
                 }
             }
+            // una regola può rimettere in tessera un dialogo senza genitore
+            f.fluttuante = dialogo;
             if dialogo {
-                f.fluttuante = true;
                 let (cw, ch) = f.cornice();
                 // le finestre della shell hanno già la misura della tessera del
                 // primo configure: si aprono grandi (con la loro misura minima)
@@ -1858,6 +1901,15 @@ impl CoreWm {
                     g.y = (area.y + (area.h as f64 * y) as i32).min(area.y + area.h - hd).max(area.y);
                 }
                 f.geo_fluttuante = Some(g);
+            }
+        }
+        // aperto da una finestra ridotta nella barra (chiusa da lì): torna in
+        // vista, altrimenti la conferma resterebbe nascosta con lei
+        if self.e_agganciata(w) {
+            let r = self.radice_dialogo(w);
+            if let Some(f) = self.finestra_mut(&r).filter(|f| f.minimizzata) {
+                f.minimizzata = false;
+                f.moto.riduzione = None;
             }
         }
         self.inizia_comparsa(w);
@@ -2030,7 +2082,7 @@ impl CoreWm {
     }
 
     fn id_attiva(&self) -> Option<u64> {
-        self.attiva().and_then(|w| self.finestra(&w).map(|f| f.id))
+        self.attiva().and_then(|w| self.finestra(&self.radice_dialogo(&w)).map(|f| f.id))
     }
 
     fn finestra_per_id(&self, id: u64) -> Option<Window> {
@@ -2058,7 +2110,7 @@ impl CoreWm {
             self.fuoco_vicino(if dx != 0 { dx } else { dy });
             return;
         };
-        if self.attiva().and_then(|w| self.finestra(&w).map(|f| f.fluttuante)).unwrap_or(false) {
+        if self.attiva().and_then(|w| self.finestra(&self.radice_dialogo(&w)).map(|f| f.fluttuante)).unwrap_or(false) {
             self.fuoco_vicino(if dx != 0 { dx } else { dy });
             return;
         }
@@ -2273,6 +2325,16 @@ impl CoreWm {
     }
 
     pub fn commuta_fluttuante(&mut self, w: &Window) {
+        // un dialogo non va mai in tessera: si sgancia dalla sua finestra, e
+        // poi vi si riaggancia
+        if let Some(i) = self.indice(w).filter(|&i| !self.dialoghi_liberi && self.finestre[i].fluttuante) {
+            if self.indice_genitore(i).is_some() && !self.finestre[i].massimizzata && !self.finestre[i].schermo_intero {
+                self.finestre[i].staccata = !self.finestre[i].staccata;
+                self.disponi();
+                self.dai_fuoco(Some(w.clone()));
+                return;
+            }
+        }
         // una finestra che diventa fluttuante non resta massimizzata: prende
         // la sua misura da fluttuante (a colonne torna anche fuori dalla
         // colonna piena)
@@ -2346,6 +2408,17 @@ impl CoreWm {
 
     /// Fuoco a una finestra: se sta in uno spazio nascosto, prima ci si va.
     pub fn dai_fuoco(&mut self, w: Option<Window>) {
+        // con un dialogo modale aperto il fuoco va a lui
+        let w = w.map(|w| self.modale_di(&w));
+        // un dialogo ridotto torna con la sua finestra
+        if let Some(r) = w.as_ref().map(|w| self.radice_dialogo(w)).filter(|r| Some(r) != w.as_ref()) {
+            if let Some(f) = self.finestra_mut(&r).filter(|f| f.minimizzata) {
+                f.minimizzata = false;
+                f.moto.riduzione = None;
+                self.inizia_comparsa(&r);
+                self.disponi();
+            }
+        }
         // una finestra ridotta torna al suo posto quando riceve il fuoco
         if let Some(w) = &w {
             if self.finestra(w).map(|f| f.minimizzata).unwrap_or(false) {
@@ -2420,6 +2493,15 @@ impl CoreWm {
         if self.finestra(w).map(|f| f.uso != 0 && f.uso == self.giro_uso).unwrap_or(true) {
             return;
         }
+        // usare un dialogo è usare anche la sua finestra
+        let r = self.radice_dialogo(w);
+        if &r != w {
+            self.giro_uso += 1;
+            let uso = self.giro_uso;
+            if let Some(f) = self.finestra_mut(&r) {
+                f.uso = uso;
+            }
+        }
         self.giro_uso += 1;
         let uso = self.giro_uso;
         if let Some(f) = self.finestra_mut(w) {
@@ -2432,7 +2514,18 @@ impl CoreWm {
             self.fuoco_al_blocco();
             return;
         }
+        let w = w.map(|w| self.modale_di(&w));
         let serial = SERIAL_COUNTER.next_serial();
+        // un dialogo agganciato viene avanti con la sua finestra
+        let radice = w.as_ref().map(|w| self.radice_dialogo(w)).filter(|r| Some(r) != w.as_ref());
+        let mut davanti = false;
+        if let Some(r) = &radice {
+            if self.finestra(r).map(|f| f.fluttuante || f.massimizzata).unwrap_or(false) {
+                self.space.raise_element(r, false);
+            }
+            let n = self.finestra(r).map(|f| f.spazio).unwrap_or(0);
+            davanti = self.finestre.iter().any(|g| g.spazio == n && g.massimizzata && !g.minimizzata);
+        }
         if let Some(w) = &w {
             // anche il fuoco che torna da sé (chiusura, cambio di spazio) è uso
             self.segna_uso(w);
@@ -2458,6 +2551,7 @@ impl CoreWm {
             if let Some(f) = self.finestra_mut(w) {
                 f.urgente = false;
             }
+            self.ordina_dialoghi();
         }
         self.fuoco_livello = None;
         let superficie = w.as_ref().and_then(|w| w.toplevel()).map(|t| t.wl_surface().clone());
@@ -2474,12 +2568,13 @@ impl CoreWm {
             }
         }
         // a colonne la vista scorre fino alla colonna della finestra con il fuoco
-        let scorri = w
+        let scorri = radice
             .as_ref()
+            .or(w.as_ref())
             .and_then(|w| self.finestra(w))
             .map(|f| !f.fluttuante && self.disposizione_di(f.spazio) == Disposizione::Colonne)
             .unwrap_or(false);
-        if scorri {
+        if scorri || davanti {
             self.disponi();
         }
     }
@@ -2496,7 +2591,8 @@ impl CoreWm {
         if self.attiva().and_then(|w| self.finestra(&w).map(|f| f.schermo_intero)).unwrap_or(false) {
             return;
         }
-        let mie = self.del_mio_spazio();
+        // una finestra con un dialogo modale si salta: il fuoco andrebbe a lui
+        let mie: Vec<usize> = self.del_mio_spazio().into_iter().filter(|&i| !self.ha_modale(i)).collect();
         if mie.is_empty() {
             return;
         }
@@ -2509,7 +2605,7 @@ impl CoreWm {
 
     /// Sposta la finestra attiva nell'ordine del tiling (scambio con la vicina).
     pub fn sposta_vicino(&mut self, passo: isize) {
-        let Some(w) = self.attiva() else { return };
+        let Some(w) = self.attiva().map(|w| self.radice_dialogo(&w)) else { return };
         let Some(i) = self.indice(&w) else { return };
         let mie = self.del_mio_spazio();
         let Some(pos) = mie.iter().position(|&k| k == i) else { return };
@@ -2687,6 +2783,7 @@ impl CoreWm {
     /// Rilascio di una tessera su un monitor senza tessere sotto il puntatore:
     /// va nello spazio di quel monitor (in coda, come colonna nuova a destra).
     pub fn porta_in_spazio(&mut self, w: &Window, n: u32) {
+        let w = &self.radice_dialogo(w);
         let Some(f) = self.finestra_mut(w) else { return };
         if f.spazio == n {
             return;
@@ -3157,6 +3254,15 @@ impl CoreWm {
             }
             self.disponi();
         }
+        let liberi = config["dialogs"].as_str() == Some("free");
+        if liberi != self.dialoghi_liberi {
+            self.dialoghi_liberi = liberi;
+            // scelta nuova: vale anche per i dialoghi sganciati a mano
+            for f in self.finestre.iter_mut() {
+                f.staccata = false;
+            }
+            self.disponi();
+        }
         let mut blocco = config["lock"].as_str().unwrap_or("corewm").to_string();
         // blocco integrato: lo fa la shell (che ripiega su swaylock se non può)
         if blocco == "corewm" || blocco.trim().is_empty() {
@@ -3350,7 +3456,9 @@ impl CoreWm {
     /// Riduce una finestra nella barra (o la ripristina). Ridotta esce dal
     /// tiling; tornando riprende posto, misura e stato di prima.
     pub fn imposta_minimizzata(&mut self, w: &Window, si: bool) {
-        let attiva = self.attiva().as_ref() == Some(w);
+        // un dialogo si riduce con la sua finestra
+        let w = &self.radice_dialogo(w);
+        let attiva = self.attiva().map(|a| &self.radice_dialogo(&a) == w).unwrap_or(false);
         let Some(f) = self.finestra_mut(w) else { return };
         if f.minimizzata == si {
             return;
@@ -3714,12 +3822,15 @@ impl CoreWm {
         self.uscite.aggiorna(&dh, descr);
         let titoli: Vec<String> = self.space.elements().filter_map(|w| crate::ambienti::host_da_titolo(&Self::titolo(w).0)).collect();
         self.risolvi_ambienti(titoli.iter().map(|s| s.as_str()));
-        let attiva = self.attiva();
+        // un dialogo agganciato non è un task a sé: per la barra c'è la sua
+        // finestra, attiva anche quando la tastiera è del dialogo
+        let attiva = self.attiva().map(|w| self.radice_dialogo(&w));
         let info: Vec<crate::elenco_wlr::Info> = self
             .finestre
             .iter()
-            .filter(|f| f.verificata)
-            .map(|f| {
+            .enumerate()
+            .filter(|(i, f)| f.verificata && self.agganciata(*i).is_none())
+            .map(|(_, f)| {
                 let (titolo, app) = CoreWm::titolo(&f.window);
                 let uscita = self
                     .space

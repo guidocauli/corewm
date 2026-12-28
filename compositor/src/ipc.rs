@@ -225,6 +225,9 @@ fn finestre(st: &CoreWm) -> Value {
                     "urgent": f.urgente,
                     // ordine d'uso: più alto, più recente (sottobarra dei task)
                     "used": f.uso,
+                    // dialogo: la finestra che l'ha aperto, e se vi è agganciato
+                    "parent": st.indice(&f.window).and_then(|i| st.indice_genitore(i)).map(|p| st.finestre[p].id),
+                    "attached": st.e_agganciata(&f.window),
                     // il client non risponde al ping da più di 5 s
                     "hung": st.non_risponde(&f.window),
                     "tile": { "x": f.tessera.x, "y": f.tessera.y, "width": f.tessera.w, "height": f.tessera.h },

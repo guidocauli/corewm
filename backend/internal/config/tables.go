@@ -847,6 +847,7 @@ var PaletteColors = []string{"background", "surface", "panel", "inactive_line", 
 //   - step: passo dei tasti del volume e della rotella, da 1 a 25
 //   - max: volume massimo, 100 o 150 (oltre 100 il suono viene amplificato)
 //   - osd: true o false, l'indicatore a schermo dei tasti del volume
+//   - width: larghezza del pannello Audio in pixel
 func ValidateAudio(key, value string) error {
 	value = strings.TrimSpace(value)
 	switch key {
@@ -865,8 +866,13 @@ func ValidateAudio(key, value string) error {
 			return i18n.Errorf("audio.osd: true or false")
 		}
 		return nil
+	case "width":
+		if n, err := strconv.Atoi(value); err != nil || n < 300 || n > 10000 {
+			return i18n.Errorf("audio.width: a number from 300 to 10000")
+		}
+		return nil
 	}
-	return i18n.Errorf("audio: step, max or osd")
+	return i18n.Errorf("audio: step, max, osd or width")
 }
 
 // FiltriColore: i filtri di [accessibility] color_filter.

@@ -64,6 +64,9 @@ type General struct {
 	// libadwaita, la tengono e ION non aggiunge la barra Next) o "next"
 	// (barra Next sempre).
 	Decorations string `toml:"decorations" json:"decorations"`
+	// Dialogs: "attached" (i dialoghi stanno agganciati alla finestra che li
+	// ha aperti) o "free" (al centro dello schermo).
+	Dialogs string `toml:"dialogs" json:"dialogs"`
 	// Adwaita: i colori del tema passano alle app GTK3/GTK4 (libadwaita).
 	Adwaita bool `toml:"adwaita" json:"adwaita"`
 	// Scala dei monitor: "auto" (dai DPI dichiarati dal monitor o dalla
@@ -302,6 +305,7 @@ func Defaults() General {
 		FloatingRules:  []string{},
 		Layout:         "columns",
 		Decorations:    "auto",
+		Dialogs:        "attached",
 		Adwaita:        true,
 		Scale:          "auto",
 		ColumnWidth:    "full",
@@ -329,6 +333,7 @@ type locale struct {
 	LockAfter          *int              `toml:"lock_after,omitempty"`
 	Layout             *string           `toml:"layout,omitempty"`
 	Decorations        *string           `toml:"decorations,omitempty"`
+	Dialogs            *string           `toml:"dialogs,omitempty"`
 	Adwaita            *bool             `toml:"adwaita,omitempty"`
 	Scale              *string           `toml:"scale,omitempty"`
 	ColumnWidth        *string           `toml:"column_width,omitempty"`
@@ -366,7 +371,7 @@ type locale struct {
 }
 
 // ChiaviModificabili sono le voci che Imposta accetta.
-var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "bar.tasks", "bar.drawers", "bar.position", "bar.previews", "bar.preview_delay", "bar.ring_click", "bar.subbar", "bar.subbar_delay", "bar.alert_words", "icons", "app_icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "accessibility.KEY", "fonts.ZONE", "fonts.ZONE_size", "tunnel.NAME", "snippet.NAME"}
+var EditableKeys = []string{"terminal", "monitor", "file_manager", "lock", "favorites", "ring_key", "lock_after", "layout", "decorations", "dialogs", "adwaita", "scale", "column_width", "group_tasks", "primary_color", "secondary_color", "gradient", "button_gradient", "window_gradient", "bar", "bar.left", "bar.center", "bar.right", "bar.launchers", "bar.resources", "bar.tasks", "bar.drawers", "bar.position", "bar.previews", "bar.preview_delay", "bar.ring_click", "bar.subbar", "bar.subbar_delay", "bar.alert_words", "icons", "app_icons", "animations", "gap", "margin", "notes_dir", "input.KEY", "workspaces.KEY", "shortcuts.COMBO", "ssh.KEY", "notifications.NAME", "file.KEY", "wallpapers.MONITOR", "instances.APP", "notification_colors.LEVEL", "theme_colors.COLOR", "rules.APP", "services.KEY", "power.KEY", "audio.KEY", "accessibility.KEY", "fonts.ZONE", "fonts.ZONE_size", "tunnel.NAME", "snippet.NAME"}
 
 // Carica legge corewm.toml e poi corewm.local.toml, che vince; i campi
 // assenti prendono i valori predefiniti.
@@ -483,6 +488,9 @@ func Load() (General, error) {
 	if readOne.GroupTasks != "" {
 		g.GroupTasks = readOne.GroupTasks
 	}
+	if readOne.Dialogs != "" {
+		g.Dialogs = readOne.Dialogs
+	}
 	if readOne.Decorations != "" {
 		g.Decorations = readOne.Decorations
 	}
@@ -548,6 +556,9 @@ func Load() (General, error) {
 	}
 	if loc.Layout != nil {
 		g.Layout = *loc.Layout
+	}
+	if loc.Dialogs != nil {
+		g.Dialogs = *loc.Dialogs
 	}
 	if loc.Decorations != nil {
 		g.Decorations = *loc.Decorations
@@ -650,6 +661,9 @@ func Load() (General, error) {
 	}
 	if loc.Adwaita != nil {
 		g.Adwaita = *loc.Adwaita
+	}
+	if g.Dialogs != "attached" && g.Dialogs != "free" {
+		g.Dialogs = "attached"
 	}
 	if g.Decorations != "auto" && g.Decorations != "next" {
 		g.Decorations = "auto"
@@ -847,6 +861,11 @@ func Set(key, value string, headerLine ...string) error {
 			s = &v
 		}
 		l.ColumnWidth = s
+	case "dialogs":
+		if s != nil && *s != "attached" && *s != "free" {
+			return i18n.Errorf("dialogs: attached or free, not %q", *s)
+		}
+		l.Dialogs = s
 	case "decorations":
 		if s != nil && *s != "auto" && *s != "next" {
 			return i18n.Errorf("decorations: auto or next, not %q", *s)

@@ -128,7 +128,7 @@ func (c chooser) OpenFile(h dbus.ObjectPath, app, parent, title string, opt map[
 	if r, ris, ok := c.s.inoltra("OpenFile", h, app, parent, title, opt); ok {
 		return r, ris, nil
 	}
-	r := Request{Mode: ModeOpen, Title: title}
+	r := Request{Mode: ModeOpen, Title: title, Parent: parent}
 	if b, ok := opt["directory"].Value().(bool); ok && b {
 		r.Mode = ModeFolder
 	}
@@ -144,7 +144,7 @@ func (c chooser) SaveFile(h dbus.ObjectPath, app, parent, title string, opt map[
 	if r, ris, ok := c.s.inoltra("SaveFile", h, app, parent, title, opt); ok {
 		return r, ris, nil
 	}
-	r := Request{Mode: ModeSave, Title: title}
+	r := Request{Mode: ModeSave, Title: title, Parent: parent}
 	if n, ok := opt["current_name"].Value().(string); ok {
 		r.Name = n
 	}
@@ -161,7 +161,7 @@ func (c chooser) SaveFiles(h dbus.ObjectPath, app, parent, title string, opt map
 	if r, ris, ok := c.s.inoltra("SaveFiles", h, app, parent, title, opt); ok {
 		return r, ris, nil
 	}
-	r := Request{Mode: ModeFolder, Title: title}
+	r := Request{Mode: ModeFolder, Title: title, Parent: parent}
 	r.Folder = percorsoBytes(opt["current_folder"])
 	var nomi []string
 	if v, ok := opt["files"].Value().([][]byte); ok {

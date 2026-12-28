@@ -44,7 +44,18 @@ type Request struct {
 	Name     string // il nome proposto (salva)
 	Multiple bool
 	Filters  []Filter
-	Filter   int // il tipo scelto all'inizio
+	Filter   int    // il tipo scelto all'inizio
+	Parent   string // la finestra che chiede (parent_window del portale)
+}
+
+// manicoWayland: l'identificativo xdg-foreign da parent_window
+// ("wayland:…"); vuoto per X11 o se l'app non lo dà.
+func manicoWayland(p string) string {
+	h, ok := strings.CutPrefix(p, "wayland:")
+	if !ok || strings.ContainsRune(h, 0) {
+		return ""
+	}
+	return h
 }
 
 // ErrCancelled: la scelta è stata annullata.
@@ -126,6 +137,8 @@ func Choose(ctx context.Context, r Request) ([]string, error) {
 		"COREWM_SCEGLI_MULTIPLI="+multipli,
 		"COREWM_SCEGLI_TIPI="+string(tipi),
 		"COREWM_SCEGLI_USCITA="+uscita,
+		// ION aggancia il selettore alla finestra che ha chiesto il file
+		"COREWM_SCEGLI_GENITORE="+manicoWayland(r.Parent),
 	)
 	if os.Getenv("COREWM_CTL") == "" {
 		if exe, err := os.Executable(); err == nil {

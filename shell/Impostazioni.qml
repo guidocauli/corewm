@@ -212,6 +212,8 @@ FloatingWindow {
                     model: [
                         { key: "layout", label: "ui.opt_disposizione", aiuto: "ui.opt_disposizione_aiuto", predefinito: "columns",
                           valori: [{ id: "columns", text: "ui.disposizione_colonne" }, { id: "stack", text: "ui.disposizione_pila" }] },
+                        { key: "dialogs", label: "ui.opt_dialoghi", aiuto: "ui.opt_dialoghi_aiuto", predefinito: "attached",
+                          valori: [{ id: "attached", text: "ui.dialoghi_agganciati" }, { id: "free", text: "ui.dialoghi_liberi" }] },
                         { key: "animations", label: "ui.opt_animazioni", aiuto: "ui.opt_animazioni_aiuto", predefinito: "normal",
                           valori: [{ id: "off", text: "ui.anim_spente" }, { id: "fast", text: "ui.anim_veloci" },
                                    { id: "normal", text: "ui.anim_normali" }, { id: "slow", text: "ui.anim_lente" }] },
