@@ -25,6 +25,8 @@ overrides:
       # pulseaudio, quello già in uso. I due sono in conflitto fra loro
       # desktop
       - pulse-native-provider
+      # equalizzatore (pipewire, pw-cli): convive con entrambi
+      - pipewire
       - foot
       - wl-clipboard
       - cliphist
