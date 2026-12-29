@@ -11,15 +11,17 @@ Column {
     property string predefinito: ""
     // [{ id: "…", testo: "chiave di testo o testo" }]
     property var valori: []
+    // il valore 0 vuol dire "non impostato"
+    property bool zeroVuoto: false
     readonly property string attuale: {
         const v = Core.valoreConfig(chiave)
-        return (v === undefined || v === null || v === "") ? predefinito : String(v)
+        return (v === undefined || v === null || v === "" || (zeroVuoto && Number(v) === 0)) ? predefinito : String(v)
     }
     spacing: 5
 
     Text {
         visible: text !== ""
-        text: Core.tr(scelta.etichetta)
+        text: Core.tr(scelta.etichetta).toUpperCase()
         color: Core.c.dim_text
         font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
     }

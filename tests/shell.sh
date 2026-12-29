@@ -10,7 +10,7 @@ dir=${1:-$(cd "$(dirname "$0")/../shell" && pwd)}
 dir=$(cd "$dir" && pwd) || exit 2
 QS=${QS:-qs}
 ION=${ION:-$(command -v corewm-ion || echo "$(dirname "$0")/../compositor/target/debug/corewm-ion")}
-DURATA=${DURATA:-16}
+DURATA=${DURATA:-32}
 
 if [ -z "${WAYLAND_DISPLAY:-}" ]; then
     echo "test-shell: serve una sessione Wayland (WAYLAND_DISPLAY) in cui aprire ION annidato" >&2

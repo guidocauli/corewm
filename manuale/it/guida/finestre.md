@@ -21,7 +21,7 @@ Conferme, richieste di salvataggio e scelta dei file non occupano una tessera. S
 
 - Con un dialogo modale aperto, un clic sulla finestra sotto riporta al dialogo.
 - Trascinando il dialogo dalla barra del titolo lo si sgancia; il pulsante ◇ lo riaggancia.
-- In *Impostazioni → Generale → Finestre di dialogo* si sceglie tra *Agganciate alla finestra* e *Libere* (al centro dello schermo).
+- In *Impostazioni → Finestre → Comportamento* si sceglie tra *Agganciate alla finestra* e *Libere* (al centro dello schermo).
 
 L'aggancio richiede che l'app dichiari a quale finestra appartiene il dialogo: GTK, Qt, Firefox e LibreOffice lo fanno. In caso contrario il dialogo si apre al centro.
 
@@ -31,7 +31,7 @@ L'anello, l'elenco delle app, la ricerca e il menu di sessione si aprono sul mon
 
 ## La sottobarra dei task
 
-Con molte finestre aperte la barra può raggruppare i task per applicazione e mostrare quelle di un gruppo in una **sottobarra**. Si attiva in *Impostazioni → Generale → Sottobarra dei task*, dal menu della barra (clic destro sul vuoto) o con:
+Con molte finestre aperte la barra può raggruppare i task per applicazione e mostrare quelle di un gruppo in una **sottobarra**. Si attiva in *Impostazioni → Barra → Task*, dal menu della barra (clic destro sul vuoto) o con:
 
 ```bash
 corewmctl config-set bar.subbar on

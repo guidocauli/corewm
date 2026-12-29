@@ -56,7 +56,7 @@ Column {
         .concat(tab.monitor.filter(m => m.id !== "").map(m => ({ id: m.id, text: m.id, icon: "video-display" })))
 
     readonly property real cApp: Math.max(160, (width - 4 * cCampo - cAzioni - 5 * 8))
-    readonly property real cCampo: 112
+    readonly property real cCampo: Math.max(84, Math.min(112, (width - 160 - cAzioni - 5 * 8) / 4))
     readonly property real cAzioni: 84
 
     Row {

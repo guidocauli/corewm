@@ -13,6 +13,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import Quickshell.Wayland
+import "MappaImpostazioni.js" as Mappa
 
 Singleton {
     id: root
@@ -200,7 +201,7 @@ Singleton {
         "category-utility": ["applications-utilities"],
         "category-other": ["applications-other"],
         // sezioni delle impostazioni
-        "settings-generale": ["preferences-system"],
+        "settings-windows": ["preferences-system-windows", "preferences-system"],
         "settings-appearance": ["preferences-desktop-theme"],
         "settings-app": ["applications-all", "view-app-grid"],
         "settings-bar": ["preferences-desktop"],
@@ -345,7 +346,7 @@ Singleton {
         Qt.callLater(function () { root.multiAperto = true })
     }
     property bool impostazioniAperte: false
-    property string sezione: "generale"   // generale, aspetto, app, host
+    property string sezione: "appearance"   // MappaImpostazioni.js
     property string errore: ""            // ultimo errore di corewmctl
     property var temiTutti: []
 
@@ -435,32 +436,54 @@ Singleton {
         return (i === 0 ? n : n.toFixed(n < 10 ? 1 : 0)) + " " + u[i]
     }
     // sezioni delle Impostazioni (anche per la ricerca)
-    readonly property var sezioniImpostazioni: [
-        { id: "generale", key: "ui.sez_generale" },
-        { id: "appearance",  key: "ui.sez_aspetto" },
-        { id: "app",      key: "ui.sez_app" },
-        { id: "bar",    key: "ui.sez_barra" },
-        { id: "schermi",  key: "ui.sez_schermi" },
-        { id: "workspaces",    key: "ui.sez_spazi" },
-        { id: "input",    key: "ui.sez_input" },
-        { id: "power", key: "ui.sez_alimentazione" },
-        { id: "audio", key: "ui.sez_audio" },
-        { id: "network", key: "ui.sez_rete" },
-        { id: "bluetooth", key: "ui.sez_bluetooth" },
-        { id: "system", key: "ui.sez_sistema" },
-        { id: "updates", key: "ui.sez_aggiornamenti" },
-        { id: "printers", key: "ui.sez_stampanti" },
-        { id: "keyring", key: "ui.sez_portachiavi" },
-        { id: "backup", key: "ui.sez_backup" },
-        { id: "accessibility", key: "ui.sez_accessibilita" },
-        { id: "shortcuts", key: "ui.sez_scorciatoie" },
-        { id: "defaults", key: "ui.sez_predefinite" },
-        { id: "notifications", key: "ui.sez_notifiche" },
-        { id: "host",     key: "ui.sez_host" },
-        { id: "environments", key: "ui.sez_ambienti" },
-        { id: "ssh",      key: "ui.sez_ssh" },
-        { id: "scenarios",  key: "ui.sez_scenari" }
-    ]
+    // (gruppi, sezioni e schede: MappaImpostazioni.js)
+    readonly property var gruppiImpostazioni: Mappa.gruppi
+    readonly property var sezioniImpostazioni: Mappa.sezioni
+    readonly property var datiSezione: Mappa.sezione(sezione) || Mappa.sezioni[0]
+    // la scheda aperta di ogni sezione: tornandoci si ritrova
+    property var schedeScelte: ({})
+    readonly property string scheda: {
+        const s = datiSezione.schede || []
+        const x = schedeScelte[sezione]
+        return s.some(y => y.id === x) ? x : s.length ? s[0].id : ""
+    }
+    readonly property string luogoImpostazioni: sezione + (scheda ? "/" + scheda : "")
+    // voce da mostrare dopo una ricerca (testo dell'etichetta)
+    signal vocePuntata(string testo)
+    // l: "sezione", "sezione/scheda" o un nome di prima
+    function vaiImpostazioni(l, voce) {
+        const x = Mappa.luogo(l)
+        if (!x) return
+        if (x.scheda) {
+            const n = Object.assign({}, schedeScelte)
+            n[x.sezione] = x.scheda
+            schedeScelte = n
+        }
+        sezione = x.sezione
+        if (voce) vocePuntata(voce)
+    }
+    // le mete della ricerca: sezioni, schede e singole voci
+    //   { testo, dove, luogo, voce, extra }
+    readonly property var meteImpostazioni: {
+        const r = []
+        for (const g of Mappa.gruppi) for (const s of g.sezioni) {
+            const ts = tr(s.key)
+            r.push({ testo: ts, dove: tr(g.key), luogo: s.id, voce: "", extra: s.id })
+            const voci = (l, dove) => {
+                for (const k of (Mappa.voci[l] || [])) {
+                    const a = tr(k + "_aiuto")
+                    r.push({ testo: tr(k), dove: dove, luogo: l, voce: tr(k), extra: a === k + "_aiuto" ? "" : a })
+                }
+            }
+            if (!s.schede) voci(s.id, ts)
+            for (const t of (s.schede || [])) {
+                const l = s.id + "/" + t.id
+                r.push({ testo: tr(t.key), dove: ts, luogo: l, voce: "", extra: t.id })
+                voci(l, ts + " › " + tr(t.key))
+            }
+        }
+        return r
+    }
 
     // contagocce: apriContagocce(f) e f("#rrggbb") al clic (niente se annullato)
     property bool contagocceAperto: false
@@ -533,9 +556,6 @@ Singleton {
 
     readonly property var nomiLinguette: ({ terminal: "terminal", notifications: "notifications",
         clipboard: "clipboard", hosts: "host", notes: "notes", mixer: "audio" })
-    readonly property var nomiSezioni: ({ general: "generale", appearance: "appearance", apps: "app", hosts: "host",
-        bar: "bar", workspaces: "workspaces", keyboard: "input", mouse: "input", shortcuts: "shortcuts",
-        defaults: "defaults", notifications: "notifications", scenarios: "scenarios" })
     function alternaLinguetta(nome) {
         nome = nomiLinguette[nome] || nome
         // la linguetta Terminale apre un terminale normale, quello predefinito
@@ -544,17 +564,16 @@ Singleton {
         else { linguetta = nome; if (nome === "host") procHosts.avvia() }
     }
 
-    function apriImpostazioni(sez) {
-        sez = nomiSezioni[sez] || sez
+    function apriImpostazioni(sez, voce) {
         // aperte da una linguetta: la linguetta (che tiene la tastiera) si chiude
         if (!linguettaFissa) linguetta = ""
-        if (sez) sezione = sez
+        if (sez) vaiImpostazioni(sez)
         errore = ""
         procTemiTutti.avvia()
         // già aperte (magari ridotte o dietro altre finestre): si riaprono
         // davanti, con il fuoco
         if (impostazioniAperte && !opzioniAperte) impostazioniAperte = false
-        Qt.callLater(function () { root.impostazioniAperte = true })
+        Qt.callLater(function () { root.impostazioniAperte = true; if (voce) root.vocePuntata(voce) })
     }
 
     // valore di una chiave della configurazione, anche di una tabella ("input.mouse_mancino")
@@ -2641,15 +2660,14 @@ Singleton {
     readonly property var passiProva: [
         () => { linguetta = "notifications" }, () => { linguetta = "clipboard" }, () => { linguetta = "host" }, () => { linguetta = "notes" },
         () => { linguetta = ""; apriAnello() }, () => { cercaNellAnello("2+2") }, () => { cercaNellAnello("!") }, () => { chiudiAnello() },
-        () => { apriImpostazioni("generale") }, () => { sezione = "appearance" }, () => { sezione = "app" }, () => { sezione = "bar" },
-        () => { sezione = "schermi" }, () => { sezione = "workspaces" }, () => { sezione = "input" }, () => { sezione = "shortcuts" },
-        () => { sezione = "defaults" }, () => { sezione = "notifications" }, () => { sezione = "host" }, () => { sezione = "ssh" },
+        () => { apriImpostazioni("general") }
+    ].concat(Mappa.sezioni.reduce((r, z) => r.concat((z.schede || [{ id: "" }]).map(t => () => { vaiImpostazioni(z.id + "/" + t.id) })), [])).concat([
         () => { impostazioniAperte = false; apriMulti("all", "") }, () => { multiAperto = false; sessioneAperta = true },
         () => { sessioneAperta = false; console.log("corewm: prova della shell finita") }
-    ]
+    ])
     property int passoProva: 0
     Timer {
-        interval: 400; repeat: true
+        interval: 200; repeat: true
         running: Quickshell.env("COREWM_TEST_SHELL") === "1" && root.passoProva < root.passiProva.length
         onTriggered: { try { root.passiProva[root.passoProva]() } catch (e) { console.warn("corewm: prova:", e) } root.passoProva++ }
     }

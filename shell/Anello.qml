@@ -41,7 +41,7 @@ Rectangle {
         else if (id === "host") { if (Core.linguetta !== "host") Core.alternaLinguetta("host") }
         else if (id === "scenarios") Core.apriMonarch("scenarios")
         else if (id === "file") Core.apriFileManager()
-        else if (id === "settings") Core.apriImpostazioni("generale")
+        else if (id === "settings") Core.apriImpostazioni("")
     }
     readonly property var tasti: ({ W: 0, E: 1, D: 2, S: 3, A: 4, Q: 5 })
     // -1: nessuno spicchio aperto (così si parte all'apertura)
@@ -283,7 +283,7 @@ Rectangle {
         case "settings":
             return [
                 { icon: Core.icona("settings-open"), title: Core.tr("ui.impostazioni_apri"), dettaglio: "Super+,", value: -1, color: "",
-                  azione: function () { Core.apriImpostazioni("generale") } },
+                  azione: function () { Core.apriImpostazioni("") } },
                 { icon: Core.icona("settings-theme"), title: Core.tr("ui.impostazioni_tema", Core.tema.title), dettaglio: "", value: -1, color: "",
                   resta: true, azione: function () { Core.scegliTema(Core.prossimo(Core.temiDelloSchema(), Core.tema.name)) } },
                 { icon: Core.icona("settings-language"), title: Core.tr("ui.impostazioni_lingua", Core.lingua.toUpperCase()), dettaglio: "", value: -1, color: "",

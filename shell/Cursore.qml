@@ -54,7 +54,7 @@ Column {
 
     Text {
         visible: text !== ""
-        text: Core.tr(cursore.etichetta)
+        text: Core.tr(cursore.etichetta).toUpperCase()
         color: Core.c.dim_text
         font.family: Core.car(12, "titles"); font.pixelSize: Core.px(12, "titles"); font.hintingPreference: Core.nitido(12, "titles"); font.letterSpacing: Core.passo(12, "titles", "", 2)
     }

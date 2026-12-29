@@ -3,7 +3,8 @@
 // «Vai a…», comune alle app di Core:WM (Ctrl+K): una casella che cerca fra
 // le destinazioni dell'app (viste, elementi, azioni) per parole, in
 // qualunque ordine. ↑ ↓ scelgono, Invio va, Esc chiude.
-//   apri(voci)  voci: [{ tipo, testo, azione: function () {} }]
+//   apri(voci)  voci: [{ tipo, testo, azione: function () {}, extra }]
+//   (extra: altro testo in cui cercare, non mostrato)
 // Si mette sopra tutta la finestra, come SceltaFile.
 import QtQuick
 
@@ -15,10 +16,11 @@ Item {
     property var tutte: []
     property var vista: []
     property int scelta: 0
+    property int largoTipo: 140
     signal chiuso()
 
     function apri(voci) {
-        tutte = (voci || []).map(v => Object.assign({ cerca: (String(v.tipo || "") + " " + String(v.testo || "")).toLowerCase() }, v))
+        tutte = (voci || []).map(v => Object.assign({ cerca: (String(v.tipo || "") + " " + String(v.testo || "") + " " + String(v.extra || "")).toLowerCase() }, v))
         casella.text = ""
         filtra()
         visible = true
@@ -28,6 +30,11 @@ Item {
     function filtra() {
         const parole = casella.text.toLowerCase().split(/\s+/).filter(p => p)
         vista = parole.length === 0 ? tutte : tutte.filter(v => parole.every(p => v.cerca.indexOf(p) >= 0))
+        // prima quelle che hanno le parole nel nome
+        if (parole.length > 0) {
+            const nel = v => { const t = String(v.testo || "").toLowerCase(); return parole.every(p => t.indexOf(p) >= 0) }
+            vista = vista.filter(nel).concat(vista.filter(v => !nel(v)))
+        }
         scelta = 0
         elenco.positionViewAtBeginning()
     }
@@ -98,7 +105,7 @@ Item {
                     color: index === va.scelta ? Core.alfa(Core.c.accent, 0.18) : (ma.containsMouse ? Core.alfa(Core.c.accent, 0.08) : "transparent")
                     Text {
                         id: tipo
-                        x: 8; width: 140
+                        x: 8; width: va.largoTipo
                         anchors.verticalCenter: parent.verticalCenter
                         text: voce.modelData.tipo || ""
                         elide: Text.ElideRight

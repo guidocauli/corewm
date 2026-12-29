@@ -2,19 +2,39 @@
 
 Le opzioni del desktop, dalla finestra delle impostazioni.
 
-!!! note "In preparazione"
-    Questa pagina è lo schema del capitolo: i punti elencati sono quelli che conterrà.
+Il menu a sinistra raccoglie le sezioni in quattro gruppi; le schede in alto dividono ogni sezione.
 
-## Generali
+| Gruppo | Sezione | Schede |
+| --- | --- | --- |
+| Desktop | Aspetto | Tema, Colori, Caratteri, Sfondi, Effetti e icone |
+| | Finestre | Disposizione, Comportamento, Sessione |
+| | Barra | Componenti, Task, Posizione e menu |
+| | Spazi di lavoro | Spazi, Nido, Regole per app, Scenari |
+| | Applicazioni | Preferite, App Default |
+| | Notifiche | Non disturbare, Fonti, Colori |
+| Dispositivi | Schermi | Monitor, Scala e nuovi monitor |
+| | Tastiera e mouse | Tastiera, Mouse, Touchpad, Scorciatoie |
+| | Audio, Bluetooth | |
+| | Stampanti | Stampanti, Scanner |
+| | Alimentazione | Inattività e blocco, Batteria, Coperchio |
+| Rete e host | Rete | Stato e Wi‑Fi, Connessioni e VPN, Proxy |
+| | Host | Inventario, Ambienti, Controllo |
+| | SSH | Chiavi e agente, Connessioni, Tunnel, Snippet |
+| Sistema | Lingua e utenti | Data e ora, Lingua, Utenti |
+| | Aggiornamenti | Aggiornamenti, Pacchetti |
+| | Portachiavi | Password, Chiavi GPG, Servizio dei segreti |
+| | Backup | |
+| | Accessibilità | Vista, Tastiera, Ascolto e lettura |
 
+**Ricerca.** *Cerca un'impostazione* trova sezioni, schede e singole voci, anche dalle parole della descrizione: Invio apre la scheda ed evidenzia la voce. Le stesse voci compaiono nella ricerca di Super+Spazio.
 
-## Tasti
-
-
-## App predefinite
-
-
-## Energia
+| Tasti | Effetto |
+| --- | --- |
+| Ctrl+F, Ctrl+K | ricerca |
+| Ctrl+Tab, Ctrl+Maiusc+Tab | scheda successiva, precedente |
+| Ctrl+PagGiù, Ctrl+PagSu | sezione successiva, precedente |
+| Alt+←, Alt+→ | indietro, avanti |
+| Esc | chiude |
 
 ## Caratteri
 

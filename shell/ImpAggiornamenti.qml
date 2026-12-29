@@ -97,60 +97,61 @@ Flickable {
         width: imp.width
         spacing: 12
 
-        Titoletto { width: col.width; testo: "ui.agg_titolo" }
-        Riga {
-            width: col.width
-            text: !imp.info ? "…" : (imp.info.distro || "Linux") + "   ·   " + (imp.info.system || Core.tr("ui.agg_nessun_gestore"))
-                  + (imp.info.aur ? "  ·  AUR: " + imp.info.aur : "") + (imp.info.flatpak ? "  ·  Flatpak" : "")
-        }
-        Nota { width: col.width; visible: !!imp.info && !imp.info.system; text: Core.tr("ui.agg_nessun_gestore_aiuto") }
-        Nota { width: col.width; visible: !!imp.info && imp.info.system === "pacman" && !imp.info.check; text: Core.tr("ui.agg_checkupdates") }
-        Text {
-            width: col.width
-            visible: !!(imp.agg && imp.agg.reboot) || !!(imp.info && imp.info.reboot)
-            color: Core.c.maintenance; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); wrapMode: Text.WordWrap
-            text: Core.tr("ui.agg_riavvio")
-        }
-        Riga {
-            width: col.width
-            text: imp.controllo ? Core.tr("ui.agg_controllo") : !imp.agg ? "" : imp.lista.length === 0 ? Core.tr("ui.agg_nessuno")
-                  : Core.tr("ui.agg_disponibili", imp.sistema.length, imp.aur.length, imp.flatpak.length)
-        }
-        Flow {
-            width: col.width
-            spacing: 8
-            Pulsante { implicitHeight: Core.alto(30); dimensione: 12; contorno: true; testo: imp.controllo ? "…" : Core.tr("ui.agg_controlla"); onPremuto: imp.controlla() }
-            Pulsante {
-                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
-                visible: !!imp.info && imp.info.system !== "" && imp.info.system !== "pacman"
-                testo: imp.inCorso === "refresh" ? "…" : Core.tr("ui.agg_indici")
-                onPremuto: imp.opera("refresh", ["refresh"])
+        Scheda {
+            nome: "updates"
+            Riga {
+                width: col.width
+                text: !imp.info ? "…" : (imp.info.distro || "Linux") + "   ·   " + (imp.info.system || Core.tr("ui.agg_nessun_gestore"))
+                      + (imp.info.aur ? "  ·  AUR: " + imp.info.aur : "") + (imp.info.flatpak ? "  ·  Flatpak" : "")
             }
-            Pulsante {
-                implicitHeight: Core.alto(30); dimensione: 12; accento: true
-                visible: imp.sistema.length > 0
-                testo: imp.inCorso === "upgrade" ? "…" : Core.tr("ui.agg_aggiorna_sistema")
-                onPremuto: imp.opera("upgrade", ["upgrade"])
+            Nota { width: col.width; visible: !!imp.info && !imp.info.system; text: Core.tr("ui.agg_nessun_gestore_aiuto") }
+            Nota { width: col.width; visible: !!imp.info && imp.info.system === "pacman" && !imp.info.check; text: Core.tr("ui.agg_checkupdates") }
+            Text {
+                width: col.width
+                visible: !!(imp.agg && imp.agg.reboot) || !!(imp.info && imp.info.reboot)
+                color: Core.c.maintenance; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); wrapMode: Text.WordWrap
+                text: Core.tr("ui.agg_riavvio")
             }
-            Pulsante {
-                implicitHeight: Core.alto(30); dimensione: 12; accento: true
-                visible: imp.flatpak.length > 0
-                testo: imp.inCorso === "flatpak" ? "…" : Core.tr("ui.agg_aggiorna_flatpak")
-                onPremuto: imp.opera("flatpak", ["flatpak-upgrade"])
+            Riga {
+                width: col.width
+                text: imp.controllo ? Core.tr("ui.agg_controllo") : !imp.agg ? "" : imp.lista.length === 0 ? Core.tr("ui.agg_nessuno")
+                      : Core.tr("ui.agg_disponibili", imp.sistema.length, imp.aur.length, imp.flatpak.length)
             }
-            Pulsante {
-                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
-                visible: imp.aur.length > 0
-                testo: Core.tr("ui.agg_aggiorna_aur")
-                onPremuto: Core.esegui(["pkg", "aur-upgrade"])
+            Flow {
+                width: col.width
+                spacing: 8
+                Pulsante { implicitHeight: Core.alto(30); dimensione: 12; contorno: true; testo: imp.controllo ? "…" : Core.tr("ui.agg_controlla"); onPremuto: imp.controlla() }
+                Pulsante {
+                    implicitHeight: Core.alto(30); dimensione: 12; contorno: true
+                    visible: !!imp.info && imp.info.system !== "" && imp.info.system !== "pacman"
+                    testo: imp.inCorso === "refresh" ? "…" : Core.tr("ui.agg_indici")
+                    onPremuto: imp.opera("refresh", ["refresh"])
+                }
+                Pulsante {
+                    implicitHeight: Core.alto(30); dimensione: 12; accento: true
+                    visible: imp.sistema.length > 0
+                    testo: imp.inCorso === "upgrade" ? "…" : Core.tr("ui.agg_aggiorna_sistema")
+                    onPremuto: imp.opera("upgrade", ["upgrade"])
+                }
+                Pulsante {
+                    implicitHeight: Core.alto(30); dimensione: 12; accento: true
+                    visible: imp.flatpak.length > 0
+                    testo: imp.inCorso === "flatpak" ? "…" : Core.tr("ui.agg_aggiorna_flatpak")
+                    onPremuto: imp.opera("flatpak", ["flatpak-upgrade"])
+                }
+                Pulsante {
+                    implicitHeight: Core.alto(30); dimensione: 12; contorno: true
+                    visible: imp.aur.length > 0
+                    testo: Core.tr("ui.agg_aggiorna_aur")
+                    onPremuto: Core.esegui(["pkg", "aur-upgrade"])
+                }
+            }
+            Nota { width: col.width; visible: !!imp.info && imp.info.system === "pacman"; text: Core.tr("ui.agg_pacman_aiuto") }
+            Repeater {
+                model: imp.agg && imp.agg.warnings ? imp.agg.warnings : []
+                Errore { required property var modelData; width: col.width; text: modelData }
             }
         }
-        Nota { width: col.width; visible: !!imp.info && imp.info.system === "pacman"; text: Core.tr("ui.agg_pacman_aiuto") }
-        Repeater {
-            model: imp.agg && imp.agg.warnings ? imp.agg.warnings : []
-            Errore { required property var modelData; width: col.width; text: modelData }
-        }
-
         // uscita del gestore dei pacchetti
         Rectangle {
             width: col.width
@@ -180,112 +181,115 @@ Flickable {
         }
         Errore { width: col.width; visible: imp.errore !== "" && imp.inCorso === ""; text: imp.errore }
 
-        // elenco degli aggiornamenti
-        Column {
-            width: col.width
-            visible: imp.lista.length > 0
-        Repeater {
-            model: imp.tutti ? imp.lista : imp.lista.slice(0, 40)
-            Item {
-                required property var modelData
-                width: col.width; height: Core.alto(22)
-                Text {
-                    id: fonte
-                    width: 70
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: modelData.source === "system" ? (imp.info ? imp.info.system : "") : modelData.source
-                    color: modelData.source === "system" ? Core.c.accent : Core.c.production
-                    font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
-                }
-                Text {
-                    anchors { left: fonte.right; right: parent.right; verticalCenter: parent.verticalCenter }
-                    text: modelData.name + "   " + (modelData.from ? modelData.from + " → " : "") + modelData.to
-                    color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); elide: Text.ElideMiddle
-                }
-            }
-        }
-        }
-        Pulsante {
-            implicitHeight: Core.alto(26); dimensione: 11; contorno: true
-            visible: imp.lista.length > 40
-            testo: imp.tutti ? Core.tr("ui.agg_meno") : Core.tr("ui.agg_tutti", imp.lista.length)
-            onPremuto: imp.tutti = !imp.tutti
-        }
-        Row {
-            spacing: 8
-            Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.agg_automatico"); color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text") }
-            Pulsante {
-                implicitHeight: Core.alto(28); dimensione: 11
-                accento: Core.controlloAggiornamenti; contorno: !accento
-                testo: Core.tr(Core.controlloAggiornamenti ? "ui.agg_ogni_giorno" : "ui.agg_spento")
-                onPremuto: Core.salvaConfig("services.update_check", Core.controlloAggiornamenti ? "off" : "daily")
-            }
-        }
-
-        // --- pacchetti ---
-        Titoletto { width: col.width; testo: "ui.agg_pacchetti" }
-        Row {
-            spacing: 10
-            CampoTesto { id: ricerca; width: 360; etichetta: Core.tr("ui.agg_cerca"); aiuto: "vim, gimp, ripgrep…"; onInvio: imp.cerca(testo) }
-            Pulsante {
-                anchors.bottom: parent.bottom
-                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
-                testo: imp.cercando ? "…" : Core.tr("ui.agg_cerca_pulsante")
-                onPremuto: imp.cerca(ricerca.testo)
-            }
-        }
-        Errore { width: col.width; visible: !!(imp.risultati && imp.risultati.error); text: imp.risultati ? imp.risultati.error || "" : "" }
-        Nota {
-            width: col.width
-            visible: !!imp.risultati && !imp.risultati.error && !imp.cercando && (imp.risultati.packages || []).length === 0
-            text: Core.tr("ui.agg_nessun_risultato")
-        }
-        Repeater {
-            model: imp.risultati ? imp.risultati.packages || [] : []
-            Smussato {
-                id: pr
-                required property var modelData
-                readonly property var p: modelData
-                readonly property string chiave: p.source + ":" + p.name
+        Scheda {
+            nome: "updates"
+            // elenco degli aggiornamenti
+            Column {
                 width: col.width
-                height: Core.alto(50)
-                riempimento: Core.c.surface
-                Column {
-                    anchors { left: parent.left; leftMargin: 12; right: azioni.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    Riga {
-                        width: parent.width
-                        text: (pr.p.title ? pr.p.title + "  ·  " : "") + pr.p.name + (pr.p.version ? "  " + pr.p.version : "")
-                        color: pr.p.installed ? Core.c.accent : Core.c.text
+                visible: imp.lista.length > 0
+            Repeater {
+                model: imp.tutti ? imp.lista : imp.lista.slice(0, 40)
+                Item {
+                    required property var modelData
+                    width: col.width; height: Core.alto(22)
+                    Text {
+                        id: fonte
+                        width: 70
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData.source === "system" ? (imp.info ? imp.info.system : "") : modelData.source
+                        color: modelData.source === "system" ? Core.c.accent : Core.c.production
+                        font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
-                    Nota { width: parent.width; elide: Text.ElideRight; maximumLineCount: 1; text: (pr.p.source === "flatpak" ? "Flatpak · " : "") + (pr.p.description || "") }
+                    Text {
+                        anchors { left: fonte.right; right: parent.right; verticalCenter: parent.verticalCenter }
+                        text: modelData.name + "   " + (modelData.from ? modelData.from + " → " : "") + modelData.to
+                        color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); elide: Text.ElideMiddle
+                    }
                 }
-                Row {
-                    id: azioni
-                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    spacing: 6
-                    Pulsante {
-                        implicitHeight: Core.alto(28); dimensione: 11; accento: true
-                        visible: !pr.p.installed
-                        enabled: imp.inCorso === ""
-                        testo: imp.inCorso === pr.chiave ? "…" : Core.tr("ui.agg_installa")
-                        onPremuto: imp.opera(pr.chiave, pr.p.source === "flatpak" ? ["flatpak-install", pr.p.remote, pr.p.name] : ["install", pr.p.name])
+            }
+            }
+            Pulsante {
+                implicitHeight: Core.alto(26); dimensione: 11; contorno: true
+                visible: imp.lista.length > 40
+                testo: imp.tutti ? Core.tr("ui.agg_meno") : Core.tr("ui.agg_tutti", imp.lista.length)
+                onPremuto: imp.tutti = !imp.tutti
+            }
+            Row {
+                spacing: 8
+                Text { anchors.verticalCenter: parent.verticalCenter; text: Core.tr("ui.agg_automatico"); color: Core.c.text; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text") }
+                Pulsante {
+                    implicitHeight: Core.alto(28); dimensione: 11
+                    accento: Core.controlloAggiornamenti; contorno: !accento
+                    testo: Core.tr(Core.controlloAggiornamenti ? "ui.agg_ogni_giorno" : "ui.agg_spento")
+                    onPremuto: Core.salvaConfig("services.update_check", Core.controlloAggiornamenti ? "off" : "daily")
+                }
+            }
+        }
+        Scheda {
+            nome: "packages"
+            Row {
+                spacing: 10
+                CampoTesto { id: ricerca; width: 360; etichetta: Core.tr("ui.agg_cerca"); aiuto: "vim, gimp, ripgrep…"; onInvio: imp.cerca(testo) }
+                Pulsante {
+                    anchors.bottom: parent.bottom
+                    implicitHeight: Core.alto(30); dimensione: 12; contorno: true
+                    testo: imp.cercando ? "…" : Core.tr("ui.agg_cerca_pulsante")
+                    onPremuto: imp.cerca(ricerca.testo)
+                }
+            }
+            Errore { width: col.width; visible: !!(imp.risultati && imp.risultati.error); text: imp.risultati ? imp.risultati.error || "" : "" }
+            Nota {
+                width: col.width
+                visible: !!imp.risultati && !imp.risultati.error && !imp.cercando && (imp.risultati.packages || []).length === 0
+                text: Core.tr("ui.agg_nessun_risultato")
+            }
+            Repeater {
+                model: imp.risultati ? imp.risultati.packages || [] : []
+                Smussato {
+                    id: pr
+                    required property var modelData
+                    readonly property var p: modelData
+                    readonly property string chiave: p.source + ":" + p.name
+                    width: col.width
+                    height: Core.alto(50)
+                    riempimento: Core.c.surface
+                    Column {
+                        anchors { left: parent.left; leftMargin: 12; right: azioni.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        Riga {
+                            width: parent.width
+                            text: (pr.p.title ? pr.p.title + "  ·  " : "") + pr.p.name + (pr.p.version ? "  " + pr.p.version : "")
+                            color: pr.p.installed ? Core.c.accent : Core.c.text
+                        }
+                        Nota { width: parent.width; elide: Text.ElideRight; maximumLineCount: 1; text: (pr.p.source === "flatpak" ? "Flatpak · " : "") + (pr.p.description || "") }
                     }
-                    Pulsante {
-                        implicitHeight: Core.alto(28); dimensione: 11
-                        visible: pr.p.installed
-                        enabled: imp.inCorso === ""
-                        colore: Core.c.critical; contorno: imp.daTogliere !== pr.chiave; accento: imp.daTogliere === pr.chiave
-                        testo: imp.inCorso === pr.chiave ? "…" : imp.daTogliere === pr.chiave ? Core.tr("ui.agg_conferma") : Core.tr("ui.agg_rimuovi")
-                        onPremuto: {
-                            if (imp.daTogliere !== pr.chiave) { imp.daTogliere = pr.chiave; tTogli.restart(); return }
-                            imp.daTogliere = ""
-                            imp.opera(pr.chiave, pr.p.source === "flatpak" ? ["flatpak-remove", pr.p.name] : ["remove", pr.p.name])
+                    Row {
+                        id: azioni
+                        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        spacing: 6
+                        Pulsante {
+                            implicitHeight: Core.alto(28); dimensione: 11; accento: true
+                            visible: !pr.p.installed
+                            enabled: imp.inCorso === ""
+                            testo: imp.inCorso === pr.chiave ? "…" : Core.tr("ui.agg_installa")
+                            onPremuto: imp.opera(pr.chiave, pr.p.source === "flatpak" ? ["flatpak-install", pr.p.remote, pr.p.name] : ["install", pr.p.name])
+                        }
+                        Pulsante {
+                            implicitHeight: Core.alto(28); dimensione: 11
+                            visible: pr.p.installed
+                            enabled: imp.inCorso === ""
+                            colore: Core.c.critical; contorno: imp.daTogliere !== pr.chiave; accento: imp.daTogliere === pr.chiave
+                            testo: imp.inCorso === pr.chiave ? "…" : imp.daTogliere === pr.chiave ? Core.tr("ui.agg_conferma") : Core.tr("ui.agg_rimuovi")
+                            onPremuto: {
+                                if (imp.daTogliere !== pr.chiave) { imp.daTogliere = pr.chiave; tTogli.restart(); return }
+                                imp.daTogliere = ""
+                                imp.opera(pr.chiave, pr.p.source === "flatpak" ? ["flatpak-remove", pr.p.name] : ["remove", pr.p.name])
+                            }
                         }
                     }
                 }
             }
+            Timer { id: tTogli; interval: 5000; onTriggered: imp.daTogliere = "" }
         }
-        Timer { id: tTogli; interval: 5000; onTriggered: imp.daTogliere = "" }
         Item { width: 1; height: 10 }
     }
 }

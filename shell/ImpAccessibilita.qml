@@ -86,156 +86,162 @@ Flickable {
         width: imp.width
         spacing: 12
 
-        // --- vista ---
-        Titoletto { width: col.width; testo: "ui.ac_vista" }
-        Voce {
-            etichetta: Core.tr("ui.ac_lente")
-            aiuto: Core.tr("ui.ac_lente_aiuto")
-            Row {
-                spacing: 6
-                Pulsante { implicitHeight: Core.alto(30); dimensione: 13; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: "−"; onPremuto: imp.comando(["zoom", "out"]) }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: imp.vale("magnifier", "true") === "true"
-                    width: 60; horizontalAlignment: Text.AlignHCenter
-                    text: Math.round((imp.stato ? imp.stato.zoom : 1) * 100) + "%"
-                    color: Core.c.accent; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
-                }
-                Pulsante { implicitHeight: Core.alto(30); dimensione: 13; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: "+"; onPremuto: imp.comando(["zoom", "in"]) }
-                Pulsante { implicitHeight: Core.alto(30); dimensione: 11; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: Core.tr("ui.ac_reimposta"); onPremuto: imp.comando(["zoom", "reset"]) }
-                Interruttore { acceso: imp.vale("magnifier", "true") === "true"; onPremuto: imp.imposta("magnifier", acceso ? "false" : "true") }
-            }
-        }
-        Voce {
-            etichetta: Core.tr("ui.ac_passo")
-            visible: imp.vale("magnifier", "true") === "true"
-            Tendina {
-                width: 140
-                voci: [["0.1", "10%"], ["0.25", "25%"], ["0.5", "50%"], ["1", "100%"]].map(x => ({ id: x[0], text: x[1] }))
-                valore: imp.vale("zoom_step", "0.25")
-                onScelto: v => imp.imposta("zoom_step", v)
-            }
-        }
-        Voce {
-            etichetta: Core.tr("ui.ac_filtro")
-            aiuto: Core.tr("ui.ac_filtro_aiuto")
-            Tendina {
-                width: 260
-                voci: ["none", "grayscale", "invert", "protanopia", "deuteranopia", "tritanopia"].map(f => ({ id: f, text: Core.tr("ui.ac_filtro_" + f) }))
-                valore: imp.vale("color_filter", "none")
-                onScelto: v => imp.imposta("color_filter", v === "none" ? "" : v)
-            }
-        }
-        Voce {
-            etichetta: Core.tr("ui.ac_cursore")
-            aiuto: Core.tr("ui.ac_cursore_aiuto")
-            Tendina {
-                width: 140
-                voci: ["24", "32", "48", "64", "96"].map(n => ({ id: n, text: n + " px" }))
-                valore: imp.vale("cursor_size", "24")
-                onScelto: v => imp.imposta("cursor_size", v === "24" ? "" : v)
-            }
-        }
-        Voce {
-            etichetta: Core.tr("ui.ac_testo")
-            aiuto: Core.tr("ui.ac_testo_aiuto")
-            Tendina {
-                width: 140
-                voci: ["1", "1.25", "1.5", "1.75", "2"].map(n => ({ id: n, text: Math.round(n * 100) + "%" }))
-                valore: imp.vale("text_scale", "1")
-                onScelto: v => imp.imposta("text_scale", v === "1" ? "" : v)
-            }
-        }
-        Voce {
-            etichetta: Core.tr("ui.ac_interfaccia")
-            aiuto: Core.tr("ui.ac_interfaccia_aiuto")
-            Tendina {
-                width: 140
-                voci: [["", Core.tr("ui.ac_automatica")], ["1", "100%"], ["1.25", "125%"], ["1.5", "150%"], ["1.75", "175%"], ["2", "200%"]].map(x => ({ id: x[0], text: x[1] }))
-                valore: String(Core.config.scale === "auto" || !Core.config.scale ? "" : Core.config.scale)
-                onScelto: v => Core.salvaConfig("scale", v)
-            }
-        }
-        Voce {
-            etichetta: Core.tr("ui.ac_contrasto")
-            aiuto: Core.tr("ui.ac_contrasto_aiuto")
-            Interruttore {
-                acceso: Core.tema.name === "contrast"
-                onPremuto: {
-                    if (acceso) Core.scegliTema(imp.vale("prev_theme", "next"))
-                    else { imp.imposta("prev_theme", Core.tema.name || "next"); Core.scegliTema("contrast") }
-                    tApplica.restart()
+        Scheda {
+            nome: "vision"
+            // --- vista ---
+            Voce {
+                etichetta: Core.tr("ui.ac_lente")
+                aiuto: Core.tr("ui.ac_lente_aiuto")
+                Row {
+                    spacing: 6
+                    Pulsante { implicitHeight: Core.alto(30); dimensione: 13; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: "−"; onPremuto: imp.comando(["zoom", "out"]) }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: imp.vale("magnifier", "true") === "true"
+                        width: 60; horizontalAlignment: Text.AlignHCenter
+                        text: Math.round((imp.stato ? imp.stato.zoom : 1) * 100) + "%"
+                        color: Core.c.accent; font.family: Core.car(13, "text"); font.pixelSize: Core.px(13, "text"); font.hintingPreference: Core.nitido(13, "text"); font.letterSpacing: Core.passo(13, "text")
+                    }
+                    Pulsante { implicitHeight: Core.alto(30); dimensione: 13; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: "+"; onPremuto: imp.comando(["zoom", "in"]) }
+                    Pulsante { implicitHeight: Core.alto(30); dimensione: 11; contorno: true; visible: imp.vale("magnifier", "true") === "true"; testo: Core.tr("ui.ac_reimposta"); onPremuto: imp.comando(["zoom", "reset"]) }
+                    Interruttore { acceso: imp.vale("magnifier", "true") === "true"; onPremuto: imp.imposta("magnifier", acceso ? "false" : "true") }
                 }
             }
-        }
-        Voce {
-            etichetta: Core.tr("ui.ac_animazioni")
-            aiuto: Core.tr("ui.ac_animazioni_aiuto")
-            Interruttore {
-                acceso: Core.config.animations === "off"
-                onPremuto: { Core.salvaConfig("animations", acceso ? "" : "off"); tApplica.restart() }
+            Voce {
+                etichetta: Core.tr("ui.ac_passo")
+                visible: imp.vale("magnifier", "true") === "true"
+                Tendina {
+                    width: 140
+                    voci: [["0.1", "10%"], ["0.25", "25%"], ["0.5", "50%"], ["1", "100%"]].map(x => ({ id: x[0], text: x[1] }))
+                    valore: imp.vale("zoom_step", "0.25")
+                    onScelto: v => imp.imposta("zoom_step", v)
+                }
             }
-        }
-        // tema e animazioni cambiano dalla configurazione principale: poi alle app
-        Timer { id: tApplica; interval: 800; onTriggered: imp.comando(["apply"]) }
+            Voce {
+                etichetta: Core.tr("ui.ac_filtro")
+                aiuto: Core.tr("ui.ac_filtro_aiuto")
+                Tendina {
+                    width: 260
+                    voci: ["none", "grayscale", "invert", "protanopia", "deuteranopia", "tritanopia"].map(f => ({ id: f, text: Core.tr("ui.ac_filtro_" + f) }))
+                    valore: imp.vale("color_filter", "none")
+                    onScelto: v => imp.imposta("color_filter", v === "none" ? "" : v)
+                }
+            }
+            Voce {
+                etichetta: Core.tr("ui.ac_cursore")
+                aiuto: Core.tr("ui.ac_cursore_aiuto")
+                Tendina {
+                    width: 140
+                    voci: ["24", "32", "48", "64", "96"].map(n => ({ id: n, text: n + " px" }))
+                    valore: imp.vale("cursor_size", "24")
+                    onScelto: v => imp.imposta("cursor_size", v === "24" ? "" : v)
+                }
+            }
+            Voce {
+                etichetta: Core.tr("ui.ac_testo")
+                aiuto: Core.tr("ui.ac_testo_aiuto")
+                Tendina {
+                    width: 140
+                    voci: ["1", "1.25", "1.5", "1.75", "2"].map(n => ({ id: n, text: Math.round(n * 100) + "%" }))
+                    valore: imp.vale("text_scale", "1")
+                    onScelto: v => imp.imposta("text_scale", v === "1" ? "" : v)
+                }
+            }
+            Voce {
+                etichetta: Core.tr("ui.ac_interfaccia")
+                aiuto: Core.tr("ui.ac_interfaccia_aiuto")
+                Tendina {
+                    width: 140
+                    voci: [["", Core.tr("ui.ac_automatica")], ["1", "100%"], ["1.25", "125%"], ["1.5", "150%"], ["1.75", "175%"], ["2", "200%"]].map(x => ({ id: x[0], text: x[1] }))
+                    valore: String(Core.config.scale === "auto" || !Core.config.scale ? "" : Core.config.scale)
+                    onScelto: v => Core.salvaConfig("scale", v)
+                }
+            }
+            Voce {
+                etichetta: Core.tr("ui.ac_contrasto")
+                aiuto: Core.tr("ui.ac_contrasto_aiuto")
+                Interruttore {
+                    acceso: Core.tema.name === "contrast"
+                    onPremuto: {
+                        if (acceso) Core.scegliTema(imp.vale("prev_theme", "next"))
+                        else { imp.imposta("prev_theme", Core.tema.name || "next"); Core.scegliTema("contrast") }
+                        tApplica.restart()
+                    }
+                }
+            }
+            Voce {
+                etichetta: Core.tr("ui.ac_animazioni")
+                aiuto: Core.tr("ui.ac_animazioni_aiuto")
+                Interruttore {
+                    acceso: Core.config.animations === "off"
+                    onPremuto: { Core.salvaConfig("animations", acceso ? "" : "off"); tApplica.restart() }
+                }
+            }
+            // tema e animazioni cambiano dalla configurazione principale: poi alle app
+            Timer { id: tApplica; interval: 800; onTriggered: imp.comando(["apply"]) }
 
-        // --- tastiera ---
-        Titoletto { width: col.width; testo: "ui.ac_tastiera" }
-        Voce {
-            etichetta: Core.tr("ui.ac_permanenti")
-            aiuto: Core.tr("ui.ac_permanenti_aiuto")
-            Interruttore { acceso: imp.vale("sticky_keys", "false") === "true"; onPremuto: imp.imposta("sticky_keys", acceso ? "" : "true") }
         }
-        Voce {
-            etichetta: Core.tr("ui.ac_lenti")
-            aiuto: Core.tr("ui.ac_lenti_aiuto")
-            Tendina {
-                width: 140
-                voci: ["0", "200", "300", "500", "800", "1200"].map(n => ({ id: n, text: n === "0" ? Core.tr("ui.ac_spento") : n + " ms" }))
-                valore: imp.vale("slow_keys", "0")
-                onScelto: v => imp.imposta("slow_keys", v === "0" ? "" : v)
+        Scheda {
+            nome: "keyboard"
+            // --- tastiera ---
+            Voce {
+                etichetta: Core.tr("ui.ac_permanenti")
+                aiuto: Core.tr("ui.ac_permanenti_aiuto")
+                Interruttore { acceso: imp.vale("sticky_keys", "false") === "true"; onPremuto: imp.imposta("sticky_keys", acceso ? "" : "true") }
             }
-        }
-        Voce {
-            etichetta: Core.tr("ui.ac_antirimbalzo")
-            aiuto: Core.tr("ui.ac_antirimbalzo_aiuto")
-            Tendina {
-                width: 140
-                voci: ["0", "100", "200", "300", "500", "800"].map(n => ({ id: n, text: n === "0" ? Core.tr("ui.ac_spento") : n + " ms" }))
-                valore: imp.vale("bounce_keys", "0")
-                onScelto: v => imp.imposta("bounce_keys", v === "0" ? "" : v)
+            Voce {
+                etichetta: Core.tr("ui.ac_lenti")
+                aiuto: Core.tr("ui.ac_lenti_aiuto")
+                Tendina {
+                    width: 140
+                    voci: ["0", "200", "300", "500", "800", "1200"].map(n => ({ id: n, text: n === "0" ? Core.tr("ui.ac_spento") : n + " ms" }))
+                    valore: imp.vale("slow_keys", "0")
+                    onScelto: v => imp.imposta("slow_keys", v === "0" ? "" : v)
+                }
             }
-        }
-        Voce {
-            etichetta: Core.tr("ui.ac_tastiera_schermo")
-            aiuto: Core.tr("ui.ac_tastiera_schermo_aiuto")
-            Interruttore { acceso: Core.tastieraSchermo; onPremuto: Core.alternaTastieraSchermo() }
-        }
+            Voce {
+                etichetta: Core.tr("ui.ac_antirimbalzo")
+                aiuto: Core.tr("ui.ac_antirimbalzo_aiuto")
+                Tendina {
+                    width: 140
+                    voci: ["0", "100", "200", "300", "500", "800"].map(n => ({ id: n, text: n === "0" ? Core.tr("ui.ac_spento") : n + " ms" }))
+                    valore: imp.vale("bounce_keys", "0")
+                    onScelto: v => imp.imposta("bounce_keys", v === "0" ? "" : v)
+                }
+            }
+            Voce {
+                etichetta: Core.tr("ui.ac_tastiera_schermo")
+                aiuto: Core.tr("ui.ac_tastiera_schermo_aiuto")
+                Interruttore { acceso: Core.tastieraSchermo; onPremuto: Core.alternaTastieraSchermo() }
+            }
 
-        // --- ascolto e lettura ---
-        Titoletto { width: col.width; testo: "ui.ac_ascolto" }
-        Voce {
-            etichetta: Core.tr("ui.ac_avviso")
-            aiuto: Core.tr("ui.ac_avviso_aiuto")
-            Row {
-                spacing: 6
-                Pulsante { implicitHeight: Core.alto(30); dimensione: 11; contorno: true; testo: Core.tr("ui.ac_prova"); onPremuto: imp.comando(["flash"]) }
-                Interruttore { acceso: Core.avvisoVisivo; onPremuto: imp.imposta("visual_bell", acceso ? "" : "true") }
-            }
         }
-        Voce {
-            etichetta: Core.tr("ui.ac_lettore")
-            aiuto: !imp.stato ? "" : !imp.stato.orca ? Core.tr("ui.ac_senza_orca")
-                   : Core.tr(imp.stato.orca_running ? "ui.ac_lettore_attivo" : "ui.ac_lettore_aiuto")
-            Interruttore {
-                enabled: !!imp.stato && imp.stato.orca
-                acceso: !!imp.stato && imp.stato.orca_running
-                onPremuto: { imp.comando(["reader", acceso ? "off" : "on"]) }
+        Scheda {
+            nome: "hearing"
+            // --- ascolto e lettura ---
+            Voce {
+                etichetta: Core.tr("ui.ac_avviso")
+                aiuto: Core.tr("ui.ac_avviso_aiuto")
+                Row {
+                    spacing: 6
+                    Pulsante { implicitHeight: Core.alto(30); dimensione: 11; contorno: true; testo: Core.tr("ui.ac_prova"); onPremuto: imp.comando(["flash"]) }
+                    Interruttore { acceso: Core.avvisoVisivo; onPremuto: imp.imposta("visual_bell", acceso ? "" : "true") }
+                }
             }
+            Voce {
+                etichetta: Core.tr("ui.ac_lettore")
+                aiuto: !imp.stato ? "" : !imp.stato.orca ? Core.tr("ui.ac_senza_orca")
+                       : Core.tr(imp.stato.orca_running ? "ui.ac_lettore_attivo" : "ui.ac_lettore_aiuto")
+                Interruttore {
+                    enabled: !!imp.stato && imp.stato.orca
+                    acceso: !!imp.stato && imp.stato.orca_running
+                    onPremuto: { imp.comando(["reader", acceso ? "off" : "on"]) }
+                }
+            }
+            Nota { width: col.width; visible: !!imp.stato && imp.stato.orca && !imp.stato.at_spi; text: Core.tr("ui.ac_senza_atspi") }
+            Nota { width: col.width; text: Core.tr("ui.ac_scorciatoie") }
+            Text { width: col.width; visible: imp.errore !== ""; text: imp.errore; color: Core.c.critical; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); wrapMode: Text.WordWrap }
         }
-        Nota { width: col.width; visible: !!imp.stato && imp.stato.orca && !imp.stato.at_spi; text: Core.tr("ui.ac_senza_atspi") }
-        Nota { width: col.width; text: Core.tr("ui.ac_scorciatoie") }
-        Text { width: col.width; visible: imp.errore !== ""; text: imp.errore; color: Core.c.critical; font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text"); wrapMode: Text.WordWrap }
         Item { width: 1; height: 10 }
     }
 }

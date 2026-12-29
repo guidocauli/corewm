@@ -80,7 +80,7 @@ Gli host dell'inventario di Core:WM (`hosts.toml`), lo stesso componente di *Imp
 
 **Elimina** toglie gli host anche da `hosts.toml`, dopo una conferma: solo il loro testo, commenti attaccati compresi, con una copia in `hosts.toml.bak`.
 
-Gli host di un ambiente con la conferma (*Impostazioni → Ambienti*) chiedono di confermare prima di connettersi. Con *Morrigan* l'host si apre nell'auditor di sicurezza [Morrigan](https://github.com/guidocauli/morrigan), se è installato.
+Gli host di un ambiente con la conferma (*Impostazioni → Host → Ambienti*) chiedono di confermare prima di connettersi. Con *Morrigan* l'host si apre nell'auditor di sicurezza [Morrigan](https://github.com/guidocauli/morrigan), se è installato.
 
 Con la finestra stretta il menu di Monarch diventa due caselle in alto, i gruppi si aprono da un pulsante e il dettaglio prende il posto della tabella (*‹ Elenco* per tornare).
 

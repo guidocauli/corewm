@@ -184,366 +184,375 @@ Flickable {
         width: parent.width
         spacing: 14
 
-        // --- stato ----------------------------------------------------------
-        Titoletto { width: col.width; testo: "ui.rete_stato" }
-        Nota {
-            width: col.width
-            visible: imp.stato !== null && !imp.disponibile
-            color: Core.c.text
-            font.pixelSize: Core.px(13, "titles")
-            text: Core.tr("ui.rete_assente") + (imp.stato && imp.stato.error ? "\n" + imp.stato.error : "")
-        }
-        Riga {
-            width: col.width
-            visible: imp.disponibile
-            text: !imp.stato ? "" : Core.tr(({ full: "ui.rete_internet", limited: "ui.rete_limitata", portal: "ui.rete_portale",
-                                               none: "ui.rete_nessuna" })[imp.stato.connectivity] || "ui.rete_sconosciuta")
-        }
-        Repeater {
-            model: imp.disponibile ? imp.stato.devices : []
-            Smussato {
-                id: disp
-                required property var modelData
+        Scheda {
+            nome: "status"
+            // --- stato ----------------------------------------------------------
+            Titoletto { width: col.width; testo: "ui.rete_stato" }
+            Nota {
                 width: col.width
-                height: colDisp.implicitHeight + 20
-                smusso: 7
-                riempimento: Core.c.surface
-                linea: modelData.state === "connected" ? Core.alfa(Core.c.accent, 0.6) : Core.c.inactive_line
-                Column {
-                    id: colDisp
-                    anchors { left: parent.left; right: pulsDisp.left; leftMargin: 14; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    spacing: 4
-                    Riga {
-                        width: parent.width
-                        font.bold: true
-                        text: imp.nomeTipo(disp.modelData.type) + "  " + disp.modelData.device + "  ·  " + imp.statoDispositivo(disp.modelData.state)
-                              + (disp.modelData.connection ? "  ·  " + disp.modelData.connection : "")
-                    }
-                    Nota {
-                        width: parent.width
-                        visible: text !== ""
-                        text: {
-                            const d = disp.modelData
-                            let r = []
-                            if (d.ipv4.length) r.push("IPv4 " + d.ipv4.join(", "))
-                            if (d.gateway) r.push(Core.tr("ui.rete_gateway") + " " + d.gateway)
-                            if (d.dns.length) r.push("DNS " + d.dns.join(", "))
-                            if (d.ipv6.length) r.push("IPv6 " + d.ipv6.join(", "))
-                            if (d.mac) r.push("MAC " + d.mac)
-                            return r.join("  ·  ")
+                visible: imp.stato !== null && !imp.disponibile
+                color: Core.c.text
+                font.pixelSize: Core.px(13, "titles")
+                text: Core.tr("ui.rete_assente") + (imp.stato && imp.stato.error ? "\n" + imp.stato.error : "")
+            }
+            Riga {
+                width: col.width
+                visible: imp.disponibile
+                text: !imp.stato ? "" : Core.tr(({ full: "ui.rete_internet", limited: "ui.rete_limitata", portal: "ui.rete_portale",
+                                                   none: "ui.rete_nessuna" })[imp.stato.connectivity] || "ui.rete_sconosciuta")
+            }
+            Repeater {
+                model: imp.disponibile ? imp.stato.devices : []
+                Smussato {
+                    id: disp
+                    required property var modelData
+                    width: col.width
+                    height: colDisp.implicitHeight + 20
+                    smusso: 7
+                    riempimento: Core.c.surface
+                    linea: modelData.state === "connected" ? Core.alfa(Core.c.accent, 0.6) : Core.c.inactive_line
+                    Column {
+                        id: colDisp
+                        anchors { left: parent.left; right: pulsDisp.left; leftMargin: 14; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        spacing: 4
+                        Riga {
+                            width: parent.width
+                            font.bold: true
+                            text: imp.nomeTipo(disp.modelData.type) + "  " + disp.modelData.device + "  ·  " + imp.statoDispositivo(disp.modelData.state)
+                                  + (disp.modelData.connection ? "  ·  " + disp.modelData.connection : "")
                         }
+                        Nota {
+                            width: parent.width
+                            visible: text !== ""
+                            text: {
+                                const d = disp.modelData
+                                let r = []
+                                if (d.ipv4.length) r.push("IPv4 " + d.ipv4.join(", "))
+                                if (d.gateway) r.push(Core.tr("ui.rete_gateway") + " " + d.gateway)
+                                if (d.dns.length) r.push("DNS " + d.dns.join(", "))
+                                if (d.ipv6.length) r.push("IPv6 " + d.ipv6.join(", "))
+                                if (d.mac) r.push("MAC " + d.mac)
+                                return r.join("  ·  ")
+                            }
+                        }
+                        Errore { width: parent.width; visible: imp.erroreDi === disp.modelData.device && imp.errore !== ""; text: imp.errore }
                     }
-                    Errore { width: parent.width; visible: imp.erroreDi === disp.modelData.device && imp.errore !== ""; text: imp.errore }
-                }
-                Pulsante {
-                    id: pulsDisp
-                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    visible: ["ethernet", "wifi"].indexOf(disp.modelData.type) >= 0 && disp.modelData.state !== "unavailable"
-                    implicitHeight: Core.alto(28); dimensione: 12; contorno: true
-                    testo: imp.inCorso === disp.modelData.device ? "…"
-                         : Core.tr(disp.modelData.state === "connected" ? "ui.rete_scollega" : "ui.rete_collega")
-                    onPremuto: imp.esegui(disp.modelData.device, ["device", disp.modelData.device, disp.modelData.state === "connected" ? "off" : "on"])
+                    Pulsante {
+                        id: pulsDisp
+                        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        visible: ["ethernet", "wifi"].indexOf(disp.modelData.type) >= 0 && disp.modelData.state !== "unavailable"
+                        implicitHeight: Core.alto(28); dimensione: 12; contorno: true
+                        testo: imp.inCorso === disp.modelData.device ? "…"
+                             : Core.tr(disp.modelData.state === "connected" ? "ui.rete_scollega" : "ui.rete_collega")
+                        onPremuto: imp.esegui(disp.modelData.device, ["device", disp.modelData.device, disp.modelData.state === "connected" ? "off" : "on"])
+                    }
                 }
             }
-        }
 
-        // --- Wi‑Fi -----------------------------------------------------------
-        Titoletto { width: col.width; testo: "ui.rete_wifi"; visible: imp.disponibile && imp.stato.wifi_hw }
-        Row {
-            visible: imp.disponibile && imp.stato.wifi_hw
-            spacing: 10
-            Pulsante {
-                implicitHeight: Core.alto(30); dimensione: 12
-                accento: imp.disponibile && imp.stato.wifi
-                contorno: !accento
-                testo: Core.tr(imp.disponibile && imp.stato.wifi ? "ui.rete_wifi_acceso" : "ui.rete_wifi_spento")
-                onPremuto: imp.esegui("radio", ["radio", imp.stato.wifi ? "off" : "on"])
-            }
-            Pulsante {
-                visible: imp.disponibile && imp.stato.wifi
-                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
-                testo: Core.tr(imp.scansione ? "ui.rete_cerco" : "ui.rete_cerca")
-                onPremuto: imp.cercaReti(true)
-            }
-            Pulsante {
-                visible: imp.disponibile && imp.stato.wifi
-                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
-                testo: Core.tr("ui.rete_nascosta")
-                onPremuto: { imp.nascostaAperta = !imp.nascostaAperta; if (imp.nascostaAperta) Qt.callLater(() => campoNascosta.input.forceActiveFocus()) }
-            }
-        }
-        // rete nascosta: nome e password
-        Column {
-            width: col.width
-            visible: imp.nascostaAperta && imp.disponibile && imp.stato.wifi
-            spacing: 8
-            CampoTesto { id: campoNascosta; width: Math.min(col.width, 420); etichetta: Core.tr("ui.rete_nome_rete") }
-            CampoTesto {
-                id: campoPwNascosta
-                width: Math.min(col.width, 420)
-                etichetta: Core.tr("ui.rete_password"); aiuto: Core.tr("ui.rete_password_aiuto_nascosta")
-                input.echoMode: TextInput.Password
-                onInvio: connettiNascosta.premuto()
-            }
+            // --- Wi‑Fi -----------------------------------------------------------
+            Titoletto { width: col.width; testo: "ui.rete_wifi"; visible: imp.disponibile && imp.stato.wifi_hw }
             Row {
+                visible: imp.disponibile && imp.stato.wifi_hw
                 spacing: 10
                 Pulsante {
-                    id: connettiNascosta
-                    implicitHeight: Core.alto(30); dimensione: 12; accento: true
-                    testo: imp.inCorso === "nascosta" ? Core.tr("ui.rete_collegamento") : Core.tr("ui.rete_connetti")
-                    onPremuto: {
-                        const n = campoNascosta.testo.trim()
-                        if (!n) { campoNascosta.errore = true; return }
-                        imp.esegui("nascosta", ["connect", n, "--hidden"].concat(campoPwNascosta.testo ? ["--password-stdin"] : []), campoPwNascosta.testo)
-                    }
+                    implicitHeight: Core.alto(30); dimensione: 12
+                    accento: imp.disponibile && imp.stato.wifi
+                    contorno: !accento
+                    testo: Core.tr(imp.disponibile && imp.stato.wifi ? "ui.rete_wifi_acceso" : "ui.rete_wifi_spento")
+                    onPremuto: imp.esegui("radio", ["radio", imp.stato.wifi ? "off" : "on"])
                 }
-                Pulsante { implicitHeight: Core.alto(30); dimensione: 12; contorno: true; testo: Core.tr("ui.annulla"); onPremuto: imp.nascostaAperta = false }
-            }
-            Errore { width: col.width; visible: imp.erroreDi === "nascosta" && imp.errore !== ""; text: imp.errore }
-        }
-        Nota {
-            width: col.width
-            visible: imp.disponibile && imp.stato.wifi && imp.reti.length === 0
-            text: Core.tr(procReti.running ? "ui.rete_cerco" : "ui.rete_nessuna_wifi")
-        }
-        Repeater {
-            model: imp.disponibile && imp.stato.wifi ? imp.reti : []
-            Smussato {
-                id: rw
-                required property var modelData
-                readonly property bool apertaQui: imp.aperta === modelData.ssid
-                // la password si svuota a ogni apertura e chiusura
-                onApertaQuiChanged: { campoRw.testo = ""; if (apertaQui) Qt.callLater(() => campoRw.input.forceActiveFocus()) }
-                width: col.width
-                height: colRw.implicitHeight + 16
-                smusso: 7
-                riempimento: modelData.in_use ? Core.alfa(Core.c.accent, 0.10) : Core.c.surface
-                linea: modelData.in_use ? Core.c.accent : Core.c.inactive_line
-                Column {
-                    id: colRw
-                    anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 10; top: parent.top; topMargin: 8 }
-                    spacing: 8
-                    Item {
-                        width: parent.width; height: Core.alto(28)
-                        Segnale { id: seg; valore: rw.modelData.signal; anchors.verticalCenter: parent.verticalCenter; height: 13 }
-                        Column {
-                            anchors { left: seg.right; leftMargin: 12; right: azioniRw.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                            Riga {
-                                width: parent.width
-                                font.bold: rw.modelData.in_use
-                                text: rw.modelData.ssid
-                            }
-                            Nota {
-                                width: parent.width
-                                elide: Text.ElideRight; wrapMode: Text.NoWrap
-                                text: [rw.modelData.security ? "🔒 " + rw.modelData.security : Core.tr("ui.rete_aperta"),
-                                       rw.modelData.band, rw.modelData.signal + "%",
-                                       rw.modelData.in_use ? Core.tr("ui.rete_connesso") : (rw.modelData.known ? Core.tr("ui.rete_salvata") : "")]
-                                      .filter(x => x).join("  ·  ")
-                            }
-                        }
-                        Row {
-                            id: azioniRw
-                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                            spacing: 8
-                            Pulsante {
-                                visible: !rw.apertaQui
-                                implicitHeight: Core.alto(28); dimensione: 12
-                                accento: !rw.modelData.in_use
-                                contorno: rw.modelData.in_use
-                                testo: imp.inCorso === rw.modelData.ssid ? Core.tr("ui.rete_collegamento")
-                                     : Core.tr(rw.modelData.in_use ? "ui.rete_scollega" : "ui.rete_connetti")
-                                onPremuto: {
-                                    if (imp.inCorso !== "") return
-                                    if (rw.modelData.in_use) {
-                                        const c = imp.connessioni.find(x => x.ssid === rw.modelData.ssid && x.active)
-                                        if (c) imp.esegui(rw.modelData.ssid, ["down", c.uuid])
-                                    } else imp.connetti(rw.modelData)
-                                }
-                            }
-                        }
-                    }
-                    // password di una rete nuova
-                    Column {
-                        width: parent.width
-                        visible: rw.apertaQui
-                        spacing: 8
-                        Row {
-                            spacing: 10
-                            CampoTesto {
-                                id: campoRw
-                                width: Math.min(colRw.width - 220, 360)
-                                etichetta: Core.tr("ui.rete_password")
-                                input.echoMode: mostra.accento ? TextInput.Normal : TextInput.Password
-                                onInvio: vai.premuto()
-                            }
-                            Pulsante {
-                                id: mostra
-                                anchors.bottom: parent.bottom
-                                implicitHeight: Core.alto(34); dimensione: 12; contorno: !accento
-                                testo: Core.tr("ui.rete_mostra")
-                                onPremuto: accento = !accento
-                            }
-                        }
-                        Row {
-                            spacing: 10
-                            Pulsante {
-                                id: vai
-                                implicitHeight: Core.alto(30); dimensione: 12; accento: true
-                                testo: imp.inCorso === rw.modelData.ssid ? Core.tr("ui.rete_collegamento") : Core.tr("ui.rete_connetti")
-                                onPremuto: {
-                                    if (!campoRw.testo) { campoRw.errore = true; return }
-                                    imp.esegui(rw.modelData.ssid, ["connect", rw.modelData.ssid, "--password-stdin"], campoRw.testo)
-                                }
-                            }
-                            Pulsante {
-                                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
-                                testo: Core.tr("ui.annulla")
-                                onPremuto: imp.aperta = ""
-                            }
-                        }
-                    }
-                    Errore { width: parent.width; visible: imp.erroreDi === rw.modelData.ssid && imp.errore !== ""; text: imp.errore }
-                }
-            }
-        }
-
-        // --- connessioni salvate -------------------------------------------------
-        Titoletto { width: col.width; testo: "ui.rete_salvate"; visible: imp.disponibile }
-        Repeater {
-            model: imp.disponibile ? imp.connessioni : []
-            Smussato {
-                id: cs
-                required property var modelData
-                readonly property bool ipQui: imp.ipAperto === modelData.uuid
-                width: col.width
-                height: colCs.implicitHeight + 16
-                smusso: 7
-                riempimento: Core.c.surface
-                linea: modelData.active ? Core.alfa(Core.c.accent, 0.6) : Core.c.inactive_line
-                Column {
-                    id: colCs
-                    anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 10; top: parent.top; topMargin: 8 }
-                    spacing: 8
-                    Item {
-                        width: parent.width; height: Math.max(36, testiCs.implicitHeight)
-                        Column {
-                            id: testiCs
-                            anchors { left: parent.left; right: azioniCs.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                            Riga { width: parent.width; font.bold: cs.modelData.active; text: cs.modelData.name }
-                            Nota {
-                                width: parent.width
-                                elide: Text.ElideRight; wrapMode: Text.NoWrap
-                                text: [imp.nomeTipo(cs.modelData.type), cs.modelData.active ? Core.tr("ui.rete_attiva") + (cs.modelData.device ? " (" + cs.modelData.device + ")" : "") : "",
-                                       cs.modelData.autoconnect ? Core.tr("ui.rete_automatica") : Core.tr("ui.rete_manuale"),
-                                       cs.modelData.last_used > 0 ? Core.tr("ui.rete_usata", Qt.formatDate(new Date(cs.modelData.last_used * 1000), "yyyy-MM-dd")) : ""]
-                                      .filter(x => x).join("  ·  ")
-                            }
-                        }
-                        Row {
-                            id: azioniCs
-                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                            spacing: 6
-                            Pulsante {
-                                implicitHeight: Core.alto(28); dimensione: 11; contorno: true
-                                testo: imp.inCorso === cs.modelData.uuid ? "…" : Core.tr(cs.modelData.active ? "ui.rete_disattiva" : "ui.rete_attiva_ora")
-                                onPremuto: imp.esegui(cs.modelData.uuid, [cs.modelData.active ? "down" : "up", cs.modelData.uuid])
-                            }
-                            Pulsante {
-                                implicitHeight: Core.alto(28); dimensione: 11
-                                accento: cs.modelData.autoconnect; contorno: !accento
-                                testo: Core.tr("ui.rete_auto")
-                                onPremuto: imp.esegui(cs.modelData.uuid, ["autoconnect", cs.modelData.uuid, cs.modelData.autoconnect ? "off" : "on"])
-                            }
-                            Pulsante {
-                                visible: ["wifi", "ethernet"].indexOf(cs.modelData.type) >= 0
-                                implicitHeight: Core.alto(28); dimensione: 11
-                                accento: cs.ipQui; contorno: !accento
-                                testo: "IPv4 · DNS"
-                                onPremuto: cs.ipQui ? (imp.ipAperto = "") : imp.leggiIp(cs.modelData.uuid)
-                            }
-                            Pulsante {
-                                implicitHeight: Core.alto(28); dimensione: 11
-                                accento: imp.daDimenticare === cs.modelData.uuid
-                                colore: Core.c.critical
-                                contorno: !accento
-                                testo: Core.tr(imp.daDimenticare === cs.modelData.uuid ? "ui.rete_conferma_dimentica" : "ui.rete_dimentica")
-                                onPremuto: {
-                                    if (imp.daDimenticare === cs.modelData.uuid) { imp.daDimenticare = ""; imp.esegui(cs.modelData.uuid, ["forget", cs.modelData.uuid]) }
-                                    else { imp.daDimenticare = cs.modelData.uuid; annullaDimentica.restart() }
-                                }
-                            }
-                        }
-                    }
-                    // IPv4 e DNS
-                    Loader {
-                        width: parent.width
-                        active: cs.ipQui
-                        visible: active
-                        sourceComponent: editorIp
-                        onLoaded: { item.uuid = cs.modelData.uuid; item.dispositivo = cs.modelData.device || "" }
-                    }
-                    Errore { width: parent.width; visible: imp.erroreDi === cs.modelData.uuid && imp.errore !== ""; text: imp.errore }
-                }
-            }
-        }
-        Timer { id: annullaDimentica; interval: 4000; onTriggered: imp.daDimenticare = "" }
-
-        // --- VPN -------------------------------------------------------------
-        Titoletto { width: col.width; testo: "ui.rete_vpn"; visible: imp.disponibile }
-        Nota { width: col.width; visible: imp.disponibile; text: Core.tr("ui.rete_vpn_aiuto") }
-        Pulsante {
-            visible: imp.disponibile
-            implicitHeight: Core.alto(30); dimensione: 12; contorno: true
-            testo: imp.inCorso === "vpn" ? "…" : Core.tr("ui.rete_vpn_importa")
-            onPremuto: sceltaFile.apri("~", Core.tr("ui.rete_vpn_scegli"), p => imp.esegui("vpn", ["vpn-import", p]),
-                                       n => /\.(conf|ovpn)$/i.test(n))
-        }
-        Errore { width: col.width; visible: imp.erroreDi === "vpn" && imp.errore !== ""; text: imp.errore }
-
-        // --- proxy di sistema (anche senza NetworkManager) ---
-        Titoletto { width: col.width; testo: "ui.rete_proxy" }
-        Nota { width: col.width; text: Core.tr("ui.rete_proxy_aiuto") }
-        Row {
-            spacing: 8
-            Repeater {
-                model: ["none", "manual", "auto"]
                 Pulsante {
-                    required property string modelData
-                    implicitHeight: Core.alto(28); dimensione: 11
-                    accento: imp.proxyModo === modelData; contorno: !accento
-                    testo: Core.tr("ui.rete_proxy_" + modelData)
-                    onPremuto: imp.proxyModo = modelData
+                    visible: imp.disponibile && imp.stato.wifi
+                    implicitHeight: Core.alto(30); dimensione: 12; contorno: true
+                    testo: Core.tr(imp.scansione ? "ui.rete_cerco" : "ui.rete_cerca")
+                    onPremuto: imp.cercaReti(true)
+                }
+                Pulsante {
+                    visible: imp.disponibile && imp.stato.wifi
+                    implicitHeight: Core.alto(30); dimensione: 12; contorno: true
+                    testo: Core.tr("ui.rete_nascosta")
+                    onPremuto: { imp.nascostaAperta = !imp.nascostaAperta; if (imp.nascostaAperta) Qt.callLater(() => campoNascosta.input.forceActiveFocus()) }
                 }
             }
-        }
-        Column {
-            spacing: 8
-            visible: imp.proxyModo === "manual"
-            CampoTesto { id: pxHttp; width: Math.min(col.width, 420); etichetta: "HTTP"; aiuto: "proxy.example.lan:3128" }
-            CampoTesto { id: pxHttps; width: Math.min(col.width, 420); etichetta: "HTTPS"; aiuto: Core.tr("ui.rete_proxy_come_http") }
-            CampoTesto { id: pxFtp; width: Math.min(col.width, 420); etichetta: "FTP" }
-            CampoTesto { id: pxSocks; width: Math.min(col.width, 420); etichetta: "SOCKS"; aiuto: "socks5://host:1080" }
-        }
-        CampoTesto { id: pxPac; visible: imp.proxyModo === "auto"; width: Math.min(col.width, 420); etichetta: Core.tr("ui.rete_proxy_pac"); aiuto: "http://wpad.example.lan/wpad.dat" }
-        CampoTesto { id: pxNo; visible: imp.proxyModo !== "none"; width: Math.min(col.width, 420); etichetta: Core.tr("ui.rete_proxy_esclusi"); aiuto: "localhost, 127.0.0.1, .example.lan" }
-        Pulsante {
-            implicitHeight: Core.alto(30); dimensione: 12; accento: true
-            testo: imp.inCorso === "proxy" ? "…" : Core.tr("ui.rete_proxy_applica")
-            onPremuto: {
-                let a = ["proxy-set", imp.proxyModo]
-                if (imp.proxyModo === "manual") {
-                    const https = pxHttps.testo.trim() || pxHttp.testo.trim()
-                    for (const x of [["--http", pxHttp.testo], ["--https", https], ["--ftp", pxFtp.testo], ["--socks", pxSocks.testo]])
-                        if (x[1].trim()) a = a.concat([x[0], x[1].trim()])
+            // rete nascosta: nome e password
+            Column {
+                width: col.width
+                visible: imp.nascostaAperta && imp.disponibile && imp.stato.wifi
+                spacing: 8
+                CampoTesto { id: campoNascosta; width: Math.min(col.width, 420); etichetta: Core.tr("ui.rete_nome_rete") }
+                CampoTesto {
+                    id: campoPwNascosta
+                    width: Math.min(col.width, 420)
+                    etichetta: Core.tr("ui.rete_password"); aiuto: Core.tr("ui.rete_password_aiuto_nascosta")
+                    input.echoMode: TextInput.Password
+                    onInvio: connettiNascosta.premuto()
                 }
-                if (imp.proxyModo === "auto") a = a.concat(["--pac", pxPac.testo.trim()])
-                if (imp.proxyModo !== "none") a = a.concat(["--no-proxy", pxNo.testo.trim()])
-                imp.esegui("proxy", a)
+                Row {
+                    spacing: 10
+                    Pulsante {
+                        id: connettiNascosta
+                        implicitHeight: Core.alto(30); dimensione: 12; accento: true
+                        testo: imp.inCorso === "nascosta" ? Core.tr("ui.rete_collegamento") : Core.tr("ui.rete_connetti")
+                        onPremuto: {
+                            const n = campoNascosta.testo.trim()
+                            if (!n) { campoNascosta.errore = true; return }
+                            imp.esegui("nascosta", ["connect", n, "--hidden"].concat(campoPwNascosta.testo ? ["--password-stdin"] : []), campoPwNascosta.testo)
+                        }
+                    }
+                    Pulsante { implicitHeight: Core.alto(30); dimensione: 12; contorno: true; testo: Core.tr("ui.annulla"); onPremuto: imp.nascostaAperta = false }
+                }
+                Errore { width: col.width; visible: imp.erroreDi === "nascosta" && imp.errore !== ""; text: imp.errore }
             }
+            Nota {
+                width: col.width
+                visible: imp.disponibile && imp.stato.wifi && imp.reti.length === 0
+                text: Core.tr(procReti.running ? "ui.rete_cerco" : "ui.rete_nessuna_wifi")
+            }
+            Repeater {
+                model: imp.disponibile && imp.stato.wifi ? imp.reti : []
+                Smussato {
+                    id: rw
+                    required property var modelData
+                    readonly property bool apertaQui: imp.aperta === modelData.ssid
+                    // la password si svuota a ogni apertura e chiusura
+                    onApertaQuiChanged: { campoRw.testo = ""; if (apertaQui) Qt.callLater(() => campoRw.input.forceActiveFocus()) }
+                    width: col.width
+                    height: colRw.implicitHeight + 16
+                    smusso: 7
+                    riempimento: modelData.in_use ? Core.alfa(Core.c.accent, 0.10) : Core.c.surface
+                    linea: modelData.in_use ? Core.c.accent : Core.c.inactive_line
+                    Column {
+                        id: colRw
+                        anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 10; top: parent.top; topMargin: 8 }
+                        spacing: 8
+                        Item {
+                            width: parent.width; height: Core.alto(28)
+                            Segnale { id: seg; valore: rw.modelData.signal; anchors.verticalCenter: parent.verticalCenter; height: 13 }
+                            Column {
+                                anchors { left: seg.right; leftMargin: 12; right: azioniRw.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                                Riga {
+                                    width: parent.width
+                                    font.bold: rw.modelData.in_use
+                                    text: rw.modelData.ssid
+                                }
+                                Nota {
+                                    width: parent.width
+                                    elide: Text.ElideRight; wrapMode: Text.NoWrap
+                                    text: [rw.modelData.security ? "🔒 " + rw.modelData.security : Core.tr("ui.rete_aperta"),
+                                           rw.modelData.band, rw.modelData.signal + "%",
+                                           rw.modelData.in_use ? Core.tr("ui.rete_connesso") : (rw.modelData.known ? Core.tr("ui.rete_salvata") : "")]
+                                          .filter(x => x).join("  ·  ")
+                                }
+                            }
+                            Row {
+                                id: azioniRw
+                                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                spacing: 8
+                                Pulsante {
+                                    visible: !rw.apertaQui
+                                    implicitHeight: Core.alto(28); dimensione: 12
+                                    accento: !rw.modelData.in_use
+                                    contorno: rw.modelData.in_use
+                                    testo: imp.inCorso === rw.modelData.ssid ? Core.tr("ui.rete_collegamento")
+                                         : Core.tr(rw.modelData.in_use ? "ui.rete_scollega" : "ui.rete_connetti")
+                                    onPremuto: {
+                                        if (imp.inCorso !== "") return
+                                        if (rw.modelData.in_use) {
+                                            const c = imp.connessioni.find(x => x.ssid === rw.modelData.ssid && x.active)
+                                            if (c) imp.esegui(rw.modelData.ssid, ["down", c.uuid])
+                                        } else imp.connetti(rw.modelData)
+                                    }
+                                }
+                            }
+                        }
+                        // password di una rete nuova
+                        Column {
+                            width: parent.width
+                            visible: rw.apertaQui
+                            spacing: 8
+                            Row {
+                                spacing: 10
+                                CampoTesto {
+                                    id: campoRw
+                                    width: Math.min(colRw.width - 220, 360)
+                                    etichetta: Core.tr("ui.rete_password")
+                                    input.echoMode: mostra.accento ? TextInput.Normal : TextInput.Password
+                                    onInvio: vai.premuto()
+                                }
+                                Pulsante {
+                                    id: mostra
+                                    anchors.bottom: parent.bottom
+                                    implicitHeight: Core.alto(34); dimensione: 12; contorno: !accento
+                                    testo: Core.tr("ui.rete_mostra")
+                                    onPremuto: accento = !accento
+                                }
+                            }
+                            Row {
+                                spacing: 10
+                                Pulsante {
+                                    id: vai
+                                    implicitHeight: Core.alto(30); dimensione: 12; accento: true
+                                    testo: imp.inCorso === rw.modelData.ssid ? Core.tr("ui.rete_collegamento") : Core.tr("ui.rete_connetti")
+                                    onPremuto: {
+                                        if (!campoRw.testo) { campoRw.errore = true; return }
+                                        imp.esegui(rw.modelData.ssid, ["connect", rw.modelData.ssid, "--password-stdin"], campoRw.testo)
+                                    }
+                                }
+                                Pulsante {
+                                    implicitHeight: Core.alto(30); dimensione: 12; contorno: true
+                                    testo: Core.tr("ui.annulla")
+                                    onPremuto: imp.aperta = ""
+                                }
+                            }
+                        }
+                        Errore { width: parent.width; visible: imp.erroreDi === rw.modelData.ssid && imp.errore !== ""; text: imp.errore }
+                    }
+                }
+            }
+
         }
-        Nota { width: col.width; visible: imp.inCorso === "" && imp.erroreDi !== "proxy" && imp.proxySalvato; text: Core.tr("ui.rete_proxy_salvato") }
-        Errore { width: col.width; visible: imp.erroreDi === "proxy" && imp.errore !== ""; text: imp.errore }
+        Scheda {
+            nome: "saved"
+            Nota { width: col.width; visible: imp.stato !== null && !imp.disponibile; text: Core.tr("ui.rete_assente") }
+            // --- connessioni salvate -------------------------------------------------
+            Titoletto { width: col.width; testo: "ui.rete_salvate"; visible: imp.disponibile }
+            Repeater {
+                model: imp.disponibile ? imp.connessioni : []
+                Smussato {
+                    id: cs
+                    required property var modelData
+                    readonly property bool ipQui: imp.ipAperto === modelData.uuid
+                    width: col.width
+                    height: colCs.implicitHeight + 16
+                    smusso: 7
+                    riempimento: Core.c.surface
+                    linea: modelData.active ? Core.alfa(Core.c.accent, 0.6) : Core.c.inactive_line
+                    Column {
+                        id: colCs
+                        anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 10; top: parent.top; topMargin: 8 }
+                        spacing: 8
+                        Item {
+                            width: parent.width; height: Math.max(36, testiCs.implicitHeight)
+                            Column {
+                                id: testiCs
+                                anchors { left: parent.left; right: azioniCs.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                                Riga { width: parent.width; font.bold: cs.modelData.active; text: cs.modelData.name }
+                                Nota {
+                                    width: parent.width
+                                    elide: Text.ElideRight; wrapMode: Text.NoWrap
+                                    text: [imp.nomeTipo(cs.modelData.type), cs.modelData.active ? Core.tr("ui.rete_attiva") + (cs.modelData.device ? " (" + cs.modelData.device + ")" : "") : "",
+                                           cs.modelData.autoconnect ? Core.tr("ui.rete_automatica") : Core.tr("ui.rete_manuale"),
+                                           cs.modelData.last_used > 0 ? Core.tr("ui.rete_usata", Qt.formatDate(new Date(cs.modelData.last_used * 1000), "yyyy-MM-dd")) : ""]
+                                          .filter(x => x).join("  ·  ")
+                                }
+                            }
+                            Row {
+                                id: azioniCs
+                                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                spacing: 6
+                                Pulsante {
+                                    implicitHeight: Core.alto(28); dimensione: 11; contorno: true
+                                    testo: imp.inCorso === cs.modelData.uuid ? "…" : Core.tr(cs.modelData.active ? "ui.rete_disattiva" : "ui.rete_attiva_ora")
+                                    onPremuto: imp.esegui(cs.modelData.uuid, [cs.modelData.active ? "down" : "up", cs.modelData.uuid])
+                                }
+                                Pulsante {
+                                    implicitHeight: Core.alto(28); dimensione: 11
+                                    accento: cs.modelData.autoconnect; contorno: !accento
+                                    testo: Core.tr("ui.rete_auto")
+                                    onPremuto: imp.esegui(cs.modelData.uuid, ["autoconnect", cs.modelData.uuid, cs.modelData.autoconnect ? "off" : "on"])
+                                }
+                                Pulsante {
+                                    visible: ["wifi", "ethernet"].indexOf(cs.modelData.type) >= 0
+                                    implicitHeight: Core.alto(28); dimensione: 11
+                                    accento: cs.ipQui; contorno: !accento
+                                    testo: "IPv4 · DNS"
+                                    onPremuto: cs.ipQui ? (imp.ipAperto = "") : imp.leggiIp(cs.modelData.uuid)
+                                }
+                                Pulsante {
+                                    implicitHeight: Core.alto(28); dimensione: 11
+                                    accento: imp.daDimenticare === cs.modelData.uuid
+                                    colore: Core.c.critical
+                                    contorno: !accento
+                                    testo: Core.tr(imp.daDimenticare === cs.modelData.uuid ? "ui.rete_conferma_dimentica" : "ui.rete_dimentica")
+                                    onPremuto: {
+                                        if (imp.daDimenticare === cs.modelData.uuid) { imp.daDimenticare = ""; imp.esegui(cs.modelData.uuid, ["forget", cs.modelData.uuid]) }
+                                        else { imp.daDimenticare = cs.modelData.uuid; annullaDimentica.restart() }
+                                    }
+                                }
+                            }
+                        }
+                        // IPv4 e DNS
+                        Loader {
+                            width: parent.width
+                            active: cs.ipQui
+                            visible: active
+                            sourceComponent: editorIp
+                            onLoaded: { item.uuid = cs.modelData.uuid; item.dispositivo = cs.modelData.device || "" }
+                        }
+                        Errore { width: parent.width; visible: imp.erroreDi === cs.modelData.uuid && imp.errore !== ""; text: imp.errore }
+                    }
+                }
+            }
+            Timer { id: annullaDimentica; interval: 4000; onTriggered: imp.daDimenticare = "" }
+
+            // --- VPN -------------------------------------------------------------
+            Titoletto { width: col.width; testo: "ui.rete_vpn"; visible: imp.disponibile }
+            Nota { width: col.width; visible: imp.disponibile; text: Core.tr("ui.rete_vpn_aiuto") }
+            Pulsante {
+                visible: imp.disponibile
+                implicitHeight: Core.alto(30); dimensione: 12; contorno: true
+                testo: imp.inCorso === "vpn" ? "…" : Core.tr("ui.rete_vpn_importa")
+                onPremuto: sceltaFile.apri("~", Core.tr("ui.rete_vpn_scegli"), p => imp.esegui("vpn", ["vpn-import", p]),
+                                           n => /\.(conf|ovpn)$/i.test(n))
+            }
+            Errore { width: col.width; visible: imp.erroreDi === "vpn" && imp.errore !== ""; text: imp.errore }
+
+        }
+        Scheda {
+            nome: "proxy"
+            // --- proxy di sistema (anche senza NetworkManager) ---
+            Nota { width: col.width; text: Core.tr("ui.rete_proxy_aiuto") }
+            Row {
+                spacing: 8
+                Repeater {
+                    model: ["none", "manual", "auto"]
+                    Pulsante {
+                        required property string modelData
+                        implicitHeight: Core.alto(28); dimensione: 11
+                        accento: imp.proxyModo === modelData; contorno: !accento
+                        testo: Core.tr("ui.rete_proxy_" + modelData)
+                        onPremuto: imp.proxyModo = modelData
+                    }
+                }
+            }
+            Column {
+                spacing: 8
+                visible: imp.proxyModo === "manual"
+                CampoTesto { id: pxHttp; width: Math.min(col.width, 420); etichetta: "HTTP"; aiuto: "proxy.example.lan:3128" }
+                CampoTesto { id: pxHttps; width: Math.min(col.width, 420); etichetta: "HTTPS"; aiuto: Core.tr("ui.rete_proxy_come_http") }
+                CampoTesto { id: pxFtp; width: Math.min(col.width, 420); etichetta: "FTP" }
+                CampoTesto { id: pxSocks; width: Math.min(col.width, 420); etichetta: "SOCKS"; aiuto: "socks5://host:1080" }
+            }
+            CampoTesto { id: pxPac; visible: imp.proxyModo === "auto"; width: Math.min(col.width, 420); etichetta: Core.tr("ui.rete_proxy_pac"); aiuto: "http://wpad.example.lan/wpad.dat" }
+            CampoTesto { id: pxNo; visible: imp.proxyModo !== "none"; width: Math.min(col.width, 420); etichetta: Core.tr("ui.rete_proxy_esclusi"); aiuto: "localhost, 127.0.0.1, .example.lan" }
+            Pulsante {
+                implicitHeight: Core.alto(30); dimensione: 12; accento: true
+                testo: imp.inCorso === "proxy" ? "…" : Core.tr("ui.rete_proxy_applica")
+                onPremuto: {
+                    let a = ["proxy-set", imp.proxyModo]
+                    if (imp.proxyModo === "manual") {
+                        const https = pxHttps.testo.trim() || pxHttp.testo.trim()
+                        for (const x of [["--http", pxHttp.testo], ["--https", https], ["--ftp", pxFtp.testo], ["--socks", pxSocks.testo]])
+                            if (x[1].trim()) a = a.concat([x[0], x[1].trim()])
+                    }
+                    if (imp.proxyModo === "auto") a = a.concat(["--pac", pxPac.testo.trim()])
+                    if (imp.proxyModo !== "none") a = a.concat(["--no-proxy", pxNo.testo.trim()])
+                    imp.esegui("proxy", a)
+                }
+            }
+            Nota { width: col.width; visible: imp.inCorso === "" && imp.erroreDi !== "proxy" && imp.proxySalvato; text: Core.tr("ui.rete_proxy_salvato") }
+            Errore { width: col.width; visible: imp.erroreDi === "proxy" && imp.errore !== ""; text: imp.errore }
+        }
         Item { width: 1; height: 10 }
     }
 

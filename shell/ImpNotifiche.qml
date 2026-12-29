@@ -274,153 +274,157 @@ Flickable {
         width: parent.width
         spacing: 10
 
-        Titoletto { width: col.width; testo: "ui.fonti_titolo" }
-        Text {
-            width: col.width; wrapMode: Text.Wrap
-            text: Core.tr("ui.fonti_aiuto")
-            color: Core.c.dim_text
-            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
-        }
-        // intestazione
-        Row {
-            spacing: 8
-            Repeater {
-                model: [[imp.cNome, "ui.fonte_nome"], [imp.cTipo, "ui.fonte_tipo"], [imp.cP1, "ui.fonte_col_p1"],
-                        [imp.cP2, "ui.fonte_col_p2"], [imp.cAzioni, ""]]
-                Text {
-                    required property var modelData
-                    width: modelData[0]
-                    elide: Text.ElideRight
-                    text: modelData[1] ? Core.tr(modelData[1]).toUpperCase() : ""
-                    color: Core.c.dim_text
-                    font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
-                }
+        Scheda {
+            nome: "sources"
+            Text {
+                width: col.width; wrapMode: Text.Wrap
+                text: Core.tr("ui.fonti_aiuto")
+                color: Core.c.dim_text
+                font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
             }
-        }
-        Rectangle { width: col.width; height: 1; color: Core.alfa(Core.c.accent, 0.4) }
-        Text {
-            visible: imp.fonti.length === 0
-            text: Core.tr("ui.fonti_nessuna")
-            color: Core.c.dim_text
-            font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
-        }
-        Repeater {
-            model: imp.fonti
-            Riga {
-                required property var modelData
-                required property int index
-                indice: index
-                nome: modelData.name
-                tipo: modelData.type
-                p1: modelData.p1
-                p2: modelData.p2
-            }
-        }
-        Rectangle { width: col.width; height: 1; color: Core.c.inactive_line }
-        Riga { nuova: true }
-        Text {
-            width: col.width; wrapMode: Text.Wrap
-            text: Core.tr("ui.fonte_aiuto_tabella")
-            color: Core.c.dim_text
-            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
-        }
-
-        // non disturbare e livello minimo ([servizi])
-        Item { width: 1; height: 6 }
-        Titoletto { width: col.width; testo: "ui.non_disturbare_titolo" }
-        CampoConfig {
-            width: col.width
-            chiave: "services.do_not_disturb"
-            etichetta: Core.tr("ui.non_disturbare_orario")
-            aiuto: Core.tr("ui.non_disturbare_aiuto")
-        }
-        Scelta {
-            width: col.width
-            chiave: "services.min_level"; etichetta: "ui.livello_minimo"; aiuto: "ui.livello_minimo_aiuto"; predefinito: ""
-            valori: [{ id: "", text: "ui.livello_tutti" }, { id: "info", text: "ui.prio_info" }, { id: "notice", text: "ui.prio_notice" },
-                     { id: "warning", text: "ui.prio_warning" }, { id: "err", text: "ui.prio_err" }]
-        }
-
-        // colore del titolo per livello ([notification_colors])
-        Item { width: 1; height: 6 }
-        Titoletto { width: col.width; testo: "ui.colori_livelli" }
-        Text {
-            width: col.width; wrapMode: Text.Wrap
-            text: Core.tr("ui.colori_livelli_aiuto")
-            color: Core.c.dim_text
-            font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
-        }
-        Repeater {
-            model: ["emerg", "alert", "crit", "err", "warning", "notice", "info", "debug"]
-            Flow {
-                id: rigaLiv
-                required property string modelData
-                width: col.width
-                readonly property string salvato: { const v = Core.valoreConfig("notification_colors." + modelData); return v ? String(v) : "" }
-                readonly property string effettivo: Core.coloreLivello(modelData)
+            // intestazione
+            Row {
                 spacing: 8
-                // anteprima: il nome del livello nel suo colore
-                Text {
-                    width: 120; height: Core.alto(34); verticalAlignment: Text.AlignVCenter
-                    elide: Text.ElideRight
-                    text: Core.tr("ui.prio_" + rigaLiv.modelData)
-                    color: rigaLiv.effettivo || Core.c.text
-                    font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.weight: Font.Bold
-                }
-                Row {
-                spacing: 5
                 Repeater {
-                    model: Core.coloriTitolo
+                    model: [[imp.cNome, "ui.fonte_nome"], [imp.cTipo, "ui.fonte_tipo"], [imp.cP1, "ui.fonte_col_p1"],
+                            [imp.cP2, "ui.fonte_col_p2"], [imp.cAzioni, ""]]
+                    Text {
+                        required property var modelData
+                        width: modelData[0]
+                        elide: Text.ElideRight
+                        text: modelData[1] ? Core.tr(modelData[1]).toUpperCase() : ""
+                        color: Core.c.dim_text
+                        font.family: Core.car(10, "titles"); font.pixelSize: Core.px(10, "titles"); font.hintingPreference: Core.nitido(10, "titles"); font.letterSpacing: Core.passo(10, "titles", "", 2)
+                    }
+                }
+            }
+            Rectangle { width: col.width; height: 1; color: Core.alfa(Core.c.accent, 0.4) }
+            Text {
+                visible: imp.fonti.length === 0
+                text: Core.tr("ui.fonti_nessuna")
+                color: Core.c.dim_text
+                font.family: Core.car(12, "text"); font.pixelSize: Core.px(12, "text"); font.hintingPreference: Core.nitido(12, "text"); font.letterSpacing: Core.passo(12, "text")
+            }
+            Repeater {
+                model: imp.fonti
+                Riga {
+                    required property var modelData
+                    required property int index
+                    indice: index
+                    nome: modelData.name
+                    tipo: modelData.type
+                    p1: modelData.p1
+                    p2: modelData.p2
+                }
+            }
+            Rectangle { width: col.width; height: 1; color: Core.c.inactive_line }
+            Riga { nuova: true }
+            Text {
+                width: col.width; wrapMode: Text.Wrap
+                text: Core.tr("ui.fonte_aiuto_tabella")
+                color: Core.c.dim_text
+                font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
+            }
+
+        }
+        Scheda {
+            nome: "general"
+            // non disturbare e livello minimo ([servizi])
+            CampoConfig {
+                width: col.width
+                chiave: "services.do_not_disturb"
+                etichetta: Core.tr("ui.non_disturbare_orario")
+                aiuto: Core.tr("ui.non_disturbare_aiuto")
+            }
+            Scelta {
+                width: col.width
+                chiave: "services.min_level"; etichetta: "ui.livello_minimo"; aiuto: "ui.livello_minimo_aiuto"; predefinito: ""
+                valori: [{ id: "", text: "ui.livello_tutti" }, { id: "info", text: "ui.prio_info" }, { id: "notice", text: "ui.prio_notice" },
+                         { id: "warning", text: "ui.prio_warning" }, { id: "err", text: "ui.prio_err" }]
+            }
+
+        }
+        Scheda {
+            nome: "colors"
+            // colore del titolo per livello ([notification_colors])
+            Text {
+                width: col.width; wrapMode: Text.Wrap
+                text: Core.tr("ui.colori_livelli_aiuto")
+                color: Core.c.dim_text
+                font.family: Core.car(11, "titles"); font.pixelSize: Core.px(11, "titles"); font.hintingPreference: Core.nitido(11, "titles"); font.letterSpacing: Core.passo(11, "titles")
+            }
+            Repeater {
+                model: ["emerg", "alert", "crit", "err", "warning", "notice", "info", "debug"]
+                Flow {
+                    id: rigaLiv
+                    required property string modelData
+                    width: col.width
+                    readonly property string salvato: { const v = Core.valoreConfig("notification_colors." + modelData); return v ? String(v) : "" }
+                    readonly property string effettivo: Core.coloreLivello(modelData)
+                    spacing: 8
+                    // anteprima: il nome del livello nel suo colore
+                    Text {
+                        width: 120; height: Core.alto(34); verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                        text: Core.tr("ui.prio_" + rigaLiv.modelData)
+                        color: rigaLiv.effettivo || Core.c.text
+                        font.family: Core.car(13, "titles"); font.pixelSize: Core.px(13, "titles"); font.hintingPreference: Core.nitido(13, "titles"); font.letterSpacing: Core.passo(13, "titles"); font.weight: Font.Bold
+                    }
+                    Row {
+                    spacing: 5
+                    Repeater {
+                        model: Core.coloriTitolo
+                        Item {
+                            id: campione
+                            required property string modelData
+                            readonly property bool scelto: rigaLiv.effettivo.toLowerCase() === modelData.toLowerCase()
+                            width: 22; height: Core.alto(34)
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: 22; height: 22; radius: 11
+                                color: campione.modelData
+                                border.width: campione.scelto ? 3 : 1
+                                border.color: campione.scelto ? Core.c.text : Core.c.inactive_line
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Core.salvaConfig("notification_colors." + rigaLiv.modelData, campione.modelData)
+                            }
+                        }
+                    }
+                    }
+                    Cella {
+                        id: hexLiv
+                        width: 88
+                        testo: rigaLiv.salvato.startsWith("#") ? rigaLiv.salvato : ""
+                        suggerimento: "#rrggbb"
+                        onFinito: {
+                            const t = hexLiv.testo.trim()
+                            if (t === "" || t === rigaLiv.salvato) return
+                            if (/^#[0-9A-Fa-f]{6}$/.test(t)) Core.salvaConfig("notification_colors." + rigaLiv.modelData, t)
+                            else hexLiv.errore = true
+                        }
+                    }
                     Item {
-                        id: campione
-                        required property string modelData
-                        readonly property bool scelto: rigaLiv.effettivo.toLowerCase() === modelData.toLowerCase()
-                        width: 22; height: Core.alto(34)
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 22; height: 22; radius: 11
-                            color: campione.modelData
-                            border.width: campione.scelto ? 3 : 1
-                            border.color: campione.scelto ? Core.c.text : Core.c.inactive_line
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Core.salvaConfig("notification_colors." + rigaLiv.modelData, campione.modelData)
+                        width: childrenRect.width; height: Core.alto(34)
+                        Pulsante {
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitHeight: Core.alto(24); dimensione: 11
+                            testo: Core.tr("ui.colore_nessuno")
+                            accento: rigaLiv.salvato === "none"
+                            onPremuto: Core.salvaConfig("notification_colors." + rigaLiv.modelData, "none")
                         }
                     }
-                }
-                }
-                Cella {
-                    id: hexLiv
-                    width: 88
-                    testo: rigaLiv.salvato.startsWith("#") ? rigaLiv.salvato : ""
-                    suggerimento: "#rrggbb"
-                    onFinito: {
-                        const t = hexLiv.testo.trim()
-                        if (t === "" || t === rigaLiv.salvato) return
-                        if (/^#[0-9A-Fa-f]{6}$/.test(t)) Core.salvaConfig("notification_colors." + rigaLiv.modelData, t)
-                        else hexLiv.errore = true
-                    }
-                }
-                Item {
-                    width: childrenRect.width; height: Core.alto(34)
-                    Pulsante {
-                        anchors.verticalCenter: parent.verticalCenter
-                        implicitHeight: Core.alto(24); dimensione: 11
-                        testo: Core.tr("ui.colore_nessuno")
-                        accento: rigaLiv.salvato === "none"
-                        onPremuto: Core.salvaConfig("notification_colors." + rigaLiv.modelData, "none")
-                    }
-                }
-                Item {
-                    width: childrenRect.width; height: Core.alto(34)
-                    Pulsante {
-                        anchors.verticalCenter: parent.verticalCenter
-                        implicitHeight: Core.alto(24); dimensione: 11
-                        testo: Core.tr("ui.colore_di_serie")
-                        accento: rigaLiv.salvato === ""
-                        onPremuto: Core.salvaConfig("notification_colors." + rigaLiv.modelData, "")
+                    Item {
+                        width: childrenRect.width; height: Core.alto(34)
+                        Pulsante {
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitHeight: Core.alto(24); dimensione: 11
+                            testo: Core.tr("ui.colore_di_serie")
+                            accento: rigaLiv.salvato === ""
+                            onPremuto: Core.salvaConfig("notification_colors." + rigaLiv.modelData, "")
+                        }
                     }
                 }
             }

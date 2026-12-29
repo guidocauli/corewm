@@ -6,7 +6,7 @@ import QtQuick
 Row {
     id: riga
     property string chiave: ""
-    property alias etichetta: campo.etichetta
+    property string etichetta: ""
     property alias aiuto: campo.aiuto
     // il campo può restare vuoto (Salva toglie la voce)
     property bool vuotoAmmesso: true
@@ -28,6 +28,7 @@ Row {
     }
     CampoTesto {
         id: campo
+        etichetta: riga.etichetta.toUpperCase()
         width: riga.width - salva.width - ripristina.width - 20
         onInvio: salva.premuto()
         onModificato: if (!riga.carico) riga.salvato = false

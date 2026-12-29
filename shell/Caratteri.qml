@@ -79,7 +79,6 @@ Column {
                  size: s.size || b.size || z.default }
     }
 
-    Titoletto { width: car.width; testo: "ui.car_titolo" }
     Text {
         width: car.width; wrapMode: Text.WordWrap
         text: Core.tr("ui.car_aiuto")

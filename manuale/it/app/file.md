@@ -113,7 +113,7 @@ corewm-file --extract-to CARTELLA FILE…  # con la cartella di arrivo già scri
 corewm-file --compress FILE…             # la procedura di creazione
 ```
 
-**Core:File Archivi** è il programma xdg per zip, 7z, rar, tar con ogni compressione, gz, bz2, xz, zst, lz, lzma, cab e iso: si sceglie in *Apri con* o in *Impostazioni → App predefinite → Archivi*. Aprire un archivio mostra la procedura di estrazione; l'azione *Estrai qui* estrae subito.
+**Core:File Archivi** è il programma xdg per zip, 7z, rar, tar con ogni compressione, gz, bz2, xz, zst, lz, lzma, cab e iso: si sceglie in *Apri con* o in *Impostazioni → Applicazioni → App Default → Archivi*. Aprire un archivio mostra la procedura di estrazione; l'azione *Estrai qui* estrae subito.
 
 ## Cifratura
 

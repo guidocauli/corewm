@@ -193,7 +193,6 @@ Flickable {
         width: imp.width
         spacing: 12
 
-        Titoletto { width: col.width; testo: "ui.bk_titolo" }
         Nota { width: col.width; visible: !imp.restic; text: Core.tr("ui.bk_senza_restic") }
         Nota { width: col.width; visible: imp.restic && imp.profili.length === 0 && !imp.modifica; text: Core.tr("ui.bk_nessuno") }
         Repeater {

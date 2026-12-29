@@ -646,7 +646,7 @@ PanelWindow {
                         text: (x.code || "?").toUpperCase() + (x.variant ? " (" + x.variant + ")" : "") + "  ·  " + x.name,
                         spunta: i === Core.tastiera.active, azione: () => Core.scegliLayout(i) }))
                     .concat([{ separatore: true },
-                             { text: Core.tr("ui.tastiera_impostazioni"), spunta: false, azione: () => Core.apriImpostazioni("input") }])
+                             { text: Core.tr("ui.tastiera_impostazioni"), spunta: false, azione: () => Core.apriImpostazioni("input/keyboard") }])
             }
             MouseArea {
                 id: areaTas

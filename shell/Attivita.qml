@@ -926,7 +926,7 @@ Item {
                                 if (mouse.button === Qt.RightButton) {
                                     menu.voci = [
                                         { text: Core.tr("ui.task_apri_cassetto"), azione: () => contenuto.alterna() },
-                                        { text: Core.tr("ui.task_rinomina_cassetto"), azione: () => Core.apriImpostazioni("general") },
+                                        { text: Core.tr("ui.task_rinomina_cassetto"), azione: () => Core.apriImpostazioni("bar/tasks") },
                                         { separatore: true },
                                         { text: Core.tr("ui.task_elimina_cassetto"), pericolo: true, azione: () => Core.eliminaCassetto(tassello.modelData.nome) }]
                                     menu.alterna()

@@ -39,6 +39,7 @@ Flickable {
         width: parent.width
         spacing: 14
 
+        CampoConfig { width: col.width; chiave: "ring_key"; vuotoAmmesso: false; etichetta: Core.tr("ui.opt_tasto_anello"); aiuto: Core.tr("ui.opt_tasto_anello_aiuto") }
         Titoletto { width: col.width; testo: "ui.sc_personali" }
         Text {
             width: col.width; wrapMode: Text.Wrap

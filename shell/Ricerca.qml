@@ -131,9 +131,11 @@ Rectangle {
             out.host = (Core.hosts || [])
                 .filter(h => punti(h.name, [h.address, h.type, h.purpose, h.description].concat(h.tags || []), w) > 0)
                 .map(h => ({ tipo: "host", titolo: h.name, sotto: h.address || "", dati: h, chiave: "h" + h.name }))
-            out.set = Core.sezioniImpostazioni
-                .filter(z => punti(Core.tr(z.key), [z.id], w) > 0)
-                .map(z => ({ tipo: "set", titolo: Core.tr(z.key), sotto: Core.tr("ui.ric_impostazioni"), dati: z, chiave: "s" + z.id }))
+            out.set = Core.meteImpostazioni
+                .map(z => ({ s: punti(z.testo, [z.dove, z.extra], w), z: z }))
+                .filter(x => x.s > 0)
+                .sort((a, b) => b.s - a.s)
+                .map(x => ({ tipo: "set", titolo: x.z.testo, sotto: Core.tr("ui.ric_impostazioni") + " › " + x.z.dove, dati: x.z, chiave: "s" + x.z.luogo + x.z.voce }))
         }
         // comandi: la riga com'è, poi i programmi del PATH col primo nome
         // (solo finché si scrive il nome: con gli argomenti resta la riga)
@@ -237,7 +239,7 @@ Rectangle {
             break
         case "win": chiudi(); v.dati.activate(); break
         case "host": chiudi(); Core.apriHost(v.dati); break
-        case "set": chiudi(); Core.apriImpostazioni(v.dati.id); break
+        case "set": chiudi(); Core.apriImpostazioni(v.dati.luogo, v.dati.voce); break
         case "cal": chiudi(); Core.apriCalendario(ric.giornoEvento(v.dati)); break
         }
     }
