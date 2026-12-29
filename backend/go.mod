@@ -9,6 +9,7 @@ require (
 	github.com/emersion/go-webdav v0.8.1
 	github.com/godbus/dbus/v5 v5.2.2
 	github.com/google/uuid v1.6.0
+	github.com/jezek/xgb v1.3.1
 	github.com/pkg/sftp v1.13.9
 	github.com/teambition/rrule-go v1.8.2
 	golang.org/x/oauth2 v0.38.0

@@ -30,6 +30,7 @@ import (
 
 	"corewm/internal/appearance"
 	"corewm/internal/bridge"
+	"corewm/internal/clip"
 	"corewm/internal/comp"
 	"corewm/internal/config"
 	"corewm/internal/desktop"
@@ -85,6 +86,14 @@ func main() {
 	_ = os.Unsetenv("QS_APP_ID")
 	setLanguage()
 	args := os.Args[1:]
+	// clip ha le sue opzioni (-h, -V…): non passano da quelle comuni
+	if len(args) > 0 && args[0] == "clip" {
+		me, err := os.Executable()
+		if err != nil {
+			me = os.Args[0]
+		}
+		os.Exit(clip.Main(args[1:], version, me, "clip"))
+	}
 	var rest []string
 	for _, a := range args {
 		switch a {

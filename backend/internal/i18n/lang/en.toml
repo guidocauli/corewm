@@ -6,6 +6,37 @@
 name = "English"
 
 [cli]
+clip_usage = """
+Usage: clipin [OPTIONS] [FILE]      COMMAND | clipin
+       clipin --paste [-t TYPE]     clipin --list
+
+Copies stdin (or FILE) to the system clipboard, unchanged.
+
+  -t, --type TYPE      MIME type (Default: detected from the content)
+  -s, --trim           drops trailing newlines
+  -p, --primary        primary selection (middle click) instead of the clipboard
+      --secret[=SEC]   passwords and tokens: kept out of the history, cleared
+                       after SEC seconds (Default: 45)
+  -o, --paste          writes the clipboard to stdout
+  -l, --list           lists the types available in the clipboard
+  -c, --clear          empties the clipboard
+      --via ROUTE      auto, wayland, x11, terminal, console
+                       (Default: auto)
+  -v, --verbose        shows the route used
+  -h, --help           this help
+  -V, --version        version
+
+Routes, chosen automatically and with no external programs:
+  wayland    data-control; where it is missing (GNOME) wl-copy or Xwayland
+  x11        also with a DISPLAY forwarded by ssh -X
+  terminal   over SSH, before the others: the text reaches the clipboard of
+             the computer the connection comes from (OSC 52), if the terminal
+             allows it
+  console    TTY without graphics: a clipboard of its own in memory, private
+             to the user and shared by all consoles; read it with --paste
+
+Exit status: 0 success, 1 error, 2 invalid options.
+"""
 proj_usage = """
 usage: corewm-proj [--json] [--db FILE] COMMAND
   serve                             engine for the Core:Project app (JSON lines on stdin/stdout)
@@ -158,6 +189,8 @@ System
   audio profile-save|profile-apply|profile-delete NAME
                                 devices, volumes, cards and equalizer together
   audio profile-rename OLD NEW | audio profile-auto NAME on|off
+  clip [OPTIONS] [FILE]         stdin to the clipboard, and back with --paste;
+                                same as clipin (clip --help)
   qr read [FILE] | qr make TEXT
                                 read the QR codes on screen (or in an image) or make one
   term COMMAND...               run a command in the configured terminal

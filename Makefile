@@ -46,7 +46,7 @@ CAL_LDFLAGS := -X corewm/internal/cal.GoogleClientID=$(COREWM_GOOGLE_CLIENT_ID) 
 # mettono GOTOOLCHAIN=local nel loro go.env); dall'ambiente si può cambiare
 export GOTOOLCHAIN ?= auto
 
-.PHONY: all build test test-shell prova-edit install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files edit-files view-files monarch-files inti-files scegli-files handy-files dist dist-bin pacchetti pacchetti-test repo clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
+.PHONY: all build clipin test test-shell prova-edit install uninstall install-file uninstall-file file-files install-cal uninstall-cal cal-files install-zettel uninstall-zettel zettel-files install-project uninstall-project project-files edit-files view-files monarch-files inti-files scegli-files handy-files dist dist-bin pacchetti pacchetti-test repo clean comp ion install-comp install-session uninstall-session install-sessione uninstall-sessione install-seraph uninstall-seraph
 
 all: build
 
@@ -62,10 +62,19 @@ build:
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-zk ./cmd/corewm-zk
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/corewm-proj ./cmd/corewm-proj
 	cd backend && go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE) -X main.handyBin=$(PREFIX)/bin/corewm-handy -X main.cartellaIcone=$(ICONDIR)" -o ../bin/corewm-handy-tray ./cmd/corewm-handy-tray
+	cd backend && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../bin/clipin ./cmd/clipin
 else
 build:
 	@echo "binari precompilati in bin/ ($$(cat bin/.precompilato)): niente da compilare"
 endif
+
+# clipin da solo: un eseguibile statico per architettura, uguale per tutte le
+# distribuzioni, da copiare dove serve (dist/clipin-linux-amd64, -arm64)
+clipin:
+	mkdir -p dist
+	cd backend && for a in amd64 arm64; do \
+	    CGO_ENABLED=0 GOOS=linux GOARCH=$$a go build -trimpath -ldflags "-s -w -X main.versione=$(VERSIONE)" -o ../dist/clipin-linux-$$a ./cmd/clipin || exit 1; done
+	cd dist && sha256sum clipin-linux-amd64 clipin-linux-arm64 > clipin-SHA256SUMS
 
 test:
 	sh tests/comuni.sh
@@ -189,6 +198,7 @@ uninstall-seraph:
 
 install: build
 	install -Dm755 bin/corewmctl $(PREFIX)/bin/corewmctl
+	install -Dm755 bin/clipin $(PREFIX)/bin/clipin
 	install -Dm755 bin/corewm-index $(PREFIX)/bin/corewm-index
 	install -Dm755 bin/corewm-cal $(PREFIX)/bin/corewm-cal
 	install -Dm755 bin/corewm-zk $(PREFIX)/bin/corewm-zk
@@ -456,7 +466,7 @@ view-files:
 uninstall:
 	-$(PREFIX)/bin/corewm-index service remove >/dev/null 2>&1
 	-$(PREFIX)/bin/corewm-cal service remove >/dev/null 2>&1
-	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/corewm-index $(PREFIX)/bin/corewm-cal $(PREFIX)/bin/corewm-calendar $(PREFIX)/share/applications/corewm-calendar.desktop $(PREFIX)/bin/corewm-zk $(PREFIX)/bin/corewm-zettel $(PREFIX)/share/applications/corewm-zettel.desktop $(PREFIX)/bin/corewm-proj $(PREFIX)/bin/corewm-project $(PREFIX)/share/applications/corewm-project.desktop $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
+	rm -f $(PREFIX)/bin/corewmctl $(PREFIX)/bin/clipin $(PREFIX)/bin/corewm-index $(PREFIX)/bin/corewm-cal $(PREFIX)/bin/corewm-calendar $(PREFIX)/share/applications/corewm-calendar.desktop $(PREFIX)/bin/corewm-zk $(PREFIX)/bin/corewm-zettel $(PREFIX)/share/applications/corewm-zettel.desktop $(PREFIX)/bin/corewm-proj $(PREFIX)/bin/corewm-project $(PREFIX)/share/applications/corewm-project.desktop $(PREFIX)/bin/corewm-ion $(PREFIX)/bin/corewm-comp
 	rm -rf $(EDITDIR)
 	rm -f $(PREFIX)/bin/corewm-edit $(PREFIX)/share/applications/corewm-edit.desktop
 	rm -rf $(VIEWDIR)
@@ -491,7 +501,7 @@ dist-bin: build comp
 	tar --exclude=./dist --exclude=./bin --exclude=./compositor/target --exclude=./.git --exclude=./.github \
 	    --exclude=./oauth.env -cf - . | tar -xf - -C dist/$(PACCHETTO)
 	install -d dist/$(PACCHETTO)/bin
-	install -m755 bin/corewmctl bin/corewm-index bin/corewm-cal bin/corewm-zk bin/corewm-proj bin/corewm-handy-tray bin/corewm-ion dist/$(PACCHETTO)/bin/
+	install -m755 bin/corewmctl bin/clipin bin/corewm-index bin/corewm-cal bin/corewm-zk bin/corewm-proj bin/corewm-handy-tray bin/corewm-ion dist/$(PACCHETTO)/bin/
 	printf 'linux-%s %s glibc-%s\n' "$(ARCH)" "$(VERSIONE)" "$$(ldd --version 2>/dev/null | head -1 | grep -o '[0-9.]*$$')" > dist/$(PACCHETTO)/bin/.precompilato
 	tar -C dist -czf dist/$(PACCHETTO).tar.gz $(PACCHETTO)
 	rm -rf dist/$(PACCHETTO)

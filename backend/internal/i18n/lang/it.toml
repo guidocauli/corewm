@@ -6,6 +6,37 @@
 name = "Italiano"
 
 [cli]
+clip_usage = """
+Uso: clipin [OPZIONI] [FILE]        COMANDO | clipin
+     clipin --paste [-t TIPO]       clipin --list
+
+Copia stdin (o FILE) negli appunti di sistema, così com'è.
+
+  -t, --type TIPO      tipo MIME (Default: riconosciuto dal contenuto)
+  -s, --trim           toglie gli a capo finali
+  -p, --primary        selezione primaria (clic centrale) invece degli appunti
+      --secret[=SEC]   password e token: fuori dalla cronologia, cancellati
+                       dopo SEC secondi (Default: 45)
+  -o, --paste          scrive gli appunti su stdout
+  -l, --list           elenca i tipi disponibili negli appunti
+  -c, --clear          svuota gli appunti
+      --via STRADA     auto, wayland, x11, terminal, console
+                       (Default: auto)
+  -v, --verbose        indica la strada usata
+  -h, --help           questo aiuto
+  -V, --version        versione
+
+Strade, scelte da sé e senza programmi esterni:
+  wayland    data-control; dove manca (GNOME) wl-copy o Xwayland
+  x11        anche con il DISPLAY inoltrato da ssh -X
+  terminal   via SSH, prima delle altre: il testo arriva negli appunti del
+             computer da cui è aperta la connessione (OSC 52), se il
+             terminale lo permette
+  console    TTY senza grafica: appunti propri in memoria, privati
+             dell'utente e comuni a tutte le console; si leggono con --paste
+
+Uscita: 0 riuscito, 1 errore, 2 opzioni non valide.
+"""
 proj_usage = """
 uso: corewm-proj [--json] [--db FILE] COMANDO
   serve                             motore dell'app Core:Project (righe JSON su stdin/stdout)
@@ -158,6 +189,8 @@ Sistema
   audio profile-save|profile-apply|profile-delete NOME
                                 dispositivi, volumi, schede ed equalizzatore insieme
   audio profile-rename VECCHIO NUOVO | audio profile-auto NOME on|off
+  clip [OPZIONI] [FILE]         da stdin agli appunti, e viceversa con --paste;
+                                come clipin (clip --help)
   qr read [FILE] | qr make TESTO
                                 legge i codici QR dello schermo (o di un'immagine) o ne fa uno
   term COMANDO...               esegue un comando nel terminale configurato
@@ -4910,3 +4943,32 @@ hd_consiglio_nocapture = "Ci sono nodi /dev/video ma nessuno cattura video (solo
 "the scenario needs a name" = "lo scenario deve avere un nome"
 "thumbnails only for local files" = "miniature solo per i file locali"
 "unknown monarch command: %s" = "comando di monarch sconosciuto: %s"
+"the compositor has no primary selection" = "il compositore non ha la selezione primaria"
+"the application that owns the clipboard does not answer" = "il programma che ha gli appunti non risponde"
+"type too long" = "tipo troppo lungo"
+"no terminal to send the clipboard to" = "nessun terminale a cui inviare gli appunti"
+"only one file at a time: %s" = "un solo file per volta: %s"
+"unknown option: -%s" = "opzione sconosciuta: -%s"
+"%s needs a value" = "%s richiede un valore"
+"%s takes no value" = "%s non prende valori"
+"invalid type: %q" = "tipo non valido: %q"
+"--secret: seconds from 1 to 86400, not %q" = "--secret: secondi da 1 a 86400, non %q"
+"--paste, --list and --clear exclude each other" = "--paste, --list e --clear si escludono a vicenda"
+"a file and --secret are only for copying" = "un file e --secret valgono solo per copiare"
+"clipin --help lists the options" = "clipin --help elenca le opzioni"
+"nothing to read: use a pipe, a redirection or a file" = "niente da leggere: usare una pipe, una redirezione o un file"
+"copied %d bytes as %s (%s)" = "copiati %d byte come %s (%s)"
+"--secret is not possible through the terminal: it cannot be cleared on a timer nor kept out of the history" = "--secret non è possibile attraverso il terminale: non si può cancellare a tempo né tenere fuori dalla cronologia"
+"the terminal carries only text, not %s" = "il terminale trasporta solo testo, non %s"
+"%d bytes through the terminal: beyond %d some terminals drop them" = "%d byte attraverso il terminale: oltre %d alcuni terminali li scartano"
+"the compositor does not offer data-control and wl-copy is not installed (wl-clipboard package)" = "il compositore non offre data-control e wl-copy non è installato (pacchetto wl-clipboard)"
+"the clipboard process ended unexpectedly" = "il processo degli appunti è terminato in modo inatteso"
+"the clipboard is empty" = "gli appunti sono vuoti"
+"the clipboard does not have that type (--list shows the available ones)" = "gli appunti non hanno quel tipo (--list elenca quelli disponibili)"
+"the clipboard holds %s: redirect it to a file" = "gli appunti contengono %s: redirigere su un file"
+"--via: auto, wayland, x11, terminal or console, not %q" = "--via: auto, wayland, x11, terminal o console, non %q"
+"DISPLAY is not set" = "DISPLAY non è impostato"
+"the X server does not answer" = "il server X non risponde"
+"the X server did not grant the clipboard" = "il server X non ha concesso gli appunti"
+"%s belongs to another user" = "%s appartiene a un altro utente"
+"clipin: copied only on this machine, clipin --paste reads it back" = "clipin: copiato solo su questa macchina, si rilegge con clipin --paste"

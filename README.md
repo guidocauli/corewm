@@ -59,6 +59,7 @@ Core:WM è fatto di tre parti: **ION** (`corewm-ion`), il compositore Wayland sc
 - Lettori multimediali: la barra di avanzamento non copre più i controlli; mostra i tempi e si trascina
 - **Finestre di dialogo agganciate**: conferme, salvataggi e scelta dei file non entrano mai nel tiling e stanno in alto al centro della finestra che li ha aperti, che seguono quando si sposta, si ridimensiona, cambia spazio o si riduce. Trascinando un dialogo lo si sgancia; il pulsante ◇ lo riaggancia. In Impostazioni → Finestre → Comportamento (`dialogs = "free"`) si torna ai dialoghi al centro dello schermo. Vale anche per il selettore dei file aperto dalle app attraverso il portale
 - **Impostazioni riorganizzate**: venti sezioni in quattro gruppi (Desktop, Dispositivi, Rete e host, Sistema), ognuna divisa in schede; la sezione Generale non c'è più e le sue voci stanno dove servono (Finestre, Barra, Aspetto, Schermi, Alimentazione, Scorciatoie). *Cerca un'impostazione* (Ctrl+F) trova ogni voce, apre la scheda giusta e la evidenzia; le voci compaiono anche nella ricerca di Super+Spazio. Ctrl+Tab cambia scheda, Ctrl+PagSu/PagGiù sezione
+- **clipin** (anche `corewmctl clip`): da stdin agli appunti e viceversa, senza `wl-copy` né `xclip`. Parla da sé Wayland e X11; via SSH il testo arriva negli appunti del proprio computer attraverso il terminale (OSC 52); sui TTY senza grafica tiene appunti propri. Riconosce immagini, HTML e PDF, `--secret` tiene le password fuori dalla cronologia. È anche un eseguibile statico a sé (`make clipin`: amd64 e arm64), uguale per tutte le distribuzioni
 
 ## Novità della 2026.12.20
 
@@ -1070,8 +1071,30 @@ corewmctl envs                        # ambienti con etichetta, colore, conferma
 corewmctl env-set staging color=#ff8a1f confirm=on   # crea o cambia un ambiente
 corewmctl env-del staging --move test # elimina un ambiente, i suoi host vanno in test
 corewmctl qr read                     # QR sullo schermo (qr make TESTO per farne uno)
+corewmctl clip --help                 # appunti: vedi clipin
 corewmctl --help
 ```
+
+### clipin
+
+Un eseguibile solo, statico e senza dipendenze: si copia su qualunque Linux (amd64, arm64), anche dove Core:WM non c'è.
+
+```sh
+journalctl -b -p err | clipin         # via SSH arriva negli appunti del proprio computer
+clipin foto.png                       # il tipo si riconosce dal contenuto
+clipin --paste > uscita.txt           # -t image/png per un tipo preciso, --list li elenca
+pwgen 20 1 | clipin -s --secret=30    # fuori dalla cronologia, cancellato dopo 30 secondi
+scp dist/clipin-linux-amd64 server:bin/clipin   # make clipin
+```
+
+| Strada | Quando | Note |
+| --- | --- | --- |
+| `wayland` | sessione Wayland | ext/wlr-data-control; dove manca (GNOME) `wl-copy`, o Xwayland |
+| `x11` | `DISPLAY` impostato, anche da `ssh -X` | |
+| `terminal` | via SSH, prima delle altre | OSC 52, solo testo; il terminale deve permetterlo (foot, kitty, Alacritty, WezTerm; con tmux dalla 3.2) |
+| `console` | TTY senza grafica, o quando le altre non riescono | appunti propri in memoria, privati dell'utente e comuni alle sue console |
+
+La strada si sceglie da sé, o con `--via`; `-v` indica quella usata.
 
 ## Standard XDG
 

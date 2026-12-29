@@ -13,7 +13,8 @@ homepage: https://github.com/guidocauli/corewm
 license: GPL-3.0-only
 description: |
   Core:WM common tools: corewmctl (configuration, themes, file engine),
-  corewm-index (document index) and the CoreHack Mono font.
+  corewm-index (document index), clipin (command line clipboard) and the
+  CoreHack Mono font.
 contents:
   - src: dist/stage/corewm-common
     dst: /

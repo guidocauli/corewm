@@ -3,7 +3,7 @@
 #
 # I pacchetti delle distribuzioni (.deb, .rpm, Arch .pkg.tar.zst), uno per
 # componente, dai binari già compilati in bin/ (make build comp):
-#   corewm-common   corewmctl, corewm-index, il carattere CoreHack Mono
+#   corewm-common   corewmctl, clipin, corewm-index, il carattere CoreHack Mono
 #   corewm          ION, la sessione, la shell, Monarch, Inti, core-open
 #   corewm-file     Core:File (file manager)
 #   corewm-cal      Core:Cal (calendario)
@@ -36,7 +36,7 @@ NFPM="${NFPM:-$(command -v nfpm || echo "$HOME/go/bin/nfpm")}"
 STAGE="dist/stage"
 OUT="dist/pacchetti"
 
-for b in corewmctl corewm-index corewm-cal corewm-zk corewm-proj corewm-handy-tray corewm-ion; do
+for b in corewmctl clipin corewm-index corewm-cal corewm-zk corewm-proj corewm-handy-tray corewm-ion; do
     [ -x "bin/$b" ] || { echo "manca bin/$b: esegui prima make build comp" >&2; exit 1; }
 done
 [ -x "$NFPM" ] || { echo "manca nfpm (go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest)" >&2; exit 1; }
@@ -51,6 +51,7 @@ m() { make -s --no-print-directory "$@" PREFIX=/usr VERSIONE="$VERSIONE_APP" >/d
 # corewm-common
 R=$(radice corewm-common)
 install -Dm755 bin/corewmctl "$R/usr/bin/corewmctl"
+install -Dm755 bin/clipin "$R/usr/bin/clipin"
 install -Dm755 bin/corewm-index "$R/usr/bin/corewm-index"
 install -d "$R/usr/share/fonts/corewm"
 install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf "$R/usr/share/fonts/corewm/"

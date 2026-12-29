@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"corewm/internal/clip"
 	"corewm/internal/i18n"
 )
 
@@ -33,44 +34,14 @@ func CopiaSegreta(segreto string, durata time.Duration) error {
 	inizio := time.Now()
 	for _, attesa := range []time.Duration{400 * time.Millisecond, 1500 * time.Millisecond} {
 		time.Sleep(attesa)
-		TogliDallaCronologia(segreto)
+		clip.TogliDallaCronologia(segreto)
 	}
 	time.Sleep(durata - time.Since(inizio))
 	if out, err := exec.Command("wl-paste", "--no-newline").Output(); err == nil && string(out) == segreto {
 		_ = exec.Command("wl-copy", "--clear").Run()
 	}
-	TogliDallaCronologia(segreto)
+	clip.TogliDallaCronologia(segreto)
 	return nil
-}
-
-// TogliDallaCronologia cancella da cliphist le voci recenti uguali al segreto.
-func TogliDallaCronologia(segreto string) {
-	if _, err := exec.LookPath("cliphist"); err != nil {
-		return
-	}
-	out, err := exec.Command("cliphist", "list").Output()
-	if err != nil {
-		return
-	}
-	righe := strings.Split(string(out), "\n")
-	if len(righe) > 20 {
-		righe = righe[:20]
-	}
-	for _, r := range righe {
-		id, _, ok := strings.Cut(r, "\t")
-		if !ok || id == "" {
-			continue
-		}
-		v, err := exec.Command("cliphist", "decode", id).Output()
-		if err != nil {
-			continue
-		}
-		if string(v) == segreto || strings.TrimRight(string(v), "\n") == segreto {
-			d := exec.Command("cliphist", "delete")
-			d.Stdin = strings.NewReader(r + "\n")
-			_ = d.Run()
-		}
-	}
 }
 
 // --- servizio dei segreti ------------------------------------------------------------

@@ -103,7 +103,10 @@ jobs:
           COREWM_GOOGLE_CLIENT_ID: ${{ secrets.COREWM_GOOGLE_CLIENT_ID }}
           COREWM_GOOGLE_CLIENT_SECRET: ${{ secrets.COREWM_GOOGLE_CLIENT_SECRET }}
           COREWM_MICROSOFT_CLIENT_ID: ${{ secrets.COREWM_MICROSOFT_CLIENT_ID }}
-        run: make dist-bin ARCH=${{ matrix.arch }}
+        run: |
+          make dist-bin ARCH=${{ matrix.arch }}
+          # clipin anche da solo: statico, per qualunque distribuzione
+          make clipin
 
       - name: Pacchetti deb, rpm e Arch
         run: |
@@ -121,7 +124,7 @@ jobs:
           tar -xzf dist/corewm-*-linux-${{ matrix.arch }}.tar.gz -C "$d"
           b="$(echo "$d"/corewm-*/bin)"
           cat "$b/.precompilato"
-          for p in corewmctl corewm-index corewm-cal corewm-zk corewm-proj corewm-ion; do
+          for p in corewmctl clipin corewm-index corewm-cal corewm-zk corewm-proj corewm-ion; do
             "$b/$p" --version
           done
           rm -rf "$d"
@@ -132,6 +135,7 @@ jobs:
           path: |
             dist/corewm-*-linux-${{ matrix.arch }}.tar.gz
             dist/corewm-*-linux-${{ matrix.arch }}.tar.gz.sha256
+            dist/clipin-linux-${{ matrix.arch }}
             dist/pacchetti/*.deb
             dist/pacchetti/*.rpm
             dist/pacchetti/*.pkg.tar.zst
@@ -163,6 +167,7 @@ jobs:
             echo
             echo "- \`corewm-$v.tar.gz\`: sorgenti (si compilano con l'installatore)."
             echo "- \`corewm-$v-linux-amd64.tar.gz\`, \`corewm-$v-linux-arm64.tar.gz\`: sorgenti con i binari già compilati (corewmctl, corewm-index, corewm-cal, corewm-zk, corewm-proj e ION); l'installatore li riconosce e non serve né Go né Rust. Servono glibc 2.39 o più recente (Ubuntu 24.04, Debian 13, Fedora 40, Arch)."
+            echo "- \`clipin-linux-amd64\`, \`clipin-linux-arm64\`: clipin da solo, eseguibile statico per qualunque distribuzione (appunti da riga di comando: Wayland, X11, SSH, console)."
             echo "- Repository firmato (APT, DNF, pacman) con \`corewm-suite\`, che installa tutto alla stessa versione con Morrigan e ptscry e si aggiorna con il sistema: https://guidocauli.github.io/corewm/ (si aggiorna da solo dopo questa release)."
             echo "- Pacchetti delle distribuzioni, uno per componente: \`corewm-common\` (corewmctl, corewm-index, carattere), \`corewm\` (ION, sessione, shell, Monarch, Inti), \`corewm-file\`, \`corewm-cal\`, \`corewm-zettel\`, \`corewm-project\`, \`corewm-edit\`, \`corewm-view\`, \`corewm-seraph\` (greeter), \`corewm-optional\` (solo Arch: tutte le dipendenze facoltative); \`.deb\` per Debian e Ubuntu, \`.rpm\` per Fedora e RHEL, \`.pkg.tar.zst\` per Arch. Quickshell va installato a parte dove la distribuzione non lo ha (Debian, Ubuntu, RHEL). Vedi «Installazione» nel README."
           } >> dist/note.md
@@ -201,7 +206,7 @@ jobs:
           v="${TAG#v}"
           ls -la dist
           # gli artefatti tengono la cartella pacchetti/ (radice comune: dist)
-          file_release=(dist/corewm-*.tar.gz dist/corewm-*.tar.gz.sha256 dist/pacchetti/*.deb dist/pacchetti/*.rpm dist/pacchetti/*.pkg.tar.zst dist/pacchetti/SHA256SUMS-linux-*)
+          file_release=(dist/clipin-linux-* dist/corewm-*.tar.gz dist/corewm-*.tar.gz.sha256 dist/pacchetti/*.deb dist/pacchetti/*.rpm dist/pacchetti/*.pkg.tar.zst dist/pacchetti/SHA256SUMS-linux-*)
           for a in dist/corelink-*.apk; do [ -f "$a" ] && file_release+=("$a"); done
           if gh release view "$TAG" >/dev/null 2>&1; then
             # release già creata (a mano o da un giro precedente): si aggiornano i file
