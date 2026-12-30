@@ -486,6 +486,12 @@ Item {
         onDoppio: { f.panTrascinata = -1; Core.salvaUi("panel_width", Core.uiSerie.panel_width) }
     }
 
+    // le parole si contano in una pausa: a ogni tasto, in una nota lunga, si sentirebbe
+    property int parole: 0
+    function contaParole() { parole = (Core.testo.match(/\S+/g) || []).length }
+    Timer { id: tParole; interval: 400; onTriggered: f.contaParole() }
+    Connections { target: Core; function onTestoChanged() { tParole.restart() } function onTestoCaricato() { tParole.stop(); f.contaParole() } }
+
     // --- stato in basso --------------------------------------------------------------
     Rectangle {
         id: stato
@@ -507,8 +513,7 @@ Item {
             text: {
                 let t = Core.trN("ui.zk_n_note", Core.note.length)
                 if (Core.corrente) {
-                    const parole = (Core.testo.match(/\S+/g) || []).length
-                    t = Core.trN("ui.zk_n_parole", parole) + " · " + t
+                    t = Core.trN("ui.zk_n_parole", f.parole) + " · " + t
                     if (centro.conEditor) t = Core.tr("ui.ed_riga_col", editor.riga, editor.colonna) + " · " + t
                     t = (Core.conflitto ? Core.tr("ui.zk_stato_conflitto") : Core.salvando || Core.sporco ? Core.tr("ui.zk_stato_modifiche") : Core.tr("ui.zk_stato_salvato")) + " · " + t
                 }

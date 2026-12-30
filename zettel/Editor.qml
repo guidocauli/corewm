@@ -2,7 +2,8 @@
 //
 // L'editor Markdown della nota. L'evidenziazione: sotto il campo di testo
 // (trasparente) c'è lo stesso testo colorato (rich text, stesso carattere e
-// stesso a capo), rifatto a ogni modifica: titoli, [[collegamenti]] (rotti
+// stesso a capo), solo per le righe che si vedono e poche altre intorno: il
+// costo di un tasto non dipende dalla lunghezza della nota. Titoli, [[collegamenti]] (rotti
 // in un altro colore), #tag, codice, frontmatter.
 // Scrivendo [[ o #tag si apre l'elenco dei suggerimenti (frecce, Invio o
 // Tab, Esc). Ctrl+clic o Ctrl+Invio su un collegamento lo segue. Invio in
@@ -17,8 +18,9 @@ Item {
     id: ed
     readonly property alias campo: te
     property bool _caricando: false
-    // oltre questa misura niente colori (il testo resta veloce)
-    readonly property int limiteColori: 120000
+    // oltre questa misura, fra le righe visibili, niente colori (una riga
+    // sola lunghissima): il testo resta veloce
+    readonly property int limiteColori: 60000
     readonly property int margine: 22
     signal segui(string bersaglio)
     signal seguiTag(string tag)
@@ -33,10 +35,36 @@ Item {
 
     // --- righe del testo ------------------------------------------------------------
     property var inizi: [0]            // dove comincia ogni riga
+    property string _testo: ""         // il testo a cui si riferisce inizi
+    // in cosa comincia ogni riga: "" testo, "-" frontmatter, altrimenti il
+    // segno che ha aperto il blocco di codice (``` o ~~~)
+    property var _stati: [""]
+    readonly property var reRecinto: /^ {0,3}(`{3,}|~{3,})/
     function _contaRighe(t) {
-        const l = [0]
-        for (let i = t.indexOf("\n"); i >= 0; i = t.indexOf("\n", i + 1)) l.push(i + 1)
-        inizi = l
+        const l = [], st = []
+        let da = 0, s = t.startsWith("---\n") ? "-" : ""
+        for (;;) {
+            l.push(da); st.push(s)
+            let fine = t.indexOf("\n", da)
+            const ultima = fine < 0
+            if (ultima) fine = t.length
+            if (s === "-") {
+                if (da > 0 && fine - da === 3) { const r = t.slice(da, fine); if (r === "---" || r === "...") s = "" }
+            } else {
+                // quasi nessuna riga è un recinto: si guarda il primo carattere
+                let k = da
+                while (k < da + 3 && t.charCodeAt(k) === 32) k++
+                const c = t.charCodeAt(k)
+                if (k < fine && (c === 96 || c === 126)) {
+                    const m = reRecinto.exec(t.slice(da, fine))
+                    if (m && !s) s = m[1]
+                    else if (m && m[1][0] === s[0] && m[1].length >= s.length) s = ""
+                }
+            }
+            if (ultima) break
+            da = fine + 1
+        }
+        _testo = t; _stati = st; inizi = l
     }
     // la riga (da 0) della posizione p
     function rigaDi(p) {
@@ -110,9 +138,11 @@ Item {
         if (!visible) return
         const y0 = fl.contentY - te.y, y1 = y0 + fl.height
         const p0 = te.positionAt(0, Math.max(0, y0)), p1 = te.positionAt(te.width, Math.max(0, y1))
+        const v0 = rigaDi(p0)
+        _coloraVista(v0, rigaDi(p1), y0, y1)
         const num = []
         if (conNumeri) {
-            for (let i = rigaDi(p0); i < inizi.length && num.length < 400; i++) {
+            for (let i = v0; i < inizi.length && num.length < 400; i++) {
                 const r = te.positionToRectangle(Math.min(inizi[i], te.length))
                 if (r.y > y1) break
                 if (r.y + r.height >= y0) num.push({ n: i + 1, y: r.y, h: r.height })
@@ -207,39 +237,43 @@ Item {
         }
         return out + esc(s.slice(ultimo))
     }
-    function evidenzia(t) {
-        const righe = t.split("\n")
-        const out = []
-        let fm = righe.length > 1 && righe[0] === "---"
-        let recinto = ""
-        for (let i = 0; i < righe.length; i++) {
-            const r = righe[i]
-            if (fm) {
-                out.push(span(cSegno, r))
-                if (i > 0 && (r === "---" || r === "...")) fm = false
-                continue
-            }
-            const f = /^\s{0,3}(`{3,}|~{3,})/.exec(r)
-            if (recinto) {
-                out.push(span(cCodice, r))
-                if (f && f[1][0] === recinto[0] && f[1].length >= recinto.length) recinto = ""
-                continue
-            }
-            if (f) { recinto = f[1]; out.push(span(cCodice, r)); continue }
-            let m = /^(#{1,6})([ \t].*)?$/.exec(r)
-            if (m) { out.push('<span style="color:' + cTitolo + '">' + esc(m[1]) + inline(m[2] || "") + '</span>'); continue }
-            m = /^(\s*(?:>\s?)+)(.*)$/.exec(r)
-            if (m) { out.push(span(cSegno, m[1]) + inline(m[2])); continue }
-            m = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)(.*)$/.exec(r)
-            if (m) { out.push(span(cSegno, m[1]) + inline(m[2])); continue }
-            if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(r)) { out.push(span(cSegno, r)); continue }
-            out.push(inline(r))
-        }
-        return '<div style="white-space:pre-wrap">' + out.join("<br>") + '</div>'
+    function coloraRiga(r, stato) {
+        if (stato === "-") return span(cSegno, r)
+        if (stato || reRecinto.test(r)) return span(cCodice, r)
+        let m = /^(#{1,6})([ \t].*)?$/.exec(r)
+        if (m) return '<span style="color:' + cTitolo + '">' + esc(m[1]) + inline(m[2] || "") + '</span>'
+        m = /^(\s*(?:>\s?)+)(.*)$/.exec(r)
+        if (m) return span(cSegno, m[1]) + inline(m[2])
+        m = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)(.*)$/.exec(r)
+        if (m) return span(cSegno, m[1]) + inline(m[2])
+        if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(r)) return span(cSegno, r)
+        return inline(r)
     }
-    function colora() { html = te.length > limiteColori ? "" : evidenzia(te.text) }
+    property bool colorato: true
+    property int _da: 0                // le righe colorate: [_da, _a]
+    property int _a: -1
+    property real _yDa: 0              // dove comincia la prima, nel campo
+    property bool _rifai: true
+    // il testo, la larghezza, i colori o i nomi sono cambiati
+    function colora() { _rifai = true; tVista.restart() }
+    // colora le righe fra v0 e v1 (quelle visibili) e mezzo schermo intorno;
+    // scorrendo si rifà solo quando si esce da ciò che è già colorato
+    function _coloraVista(v0, v1, y0, y1) {
+        if (!_rifai && v0 >= _da && v1 <= _a) return
+        const m = fl.height / 2
+        const da = Math.min(v0, rigaDi(te.positionAt(0, Math.max(0, y0 - m)))), a = Math.max(v1, rigaDi(te.positionAt(te.width, y1 + m)))
+        const fine = a + 1 < inizi.length ? inizi[a + 1] - 1 : _testo.length
+        _rifai = false
+        _da = da; _a = a
+        colorato = fine - inizi[da] <= limiteColori
+        if (!colorato) { html = ""; return }
+        const out = []
+        for (let i = da; i <= a; i++) out.push(coloraRiga(_testo.slice(inizi[i], i + 1 < inizi.length ? inizi[i + 1] - 1 : _testo.length), _stati[i]))
+        _yDa = te.positionToRectangle(inizi[da]).y
+        html = '<div style="white-space:pre-wrap">' + out.join("<br>") + '</div>'
+    }
     // i nomi delle note cambiano: i link rotti/validi si ricolorano
-    Connections { target: Core; function onChiaviChanged() { ed.colora() } }
+    Connections { target: Core; function onChiaviChanged() { ed.colora() } function onTemaChanged() { ed.colora() } }
 
     // --- numeri di riga --------------------------------------------------------------
     Rectangle {
@@ -328,9 +362,9 @@ Item {
         }
         Text {
             id: colori
-            x: te.x; y: te.y
+            x: te.x; y: te.y + ed._yDa
             width: te.width
-            visible: te.length <= ed.limiteColori
+            visible: ed.colorato
             textFormat: Text.RichText
             wrapMode: te.wrapMode
             font: te.font
@@ -353,14 +387,14 @@ Item {
             height: Math.max(contentHeight, fl.height - ed.margine * 2)
             textFormat: TextEdit.PlainText
             wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-            color: te.length > ed.limiteColori ? Core.c.text : "transparent"
-            selectedTextColor: te.length > ed.limiteColori ? Core.c.background : "transparent"
+            color: !ed.colorato ? Core.c.text : "transparent"
+            selectedTextColor: !ed.colorato ? Core.c.background : "transparent"
             selectionColor: Core.alfa(Core.c.accent, 0.35)
             selectByMouse: true
             persistentSelection: true      // resta anche con il fuoco nella barra di ricerca
-            onContentHeightChanged: tVista.restart()
-            onWidthChanged: tVista.restart()
-            onFontChanged: tVista.restart()
+            onContentHeightChanged: ed.colora()
+            onWidthChanged: ed.colora()
+            onFontChanged: ed.colora()
             tabStopDistance: 80
             font.family: Core.griglia.nome(Core.fontMono, (Core.ui.font_size || 15)); font.pixelSize: (Core.ui.font_size || 15); font.hintingPreference: Core.griglia.nitido(Core.fontMono, (Core.ui.font_size || 15)); font.letterSpacing: Core.griglia.passo(Core.fontMono, (Core.ui.font_size || 15))
             readOnly: !Core.corrente
@@ -376,7 +410,6 @@ Item {
                 ed._contaRighe(text)
                 // le posizioni trovate non valgono più
                 if (ed.trovate.length) { ed.trovate = []; ed.trovata = -1 }
-                tVista.restart()
                 ed.colora()
                 ed.testoCambiato()
                 if (ed._caricando) return

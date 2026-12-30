@@ -401,7 +401,7 @@ uninstall-zettel:
 zettel-files:
 	rm -rf $(DESTDIR)$(ZKDIR)
 	install -d $(DESTDIR)$(ZKDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
-	install -m644 zettel/*.qml $(DESTDIR)$(ZKDIR)/
+	install -m644 zettel/*.qml zettel/*.js $(DESTDIR)$(ZKDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(ZKDIR)/; done
 	@for c in $(COMUNI_ZETTEL); do install -m644 edit/$$c.qml $(DESTDIR)$(ZKDIR)/; done
 	install -m644 shell/istanza.sh $(DESTDIR)$(ZKDIR)/
