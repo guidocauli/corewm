@@ -584,21 +584,9 @@ Item {
         menu.apri([v("ed_annulla", "Ctrl+Z", !i.canUndo, () => i.undo()), { separatore: true }, v("ed_m_taglia", "Ctrl+X", !sel, () => i.cut()), v("ed_m_copia", "Ctrl+C", !sel, () => i.copy()),
                    v("ed_m_incolla", "Ctrl+V", !i.canPaste, () => i.paste()), { separatore: true }, v("ed_m_tutto", "Ctrl+A", !i.length, () => i.selectAll())], x, y)
     }
-    // i pezzi di un'espressione, da inserire nel campo («|_» è il cursore)
-    function menuRegex(x, y) {
-        const p = (t, s) => ({ testo: t.replace("|_", "…") + "   " + Core.tr("ui.ed_x_" + s), azione: () => ricerca.inserisci(t, false) })
-        menu.apri([p(".", "qualsiasi"), p("\\d", "cifra"), p("\\w", "parola"), p("\\s", "spazio"), p("\\p{L}", "lettera"), p("[|_]", "insieme"), p("[^|_]", "fuori"), { separatore: true },
-                   p("^", "inizio"), p("$", "fine"), p("\\b", "confine"), { separatore: true },
-                   p("*", "zero"), p("+", "uno"), p("?", "forse"), p("{2,5}", "volte"), p("*?", "pigro"), { separatore: true },
-                   p("(|_)", "gruppo"), p("(?<|_>)", "nome"), p("(?:|_)", "senza"), p("\\1", "rif"), p("|", "oppure"), { separatore: true },
-                   p("(?=|_)", "dopo"), p("(?!|_)", "nondopo"), p("(?<=|_)", "prima"), p("(?<!|_)", "nonprima"), { separatore: true },
-                   p("(?i)", "minuscole"), p("(?s)", "punto"), p("(?x)", "commenti")], x, y)
-    }
-    function menuSostituto(x, y) {
-        const p = (t, s) => ({ testo: t.replace("|_", "…") + "   " + Core.tr("ui.ed_x_" + s), azione: () => ricerca.inserisci(t, true) })
-        menu.apri([p("$1", "s_gruppo"), p("${|_}", "s_nome"), p("$&", "s_tutto"), p("$$", "s_dollaro"), { separatore: true }, p("\\n", "s_acapo"), p("\\t", "s_tab"), { separatore: true },
-                   p("\\U", "s_su"), p("\\L", "s_giu"), p("\\E", "s_basta"), p("\\u", "s_una")], x, y)
-    }
+    // i pezzi di un'espressione, da inserire nel campo
+    function menuRegex(x, y) { menu.apri(ricerca.vociRegex(), x, y) }
+    function menuSostituto(x, y) { menu.apri(ricerca.vociSostituto(), x, y) }
     function cerca(sost, testo) { ricerca.apri(!!sost); if (testo) ricerca.scriviCerca(testo) }
     // l'elenco delle occorrenze di questa scheda o di tutte
     function elenca(tutte) {

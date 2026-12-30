@@ -19,31 +19,36 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
+	"corewm/internal/espr"
 	"corewm/internal/i18n"
 )
 
 // Richiesta dall'app
 type Richiesta struct {
-	ID        int    `json:"id"`
-	Op        string `json:"op"`
-	Nota      string `json:"note"`
-	Testo     string `json:"text"`
-	Mtime     int64  `json:"mtime,string"`
-	Forza     bool   `json:"force"`
-	Titolo    string `json:"title"`
-	Cartella  string `json:"folder"`
-	Query     string `json:"query"`
-	Max       int    `json:"max"`
-	Centro    string `json:"center"`
-	Prof      int    `json:"depth"`
-	Orfane    bool   `json:"orphans"`
-	Tag       string `json:"tag"`
-	Offset    int    `json:"offset"`
-	Parola    string `json:"term"`
-	Bersaglio string `json:"target"`
-	Dir       string `json:"dir"`
-	Valore    string `json:"value"`
+	ID        int             `json:"id"`
+	Op        string          `json:"op"`
+	Nota      string          `json:"note"`
+	Testo     string          `json:"text"`
+	Mtime     int64           `json:"mtime,string"`
+	Forza     bool            `json:"force"`
+	Titolo    string          `json:"title"`
+	Cartella  string          `json:"folder"`
+	Query     string          `json:"query"`
+	Max       int             `json:"max"`
+	Centro    string          `json:"center"`
+	Prof      int             `json:"depth"`
+	Orfane    bool            `json:"orphans"`
+	Tag       string          `json:"tag"`
+	Offset    int             `json:"offset"`
+	Parola    string          `json:"term"`
+	Bersaglio string          `json:"target"`
+	Dir       string          `json:"dir"`
+	Valore    string          `json:"value"`
+	Tags      []string        `json:"tags"`
+	Trova     *espr.Richiesta `json:"find"` // op "find": cosa cercare in text
+	Vivo      bool            `json:"live"` // …mentre si scrive: conta solo l'ultima
 }
 
 type risposta struct {
@@ -92,6 +97,41 @@ type Server struct {
 	stop   chan struct{}
 	outMu  sync.Mutex
 	out    *json.Encoder
+
+	// le ricerche nel testo aperto vanno in disparte: un'espressione lenta
+	// non deve fermare i salvataggi
+	trovaMu    sync.Mutex
+	ultima     atomic.Int64
+	inDisparte sync.WaitGroup
+}
+
+// trova cerca nel testo della richiesta. L'errore dell'espressione è un dato
+// ({"error", "code"}), non un errore del motore.
+func (s *Server) trova(r Richiesta, n int64) {
+	defer s.inDisparte.Done()
+	s.trovaMu.Lock()
+	defer s.trovaMu.Unlock()
+	if r.Vivo && s.ultima.Load() != n {
+		s.scrivi(risposta{Re: r.ID, Ok: true, Dati: map[string]any{"error": "", "code": "superseded"}})
+		return
+	}
+	s.scrivi(risposta{Re: r.ID, Ok: true, Dati: trovaNelTesto(r)})
+}
+
+func trovaNelTesto(r Richiesta) any {
+	errore := func(err error, c string) any { return map[string]any{"error": i18n.Msg(err.Error()), "code": c} }
+	if r.Trova == nil {
+		return errore(errors.New("nothing to search for"), "pattern")
+	}
+	c, err := espr.Compila(*r.Trova)
+	if err != nil {
+		return errore(err, "pattern")
+	}
+	e, err := c.Cerca(r.Testo)
+	if err != nil {
+		return errore(err, "slow")
+	}
+	return e
 }
 
 func (s *Server) scrivi(x any) {
@@ -140,6 +180,15 @@ func (s *Server) Servi(dir string, in io.Reader, out io.Writer) error {
 			s.scrivi(risposta{Re: 0, Errore: err.Error()})
 			continue
 		}
+		if r.Op == "find" {
+			n := s.ultima.Load()
+			if r.Vivo {
+				n = s.ultima.Add(1)
+			}
+			s.inDisparte.Add(1)
+			go s.trova(r, n)
+			continue
+		}
 		if s.v == nil && r.Op != "open" && r.Op != "texts" && r.Op != "info" {
 			msg := i18n.Msg("no notes folder")
 			if errApri != nil {
@@ -177,6 +226,7 @@ func (s *Server) Servi(dir string, in io.Reader, out io.Writer) error {
 			s.scrivi(evento{Evento: "changed", ID: []string{r.Nota}, Versione: s.v.Versione(), Corpo: corpo})
 		}
 	}
+	s.inDisparte.Wait()
 	if s.stop != nil {
 		close(s.stop)
 	}
@@ -281,7 +331,7 @@ func (s *Server) esegui(r Richiesta) (any, error) {
 		}
 		return map[string]any{"mtime": strconv.FormatInt(m, 10)}, nil
 	case "create":
-		id, err := v.Crea(r.Titolo, r.Cartella, r.Testo)
+		id, err := v.Crea(r.Titolo, r.Cartella, r.Testo, r.Tags...)
 		if err != nil {
 			return nil, err
 		}

@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"corewm/internal/i18n"
 )
@@ -154,7 +155,12 @@ func pulisciCartella(c string) (string, error) {
 }
 
 // Crea: una nota nuova con il titolo ("# Titolo"); testo facoltativo dopo
-func (v *Vault) Crea(titolo, cartella, testo string) (string, error) {
+// I tag vanno nel frontmatter.
+func (v *Vault) Crea(titolo, cartella, testo string, tag ...string) (string, error) {
+	tag, err := PulisciTag(tag)
+	if err != nil {
+		return "", err
+	}
 	titolo = strings.TrimSpace(titolo)
 	if titolo == "" {
 		titolo = i18n.Msg("Untitled")
@@ -169,7 +175,7 @@ func (v *Vault) Crea(titolo, cartella, testo string) (string, error) {
 		return "", err
 	}
 	id := v.nomeLibero(c, v.nomeDaTitolo(titolo))
-	corpo := "# " + titolo + "\n\n"
+	corpo := frontmatterTag(tag) + "# " + titolo + "\n\n"
 	if testo != "" {
 		corpo += strings.TrimLeft(testo, "\n")
 		if !strings.HasSuffix(corpo, "\n") {
@@ -194,6 +200,54 @@ func (v *Vault) Crea(titolo, cartella, testo string) (string, error) {
 	}
 	v.aggiornaUna(id, p, corpo)
 	return id, nil
+}
+
+// PulisciTag: i tag come si scrivono nel frontmatter, senza # e senza doppi
+// (maiuscole e minuscole sono lo stesso tag). Ogni voce può contenerne più
+// d'uno, separati da virgole o spazi.
+func PulisciTag(l []string) ([]string, error) {
+	var out []string
+	visti := map[string]bool{}
+	for _, voce := range l {
+		for _, t := range strings.FieldsFunc(voce, func(r rune) bool { return r == ',' || r == ';' || unicode.IsSpace(r) }) {
+			var parti []string
+			for _, x := range strings.Split(strings.TrimLeft(t, "#"), "/") {
+				if x != "" {
+					parti = append(parti, x)
+				}
+			}
+			p := strings.Join(parti, "/")
+			n := normaTag(p)
+			if n == "" || strings.ContainsFunc(p, func(r rune) bool { return !carattereTag(r) }) {
+				return nil, i18n.Errorf("invalid tag: %s", t)
+			}
+			if !visti[n] {
+				visti[n] = true
+				out = append(out, p)
+			}
+		}
+	}
+	return out, nil
+}
+
+func frontmatterTag(tag []string) string {
+	if len(tag) == 0 {
+		return ""
+	}
+	l := make([]string, len(tag))
+	for i, t := range tag {
+		l[i] = t
+		// ciò che YAML leggerebbe come numero, data, vero o falso va tra virgolette
+		switch strings.ToLower(t) {
+		case "true", "false", "yes", "no", "on", "off", "y", "n", "null":
+			l[i] = `"` + t + `"`
+		default:
+			if t[0] >= '0' && t[0] <= '9' || t[0] == '-' {
+				l[i] = `"` + t + `"`
+			}
+		}
+	}
+	return "---\ntags: [" + strings.Join(l, ", ") + "]\n---\n"
 }
 
 func creaEsclusivo(p string) (*os.File, error) {

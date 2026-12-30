@@ -137,7 +137,7 @@ Singleton {
     readonly property var uiSerie: ({ font_size: 15, tab_width: 4, spaces: true, recent: [], whitespace: false,
                                       highlight_word: true, restore_session: true, session: [], session_current: 0,
                                       wrap: false, md_view: "edit", split: 0.5, diff_space: false, diff_case: false,
-                                      search_case: false, search_word: false, search_regex: false, search_extended: false,
+                                      search_case: false, search_word: false, search_regex: false, search_extended: false, search_dotall: false,
                                       last_host: "", width: 1180, height: 780 })
     readonly property var ui: pref.valori
     readonly property string dirConfig: (Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/corewm"

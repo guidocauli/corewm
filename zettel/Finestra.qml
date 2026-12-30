@@ -4,7 +4,9 @@
 // modi di vista, grafo, nuova nota, menu), a sinistra note, tag e scoperta,
 // al centro l'editor e/o l'anteprima (o il grafo di tutto il vault), a
 // destra grafo locale, backlink, collegamenti e menzioni, in basso lo stato.
-// Tasti: Ctrl+N nuova, Ctrl+O/Ctrl+P salto rapido, Ctrl+F cerca, Ctrl+E
+// Tasti: Ctrl+N nuova, Ctrl+O/Ctrl+P salto rapido, Ctrl+F cerca nella nota,
+// Ctrl+H cerca e sostituisci, F3 e Maiusc+F3 occorrenza dopo e prima,
+// Ctrl+Maiusc+F cerca in tutte le note, Ctrl+Maiusc+G va alla riga, Ctrl+E
 // modo (modifica, diviso, anteprima), Ctrl+G grafo, Ctrl+B barra laterale,
 // Ctrl+L pannello dei collegamenti, F2 rinomina, Ctrl+S salva,
 // Alt+←/→ storia, Ctrl+Più/Meno carattere.
@@ -48,13 +50,17 @@ Item {
         }
     }
 
+    // nessun dialogo davanti
+    readonly property bool libera: !sceltaCartella.visible && !dialogo.aperto && !cartella.aperto && !salto.aperto && !conferma.aperto && !vaiA.visible && !menuPezzi.aperto
     function fuocoEditor() { if (Core.corrente && modo !== "preview") editor.prendiFuoco(); else f.forceActiveFocus() }
     function nuova(titolo) {
         dialogo.apri({
             titolo: Core.tr("ui.zk_nuova_nota"), etichetta: Core.tr("ui.zk_titolo"), valore: titolo || "",
             cartella: Core.corrente ? Core.cartellaDi(Core.corrente) : "",
+            // con l'elenco filtrato per tag, la nota nuova parte con quel tag
+            tag: laterale.filtroTag ? [laterale.filtroTag] : [],
             bottone: Core.tr("ui.zk_crea"),
-            azione: (t, c) => { f.vistaGrafo = false; Core.crea(t, c) }
+            azione: (t, c, tag) => { f.vistaGrafo = false; Core.crea(t, c, "", tag) }
         })
     }
     function rinomina() {
@@ -75,6 +81,34 @@ Item {
             { testo: Core.tr("ui.zk_elimina"), pericolo: true, azione: () => Core.elimina(n.id) }
         ])
     }
+    // cerca nella nota aperta (o, senza, in tutte)
+    function cerca(sost) {
+        if (!Core.corrente) { cercaOvunque(); return }
+        mostraEditor()
+        ricerca.apri(!!sost)
+    }
+    function cercaOvunque() { if (!Core.ui.sidebar) Core.salvaUi("sidebar", true); laterale.apriRicerca() }
+    function mostraEditor() { vistaGrafo = false; if (modo === "preview") Core.salvaUi("mode", "split") }
+    function trova(avanti) { if (!Core.corrente) return; mostraEditor(); ricerca.trova(avanti) }
+    function chiediRiga() {
+        if (!Core.corrente) return
+        mostraEditor()
+        dialogo.apri({
+            titolo: Core.tr("ui.zk_vai_riga"), etichetta: Core.tr("ui.zk_riga_di", editor.inizi.length), valore: String(editor.riga),
+            bottone: Core.tr("ui.zk_vai"),
+            azione: t => { const n = parseInt(t); if (n > 0) Qt.callLater(() => editor.vaiAllaRiga(n)) }
+        })
+    }
+    // i menu della barra di ricerca (nomi di Core:Edit)
+    property var _campoMenu: null
+    function menuRegex(x, y) { menuPezzi.apri(ricerca.vociRegex(), x, y) }
+    function menuSostituto(x, y) { menuPezzi.apri(ricerca.vociSostituto(), x, y) }
+    function menuCampo(i, x, y) {
+        _campoMenu = i
+        const sel = i.selectedText !== "", v = (t, k, no, a) => ({ testo: Core.tr("ui." + t), tasti: k, disattivo: no, azione: () => { i.forceActiveFocus(); a() } })
+        menuPezzi.apri([v("ed_annulla", "Ctrl+Z", !i.canUndo, () => i.undo()), { separatore: true }, v("ed_m_taglia", "Ctrl+X", !sel, () => i.cut()), v("ed_m_copia", "Ctrl+C", !sel, () => i.copy()),
+                        v("ed_m_incolla", "Ctrl+V", !i.canPaste, () => i.paste()), { separatore: true }, v("ed_m_tutto", "Ctrl+A", !i.length, () => i.selectAll())], x, y)
+    }
     function cambiaModo() {
         const m = ["edit", "split", "preview"]
         Core.salvaUi("mode", m[(m.indexOf(modo) + 1) % 3])
@@ -83,7 +117,12 @@ Item {
 
     Shortcut { sequence: "Ctrl+N"; onActivated: f.nuova("") }
     Shortcut { sequences: ["Ctrl+O", "Ctrl+P"]; onActivated: salto.apri() }
-    Shortcut { sequence: "Ctrl+F"; onActivated: { if (!Core.ui.sidebar) Core.salvaUi("sidebar", true); laterale.apriRicerca() } }
+    Shortcut { enabled: f.libera; sequence: "Ctrl+F"; onActivated: f.cerca(false) }
+    Shortcut { enabled: f.libera; sequence: "Ctrl+H"; onActivated: f.cerca(true) }
+    Shortcut { enabled: f.libera; sequence: "F3"; onActivated: f.trova(true) }
+    Shortcut { enabled: f.libera; sequence: "Shift+F3"; onActivated: f.trova(false) }
+    Shortcut { enabled: f.libera; sequence: "Ctrl+Shift+F"; onActivated: f.cercaOvunque() }
+    Shortcut { enabled: f.libera; sequence: "Ctrl+Shift+G"; onActivated: f.chiediRiga() }
     Shortcut { sequence: "Ctrl+E"; onActivated: { f.vistaGrafo = false; f.cambiaModo() } }
     Shortcut { sequence: "Ctrl+G"; onActivated: f.vistaGrafo = !f.vistaGrafo }
     Shortcut { sequence: "Ctrl+B"; onActivated: Core.salvaUi("sidebar", !Core.ui.sidebar) }
@@ -105,6 +144,12 @@ Item {
         r.push({ tipo: az, testo: Core.tr("ui.zk_grafo"), azione: () => f.vistaGrafo = !f.vistaGrafo })
         for (const m of [["edit", "ui.zk_modifica"], ["split", "ui.zk_diviso"], ["preview", "ui.zk_anteprima"]])
             r.push({ tipo: az, testo: Core.tr(m[1]), azione: () => { f.vistaGrafo = false; Core.salvaUi("mode", m[0]) } })
+        if (Core.corrente) {
+            r.push({ tipo: az, testo: Core.tr("ui.zk_cerca_nota"), azione: () => Qt.callLater(() => f.cerca(false)) })
+            r.push({ tipo: az, testo: Core.tr("ui.zk_sostituisci"), azione: () => Qt.callLater(() => f.cerca(true)) })
+            r.push({ tipo: az, testo: Core.tr("ui.zk_vai_riga"), azione: () => Qt.callLater(f.chiediRiga) })
+        }
+        r.push({ tipo: az, testo: Core.tr("ui.zk_numeri_riga"), azione: () => Core.salvaUi("line_numbers", !editor.conNumeri) })
         r.push({ tipo: az, testo: Core.tr("ui.zk_apri_cartella"), azione: () => cartella.apri() })
         if (Core.notaCorrente) r.push({ tipo: az, testo: Core.tr("ui.zk_rinomina"), azione: () => f.rinomina() })
         const cartelle = {}
@@ -240,6 +285,11 @@ Item {
                 model: [
                     ["ui.zk_apri_cartella", "Ctrl+Shift+O", true, () => cartella.apri()],
                     ["ui.zk_salto", "Ctrl+O", true, () => salto.apri()],
+                    ["ui.zk_cerca_nota", "Ctrl+F", !!Core.corrente, () => f.cerca(false)],
+                    ["ui.zk_sostituisci", "Ctrl+H", !!Core.corrente, () => f.cerca(true)],
+                    ["ui.zk_cerca_tutte", "Ctrl+Shift+F", true, () => f.cercaOvunque()],
+                    ["ui.zk_vai_riga", "Ctrl+Shift+G", !!Core.corrente, () => f.chiediRiga()],
+                    ["ui.zk_numeri_riga", "", true, () => Core.salvaUi("line_numbers", !editor.conNumeri), editor.conNumeri],
                     ["ui.zk_rinomina", "F2", !!Core.notaCorrente, () => f.rinomina()],
                     ["ui.zk_copia_link", "", !!Core.notaCorrente, () => { Quickshell.clipboardText = "[[" + Core.nomeLinkDi(Core.corrente) + "]]"; Core.avviso = Core.tr("ui.zk_copiato") }],
                     ["ui.zk_mostra_file", "", !!Core.notaCorrente, () => Qt.openUrlExternally("file://" + encodeURI(Core.percorso.slice(0, Core.percorso.lastIndexOf("/"))).replace(/#/g, "%23").replace(/\?/g, "%3F"))],
@@ -259,7 +309,7 @@ Item {
                     }
                     Text {
                         anchors { verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 10 }
-                        text: parent.modelData[1]; color: Core.c.dim_text
+                        text: Core.tasti(parent.modelData[1]); color: Core.c.dim_text
                         font.family: Core.car(11, "text"); font.pixelSize: Core.px(11, "text"); font.hintingPreference: Core.nitido(11, "text"); font.letterSpacing: Core.passo(11, "text")
                     }
                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: if (parent.modelData[2]) { menu.visible = false; parent.modelData[3]() } }
@@ -319,20 +369,21 @@ Item {
         property real divisione: Core.ui.split || 0.5
         Editor {
             id: editor
-            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+            anchors { left: parent.left; top: parent.top; bottom: occorrenze.top }
             width: centro.conAnteprima ? Math.round(parent.width * centro.divisione) : parent.width
             visible: centro.conEditor
             onSegui: b => Core.seguiLink(b)
+            onEsci: if (ricerca.aperta) ricerca.chiudi()
             onSeguiTag: t => { Core.salvaUi("sidebar", true); laterale.mostraTag(t.toLowerCase()) }
         }
         Rectangle {
             visible: centro.conEditor && centro.conAnteprima
-            x: editor.width; width: 1; height: parent.height
+            x: editor.width; width: 1; height: editor.height
             color: Core.c.inactive_line
         }
         MouseArea {
             visible: centro.conEditor && centro.conAnteprima
-            x: editor.width - 4; width: 9; height: parent.height
+            x: editor.width - 4; width: 9; height: editor.height
             cursorShape: Qt.SizeHorCursor
             preventStealing: true
             onPositionChanged: m => { if (pressed) centro.divisione = Math.max(0.2, Math.min(0.8, mapToItem(centro, m.x, 0).x / centro.width)) }
@@ -341,13 +392,43 @@ Item {
         }
         Anteprima {
             id: anteprima
-            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            anchors { right: parent.right; top: parent.top; bottom: occorrenze.top }
             width: centro.conEditor ? parent.width - editor.width - 1 : parent.width
             visible: centro.conAnteprima
             onSegui: b => Core.seguiLink(b)
             onSeguiId: (id, sez) => Core.apri(id)
             onSeguiTag: t => { Core.salvaUi("sidebar", true); laterale.mostraTag(t) }
         }
+        // cerca e sostituisci: la barra di Core:Edit, con l'anteprima sopra
+        Occorrenze {
+            id: occorrenze
+            anchors { left: parent.left; right: parent.right; bottom: ricerca.top }
+            ricerca: ricerca
+            visible: ricerca.visible && ricerca.elencoAperto
+            height: visible ? Math.round(Math.min(Core.alto(190), centro.height * 0.36)) : 0
+        }
+        Ricerca {
+            id: ricerca
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            finestra: f
+            ed: editor
+            conRighe: true
+            massimo: 5000
+            nomeElenco: "ui.zk_anteprima"
+            // con le espressioni e sostituendo l'anteprima c'è, se non la si toglie
+            elencoAperto: Core.ui.search_preview !== false && (regex || sostituzione)
+            visible: aperta && centro.conEditor
+            onElenco: {
+                if (elencoAperto) Core.salvaUi("search_preview", false)
+                else { Core.salvaUi("search_preview", true); if (!regex && !sostituzione) sostituzione = true }
+            }
+        }
+        Connections {
+            target: Core
+            function onNotaAperta() { ricerca.selezione(false); ricerca.ancora = 0 }
+        }
+        // senza l'editor (anteprima, grafo, nessuna nota) la barra si chiude
+        onConEditorChanged: if (!conEditor && ricerca.aperta) ricerca.chiudi()
         Grafo {
             id: grafo
             anchors.fill: parent
@@ -428,6 +509,7 @@ Item {
                 if (Core.corrente) {
                     const parole = (Core.testo.match(/\S+/g) || []).length
                     t = Core.trN("ui.zk_n_parole", parole) + " · " + t
+                    if (centro.conEditor) t = Core.tr("ui.ed_riga_col", editor.riga, editor.colonna) + " · " + t
                     t = (Core.conflitto ? Core.tr("ui.zk_stato_conflitto") : Core.salvando || Core.sporco ? Core.tr("ui.zk_stato_modifiche") : Core.tr("ui.zk_stato_salvato")) + " · " + t
                 }
                 return t
@@ -467,6 +549,11 @@ Item {
         id: sceltaCartella
         // chiuso il selettore, il fuoco torna al dialogo che l'ha aperto
         onVisibleChanged: if (!visible) { if (cartella.aperto) cartella.riprendiFuoco(); else if (dialogo.aperto) dialogo.riprendiFuoco() }
+    }
+    Menu {
+        id: menuPezzi
+        anchors.fill: parent
+        onChiuso: { const c = f._campoMenu; f._campoMenu = null; Qt.callLater(() => { if (c) c.forceActiveFocus() }) }
     }
     Salto { id: salto; anchors.fill: parent; onChiuso: f.fuocoEditor() }
     VaiA { id: vaiA; onChiuso: f.fuocoEditor() }

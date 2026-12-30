@@ -2,7 +2,8 @@
 //
 // Dialogo con un campo (e, se serve, un secondo campo per la cartella):
 // nuova nota, rinomina. apri({ titolo, etichetta, valore, cartella,
-// aiuto, bottone, azione(valore, cartella) }). Invio conferma, Esc annulla.
+// tag, aiuto, bottone, azione(valore, cartella, tag) }): cartella e tag si
+// chiedono solo se ci sono. Invio conferma, Esc annulla.
 import QtQuick
 import Quickshell
 
@@ -19,6 +20,7 @@ Item {
         opz = o
         campo.testo = o.valore || ""
         campoCartella.testo = o.cartella || ""
+        campoTag.metti(o.tag)
         campo.errore = false
         aperto = true
         campo.input.forceActiveFocus()
@@ -42,9 +44,11 @@ Item {
     function conferma() {
         const v = campo.testo.trim()
         if (!v) { campo.errore = true; return }
-        const a = opz.azione, c = campoCartella.testo.trim()
+        // un tag scritto e non ancora aggiunto vale; se è sbagliato si resta qui
+        if (opz.tag !== undefined && !campoTag.raccogli()) { campoTag.input.forceActiveFocus(); return }
+        const a = opz.azione, c = campoCartella.testo.trim(), t = campoTag.tag
         chiudi()
-        if (a) a(v, c)
+        if (a) a(v, c, t)
     }
 
     Rectangle { anchors.fill: parent; color: Core.alfa(Core.c.background, 0.7) }
@@ -71,6 +75,13 @@ Item {
                 mono: false
                 onInvio: d.conferma()
                 Keys.onEscapePressed: d.chiudi()
+            }
+            CampoTag {
+                id: campoTag
+                visible: d.opz.tag !== undefined
+                width: parent.width
+                onInvio: d.conferma()
+                onEsci: d.chiudi()
             }
             Item {
                 visible: d.opz.cartella !== undefined

@@ -204,8 +204,9 @@ func run(cmd string, args []string) error {
 
 	case "new":
 		cart, resto := opzione(args, "folder")
+		tag, resto := opzione(resto, "tags")
 		if len(resto) < 1 {
-			return i18n.Errorf("usage: %s", "corewm-zk new TITLE [--folder DIR]")
+			return i18n.Errorf("usage: %s", "corewm-zk new TITLE [--folder DIR] [--tags A,B]")
 		}
 		v, err := vault()
 		if err != nil {
@@ -216,7 +217,7 @@ func run(cmd string, args []string) error {
 			b, _ := io.ReadAll(os.Stdin)
 			testo = string(b)
 		}
-		id, err := v.Crea(strings.Join(resto, " "), cart, testo)
+		id, err := v.Crea(strings.Join(resto, " "), cart, testo, tag)
 		if err != nil {
 			return err
 		}

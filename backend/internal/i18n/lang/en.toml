@@ -66,7 +66,7 @@ usage: corewm-zk [--json] [--dir DIR] COMMAND
   dir                            the notes folder in use
   list [--tag TAG]               notes (ID and title)
   show NOTE | path NOTE          text or file of a note (by ID, file name, title or alias)
-  new TITLE [--folder DIR]       new note (text from stdin, if any)
+  new TITLE [--folder DIR] [--tags A,B]  new note (text from stdin, if any)
   rename NOTE TITLE [--folder DIR]  new title and file name; links in all notes follow
   delete NOTE                    move the note to the .trash folder of the vault
   search TEXT [--limit N]        full text (#tag filters by tag)
@@ -2513,7 +2513,18 @@ in_ed_salva_applica = "Save and apply"
 in_ed_salva_nuovo_applica = "Save as new and apply"
 in_ed_ripristina = "Revert"
 # Core:Zettel
-zk_aiuto_tasti = "Ctrl+N new note · Ctrl+O jump · Ctrl+E mode · Ctrl+G graph · F2 rename · [[ link · #tag"
+zk_aiuto_tasti = "Ctrl+N new note · Ctrl+O jump · Ctrl+E mode · Ctrl+F find · Ctrl+H replace · Ctrl+G graph · F2 rename · [[ link · #tag"
+zk_tag_nuova = "TAGS"
+zk_tag_sbagliato = "A tag has letters, digits, _ and -, with / to nest; not digits only."
+zk_numeri_riga = "Line numbers"
+zk_vai_riga = "Go to line…"
+zk_riga_di = "LINE (1-%d)"
+zk_vai = "Go"
+zk_cerca_nota = "Find in the note…"
+zk_sostituisci = "Find and replace…"
+zk_cerca_tutte = "Search all notes…"
+zk_occ_includi = "Include in Replace all"
+zk_occ_vuoto = "Matches appear here as you type."
 zk_anteprima = "Preview"
 zk_apri = "Open"
 zk_fuori_cartella = "The folder must be inside the notes folder"

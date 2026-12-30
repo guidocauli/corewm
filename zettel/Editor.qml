@@ -7,6 +7,9 @@
 // Scrivendo [[ o #tag si apre l'elenco dei suggerimenti (frecce, Invio o
 // Tab, Esc). Ctrl+clic o Ctrl+Invio su un collegamento lo segue. Invio in
 // un elenco continua l'elenco; Tab e Maiusc+Tab rientrano la riga.
+// A sinistra i numeri di riga: solo quelli visibili, accanto alla prima
+// riga sullo schermo di ogni riga del testo; un clic la seleziona.
+// Le occorrenze di Ricerca.qml si evidenziano sotto al testo.
 // Il cursore non lampeggia: niente ridisegni con l'editor fermo.
 import QtQuick
 
@@ -19,15 +22,126 @@ Item {
     readonly property int margine: 22
     signal segui(string bersaglio)
     signal seguiTag(string tag)
+    signal esci()                      // Esc senza suggerimenti aperti
 
     function prendiFuoco() { te.forceActiveFocus() }
     function vaiAllaRiga(n) {
-        let p = 0
-        for (let i = 1; i < n && p >= 0; i++) p = te.text.indexOf("\n", p) + 1
-        if (p < 0) p = 0
-        te.cursorPosition = p
+        te.cursorPosition = inizi[Math.max(1, Math.min(inizi.length, Math.floor(n) || 1)) - 1]
         te.forceActiveFocus()
+        centraSeFuori()
     }
+
+    // --- righe del testo ------------------------------------------------------------
+    property var inizi: [0]            // dove comincia ogni riga
+    function _contaRighe(t) {
+        const l = [0]
+        for (let i = t.indexOf("\n"); i >= 0; i = t.indexOf("\n", i + 1)) l.push(i + 1)
+        inizi = l
+    }
+    // la riga (da 0) della posizione p
+    function rigaDi(p) {
+        let lo = 0, hi = inizi.length
+        while (hi - lo > 1) { const h = (lo + hi) >> 1; if (inizi[h] <= p) lo = h; else hi = h }
+        return lo
+    }
+    function fineRiga(p) { const n = rigaDi(p) + 1; return n < inizi.length ? inizi[n] - 1 : te.length }
+    readonly property int riga: rigaDi(te.cursorPosition) + 1
+    readonly property int colonna: te.cursorPosition - inizi[Math.min(riga, inizi.length) - 1] + 1
+
+    // --- per Ricerca.qml: gli stessi nomi dell'editor di Core:Edit ---------------------
+    property var trovate: []           // [{ s, e }], in ordine
+    property int trovata: -1           // quella corrente
+    signal testoCambiato()
+    signal cursoreSpostato()
+    onTrovateChanged: tVista.restart()
+    onTrovataChanged: tVista.restart()
+    function scegli(da, a) { te.select(Math.min(da, te.length), Math.min(a, te.length)); centraSeFuori() }
+    function centraSeFuori() {
+        const r = te.cursorRectangle, y = r.y + te.y
+        if (y < fl.contentY || y + r.height > fl.contentY + fl.height)
+            fl.contentY = Math.max(0, Math.min(fl.contentHeight - fl.height, y - fl.height / 2))
+    }
+    // scrive al posto della selezione, in un solo passo di Annulla
+    function scrivi(t) {
+        if (te.cursorSelection !== undefined && te.selectionStart !== te.selectionEnd) { te.cursorSelection.text = t; return }
+        if (te.selectionStart !== te.selectionEnd) te.remove(te.selectionStart, te.selectionEnd)
+        if (t) te.insert(te.cursorPosition, t)
+    }
+    // sostituisce [da, a): si tocca solo la parte che cambia
+    function sostituisci(da, a, nuovo, selDa, selA) {
+        const v = te.getText(da, a), n = Math.min(v.length, nuovo.length)
+        let i = 0, j = 0
+        while (i < n && v[i] === nuovo[i]) i++
+        while (j < n - i && v[v.length - 1 - j] === nuovo[nuovo.length - 1 - j]) j++
+        fl.ferma = true
+        if (i < v.length - j || i < nuovo.length - j) {
+            if (i === v.length - j) te.insert(da + i, nuovo.slice(i, nuovo.length - j))
+            else { te.select(da + i, a - j); scrivi(nuovo.slice(i, nuovo.length - j)) }
+        }
+        if (selDa !== undefined) te.select(selDa, selA)
+        else te.cursorPosition = da + nuovo.length
+        fl.ferma = false
+        fl.assicura(te.cursorRectangle)
+    }
+    // sostituisce le occorrenze l ([{ s, e, r }], in ordine): quante
+    function applica(l) {
+        if (!l.length) return 0
+        const da = l[0].s, a = l[l.length - 1].e, t = te.getText(da, a), out = []
+        let q = da, pos = te.cursorPosition, sposta = 0
+        for (const x of l) {
+            out.push(t.slice(q - da, x.s - da), x.r)
+            if (x.e <= pos) sposta += x.r.length - (x.e - x.s)
+            else if (x.s < pos) sposta += x.s - pos
+            q = x.e
+        }
+        sostituisci(da, a, out.join(""))
+        te.cursorPosition = Math.max(0, Math.min(pos + sposta, te.length))
+        return l.length
+    }
+
+    // --- ciò che si vede: numeri di riga ed evidenze -------------------------------------
+    readonly property bool conNumeri: Core.ui.line_numbers !== false
+    property var numeri: []            // [{ n, y, h }]
+    property var evidenze: []          // [{ x, y, w, h, qui }]
+    Timer { id: tVista; interval: 0; onTriggered: ed.aggiornaVista() }
+    onVisibleChanged: if (visible) tVista.restart()
+    onConNumeriChanged: tVista.restart()
+    function aggiornaVista() {
+        if (!visible) return
+        const y0 = fl.contentY - te.y, y1 = y0 + fl.height
+        const p0 = te.positionAt(0, Math.max(0, y0)), p1 = te.positionAt(te.width, Math.max(0, y1))
+        const num = []
+        if (conNumeri) {
+            for (let i = rigaDi(p0); i < inizi.length && num.length < 400; i++) {
+                const r = te.positionToRectangle(Math.min(inizi[i], te.length))
+                if (r.y > y1) break
+                if (r.y + r.height >= y0) num.push({ n: i + 1, y: r.y, h: r.height })
+            }
+        }
+        numeri = num
+        const ev = [], l = trovate
+        let lo = 0, hi = l.length
+        while (lo < hi) { const h = (lo + hi) >> 1; if (l[h].e < p0) lo = h + 1; else hi = h }
+        for (let i = lo; i < l.length && l[i].s <= p1 && ev.length < 600; i++)
+            if (l[i].e <= te.length) _rettangoli(ev, l[i].s, l[i].e, i === trovata, p0, p1)
+        evidenze = ev
+    }
+    // i rettangoli di [da, a), uno per riga dello schermo
+    function _rettangoli(out, da, a, qui, p0, p1) {
+        if (da === a) { const q = te.positionToRectangle(da); out.push({ x: q.x - 1, y: q.y, w: 3, h: q.height, qui: qui }); return }
+        let p = Math.max(da, rigaDi(p0) < inizi.length ? inizi[rigaDi(p0)] : 0)
+        while (p < a && p <= p1 && out.length < 600) {
+            const q = te.positionToRectangle(p), f = Math.min(a, fineRiga(p))
+            // l'ultima posizione sulla stessa riga dello schermo
+            let lo = p, hi = f
+            while (lo < hi) { const h = (lo + hi + 1) >> 1; if (te.positionToRectangle(h).y <= q.y + 1) lo = h; else hi = h - 1 }
+            const z = te.positionToRectangle(lo)
+            const spezzata = lo < f
+            out.push({ x: q.x, y: q.y, w: Math.max(3, z.x - q.x + (spezzata || f < a ? largo.advanceWidth * (spezzata ? 1 : 0.5) : 0)), h: q.height, qui: qui })
+            p = spezzata ? lo + 1 : f + 1
+        }
+    }
+    TextMetrics { id: largo; font: te.font; text: "0" }
 
     Connections {
         target: Core
@@ -45,6 +159,7 @@ Item {
                 fl.contentY = 0
             }
             ed.colora()
+            ed.trovate = []; ed.trovata = -1
             sugg.chiudi()
         }
     }
@@ -126,17 +241,67 @@ Item {
     // i nomi delle note cambiano: i link rotti/validi si ricolorano
     Connections { target: Core; function onChiaviChanged() { ed.colora() } }
 
+    // --- numeri di riga --------------------------------------------------------------
+    Rectangle {
+        id: bordo
+        visible: ed.conNumeri
+        width: visible ? Math.ceil(Math.max(3, String(ed.inizi.length).length) * largo.advanceWidth) + 22 : 0
+        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+        color: Core.c.surface
+        clip: true
+        Accessible.role: Accessible.StaticText
+        Accessible.name: Core.tr("ui.zk_numeri_riga")
+        Repeater {
+            // per numero di righe e non per elenco: scorrendo e scrivendo i
+            // testi si riusano
+            model: ed.numeri.length
+            Text {
+                required property int index
+                readonly property var v: ed.numeri[index] || null
+                x: 0; width: bordo.width - 12
+                y: v ? te.y + v.y - fl.contentY : 0
+                height: v ? v.h : 0
+                horizontalAlignment: Text.AlignRight
+                verticalAlignment: Text.AlignVCenter
+                textFormat: Text.PlainText
+                font: te.font
+                text: v ? v.n : ""
+                color: v && v.n === ed.riga ? Core.c.accent : Core.alfa(Core.c.dim_text, 0.7)
+            }
+        }
+        Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Core.c.inactive_line }
+        // un clic seleziona la riga; trascinando, più righe
+        MouseArea {
+            anchors.fill: parent
+            preventStealing: true
+            property int da: 0
+            function rigaA(y) { return ed.rigaDi(te.positionAt(0, Math.max(0, y + fl.contentY - te.y))) }
+            onPressed: ev => { da = rigaA(ev.y); segna(da) }
+            onPositionChanged: ev => { if (pressed) segna(rigaA(ev.y)) }
+            onWheel: ev => ev.accepted = false
+            function segna(n) {
+                const a = Math.min(da, n), b = Math.max(da, n)
+                te.forceActiveFocus()
+                te.select(ed.inizi[a], b + 1 < ed.inizi.length ? ed.inizi[b + 1] : te.length)
+            }
+        }
+    }
+
     // --- testo -------------------------------------------------------------------------
     Flickable {
         BarraScorrimento {}
         id: fl
-        anchors.fill: parent
+        anchors { left: bordo.right; right: parent.right; top: parent.top; bottom: parent.bottom }
+        property bool ferma: false          // durante una sostituzione la vista non insegue il cursore
+        onContentYChanged: tVista.restart()
+        onHeightChanged: tVista.restart()
         contentWidth: width
         contentHeight: te.height + ed.margine * 2
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: false          // si scorre con la rotella; trascinare seleziona
         function assicura(r) {
+            if (ferma) return
             const y = r.y + te.y
             if (y < contentY + 8) contentY = Math.max(0, y - 8)
             else if (y + r.height > contentY + height - 8) contentY = Math.min(Math.max(0, contentHeight - height), y + r.height - height + 8)
@@ -147,6 +312,18 @@ Item {
             onWheel: ev => {
                 const d = ev.pixelDelta.y !== 0 ? ev.pixelDelta.y : ev.angleDelta.y / 120 * 60
                 fl.contentY = Math.max(0, Math.min(fl.contentHeight - fl.height, fl.contentY - d))
+            }
+        }
+        Repeater {
+            model: ed.evidenze.length
+            Rectangle {
+                required property int index
+                readonly property var v: ed.evidenze[index] || null
+                x: v ? te.x + v.x : 0; y: v ? te.y + v.y : 0
+                width: v ? v.w : 0; height: v ? v.h : 0
+                color: Core.alfa(v && v.qui ? Core.c.maintenance : Core.c.accent, v && v.qui ? 0.3 : 0.2)
+                border.width: v && v.qui ? 1 : 0
+                border.color: Core.c.maintenance
             }
         }
         Text {
@@ -180,7 +357,10 @@ Item {
             selectedTextColor: te.length > ed.limiteColori ? Core.c.background : "transparent"
             selectionColor: Core.alfa(Core.c.accent, 0.35)
             selectByMouse: true
-            persistentSelection: false
+            persistentSelection: true      // resta anche con il fuoco nella barra di ricerca
+            onContentHeightChanged: tVista.restart()
+            onWidthChanged: tVista.restart()
+            onFontChanged: tVista.restart()
             tabStopDistance: 80
             font.family: Core.griglia.nome(Core.fontMono, (Core.ui.font_size || 15)); font.pixelSize: (Core.ui.font_size || 15); font.hintingPreference: Core.griglia.nitido(Core.fontMono, (Core.ui.font_size || 15)); font.letterSpacing: Core.griglia.passo(Core.fontMono, (Core.ui.font_size || 15))
             readOnly: !Core.corrente
@@ -193,12 +373,19 @@ Item {
             cursorDelegate: Item {}
             onCursorRectangleChanged: fl.assicura(cursorRectangle)
             onTextChanged: {
+                ed._contaRighe(text)
+                // le posizioni trovate non valgono più
+                if (ed.trovate.length) { ed.trovate = []; ed.trovata = -1 }
+                tVista.restart()
                 ed.colora()
+                ed.testoCambiato()
                 if (ed._caricando) return
                 Core.modificato(text)
                 sugg.controlla()
             }
-            onCursorPositionChanged: if (sugg.aperto) sugg.controlla()
+            onCursorPositionChanged: { if (sugg.aperto) sugg.controlla(); ed.cursoreSpostato() }
+            onSelectionStartChanged: ed.cursoreSpostato()
+            onSelectionEndChanged: ed.cursoreSpostato()
             onActiveFocusChanged: if (!activeFocus) sugg.chiudi()
             Keys.onPressed: ev => ed.tasto(ev)
             TapHandler {
@@ -250,6 +437,7 @@ Item {
             case Qt.Key_Escape: sugg.chiudi(); ev.accepted = true; return
             }
         }
+        if (ev.key === Qt.Key_Escape) { ed.esci(); ev.accepted = true; return }
         if (ctrl && (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter)) { seguiA(te.cursorPosition); ev.accepted = true; return }
         // Ctrl+K: per il testo sarebbe «cancella fino a fine riga»; qui è Vai a…
         if (ctrl && ev.key === Qt.Key_K) { Core.apriVaiA(); ev.accepted = true; return }
@@ -293,9 +481,7 @@ Item {
         const righe = t.slice(ini, fine).split("\n")
         const nuove = righe.map(r => avanti ? "    " + r : r.replace(/^( {1,4}|\t)/, ""))
         const nt = nuove.join("\n")
-        te.remove(ini, fine)
-        te.insert(ini, nt)
-        te.select(ini, ini + nt.length)
+        sostituisci(ini, fine, nt, ini, ini + nt.length)
     }
 
     // --- suggerimenti per [[ e #tag ----------------------------------------------------------
@@ -310,7 +496,7 @@ Item {
         z: 20
         visible: aperto && voci.length > 0
         readonly property rect cur: te.cursorRectangle
-        x: Math.max(4, Math.min(ed.width - width - 8, te.x + cur.x - fl.contentX - 12))
+        x: Math.max(4, Math.min(ed.width - width - 8, fl.x + te.x + cur.x - fl.contentX - 12))
         y: {
             const sotto = te.y + cur.y + cur.height - fl.contentY + 4
             return sotto + height > ed.height - 4 ? Math.max(4, sotto - cur.height - height - 8) : sotto

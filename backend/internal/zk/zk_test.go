@@ -464,7 +464,90 @@ func TestServerEOsserva(t *testing.T) {
 	if bl := m["data"].(map[string]any)["backlinks"].([]any); len(bl) != 3 {
 		t.Errorf("backlink: %v", bl)
 	}
+	// un'espressione che esplode non ferma le altre richieste, e il suo errore
+	// è un dato
+	invia(map[string]any{"id": 6, "op": "find", "text": strings.Repeat("a", 40) + "!", "find": map[string]any{"pattern": "(a+)+$", "regex": true}})
+	invia(map[string]any{"id": 7, "op": "read", "note": "nodo"})
+	m = attendi(func(m map[string]any) bool { return m["re"] == 6.0 || m["re"] == 7.0 })
+	if m["re"] != 7.0 {
+		t.Errorf("la ricerca lenta è passata davanti: %v", m)
+	}
+	invia(map[string]any{"id": 8, "op": "find", "live": true, "text": "x", "find": map[string]any{"pattern": "x"}})
+	invia(map[string]any{"id": 9, "op": "find", "live": true, "text": "Ada Lovelace", "find": map[string]any{"pattern": `(?<n>\w+) (?<c>\w+)`, "regex": true, "replace": "${c}, ${n}"}})
+	m = attendi(func(m map[string]any) bool { return m["re"] == 6.0 })
+	if d := m["data"].(map[string]any); d["code"] != "slow" {
+		t.Errorf("espressione lenta: %v", m)
+	}
+	// di quelle fatte mentre si scrive conta l'ultima
+	viste := 0
+	for viste < 2 {
+		m = attendi(func(m map[string]any) bool { return m["re"] == 8.0 || m["re"] == 9.0 })
+		viste++
+		d := m["data"].(map[string]any)
+		if m["re"] == 8.0 && d["code"] != "superseded" {
+			t.Errorf("superata: %v", m)
+		}
+		if m["re"] == 9.0 {
+			l := d["matches"].([]any)
+			if len(l) != 1 || l[0].(map[string]any)["r"] != "Lovelace, Ada" {
+				t.Errorf("sostituzione: %v", m)
+			}
+		}
+	}
+	invia(map[string]any{"id": 10, "op": "find", "text": "x", "find": map[string]any{"pattern": "(", "regex": true}})
+	m = attendi(func(m map[string]any) bool { return m["re"] == 10.0 })
+	if d := m["data"].(map[string]any); m["ok"] != true || d["code"] != "pattern" || d["error"] == "" {
+		t.Errorf("espressione sbagliata: %v", m)
+	}
+	invia(map[string]any{"id": 11, "op": "create", "title": "Con tag", "tags": []string{"Idee", "progetto/analisi"}})
+	attendi(func(m map[string]any) bool { return m["re"] == 11.0 && m["ok"] == true })
+	if s := leggi(t, d, "Con tag.md"); s != "---\ntags: [Idee, progetto/analisi]\n---\n# Con tag\n\n" {
+		t.Errorf("nota con tag: %q", s)
+	}
 	inW.Close()
+}
+
+func TestTagNuovaNota(t *testing.T) {
+	v, d := vaultDiProva(t)
+	for _, c := range []struct{ da, a string }{
+		{"", ""},
+		{"#idee, Progetto/Analisi  idee IDEE", "idee Progetto/Analisi"},
+		{"/a//b/", "a/b"},
+		{"città,perché_no", "città perché_no"},
+	} {
+		l, err := PulisciTag([]string{c.da})
+		if err != nil || strings.Join(l, " ") != c.a {
+			t.Errorf("%q → %v %v", c.da, l, err)
+		}
+	}
+	for _, x := range []string{"2026", "a:b", "a]", "#", "è!", "\"x\""} {
+		if l, err := PulisciTag([]string{x}); err == nil {
+			t.Errorf("%q accettato: %v", x, l)
+		}
+	}
+	// scritti e riletti: gli stessi tag, anche quelli che YAML fraintende
+	id, err := v.Crea("Prova", "", "corpo #nel-testo", "no", "2026-12", "true", "a/b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := leggi(t, d, id+".md"); s != "---\ntags: [\"no\", \"2026-12\", \"true\", a/b]\n---\n# Prova\n\ncorpo #nel-testo\n" {
+		t.Errorf("%q", s)
+	}
+	n := v.Nota(id)
+	if n.Titolo != "Prova" {
+		t.Errorf("titolo %q", n.Titolo)
+	}
+	for _, x := range []string{"no", "2026-12", "true", "a/b", "nel-testo"} {
+		if !HaTag(n, x) {
+			t.Errorf("manca %s: %v", x, n.Tag)
+		}
+	}
+	if _, err := v.Crea("Sbagliata", "", "", "a:b"); err == nil {
+		t.Error("tag sbagliato accettato")
+	}
+	if v.Nota("Sbagliata") != nil {
+		t.Error("nota creata lo stesso")
+	}
 }
 
 func toStrings(x any) []string {

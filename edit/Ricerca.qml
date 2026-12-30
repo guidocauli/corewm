@@ -12,6 +12,8 @@
 //  - si sostituisce ciò che l'anteprima mostra: il testo nuovo di ogni
 //    occorrenza lo calcola la stessa ricerca.
 // Con «Nei file» si cerca in una cartella (risultati in Risultati.qml).
+// La usa anche Core:Zettel (COMUNI_ZETTEL del Makefile), con il suo motore:
+// Core.cerca è la funzione di ogni app.
 import QtQuick
 
 Rectangle {
@@ -28,12 +30,19 @@ Rectangle {
     signal cercaNeiFile()
     signal sceltaCartella()
 
+    // con Core:Zettel: ogni occorrenza ha anche la sua riga, il pulsante
+    // dell'elenco ha un altro nome e resta acceso
+    property bool conRighe: false
+    property string nomeElenco: "ui.ed_elenco"
+    property bool elencoAperto: false
+
     readonly property bool regex: !!Core.ui.search_regex
     readonly property bool esteso: !!Core.ui.search_extended && !regex
     readonly property bool distingue: !!Core.ui.search_case
     readonly property bool parola: !!Core.ui.search_word
-    readonly property string firma: [testo, regex, esteso, distingue, parola, sostituzione ? nuovo : null, nellaSelezione].join("\u0001")
-    readonly property int massimo: 20000   // occorrenze che si evidenziano
+    readonly property bool puntoRighe: !!Core.ui.search_dotall && regex
+    readonly property string firma: [testo, regex, esteso, distingue, parola, puntoRighe, sostituzione ? nuovo : null, nellaSelezione].join("\u0001")
+    property int massimo: 20000   // occorrenze che si evidenziano
 
     // --- le occorrenze ---------------------------------------------------------------------
     property var trovate: ed ? ed.trovate : []
@@ -49,10 +58,19 @@ Rectangle {
     property var _proc: null
     property var _poi: null
     property bool _daScrittura: false
+    // le occorrenze che «Sostituisci tutte» lascia stare: { indice: true }.
+    // Valgono per queste occorrenze: a ogni ricerca si ricomincia
+    property var escluse: ({})
+    readonly property int quanteEscluse: Object.keys(escluse).length
+    function escludi(i, si) {
+        const e = Object.assign({}, escluse)
+        if (si) e[i] = true; else delete e[i]
+        escluse = e
+    }
 
     // la richiesta per corewmctl
     function richiesta(testo_, limite) {
-        const r = { text: testo_, pattern: testo, regex: regex, extended: esteso, "case": distingue, word: parola, limit: limite, with_groups: limite > 0 && limite <= massimo }
+        const r = { text: testo_, pattern: testo, regex: regex, extended: esteso, "case": distingue, word: parola, dotall: puntoRighe, limit: limite, with_groups: limite > 0 && limite <= massimo }
         if (sostituzione) r.replace = nuovo
         return r
     }
@@ -73,6 +91,7 @@ Rectangle {
         const g = _giro, e = ed
         inCorso = true
         const r = richiesta(e.campo.text, massimo)
+        if (conRighe) r.lines = true
         if (nellaSelezione && ambito) { r.from = ambito[0]; r.to = Math.max(1, ambito[1]) }
         _proc = Core.cerca(r, (ok, d) => {
             if (g !== _giro || e !== ed) return
@@ -81,6 +100,7 @@ Rectangle {
             valida = ok
             errore = ok ? "" : d.error
             troncata = ok && !!d.truncated
+            escluse = ({})
             e.trovate = ok ? d.matches : []
             aggiornaQui()
             const p = _poi
@@ -156,15 +176,19 @@ Rectangle {
             avvia(() => trova(true))
         })
     }
+    // le escluse sono di queste occorrenze: se il testo o la richiesta sono
+    // cambiati si cerca di nuovo e le si mostra, prima di sostituire
     function sostituisciTutte() {
         if (!ed || !testo) return
+        if (quanteEscluse && !valida) { avvia(); return }
+        const fuori = escluse
         campoCerca.usato(); campoSost.usato()
         const e = ed, prima = e.campo.text, r = richiesta(prima, 0)
         if (nellaSelezione && ambito) { r.from = ambito[0]; r.to = Math.max(1, ambito[1]) }
         Core.cerca(r, (ok, d) => {
             if (!ok) { errore = d.error; return }
             if (e.campo.text !== prima) return
-            const n = e.applica(d.matches)
+            const n = e.applica(d.matches.filter((x, i) => !fuori[i]))
             if (n) _allarga(e.campo.length - prima.length)
             Core.avviso = Core.tr("ui.ed_sostituite", n)
         })
@@ -194,6 +218,23 @@ Rectangle {
     }
     function scriviCerca(t) { campoCerca.text = t }
     function scriviSostituto(t) { campoSost.text = t }
+    // va all'occorrenza i dell'elenco
+    function vai(i) { if (valida && ed) _vai(i) }
+    // i pezzi di un'espressione, per il menu («|_» è il cursore)
+    function vociRegex() {
+        const p = (t, s) => ({ testo: t.replace("|_", "…") + "   " + Core.tr("ui.ed_x_" + s), azione: () => inserisci(t, false) })
+        return [p(".", "qualsiasi"), p("\\d", "cifra"), p("\\w", "parola"), p("\\s", "spazio"), p("\\p{L}", "lettera"), p("[|_]", "insieme"), p("[^|_]", "fuori"), { separatore: true },
+                p("^", "inizio"), p("$", "fine"), p("\\b", "confine"), { separatore: true },
+                p("*", "zero"), p("+", "uno"), p("?", "forse"), p("{2,5}", "volte"), p("*?", "pigro"), { separatore: true },
+                p("(|_)", "gruppo"), p("(?<|_>)", "nome"), p("(?:|_)", "senza"), p("\\1", "rif"), p("|", "oppure"), { separatore: true },
+                p("(?=|_)", "dopo"), p("(?!|_)", "nondopo"), p("(?<=|_)", "prima"), p("(?<!|_)", "nonprima"), { separatore: true },
+                p("(?i)", "minuscole"), p("(?s)", "punto"), p("(?x)", "commenti")]
+    }
+    function vociSostituto() {
+        const p = (t, s) => ({ testo: t.replace("|_", "…") + "   " + Core.tr("ui.ed_x_" + s), azione: () => inserisci(t, true) })
+        return [p("$1", "s_gruppo"), p("${|_}", "s_nome"), p("$&", "s_tutto"), p("$$", "s_dollaro"), { separatore: true }, p("\\n", "s_acapo"), p("\\t", "s_tab"), { separatore: true },
+                p("\\U", "s_su"), p("\\L", "s_giu"), p("\\E", "s_basta"), p("\\u", "s_una")]
+    }
     // un pezzo di espressione al posto del cursore
     function inserisci(t, sost) {
         const c = sost ? campoSost : campoCerca, i = c.input
@@ -269,6 +310,7 @@ Rectangle {
                 Opzione { testo: "\\b"; spiega: Core.tr("ui.ed_o_parola"); acceso: ric.parola; onPremuto: Core.salvaUi("search_word", !acceso) }
                 Opzione { testo: ".*"; spiega: Core.tr("ui.ed_o_regex"); acceso: ric.regex; onPremuto: Core.salvaUi("search_regex", !acceso) }
                 Opzione { testo: "\\n"; spiega: Core.tr("ui.ed_o_esteso"); visible: !ric.regex; acceso: ric.esteso; onPremuto: Core.salvaUi("search_extended", !acceso) }
+                Opzione { testo: ".↵"; spiega: Core.tr("ui.ed_x_punto"); visible: ric.regex; acceso: ric.puntoRighe; onPremuto: Core.salvaUi("search_dotall", !acceso) }
                 Opzione {
                     id: bPezzi
                     testo: "?"; spiega: Core.tr("ui.ed_o_pezzi"); visible: ric.regex
@@ -277,7 +319,7 @@ Rectangle {
                 Opzione { testo: "[ ]"; spiega: Core.tr("ui.ed_o_selezione"); visible: !ric.neiFile; acceso: ric.nellaSelezione; onPremuto: ric.selezione(!acceso) }
                 Opzione { testo: "↑"; spiega: Core.tr("ui.ed_precedente"); visible: !ric.neiFile; onPremuto: ric.trova(false) }
                 Opzione { testo: "↓"; spiega: Core.tr("ui.ed_successiva"); visible: !ric.neiFile; onPremuto: ric.trova(true) }
-                Pulsante { testo: Core.tr("ui.ed_elenco"); dimensione: 12; height: Core.alto(30); visible: !ric.neiFile; onPremuto: { campoCerca.usato(); ric.elenco(false) } }
+                Pulsante { testo: Core.tr(ric.nomeElenco); accento: ric.elencoAperto; dimensione: 12; height: Core.alto(30); visible: !ric.neiFile; onPremuto: { campoCerca.usato(); ric.elenco(false) } }
                 Testo {
                     height: Core.alto(30); verticalAlignment: Text.AlignVCenter
                     visible: !ric.neiFile && text !== ""
@@ -303,7 +345,7 @@ Rectangle {
             }
             Opzione { testo: "?"; spiega: Core.tr("ui.ed_o_pezzi_sost"); visible: ric.regex; onPremuto: { const p = mapToItem(ric.finestra, 0, 0); ric.finestra.menuSostituto(p.x, p.y) } }
             Pulsante { testo: Core.tr("ui.ed_sostituisci"); dimensione: 12; height: Core.alto(30); visible: !ric.neiFile; onPremuto: ric.sostituisci() }
-            Pulsante { testo: Core.tr("ui.ed_sostituisci_tutte"); dimensione: 12; height: Core.alto(30); visible: !ric.neiFile; onPremuto: ric.sostituisciTutte() }
+            Pulsante { testo: Core.tr("ui.ed_sostituisci_tutte") + (ric.quanteEscluse && ric.valida ? " (" + (ric.trovate.length - ric.quanteEscluse) + "/" + ric.trovate.length + ")" : ""); dimensione: 12; height: Core.alto(30); visible: !ric.neiFile; onPremuto: ric.sostituisciTutte() }
         }
         Flow {
             width: parent.width

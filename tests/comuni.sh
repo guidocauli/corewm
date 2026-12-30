@@ -37,5 +37,16 @@ for c in $(sed -n 's/^COMUNI_INTI *:= *//p' Makefile); do
         fi
     done
 done
+# Core:Zettel usa anche la barra di ricerca di Core:Edit
+for c in $(sed -n 's/^COMUNI_ZETTEL *:= *//p' Makefile); do
+    for nome in $(grep -o 'Core\.[A-Za-z_][A-Za-z0-9_]*' "edit/$c.qml" | sort -u | sed 's/^Core\.//'); do
+        for core in edit/Core.qml zettel/Core.qml; do
+            if ! grep -Eq "(property [A-Za-z ]*\b$nome\b|function $nome\b|id: $nome\b)" "$core"; then
+                echo "comuni: edit/$c.qml usa Core.$nome, che manca in $core" >&2
+                errori=1
+            fi
+        done
+    done
+done
 [ $errori -eq 0 ] && echo "comuni: i componenti comuni trovano tutto in Core:File, Core:Cal, Core:Zettel, Core:Project, Monarch, Seraph, Inti, Core:handy, Core:Edit e Core:view"
 exit $errori

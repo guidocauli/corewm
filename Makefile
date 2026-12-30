@@ -35,6 +35,8 @@ COMUNI_MONARCH := InventarioHost
 # componenti della shell usati anche da Inti, oltre ai COMUNI
 COMUNI_INTI := Titoletto SelettoreColore
 # componenti della shell usati anche da Core:File
+# componenti di Core:Edit usati anche da Core:Zettel (cerca e sostituisci)
+COMUNI_ZETTEL := Campo Menu Testo Ricerca
 COMUNI    := Smussato Pulsante Etichetta Hex CampoTesto Icona Scelta Titoletto Tendina SceltaFile SeLibero Preferenze CampoPercorso Briciole Cronologia VaiA BarraScorrimento Griglia
 # client OAuth di Core:Cal per gli account normali di Google e Microsoft:
 # da oauth.env (fuori dal repository, vedi oauth.env.example) o dall'ambiente
@@ -401,6 +403,7 @@ zettel-files:
 	install -d $(DESTDIR)$(ZKDIR) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/applications
 	install -m644 zettel/*.qml $(DESTDIR)$(ZKDIR)/
 	@for c in $(COMUNI); do install -m644 shell/$$c.qml $(DESTDIR)$(ZKDIR)/; done
+	@for c in $(COMUNI_ZETTEL); do install -m644 edit/$$c.qml $(DESTDIR)$(ZKDIR)/; done
 	install -m644 shell/istanza.sh $(DESTDIR)$(ZKDIR)/
 	install -m644 fonts/CoreHackMono.ttf fonts/CoreHackMono-Bold.ttf $(DESTDIR)$(ZKDIR)/
 	sed 's|@QML@|$(ZKDIR)|; s|@ZK@|$(PREFIX)/bin/corewm-zk|; s|@CTL@|$(PREFIX)/bin/corewmctl|; s|@VERSIONE@|$(VERSIONE)|' zettel/corewm-zettel > $(DESTDIR)$(PREFIX)/bin/corewm-zettel

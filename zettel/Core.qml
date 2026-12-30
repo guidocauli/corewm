@@ -139,7 +139,9 @@ Singleton {
     // --- disposizione della finestra -------------------------------------------
     // ~/.config/corewm/zettel-ui.json: resta tra un avvio e l'altro
     readonly property var uiSerie: ({ sidebar: true, sidebar_width: 270, panel: true, panel_width: 320,
-                                      mode: "split", split: 0.5, sort: "title", graph_orphans: false, local_depth: 1 })
+                                      mode: "split", split: 0.5, sort: "title", graph_orphans: false, local_depth: 1,
+                                      line_numbers: true, search_preview: true,
+                                      search_case: false, search_word: false, search_regex: false, search_extended: false, search_dotall: false })
     readonly property var ui: pref.valori
     readonly property string dirConfig: (Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/corewm"
     Preferenze {
@@ -406,9 +408,33 @@ Singleton {
         })
     }
 
+    // --- cerca e sostituisci nella nota (Ricerca.qml, la stessa di Core:Edit) --------
+    // la richiesta è quella di «corewmctl edit find», con il testo dentro; la
+    // fa corewm-zk, in disparte. Restituisce chi può fermarla.
+    function cerca(richiesta, poi) {
+        const r = Object.assign({}, richiesta), t = r.text
+        delete r.text
+        const g = { running: true }
+        chiedi("find", { text: t, find: r, live: r.limit > 0 }, (ok, d) => {
+            if (!g.running) return
+            if (ok && d && d.code === "superseded") return
+            poi(ok && !!d && d.error === undefined, ok && d ? d : { error: tr("ui.zk_motore_fermo") })
+        })
+        return g
+    }
+    // testo in una riga per le anteprime: a capo e tab si vedono
+    function inRiga(s, max) {
+        s = String(s)
+        if (max && s.length > max) s = s.slice(0, max) + "…"
+        return s.replace(/\n/g, "↵").replace(/\t/g, "→")
+    }
+    function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/ /g, "&nbsp;") }
+    // i tasti come si scrivono nella lingua («Ctrl+Maiusc+S»)
+    function tasti(s) { return s ? s.replace(/Shift/g, tr("ui.ed_t_maiusc")) : "" }
+
     // --- operazioni -----------------------------------------------------------------
-    function crea(titolo, cartella, corpo) {
-        salvaOra(() => chiedi("create", { title: titolo, folder: cartella || "", text: corpo || "" }, (ok, d) => {
+    function crea(titolo, cartella, corpo, tag) {
+        salvaOra(() => chiedi("create", { title: titolo, folder: cartella || "", text: corpo || "", tags: tag || [] }, (ok, d) => {
             if (ok && d) { apri(d.id); avviso = tr("ui.zk_creata", titolo) }
         }))
     }

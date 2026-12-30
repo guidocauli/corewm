@@ -66,7 +66,7 @@ uso: corewm-zk [--json] [--dir CARTELLA] COMANDO
   dir                            la cartella delle note in uso
   list [--tag TAG]               note (ID e titolo)
   show NOTA | path NOTA          testo o file di una nota (per ID, nome del file, titolo o alias)
-  new TITOLO [--folder CARTELLA] nuova nota (testo da stdin, se c'è)
+  new TITOLO [--folder CARTELLA] [--tags A,B]  nuova nota (testo da stdin, se c'è)
   rename NOTA TITOLO [--folder CARTELLA]  nuovo titolo e nome del file; i collegamenti in tutte le note seguono
   delete NOTA                    sposta la nota nella cartella .trash del vault
   search TESTO [--limit N]       testo completo (#tag filtra per tag)
@@ -2518,7 +2518,18 @@ in_ed_salva_nuovo_applica = "Salva come nuovo e applica"
 in_ed_ripristina = "Ripristina"
 
 # Core:Zettel
-zk_aiuto_tasti = "Ctrl+N nuova nota · Ctrl+O salto · Ctrl+E modo · Ctrl+G grafo · F2 rinomina · [[ collegamento · #tag"
+zk_aiuto_tasti = "Ctrl+N nuova nota · Ctrl+O salto · Ctrl+E modo · Ctrl+F cerca · Ctrl+H sostituisci · Ctrl+G grafo · F2 rinomina · [[ collegamento · #tag"
+zk_tag_nuova = "TAG"
+zk_tag_sbagliato = "Un tag ha lettere, cifre, _ e -, con / per annidare; non solo cifre."
+zk_numeri_riga = "Numeri di riga"
+zk_vai_riga = "Vai alla riga…"
+zk_riga_di = "RIGA (1-%d)"
+zk_vai = "Vai"
+zk_cerca_nota = "Cerca nella nota…"
+zk_sostituisci = "Cerca e sostituisci…"
+zk_cerca_tutte = "Cerca in tutte le note…"
+zk_occ_includi = "Includi in Sostituisci tutte"
+zk_occ_vuoto = "Le occorrenze compaiono qui mentre scrivi."
 zk_anteprima = "Anteprima"
 zk_apri = "Apri"
 zk_fuori_cartella = "La cartella deve stare dentro la cartella delle note"
@@ -4972,3 +4983,4 @@ hd_consiglio_nocapture = "Ci sono nodi /dev/video ma nessuno cattura video (solo
 "the X server did not grant the clipboard" = "il server X non ha concesso gli appunti"
 "%s belongs to another user" = "%s appartiene a un altro utente"
 "clipin: copied only on this machine, clipin --paste reads it back" = "clipin: copiato solo su questa macchina, si rilegge con clipin --paste"
+"invalid tag: %s" = "tag non valido: %s"

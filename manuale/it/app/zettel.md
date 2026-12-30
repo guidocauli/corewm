@@ -20,8 +20,24 @@ Le note sono file Markdown in una cartella, anche con sottocartelle. La scegli c
 - Scrivendo `[[` o `#` compaiono le note e i tag; ++ctrl+space++ li richiama anche dopo.
 - ++ctrl++ + clic o ++ctrl+enter++ segue un collegamento; se la nota non c'è, la crea.
 - ++enter++ continua gli elenchi, ++tab++ rientra.
+- **Numeri di riga** a sinistra: un clic seleziona la riga, trascinando se ne selezionano più d'una. Si tolgono dal menu ≡. ++ctrl+shift+g++ va a una riga.
 - **Salvataggio automatico** poco dopo l'ultima modifica. Se un altro programma cambia la nota mentre la modifichi, scegli fra *Ricarica* e *Sovrascrivi*; se cambi nota nel frattempo, le tue modifiche finiscono in una «copia in conflitto».
 - **Salto rapido**: ++ctrl+o++ apre una nota per nome e la crea se non c'è.
+
+## Nuova nota con i tag
+
+++ctrl+n++ chiede titolo, tag e cartella. I tag si scrivono separati da virgola o spazio; sotto al campo compaiono quelli già usati, da scegliere con un clic o con ++arrow-up++ ++arrow-down++ e ++enter++. Un clic su un tag scelto lo toglie. `/` li annida (`progetto/analisi`). Finiscono in `tags:` nel frontmatter. Se l'elenco delle note è filtrato per un tag, la nota nuova parte con quello.
+
+## Cerca e sostituisci
+
+++ctrl+f++ cerca nella nota, ++ctrl+h++ cerca e sostituisce, ++f3++ e ++shift+f3++ vanno all'occorrenza dopo e a quella prima, ++esc++ chiude. ++ctrl+shift+f++ cerca in tutte le note.
+
+- Le occorrenze si evidenziano mentre scrivi. Opzioni: `Aa` maiuscole e minuscole, `\b` parola intera, `.*` espressione regolare, `\n` sequenze come `\n` e `\t`, `[ ]` solo nella selezione.
+- **Anteprima** elenca ogni occorrenza con il numero di riga, la riga com'è e come diventerebbe. Un clic ci porta; la casella la esclude da *Sostituisci tutte*.
+- *Sostituisci tutte* si annulla con un solo ++ctrl+z++.
+- Le **espressioni regolari** sono complete: gruppi anche con nome, riferimenti, `\p{L}`, lookahead e lookbehind, `(?i)`. `.↵` fa prendere al punto anche l'a capo; `?` elenca gli elementi da inserire. Sotto i campi si vedono i gruppi catturati.
+- Nel testo che sostituisce: `$1`, `${nome}`, `$&`, `\n`, `\U…\E` per le maiuscole e `\L…\E` per le minuscole.
+- Un'espressione sbagliata dice cosa non va; una troppo lenta si ferma dopo 3 secondi, senza bloccare l'editor.
 
 ## Anteprima, grafo, backlink, menzioni
 
@@ -47,7 +63,7 @@ Per **scoprire**: ricerca nel titolo e nel testo con le righe trovate (`#tag` fi
 | Comando | Cosa fa |
 | --- | --- |
 | `list`, `show`, `path`, `search`, `tags` | elenca, mostra, cerca |
-| `new`, `rename`, `delete` | crea, rinomina (con i collegamenti), elimina |
+| `new`, `rename`, `delete` | crea (anche con `--tags A,B`), rinomina (con i collegamenti), elimina |
 | `links`, `backlinks`, `mentions` | collegamenti in uscita, in entrata, menzioni non collegate |
 | `check` | collegamenti rotti e note orfane |
 | `graph` | il grafo, anche in formato Graphviz DOT |
